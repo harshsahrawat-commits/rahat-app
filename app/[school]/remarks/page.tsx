@@ -17,7 +17,6 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { RECENT_COPY } from "@/lib/habits/copy";
 import { screensAdapt } from "@/lib/habits/adapts";
@@ -27,6 +26,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { readMyClassSections } from "../your-class/read";
 import { REMARKS_COPY as COPY } from "./copy";
 import { readGroupRoster, readRemarkGroups, readSectionRoster, writesRemarks } from "./read";
+import NudgedLink from "./NudgedLink";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -80,11 +80,11 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
               <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {sections.map((s, i) => (
                   <li key={s.id}>
-                    <Link href={`/${school}/remarks/sections/${s.id}`} className={card}>
+                    <NudgedLink href={`/${school}/remarks/sections/${s.id}`} className={card}>
                       <span className="group-hover/card:underline underline-offset-4 decoration-muted">{COPY.yourClassLabel(s.label)}</span>
                       <span className={count}>{COPY.written(sectionCounts[i].done, sectionCounts[i].total)}</span>
                       {isLast(SECTION_SCREEN, s.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
-                    </Link>
+                    </NudgedLink>
                   </li>
                 ))}
               </ul>
@@ -98,11 +98,11 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
               <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {groups.map((g, i) => (
                   <li key={g.id}>
-                    <Link href={`/${school}/remarks/groups/${g.id}`} className={card}>
+                    <NudgedLink href={`/${school}/remarks/groups/${g.id}`} className={card}>
                       <span className="group-hover/card:underline underline-offset-4 decoration-muted">{g.label}</span>
                       <span className={count}>{COPY.written(groupCounts[i].done, groupCounts[i].total)}</span>
                       {isLast(GROUP_SCREEN, g.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
-                    </Link>
+                    </NudgedLink>
                   </li>
                 ))}
               </ul>

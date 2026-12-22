@@ -1110,6 +1110,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     s = await seedAll();
   }, testLimit(30000));
 
+  it("The test database compiles no query first (JIT off), as Supabase has it (#1664)", async () => {
+    expect((await client.query("show jit")).rows[0]).toEqual({ jit: "off" });
+  });
+
   aroundEach((runTest, context) => db.around(runTest, context));
 
   afterAll(async () => {
@@ -14846,8 +14850,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
             expect(await compare(as, "archived")).toEqual([]);
           });
-          // Nine people asked three times over: about 4 to 5 seconds on a cloud machine, nearly all of it the test
-          // Postgres compiling the two functions first (JIT, which Supabase switches off), so sometimes past 5 (#1599).
+          // Nine people asked three times over. It passed 5 seconds on slow runners while the test database still
+          // compiled each query first (#1599; JIT is off since #1664, in vitest.config.mts).
         }, testLimit(20000));
 
         it("The child's page offers Change on Kabir's health to exactly those whose change is saved: the medical room, and nobody else on the staff (review of #1518)", async () => {
@@ -52147,9 +52151,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("update staff set left_on = '2026-12-31' where id = $1", [g]);
       return { gupta: g, tsec, sec6b, hindi7b, period };
     }
+    /**
+     * On the owner connection: her Hindi lesson in 7-B ends the day before `day`. The timetable never ends a lesson
+     * before yesterday, so on the real clock it would refuse these dates from 2 January 2027 on; the change was made
+     * in time and the cases only read it later, so that guard is off for this one update.
+     */
+    const herHindiEnds = async (w: Gupta, day: string) => {
+      await client.query("alter table lessons disable trigger lessons_guard");
+      await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1 and teaching_group_id = $3", [w.gupta, day, w.hindi7b]);
+      await client.query("alter table lessons enable trigger lessons_guard");
+    };
     /** On the owner connection: from `day`, Mr Rao (TSEC) teaches 7-B's Hindi in her place and is 6-B's Class teacher. */
     const takenOn = async (w: Gupta, day: string) => {
-      await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1 and teaching_group_id = $3", [w.gupta, day, w.hindi7b]);
+      await herHindiEnds(w, day);
       await client.query(
         `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
          values ($1, $2, $3, 1, $4, $5, $6::date)`,
@@ -52206,7 +52220,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         expect((await cardsOn("2027-01-04", ADM, [w.gupta])).map((c) => c.things)).toEqual([1]);
         // Then 7-B's Hindi from Monday too: no card for anyone.
-        await client.query("update lessons set valid_to = '2027-01-03' where staff_id = $1 and teaching_group_id = $2", [w.gupta, w.hindi7b]);
+        await herHindiEnds(w, "2027-01-04");
         await client.query(
           `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
            values ($1, $2, $3, 1, $4, $5, '2027-01-04')`,
@@ -55858,10 +55872,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         expect(lines.filter((l) => l.month === "2026-06-01").map((l) => l.head)).toEqual(["Tuition"]);
         expect(new Set(lines.map((l) => l.head))).toEqual(new Set(["Tuition", "Transport"]));
-        // Tuition every month of the session, transport every month but June.
+        // Tuition every month of the session, transport every month but June: every June, for the suite's session
+        // ends 120 days after today and so holds a second one from February 2027 on.
         const months = [...new Set(lines.map((l) => l.month))];
         expect(lines.filter((l) => l.head === "Tuition").map((l) => l.month)).toEqual(months);
-        expect(lines.filter((l) => l.head === "Transport").map((l) => l.month)).toEqual(months.filter((m) => m !== "2026-06-01"));
+        expect(lines.filter((l) => l.head === "Transport").map((l) => l.month)).toEqual(months.filter((m) => !m.endsWith("-06-01")));
         expect(months.at(0)).toBe("2026-04-01");
         // A child on no bus pays tuition alone.
         expect(new Set((await linesOf(s.stuPriB)).map((l) => l.head))).toEqual(new Set(["Tuition"]));
@@ -56406,12 +56421,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     // ─── Part 5: paying the school directly (20261222120000) ────────────────
-    /** Signed in as whoever keeps fees: the school's ways to pay, as Mr Arun sets them. */
-    const setWays = (w: { upi?: boolean; upiId?: string | null; upiName?: string | null; mc?: string | null; bank?: boolean; holder?: string | null; account?: string | null; ifsc?: string | null; bankName?: string | null }) =>
-      client.query("select fees_set_pay_ways($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", [
+    type Ways = { upi?: boolean; upiId?: string | null; upiName?: string | null; mc?: string | null; bank?: boolean; holder?: string | null; account?: string | null; ifsc?: string | null; bankName?: string | null };
+    /** The school's ways to pay, as the admin sets them (only she may, Harsh's decision of 22 December 2026); left signed in as Mr Arun, who keeps fees. */
+    const setWays = async (as: (uid: string | null) => Promise<void>, w: Ways) => {
+      await as(ADM);
+      await client.query("select fees_set_pay_ways($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", [
         S1, w.upi ?? false, w.upiId ?? null, w.upiName ?? null, w.mc ?? null,
         w.bank ?? false, w.holder ?? null, w.account ?? null, w.ifsc ?? null, w.bankName ?? null,
       ]);
+      await as(FEEACC);
+    };
     /** NextGen's own UPI QR, read: a personal-style QR carrying merchant code 0000. */
     const NEXTGEN_UPI = { upi: true, upiId: "nextgen.school@okaxis", upiName: "NextGen Public School", mc: "0000" };
     const NEXTGEN_BANK = { bank: true, holder: "NextGen Public School", account: "50100123456789", ifsc: "hdfc0001234", bankName: "HDFC Bank" };
@@ -56428,7 +56447,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     /** Inside inTx: Kabir owes as in part 3, his admission number is NG 4127, and NextGen takes UPI; left signed in as Sunita. */
     async function kabirCanPay(as: (uid: string | null) => Promise<void>): Promise<Plan> {
       const p = await kabirOwes(as);
-      await setWays(NEXTGEN_UPI);
+      await setWays(as, NEXTGEN_UPI);
       await as(null);
       await client.query("update students set admission_no = 'NG 4127' where id = $1", [s.stuPriA]);
       await as(GPAR);
@@ -56523,15 +56542,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("Online payments fills in from a school's QR only a UPI ID the database saves, and a pasted account number with spaces saves whole", async () => {
       await inTx(async (as) => {
         await kabirOwes(as);
+        await as(ADM);
         const ids = ["nextgen.school@okaxis", "a@ybl", "NextGen.School@OKAXIS", "9876543210@paytm", "x_y-z@upi", ".school@okaxis", "-a@ybl", "a@ok.axis", "a@1bank", "a@b", "a@okaxis-1", "no-at-sign", "a@@ybl"];
         for (const id of ids) {
           const read = upiPayeeFrom(`upi://pay?pa=${encodeURIComponent(id)}&pn=NextGen%20Public%20School`);
-          // What Online payments would save from the QR, saved as Mr Arun saves it.
+          // What Online payments would save from the QR, saved as the admin saves it.
           const saved = (await hintFrom("select fees_set_pay_ways($1, true, $2, 'NextGen Public School', null, false, null, null, null, null)", [S1, read?.upiId ?? id])) === "no error";
           expect(read !== null, `the QR's ${id}`).toBe(saved);
         }
         expect(upiPayeeFrom("upi://pay?pa=a@ybl&pn=A")?.upiId).toBe("a@ybl");
-        await setWays({ bank: true, holder: "NextGen Public School", account: "5010 0123 4567 8901", ifsc: "HDFC0001234" });
+        await setWays(as, { bank: true, holder: "NextGen Public School", account: "5010 0123 4567 8901", ifsc: "HDFC0001234" });
         expect(one(await client.query<{ bank_account: string }>("select bank_account from fees_pay_ways($1, null)", [S1])).bank_account).toBe("5010012345678901");
       });
     });
@@ -56574,7 +56594,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await monthOf("2026-12-01")).map((l) => l.due)).toEqual(["5000.00", "2000.00"]);
         // UPI typed but switched off, and the bank on: the family sees the account alone, and pays by bank transfer only.
         await as(FEEACC);
-        await setWays({ ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK });
+        await setWays(as, { ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK });
         expect(await ways(null)).toMatchObject({ upi_on: false, upi_id: "nextgen.school@okaxis", bank_on: true, bank_ifsc: "HDFC0001234" });
         await as(GPAR);
         expect(await ways()).toEqual({ upi_on: false, upi_id: null, upi_name: null, upi_merchant_code: null, bank_on: true, bank_account: "50100123456789", bank_ifsc: "HDFC0001234" });
@@ -56582,7 +56602,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFCN52026122112345", JSON.stringify(octToDec(p).slice(4))])).toBe("no error");
         // Both switched off again: a claim already waiting still waits for Mr Arun.
         await as(FEEACC);
-        await setWays({ ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK, bank: false });
+        await setWays(as, { ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK, bank: false });
         expect(one(await client.query<{ n: number }>("select count(*)::int as n from fee_pay_claims where status = 'waiting'")).n).toBe(1);
       });
     });
@@ -56590,7 +56610,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("the ways to pay need what each way needs, a claim needs the bank's reference and a day in the last 30, and Mr Arun's day is not before the family's", async () => {
       await inTx(async (as) => {
         const p = await kabirCanPay(as);
-        await as(FEEACC);
+        await as(ADM);
         expect(await hintFrom("select fees_set_pay_ways($1, true, 'not an id', 'NextGen', null, false, null, null, null, null)", [S1])).toBe("fees_upi_id");
         expect(await hintFrom("select fees_set_pay_ways($1, true, 'nextgen@okaxis', '  ', null, false, null, null, null, null)", [S1])).toBe("fees_upi_name");
         expect(await hintFrom("select fees_set_pay_ways($1, true, 'nextgen@okaxis', 'NextGen', '12', false, null, null, null, null)", [S1])).toBe("fees_upi_code");
@@ -56598,7 +56618,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, true, 'NextGen', '1234', 'HDFC0001234', null)", [S1])).toBe("fees_bank_account");
         expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, true, 'NextGen', '50100123456789', 'HDFC1234', null)", [S1])).toBe("fees_bank_ifsc");
         // A bank merchant QR keeps its merchant code; spaces in the account and a small-letter IFSC are tidied.
-        await setWays({ upi: true, upiId: "nextgen@hdfcbank", upiName: "NextGen Public School", mc: "8220", bank: true, holder: "NextGen  Public School", account: "5010 0123 4567 89", ifsc: " hdfc0001234 " });
+        await setWays(as, { upi: true, upiId: "nextgen@hdfcbank", upiName: "NextGen Public School", mc: "8220", bank: true, holder: "NextGen  Public School", account: "5010 0123 4567 89", ifsc: " hdfc0001234 " });
         expect(await ways(null)).toEqual({ upi_on: true, upi_id: "nextgen@hdfcbank", upi_name: "NextGen Public School", upi_merchant_code: "8220", bank_on: true, bank_account: "50100123456789", bank_ifsc: "HDFC0001234" });
         await as(GPAR);
         const dec = JSON.stringify(octToDec(p).slice(4));
@@ -56655,7 +56675,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(GPAR);
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFC520261221999", JSON.stringify(octToDec(p).slice(2, 3))])).toBe("fees_pay_way");
         await as(FEEACC);
-        await setWays({ ...NEXTGEN_UPI, ...NEXTGEN_BANK });
+        await setWays(as, { ...NEXTGEN_UPI, ...NEXTGEN_BANK });
         await as(GPAR);
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFC520261221999", JSON.stringify(octToDec(p).slice(3, 4))])).toBe("fees_claim_used");
         // Kabir's confirmed payment, cancelled as recorded in error, frees its UTR for him again.
@@ -56667,7 +56687,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("only Kabir's own family says it paid, only whoever keeps fees confirms or sets the ways to pay, and a claim is seen by whoever sees his fees and by no other member of staff", async () => {
+    it("only Kabir's own family says it paid, only whoever keeps fees confirms it, only the admin sets the ways to pay, and a claim is seen by whoever sees his fees and by no other member of staff", async () => {
       await inTx(async (as) => {
         const p = await kabirCanPay(as);
         const made = await claim(octToDec(p).slice(4));
@@ -56759,7 +56779,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { due: "2000.00", due_on: "2026-12-20", paid: "0", waiting: "0" },
         ]);
         // What Sunita says she paid for transport waits on the 20th's line.
-        await setWays(NEXTGEN_UPI);
+        await setWays(as, NEXTGEN_UPI);
         await as(null);
         await client.query("update students set admission_no = 'NG 4127' where id = $1", [s.stuPriA]);
         await as(GPAR);
@@ -56767,6 +56787,148 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(FEEACC);
         expect((await december()).map((l) => [l.due_on, l.waiting])).toEqual([["2026-12-10", "0"], ["2026-12-20", "2000.00"]]);
       });
+    });
+
+    // ─── Only the admin sets the ways to pay (20261223020000) ──────────────
+    // Harsh, 22 December 2026: only the admin sets up or changes the school's
+    // QR, and its bank details; each change is kept, old and new, and the
+    // principal is told; Accounts still sees them and confirms payments.
+    /** Every kept change of NextGen's ways to pay, the school's first ways first, as whoever is signed in reads them. */
+    const waysChanges = async () =>
+      (await client.query<{ before: Record<string, unknown> | null; after: Record<string, unknown>; changed_by: string | null; changed_by_staff: string | null }>(
+        "select before, after, changed_by, changed_by_staff from fee_pay_ways_changes where school_id = $1 order by (before is null) desc, changed_at, id", [S1])).rows;
+    const waysEvents = async () =>
+      (await client.query<{ payload: Record<string, unknown> }>("select payload from events where school_id = $1 and action = 'fees.pay_ways_set' order by id", [S1])).rows.map((r) => r.payload);
+
+    it("only Mrs Rao, the admin, sets NextGen's UPI QR and bank details: Mr Arun, who keeps fees, cannot put his own UPI ID or account in, yet still reads the school's and confirms Sunita's payment", async () => {
+      await inTx(async (as) => {
+        const p = await kabirCanPay(as);
+        const made = await claim(octToDec(p).slice(4));
+        await as(FEEACC);
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'arun.own@ybl', 'Arun Kumar', null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'nextgen.school@okaxis', 'NextGen Public School', null, true, 'Arun Kumar', '123456789012', 'SBIN0001234', null)", [S1])).toBe("fees_not_yours");
+        expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+        // What he sees is still the school's own, and so is what Sunita's QR carries.
+        expect(await ways(null)).toEqual({ upi_on: true, upi_id: "nextgen.school@okaxis", upi_name: "NextGen Public School", upi_merchant_code: null, bank_on: false, bank_account: null, bank_ifsc: null });
+        expect(await hintFrom("select * from fees_confirm_claim($1, null, $2)", [made.claim_id, sha("arun-confirms")])).toBe("no error");
+        await as(GPAR);
+        expect((await ways()).upi_id).toBe("nextgen.school@okaxis");
+        // Mrs Kapoor, the principal, reads them too, for the change she is told about; she sets nothing.
+        await as(P1);
+        expect((await ways(null)).upi_id).toBe("nextgen.school@okaxis");
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'rao@ybl', 'Mrs Rao', null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+      });
+    });
+
+    it("each change keeps the old and the new: Mrs Rao moving NextGen's UPI from nextgen.school@okaxis to nextgen@hdfcbank leaves one change with both, which she and Mrs Kapoor, the principal, read and nobody else does, and the ledger names only the field", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        await setWays(as, { ...NEXTGEN_UPI, upiId: "nextgen@hdfcbank" });
+        await as(ADM);
+        const kept = await waysChanges();
+        expect(kept).toHaveLength(2);
+        expect(kept[0].before).toBeNull();
+        expect(kept[0].after).toMatchObject({ upi_on: true, upi_id: "nextgen.school@okaxis" });
+        expect(kept[1].before).toEqual({ upi_on: true, upi_id: "nextgen.school@okaxis", upi_name: "NextGen Public School", upi_merchant_code: null, bank_on: false, bank_holder: null, bank_account: null, bank_ifsc: null, bank_name: null });
+        expect(kept[1].after).toEqual({ upi_on: true, upi_id: "nextgen@hdfcbank", upi_name: "NextGen Public School", upi_merchant_code: null, bank_on: false, bank_holder: null, bank_account: null, bank_ifsc: null, bank_name: null });
+        expect(kept[1].changed_by).toBe(ADM);
+        expect(kept[1].changed_by_staff).not.toBeNull();
+        await as(P1);
+        expect(await waysChanges()).toEqual(kept);
+        for (const uid of [FEEACC, TPRI, OFF, CNS, GPAR, P2]) {
+          await as(uid);
+          expect(await waysChanges(), uid).toEqual([]);
+        }
+        // Every member of staff reads the ledger: it says what changed, never the UPI ID itself.
+        await as(null);
+        const said = await waysEvents();
+        expect(said.at(-1)).toEqual({ upi: true, bank: false, changed: ["upi_id"] });
+        expect(JSON.stringify(said)).not.toContain("hdfcbank");
+        expect(JSON.stringify(said)).not.toContain("okaxis");
+      });
+    });
+
+    it("a Save that changes nothing keeps no change, and the bank details switched on are kept with their account, IFSC and holder before and after", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        // Saved again as read from the QR, merchant code 0000 and all: nothing changed.
+        await setWays(as, NEXTGEN_UPI);
+        await as(null);
+        expect(await waysChanges()).toHaveLength(1);
+        expect(await waysEvents()).toHaveLength(1);
+        await setWays(as, { ...NEXTGEN_UPI, ...NEXTGEN_BANK });
+        await setWays(as, { ...NEXTGEN_UPI, ...NEXTGEN_BANK, account: "50100987654321" });
+        await as(null);
+        const kept = await waysChanges();
+        expect(kept).toHaveLength(3);
+        expect(kept[2].before).toMatchObject({ bank_on: true, bank_holder: "NextGen Public School", bank_account: "50100123456789", bank_ifsc: "HDFC0001234", bank_name: "HDFC Bank" });
+        expect(kept[2].after).toMatchObject({ bank_on: true, bank_account: "50100987654321", bank_ifsc: "HDFC0001234" });
+        expect((await waysEvents()).map((e) => e.changed)).toEqual([
+          ["upi_id", "upi_name", "upi_on"],
+          ["bank_account", "bank_holder", "bank_ifsc", "bank_name", "bank_on"],
+          ["bank_account"],
+        ]);
+      });
+    });
+
+    it("nobody alters or erases a kept change to the ways to pay, not Mrs Rao and not Rahat's server", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        await as(ADM);
+        expect((await attempt("update fee_pay_ways_changes set after = '{}'::jsonb where school_id = $1", [S1]))?.code).toBe("42501");
+        expect((await attempt("delete from fee_pay_ways_changes where school_id = $1", [S1]))?.code).toBe("42501");
+        expect((await attempt("insert into fee_pay_ways_changes (school_id, after) values ($1, '{}'::jsonb)", [S1]))?.code).toBe("42501");
+        await as(null);
+        expect((await attempt("update fee_pay_ways_changes set after = '{}'::jsonb where school_id = $1", [S1]))?.hint).toBe("fees_ways_change_kept");
+        expect((await attempt("delete from fee_pay_ways_changes where school_id = $1", [S1]))?.hint).toBe("fees_ways_change_kept");
+        expect(await waysChanges()).toHaveLength(1);
+      });
+    });
+
+    it("once the school switches fees off, nobody reads or sets NextGen's UPI and bank details, or reads a kept change: not Mrs Rao, the admin, and not Mrs Kapoor, the principal (review of #1555)", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        await setWays(as, { ...NEXTGEN_UPI, upiId: "nextgen@hdfcbank" });
+        // The page lets the principal in by fees_on() (lib/fees/ways-changes.ts, waysPageView): it answers as the database does.
+        const feesOn = async () => one(await client.query<{ on: boolean }>("select fees_on($1) as on", [S1])).on;
+        await as(P1);
+        expect(await feesOn()).toBe(true);
+        expect((await ways(null)).upi_id).toBe("nextgen@hdfcbank");
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        for (const uid of [ADM, P1]) {
+          await as(uid);
+          expect(await feesOn(), uid).toBe(false);
+          expect(await hintFrom("select * from fees_pay_ways($1, null)", [S1]), uid).toBe("fees_not_yours");
+          expect(await waysChanges(), uid).toEqual([]);
+        }
+        await as(ADM);
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'rao@ybl', 'Mrs Rao', null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+        await as(null);
+        expect(await waysChanges()).toHaveLength(2);
+      });
+    });
+
+    it("two Saves of the school's first ways to pay at the same moment take turns: Mrs Rao's first Save, before any ways are kept, holds the school's lock until it is done, so a second one waits and reads what it left (review of #1555)", async () => {
+      // Another connection asks for the same lock fees_set_pay_ways() takes,
+      // while the first Save's transaction is still open (inTx never commits).
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const free = async () =>
+        one(await other.query<{ free: boolean }>("select pg_try_advisory_xact_lock(hashtextextended('fees_set_pay_ways ' || $1::text, 0)) as free", [S1])).free;
+      try {
+        await inTx(async (as) => {
+          await feesOn();
+          expect(await free()).toBe(true);
+          await as(ADM);
+          await client.query("select fees_set_pay_ways($1, true, 'nextgen.school@okaxis', 'NextGen Public School', null, false, null, null, null, null)", [S1]);
+          expect(await free()).toBe(false);
+        });
+        expect(await free()).toBe(true);
+      } finally {
+        await other.end();
+      }
     });
 
     it("the paying functions are for signed-in people and the helpers are for nobody", async () => {
@@ -56786,7 +56948,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("anon", fn), fn).toBe(false);
         expect(await can("service_role", fn), fn).toBe(false);
       }
-      for (const fn of ["public.fees_waiting_of(uuid, uuid, uuid)", "public.fees_note_of(uuid, uuid, date[])", "public.fee_pay_claims_guard()", "public.fee_pay_claim_lines_guard()", "public.fee_heads_claimed_guard()"]) {
+      for (const fn of ["public.fees_waiting_of(uuid, uuid, uuid)", "public.fees_note_of(uuid, uuid, date[])", "public.fee_pay_claims_guard()", "public.fee_pay_claim_lines_guard()", "public.fee_heads_claimed_guard()", "public.fee_pay_ways_changes_guard()"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });

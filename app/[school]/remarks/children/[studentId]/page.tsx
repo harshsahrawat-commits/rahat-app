@@ -21,7 +21,6 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { heardNamesEnabled } from "@/lib/feature-flags";
@@ -76,14 +75,16 @@ export default async function ChildRemarkPage({
   const page = await writePage(school, studentId, one(search.subject), one(search.remark));
   if (!page) notFound();
   const back = backTo(school, search.back);
+  // A NudgedLink, as every move inside Remarks is: by a plain link the list could arrive and stay
+  // unshown until the next key press (#252; journey 36 on GitHub, 22 December 2026).
   const backLink = (
-    <Link
+    <NudgedLink
       href={back.href}
       className="inline-flex items-center min-h-[44px] text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
     >
       <span aria-hidden="true">←&nbsp;</span>
       {COPY.writer.backTo[back.kind]}
-    </Link>
+    </NudgedLink>
   );
 
   if (page.kind === "refused") {
@@ -141,12 +142,12 @@ export default async function ChildRemarkPage({
                       {choiceLabel(c.label, c.subjectId)}
                     </span>
                   ) : (
-                    <Link
+                    <NudgedLink
                       href={choiceHref(c.subjectId)}
                       className="inline-flex min-h-[44px] items-center rounded-md border border-border bg-bg px-4 text-[15px] font-medium text-text hover:border-muted"
                     >
                       {choiceLabel(c.label, c.subjectId)}
-                    </Link>
+                    </NudgedLink>
                   )}
                 </li>
               );
