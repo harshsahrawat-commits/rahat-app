@@ -52,7 +52,8 @@ export const FIT_WORDS = {
   preparing: "Rahat is preparing the Rahat team's answer…",
   /** Above Rahat's card: how it understood her. */
   understood: "How Rahat understood it",
-  readyNote: "Nothing changes until you press Approve. Not now leaves everything as it is.",
+  /** Under a Ready request's card, which already says that nothing changes until she presses Approve. */
+  readyNote: "Not now leaves everything as it is.",
   notNowNote: "Nothing changed. Write it again if Rahat understood it wrongly.",
   /** The one line each protective rule says, with what is allowed instead (the plan, section 6). */
   rules: {
