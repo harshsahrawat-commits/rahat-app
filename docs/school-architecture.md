@@ -777,39 +777,46 @@ in.
   clubs page (`app/parent/ClubChoices.tsx`, through
   `/api/parent/children/[studentId]/club-choices`), which the child's own page
   leads to as well until the last day is over, so an answer can still change; a
-  chosen club that closes brings the item back. After the last day the admin
-  gives the places in one save (`place_club_children()`): a child leaves the
-  other clubs of that round he was in and joins the one he is given, and one
-  left out of the save keeps what he has. The family then reads for 30 days
-  which club he got and which choice it was, or that there was no place. The
-  database never refuses a child because a club is full. What families chose is
-  the admin's and the child's own family's to read, and nobody else's. Which
-  clubs a child is offered is worked out in one place, `club_round_offers()`,
-  and what his family chose last in another, `club_round_answers()`, as it gave
-  it, so a second choice is still the second when the first has closed.
+  chosen club that closes brings the item back. After the last day "Give the
+  clubs their places" waits for the admin, and opens the page (Club choices ›
+  Give places) where the admin makes the draw, reads who would get which club,
+  changes what they like (kept in that browser until the save, `kept.ts`) and
+  gives the places in one save (`place_club_children()`), which is refused for a
+  list made before families were given another day: a child leaves the other
+  clubs of that round he was in and joins the one he is given, and one left out
+  of the save keeps what he has. The family then reads for 30 days which club he
+  got and which choice it was, or that there was no place. The database never
+  refuses a child because a club is full. What families chose is the admin's and
+  the child's own family's to read, and nobody else's. Which clubs a child is
+  offered is worked out in one place, `club_round_offers()`, and what his family
+  chose last in another, `club_round_answers()`, as it gave it, so a second
+  choice is still the second when the first has closed.
 - **A club more children want than it has places is shared by a fair draw,
   unless the school picks another way** (the owner, 22 December 2026: it "might
   be different for every school", with "an inbuilt feature of basically a fair
-  draw, so that everyone gets a fair chance"). The children whose families
-  chose are put in one order, and each in turn gets his highest choice that
-  still has a place. `club_round_turns()` says whose turn it is: a **draw** puts
-  them in one random order; **first come** goes by when the family chose, and a
-  changed mind goes behind those who chose before it (not when a club it chose
-  has closed, or is not for the child's Class any more, and it is asked again;
+  draw, so that everyone gets a fair chance"). The children whose families chose
+  are put in one order, and each in turn gets his highest choice that still has
+  a place. `club_round_turns()` says whose turn it is: a **draw** puts them in
+  one random order; **first come** goes by when the family chose, and a changed
+  mind goes behind those who chose before it (not when a club it chose has
+  closed, or is not for the child's Class any more, and it is asked again;
   settled when the answer is saved, so what happens to a club later moves
-  nobody); or the **school** gives
-  every place itself and nobody has a turn. The admin picks the way when asking
-  the families, starting from the one the school used last; the families read it
-  before they choose, so it stays for that round.
-  With **taking turns**, off at first and for a draw alone, the last draw a
-  child was in is turned round: the one who was last goes first, and a child who
-  wasn't in it gets a random place. The admin makes the draw with one press
+  nobody); or the **school** gives every place itself and nobody has a turn. The
+  admin picks the way when asking the families, starting from the one the school
+  used last; the families read it before they choose, so it stays for that
+  round. With **taking turns**, off at first and for a draw alone, the last draw
+  a child was in is turned round: the one who was last goes first, and a child
+  who wasn't in it gets a random place. The admin makes the draw with one press
   once the last day is over (`draw_club_round()`): until then there is no order
   for anybody to look at, and from then on it is on record with who made it, no
   family can be given another day, and pressing again changes nothing. Every
   child who had a turn is in the list the admin saves, one without a place too,
   and his turn is kept with it. Only stopping and asking every family anew gives
-  another order.
+  another order. The list before the save follows the turns
+  (`lib/school/club-turns.ts`): children whose families never answered keep
+  their clubs and the places there, and a child none of whose choices had room
+  stays in a club he is in while it has a place left. Where the school decides,
+  every child starts without one.
 - **The teacher in charge** holds a responsibility that names the group: a House
   master or mistress a house, a Club or activity in-charge a club or a team
   (`responsibility_assignments.student_group_id`). When a club and a team share a

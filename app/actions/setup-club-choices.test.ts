@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { askClubChoices, moveClubRound, saveClubDetails, stopClubRound } from "./setup-club-choices";
+import { askClubChoices, drawClubRound, moveClubRound, placeClubChildren, saveClubDetails, stopClubRound } from "./setup-club-choices";
 
 const E = clubsCopy().errors;
 const NOT_ADMIN = "Only your school's admin can change this.";
@@ -170,6 +170,7 @@ describe("asking the families to choose", () => {
     expect((await refused("club_about_missing"))[0]).toBe(E.linesMissing);
     expect(await refused("club_round_day")).toEqual([E.lastDay, E.lastDay, "Couldn't save. Try again in a moment."]);
     expect((await refused("club_round_over")).slice(1)).toEqual([E.roundOver, E.roundOver]);
+    expect((await refused("club_round_drawn"))[1]).toBe(E.roundDrawn);
     expect(await refused("student_group_not_yours", "42501")).toEqual([NOT_ADMIN, NOT_ADMIN, NOT_ADMIN]);
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
@@ -186,6 +187,106 @@ describe("asking the families to choose", () => {
     expect(await moveClubRound("sunrise", "nope", "2027-01-05")).toEqual({ ok: false, error: E.gone });
     expect(await stopClubRound("sunrise", "nope")).toEqual({ ok: false, error: E.gone });
     expect(await askClubChoices("sunrise", { clubs: ["nope"], lastDay: "2027-01-05" })).toEqual({ ok: false, error: E.roundClubs });
+    expect(supabase.calls).toEqual([]);
+  });
+});
+
+describe("making the draw", () => {
+  const ROUND = id(9);
+
+  it("the admin makes it for this round, and the ledger keeps it once, also when the button is pressed twice", async () => {
+    const supabase = setup({ "rpc.draw_club_round": { data: true } });
+    expect(await drawClubRound("sunrise", ROUND)).toEqual({ ok: true, id: ROUND });
+    expect(supabase.callsFor("rpc.draw_club_round").map((c) => c.args[0])).toEqual([{ p_round: ROUND }]);
+    setup({ "rpc.draw_club_round": { data: false } });
+    expect(await drawClubRound("sunrise", ROUND)).toEqual({ ok: true, id: ROUND });
+    expect(mockRecordEvent.mock.calls.map((c) => [c[1].action, c[1].entityId, c[1].payload])).toEqual([["club_choices.drawn", ROUND, {}]]);
+    expect(mockRevalidatePath.mock.calls).toEqual([["/[school]", "layout"], ["/[school]", "layout"]]);
+  });
+
+  it("words each refusal of the database, and keeps nothing in the ledger", async () => {
+    for (const [hint, words, code] of [
+      ["club_round_early", E.roundEarly, "23514"],
+      ["club_round_over", E.roundOver, "23514"],
+      ["student_group_not_yours", NOT_ADMIN, "42501"],
+    ] as const) {
+      setup({ "rpc.draw_club_round": { error: { code, hint, message: "refused" } } });
+      expect(await drawClubRound("sunrise", ROUND), hint).toEqual({ ok: false, error: words });
+    }
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("an address that names no round, or someone who is not the admin, draws nothing", async () => {
+    const supabase = setup();
+    expect(await drawClubRound("sunrise", "nope")).toEqual({ ok: false, error: E.gone });
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await drawClubRound("sunrise", ROUND)).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toEqual([]);
+  });
+});
+
+describe("giving the places", () => {
+  const ROUND = id(9);
+  const LAST_DAY = "2027-01-05";
+  const [AARAV, MEERA] = [id(21), id(22)];
+  const PLACES = [{ student: AARAV, club: ROBOTICS }, { student: MEERA, club: null }];
+
+  const ASKED = { "club_choice_rounds.select": { data: { last_day: LAST_DAY } } };
+
+  it("Aarav gets Robotics and Meera none, in one save, and the ledger keeps how many", async () => {
+    const supabase = setup(ASKED);
+    expect(await placeClubChildren("sunrise", ROUND, LAST_DAY, PLACES)).toEqual({ ok: true, id: ROUND });
+    expect(supabase.callsFor("rpc.place_club_children").map((c) => c.args[0])).toEqual([{ p_round: ROUND, p_places: PLACES }]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toEqual({
+      schoolId: "school-1",
+      actorId: "staff-admin",
+      entityType: "club_choice_round",
+      entityId: ROUND,
+      action: "club_choices.placed",
+      payload: { children: 2, placed: 1 },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("a list left open while families were given two more days is refused, since Pooja may have changed Aarav's choices on them", async () => {
+    const supabase = setup({ "club_choice_rounds.select": { data: { last_day: "2027-01-07" } } });
+    expect(await placeClubChildren("sunrise", ROUND, LAST_DAY, PLACES)).toEqual({ ok: false, error: E.placesOld });
+    expect(supabase.callsFor("club_choice_rounds").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", "school-1"], ["id", ROUND]]);
+    expect(supabase.callsFor("rpc.place_club_children")).toEqual([]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("when Rahat can't read the last day, or the choice is not there, nothing is given", async () => {
+    setup({ "club_choice_rounds.select": { error: { message: "down" } } });
+    expect(await placeClubChildren("sunrise", ROUND, LAST_DAY, PLACES)).toMatchObject({ ok: false });
+    const supabase = setup({ "club_choice_rounds.select": { data: null } });
+    expect(await placeClubChildren("sunrise", ROUND, LAST_DAY, PLACES)).toEqual({ ok: false, error: E.roundOver });
+    expect(supabase.callsFor("rpc.place_club_children")).toEqual([]);
+  });
+
+  it("words each refusal of the database, and keeps nothing in the ledger", async () => {
+    for (const [hint, words, code] of [
+      ["club_round_early", E.roundEarly, "23514"],
+      ["club_round_over", E.roundOver, "23514"],
+      ["club_round_undrawn", E.roundUndrawn, "23514"],
+      ["club_places_bad", E.placesBad, "23514"],
+      ["student_group_closed", E.roundClubs, "23514"],
+      ["student_group_child_gone", E.childLeft, "23514"],
+      ["student_group_not_yours", NOT_ADMIN, "42501"],
+    ] as const) {
+      setup({ ...ASKED, "rpc.place_club_children": { error: { code, hint, message: "refused" } } });
+      expect(await placeClubChildren("sunrise", ROUND, LAST_DAY, PLACES), hint).toEqual({ ok: false, error: words });
+    }
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("a list that names no child or no club is refused before the database is asked, and so is someone who is not the admin", async () => {
+    const supabase = setup();
+    expect(await placeClubChildren("sunrise", "nope", LAST_DAY, PLACES)).toEqual({ ok: false, error: E.gone });
+    expect(await placeClubChildren("sunrise", ROUND, LAST_DAY, [{ student: "nope", club: null }])).toEqual({ ok: false, error: E.roundClubs });
+    expect(await placeClubChildren("sunrise", ROUND, LAST_DAY, [{ student: AARAV, club: "nope" }])).toEqual({ ok: false, error: E.roundClubs });
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await placeClubChildren("sunrise", ROUND, LAST_DAY, PLACES)).toEqual({ ok: false, error: NOT_ADMIN });
     expect(supabase.calls).toEqual([]);
   });
 });

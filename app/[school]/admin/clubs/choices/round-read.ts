@@ -6,6 +6,7 @@
  * has answered" because a read failed.
  */
 
+import { istDayOf } from "@/lib/admissions/status-view";
 import { todayInIndia } from "@/lib/attendance/register";
 import { everyRow } from "@/lib/fees/reads";
 import type { ClubPlacesBy } from "@/lib/school/club-choices";
@@ -33,6 +34,8 @@ export type GoingRound = {
   over: boolean;
   placesBy: ClubPlacesBy;
   takeTurns: boolean;
+  /** The day in India the admin made the draw; null before it, and where there is none to make. From then on no family is given another day. */
+  drawnOn: string | null;
   /** By name. */
   clubs: RoundClub[];
   /** In the order of the Classes and Sections. */
@@ -42,7 +45,7 @@ export type GoingRound = {
 /** The round that is neither stopped nor finished, with its clubs and children; null when there is none. */
 export async function readGoingRound(supabase: ServerSupabase, schoolId: string, today: string = todayInIndia()): Promise<GoingRound | null> {
   const round = readData(
-    await supabase.from("club_choice_rounds").select("id, last_day, places_by, take_turns").eq("school_id", schoolId).is("stopped_at", null).is("placed_at", null).maybeSingle(),
+    await supabase.from("club_choice_rounds").select("id, last_day, places_by, take_turns, drawn_at").eq("school_id", schoolId).is("stopped_at", null).is("placed_at", null).maybeSingle(),
   );
   if (!round) return null;
   const [clubsRes, sectionsRes, children] = await Promise.all([
@@ -59,6 +62,7 @@ export async function readGoingRound(supabase: ServerSupabase, schoolId: string,
     over: round.last_day < today,
     placesBy: round.places_by as ClubPlacesBy,
     takeTurns: round.take_turns,
+    drawnOn: round.drawn_at ? istDayOf(round.drawn_at) : null,
     clubs: (readData(clubsRes) ?? [])
       .flatMap(({ student_groups: g }) => (g ? [{ id: g.id, name: g.name, places: g.places, closed: g.closed_on !== null }] : []))
       .sort((a, b) => a.name.localeCompare(b.name, "en-IN")),
@@ -72,6 +76,7 @@ export async function readGoingRound(supabase: ServerSupabase, schoolId: string,
       clubs: c.clubs,
       answered: c.answered,
       nowIn: c.now_in,
+      turn: c.turn,
     })),
   };
 }

@@ -143,6 +143,12 @@ export const TRIGGER_HINTS = [
   "club_round_clubs",
   "club_round_day",
   "club_round_over",
+  // Giving the places, while families may still choose, or with a club that isn't on offer.
+  "club_round_early",
+  "club_places_bad",
+  // The draw: made once, before the places, and no last day moves after it.
+  "club_round_undrawn",
+  "club_round_drawn",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

@@ -26,6 +26,8 @@ export type RoundChild = {
   answered: boolean;
   /** The round's clubs the child is in today. */
   nowIn: string[];
+  /** The child's place in the order full clubs give their places by, 1 for the first; null while families may still choose, for one with no club to choose, and where the school gives every place itself. */
+  turn: number | null;
 };
 
 /** How many families have a club first, second and third. */

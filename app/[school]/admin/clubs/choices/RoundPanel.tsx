@@ -6,7 +6,8 @@
  * or, while they are asked, until when, how many have answered, how often each
  * club is chosen first, second and third, and whose families have not
  * answered. The admin may give another last day, also after the first one is
- * over, or stop asking.
+ * over but not once the draw is made, or stop asking; once it is over, "Give
+ * places" opens the draw and the list of who gets which club (./places/).
  *
  * Every change is the database's to refuse (migration 20261223230000).
  */
@@ -230,7 +231,7 @@ function Going({
     <>
       <p className="mt-2 text-[18px] leading-[1.5] text-text">
         {round.over ? copy.was(last) : copy.until(last)} {round.asked === 0 ? copy.nobody : copy.answered(round.answered, round.asked)}{" "}
-        {copy.ways[round.takeTurns ? "turns" : round.placesBy]}
+        {round.drawnOn ? copy.drawn(day(round.drawnOn)) : copy.ways[round.takeTurns ? "turns" : round.placesBy]}
         {round.notOnRahat > 0 ? <span className="text-muted"> {copy.notOnRahat(round.notOnRahat)}</span> : null}
       </p>
 
@@ -297,16 +298,26 @@ function Going({
           />
         ) : (
           <>
-            <SecondaryButton
-              type="button"
-              busy={action.pending}
-              onClick={() => {
-                action.setError(null);
-                setMoving(true);
-              }}
-            >
-              {copy.change}
-            </SecondaryButton>
+            {round.over ? (
+              <a
+                href={`/${school}/admin/clubs/choices/places`}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-4 py-2 text-[15px] font-medium text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+              >
+                {copy.give}
+              </a>
+            ) : null}
+            {round.drawnOn ? null : (
+              <SecondaryButton
+                type="button"
+                busy={action.pending}
+                onClick={() => {
+                  action.setError(null);
+                  setMoving(true);
+                }}
+              >
+                {copy.change}
+              </SecondaryButton>
+            )}
             <ConfirmRemove
               label={copy.stop}
               ariaLabel={copy.stop}

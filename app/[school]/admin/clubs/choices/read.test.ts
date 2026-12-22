@@ -59,7 +59,7 @@ describe("the page Club choices", () => {
 
 describe("the families' choice on the page Club choices", () => {
   const TODAY = "2026-12-22";
-  const round = { id: "r1", last_day: "2027-01-05", places_by: "draw", take_turns: true };
+  const round = { id: "r1", last_day: "2027-01-05", places_by: "draw", take_turns: true, drawn_at: null as string | null };
   const child = (id: string, more: object = {}) => ({
     student_id: id,
     full_name: `${id} Test`,
@@ -74,6 +74,7 @@ describe("the families' choice on the page Club choices", () => {
     chosen_by_name: null,
     chosen_by_relation: null,
     now_in: [],
+    turn: null,
     placed: false,
     place: null,
     choice: null,
@@ -106,6 +107,7 @@ describe("the families' choice on the page Club choices", () => {
       over: false,
       placesBy: "draw",
       takeTurns: true,
+      drawnOn: null,
       asked: 3,
       answered: 2,
       notOnRahat: 1,
@@ -125,6 +127,11 @@ describe("the families' choice on the page Club choices", () => {
   it("is over from the day after the last day, in India", async () => {
     expect((await read(asked, "2027-01-05").page).round?.over).toBe(false);
     expect((await read(asked, "2027-01-06").page).round?.over).toBe(true);
+  });
+
+  it("once the draw is made it says on which day in India, so that no other last day is offered", async () => {
+    const drawn = { ...asked, "club_choice_rounds.select": (chain: CallRecord[]) => ({ data: chain.some((c) => c.method === "not") ? null : { ...round, drawn_at: "2027-01-06T19:30:00Z" } }) };
+    expect((await read(drawn, "2027-01-07").page).round?.drawnOn).toBe("2027-01-07");
   });
 
   it("reads every child of a big school, past the thousand rows one read gives", async () => {

@@ -17,6 +17,7 @@ const child = (id: string, more: Partial<RoundChild> = {}): RoundChild => ({
   clubs: null,
   answered: false,
   nowIn: [],
+  turn: null,
   ...more,
 });
 

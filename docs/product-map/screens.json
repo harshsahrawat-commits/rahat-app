@@ -5856,7 +5856,7 @@
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
     "Once Rahat has changed something for the admin from how they use it, the same one-time line under the introduction as on the home page, with 'What changed' and 'OK'",
     "Under the introduction, one line on Rahat's clock (should-have a13), which only the admin sees: 'Rahat's clock: Running. Last ran today at 3:07 pm.' with a grey dot; or, in deep red with a red dot, 'Behind. It last ran today at 3:07 pm, but last finished all its work yesterday at 11:07 am.' (runs start but none has finished all its work in a day, or none ever has), 'Stopped. It last ran yesterday at 4:07 pm.' (no run in three hours) or 'Not started yet.', each with 'Every hour it does the work that waits for a time, such as the night's checks and clearing what Rahat keeps only for a while. That work waits until it runs again.' and 'Tell Rahat'. Never an item in 'Waiting for you', since the admin cannot restart the clock herself",
-    "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
+    "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. 'Give the clubs their places', once the last day for choosing clubs is over and until the places are given, due today, with 'Give places'. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words, never the admin's usual order: the admin's screens stay as they are (audit F-254).",
     "'What to set up': fourteen cards, Step 1 to Step 14, in the order a school is set up, under five headings (audit F-254; arranged 22 December 2026): 'School year' (Session and terms, Calendar), the school's word for Classes (Classes and Sections, Subjects), 'Your staff' (Staff, Departments, Leave), 'Teaching' (Who teaches what, Timetable, Attendance rules) and 'Your school' (Clubs, houses and teams, Settings, Documents, Welcome guide)",
     "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
@@ -6046,6 +6046,13 @@
      "when": "A Section with no Class teacher, or a Class teacher leaving with nobody after",
      "at": "components/app/WaitingCard.tsx:111",
      "toNote": "its Class teachers (#class-teachers)"
+    },
+    {
+     "label": "Give places (a card in Waiting for you)",
+     "to": "/[school]/admin/clubs/choices/places",
+     "when": "The last day for choosing clubs is over and nobody has given the places",
+     "at": "components/app/WaitingCard.tsx:111",
+     "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
@@ -11431,8 +11438,9 @@
    "shows": [
     "Heading 'Club choices', the way back to Clubs, houses and teams, and a line saying what the page is for",
     "'Ask families', with 'Every family sees these clubs in Rahat at once, and gives each child a first, a second and a third choice until the end of the last day.': the clubs on offer, every one that has both lines ticked; 'Not ready: Music and Robotics. Write About and Learning for each below.'; 'Last day' with the day in words beside it; 'Giving places', with 'Fair draw' (and its box 'Take turns'), 'First come' and 'School decides', each with a line saying what it does, starting from what the school used last; and 'The last places were given on 12 April 2026.' once an earlier choice was finished. With no club ready: 'Write About and Learning for a club below, then ask the families here.'",
-    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since",
+    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since. Once the draw is made: 'The draw was made on 6 January 2027, so no family can choose any more.' in its place, and no 'Change day'",
     "'Not answered \u00b7 1' under it opens the children whose families have not answered, by Section, with '(not on Rahat)' after a child none of whose family is on Rahat",
+    "After the last day, 'Give places' under it, until they are given",
     "Beside the box or the button, in plain words: 'Choose today or a later day.', 'Tick at least one club.', 'Families are already being asked. Reload the page.'",
     "'What families read' with 'Every club has both lines.' or '4 of 6 clubs have both lines.', and a table of every running club by name: 'Club' with its note and '30 places \u00b7 Class VI to Class VIII' (in the school's own words) under it, 'About' and 'Learning'; 'Not written yet', 'No limit on places' and 'Every Class' where nothing is set",
     "'Edit' opens that club's own form under its row, one at a time: 'About' ('What the club is.'), 'Learning' ('What a child learns there.'), 'Places' ('How many children it has room for. Leave it empty for no limit.'), and 'Every Class' or the Classes ticked one by one",
@@ -11445,19 +11453,19 @@
      "label": "Ask families",
      "does": "Puts 'Choose Aarav's clubs' in front of every family with a child in a Class one of the ticked clubs is for, until the end of the last day. The clubs on offer and the way of giving places are then fixed",
      "calls": "app/actions/setup-club-choices.askClubChoices",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:130"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:131"
     },
     {
      "label": "Change day, then Save",
-     "does": "Gives families another last day, also after the first one is over",
+     "does": "Gives families another last day, also after the first one is over, until the draw is made",
      "calls": "app/actions/setup-club-choices.moveClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:359"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:370"
     },
     {
      "label": "Stop asking",
      "does": "Asks first ('Stop asking? Families can no longer choose, and the choices made so far can't be used after this. Every child stays in the clubs they are in. To give places by choice, you would ask every family again.'; after the last day 'Stop without giving the places? \u2026'), then takes the question away from every family, for good",
      "calls": "app/actions/setup-club-choices.stopClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:319"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:330"
     },
     {
      "label": "Edit, then Save",
@@ -11582,6 +11590,12 @@
      "at": "app/[school]/admin/clubs/choices/page.tsx:40"
     },
     {
+     "label": "Give places",
+     "to": "/[school]/admin/clubs/choices/places",
+     "when": "families were asked and the last day is over",
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:303"
+    },
+    {
      "label": "Add your clubs first",
      "to": "/[school]/admin/clubs",
      "when": "the school has no club that runs",
@@ -11641,6 +11655,205 @@
    ],
    "differences": null,
    "asBuilt": "The owner, 22 December 2026: every year a notification goes to each parent, who is shown what the club is and what the student will learn in it, and confirms the top three priorities (docs/school-architecture.md, 'Families choose the clubs')."
+  },
+  {
+   "route": "/[school]/admin/clubs/choices/places",
+   "name": "Club places",
+   "area": "School set-up",
+   "purpose": "Once families have chosen, make the draw, read which club each child would get, change what you like, and give the places.",
+   "shows": [
+    "Heading 'Club places', the way back to Club choices, and how the list below was made: 'Rahat put the children whose families chose in one random order, and each in turn got the highest choice that still had a place. The order stays the same however often you open this page.', or that children who came late in the last draw came early, or that the children whose families chose first went first; where the school decides, 'Your school gives every place itself, so each child starts without one. Choose a club for each.'",
+    "Where the places go by a fair draw, before it is made, in place of all that follows: '12 of 14 children's families have answered.', how the draw goes, 'To give families more time, change the day on Club choices first: once the draw is made, nobody can choose any more.', and 'Draw now'",
+    "The clubs on offer by name, each with how many children it would have, '30 of 30 places' or '12 children' for one without a limit, then 'No place', 'Not answered' and 'No club' with theirs; the open one is dark, and one with more children than places is said in red",
+    "The open list, at first 'No place' when a child has none: every child with the Section and 'Turn 12 of 29' (nobody has a turn where the school decides), the clubs the family chose in order, the one given in bold and '(closed)' after one closed since, 'Now in Chess Club', and the club given in a box, with 'First choice' under it",
+    "In the box: the clubs for the child's Class and those the child is in, '(full)' after one with no place left, and 'No place' or 'No club'; 'No change' for a child whose family never answered, who keeps the clubs he is in",
+    "At the foot: '2 children changed by you' with 'Undo', and 'Give places'; what was changed is kept in this browser until the places are given, so leaving the page loses none of it",
+    "While families may still choose: 'Families choose until the end of Tuesday, 5 January. The places can be given from the next day.'; when nobody was asked, or the places are given: 'No choice of clubs is waiting for its places.'",
+    "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Draw now, twice",
+     "does": "Asks first ('Make the draw? It is made only once, and no family can choose after it.'), then puts the children whose families chose in one random order, and the page shows the list",
+     "calls": "app/actions/setup-club-choices.drawClubRound",
+     "at": "app/[school]/admin/clubs/choices/places/DrawNow.tsx:37"
+    },
+    {
+     "label": "Give places, then Give now",
+     "does": "Asks first ('412 children get a club, and 3 have no place. Their families read it in Rahat at once. Places are given only once; later changes are made on each club's own page.'), then saves the whole list or none of it, and opens Club choices; a list opened before families were given another day is refused, 'Families were given another day after you opened this page, so this list may be old. Reload the page.'",
+     "calls": "app/actions/setup-club-choices.placeClubChildren",
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:189"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:46"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Clubs, houses and teams (side menu)",
+     "to": "/[school]/admin/clubs",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:227"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:164"
+    },
+    {
+     "label": "\u2190 Club choices",
+     "to": "/[school]/admin/clubs/choices",
+     "when": null,
+     "at": "app/[school]/admin/clubs/choices/places/page.tsx:39"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/clubs/choices/places/page.tsx:30",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:187",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:187",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The owner, 22 December 2026: how a full club gives its places differs from school to school, with a fair draw built in: one random order, and each child in turn gets the highest choice that still has a place (docs/school-architecture.md, 'A club more children want than it has places')."
   },
   {
    "route": "/[school]/admin/staff/[staffId]",

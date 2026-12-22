@@ -102,7 +102,7 @@ const HOUSE_POINTS_MIGRATION = readFileSync(path.join(__dirname, "../../supabase
 const HOUSE_POINTS_HINTS = ["house_points_amount", "house_points_day", "house_points_reason", "house_points_saved", "house_points_gone"];
 // Writing what a club is, and asking the families to choose, meets these.
 const CLUB_CHOICES_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261223230000_club_choices.sql"), "utf8");
-const CLUB_CHOICES_HINTS = ["club_details_bad", "club_about_missing", "club_round_running", "club_round_clubs", "club_round_day", "club_round_over"];
+const CLUB_CHOICES_HINTS = ["club_details_bad", "club_about_missing", "club_round_running", "club_round_clubs", "club_round_day", "club_round_over", "club_round_early", "club_places_bad", "club_round_undrawn", "club_round_drawn"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");

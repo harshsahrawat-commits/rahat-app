@@ -4,8 +4,8 @@
  * School set-up › Clubs, houses and teams › Club choices
  * (docs/school-architecture.md, "Families choose the clubs"): the admin
  * writes what each club is, which families read before they choose, then asks
- * every family to choose until the end of a last day, moves that day, or
- * stops asking.
+ * every family to choose until the end of a last day, moves that day, stops
+ * asking, or, once the day is over, makes the draw and gives the places.
  *
  * Every action re-checks who is asking (gateAdmin) and writes through the
  * admin's own Supabase session, so the rules of migration 20261223230000
@@ -53,8 +53,19 @@ async function refusal(actor: AdminActor, error: Parameters<typeof setupErrorKin
       return { ok: false, error: E.closed };
     case "club_round_running":
       return { ok: false, error: E.roundRunning };
+    case "club_places_bad":
+      return { ok: false, error: E.placesBad };
+    case "club_round_drawn":
+      return { ok: false, error: E.roundDrawn };
+    case "club_round_undrawn":
+      return { ok: false, error: E.roundUndrawn };
     case "club_round_clubs":
+    case "student_group_closed":
       return { ok: false, error: E.roundClubs };
+    case "club_round_early":
+      return { ok: false, error: E.roundEarly };
+    case "student_group_child_gone":
+      return { ok: false, error: E.childLeft };
     case "club_round_over":
       return { ok: false, error: E.roundOver };
     case "student_group_not_yours":
@@ -127,7 +138,7 @@ export async function askClubChoices(slug: string, input: { clubs?: unknown; las
   return keepRound(actor, asked.data, "asked", { clubs, lastDay: input.lastDay, placesBy, takeTurns });
 }
 
-/** Another last day for the families, also after the first one is over, until the places are given. */
+/** Another last day for the families, also after the first one is over, until the draw is made or the places are given. */
 export async function moveClubRound(slug: string, roundId: string, lastDay: string): Promise<SetupResult> {
   if (!isUuid(roundId ?? "")) return { ok: false, error: E.gone };
   if (!isLastDay(lastDay)) return { ok: false, error: E.lastDay, field: "lastDay" };
@@ -152,12 +163,53 @@ export async function stopClubRound(slug: string, roundId: string): Promise<Setu
   return keepRound(actor, roundId, "stopped", {});
 }
 
+/** Makes the draw, once, after the last day. Pressed again, or by another admin at the same time, it is the same draw and is on the ledger once. */
+export async function drawClubRound(slug: string, roundId: string): Promise<SetupResult> {
+  if (!isUuid(roundId ?? "")) return { ok: false, error: E.gone };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const { data: made, error } = await actor.supabase.rpc("draw_club_round", { p_round: roundId });
+  if (error) return refusal(actor, error, "making the draw for the clubs");
+  if (made) return keepRound(actor, roundId, "drawn", {});
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: roundId };
+}
+
+/**
+ * Gives the places, once, after the last day: each child leaves the other
+ * clubs of the round and joins the one named, or none. A child left out, who
+ * had no turn, keeps what he has. The database saves all of them or none.
+ * `lastDay` is the last day the list was made after: where it has moved since,
+ * families may have answered anew, and the list is not given.
+ */
+export async function placeClubChildren(slug: string, roundId: string, lastDay: string, places: readonly { student: string; club: string | null }[]): Promise<SetupResult> {
+  if (!isUuid(roundId ?? "")) return { ok: false, error: E.gone };
+  const given = Array.isArray(places) ? places.map((p) => ({ student: String(p?.student), club: p?.club ?? null })) : [];
+  if (!given.every((p) => isUuid(p.student) && (p.club === null || isUuid(p.club)))) return { ok: false, error: E.roundClubs };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const doing = "giving the places of the clubs";
+  const round = await actor.supabase.from("club_choice_rounds").select("last_day").eq("school_id", actor.schoolId).eq("id", roundId).maybeSingle();
+  if (round.error) return refusal(actor, round.error, doing);
+  if (!round.data) return { ok: false, error: E.roundOver };
+  if (round.data.last_day !== lastDay) return { ok: false, error: E.placesOld };
+
+  const { error } = await actor.supabase.rpc("place_club_children", { p_round: roundId, p_places: given });
+  if (error) return refusal(actor, error, doing);
+  // Who got which club is on record with the round itself.
+  return keepRound(actor, roundId, "placed", { children: given.length, placed: given.filter((p) => p.club !== null).length });
+}
+
 /** The day passed while the form was open. */
 function dayRefusal(error: Parameters<typeof setupErrorKind>[0]): SetupResult | null {
   return setupErrorKind(error) === "club_round_day" ? { ok: false, error: E.lastDay, field: "lastDay" } : null;
 }
 
-async function keepRound(actor: AdminActor, roundId: string, what: "asked" | "moved" | "stopped", payload: Json): Promise<SetupResult> {
+async function keepRound(actor: AdminActor, roundId: string, what: "asked" | "moved" | "stopped" | "drawn" | "placed", payload: Json): Promise<SetupResult> {
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
     actorId: actor.staffId,

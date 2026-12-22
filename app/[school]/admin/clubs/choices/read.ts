@@ -38,6 +38,8 @@ export type RoundView = {
   over: boolean;
   placesBy: ClubPlacesBy;
   takeTurns: boolean;
+  /** The day in India the draw was made, or null. */
+  drawnOn: string | null;
   asked: number;
   answered: number;
   notOnRahat: number;
