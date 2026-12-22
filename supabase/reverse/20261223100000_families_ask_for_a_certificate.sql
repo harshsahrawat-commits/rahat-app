@@ -27,6 +27,7 @@ drop function if exists public.make_requested_certificate(uuid, uuid, text, json
 drop function if exists public.certificate_request_for_change(uuid);
 drop function if exists public.certificate_requests_for_office(uuid, uuid);
 drop function if exists public.parent_child_certificate_requests(uuid);
+drop function if exists public.certificate_request_copy(uuid, boolean);
 drop function if exists public.certificate_request_document_state(uuid, uuid[]);
 drop function if exists public.take_back_certificate_request(uuid);
 drop function if exists public.ask_for_certificate(uuid, uuid, text, text, uuid);

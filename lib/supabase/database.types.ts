@@ -14138,6 +14138,11 @@ export type Database = {
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
       // Called only by the certificate request functions; nobody may call it directly.
+      certificate_request_copy: {
+        Args: { p_family: boolean; p_issued: string }
+        Returns: string
+      }
+      // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_document_state: {
         Args: { p_document: string; p_replaced: string[] }
         Returns: string

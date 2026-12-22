@@ -122,7 +122,7 @@ create table public.certificate_requests (
     asked_by_name = btrim(asked_by_name) and char_length(asked_by_name) between 1 and 200
   ),
   constraint certificate_requests_reply_check check (
-    reply is null or (reply = btrim(reply) and char_length(reply) between 1 and 500)
+    reply is null or (reply = regexp_replace(reply, '^\s+|\s+$', '', 'g') and char_length(reply) between 1 and 500)
   ),
   constraint certificate_requests_outcome_check check (outcome in ('issued', 'given', 'declined')),
   constraint certificate_requests_closed_check check (
@@ -330,6 +330,29 @@ revoke execute on function public.certificate_request_document_state(uuid, uuid[
 comment on function public.certificate_request_document_state(uuid, uuid[]) is
   'Where the documents started for a certificate request stand, the last one and those it replaced: none, making, waiting (to be issued, or its PDF to be filed) or signing. For the certificate request functions only; 20261223100000.';
 
+-- The copy that answers a request today: the certificate it became, or the
+-- newest printed correction of it. For the family (p_family), the newest of
+-- those they were shown, which is the one in the child's Documents. A printed
+-- copy has at most one printed correction (20261103160000). Called only by the
+-- functions below.
+create or replace function public.certificate_request_copy(p_issued uuid, p_family boolean) returns uuid
+language sql stable security definer set search_path = '' as $$
+  with recursive copies as (
+    select i.id, i.school_id, i.family_visible_from, 0 as step from public.issued_documents i where i.id = p_issued
+    union all
+    select n.id, n.school_id, n.family_visible_from, c.step + 1
+    from copies c
+    join public.issued_documents n on n.replaces_id = c.id and n.school_id = c.school_id and n.pdf_file_id is not null
+  )
+  select c.id from copies c
+  where not p_family or c.family_visible_from <= now()
+  order by c.step desc
+  limit 1;
+$$;
+revoke execute on function public.certificate_request_copy(uuid, boolean) from public, anon, authenticated, service_role;
+comment on function public.certificate_request_copy(uuid, boolean) is
+  'The copy of an issued certificate that stands today, its printed corrections followed; with p_family, the newest one the family was shown, or none. For the certificate request functions only; 20261223100000.';
+
 create or replace function public.parent_child_certificate_requests(stu uuid)
 returns table (
   id uuid, certificate text, purpose text, asked_by_name text, asked_at timestamptz,
@@ -341,16 +364,16 @@ language sql stable security definer set search_path = '' as $$
          r.closed_at is null and r.taken_back_at is null
            and public.certificate_request_document_state(r.document_id, r.replaced_document_ids) <> 'none',
          r.taken_back_at, r.closed_at, r.outcome, r.reply,
-         case when i.family_visible_from <= now() then i.number end
+         i.number
   from public.certificate_requests r
-  left join public.issued_documents i on i.id = r.issued_document_id and i.school_id = r.school_id
+  left join public.issued_documents i on i.id = public.certificate_request_copy(r.issued_document_id, true) and i.school_id = r.school_id
   where r.student_id = stu and public.is_guardian_of(r.school_id, stu)
   order by r.asked_at desc, r.id;
 $$;
 revoke execute on function public.parent_child_certificate_requests(uuid) from public, anon;
 grant execute on function public.parent_child_certificate_requests(uuid) to authenticated;
 comment on function public.parent_child_certificate_requests(uuid) is
-  'A parent''s read of the certificates their family asked for this child, newest first: whether the office has started it, and how it ended. issued_number is empty until the issued certificate is shown to the family. Nothing for anyone else. 20261223100000.';
+  'A parent''s read of the certificates their family asked for this child, newest first: whether the office has started it, and how it ended. issued_number is that of the newest copy the family was shown, a correction included, and empty until then. Nothing for anyone else. 20261223100000.';
 
 -- ─── the office ─────────────────────────────────────────────────────────────
 
@@ -364,12 +387,14 @@ language sql stable security definer set search_path = '' as $$
   select r.id, r.student_id, st.full_name, r.certificate, r.purpose, r.asked_by_name, r.asked_at,
          r.document_id, public.certificate_request_document_state(r.document_id, r.replaced_document_ids),
          r.document_id is not null and public.document_access(r.document_id) is not null,
-         m.full_name, r.made_at, r.taken_back_at, r.closed_at, c.full_name, r.outcome, r.reply, r.issued_document_id
+         m.full_name, r.made_at, r.taken_back_at, r.closed_at, c.full_name, r.outcome, r.reply,
+         public.certificate_request_copy(r.issued_document_id, false)
   from public.certificate_requests r
   join public.students st on st.id = r.student_id and st.school_id = r.school_id
   left join public.staff m on m.id = r.made_by_staff_id and m.school_id = r.school_id
   left join public.staff c on c.id = r.closed_by_staff_id and c.school_id = r.school_id
   where r.school_id = p_school
+    and st.archived_at is null
     and (select public.has_ability(p_school, 'pupils.admit'))
     and case when p_student is null then r.closed_at is null and r.taken_back_at is null else r.student_id = p_student end
   order by r.asked_at, r.id;
@@ -377,7 +402,7 @@ $$;
 revoke execute on function public.certificate_requests_for_office(uuid, uuid) from public, anon;
 grant execute on function public.certificate_requests_for_office(uuid, uuid) to authenticated;
 comment on function public.certificate_requests_for_office(uuid, uuid) is
-  'The office''s read of the certificates families asked for: the school''s open ones, or every one of one child, the oldest first, with where the document started for each stands. For whoever admits children (pupils.admit: the office, and the admin); nothing for anyone else. 20261223100000.';
+  'The office''s read of the certificates families asked for: the school''s open ones, or every one of one child, the oldest first, with where the document started for each stands and the copy that stands of an issued one, its corrections followed. A child whose admission was entered in error is left out. For whoever admits children (pupils.admit: the office, and the admin); nothing for anyone else. 20261223100000.';
 
 -- The request, for the office to act on: locked, open, and of a school where
 -- the signed-in person admits children. Called only by the functions below.
@@ -391,7 +416,10 @@ begin
     raise exception 'only the office answers a family''s request for a certificate'
       using errcode = 'insufficient_privilege', hint = 'certificate_not_office';
   end if;
-  if v_r.closed_at is not null or v_r.taken_back_at is not null then
+  -- A child whose admission was entered in error is hidden from the whole
+  -- school (enter_admission_in_error()), and so are their requests.
+  if v_r.closed_at is not null or v_r.taken_back_at is not null
+     or exists (select 1 from public.students st where st.id = v_r.student_id and st.archived_at is not null) then
     raise exception 'this request is no longer open'
       using errcode = 'check_violation', hint = 'certificate_closed';
   end if;
@@ -400,7 +428,7 @@ end;
 $$;
 revoke execute on function public.certificate_request_for_change(uuid) from public, anon, authenticated, service_role;
 comment on function public.certificate_request_for_change(uuid) is
-  'A certificate request, locked for the office to act on, or a refusal: not the office (certificate_not_office), or no longer open (certificate_closed). For the certificate request functions only; 20261223100000.';
+  'A certificate request, locked for the office to act on, or a refusal: not the office (certificate_not_office), or no longer open, a child entered in error included (certificate_closed). For the certificate request functions only; 20261223100000.';
 
 -- Starts the document for a request in the maker's own Workspace, in one step
 -- with remembering it, so a half-done press leaves neither. p_layout empty is
@@ -454,7 +482,8 @@ create or replace function public.answer_certificate_request(p_request uuid, p_o
 language plpgsql security definer set search_path = '' as $$
 declare
   v_r public.certificate_requests%rowtype := public.certificate_request_for_change(p_request);
-  v_reply text := nullif(btrim(coalesce(p_reply, '')), '');
+  -- Line breaks and tabs at either end go too: a reason of blank lines is none.
+  v_reply text := nullif(regexp_replace(coalesce(p_reply, ''), '^\s+|\s+$', '', 'g'), '');
   v_me uuid := public.my_staff_id(v_r.school_id);
 begin
   if p_outcome is null or p_outcome not in ('given', 'declined') then

@@ -46294,12 +46294,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const no = await ask({ certificate: "Sports certificate", purpose: "a club trial" });
         await as(OFF);
         expect(await answerHint(no, "declined")).toBe("certificate_reply");
-        expect(await answerHint(no, "declined", "  ")).toBe("certificate_reply");
+        for (const blank of ["  ", "\n\n", " \t\r\n "]) expect(await answerHint(no, "declined", blank), JSON.stringify(blank)).toBe("certificate_reply");
         expect(await answerHint(no, "declined", "x".repeat(501))).toBe("certificate_reply");
         expect(await answerHint(paper, "given", "Collected")).toBe("certificate_reply");
         for (const outcome of ["issued", null]) expect(await answerHint(paper, outcome)).toBe("certificate_outcome");
         await client.query(ANSWER, [paper, "given", null]);
-        await client.query(ANSWER, [no, "declined", "Zoya played for no school team this year."]);
+        await client.query(ANSWER, [no, "declined", "\n Zoya played for no school team this year.\n"]);
         expect(await answerHint(paper, "given")).toBe("certificate_closed");
         expect(await office()).toEqual([]);
         await as(GPAR);
@@ -46325,6 +46325,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Having seen hers, the admin starts his own in its place.
         const second = await make(request, bonafide, first);
         expect(await office()).toMatchObject([{ document_id: second, document_state: "making", document_opens: true }]);
+        // Mrs Gupta sees that he started it, and is not offered to open a page of his Workspace.
+        await as(OFF);
+        expect(await office()).toMatchObject([{ document_id: second, document_state: "making", document_opens: false }]);
+        await as(ADM);
         await client.query("select delete_document($1)", [second]);
         await as(OFF);
         expect(await office()).toMatchObject([{ document_state: "none" }]);
@@ -46387,6 +46391,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const request = await ask();
         await as(OFF);
         const hers = await make(request, null);
+        // A page of her own is Zoya's too, as one made from the school's certificate is.
+        expect(one(await client.query("select layout_id, student_id from workspace_documents where id = $1", [hers]))).toEqual({ layout_id: null, student_id: s.stuPriA });
         await as(ADM);
         const his = await make(request, null, hers);
         // Hers goes to the principal: nobody declines the request meanwhile, though his is the one on the list.
@@ -46400,6 +46406,99 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(OFF);
         expect(await office()).toEqual([]);
         expect(await office(s.stuPriA)).toMatchObject([{ id: request, outcome: "issued", issued_document_id: issue.id }]);
+      });
+    });
+
+    it("a certificate out for signing holds the request though a colleague started a newer one, and frees it once its signing is withdrawn", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await officeIssues();
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        const hers = await make(request, null);
+        await as(ADM);
+        const his = await make(request, null, hers);
+        await as(OFF);
+        const issue = await issueFrom(hers);
+        await client.query("select send_for_signing($1, $2::jsonb, 'issuer_taps', true)", [issue.id, JSON.stringify([{ user_id: TPRI, role: "Class teacher" }])]);
+        expect(await office()).toMatchObject([{ id: request, document_id: his, document_state: "signing" }]);
+        expect(await answerHint(request, "given")).toBe("certificate_on_its_way");
+        await client.query("select withdraw_signing((select id from document_signings where issue_id = $1))", [issue.id]);
+        expect(await office()).toMatchObject([{ id: request, document_id: his, document_state: "making" }]);
+        expect(await answerHint(request, "given")).toBe("no error");
+      });
+    });
+
+    it("once Zoya's certificate is corrected, her request names the copy that stands, as soon as the family may see it", async () => {
+      for (const firstWasShown of [false, true]) {
+        await inTx(async (as) => {
+          const which = firstWasShown ? "the first copy was shown" : "the first copy was never shown";
+          await as(null);
+          await prefix();
+          await officeIssues();
+          await as(GPAR);
+          const request = await ask();
+          await as(OFF);
+          const doc = await make(request, null);
+          const first = await issueFrom(doc);
+          await as(null);
+          await print(first.id);
+          await as(OFF);
+          if (firstWasShown) await client.query("select release_issued_document($1)", [first.id]);
+          const seen = async () => {
+            await as(GPAR);
+            const row = one({ rows: await family() } as QueryResult<FamilyRow>);
+            const shown = (await client.query<{ number: string }>("select number from parent_child_documents($1)", [s.stuPriA])).rows.map((r) => r.number);
+            if (row.issued_number !== null) expect(shown, which).toContain(row.issued_number);
+            return row.issued_number;
+          };
+          const officeSees = async () => {
+            await as(OFF);
+            return (await office(s.stuPriA)).map((r) => r.issued_document_id);
+          };
+          // The date of birth was wrong: numbered again, and until its PDF is filed the first copy still stands.
+          await as(OFF);
+          const second = one(await client.query<{ id: string; number: string }>("select id, number from start_issue($1, 'certificate', 'Bonafide certificate', $2, null, $3, $4, $5)", [S1, s.stuPriA, doc, first.id, sha(randomUUID())]));
+          expect(await officeSees(), which).toEqual([first.id]);
+          await as(null);
+          await print(second.id);
+          expect(await officeSees(), which).toEqual([second.id]);
+          // Not shown yet: the family still has the first copy, or none.
+          expect(await seen(), which).toBe(firstWasShown ? first.number : null);
+          await as(OFF);
+          await client.query("select release_issued_document($1)", [second.id]);
+          expect(await seen(), which).toBe(second.number);
+        });
+      }
+    });
+
+    it("a child whose admission was entered in error leaves the office's list, and no certificate is asked for, started or answered for them", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const today = one(await client.query<{ d: string }>("select to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as d")).d;
+        const child = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Mehta') returning id", [S1]);
+        const guardian = one(await client.query<{ g: string }>("select id as g from guardians where user_id = $1 and school_id = $2", [GPAR, S1])).g;
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, child, guardian, GPAR],
+        );
+        await as(OFF);
+        await client.query("select admit_student($1, $2, $3::date)", [child, s.lvl3, today]);
+        await as(GPAR);
+        const request = await ask({ child });
+        const zoyas = await ask();
+        await as(OFF);
+        expect((await office()).map((r) => r.id).sort()).toEqual([request, zoyas].sort());
+        await client.query("select enter_admission_in_error($1, null)", [child]);
+        expect((await office()).map((r) => r.id)).toEqual([zoyas]);
+        expect(await office(child)).toEqual([]);
+        expect(await makeHint(request, null)).toBe("certificate_closed");
+        expect(await answerHint(request, "given")).toBe("certificate_closed");
+        await as(GPAR);
+        expect(await askHint({ child, certificate: "Character certificate" })).toBe("certificate_not_yours");
+        expect(await hintFrom(BACK, [request])).toBe("certificate_not_yours");
       });
     });
 
@@ -46550,6 +46649,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             `select certificate_request_parent('${S1}', '${s.stuPriA}')`,
             "select certificate_request_for_change(gen_random_uuid())",
             "select certificate_request_document_state(gen_random_uuid(), '{}')",
+            "select certificate_request_copy(gen_random_uuid(), false)",
           ]) {
             expect((await attempt(sql))?.code, sql).toBe("42501");
           }
