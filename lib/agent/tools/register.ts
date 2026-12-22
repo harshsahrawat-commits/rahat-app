@@ -241,11 +241,14 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   }
   // Each part of the name the person said: as written ("Shah", "D'Souza"), or, as matchChild takes it, by a word
   // that sounds like a word Rahat asked for, however either is spelled ("Kabeer" names Kabir, asked as "Kabir
-  // Test", #1536). A word shorter than five letters counts only as written, because so many everyday ones sound
-  // like a name ("week" is Vik, "Wed" Ved, "too" Tu), as marks dictation lets a name of four letters or fewer
-  // slip only by a dropped h (couldBe in lib/speech/spoken-marks.ts).
-  const askedSounds = new Set(nameChunks(asked).flatMap(soundsOfPart));
-  const heardSounds = new Set(nameChunks(heard).flatMap((chunk) => soundsOfPart(chunk, HEARD_BY_SOUND_FROM)));
+  // Test", #1536). A word shorter than five letters counts by its sound only when it is the very word Rahat asked
+  // by ("Puja", asked as "Puja", names Pooja), because so many everyday ones sound like a name ("week" is Vik, "Wed"
+  // Ved, "too" Tu) and only Rahat's reading of the sentence says which word was the name.
+  const askedSounds = new Set(nameChunks(asked).flatMap((chunk) => soundsOfPart(chunk)));
+  const askedWords = new Set(namingWords(asked));
+  const byItsSound = (w: string) =>
+    w.replace(/[^\p{L}\p{N}]/gu, "").length >= HEARD_BY_SOUND_FROM || (namingWords(w).length > 0 && namingWords(w).every((x) => askedWords.has(x)));
+  const heardSounds = new Set(nameChunks(heard).flatMap((chunk) => soundsOfPart(chunk, byItsSound)));
   const heardChunks = nameChunks(heard).map((chunk) => tokens(chunk).join(" "));
   const heardParts = nameChunks(child.name)
     .map((part) => {
@@ -260,7 +263,7 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   // Another child the same words could name ("Souza" is Maria Souza's name too, "Arif" Arif Shah's) means asking.
   return !roster.some((other) => {
     if (other.id === child.id) return false;
-    const theirs = new Set(nameChunks(other.name).flatMap(soundsOfPart));
+    const theirs = new Set(nameChunks(other.name).flatMap((chunk) => soundsOfPart(chunk)));
     return heardParts.every((hits) => hits.every((h) => theirs.has(h)));
   });
 }
@@ -275,15 +278,15 @@ const soundOf = (part: string) => soundWords(part)?.[0] ?? squash(part);
  * How a part of a name, or a word a person said, may be heard: whole as it
  * sounds ("D'Souza" is dsouza) and each of its words that can name a child
  * ("souza"), so "Kabeer's" is heard as Kabeer and "Kabeer,Diya" as both. A
- * lone letter is never a sound, as it is never a naming word; `from` leaves
- * out words with fewer letters or digits than that.
+ * lone letter is never a sound, as it is never a naming word; `keep` leaves
+ * out the words it refuses.
  */
-function soundsOfPart(part: string, from = 2): string[] {
-  const words = [part, ...namingWords(part)].filter((w) => w.replace(/[^\p{L}\p{N}]/gu, "").length >= from);
+function soundsOfPart(part: string, keep: (word: string) => boolean = () => true): string[] {
+  const words = [part, ...namingWords(part)].filter(keep);
   return [...new Set(words.map(soundOf))].filter((s) => s.length > 1);
 }
 
-/** The fewest letters a word the person said needs to name a child by its sound alone ("Kabeer" for Kabir). */
+/** The fewest letters a word the person said needs to name a child by its sound alone, whatever Rahat asked by ("Kabeer" for Kabir Test). */
 const HEARD_BY_SOUND_FROM = 5;
 
 /**
