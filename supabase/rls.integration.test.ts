@@ -28884,6 +28884,78 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mrs Sharma's notice to English for 3-A, after her last day: Mr Rao, who teaches the group from the next day and is not Aarav's Class teacher, records his family's slip by holding the notice alone, and she no longer may", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [s.secPriA]);
+          const { notice } = await tripForm(as, { audience: "group", targets: [s.grpPriA] }, TPRI);
+          // While she is still here, he holds nothing.
+          const his = await slip(as, TSEC);
+          await as(TSEC);
+          expect(aarav(await families([notice]))).toEqual([]);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, his, "consent"])).toBe("paper_not_yours");
+          const hers = await slip(as, TPRI);
+          await as(null);
+          await client.query(`update staff set left_on = ${DAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          const period = await insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+            [S1, s.sess1],
+          );
+          await client.query(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             select $1, $2, $3, 1, $4, id, ${DAY} from staff where user_id = $5 and school_id = $1`,
+            [S1, s.sess1, period, s.grpPriA, TSEC],
+          );
+          await as(TPRI);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, hers, "consent"])).toBe("paper_not_yours");
+          await as(TSEC);
+          expect(aarav(await families([notice]))).toEqual([{ notice, signed: null }]);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, his, "consent"])).toBe("no error");
+          // The admin records the slip again with No consent: Mr Rao reads the newer answer by holding the notice alone.
+          const admins = await slip(as, ADM);
+          await as(ADM);
+          await client.query(RECORD_PAPER, [notice, s.stuPriA, admins, "no_consent"]);
+          await as(TSEC);
+          expect((await client.query("select 1 from children_in_scope('pupils.details') as c where c = $1", [s.stuPriA])).rowCount).toBe(0);
+          expect(await answers()).toEqual([{ notice_id: notice, answer: "no_consent" }]);
+        });
+      });
+
+      it("Aarav's slip, recorded by the admin, is read by the counsellor who issued the form, by Mrs Sharma who sent the notice after she stops teaching him, and by the principal, each by that right alone once every child's details are taken from the counsellor and the principal; Mr Rao, with none of them, reads nothing", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await makeClassTeacher(TPRI, s.secPriB);
+          await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [s.secPriA]);
+          await giveAbility(CNS, "documents.issue_forms");
+          await as(CNS);
+          const form = await startIssue({ kind: "form", student: null, title: "Trip consent form" });
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [form.id, await serverFile("issued")]);
+          await as(TPRI);
+          const notice = await carry({ issue: form.id, sign: 1, audience: "child", targets: [s.stuPriA] });
+          await as(null);
+          await client.query("delete from teaching_assignments where teaching_group_id = $1 and staff_id = (select id from staff where user_id = $2 and school_id = $3)", [s.grpPriA, TPRI, S1]);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+             select $1, id, 'pupils.details', false, 'school', '2026-04-01' from staff where school_id = $1 and user_id in ($2, $3)`,
+            [S1, P1, CNS],
+          );
+          const photo = await slip(as, ADM);
+          await as(ADM);
+          const paper = one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).id;
+          for (const uid of [CNS, TPRI, P1]) {
+            await as(uid);
+            expect((await client.query("select 1 from children_in_scope('pupils.details') as c where c = $1", [s.stuPriA])).rowCount, uid).toBe(0);
+            expect((await client.query("select 1 from forms_signed_on_paper where id = $1", [paper])).rowCount, uid).toBe(1);
+            expect(await answers(), uid).toEqual([{ notice_id: notice, answer: "consent" }]);
+          }
+          await as(TSEC);
+          expect((await client.query("select 1 from forms_signed_on_paper where id = $1", [paper])).rowCount).toBe(0);
+          expect(await answers()).toEqual([]);
+        });
+      });
+
       it("a Class teacher whose pupil left her Section yesterday no longer follows his family, and 3-B's Class teacher follows him from his first day there", async () => {
         await inTx(async (as) => {
           await as(null);
