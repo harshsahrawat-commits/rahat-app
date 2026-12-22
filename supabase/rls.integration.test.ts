@@ -22962,6 +22962,43 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Harsh, 5 Dec 2026 (audit F-040 a): "Admin may invite families like a
+    // notice: Mrs Rao invites Class 3's parents to the briefing." The admin
+    // writes notices to the whole school's parents since #1051, so her
+    // meeting reaches them the same way.
+    it("the admin invites the parents of Class III to a briefing as her notices reach them, and each of those families sees it on its calendar (audit F-040 a)", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const offered = (await client.query<{ a: string; t: string | null }>("select audience as a, target_id as t from meeting_audiences($1)", [S1])).rows.map(
+          (r) => (r.t ? `${r.a}:${r.t}` : r.a),
+        );
+        expect(offered).toEqual(
+          expect.arrayContaining(["school", `classes:${s.lvl3}`, `classes:${s.lvl7}`, `section:${s.secPriA}`, `section:${s.secPriB}`, "staff"]),
+        );
+        expect(
+          one(
+            await client.query<{ family_count: number }>("select family_count from meeting_reach($1, $2::jsonb)", [
+              S1,
+              JSON.stringify([{ audience: "classes", targets: [s.lvl3] }]),
+            ]),
+          ).family_count,
+        ).toBeGreaterThanOrEqual(2);
+        const briefing = await add({ title: "Class III parents' briefing", invites: [{ audience: "classes", targets: [s.lvl3] }] });
+        // The whole school's parents, and one child's, are hers to invite too.
+        expect(await addHint({ invites: [{ audience: "school" }] })).toBe("no error");
+        expect(await addHint({ invites: [{ audience: "child", targets: [s.stuSec] }] })).toBe("no error");
+        // The family of a child in 3-A and the family of a child in 3-B see it.
+        await as(GPAR);
+        expect(await parentSeen()).toContain(`${briefing}:${s.stuPriA}`);
+        await as(GPAR2);
+        expect(await parentSeen()).toContain(`${briefing}:${s.stuPriB}`);
+        await as(null);
+        expect(
+          one(await client.query<{ label: string }>("select label from meeting_invites where meeting_id = $1", [briefing])).label,
+        ).toMatch(/Class III/);
+      });
+    });
+
     it("checks its name, note, link, place, length and days", async () => {
       await inTx(async (as) => {
         await as(TPRI);
