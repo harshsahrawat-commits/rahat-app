@@ -35,7 +35,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // No "X-Powered-By: Next.js": it tells a stranger what to try first.
   poweredByHeader: false,
-  // A Workspace document is saved through a server action, and the database
+  // A Workspace document's words also travel through server actions (Save
+  // copy, say; saving as the person types has a route of its own), and the database
   // takes a body of up to 2 MB (BODY_MAX_BYTES, lib/documents/rules.ts), with
   // its pictures inside it. Next.js refuses an action's request above 1 MB
   // unless told otherwise; 3 MB leaves room for the request's own wrapping

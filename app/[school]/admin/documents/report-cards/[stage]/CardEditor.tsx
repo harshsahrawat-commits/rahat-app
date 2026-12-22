@@ -61,7 +61,7 @@ import {
   chooseRahatsReportCard,
   putRahatsCardBack,
   readLayoutDraft,
-  saveReportCardDraft,
+  type saveReportCardDraft,
   startReportCardChanges,
 } from "@/app/actions/setup-layouts";
 import { activateSchoolDocument, startSchoolDocumentChanges } from "@/app/actions/setup-school-documents";
@@ -73,6 +73,7 @@ import { fieldFor, fieldsIn, layoutNeeds } from "@/lib/documents/fields";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import { hpcLayoutBody, type HpcStage } from "@/lib/documents/hpc";
 import type { LayoutSource, LayoutStatus } from "@/lib/documents/layouts";
+import { sendFromEditor } from "@/lib/documents/leaving-send";
 import type { LetterheadView } from "@/lib/documents/look";
 import { RAHAT_WRITING, RAHAT_WROTE, type WritingDetail, type WroteDetail } from "@/lib/documents/rahat-writes";
 import type { SchoolDocumentKind } from "@/lib/documents/school-documents";
@@ -123,6 +124,15 @@ type Props = {
 };
 
 const SAVE_AFTER_MS = 1200;
+
+// The drafts left with a save still to finish, by layout. Kept outside the page: on coming back, the page shown
+// may be the one the browser kept from before the last words, so it reads the draft again once they are saved.
+const leftDrafts = new Map<string, Promise<void>>();
+
+// Through the draft's own address, so that a save sent while leaving arrives (lib/documents/leaving-send.ts).
+function sendDraft(school: string, layoutId: string, body: unknown, keep: string[]) {
+  return sendFromEditor<Awaited<ReturnType<typeof saveReportCardDraft>>>(`/api/documents/layouts/${layoutId}/draft`, { school, body, keep });
+}
 const LINK = "text-[15px] text-primary underline underline-offset-4 decoration-1 hover:text-primary-hover";
 
 /** Asks once before a step that changes which card is in use, or replaces the draft; the step closes the question once done. */
@@ -217,6 +227,8 @@ export default function CardEditor({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirty = useRef(false);
   const running = useRef<Promise<boolean> | null>(null);
+  // Whether anything was typed here, so that leaving has words the kept page may not have.
+  const touched = useRef(false);
 
   // The places still to settle on a draft rebuilt from the school's own card.
   // Each save names them (saveReportCardDraft's keep), so a place settled
@@ -241,7 +253,7 @@ export default function CardEditor({
     dirty.current = false;
     setSaveState("saving");
     const attempt = (async () => {
-      const done = await saveReportCardDraft(school, { layoutId: shown.layoutId!, body: handle.current!.getBody(), keep: keep.current });
+      const done = await sendDraft(school, shown.layoutId!, handle.current!.getBody(), keep.current).catch(() => ({ ok: false as const, error: words.notSaved }));
       if (!done.ok) {
         dirty.current = true;
         setSaveState("failed");
@@ -260,6 +272,7 @@ export default function CardEditor({
 
   function changed() {
     dirty.current = true;
+    touched.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void saveNow(), SAVE_AFTER_MS);
   }
@@ -269,16 +282,55 @@ export default function CardEditor({
     keep.current = keep.current.filter((k) => k !== id);
     setPlaces((all) => all.filter((u) => u.id !== id));
     dirty.current = true;
+    touched.current = true;
     if (timer.current) clearTimeout(timer.current);
     void saveNow();
   }
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  // Leaving through a link, the side menu or the back button sends what is left. The words are read at once, the
+  // editor being gone by the time a save already on its way finishes; if that one failed, they are sent again.
+  const leave = useRef(() => {});
+  leave.current = () => {
+    if (timer.current) clearTimeout(timer.current);
+    const layoutId = shown.layoutId;
+    if (!editing || !layoutId || !handle.current || !touched.current) return;
+    const last = handle.current.getBody();
+    const places = keep.current;
+    leftDrafts.set(
+      layoutId,
+      (running.current ?? Promise.resolve(true)).then(async () => {
+        if (!dirty.current) return;
+        dirty.current = false;
+        await sendDraft(school, layoutId, last, places).catch(() => undefined);
+      }),
+    );
+  };
+  useEffect(() => () => leave.current(), []);
+
+  // A draft left a moment ago and opened again: held still until those words are saved, then read afresh.
+  const [ready, setReady] = useState(false);
+  const [unread, setUnread] = useState(false);
+  useEffect(() => {
+    const layoutId = shown.layoutId;
+    const left = layoutId ? leftDrafts.get(layoutId) : undefined;
+    if (!ready || !editing || !layoutId || !left) return;
+    let alive = true;
+    handle.current?.hold(true);
+    void left
+      .then(() => readLayoutDraft(school, { layoutId }))
+      .catch(() => null)
+      .then((now) => {
+        if (!alive || !handle.current) return;
+        // Unread, the page stays held: saving what it shows could put older words back.
+        if (!now?.ok) return setUnread(true);
+        leftDrafts.delete(layoutId);
+        if (!handle.current.takeBody(now.body as Body)) handle.current.setBody(now.body as Body);
+        handle.current.hold(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [ready, editing, school, shown.layoutId]);
 
   // The page as laid out, or filled in for a child from a copy of it taken as the admin switches.
   const [view, setView] = useState<"layout" | "filled">("layout");
@@ -417,7 +469,9 @@ export default function CardEditor({
     );
   }
 
-  const saveLine = rahatUnseen
+  const saveLine = unread
+    ? words.lastWords
+    : rahatUnseen
     ? words.rahatChanged
     : rahatAnswering
       ? words.rahatAnswering
@@ -428,7 +482,7 @@ export default function CardEditor({
           : saveState === "failed"
             ? (saveError ?? words.notSaved)
             : null;
-  const saveAlert = rahatUnseen || (!rahatAnswering && saveState === "failed");
+  const saveAlert = unread || rahatUnseen || (!rahatAnswering && saveState === "failed");
 
   // A place in For you to place is pressed: the page brings it into view, the cursor just after its words,
   // going back to the page as laid out first if the filled card is showing.
@@ -621,6 +675,7 @@ export default function CardEditor({
           places={marks}
           onReady={(h) => {
             handle.current = h;
+            setReady(true);
           }}
           toolbarExtra={
             <>

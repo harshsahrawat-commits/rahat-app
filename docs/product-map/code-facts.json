@@ -8582,14 +8582,14 @@
     {
      "kind": "link",
      "computed": "${home}?version=${v.id}",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:557",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:611",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:644",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:699",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -8598,13 +8598,13 @@
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:384",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:410",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:462",
      "from": "screen"
     },
     {
@@ -9627,14 +9627,14 @@
     {
      "kind": "link",
      "computed": "${home}?version=${v.id}",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:557",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:611",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:644",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:699",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -9643,13 +9643,13 @@
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:384",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:410",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:462",
      "from": "screen"
     },
     {
@@ -104924,21 +104924,6 @@
     {
      "action": "documents.workspaceUploadLinks",
      "at": "app/[school]/workspace/[documentId]/slide-pictures.ts:13",
-     "from": "screen"
-    },
-    {
-     "action": "documents.lockWorkspaceDocument",
-     "at": "components/documents/editor/useDocumentSaving.ts:17",
-     "from": "screen"
-    },
-    {
-     "action": "documents.saveWorkspaceDocument",
-     "at": "components/documents/editor/useDocumentSaving.ts:17",
-     "from": "screen"
-    },
-    {
-     "action": "documents.unlockWorkspaceDocument",
-     "at": "components/documents/editor/useDocumentSaving.ts:17",
      "from": "screen"
     },
     {
