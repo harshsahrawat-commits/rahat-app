@@ -267,6 +267,46 @@ export async function readKnownNames(actor: StaffActor, child: { name: string; s
   return [child.name, ...(await readSectionNames(actor, child.sectionId, today))];
 }
 
+/** The child a remark is about, their Section and the names around them, for a name Rahat could not place (lib/speech/meant-page.ts). */
+export type RemarkNames = { name: string; section: string | null; classTeacher: boolean; known: string[] };
+
+/** Null when the address names no child of the school, or the person may not write a remark about this one, as `readWritePage` has it. */
+export async function readRemarkNames(actor: StaffActor, studentId: string, today = todayInIndia()): Promise<RemarkNames | null> {
+  const { supabase, schoolId } = actor;
+  const [studentRes, codes] = await Promise.all([
+    supabase.from("students").select("full_name").eq("school_id", schoolId).eq("id", studentId).maybeSingle(),
+    codesForChild(actor, studentId),
+  ]);
+  const student = readData(studentRes);
+  if (!student || !codes.includes("remarks.write")) return null;
+  const [place, mySections] = await Promise.all([readPlaceToday(actor, studentId, today), readMyClassSections(actor)]);
+  return {
+    name: student.full_name,
+    section: place?.label ?? null,
+    classTeacher: !!place && mySections.some((s) => s.id === place.sectionId),
+    known: await readKnownNames(actor, { name: student.full_name, sectionId: place?.sectionId ?? null }, today),
+  };
+}
+
+/** The Section a child is placed in on a day, and its name ("3-A"); null when in none. */
+async function readPlaceToday(actor: StaffActor, studentId: string, today: string): Promise<{ sectionId: string; label: string | null } | null> {
+  const place = readData(
+    await actor.supabase
+      .from("enrollments")
+      .select("section_id, sections(name, class_levels(name, short_name))")
+      .eq("school_id", actor.schoolId)
+      .eq("student_id", studentId)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`)
+      .order("valid_from", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+  if (!place?.section_id) return null;
+  const k = place.sections?.class_levels;
+  return { sectionId: place.section_id, label: k ? sectionLabel({ name: k.name, shortName: k.short_name }, place.sections?.name ?? null) : null };
+}
+
 /** A remark the writer may write about the child: a subject they teach them, or the child as a whole. */
 export type RemarkChoice = { subjectId: string | null; label: string };
 
@@ -348,24 +388,13 @@ export async function readWritePage(
   const codes = await codesForChild(actor, studentId);
   if (!codes.includes("remarks.write")) return { kind: "refused", name: student.full_name };
 
-  const [placeRes, mySections, teachingRes] = await Promise.all([
-    supabase
-      .from("enrollments")
-      .select("section_id, sections(name, class_levels(name, short_name))")
-      .eq("school_id", schoolId)
-      .eq("student_id", studentId)
-      .lte("valid_from", today)
-      .or(`valid_to.is.null,valid_to.gte.${today}`)
-      .order("valid_from", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+  const [place, mySections, teachingRes] = await Promise.all([
+    readPlaceToday(actor, studentId, today),
     readMyClassSections(actor),
     supabase.rpc("groups_i_teach"),
   ]);
-  const place = readData(placeRes);
-  const k = place?.sections?.class_levels;
-  const section = k ? sectionLabel({ name: k.name, shortName: k.short_name }, place?.sections?.name ?? null) : null;
-  const classTeacher = !!place && mySections.some((s: ClassSection) => s.id === place.section_id);
+  const section = place?.label ?? null;
+  const classTeacher = !!place && mySections.some((s: ClassSection) => s.id === place.sectionId);
   const myGroups = readData(teachingRes) ?? [];
   const taught =
     myGroups.length === 0
@@ -450,7 +479,7 @@ export async function readWritePage(
     name: student.full_name,
     firstName: firstName(student.full_name),
     section,
-    sectionId: place?.section_id ?? null,
+    sectionId: place?.sectionId ?? null,
     choices,
     chosen,
     mine,
