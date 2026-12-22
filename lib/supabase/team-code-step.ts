@@ -3,8 +3,8 @@
 // 2026). Supabase marks such a sign-in `aal2`; one that stopped after the
 // password is `aal1`. Every place that lets the team in, pages, server actions
 // and the team's /api routes, asks this beside is_rahat_team(), so the
-// password alone opens nothing of a case. The database step that follows makes
-// is_rahat_team() itself ask the same.
+// password alone opens nothing of a case. The database asks the same:
+// is_rahat_team() answers yes only at aal2 (migration 20261222150000).
 
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
@@ -33,7 +33,7 @@ export async function teamCodeTyped(supabase: ClaimsReader, token?: string): Pro
  * the Rahat team can sign in with a password (migration 20261221233000). This
  * is how the code page, the team's layout and /app know to ask for the code
  * without asking is_rahat_team(), which answers no until the code is typed
- * once the team's database step lands. False when the claims cannot be
+ * (migration 20261222150000). False when the claims cannot be
  * checked, and for an emailed code's sign-in, which is never asked for one.
  */
 export async function codeStepDue(supabase: ClaimsReader): Promise<boolean> {
