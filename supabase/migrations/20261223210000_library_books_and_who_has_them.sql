@@ -590,6 +590,8 @@ language sql stable security definer set search_path = '' as $$
     cross join lateral (
       select coalesce(st.left_on, adm.left_on) as left_on,
              least(public.library_open_from(l.school_id, l.student_id, l.due_on), coalesce(st.left_on, adm.left_on)) as due
+      -- Works the due day out once for each book, not once for each use of it.
+      offset 0
     ) d
    where l.school_id = s and l.ended_on is null
      and (p_loan is null or l.id = p_loan)
