@@ -126,11 +126,12 @@ at most 40 lines, each label 1 to 60 characters.
 | The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless they have a place in Finance (the row above). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week: where the owners run the school themselves they may want her to see everything, and where they hired her they decide. Today the admin gives it to her alone with "Look after salaries" or a place in Finance |
 | Other staff, parents, another school | Nothing but their own (other staff's own payslips), unless a member of staff has a place in Finance (the row above) |
 
-A leaver reads nothing of the school but their own payslips, and those only
-on "Your time at the school" for the school's days after their last day
+Of the school's pay, a leaver reads only their own payslips, and those only on
+"Your time at the school" for the school's days after their last day
 (`leaver_access_days`, two unless the school sets another number; Harsh,
-5 December 2026, audit F-063; [leaving](leaving.md), "A member of staff's
-last days"); then nothing. Accounts still sees their months. "On the staff that month" counts everyone whose joining and leaving
+5 December 2026, audit F-063; what else that page holds is in
+[leaving](leaving.md), "A member of staff's last days"); then none.
+Accounts still sees their months. "On the staff that month" counts everyone whose joining and leaving
 dates touch the month, those who never sign in (drivers, guards) included,
 since they are paid too.
 
