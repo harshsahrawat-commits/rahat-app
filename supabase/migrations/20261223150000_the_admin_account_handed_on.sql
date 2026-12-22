@@ -47,21 +47,21 @@
 --      'handed_on'), and each salary question the person before asked, with
 --      Rahat's line telling Finance to reach them directly (but not a
 --      colleague's accepted request to take today's attendance register,
---      which gives them that register), and clears what would let the
---      person before back in: an address change they started, a code they
---      asked for, and a phone (auth.users). It clears a last day the person
+--      which gives them that register). It clears a last day the person
 --      before was given and settles their open notice of leaving, since the
---      account stays. Pressed again after the sign-in failed to move, it
---      still names the person before. Rahat's server then moves the
---      sign-in to the new address, ends every session and tells both
---      addresses (app/actions/admin-hand-on.ts), and removes the diary's
---      copies, writing a line for each step (admin_hand_on_finished());
---      pressed again once the sign-in has moved, an unfinished hand-over is
---      answered again for the server to finish, and Rahat's clock finishes
---      one nobody does (admin_hand_ons_to_finish()). An account whose sign-in
---      opens another account too (staff elsewhere, or a family's) is not
---      handed on, so nothing else passes with it. admin_hand_on_offered()
---      asks its first three refusals as a question, for the person's page.
+--      account stays. In the same transaction it moves the sign-in, as
+--      GoTrue's admin update moves it (the address, confirmed, in auth.users
+--      and the email identity, with every pending address change, code and
+--      phone cleared), and ends every session (auth.sessions,
+--      auth.refresh_tokens): nothing else is left half done that the person
+--      before could still use, or write to the account through. Rahat's
+--      server then tells both addresses and removes the diary's copies,
+--      writing a line for each step (admin_hand_on_finished()); Rahat's
+--      clock finishes a step nobody did (admin_hand_ons_to_finish()). An
+--      account whose sign-in opens another account too (staff elsewhere, or
+--      a family's) is not handed on, so nothing else passes with it.
+--      admin_hand_on_offered() asks its first three refusals as a question,
+--      for the person's page.
 --   §4 staff_role_write_guard(): the hand-over may change only the name,
 --      the address and the phone, and clear a last day the person before
 --      was given; held_since changes only by a hand-over;
@@ -194,10 +194,10 @@ comment on function public.admin_hand_over_months(uuid) is
 
 -- Only hand_on_admin_account() writes a hand-over's line, and only
 -- admin_hand_on_finished() (§3) the line that a step of it is done, which
--- decides whether a press again or the clock finishes it. events_member_insert
--- lets any member of staff add a row to the ledger, and pay_names_in_month()
--- and a second press of Hand on read this line, so a line typed by anyone
--- else would rename a colleague's payslips: refused, as
+-- decides whether Rahat's clock still tells an address or removes a copy.
+-- events_member_insert lets any member of staff add a row to the ledger, and
+-- pay_names_in_month() and admin_hand_over_months() read this line, so a line
+-- typed by anyone else would rename a colleague's payslips: refused, as
 -- leave_emergency_corrected_line_guard() refuses a correction's line.
 create function public.admin_handed_on_line_guard() returns trigger
   language plpgsql set search_path = '' as $$
@@ -228,7 +228,6 @@ declare
   v_email text := lower(btrim(coalesce(p_email, '')));
   v_old_email text;
   v_before_name text;
-  v_last jsonb;
   v_copies text[];
   v_diary integer;
   v_chats integer;
@@ -289,37 +288,6 @@ begin
   end if;
   select u.email into v_old_email from auth.users u where u.id = v_target.user_id;
   if lower(coalesce(v_old_email, '')) = v_email then
-    -- The sign-in already moved to this address, but Rahat's server lost its
-    -- answer before it finished (ending sessions, telling both addresses,
-    -- removing the diary's copies). Pressed again with the same address, the
-    -- account's latest hand-over, still unfinished, is answered again and
-    -- nothing changes here: the server finishes it. Rahat's clock finishes
-    -- one nobody presses again (admin_hand_ons_to_finish()).
-    select e.id, e.payload into v_event, v_last from public.events e
-     where e.school_id = p_school and e.entity_type = 'staff' and e.entity_id = v_target.id
-       and e.action = 'staff.admin_account_handed_on'
-     order by e.id desc
-     limit 1;
-    if v_event is not null and lower(coalesce(v_last->>'next_email', '')) = v_email
-       and not exists (
-         select 1 from public.events f
-          where f.school_id = p_school and f.entity_type = 'staff' and f.entity_id = v_target.id
-            and f.action = 'staff.admin_hand_on_finished'
-            and f.payload->>'hand_over' = v_event::text and f.payload->>'step' = 'signed_in') then
-      return jsonb_build_object(
-        'hand_over', v_event,
-        'user_id', v_target.user_id,
-        'previous_name', v_last->>'previous_name',
-        'previous_email', v_last->>'previous_email',
-        'next_name', v_last->>'next_name',
-        'copies', case when exists (
-                         select 1 from public.events f
-                          where f.school_id = p_school and f.entity_type = 'staff' and f.entity_id = v_target.id
-                            and f.action = 'staff.admin_hand_on_finished'
-                            and f.payload->>'hand_over' = v_event::text and f.payload->>'step' = 'copies')
-                       then '[]'::jsonb else coalesce(v_last->'copies', '[]'::jsonb) end
-      );
-    end if;
     raise exception 'this address already signs in to the account'
       using errcode = 'check_violation', hint = 'admin_hand_on_same';
   end if;
@@ -328,36 +296,40 @@ begin
       using errcode = 'check_violation', hint = 'admin_hand_on_taken';
   end if;
 
-  -- A hand-over whose sign-in has not moved yet (Rahat's server stopped
-  -- after this function) is finished by pressing Hand on again. The sign-in
-  -- still carries the address the last hand-over moved it from, so the
-  -- person before is still the one that hand-over named, not the name it
-  -- wrote on the row.
+  -- The sign-in moves in this same transaction (below), so the name on the
+  -- row and the address that signs in always change together: the person
+  -- before is the one the row names.
   v_before_name := v_target.full_name;
-  select e.payload into v_last from public.events e
-   where e.school_id = p_school and e.entity_type = 'staff' and e.entity_id = v_target.id
-     and e.action = 'staff.admin_account_handed_on'
-   order by e.id desc
-   limit 1;
-  if v_last is not null and lower(coalesce(v_last->>'previous_email', '')) = lower(coalesce(v_old_email, '')) then
-    v_before_name := coalesce(v_last->>'previous_name', v_before_name);
-  end if;
 
-  -- The sign-in keeps no way back for the person before. GoTrue's admin
-  -- update, which moves the address, leaves an address change they started
-  -- and have not confirmed, a code they asked for, and a phone they could
-  -- sign in with in place, and its code check needs no session. They go
-  -- here, before Rahat's server moves the address and ends the sessions.
+  -- The sign-in moves here, in the same transaction as everything else, so
+  -- nothing is left half done that the person before could still use. It
+  -- moves as GoTrue's admin update moves it: the address, confirmed, on the
+  -- account and on its email identity (whose email column follows its
+  -- identity_data), with every pending address change, code and token
+  -- cleared and no phone left to sign in with, since GoTrue's own code check
+  -- needs no session. Every session ends: GoTrue refuses a token whose
+  -- session row is gone and the app asks GoTrue on every request
+  -- (auth_end_sessions()), so the person before is signed out at once.
+  -- Another account taking the address in the same instant fails this
+  -- transaction on auth.users' own unique address, and nothing is changed.
   update auth.users u
-     set email_change = '', email_change_token_new = '', email_change_token_current = '',
+     set email = v_email, email_confirmed_at = coalesce(u.email_confirmed_at, now()), updated_at = now(),
+         email_change = '', email_change_token_new = '', email_change_token_current = '',
          email_change_confirm_status = 0, email_change_sent_at = null,
          confirmation_token = '', recovery_token = '', reauthentication_token = '',
          phone = null, phone_confirmed_at = null, phone_change = '', phone_change_token = '',
          phone_change_sent_at = null
    where u.id = v_target.user_id;
+  update auth.identities i
+     set identity_data = coalesce(i.identity_data, '{}'::jsonb)
+                         || jsonb_build_object('email', v_email, 'email_verified', true),
+         updated_at = now()
+   where i.user_id = v_target.user_id and i.provider = 'email';
   if to_regclass('auth.one_time_tokens') is not null then
     execute 'delete from auth.one_time_tokens where user_id = $1' using v_target.user_id;
   end if;
+  delete from auth.refresh_tokens t where t.user_id = v_target.user_id::text;
+  delete from auth.sessions s where s.user_id = v_target.user_id;
 
   -- The account's own row: the next holder's name and address, no phone of
   -- the person before, no last day the person before was given (the
@@ -442,9 +414,13 @@ begin
   with gone as (
     delete from public.personal_memory m
      where m.school_id = p_school and m.owner_user_id = v_target.user_id and m.side = 'staff'
-    returning m.copy_document_id
+    returning m.id, m.copy_document_id
   )
-  select coalesce(array_agg(g.copy_document_id) filter (where g.copy_document_id is not null), '{}'), count(*)
+  select coalesce((select array_agg(distinct d.doc order by d.doc)
+                     from gone g2
+                     cross join lateral (values (g2.id::text), (g2.copy_document_id)) d(doc)
+                    where d.doc is not null and d.doc <> ''), '{}'),
+         count(*)
     into v_copies, v_diary
     from gone g;
   delete from public.rahat_chats
@@ -488,15 +464,20 @@ begin
    where w.school_id = p_school and w.user_id = v_target.user_id and w.on_since is not null;
   delete from public.rahat_remembered_sign_ins where user_id = v_target.user_id;
 
-  -- The line also keeps what Rahat's server still has to do, so a press
-  -- again or Rahat's clock can finish it if the server stops before it
-  -- writes the finishing lines (admin_hand_on_finished()): the addresses to
-  -- tell, who handed it on, and the diary's Supermemory copies to remove.
-  -- The ledger is read by nobody at the school.
+  -- The line also keeps what Rahat's server still has to do after this
+  -- transaction, so Rahat's clock can finish it if the server stops first
+  -- (admin_hand_on_finished(), admin_hand_ons_to_finish()): the two
+  -- addresses to tell, who handed it on, and the diary's Supermemory copies
+  -- to remove. A copy is named by the document id Supermemory answered and
+  -- by the diary row's own id, which Rahat sends as the document's id
+  -- (documentFor() in lib/memory/copy.mjs), so a copy sent whose answer
+  -- never came back is removed too; one that was never there counts as
+  -- removed. The ledger is read by nobody at the school.
   select st.full_name into v_by_name from public.staff st where st.id = public.my_staff_id(p_school);
   insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
   values (p_school, public.my_staff_id(p_school), 'staff', v_target.id, 'staff.admin_account_handed_on',
           jsonb_build_object(
+            'user_id', v_target.user_id,
             'previous_name', v_before_name,
             'previous_email', v_old_email,
             'next_name', v_name,
@@ -524,20 +505,21 @@ $$;
 revoke execute on function public.hand_on_admin_account(uuid, uuid, text, text) from public, anon, service_role;
 grant execute on function public.hand_on_admin_account(uuid, uuid, text, text) to authenticated;
 comment on function public.hand_on_admin_account(uuid, uuid, text, text) is
-  'The principal in force or another admin (never its holder) hands a school''s admin account to the next person (audit F-039; Harsh, 16 December 2026): the account keeps its work and takes the next holder''s name and address, with no phone of the person before; what is erased when someone leaves (the diary, chats with Rahat and their steps, cards, scheduled tasks, own skills, reminders, habit records) goes at once, Rahat stops working for the account while away and forgets its remembered devices. Refused for an account whose sign-in opens another account too, or an address that signs in elsewhere. Answers the sign-in to move, the name and address before, and the Supermemory copies to remove; Rahat''s server moves the sign-in and ends its sessions.';
+  'The principal in force or another admin (never its holder) hands a school''s admin account to the next person (audit F-039; Harsh, 16 December 2026): the account keeps its work and takes the next holder''s name and address, with no phone of the person before; what is erased when someone leaves (the diary, chats with Rahat and their steps, cards, scheduled tasks, own skills, reminders, habit records) goes at once, Rahat stops working for the account while away and forgets its remembered devices. The sign-in moves to the next address and every session ends in the same transaction. Refused for an account whose sign-in opens another account too, an address that signs in elsewhere, or the address it already has. Answers the name and address before and the Supermemory copies to remove; Rahat''s server tells both addresses and removes the copies.';
 
--- Rahat's server finishes a hand-over after the function above: it moves
--- the sign-in, ends its sessions and tells both addresses (step
--- 'signed_in'), and removes the person before's diary copies from
--- Supermemory (step 'copies'). Each step done is a line in the ledger,
--- written here, for Rahat's server and its clock only.
+-- What is left after the hand-over's transaction is Rahat's server's: it
+-- tells the next holder's address (step 'told_next') and the address
+-- before (step 'told_before'), each only once its email has gone, and
+-- removes the person before's diary copies from Supermemory (step
+-- 'copies'). Each step done is a line in the ledger, written here, for
+-- Rahat's server and its clock only.
 create or replace function public.admin_hand_on_finished(p_hand_over bigint, p_step text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_line public.events%rowtype;
 begin
-  if p_step is null or p_step not in ('signed_in', 'copies') then
-    raise exception 'a hand-over finishes its sign-in or its copies'
+  if p_step is null or p_step not in ('told_next', 'told_before', 'copies') then
+    raise exception 'a hand-over finishes by telling its two addresses and removing its copies'
       using errcode = 'check_violation', hint = 'admin_hand_on_step';
   end if;
   select * into v_line from public.events e
@@ -559,58 +541,60 @@ $$;
 revoke execute on function public.admin_hand_on_finished(bigint, text) from public, anon, authenticated;
 grant execute on function public.admin_hand_on_finished(bigint, text) to service_role;
 comment on function public.admin_hand_on_finished(bigint, text) is
-  'For Rahat''s server and clock only: records that a step of a hand-over of an admin account is done, its sign-in (moved, sessions ended, both addresses told) or its diary''s Supermemory copies (removed), once each (audit F-039).';
+  'For Rahat''s server and clock only: records that a step of a hand-over of an admin account is done, the next holder''s address told, the address before told, or the diary''s Supermemory copies removed, once each (audit F-039).';
 
--- The hand-overs Rahat's clock finishes because nobody did: settled for a
--- while (so it never races a press of Hand on), with the sign-in step of
--- each account's latest hand-over still to do (an earlier one was replaced
--- by a press again with another address), or copies still to remove. A
--- few each hour.
+-- The hand-overs Rahat's clock finishes because nobody did, settled for a
+-- while (so it never races Rahat's server finishing a press of Hand on):
+-- the next holder still to tell, only for the account's latest hand-over
+-- while its sign-in is still that address (a later hand-over, or the
+-- holder changing their address, makes the note untrue); the address
+-- before still to tell; and copies still to remove. A note that did not go
+-- stays listed, so the next run tries it again. A few each hour.
 create or replace function public.admin_hand_ons_to_finish(p_settled interval default interval '15 minutes', p_limit integer default 20)
 returns table (
   hand_over bigint, school_id uuid, school_name text, staff_id uuid, user_id uuid,
   previous_name text, previous_email text, next_name text, next_email text, by_name text,
-  sign_in boolean, copies text[]
+  tell_next boolean, tell_before boolean, copies text[]
 )
 language sql stable security definer set search_path = '' as $$
   with lines as (
-    select e.id, e.school_id, e.entity_id, e.payload,
+    select e.id, e.school_id, e.entity_id, e.payload, e.created_at,
            e.id = max(e.id) over (partition by e.school_id, e.entity_id) as latest,
-           exists (select 1 from public.events f
-                    where f.school_id = e.school_id and f.entity_type = 'staff' and f.entity_id = e.entity_id
-                      and f.action = 'staff.admin_hand_on_finished'
-                      and f.payload->>'hand_over' = e.id::text and f.payload->>'step' = 'signed_in') as signed_in,
-           exists (select 1 from public.events f
-                    where f.school_id = e.school_id and f.entity_type = 'staff' and f.entity_id = e.entity_id
-                      and f.action = 'staff.admin_hand_on_finished'
-                      and f.payload->>'hand_over' = e.id::text and f.payload->>'step' = 'copies') as copies_gone,
-           e.created_at
+           array(select f.payload->>'step' from public.events f
+                  where f.school_id = e.school_id and f.entity_type = 'staff' and f.entity_id = e.entity_id
+                    and f.action = 'staff.admin_hand_on_finished'
+                    and f.payload->>'hand_over' = e.id::text) as done
       from public.events e
      where e.entity_type = 'staff' and e.action = 'staff.admin_account_handed_on'
   ),
   due as (
     select l.*,
-           (l.latest and not l.signed_in and st.user_id is not null and st.role = 'admin') as sign_in,
-           case when l.copies_gone then '{}'::text[]
-                else coalesce(array(select jsonb_array_elements_text(coalesce(l.payload->'copies', '[]'::jsonb))), '{}') end as copies,
-           st.user_id
+           coalesce((l.payload->>'user_id')::uuid, st.user_id) as account_user,
+           (l.latest and not ('told_next' = any (l.done))
+             and st.role = 'admin' and st.user_id is not null
+             and lower(coalesce(au.email, '')) = lower(coalesce(l.payload->>'next_email', ''))
+             and coalesce(l.payload->>'next_email', '') <> '') as tell_next,
+           (not ('told_before' = any (l.done)) and coalesce(l.payload->>'previous_email', '') <> '') as tell_before,
+           case when 'copies' = any (l.done) then '{}'::text[]
+                else coalesce(array(select jsonb_array_elements_text(coalesce(l.payload->'copies', '[]'::jsonb))), '{}') end as copies
       from lines l
-      join public.staff st on st.id = l.entity_id and st.school_id = l.school_id
+      left join public.staff st on st.id = l.entity_id and st.school_id = l.school_id
+      left join auth.users au on au.id = st.user_id
      where l.created_at < now() - p_settled
   )
-  select d.id, d.school_id, sc.name, d.entity_id, d.user_id,
+  select d.id, d.school_id, sc.name, d.entity_id, d.account_user,
          d.payload->>'previous_name', d.payload->>'previous_email', d.payload->>'next_name', d.payload->>'next_email',
-         d.payload->>'by_name', d.sign_in, d.copies
+         d.payload->>'by_name', d.tell_next, d.tell_before, d.copies
     from due d
     join public.schools sc on sc.id = d.school_id
-   where d.sign_in or cardinality(d.copies) > 0
+   where d.tell_next or d.tell_before or (cardinality(d.copies) > 0 and d.account_user is not null)
    order by d.id
    limit greatest(coalesce(p_limit, 20), 0);
 $$;
 revoke execute on function public.admin_hand_ons_to_finish(interval, integer) from public, anon, authenticated;
 grant execute on function public.admin_hand_ons_to_finish(interval, integer) to service_role;
 comment on function public.admin_hand_ons_to_finish(interval, integer) is
-  'For Rahat''s clock only: hand-overs of an admin account that Rahat''s server did not finish, settled for p_settled: the latest one of an account whose sign-in step is not done, and any whose diary copies are still to remove, with what finishing needs (audit F-039).';
+  'For Rahat''s clock only: hand-overs of an admin account settled for p_settled with a step left: the next holder to tell (the account''s latest hand-over, while its sign-in is still that address), the address before to tell, or diary copies to remove, with what finishing needs (audit F-039).';
 
 -- Whether the person's page offers "Hand on" to the signed-in person: the
 -- first three refusals of hand_on_admin_account() above, asked as a question,

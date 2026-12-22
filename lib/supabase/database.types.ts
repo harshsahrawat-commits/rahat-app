@@ -13854,8 +13854,9 @@ export type Database = {
           previous_name: string | null
           school_id: string
           school_name: string
-          sign_in: boolean
           staff_id: string
+          tell_before: boolean
+          tell_next: boolean
           user_id: string | null
         }[]
       }

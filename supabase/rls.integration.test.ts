@@ -129,6 +129,11 @@ create schema if not exists auth;
 create table if not exists auth.users (
   id uuid primary key,
   email text,
+  -- When the address was confirmed, and when the row last changed: the
+  -- admin account's hand-over (20261223150000) moves the address as
+  -- GoTrue's admin update does, confirmed.
+  email_confirmed_at timestamptz,
+  updated_at timestamptz,
   -- What GoTrue keeps of a sign-in that is on its way (an address change,
   -- a code, a phone), with GoTrue's own defaults: the admin account's
   -- hand-over (20261223150000) clears them so the person before cannot
@@ -160,6 +165,19 @@ create table if not exists auth.sessions (
 create table if not exists auth.refresh_tokens (
   id bigint generated always as identity primary key,
   user_id varchar(255)
+);
+-- An account's email identity, as GoTrue keeps it: its email column
+-- follows identity_data. The admin account's hand-over (20261223150000)
+-- moves the address there too.
+create table if not exists auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  provider text not null,
+  provider_id text not null,
+  identity_data jsonb not null,
+  email text generated always as (lower(identity_data->>'email')) stored,
+  created_at timestamptz,
+  updated_at timestamptz
 );
 
 create or replace function auth.uid() returns uuid language sql stable as $$
@@ -54906,10 +54924,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ),
       );
 
-    it("check 1: Mrs Kapoor hands Anita's admin account to Kavita: it takes Kavita's name and address and drops Anita's phone, keeps its working document and its place as the school's admin, and the ledger says who handed it on", async () => {
+    it("check 1: Mrs Kapoor hands Anita's admin account to Kavita: it takes Kavita's name and address and drops Anita's phone, its sign-in moves to Kavita's address, confirmed, and every session Anita had ends, all at once; it keeps its working document and its place as the school's admin, the ledger says who handed it on, and Mrs Sharma's sign-in and sessions stay as they were", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         await client.query("update staff set phone = '9876543210' where id = $1", [adm]);
+        // Anita and Mrs Sharma are each signed in somewhere, each with an email identity, as GoTrue keeps them.
+        for (const [uid, email] of [[ADM, "adm@example.test"], [TPRI, "tpri@example.test"]]) {
+          await client.query(
+            "insert into auth.identities (user_id, provider, provider_id, identity_data) values ($1::uuid, 'email', $1::text, jsonb_build_object('sub', $1::text, 'email', $2::text, 'email_verified', true))",
+            [uid, email],
+          );
+          await client.query("insert into auth.sessions (user_id) values ($1)", [uid]);
+          await client.query("insert into auth.refresh_tokens (user_id) values ($1::text)", [uid]);
+        }
         const doc = await insId(
           "insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', 'School calendar draft') returning id",
           [S1, ADM],
@@ -54938,6 +54965,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ),
           ),
         ).toEqual({ actor_id: await staffOf(P1), was: "adm", next: "Kavita Rao", at: KAVITA, by: one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [P1, S1])).n });
+        // The sign-in moved with the row, in the same step: Kavita's address, confirmed, on the account and its email identity.
+        const signIn = async (uid: string) =>
+          one(
+            await client.query<{ email: string; confirmed: boolean; identity: string; verified: boolean; sessions: number; tokens: number }>(
+              `select u.email, u.email_confirmed_at is not null as confirmed, i.email as identity,
+                      (i.identity_data->>'email_verified')::boolean as verified,
+                      (select count(*) from auth.sessions s where s.user_id = u.id)::int as sessions,
+                      (select count(*) from auth.refresh_tokens t where t.user_id = u.id::text)::int as tokens
+                 from auth.users u join auth.identities i on i.user_id = u.id and i.provider = 'email'
+                where u.id = $1`,
+              [uid],
+            ),
+          );
+        expect(await signIn(ADM)).toEqual({ email: KAVITA, confirmed: true, identity: KAVITA, verified: true, sessions: 0, tokens: 0 });
+        expect(await signIn(TPRI)).toMatchObject({ email: "tpri@example.test", identity: "tpri@example.test", sessions: 1, tokens: 1 });
       });
     });
 
@@ -55058,8 +55100,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         };
         await fill(ADM);
         await fill(TPRI);
+        // The copy is named by the id Supermemory answered and by the diary row's own id, which Rahat sends as the
+        // document's id, so a copy whose answer never came back is removed too (part 45's second review of #1571).
+        const anitaRow = (await client.query<{ id: string }>("select id::text from personal_memory where owner_user_id = $1", [ADM])).rows[0].id;
         await as(P1);
-        expect((await handOn(adm)).copies).toEqual([`copy-${ADM}`]);
+        expect([...(await handOn(adm)).copies].sort()).toEqual([`copy-${ADM}`, anitaRow].sort());
         await as(null);
         const left = async (uid: string) =>
           one(
@@ -55330,21 +55375,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 11: pressed again after the sign-in did not move, the hand-over still names Anita as the person before; once Kavita signs in with her own address, the next hand-over names Kavita", async () => {
+    it("check 11: a press that is refused, for an address that signs in to Mrs Sharma's account or for the address the account already has, writes no line and changes nothing; the press after it, with Kavita's address, is the one hand-over and names Anita; and the next hand-over, to Meera, names Kavita and moves Kavita's sign-in, not Anita's", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
+        const lines = async () =>
+          (await client.query("select payload->>'previous_name' as was, payload->>'next_name' as next from events where entity_id = $1 and action = 'staff.admin_account_handed_on' order by id", [adm])).rows;
+        const email = async () => one(await client.query<{ email: string }>("select email from auth.users where id = $1", [ADM])).email;
         await as(P1);
-        expect(await handOn(adm)).toMatchObject({ previous_name: "adm", previous_email: "adm@example.test" });
-        // Rahat's server stopped before it moved the sign-in: it still signs in with Anita's address. Mrs Kapoor presses Hand on again.
-        expect(await handOn(adm)).toMatchObject({ previous_name: "adm", previous_email: "adm@example.test" });
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", "TPRI@example.test"])).toBe("admin_hand_on_taken");
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", "adm@example.test"])).toBe("admin_hand_on_same");
         await as(null);
-        expect(
-          (await client.query("select payload->>'previous_name' as was from events where entity_id = $1 and action = 'staff.admin_account_handed_on'", [adm])).rows,
-        ).toEqual([{ was: "adm" }, { was: "adm" }]);
-        // The sign-in moved: Kavita signs in with her own address. A year later Mrs Kapoor hands the account on to Meera.
-        await client.query("update auth.users set email = $2 where id = $1", [ADM, KAVITA]);
+        expect(await lines()).toEqual([]);
+        expect(await accountRow(adm)).toMatchObject({ full_name: "adm", email: "adm@example.test", handed: false });
+        expect(await email()).toBe("adm@example.test");
         await as(P1);
+        expect(await handOn(adm)).toMatchObject({ previous_name: "adm", previous_email: "adm@example.test" });
+        // Pressed again with Kavita's address, it is refused: the account already signs in with it.
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_same");
+        // A year later Mrs Kapoor hands the account on to Meera.
         expect(await handOn(adm, "Meera Nair", "meera.nair@example.test")).toMatchObject({ previous_name: "Kavita Rao", previous_email: KAVITA });
+        await as(null);
+        expect(await lines()).toEqual([
+          { was: "adm", next: "Kavita Rao" },
+          { was: "Kavita Rao", next: "Meera Nair" },
+        ]);
+        expect(await email()).toBe("meera.nair@example.test");
       });
     });
 
@@ -55677,7 +55732,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 20: the pay sheet learns where each holder's months begin only where its person looks after salaries: Kavita (admin) reads that the account handed to her on 22 December and to Ravi on 15 March is hers from January and his from April; a teacher and another school's principal read nothing; and for every month the sheet's count of holders agrees with whom Salaries names", async () => {
+    it("check 20: the pay sheet learns where each holder's months begin only where its person looks after salaries: Kavita (admin) reads that the account handed to her on 22 December and to Ravi on 15 March is hers from January and his from April; a teacher and another school's principal read nothing; for every month the sheet's count of holders agrees with whom Salaries names; and a press of Hand on that is refused adds no holder, so only a hand-over that happened begins one", async () => {
       await inTx(async (as) => {
         const twice = "00000000-9595-9595-9595-000000000018";
         for (const [at, was] of [
@@ -55714,40 +55769,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(holder < first.length, month).toBe(!!named);
           if (named) expect(named.name, month).toBe(["Anita Rao", "Kavita Rao"][holder]);
         }
+        await as(null);
+        // Every line is a hand-over that happened: a press refused because the address signs in to Mrs Sharma's account
+        // writes none (part 45's second review of #1571), and the press after it writes one.
+        const adm = await staffOf(ADM);
+        const own = async () => (await months(ADM)).filter((r) => r.staff_id === adm);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", "TPRI@example.test"])).toBe("admin_hand_on_taken");
+        await as(null);
+        expect(await own()).toEqual([]);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(await own()).toHaveLength(1);
       });
     });
 
-    it("check 21: a hand-over Rahat's server left half done is finished, and only by Rahat: pressed again with Kavita's address after the sign-in moved, it answers the same hand-over and changes nothing; once the server records the sign-in done, a press again is refused; Rahat's clock lists it, settled, until the sign-in and the diary's copies are both recorded; nobody signed in records a step or reads the clock's list, and nobody adds a finishing line by hand", async () => {
+    it("check 21: after the hand-over Rahat tells Kavita's address and Anita's and removes Anita's diary copies, each step once: Rahat's clock lists, once settled, each step not yet recorded, so a note that did not go is tried again; the copies it lists include a note whose copy was sent but never confirmed; nobody signed in records a step or reads the clock's list, and nobody adds a finishing line by hand", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
-        await client.query(
-          "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key, copy_document_id) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'Call the bus contractor', current_date, gen_random_uuid(), 'copy-anita')",
-          [S1, ADM],
-        );
+        const note = "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key, copy_document_id) values ($1, $2, 'staff', gen_random_uuid(), 'note', $3, current_date, gen_random_uuid(), $4) returning id::text";
+        // One note Supermemory confirmed, and one whose copy was sent but whose answer never came back (no id recorded).
+        const confirmed = one(await client.query<{ id: string }>(note, [S1, ADM, "Call the bus contractor", "copy-anita"])).id;
+        const unconfirmed = one(await client.query<{ id: string }>(note, [S1, ADM, "Ask about the sports day budget", null])).id;
         await as(P1);
         const first = await handOn(adm);
-        expect(first).toMatchObject({ previous_name: "adm", next_name: "Kavita Rao", copies: ["copy-anita"] });
-        // The server moved the sign-in to Kavita's address, then stopped. Mrs Kapoor presses Hand on again.
+        const copies = ["copy-anita", confirmed, unconfirmed].sort();
+        expect([...first.copies].sort()).toEqual(copies);
         await as(null);
-        await client.query("update auth.users set email = $2 where id = $1", [ADM, KAVITA]);
-        const before = await accountRow(adm);
-        await as(P1);
-        expect(await handOn(adm)).toEqual(first);
-        await as(null);
-        expect(await accountRow(adm)).toEqual(before);
         const lines = async (action: string) => (await client.query("select 1 from events where entity_id = $1 and action = $2", [adm, action])).rowCount;
-        expect(await lines("staff.admin_account_handed_on")).toBe(1);
-        type Due = { hand_over: number; staff_id: string; next_email: string; previous_email: string; by_name: string; sign_in: boolean; copies: string[] };
+        type Due = { hand_over: number; staff_id: string; user_id: string; next_email: string; previous_email: string; by_name: string; tell_next: boolean; tell_before: boolean; copies: string[] };
         const clock = async (settled = "-1 minute") => {
           await client.query("set local role service_role");
           const rows = (
             await client.query<Due>(
-              "select hand_over, staff_id, next_email, previous_email, by_name, sign_in, copies from admin_hand_ons_to_finish($1::interval) where staff_id = $2",
+              "select hand_over, staff_id, user_id, next_email, previous_email, by_name, tell_next, tell_before, copies from admin_hand_ons_to_finish($1::interval) where staff_id = $2",
               [settled, adm],
             )
           ).rows;
           await as(null);
-          return rows.map((r) => ({ ...r, hand_over: Number(r.hand_over) }));
+          return rows.map((r) => ({ ...r, hand_over: Number(r.hand_over), copies: [...r.copies].sort() }));
         };
         const finish = async (step: string, hand = first.hand_over) => {
           await client.query("set local role service_role");
@@ -55755,20 +55816,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           return hint;
         };
-        // Just handed on, the clock leaves it to the press in progress; settled (as if fifteen minutes had passed), it lists it.
+        // Just handed on, the clock leaves it to Rahat's server finishing the press; settled (as if fifteen minutes had passed), it lists it.
         expect(await clock("15 minutes")).toEqual([]);
         expect(await clock()).toEqual([
-          { hand_over: Number(first.hand_over), staff_id: adm, next_email: KAVITA, previous_email: "adm@example.test", by_name: expect.any(String), sign_in: true, copies: ["copy-anita"] },
+          { hand_over: Number(first.hand_over), staff_id: adm, user_id: ADM, next_email: KAVITA, previous_email: "adm@example.test", by_name: expect.any(String), tell_next: true, tell_before: true, copies },
         ]);
-        expect(await finish("signed_in")).toBe("no error");
-        expect(await finish("signed_in")).toBe("no error");
+        // Kavita's note went and was recorded, twice over: one line. Anita's did not go, so it stays listed.
+        expect(await finish("told_next")).toBe("no error");
+        expect(await finish("told_next")).toBe("no error");
         expect(await lines("staff.admin_hand_on_finished")).toBe(1);
-        await as(P1);
-        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_same");
-        await as(null);
-        expect(await clock()).toMatchObject([{ sign_in: false, copies: ["copy-anita"] }]);
+        expect(await clock()).toMatchObject([{ tell_next: false, tell_before: true, copies }]);
         expect(await finish("copies")).toBe("no error");
+        expect(await clock()).toMatchObject([{ tell_next: false, tell_before: true, copies: [] }]);
+        expect(await finish("told_before")).toBe("no error");
         expect(await clock()).toEqual([]);
+        expect(await lines("staff.admin_hand_on_finished")).toBe(3);
+        // The steps of the earlier design, and a line that is not a hand-over, are refused.
+        expect(await finish("signed_in")).toBe("admin_hand_on_step");
         expect(await finish("emails")).toBe("admin_hand_on_step");
         expect(await finish("copies", 0)).toBe("admin_hand_on_step");
         for (const uid of [ADM, P1, TPRI]) {
@@ -55777,13 +55841,92 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("select * from admin_hand_ons_to_finish()"))?.code, uid).toBe("42501");
         }
         const typed =
-          "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'staff', $2, 'staff.admin_hand_on_finished', jsonb_build_object('hand_over', $3::bigint, 'step', 'signed_in'))";
+          "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'staff', $2, 'staff.admin_hand_on_finished', jsonb_build_object('hand_over', $3::bigint, 'step', 'told_next'))";
         await as(TPRI);
         expect((await attempt(typed, [S1, adm, first.hand_over]))?.code).toBe("42501");
         await as(null);
         await client.query("set local role service_role");
         expect((await attempt(typed, [S1, adm, first.hand_over]))?.code).toBe("42501");
         await as(null);
+      });
+    });
+
+    it("check 22: Rahat tells the next holder only on the account's latest hand-over, while its sign-in is still that address: handed from Anita to Kavita, to Ravi and back to Kavita with no note gone, only the last hand-over tells Kavita, each one still tells the person before, and once Kavita changes her address the note to her old one is no longer sent", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        const toKavita = await handOn(adm);
+        const toRavi = await handOn(adm, "Ravi Menon", "ravi.menon@example.test");
+        const back = await handOn(adm);
+        await as(null);
+        const clock = async () => {
+          await client.query("set local role service_role");
+          const rows = (
+            await client.query<{ hand_over: number; previous_email: string; tell_next: boolean; tell_before: boolean }>(
+              "select hand_over, previous_email, tell_next, tell_before from admin_hand_ons_to_finish('-1 minute'::interval) where staff_id = $1 order by hand_over",
+              [adm],
+            )
+          ).rows;
+          await as(null);
+          return rows.map((r) => ({ ...r, hand_over: Number(r.hand_over) }));
+        };
+        expect(await clock()).toEqual([
+          { hand_over: Number(toKavita.hand_over), previous_email: "adm@example.test", tell_next: false, tell_before: true },
+          { hand_over: Number(toRavi.hand_over), previous_email: KAVITA, tell_next: false, tell_before: true },
+          { hand_over: Number(back.hand_over), previous_email: "ravi.menon@example.test", tell_next: true, tell_before: true },
+        ]);
+        // Kavita changes the address she signs in with (her account settings): a note to the old one would be untrue.
+        await client.query("update auth.users set email = 'kavita.home@example.test' where id = $1", [ADM]);
+        expect((await clock()).map((r) => r.tell_next)).toEqual([false, false, false]);
+      });
+    });
+    it("check 23: a hand-over that stops at its very last step, writing its line in the ledger, changes nothing at all: Anita's account keeps her name and address, still signs in with her address on every device she was signed in on, and keeps her diary, so nothing is half done for Rahat's server or its clock to finish", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query(
+          "insert into auth.identities (user_id, provider, provider_id, identity_data) values ($1::uuid, 'email', $1::text, jsonb_build_object('sub', $1::text, 'email', 'adm@example.test'))",
+          [ADM],
+        );
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        await client.query("insert into auth.refresh_tokens (user_id) values ($1::text)", [ADM]);
+        await client.query(
+          "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'Call the bus contractor', current_date, gen_random_uuid())",
+          [S1, ADM],
+        );
+        // The server stops as the hand-over writes its last row, its line in the ledger.
+        await client.query(`create function public.stop_at_the_hand_over_line() returns trigger language plpgsql as $f$
+          begin
+            if new.action = 'staff.admin_account_handed_on' then
+              raise exception 'the server stopped' using errcode = 'P0001', hint = 'stopped_at_the_last_step';
+            end if;
+            return new;
+          end $f$`);
+        await client.query("create trigger stop_at_the_hand_over_line before insert on events for each row execute function public.stop_at_the_hand_over_line()");
+        const state = async () =>
+          one(
+            await client.query(
+              `select st.full_name, st.email, st.held_since is null as never_handed, u.email as signs_in, i.email as identity,
+                      (select count(*) from auth.sessions s where s.user_id = u.id)::int as sessions,
+                      (select count(*) from auth.refresh_tokens t where t.user_id = u.id::text)::int as tokens,
+                      (select count(*) from personal_memory m where m.owner_user_id = u.id)::int as diary,
+                      (select count(*) from events e where e.entity_id = st.id and e.action like 'staff.admin_%')::int as lines
+                 from staff st join auth.users u on u.id = st.user_id join auth.identities i on i.user_id = u.id
+                where st.id = $1`,
+              [adm],
+            ),
+          );
+        const before = await state();
+        expect(before).toEqual({ full_name: "adm", email: "adm@example.test", never_handed: true, signs_in: "adm@example.test", identity: "adm@example.test", sessions: 1, tokens: 1, diary: 1, lines: 0 });
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("stopped_at_the_last_step");
+        await as(null);
+        expect(await state()).toEqual(before);
+        await client.query("drop trigger stop_at_the_hand_over_line on events");
+        // With nothing half done, the press after it is a whole hand-over.
+        await as(P1);
+        expect(await handOn(adm)).toMatchObject({ previous_name: "adm", previous_email: "adm@example.test" });
+        await as(null);
+        expect(await state()).toMatchObject({ full_name: "Kavita Rao", signs_in: KAVITA, identity: KAVITA, sessions: 0, tokens: 0, diary: 0, lines: 1 });
       });
     });
   });
