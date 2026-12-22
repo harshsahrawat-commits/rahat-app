@@ -104392,7 +104392,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1229",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1236",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -105348,7 +105348,7 @@
     },
     {
      "action": "documents.shareWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/MentionShareAsk.tsx:17",
+     "at": "app/[school]/workspace/[documentId]/MentionShareAsk.tsx:22",
      "from": "screen"
     },
     {

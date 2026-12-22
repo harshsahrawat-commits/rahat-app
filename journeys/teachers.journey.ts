@@ -263,20 +263,31 @@ test("21. A lesson plan reaches a colleague only when its owner shares it: Tarun
     await expect(page).toContainText(`${words}@${PEOPLE.sunita.name}`);
   });
 
-  await step("Step 3: Rahat asks Tarun first, and shares nothing by itself", async () => {
-    await expect(tarun.getByRole("dialog", { name: `Share with ${PEOPLE.sunita.name}?` })).toBeVisible();
+  await step("Step 3: Rahat asks Tarun first, and shares nothing by itself; he keeps typing and his words go on the page, a Space included, and the question waits", async () => {
+    const ask = tarun.getByRole("region", { name: `Share with ${PEOPLE.sunita.name}?` });
+    await expect(ask).toBeVisible();
+    // The question never takes the keyboard: what he types after the pick, a Space included, is his, never a
+    // press of Share (#1537 review). Typed into whatever has the keyboard, as his fingers do, without clicking first.
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    await tarun.keyboard.type("is checking them");
+    await expect(page).toContainText(`@${PEOPLE.sunita.name} is checking them`);
+    await expect(ask).toBeVisible();
+    await expect(tarun.getByRole("status").filter({ hasText: `Shared with ${PEOPLE.sunita.name}.` })).toHaveCount(0);
+    // Tab from the page reaches the question, starting at its choice.
+    await tarun.keyboard.press("Tab");
+    await expect(ask.getByRole("radio", { name: "Can view" })).toBeFocused();
   });
 
   await step("Step 3b: Tarun chooses Can edit, then names Priya before answering; Rahat asks about Priya afresh, at Can view, and he leaves her for now", async () => {
     // Priya (principal). A question about a second colleague never carries the first one's choice.
-    await tarun.getByRole("dialog", { name: `Share with ${PEOPLE.sunita.name}?` }).getByRole("radio", { name: "Can edit" }).click();
+    await tarun.getByRole("region", { name: `Share with ${PEOPLE.sunita.name}?` }).getByRole("radio", { name: "Can edit" }).click();
     const page = tarun.getByRole("textbox", { name: "Untitled document" });
     await page.click();
     await page.press("Control+End");
-    await page.pressSequentially("and @Pri");
+    await page.pressSequentially(" and @Pri");
     await expect(tarun.getByRole("listbox", { name: "Colleagues" }).getByRole("option", { name: PEOPLE.priya.name })).toBeVisible();
     await page.press("Enter");
-    const ask = tarun.getByRole("dialog", { name: `Share with ${PEOPLE.priya.name}?` });
+    const ask = tarun.getByRole("region", { name: `Share with ${PEOPLE.priya.name}?` });
     await expect(ask.getByRole("radio", { name: "Can view" })).toHaveAttribute("aria-checked", "true");
     await ask.getByRole("button", { name: "Not now" }).click();
     await expect(ask).toHaveCount(0);
@@ -284,7 +295,7 @@ test("21. A lesson plan reaches a colleague only when its owner shares it: Tarun
     await page.press("Control+End");
     await page.pressSequentially("@Sun");
     await page.press("Enter");
-    await expect(tarun.getByRole("dialog", { name: `Share with ${PEOPLE.sunita.name}?` })).toBeVisible();
+    await expect(tarun.getByRole("region", { name: `Share with ${PEOPLE.sunita.name}?` })).toBeVisible();
   });
 
   // Sunita (teacher; Class teacher of 8-A) cannot open the plan until Tarun confirms.
@@ -296,7 +307,7 @@ test("21. A lesson plan reaches a colleague only when its owner shares it: Tarun
   });
 
   await step("Step 5: Tarun presses Share, to view, and Rahat says it is shared", async () => {
-    const ask = tarun.getByRole("dialog", { name: `Share with ${PEOPLE.sunita.name}?` });
+    const ask = tarun.getByRole("region", { name: `Share with ${PEOPLE.sunita.name}?` });
     await expect(ask.getByRole("radio", { name: "Can view" })).toHaveAttribute("aria-checked", "true");
     await ask.getByRole("button", { name: "Share", exact: true }).click();
     await expect(tarun.getByRole("status").filter({ hasText: `Shared with ${PEOPLE.sunita.name}.` })).toBeVisible();

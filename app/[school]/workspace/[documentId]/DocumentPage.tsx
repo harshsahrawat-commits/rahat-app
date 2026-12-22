@@ -1183,17 +1183,24 @@ export default function DocumentPage({
                     commented={commentedCells}
                   />
                 ) : (
-                  <RahatEditor
-                    body={(view.body ?? EMPTY_BODY) as Body}
-                    editable={mode === "editing"}
-                    font={font}
-                    letterhead={letterhead}
-                    label={view.title}
-                    onChange={saving.changed}
-                    highlights={highlights}
-                    onReady={onReady}
-                    mention={mention}
-                  />
+                  <>
+                    <RahatEditor
+                      body={(view.body ?? EMPTY_BODY) as Body}
+                      editable={mode === "editing"}
+                      font={font}
+                      letterhead={letterhead}
+                      label={view.title}
+                      onChange={saving.changed}
+                      highlights={highlights}
+                      onReady={onReady}
+                      mention={mention}
+                    />
+                    {mentionAsk && mode === "editing" ? (
+                      // Right after the page, so Tab from the page reaches it (it never takes the keyboard itself).
+                      // Keyed by the person, so a card for a second colleague starts afresh at Can view, never with the last one's choice.
+                      <MentionShareAsk key={mentionAsk.userId} school={school} documentId={documentId} ownerName={view.ownerName} ask={mentionAsk} onClose={closeMentionAsk} />
+                    ) : null}
+                  </>
                 )}
               </div>
             </>
@@ -1268,10 +1275,8 @@ export default function DocumentPage({
         )}
       </div>
 
-      {mentionAsk && mode === "editing" ? (
-        // Keyed by the person, so a card for a second colleague starts afresh at Can view, never with the last one's choice.
-        <MentionShareAsk key={mentionAsk.userId} school={school} documentId={documentId} ownerName={view.ownerName} ask={mentionAsk} onClose={closeMentionAsk} />
-      ) : mentionShared ? (
+      {/* "Shared with Ritu Sharma." where the question was (the question itself sits after the page, above). */}
+      {mentionShared && !(mentionAsk && mode === "editing") ? (
         <p
           role="status"
           className="fixed bottom-6 left-1/2 z-40 w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 rounded-md border border-border bg-bg px-4 py-3 text-[15px] text-text shadow-[0_12px_32px_rgba(42,21,24,0.14)] [overflow-wrap:anywhere]"

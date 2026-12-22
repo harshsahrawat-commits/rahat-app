@@ -23515,7 +23515,7 @@
      "label": "Typing @ and a colleague's name, then Share",
      "does": "Writes '@<name>' in the document and, when it isn't shared with that colleague yet, asks the owner 'Share with <name>?' (Can view or Can edit); only Share shares it, and 'Not now' leaves it unshared",
      "calls": "app/actions/documents.shareWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/MentionShareAsk.tsx:55"
+     "at": "app/[school]/workspace/[documentId]/MentionShareAsk.tsx:56"
     },
     {
      "label": "Sign out here",
@@ -23654,7 +23654,7 @@
      "label": "Start signing, then Send",
      "to": "/[school]/signing/[signingId]",
      "when": "Once it is sent for signing",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1223"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1230"
     }
    ],
    "access": [

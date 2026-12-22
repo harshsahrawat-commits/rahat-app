@@ -9,11 +9,16 @@
  * shares only on Share (shareWorkspaceDocument, which the database checks
  * again). Not now, or Escape, closes it and returns to the page.
  *
+ * It never takes the keyboard: the cursor stays in the page, so whoever picks
+ * with Enter and keeps typing writes on, and a Space can never press Share
+ * for them. Tab from the page reaches it (DocumentPage.tsx renders it right
+ * after the editor), and a screen reader hears it arrive.
+ *
  * A colleague who may edit the document but does not own it is told instead
  * that only its owner can share it (lib/documents/mention-share.ts).
  */
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { shareWorkspaceDocument } from "@/app/actions/documents";
 import Button from "@/components/ui/Button";
 import type { ShareAccess } from "@/lib/documents/rules";
@@ -41,13 +46,9 @@ export default function MentionShareAsk({
   onClose: (shared: string | null) => void;
 }) {
   const ids = useId();
-  const card = useRef<HTMLDivElement>(null);
   const [access, setAccess] = useState<ShareAccess>("view");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // The question takes the keyboard at once: Enter shares, Escape is Not now.
-  useEffect(() => card.current?.querySelector<HTMLButtonElement>("[data-first]")?.focus(), [ask.userId]);
 
   async function share() {
     setBusy(true);
@@ -60,8 +61,8 @@ export default function MentionShareAsk({
 
   return (
     <div
-      ref={card}
-      role="dialog"
+      role="region"
+      aria-live="polite"
       aria-labelledby={`${ids}-q`}
       aria-describedby={`${ids}-note`}
       className={CARD}
@@ -97,7 +98,7 @@ export default function MentionShareAsk({
                 </button>
               ))}
             </div>
-            <Button data-first type="button" busy={busy} onClick={() => void share()}>
+            <Button type="button" busy={busy} onClick={() => void share()}>
               {w.share}
             </Button>
             <button type="button" className={QUIET_BUTTON} onClick={() => onClose(null)}>
@@ -110,7 +111,7 @@ export default function MentionShareAsk({
           <p id={`${ids}-q`} className="min-w-0 flex-1 text-[15px] leading-[1.5] [overflow-wrap:anywhere]">
             <span id={`${ids}-note`}>{w.mentionOwnerOnly(ownerName, ask.name)}</span>
           </p>
-          <button data-first type="button" className={QUIET_BUTTON} onClick={() => onClose(null)}>
+          <button type="button" className={QUIET_BUTTON} onClick={() => onClose(null)}>
             {w.mentionClose}
           </button>
         </div>
