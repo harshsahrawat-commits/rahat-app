@@ -1,55 +1,5 @@
 {
-  "longControlWords": {
-    "app/[school]/classes/attendance-rules/page.tsx": [
-      "Attendance this term"
-    ],
-    "app/parent/MemoryNote.tsx": [
-      "No longer true"
-    ],
-    "app/parent/ResultsSection.tsx": [
-      "Session Every session"
-    ],
-    "app/team/[school]/page.tsx": [
-      "Feedback and ideas",
-      "Feedback and ideas"
-    ],
-    "app/team/[school]/sources/[source]/ListAnswers.tsx": [
-      "A Class of the school's own",
-      "A Class with its Section",
-      "Before Class I",
-      "Not a Class: a remark or a page's number",
-      "Not placed before Class I",
-      "Reading… this can take a minute or two."
-    ],
-    "app/team/[school]/sources/[source]/SalaryColumns.tsx": [
-      "Reading… this can take a minute or two."
-    ],
-    "components/app/PromiseDoneButton.tsx": [
-      "Not a promise"
-    ],
-    "components/app/ReminderButtons.tsx": [
-      "In an hour"
-    ],
-    "components/app/SignOutButton.tsx": [
-      "Sign out elsewhere",
-      "Sign out here"
-    ],
-    "components/app/YourChats.tsx": [
-      "What Rahat did for you"
-    ],
-    "components/documents/sheet/SheetGrid.tsx": [
-      "What the cell holds: a value, or a formula starting with ="
-    ],
-    "components/memory/NoteItem.tsx": [
-      "No longer true"
-    ],
-    "components/memory/PromiseDone.tsx": [
-      "Not a promise"
-    ],
-    "components/speech/SpeakButton.tsx": [
-      "Opening the microphone… (press to cancel)"
-    ]
-  },
+  "longControlWords": {},
   "cover": {
     "app/[school]/admin/settings/copy.ts": [
       "The number your board gave your school. It is printed on the cover page of a leaving child's school transfer package.",

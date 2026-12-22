@@ -44,7 +44,7 @@
  *     school, until the admin answers (lib/waiting/skill-items.ts; the
  *     Rahat bar, pull request 20);
  *   - the person's own reminders whose time has come, until they press Done
- *     or "In an hour" (lib/reminders/view.ts, read in ./reminders.ts; the
+ *     or "In 1 hour" (lib/reminders/view.ts, read in ./reminders.ts; the
  *     owner, 6 November 2026), never before their time;
  *   - the person's meetings and classes today, theirs and those that invite
  *     them, until each ends, unless they said they can't come (the My

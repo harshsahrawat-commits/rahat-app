@@ -63,6 +63,8 @@ export type ResponsibilityRow = {
   subject_id: string | null;
   /** An in-charge's Classes; null for the whole school or any other responsibility. */
   class_level_ids: string[] | null;
+  /** A Leave approver's departments (audit F-059); null for none. A row a last day removed may predate it. */
+  department_ids?: string[] | null;
   valid_from: string;
   valid_to: string | null;
 };
@@ -82,7 +84,7 @@ export async function readResponsibilities(
   for (let from = 0; ; ) {
     let query = supabase
       .from("responsibility_assignments")
-      .select("id, staff_id, code, section_id, class_level_id, subject_id, class_level_ids, valid_from, valid_to")
+      .select("id, staff_id, code, section_id, class_level_id, subject_id, class_level_ids, department_ids, valid_from, valid_to")
       .eq("school_id", schoolId);
     if (staffId) query = query.eq("staff_id", staffId);
     const page =

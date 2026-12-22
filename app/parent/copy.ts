@@ -125,6 +125,19 @@ export const PARENT_COPY = {
     cancel: "Cancel",
     switchWho: "Switch",
     showAll: "Show all",
+    // A parent's own contact email (the families plan, reading 5; audit F-011 b).
+    contactEmail: "Contact email",
+    contactEmailHint: "Rahat emails you here. The school's office keeps the email you sign in with.",
+    newEmail: "New email",
+    newEmailHint: "Rahat emails a six-digit code to it. It becomes your contact email once you type the code here, and Rahat tells the address you sign in with.",
+    sendCode: "Send code",
+    sending: "Sending",
+    codeSent: (email: string) => `Rahat emailed a six-digit code to ${email}. It works for 10 minutes.`,
+    code: "Six-digit code",
+    confirm: "Confirm",
+    confirming: "Confirming",
+    noContactEmail: "None: Rahat emails the address you sign in with.",
+    removeContactEmail: (email: string) => `Remove ${email}? Rahat will email the address you sign in with instead.`,
   },
 
   /**
@@ -187,6 +200,13 @@ export const PARENT_COPY = {
     noMonths: "Choose a month to pay.",
     tooMany: "That is too many months for one payment. Choose fewer.",
     total: (amount: string) => `Total ${amount}`,
+    /** The Pay box's breakdown, head by head, of what the ticked months come to (Harsh, 22 December 2026). */
+    breakdown: "What you pay",
+    charge: "Charge",
+    concession: "Concession",
+    toPay: "To pay",
+    totalLabel: "Total",
+    breakdownHint: "Paid counts what you paid before and what waits for the school to confirm.",
     ways: { label: "Way to pay", upi: "UPI", bank: "Bank transfer" },
     upiHint: (note: string) => `Scan with any UPI app. The amount and the note ${note} are filled in.`,
     openApp: "Open app",

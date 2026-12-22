@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at 0326f11
+verified: 2026-12-22 at 6d6cda2
 ---
 
 # How Rahat understands a school
@@ -693,8 +693,8 @@ Rahat's presets (#225, migration `20261003120000`): In charge of a part of the
 school, Examination in-charge, Admissions in-charge, Discipline in-charge and
 Substitution in Charge (who arranges cover for absent teachers, since
 `20261115060000`; `docs/timetable.md`), Leave approver (who approves the
-leave of the staff working in its Classes, since `20261117060000`;
-`docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
+leave of the staff working in its Classes, since `20261117060000`, or in its
+departments, since `20261222180000`; `docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
 since `20261213100000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
 or mistress, Club or activity in-charge, Examination duty and Section allotment
 for teachers (Section allotment, the start-of-year reshuffle of children into
@@ -707,8 +707,8 @@ in-charge, and a head of department or subject coordinator for their subject,
 see published marks; Section allotment brings putting children into Sections;
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
-leave of the staff who work in those Classes, which the principal does for
-anyone nobody holds it for; Timetable in Charge brings entering the week of
+leave of the staff who work in those Classes, or are in the departments it
+also holds (audit F-059), which the principal does for anyone nobody holds it for; Timetable in Charge brings entering the week of
 those Classes, which the admin does for every Class. Rahat only builds in the responsibility it needs to understand
 itself: Class teacher (the co-class teacher went with #198).
 
@@ -1228,7 +1228,7 @@ The owner decided on 23 September 2026 (issue #125):
 | See a member of staff's page: Part A, her work in the school's records, and Part B, what Rahat has learned about how she works | Every employee of the school, never her pay, why she was on leave or which kind, or a home address (Harsh, 14 December 2026, replacing audit F-089's "that person and the people above them"); only she deletes a Part B line, and only she has "Request change", which asks the admin to change Part A ([memory.md](memory.md), section 8) |
 | Set up admissions: which session takes applications, and each Class's waiting-list switch, new seats, streams and age rule | The office and the admin both (the owner, 5 October 2026), on the "Admissions settings" page ([admissions.md](admissions.md), step 2) |
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
-| Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
+| Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026), and the admin; "Move" on a child's record moves one to another Section of the Class mid-year (`MoveSection.tsx`, docs/build-plan.md, 4.1); no screen places children in the new year's Sections yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
 | Take or correct a Section's attendance, for the last seven days | The Section's Class teacher and the admin; today only, the teacher named for the day (someone on the Teacher or the Principal kind of account), the teacher who took on the Class teacher's or the admin's cover request, and, while it is still not taken, the first teacher to teach the Section that day; a principal only as one of these (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026; migrations 20261208100000 and 20261208190000; [part 9](#attendance)). Rahat records who marked each child |
 | Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); never the admin, who sees published marks only (the owner, 5 December 2026, audit F-028, F-073, in place of #1051; migration `20261208110000`) |
@@ -1239,8 +1239,14 @@ The database holds these rules itself: attendance, tests, marks and health
 since #64, and admitting a child, placing and moving children, subject choices
 and the family's records since the access rule's tidy-up (migration
 `20261003230000_access_rule_tidy_up.sql`). The office admits a child on the
-"Admit a child" page ([admissions.md](admissions.md), step 1); no screen moves
-children yet.
+"Admit a child" page ([admissions.md](admissions.md), step 1); whoever holds
+the Section allotment responsibility for the Class, or the admin, moves a child
+to another Section mid-year with "Move" on the child's record. For now a move
+starts today (`MOVE_DAYS_AHEAD` in `lib/school/section-move.ts`): a move
+recorded for a later day waits until the family's own pages show the Section
+the child is in today and a leaving before the move's day can call it off,
+both database changes (the coordinator's order of 22 December 2026, after the
+review of #1541).
 
 ### Protecting the admin account
 
@@ -1771,14 +1777,44 @@ The owner's decisions:
   staff sees his medicines and the emergency contacts in "In an emergency",
   and "Changes by the family" lists the same changes, each to whoever reads
   that detail; nothing there can be changed. Who hears of a family's change
-  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a line
-  in "For your information" for the child's Class teacher and the medical
-  room, a change of name or date of birth one in the office's, and a phone,
-  address or email change tells nobody; since migration `20261222130000`
-  `family_changes_to_tell_me()` gives each member of staff those lines (the
-  list does not show them yet). Not built yet: confirming again each
-  session, and the office's screen for the APAAR ID and PEN after
-  admission.
+  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a
+  line in "For your information" for the child's Class teacher and the
+  medical room, a change of name or date of birth one in the office's, and a
+  phone, address or email change tells nobody; since migration
+  `20261222130000` `family_changes_to_tell_me()` gives each member of staff
+  those lines, shown under "For your information" on their home page. The
+  office keeps the email a parent signs in with, and the parent keeps her own
+  contact email (audit F-011): since migration `20261222175000` the record
+  holding the family's sign-in has a contact email beside it, which only the
+  family sets, after Rahat's server emails a one-time code to the new address
+  (`family_email_code_make()`, `family_email_code_check()`; ten minutes, five
+  tries), or removes (`family_clear_contact_email()`), each naming who of the
+  family did it, and which goes when the office moves or takes away the
+  sign-in that checked it (`guardians_contact_email_goes()`);
+  `family_contact_email()` gives the address for everything else Rahat emails
+  the family (reading 5 of the families plan): today the code to sign a form
+  a notice carries. The parent sets it under Parents on the child's page
+  (`app/api/parent/children/[studentId]/details/email`). Because the codes to
+  sign a form go there, Rahat first emails the address the parent signs in
+  with that a new one was asked for, and sends no code when that email can't
+  go, so no address is ever used without the parent being told
+  (`askContactEmailCode()`, `lib/parent/contact-email.ts`). Every time it is
+  set, changed or removed Rahat emails that address again, saying what changed
+  and what to do if it wasn't them, and tells the earlier contact email that
+  it stopped (`tellContactEmailChanged()`). My details shows
+  a parent the email they sign in with and no "Change email". Since migration
+  `20261222185000` a family confirms each child's details again every session
+  and when the office asks (a trip, say), naming which parent confirms
+  (`family_confirm_details()`); a session set up early clears nothing before
+  its first day, and a confirmation counts only while the sign-in that gave
+  it is still the child's confirmed parent. A holder of `pupils.admit` asks a
+  Section's or chosen children's families to confirm with a reason
+  (`ask_families_to_confirm()`), asks a family to check one detail with a
+  note (`ask_family_to_check()`, answered once the family confirms
+  with the check on its page, never by a tap on a page opened before it, or by
+  its change of a detail the child has only one of) and sees,
+  Section by Section, who has not confirmed (`families_not_confirmed()`); an unconfirmed child blocks
+  nothing (reading 4). Not built yet: the screens for these.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
@@ -2094,7 +2130,8 @@ brackets, what replaced it.
   teacher reaches comes from it and from Class teachers. Step 5a adds the
   database's place, move, end-a-place and withdraw; their screens are 5b.
   "Remove" and its roster went with the old class pages; nothing archives a
-  child any more.)*
+  child any more. Since then "Record leaving" withdraws a child and "Move" moves
+  one to another Section mid-year, both on the child's record.)*
 - **Every member of staff sees every old class in the list, and can add or
   archive (hide) any of them.** What is inside an old class is limited by the
   hidden split ([part 14](#14-the-internal-division)). *(Gone with step 5a.)*

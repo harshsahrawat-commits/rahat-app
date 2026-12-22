@@ -1141,7 +1141,7 @@ export const REWIND_CASES: readonly RewindCase[] = [
     kind: "give_responsibility",
     who: "admin",
     words: "Sunita Teacher Test is the Sports in-charge",
-    call: { tool: "change_responsibility", input: { do: "give", session: null, responsibility: "Sports in-charge", person: "Sunita Teacher Test", section: null, className: null, subject: null, classes: null, on: null } },
+    call: { tool: "change_responsibility", input: { do: "give", session: null, responsibility: "Sports in-charge", person: "Sunita Teacher Test", section: null, className: null, subject: null, classes: null, departments: null, on: null } },
     cannotUndo: true,
     // The card before it put the responsibility on the list and took it off again.
     async prepare(h) {
@@ -1153,7 +1153,7 @@ export const REWIND_CASES: readonly RewindCase[] = [
     kind: "end_responsibility",
     who: "admin",
     words: "Sunita Teacher Test is no longer the Sports in-charge",
-    call: { tool: "change_responsibility", input: { do: "end", session: null, responsibility: "Sports in-charge", person: "Sunita Teacher Test", section: null, className: null, subject: null, classes: null, on: null } },
+    call: { tool: "change_responsibility", input: { do: "end", session: null, responsibility: "Sports in-charge", person: "Sunita Teacher Test", section: null, className: null, subject: null, classes: null, departments: null, on: null } },
     cannotUndo: true,
   },
   {

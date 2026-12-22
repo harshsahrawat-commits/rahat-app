@@ -101,6 +101,34 @@ describe("readCardCounts", () => {
     expect(calls.some((c) => c.method === "eq" && c.args[0] === "term_id" && c.args[1] === TERM)).toBe(true);
     expect(calls.some((c) => c.method === "range" && c.args[0] === 0 && c.args[1] === 999)).toBe(true);
   });
+
+  // #1541's review: the Section page lists the children placed in it today, so its counts follow them.
+  it("counts a card under the Section the child is in today: Diya's card sent from 4-A counts in 4-B once she has moved there", async () => {
+    const { actor: a, supabase } = actor("admin", [], {
+      "report_card_requests.select": {
+        data: [
+          { id: "1", section_id: S4A, student_id: AARAV, status: "waiting" },
+          { id: "2", section_id: S4A, student_id: DIYA, status: "sent_back" },
+        ],
+      },
+      "enrollments.select": (chain) =>
+        chain.some((c) => c.method === "range" && c.args[0] === 0)
+          ? {
+              data: [
+                { student_id: AARAV, section_id: S4A },
+                { student_id: DIYA, section_id: S4B },
+              ],
+            }
+          : { data: [] },
+    });
+    const counts = await readCardCounts(a, TERM);
+    expect(counts.get(S4A)).toEqual({ waiting: 1, sent_back: 0, issued: 0 });
+    expect(counts.get(S4B)).toEqual({ waiting: 0, sent_back: 1, issued: 0 });
+    // Each child's place today: begun by today and not yet ended.
+    const places = supabase.callsFor("enrollments");
+    expect(places.some((c) => c.method === "lte" && c.args[0] === "valid_from")).toBe(true);
+    expect(places.some((c) => c.method === "or" && String(c.args[0]).startsWith("valid_to.is.null,valid_to.gte."))).toBe(true);
+  });
 });
 
 describe("readStandingCards", () => {

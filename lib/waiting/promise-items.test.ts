@@ -52,7 +52,7 @@ describe("a person's own promise in Waiting for you", () => {
     expect(inBell(item, "2026-11-14")).toBe(true);
   });
 
-  it("says when Rahat picked it up from the person's note, and carries Not a promise; the person's own does not", () => {
+  it("says when Rahat picked it up from the person's note, and carries Not promised; the person's own does not", () => {
     const rahats = promiseItem("dev-school", promise({ source: "rahat" }));
     expect(rahats.detail).toBe("Rahat picked this up from your note");
     expect(rahats.promiseByRahat).toBe(true);
@@ -74,7 +74,7 @@ describe("a person's own promise in Waiting for you", () => {
 // (components/app/side-menu.test.ts does the same). A card for a promise has
 // no link of its own, so a page that drew one without the button would leave
 // the person a card they cannot act on.
-describe("every staff list that draws Waiting for you gives a promise its Done, and Rahat's its Not a promise", () => {
+describe("every staff list that draws Waiting for you gives a promise its Done, and Rahat's its Not promised", () => {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const source = (file: string) =>
     readFileSync(path.join(root, file), "utf8")
