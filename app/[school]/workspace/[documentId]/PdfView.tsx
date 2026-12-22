@@ -13,16 +13,18 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Document, Page, pdfjs } from "react-pdf";
+import { Document, Page, PasswordResponses, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/TextLayer.css";
 import { PDF_PAGES_SHOWN } from "@/lib/documents/reading/kinds";
+import { askForPassword } from "@/lib/documents/pdf-password";
 import { FILE_WORDS as words } from "@/lib/documents/words";
+import { PdfDecoders } from "./pdf-decoders";
 
 // Set here, beside the components, as react-pdf's README asks.
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
 // The whole file is fetched at once: its ten-minute link may lapse while the person reads.
-const OPTIONS = { disableRange: true, disableStream: true, isEvalSupported: false };
+const OPTIONS = { disableRange: true, disableStream: true, isEvalSupported: false, BinaryDataFactory: PdfDecoders };
 
 /** The widest a page is drawn, in pixels: about an A4 page at its natural size on a desktop. */
 const PAGE_MAX_WIDTH = 900;
@@ -31,6 +33,8 @@ export default function PdfView({ url, name }: { url: string; name: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
   const [pages, setPages] = useState(0);
+  /** Locked with a password the person does not have, so its pages are not shown. */
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     const el = box.current;
@@ -47,13 +51,21 @@ export default function PdfView({ url, name }: { url: string; name: string }) {
 
   return (
     <div ref={box} className="flex flex-col items-center gap-6">
-      {width ? (
+      {locked ? (
+        <p className="w-full rounded-md bg-surface px-4 py-3 text-[15px] text-text">{words.locked}</p>
+      ) : width ? (
         <Document
           file={url}
           options={OPTIONS}
           suspense={false}
           loading={status}
           error={<p className="rounded-md bg-error px-4 py-3 text-[15px] text-on-error">{words.unreadable}</p>}
+          onPassword={(open, reason) =>
+            askForPassword((question) => window.prompt(question), reason === PasswordResponses.INCORRECT_PASSWORD ? words.wrongPassword : words.askPassword, {
+              open,
+              giveUp: () => setLocked(true),
+            })
+          }
           onLoadSuccess={(doc) => setPages(doc.numPages)}
           className="flex w-full flex-col items-center gap-6"
         >
