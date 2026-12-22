@@ -29,6 +29,8 @@ const VINAY = kid(7, "Vinay Kumar", "8");
 const RAJAT = kid(8, "Rajat Verma", "9");
 const ROHIT = kid(9, "Rohit Sen", "10");
 const SUMIT = kid(10, "Sumit Rao", "11");
+const RIYA = kid(11, "Riya Kaur", "12");
+const RIA = kid(12, "Ria Das", "13");
 
 const context = (place: string | null = null): StaffToolContext => ({
   db: {} as ServerSupabase,
@@ -136,6 +138,39 @@ describe("a child's name on the Rahat bar's attendance card, under the marks she
     expect(said.output).toMatchObject({ notNamedByThem: ["Mohammad Ali"] });
     const typedIn = await markAbsent(reads, MOHAMMAD.name, typed("Mark Mohammad absent in 4-A today"));
     expect(typedIn.card?.proposal).toMatchObject({ marks: [{ studentId: MOHAMMAD.id, name: "Mohammad Ali" }] });
+  });
+
+  it("asks the teacher to name the child when they said \"Mohammad\" and then typed another answer (\"yes\"), with Mohammed Khan in 4-A too: the name was still spoken", async () => {
+    // Found by the builder's own read of part 2 of #1550: a typed "yes" after a spoken name made the spoken name count as typed.
+    const reads = registerReads({ [SEC_4A.id]: [MOHAMMAD, MOHAMMED], [SEC_4B.id]: [KABIR] });
+    const later: ToolTurn = { heard: "Mark Mohammad absent in 4-A today\nyes", typed: "yes" };
+    const said = await markAbsent(reads, MOHAMMAD.name, later);
+    expect(said.card).toBeUndefined();
+    expect(said.output).toMatchObject({ notNamedByThem: ["Mohammad Ali"] });
+    const short = await markAbsent(reads, "Mohammad", later);
+    expect(short.card).toBeUndefined();
+    expect(short.output).toMatchObject({ unclear: [{ asked: "Mohammad", children: ["Mohammad Ali (roll 6)", "Mohammed Khan (roll 7)"] }] });
+  });
+
+  it("asks which child the teacher means by \"roll 4\" when they take 4-A's and 4-B's registers and named neither, and takes 4-A's roll 4 when they named 4-A", async () => {
+    // Every Section has a roll 4, so "every child the person could mean" (the coordinator, 22 December 2026) holds for a
+    // roll number as for a name; naming the Section or asking from its page settles it.
+    const reads = registerReads({ [SEC_4A.id]: [SWETA_RAO, ZUBIN], [SEC_4B.id]: [kid(13, "Tara Sen", "4")] });
+    const asked = await markAbsent(reads, "roll 4", spoken("Mark roll 4 absent today"));
+    expect(asked.card).toBeUndefined();
+    expect(asked.output).toMatchObject({ unclear: [{ asked: "roll 4", children: ["Sweta Rao (roll 4) in 4-A", "Tara Sen (roll 4) in 4-B"] }] });
+    const named = await markAbsent(reads, "roll 4", spoken("Mark roll 4 absent in 4-A today"));
+    expect(named.card?.proposal).toMatchObject({ marks: [{ studentId: SWETA_RAO.id, name: "Sweta Rao" }] });
+  });
+
+  it("reads Riya Kaur's attendance when the person typed \"Riya\" with a Ria Das in 4-A too, and asks which child when they said it", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [RIYA, RIA], [SEC_4B.id]: [KABIR] });
+    const attendance = registerTools(context(), reads).find((t) => t.name === "section_attendance")!;
+    const typedIn = await attendance.run({ section: "4-A", from: TODAY, to: TODAY, child: "Riya" }, undefined, typed("How was Riya's attendance in 4-A today?"));
+    expect(typedIn.output).not.toHaveProperty("askWhich");
+    expect(JSON.stringify(typedIn.output)).toContain("Riya Kaur");
+    const said = await attendance.run({ section: "4-A", from: TODAY, to: TODAY, child: "Riya" }, undefined, spoken("How was Riya's attendance in 4-A today?"));
+    expect(said.output).toEqual({ askWhich: 'More than one child in 4-A matches "Riya".', children: ["Riya Kaur (roll 12)", "Ria Das (roll 13)"] });
   });
 
   it("asks whether the person means Vinay Kumar when they ask for Vijay's attendance in 4-A, and does not say more than one child matches", async () => {

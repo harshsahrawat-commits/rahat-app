@@ -341,12 +341,15 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   // a word taken by a slip names any other child it is a slip of, or is, too, and a word spoken names another child
   // whose name is the same name written another way ("Mohammad" said, with a Mohammed Khan too, #1550; "Riya" with a
   // Ria, "Sweta" with a Shweta, the coordinator, 22 December 2026: the speech service chose the spelling), unless the
-  // person typed it.
+  // person typed it: typed a word of this child's name as the school writes it, not only some later answer ("yes")
+  // after saying it.
+  const typedNow = new Set(tokens(typed ?? ""));
+  const spoken = !namingWords(child.name).some((w) => typedNow.has(w));
   return !roster.some((other) => {
     if (other.id === child.id) return false;
     const theirs = new Set(nameChunks(other.name).flatMap((chunk) => soundsOfPart(chunk)));
     const theirKeys = nameChunks(other.name).map(nameKey);
-    const sure = (hit: string) => theirs.has(hit) || (typed === null && theirKeys.some((k) => spellingTwin(hit, k)));
+    const sure = (hit: string) => theirs.has(hit) || (spoken && theirKeys.some((k) => spellingTwin(hit, k)));
     return heardParts.every((hits) => hits.every((h) => (h.slip ? theirKeys.some((k) => k.length > 1 && couldBe(h.hit, k)) : sure(h.hit))));
   });
 }
@@ -465,7 +468,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       to: z.iso.date().describe("The last day, YYYY-MM-DD; the same as from for one day"),
       child: z.string().trim().min(1).max(80).nullable().describe("One child of the Section, or null for every child"),
     }),
-    async run({ section, from, to, child }) {
+    async run({ section, from, to, child }, _signal, turn) {
       if (to < from) return { output: { notRead: "The last day comes before the first." }, line: "Days the wrong way round" };
       if (daysIn(from, to) > REGISTER_SPAN) return { output: { notRead: `Ask for at most ${REGISTER_SPAN} days at a time.` }, line: "Too many days" };
       if (from > ctx.today) return { output: { notRead: `Attendance is taken on the day; ${from} has not come yet (today is ${ctx.today}).` }, line: "Days still to come" };
@@ -476,7 +479,8 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
 
       let roster = await reads.roster(ctx, where.section.id, from, upTo);
       if (child) {
-        const m = matchChild(roster, child);
+        // A name typed counts as typed, as on the cards: "Riya" typed reads Riya Kaur beside a Ria (#1550).
+        const m = matchChild(roster, child, { typed: turn?.typed ?? null });
         if ("none" in m) return { output: { notFound: `No child called "${child}" was in ${label} then.` }, line: "No such child" };
         if ("several" in m) {
           const askWhich =
