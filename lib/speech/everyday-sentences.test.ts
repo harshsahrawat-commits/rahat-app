@@ -32,6 +32,26 @@ const BEFORE_A_NAME = [
   // A child's own post, and a relative.
   "As class librarian Swavik keeps the books tidy.", "As coordinator Swavik did well.", "As Librarian Swavik did well.", "With his uncle Swavik went to the zoo.",
   "We miss Swavik in class.", "We saw Swavik miss the catch.",
+  // A grade given to the child, and a grade or a Section that ends the sentence before (#1701).
+  "I gave Swavik A in Maths.", "I gave Swavik B for his project.", "I gave Swavik A.", "I gave Swavik A. He smiled.", "Aarav's grade was A. Swavik did well.", "Aarav was given A. Swavik got more.",
+  "Aarav is in A. Swavik is in B.", "Aarav got B. Swavik's marks improved too.",
+  "I gave young Swavik A in Maths.", "I gave Swavik A+ in Maths.", "I gave Swavik A on Monday.", "I gave Swavik A+.", "Aarav is in B, Swavik is in A.",
+  "In Std. 8 B Swavik leads.", "Today, 8 B Swavik led.", "Strengths: 8 B Swavik leads.", "He smiled. 8 B Swavik led.", "In Class VI-S Swavik leads.", "In UKG-S Swavik leads.",
+  "Aarav got B. Swavik and Zoya got A.", "Aarav got B. Swavik in Section C got A.", "Aarav scored B. Swavik with more effort can improve.", "Aarav got B. Swavik, on the other hand, got A.", "Aarav was given B. Swavik and Zoya got A.", "Her grade is B. Swavik and Zoya got A.", "Aarav is in A. Swavik organised the fair.", "He got B. Swavik and Zoya got A.", "She got B. Swavik in Section C got A.",
+  // A child's own post, a phrase about a grown-up before the child's sentence, and what a teacher was told.
+  "Class Librarian Swavik led.", "Our class librarian Swavik keeps books.", "As the class librarian Swavik keeps books.", "Student Coordinator Swavik led.", "As health minister Swavik spoke well.", "For his teacher Swavik made a card.", "With uncle Swavik went to the zoo.",
+  "Being Librarian Swavik kept the books tidy.", "As director Swavik led the class play.",
+  "I told the teacher Swavik was ill.", "We told the class teacher Swavik was ill.", "He told his teacher Swavik was ill.", "Every teacher Swavik meets likes him.",
+  "Thanks to his teacher Swavik improved.", "Because of his teacher Swavik improved.", "Under his coach Swavik improved.", "Thanks to his music teacher Swavik sings well.",
+  // "Miss", "coach" and "nurse" as something that is done.
+  "The children miss Swavik.", "His friends miss Swavik.", "Her classmates miss Swavik a lot.", "We coach Swavik after school.", "I will coach Swavik for the race.", "We need to coach Swavik.", "Please nurse Swavik back to health.",
+  // Other Classes a Section stands after, and the streams of Class XI and XII.
+  "In JKG B Swavik leads.", "In SKG B Swavik leads.", "In NURSERY B Swavik leads.", "In Nursery B Swavik leads.", "In XI MPC B Swavik leads.", "In XI Science B Swavik leads.", "In 11 Commerce B Swavik leads.", "In 8-S Swavik leads.", "In 8S Swavik leads.",
+  "In Prep B Swavik leads.", "In XI BIPC B Swavik leads.", "In XI CEC B Swavik leads.", "In XI PCM B Swavik leads.", "In XI PCMB B Swavik leads.",
+  // An event the list does not know, after "the".
+  "At the Fashion Gala Swavik sang.", "At the Zonal Meet Swavik won.",
+  // Tamil, the subject.
+  "I taught Swavik Tamil today.", "Swavik Tamil marks improved.", "Swavik Tamil handwriting is neat.",
   // The first word of a sentence, a line or what follows a colon.
   "Watching Swavik dance was a joy.", "Strengths:\nWatching Swavik dance was a joy.", "Strengths: Watching Swavik dance was a joy.", "Homework:\nSwavik forgot his book.", "Sits beside Raj\nSwavik is kind.",
   "Met Swavik's mother today.", "Spoke to Swavik after class.", "Shifted Swavik to the front row.", "Trained Swavik for the race.", "Reminded Swavik about his diary.",
@@ -63,6 +83,14 @@ const WITH_A_MARK: [string, string][] = [
   ["Rohaan got an a in Maths.", "Rohaan got an … in Maths."], ["Rohaan got an a.", "Rohaan got an …."], ["Rohaan's grade is a.", "Rohaan's grade is …."], ["Rohaan got two a's.", "Rohaan got … …."],
   ["Rohaan got a plus in Maths.", "Rohaan got … plus in Maths."], ["Rohaan got a minus.", "Rohaan got … minus."], ["Rohaan got a+ in Maths.", "Rohaan got …+ in Maths."], ["Rohaan got a.", "Rohaan got …."],
   ["Rohaan's grade is a in Maths.", "Rohaan's grade is … in Maths."], ["Rohaan moved from b to a.", "Rohaan moved from … to …."], ["Rohaan got three b's and an o.", "Rohaan got … … and an …."],
+  // A small "a" after other verbs, before "today" and "grade", and right after the name (#1701).
+  ["Rohaan secured a in Maths.", "Rohaan secured … in Maths."], ["Rohaan received a in Maths.", "Rohaan received … in Maths."], ["Rohaan earned a in Maths.", "Rohaan earned … in Maths."],
+  ["Rohaan improved to a in Maths.", "Rohaan improved to … in Maths."], ["Rohaan got a today.", "Rohaan got … today."], ["Rohaan secured a grade in Maths.", "Rohaan secured … grade in Maths."],
+  ["Rohaan a in Maths, b in Hindi.", "Rohaan … in Maths, … in Hindi."], ["I gave Rohaan a for his project.", "I gave Rohaan … for his project."],
+  ["Her grade is a plus.", "Her grade is … plus."], ["Rohaan's marks were a minus.", "Rohaan's marks were … minus."], ["Rohaan went from b to a plus in Maths.", "Rohaan went from … to … plus in Maths."], ["Rohaan improved to a plus.", "Rohaan improved to … plus."], ["Rohaan improved to a in the end.", "Rohaan improved to … in the end."], ["Rohaan came to a in Maths.", "Rohaan came to … in Maths."],
+  ["Rohaan moved to a in Maths.", "Rohaan moved to … in Maths."], ["Rohaan rose to a in Maths.", "Rohaan rose to … in Maths."], ["Rohaan moved up to a in Maths.", "Rohaan moved up to … in Maths."],
+  ["Rohaan got a or b in Maths.", "Rohaan got … or … in Maths."], ["Rohaan got a because he worked hard.", "Rohaan got … because he worked hard."], ["Rohaan got a overall.", "Rohaan got … overall."], ["Rohaan's grade is a now.", "Rohaan's grade is … now."], ["Rohaan got a while others got b.", "Rohaan got … while others got …."],
+  ["Rohaan got a too.", "Rohaan got … too."], ["Rohaan sat for a while.", "Rohaan sat for a while."], ["It is a plus for Rohaan.", "It is a plus for Rohaan."],
   ["Rohaan went from c to a in Hindi.", "Rohaan went from … to … in Hindi."], ["Grade a for Rohaan.", "Grade … for Rohaan."],
   // No mark, so nothing goes.
   ["Rohaan of Class XII got a star for neat work.", "Rohaan of Class XII got a star for neat work."], ["Rohaan did e-learning, e.g. on Monday.", "Rohaan did e-learning, e.g. on Monday."], ["Rohaan got a book. I mark his work.", "Rohaan got a book. I mark his work."],
@@ -112,6 +140,17 @@ describe("everyday sentences around a misheard name", () => {
     "Kumar Sir taught him.", "Kumar sir taught him.", "Kumar Madam taught him.", "Kumar Ma'am taught him.", "Kumar Uncle drove him.", "Kumar ma’am taught him.",
     // Surnames that end like an English word.
     "Kumar Luiting sang.", "Kumar Paidipally sang.", "Kompally Kumar sang.",
+    // A grown-up again, with more words before the post or none (#1701).
+    "our vice principal Kumar came.", "the class teacher Kumar came.", "Class Teacher Kumar came.", "Student Counsellor Kumar came.", "His teacher Kumar said so.", "his uncle Kumar came.", "He came with his uncle Kumar.", "Today uncle Kumar drove him.",
+    "his music teacher Kumar said so.", "After our director Kumar spoke, he sang.", "As our director Kumar spoke, he slept.", "As Director Kumar spoke, he slept.", "As Inspector Kumar came, all stood.", "The teacher Kumar was ill.", "I told the teacher Kumar about it.", "With his uncle Kumar he went home.",
+    "Miss Kumar came.", "our miss Kumar came.", "With our teacher Kumar came two guests.", "He came with his uncle Kumar drove him.", "With his uncle Kumar came his aunt.", "With our teacher Kumar went two guests.", "He came with his old uncle Kumar drove him.", "With his uncle Kumar, sang a song.", "Zoya and teacher Kumar sang.", "Aarav got B. Kumar to help him.",
+    // An initial after a name that something was given to, a child called Meet, and a post in capitals after "As".
+    "We gave Kumar S. a prize.", "We awarded Kumar S. the cup.", "We gave Kumar S for the team.", "We gave Kumar B. a prize.", "We gave Kumar B. the cup.",
+    "The winner Meet Kumar sang.", "The Captain Meet Kumar led.", "At the party Meet Kumar sang.", "At the Party Meet Kumar sang.", "The winner Gala Kumar sang.",
+    "As Chief Minister Kumar arrived, we stood.", "As Education Minister Kumar spoke, all listened.", "As Vice Chairman Kumar spoke, all listened.", "As Chief Coordinator Kumar arrived, we stood.", "As Minister Kumar spoke, all listened.",
+    // Got or found with an initial, which is no grade: "Aarav got B. Swavik got more" goes on with a new sentence.
+    "We got B. Kumar to help.", "The school got B. Kumar to speak.", "The school got B. Kumar and S. Rao to speak.", "We got B. Kumar up on stage.", "He got B. Kumar's seat.", "He was given B. Kumar's seat.", "He is in B. Kumar's class.", "He is in B. Kumar's class now.",
+    "We got B. Kumar here today.", "In Science B Kumar did well.", "In Class VI S Kumar helped him.", "In Class 6 S Kumar helped him.", "He got 8. B. Kumar helped him.", "In Nursery S Kumar helped him.", "In MPC K. Kumar teaches Maths.", "We gave Kumar A a book.", "We gave Kumar B informal lessons.", "We saw Kumar B in the hall.", "We got B. Kumar spoke well.", "He came in S. Kumar drove him.", "He sat in B Kumar sang.", "He believes in B. Kumar. Called him twice.", "The school got K. Kumar spoke first.", "The school got B. Kumar.", "The school got B Kumar to speak.", "He scored 8. Science B Kumar taught him.", "In XI Science S Kumar came.", "In 8 days Science B Kumar came.", "Our class coordinator Kumar came.", "As such, teacher Kumar spoke first.", "I gave Raj A. Kumar's book.", "Kumar Tamil sang.",
     // A word people are called too, after a post.
     "The Captain Bharat Kumar led.", "We gave the book to B. Kumar.",
     // Given, moved or sent back to somebody, which is no grade (the review of #1692).

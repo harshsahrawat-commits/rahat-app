@@ -62,8 +62,24 @@ const PAST = set(
   "left read put met saw sat set let told sent heard rose drove spelt spent spoilt split spread lent bent dealt fed fled flew froze hung laid lay lit meant rang shook shone shot shut sank slid stole stuck struck " +
     "swept swung woke wept blew bled burst dug dreamt knelt leant quit slept spilt withdrew bought tied lied used bowls bats swims rides eats drinks sees says takes gives makes sleeps practises practices obeys finishes completes",
 );
-/** "received", "showed", "stopped" and "hasn't": something done, by the ending. */
-const isVerb = (word: string) => VERBS.has(word) || PAST.has(word) || /^\p{L}{3,}ed$/u.test(word) || /n['’]t$/.test(word);
+/** What a remark says a child does, in the present: "Tree Bhuvan participates well", with a Tribhuvan meant. */
+const PRESENT = set(
+  "participates cooperates concentrates demonstrates contributes communicates appreciates completes solves behaves excels performs respects remembers struggles speaks shows tries learns " +
+    "expresses displays interacts responds understands recites sketches dances sings plays attends arrives submits revises listens cares grasps thinks waits smiles laughs gets",
+);
+/** Words in -ed that say how somebody is, and nothing they did: "Har is talented", "Jig met retired teachers". */
+const DESCRIBED = set("talented gifted tired retired disciplined experienced skilled advanced spirited mannered natured hearted minded beloved naked");
+/** The same where nothing is said that it was done to: "Har is organised and neat", and not "Sat Vik organised the fair". */
+const DESCRIBED_OR_DONE = set(
+  "interested excited dedicated motivated organised organized determined committed devoted reserved relaxed bored scared delighted confused blessed distracted attached inclined admired united",
+);
+const DONE_TO_IT = /^(?:the|an?|his|her|their|our|my|your|its|us|me|him|them|it|all|everyone|everybody|many|some|\p{Lu}.*)$/u;
+/** Something done to a child, after which an "is" is hers: "Har is liked by all", "Har is advised to read more". "Haris helped by carrying books" is not. */
+const DONE_TO =
+  /^(?:(?:liked|loved|helped|praised|admired|respected|appreciated|guided|supported|taught|coached|trained|chosen|selected|picked|elected|nominated|known|encouraged|inspired|motivated|assisted|rewarded)[^\S\n]+by(?![^\S\n]+\p{L}+ing(?!\p{L}))|(?:advised|allowed|encouraged|expected|motivated|permitted|reminded|requested|required|supposed)[^\S\n]+to)(?!\p{L})/u;
+/** "received", "showed", "stopped" and "hasn't": something done, by the ending. `after` is the word that follows. */
+export const isVerb = (word: string, after = "") =>
+  VERBS.has(word) || PAST.has(word) || PRESENT.has(word) || (/^\p{L}{3,}ed$/u.test(word) && !DESCRIBED.has(word) && (!DESCRIBED_OR_DONE.has(word) || DONE_TO_IT.test(after))) || /n['’]t$/.test(word);
 /** Said right before a verb, so what stands before it is a person: "Pin to always sings", "Because at Arva never forgets". */
 const HOW_OFTEN = set("always never often usually sometimes also really quickly");
 /** With one of these before the name, a "meet" after it is the verb ("Let Jas meet his mother"), if somebody follows. */
@@ -106,19 +122,24 @@ export type Around = {
   /** The word right after both, or after this one where it stands after the name, and whether it has a capital; "" when nothing follows directly. */
   next: string;
   nextCapital: boolean;
+  /** The rest of the text from that word on. */
+  rest: string;
+  /** Whether something of the child's follows and does something: "Sat Vik's mother came". */
+  ownerActs: boolean;
   /** Whether both together sound exactly like the name, or like it but for one letter. */
   same: boolean;
   near: boolean;
 };
 
 export function everydayPiece(at: Around): Piece {
-  const verb = !at.nextCapital && isVerb(at.next);
+  const verb = !at.nextCapital && isVerb(at.next, /^\p{L}+[^\S\n]+(\p{L}+)/u.exec(at.rest)?.[1]);
   if (!at.before) return pieceAfter(at, verb);
   if (!at.capital) return smallPieceBefore(at, verb);
   if (at.begins) {
     // "She Laa sang" is Sheela after a "She", and "Today Ylor sang" Taylor after a "Today".
-    if ((LEADS.has(at.word) || (DAYS.has(at.word) && at.word !== "day")) && !at.same) return "word";
-    return verb && !JOINS.has(at.word) ? "name" : "unsure";
+    // "We Kas sang" says that nobody sang, or that Vikas did.
+    if ((LEADS.has(at.word) || (DAYS.has(at.word) && at.word !== "day")) && !at.same) return at.word === "we" && at.near && verb ? "unsure" : "word";
+    return (verb && !JOINS.has(at.word)) || (at.ownerActs && !LEADS.has(at.word) && !WITH_A_PERSON.has(at.word)) ? "name" : "unsure";
   }
   if (NEVER_CAPITAL.has(at.word)) return DOERS.has(at.previous) || (at.word === "sat" && at.previous === "on") ? "unsure" : "name";
   const event = /^(?:day|meet)$/.test(at.word);
@@ -153,10 +174,10 @@ function pieceAfter(at: Around, verb: boolean): Piece {
   // "Har is kind", "Pris has improved" and "We put Kav in the front row" keep their word. "Har is sang", "We praised Roh it" and
   // "Prav in helped Zoya" may be the name in two halves: nothing follows that her "is", "it" or "in" could belong to.
   const alone = verb || at.next === "and" || (HELPERS.has(at.lead) && DOES.has(`${at.next}s`));
-  if (at.word === "is") return at.same && (alone || (at.next === "" && nobodyIn(at.lead))) ? "unsure" : "word";
+  if (at.word === "is") return at.same && !DONE_TO.test(at.rest) && (alone || (at.next === "" && nobodyIn(at.lead))) ? "unsure" : "word";
   if (VERBS.has(at.word) && LEADS.has(at.word)) return at.same && (alone || at.next === "" || (at.word === "may" && NOTHING_AFTER.has(at.next))) ? "unsure" : "word";
-  // "Tell Swa to read" is not Swati who read.
-  if (at.word === "to" && /^(?:read|put|set|let|hit|hurt|cut|beat|shut|split|spread|quit|lay)$/.test(at.next)) return "word";
+  // "Tell Swa to read" is not Swati who read, and "Pin to read a poem" may be Pinto.
+  if (at.word === "to" && /^(?:read|put|set|let|hit|hurt|cut|beat|shut|split|spread|quit|lay)$/.test(at.next)) return at.same && (at.lead === "" || DAYS.has(at.lead) || at.lead === "and") ? "unsure" : "word";
   if (at.word === "it" && !at.same && /^(?:seems|looks|feels|was|is|has)$/.test(at.next)) return "word";
   if (LEADS.has(at.word)) return alone || at.next === "" || HOW_OFTEN.has(at.next) || (at.word === "it" && at.same) || NOTHING_AFTER.has(at.next) ? "unsure" : "word";
   // "Jas met his mother" and "Rosh sang", but "Jig met sang" is Jigmet, and "We praised Jig met" may be. In "The day Rosh sang was
@@ -166,4 +187,17 @@ function pieceAfter(at: Around, verb: boolean): Piece {
   if (!at.near) return "word";
   // "Jig met his mother" and "Today Jig met Zoya", but nobody in "We met Jig met at the gate" has met anybody.
   return (at.nextCapital || WHOM.has(at.next)) && (at.lead === "" || at.leadCapital || DAYS.has(at.lead) || CLAUSE.has(at.lead)) ? "word" : "unsure";
+}
+
+/** After the child's own surname these make it a place's or a grown-up's: "Raj House", "Khan Sir", "Rao's class". */
+const NOT_THE_CHILD = set("house hall group team class section road nagar colony sir madam ma'am mam miss teacher uncle aunty");
+
+/**
+ * The same for a small word between the heard word and the child's own surname: "Today Jig met Dorje sang" is Jigmet
+ * Dorje said in full. "We put Kav in Raj House", "Har is Khan's friend" and "Let Jas meet Kaur today" may be Kavin Raj,
+ * Haris Khan and Jasmeet Kaur, or a child beside somebody else of that name.
+ */
+export function pieceBeforeSurname(at: { word: string; lead: string; then: string; owned: boolean; acts: boolean; same: boolean }): Piece {
+  if (!at.same || NOT_THE_CHILD.has(at.then) || (at.owned && !at.acts)) return "unsure";
+  return /^mee?t$/.test(at.word) && !at.acts && (HELPERS.has(at.lead) || !nobodyIn(at.lead)) ? "unsure" : "name";
 }
