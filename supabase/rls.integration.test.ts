@@ -1032,8 +1032,11 @@ async function inTx<T>(
         await client.query("select set_config('request.jwt.claims', '', true)");
       } else {
         await client.query("set local role authenticated");
+        // aal2: the level a sign-in reaches once the Rahat team's authenticator
+        // code is typed (#1003). Only is_rahat_team() reads it, so a member of
+        // staff or a parent answers the same at either level.
         await client.query("select set_config('request.jwt.claims', $1, true)", [
-          JSON.stringify({ sub: uid, role: "authenticated" }),
+          JSON.stringify({ sub: uid, role: "authenticated", aal: "aal2" }),
         ]);
       }
     });
@@ -42977,6 +42980,39 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TEAM2);
         expect(await isTeam()).toBe(true);
         expect(await myName()).toBe("Back Again");
+      });
+    });
+
+    it("a Rahat team member whose sign-in stopped after the password is not on the team to the database, and reads nothing of a case, until the authenticator app's code is typed (#1003; 20261222150000)", async () => {
+      await inTx(async (as) => {
+        const c = await fullCase(as);
+        /** Signed in as `uid` at this level: aal1 after the password alone, aal2 once the code was typed. */
+        const signedIn = async (uid: string, aal: "aal1" | "aal2" | null) => {
+          await client.query("set local role authenticated");
+          await client.query("select set_config('request.jwt.claims', $1, true)", [
+            JSON.stringify({ sub: uid, role: "authenticated", ...(aal ? { aal } : {}) }),
+          ]);
+        };
+        await signedIn(TEAM, "aal1");
+        expect(await isTeam()).toBe(false);
+        expect(await hintFrom(ROWS, ["case_people", c.id])).toBe("case_team_only");
+        // The team's list still answers before the code: the app asks it to
+        // send a member who owes the code to the code page (onTeamList(),
+        // lib/supabase/access.ts), and it opens nothing of a case.
+        expect(await myName()).toBe("Harsh");
+        await as(null);
+        await signedIn(TEAM, null);
+        expect(await isTeam()).toBe(false);
+        await as(null);
+        await signedIn(TEAM, "aal2");
+        expect(await isTeam()).toBe(true);
+        expect((await rows("case_people", c.id)).map((r) => r.full_name).sort()).toEqual(["Mr Verma", "Mrs Sharma"]);
+        await as(null);
+        // The code is no way onto the team: someone who is not on it stays off it at aal2.
+        await signedIn(EX, "aal2");
+        expect(await isTeam()).toBe(false);
+        expect(await myName()).toBeNull();
+        await as(null);
       });
     });
 
