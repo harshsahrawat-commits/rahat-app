@@ -41630,10 +41630,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(KAP);
         const pay = await askPerson(w.aru);
         await as(null);
+        // The list before saving Mr Arun's last day says the same: the admin, never Finance.
+        expect(await listSays(as, A1, w.aru, pay)).toEqual({ dept_id: null, takers: [w.adm] });
         await takeSalariesAway(w.aru);
         await upkeep();
         expect(await recipientOf(pay)).toMatchObject({ kind: "staff", via: "person", name: "d3adm", department_id: null });
         expect(await withNow(pay)).toBe(w.adm);
+        // Straight to the admin, in one move with one line, never by way of Finance.
+        expect(await movedLines(pay)).toEqual(["Rahat moved this to d3adm."]);
       });
     });
 
@@ -41851,6 +41855,43 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await takeSalariesAway(w.aru);
         await upkeep();
         expect(await withNow(pay)).toBe(w.adm);
+      });
+    });
+
+    it("with Finance switched off, a salary question never goes to Finance, though the clerk, who looks after salaries on their own account, is still listed in it: Mr Arun's goes straight to the clerk, and the list before his last day names the clerk (#1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await add(w.finance, w.clk);
+        await giveSalaries(w.aru);
+        await giveSalaries(w.clk);
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        await as(null);
+        expect(await listSays(as, A1, w.aru, pay)).toEqual({ dept_id: null, takers: [w.clk] });
+        await takeSalariesAway(w.aru);
+        await upkeep();
+        expect(await recipientOf(pay)).toMatchObject({ kind: "staff", via: "person", name: "d3clk", department_id: null });
+        expect(await movedLines(pay)).toEqual(["Rahat moved this to d3clk."]);
+      });
+    });
+
+    it("a salary question with an admin who has left moves on too: Mrs Sharma asked the second admin, who left yesterday, and the clock gives it to the clerk, who looks after salaries, not to the office (#860, #1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await addStaff(ABE, S4, "admin", "d3abe");
+        const abe = await staffOf(ABE);
+        await giveSalaries(w.clk);
+        await as(TCH);
+        const pay = await askPerson(abe);
+        expect(await withNow(pay)).toBe(abe);
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [abe]);
+        await upkeep();
+        expect(await recipientOf(pay)).toMatchObject({ kind: "staff", via: "person", name: "d3clk", department_id: null });
+        expect(one(await client.query("select moved_reason from request_recipients where request_id = $1 and not current", [pay]))).toEqual({ moved_reason: "left" });
+        expect(await movedLines(pay)).toEqual(["Rahat moved this to d3clk."]);
       });
     });
 
