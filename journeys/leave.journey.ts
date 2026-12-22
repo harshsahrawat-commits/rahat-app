@@ -1,5 +1,5 @@
 // User journeys of a teacher's absence (docs/user-journeys.md, journeys 2,
-// 3 and 21): leave and its substitution, naming a teacher to take a Section's
+// 3 and 22): leave and its substitution, naming a teacher to take a Section's
 // attendance register for a day, and a Leave approver for a department. What each expects comes from decisions
 // already recorded, never from what the code happens to do.
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, today, walks } from "./kit";
@@ -123,7 +123,7 @@ test("3. Naming a teacher for a day: Sunita names Tarun to take 8-A's attendance
 // responsibility any employee can hold, and a school may name one approver for
 // the teachers and another for a department. It runs after journey 2, which
 // needs nobody to be Leave approver.
-test("21. A Leave approver for the Office: Anita gives Arun Leave approver for the Office, Omkar applies for a day of Casual leave, and Arun, not Priya, decides it", async ({ cast }) => {
+test("22. A Leave approver for the Office: Anita gives Arun Leave approver for the Office, Omkar applies for a day of Casual leave, and Arun, not Priya, decides it", async ({ cast }) => {
   walks("/[school]/admin/staff/people", "/[school]/admin/staff/[staffId]", "/[school]/leave", "/[school]");
   const day = nextSchoolDay();
   const said = spoken(day);

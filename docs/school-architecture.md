@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at 4c28c1f
+verified: 2026-12-22 at 0326f11
 ---
 
 # How Rahat understands a school
@@ -1859,8 +1859,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   note is added once the child is archived or his last day has passed. The
   rule is `staff_may_add_health_note()` (`20261222135000`), which
   `add_health_note()` checks and the child's page asks before it offers "Add
-  note".
-  Not built yet: the screens for these.
+  note". The family changes the facts under "Health" on its own page; on the
+  child's page "Health" shows the facts and the dated notes, with "Change"
+  for the medical room and "Add note" for those the rule allows.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
