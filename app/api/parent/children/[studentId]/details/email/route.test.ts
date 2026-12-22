@@ -237,13 +237,43 @@ describe("POST /api/parent/children/[studentId]/details/email", () => {
     expect(mockTell).not.toHaveBeenCalled();
   });
 
-  it("when the address she signs in with can't be told, the new contact email is taken away again, so no form's code goes there unannounced", async () => {
+  it("asking for a code tells the address she signs in with first, naming the address asked for, whoever it belongs to", async () => {
+    signedIn();
+    const order: string[] = [];
+    mockTell.mockImplementation(async () => (order.push("told"), { ok: true }));
+    mockSend.mockImplementation(async () => (order.push("code"), { ok: true }));
+    adminAnswers.family_email_code_make = { data: "sunita@mail.test", error: null };
+    expect((await POST(post({ step: "send", email: "Sunita@Mail.test" }), at())).status).toBe(200);
+    expect(order).toEqual(["told", "code"]);
+    expect(told().map((m) => [m.to, m.subject])).toEqual([[SIGN_IN, "A new contact email was asked for at Dev School"]]);
+    expect(told()[0]!.text).toContain("asked to make sunita@mail.test your contact email");
+    expect(told()[0]!.text).toContain("If this wasn't you or your family, tell the school's office.");
+  });
+
+  it("when the address she signs in with can't be told, no code goes out, so no address is ever used unannounced", async () => {
+    signedIn();
+    mockTell.mockResolvedValue({ ok: false, skipped: false, error: "resend_500" });
+    const res = await POST(post({ step: "send", email: "priya.work@mail.test" }), at());
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ ok: false, error: R.untold, field: null });
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("a sign-in with no email has nowhere to be told, so no code goes out", async () => {
+    const { supabase, userId } = signedIn();
+    mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "cookie" });
+    const res = await POST(post({ step: "send", email: "priya.work@mail.test" }), at());
+    expect((await res.json()).error).toBe(R.untold);
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("the code is right but the email about the change can't go: the change stands, because she was told when the code was asked for", async () => {
     const { supabase } = signedIn();
     mockTell.mockResolvedValue({ ok: false, skipped: false, error: "resend_500" });
     const res = await POST(post({ step: "check", code: "042917" }), at());
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ ok: false, error: R.untold, field: null });
-    expect(supabase.callsFor("rpc.family_clear_contact_email").map((c) => c.args[0])).toEqual([{ p_student: AARAV, p_who: PRIYA }]);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, email: "priya.work@mail.test" });
+    expect(supabase.callsFor("rpc.family_clear_contact_email")).toEqual([]);
   });
 
   it("the earlier address couldn't be read: the address she signs in with is still told", async () => {
@@ -253,8 +283,9 @@ describe("POST /api/parent/children/[studentId]/details/email", () => {
     expect(told().map((m) => m.to)).toEqual([SIGN_IN, SIGN_IN]);
   });
 
-  it("a code that isn't right, or one only asked for, tells nobody of a change", async () => {
+  it("a request the database refuses, or a code that isn't right, tells nobody", async () => {
     signedIn();
+    adminAnswers.family_email_code_make = { data: null, error: { code: "23514", hint: "too_soon" } };
     await POST(post({ step: "send", email: "priya.work@mail.test" }), at());
     adminAnswers.family_email_code_check = { data: [{ outcome: "wrong", email: null }], error: null };
     await POST(post({ step: "check", code: "123456" }), at());

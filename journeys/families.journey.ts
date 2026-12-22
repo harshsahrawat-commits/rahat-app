@@ -198,10 +198,11 @@ test("23. A family keeps its own contact email: Pooja sets her work email on Aar
     const since = Date.now() - 2_000;
     await contact.getByRole("button", { name: "Send code" }).click();
     await expect(contact.getByText(`Rahat emailed a six-digit code to ${work}. It works for 10 minutes.`)).toBeVisible();
+    // The address she signs in with hears of it before the code goes out, and again when it changes, in case it wasn't her.
+    expect(await mailTo(PEOPLE.pooja.email, "A new contact email was asked for at Dev School (local only)", since)).toContain(`asked to make ${work} your contact email`);
     await contact.getByRole("textbox", { name: "Six-digit code" }).fill(await codeFor(work, since));
     await contact.getByRole("button", { name: "Confirm" }).click();
     await expect(contact.getByText(work, { exact: true })).toBeVisible();
-    // The address she signs in with hears of it, in case it wasn't her.
     const told = await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was changed", since);
     expect(told).toContain(`was changed to ${work}.`);
     expect(told).toContain("If this wasn't you or your family");

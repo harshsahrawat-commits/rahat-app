@@ -27,9 +27,10 @@ type Params = { params: Promise<{ studentId: string }> };
  * change of any other detail does: most families share one sign-in, and the
  * child's history keeps who made the change. Body, one of:
  *
- *   `{ step: "send", email, who }` — Rahat emails a six-digit code to the new
- *   address (lib/parent/contact-email.ts). Answers `{ ok, email }`, the
- *   address as kept; nothing changes yet.
+ *   `{ step: "send", email, who }` — Rahat tells the address the parent signs
+ *   in with that this one was asked for, then emails a six-digit code to it
+ *   (lib/parent/contact-email.ts). Answers `{ ok, email }`, the address as
+ *   kept; nothing changes yet.
  *
  *   `{ step: "check", code, who }` — the code typed back. Right, and the address is
  *   the contact email from now on, recorded on every child linked to that
@@ -38,10 +39,11 @@ type Params = { params: Promise<{ studentId: string }> };
  *   `{ step: "remove", who }` — no contact email any more; the family's emails go
  *   to the sign-in email again. Needs no code.
  *
- * Every change is told to the address the parent signs in with, and to the
- * earlier contact email, before this answers. When the sign-in address can't
- * be told, a new contact email is taken away again: the codes to sign a form
- * would go there, and she would not hear of it.
+ * The codes to sign a form go to the contact email, so no address becomes one
+ * without the parent hearing of it: when the address she signs in with can't
+ * be told, no code goes out, and without the code nothing changes. The change
+ * itself is told there too, and to the earlier contact email, before this
+ * answers.
  *
  * Only for the caller's OWN child, as the details endpoint: 404 for any other
  * id. The database decides the rest: that this sign-in's own parent is
@@ -83,15 +85,13 @@ export async function POST(req: Request, { params }: Params) {
       email: body.email,
       name: picked?.full_name ?? "",
       school: mine.school_name,
+      signInEmail: session.user.email ?? null,
     });
   } else if (body.step === "check") {
     const earlier = await earlierContactEmail(session, studentId, mine.school_id);
     outcome = await checkContactEmailCode({ userId: session.user.id, studentId, who, code: body.code });
-    if (outcome.ok && !(await tellContactEmailChanged({ signInEmail: session.user.email ?? null, earlier, now: outcome.email, school: mine.school_name }))) {
-      const undone = await session.supabase.rpc("family_clear_contact_email", { p_student: studentId, p_who: who });
-      if (undone.error) console.error("[parent/children/:id/details/email] taking back a change nobody was told of failed:", undone.error.code, undone.error.message);
-      outcome = { ok: false, error: undone.error ? R.failed : R.untold, status: 502, field: null };
-    }
+    // She was told of this address before its code went out, so a change this email can't tell of stands.
+    if (outcome.ok) await tellContactEmailChanged({ signInEmail: session.user.email ?? null, earlier, now: outcome.email, school: mine.school_name });
   } else {
     const earlier = await earlierContactEmail(session, studentId, mine.school_id);
     const { error } = await session.supabase.rpc("family_clear_contact_email", { p_student: studentId, p_who: who });

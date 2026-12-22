@@ -19,7 +19,7 @@
 import { hashSigningCode, makeSigningCode, normalizeSigningCode } from "@/lib/documents/signing/codes";
 import { todayInIndia } from "@/lib/attendance/register";
 import { dayInWords } from "@/lib/school/dates";
-import { contactEmailChangedMail, contactEmailEndedMail } from "@/lib/email/contact-email-changed";
+import { contactEmailAskedMail, contactEmailChangedMail, contactEmailEndedMail } from "@/lib/email/contact-email-changed";
 import { sendContactEmailCode } from "@/lib/email/contact-email-code";
 import { sendEmail } from "@/lib/email/resend";
 import { DETAIL_REFUSALS } from "@/lib/parent/details";
@@ -43,15 +43,25 @@ export const CONTACT_EMAIL_REFUSALS = {
   wrong: "That isn't the code Rahat emailed. Check it and type it again.",
   badCode: "A code is six digits.",
   who: DETAIL_REFUSALS.who,
-  untold: "Rahat couldn't tell the address you sign in with about this change, so you have no contact email now. Try again in a moment.",
+  untold: "Rahat couldn't email the address you sign in with about this, so no code was sent. Wait a minute, then ask again.",
   failed: "Couldn't save right now. Try again in a moment.",
 } as const;
 
 const R = CONTACT_EMAIL_REFUSALS;
 
+/** Today in words, as "22 December 2026". */
+function todayInWords(): string {
+  const today = todayInIndia();
+  return dayInWords(today) ?? today;
+}
+
 /**
- * Step 1: a fresh code, kept as its hash, then emailed to the new address.
- * `name` and `school` only shape the email's greeting.
+ * Step 1: a fresh code, kept as its hash, then emailed to the new address,
+ * but only once the address the parent signs in with has been told that this
+ * one was asked for. The codes to sign a form go to the contact email, so
+ * someone at her open sign-in must not be able to set one without her hearing
+ * of it, and an address whose code never went out can't become one (the
+ * review of #1560). `name` and `school` only shape the emails.
  */
 export async function askContactEmailCode(input: {
   userId: string;
@@ -59,6 +69,7 @@ export async function askContactEmailCode(input: {
   email: string;
   name: string;
   school: string;
+  signInEmail: string | null;
 }): Promise<ContactEmailOutcome> {
   const typed = input.email.trim().toLowerCase();
   if (!typed) return { ok: false, error: R.invalid, status: 400, field: "email" };
@@ -79,6 +90,11 @@ export async function askContactEmailCode(input: {
     return { ok: false, error: R.failed, status: 502, field: null };
   }
   const kept = typeof made.data === "string" ? made.data : typed;
+  const told = input.signInEmail ? await sendEmail({ to: input.signInEmail, ...contactEmailAskedMail({ asked: kept, school: input.school, day: todayInWords() }) }) : null;
+  if (!told?.ok) {
+    console.error("[parent/contact-email] the sign-in address was not told of a request, so no code was sent");
+    return { ok: false, error: R.untold, status: 502, field: null };
+  }
   const sent = await sendContactEmailCode({ to: kept, name: input.name, code, school: input.school });
   if (!sent.ok) return { ok: false, error: R.notSent, status: 502, field: null };
   return { ok: true, email: kept };
@@ -119,21 +135,18 @@ export async function checkContactEmailCode(input: { userId: string; studentId: 
 /**
  * Tells the family its contact email was set, changed or removed: the address
  * the parent signs in with, whoever the new address belongs to, and the
- * earlier contact email when there was one. Answers whether the sign-in
- * address was told; a new contact email nobody could be told of is not kept
- * (the review of #1560), because the codes to sign a form go there.
+ * earlier contact email when there was one. Best effort: the sign-in address
+ * already heard of a new one when its code was asked for.
  */
-export async function tellContactEmailChanged(input: { signInEmail: string | null; earlier: string | null | undefined; now: string | null; school: string }): Promise<boolean> {
+export async function tellContactEmailChanged(input: { signInEmail: string | null; earlier: string | null | undefined; now: string | null; school: string }): Promise<void> {
   const { signInEmail, earlier, now, school } = input;
-  const today = todayInIndia();
-  const day = dayInWords(today) ?? today;
+  const day = todayInWords();
   const [told, ended] = await Promise.all([
     signInEmail ? sendEmail({ to: signInEmail, ...contactEmailChangedMail({ now, school, day }) }) : null,
     earlier && earlier !== now && earlier !== signInEmail?.toLowerCase() ? sendEmail({ to: earlier, ...contactEmailEndedMail({ school, day }) }) : null,
   ]);
   if (!told?.ok) console.error("[parent/contact-email] the sign-in address was not told of a change");
   if (ended && !ended.ok) console.error("[parent/contact-email] the earlier contact email was not told of a change");
-  return told?.ok === true;
 }
 
 /**
