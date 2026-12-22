@@ -51125,6 +51125,61 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mr Verma (office; issues relieving letters) and the admin each write a relieving letter for Mr Khan and for Mrs Rao; he sends his two for signing to finish with his own signature and leaves the school, with Mrs Kapoor (principal) still to sign Mr Khan's and everyone signed on Mrs Rao's: the admin's letter for Mr Khan is refused its number, because his can still complete with the signature of whoever takes his place, and hers for Mrs Rao is numbered, because only he could finish his (#1573 fourth review)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        const rao = await joins(as, RAO, "Meera Rao", "rao");
+        for (const leaver of [khan, rao]) await lastDay(as, leaver, 3);
+        await giveAbility(OFF, "documents.issue_relieving");
+        const verma = await staffOf(OFF);
+        // He writes both, then loses the tick, so the admin can write hers; then she gives it back.
+        await as(OFF);
+        const hisKhan = await makeLetter(khan);
+        const hisRao = await makeLetter(rao);
+        await as(null);
+        await client.query("delete from staff_abilities where staff_id = $1 and code = 'documents.issue_relieving'", [verma]);
+        await as(ADM);
+        const herKhan = await makeLetter(khan);
+        const herRao = await makeLetter(rao);
+        await as(null);
+        await giveAbility(OFF, "documents.issue_relieving");
+        // He sends both to Mrs Kapoor, each to finish with his own signature as "Issued by".
+        await as(OFF);
+        const send = async (doc: string) => {
+          const issue = await startLetter(doc, randomUUID());
+          return one(
+            await client.query<{ id: string }>("select send_for_signing($1, $2::jsonb, 'issuer_signs', false) as id", [
+              issue.id,
+              JSON.stringify([
+                { user_id: P1, role: "Principal" },
+                { user_id: OFF, role: "Issued by" },
+              ]),
+            ]),
+          ).id;
+        };
+        await send(hisKhan);
+        const raoSigning = await send(hisRao);
+        // Everyone signs Mrs Rao's, and its completing fails. Signatures only Rahat's server records, so the test writes them.
+        await asServer();
+        const signedFile = await serverFile("signing");
+        await as(null);
+        await client.query(
+          `insert into document_signatures (school_id, signer_id, user_id, typed_name, role_label, agreed_words, file_id, sha256)
+           select s.school_id, s.id, s.user_id, 'Signed', s.role_label, 'I sign this relieving letter.', $2, $3
+             from document_signers s where s.signing_id = $1`,
+          [raoSigning, signedFile, sha(signedFile)],
+        );
+        await lastDay(as, verma, 1);
+        // Mr Khan's still has a signature to come, in a place that passes on, so it can still complete: hers waits.
+        // Mrs Rao's waits for nobody but him, to complete or withdraw it, so hers is numbered.
+        await as(ADM);
+        expect(await hintFrom(START, [S1, "letter", null, herKhan, null, sha(randomUUID())])).toBe("documents_letter_standing");
+        expect(await hintFrom(START, [S1, "letter", null, herRao, null, sha(randomUUID())])).toBe("no error");
+      });
+    });
+
     it("the admin brings her own letters back from the Deleted list whenever that puts no second letter in writing: Mr Khan's, issued long ago, while Mr Verma (office; issues relieving letters) writes another about him; and a draft of Mr Khan's while the only other letters being written are her own about Mr Khan and Mr Verma's about Mrs Rao (#1573 second review)", async () => {
       await inTx(async (as) => {
         await as(null);
