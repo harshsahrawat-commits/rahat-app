@@ -28116,6 +28116,61 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a child placed by hand goes with the others when the school adds a Class between: Mrs Rao moves Kabir (3-B) to 4-A, the admin adds a Bridge Class between Class III and Class IV, and Kabir is no longer on Class IV's list but on the Bridge Class's, kept together in its B", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("no error");
+        await as(null);
+        await client.query("update class_levels set sort_order = 15 where id = $1", [fx.four]);
+        const bridge = await newClass(S1, "Bridge Class", "BR", 14, 4);
+        await insSection(S1, fx.next, bridge, "A");
+        const bB = await insSection(S1, fx.next, bridge, "B");
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
+        await as(ADM);
+        const list = await open(bridge, fx.next);
+        expect(await lineOf(list, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: bB, filled_by: "kept_together" });
+      });
+    });
+
+    it("a child whose Class is corrected to the school's last Class is listed as leaving when that Class's list is first opened: Kabir is on Class IV's list, his Class this year is corrected to Class VII, and the admin opens Class VII's list, which has him leaving, kept together by Rahat", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await insSection(S1, fx.next, s.lvl7, "A");
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: fx.n4B });
+        await as(null);
+        await correctThisYear(s.stuPriB, s.secPriB, s.secSec);
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "leaves", filled_by: "kept_together" });
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
+      });
+    });
+
+    it("a child whose Class is corrected is dealt out on the right list in a school that spreads by results: Kabir is on Class IV's list, his Class this year is corrected to Class IV, and the admin opens Class VII's list, which places him in 7-A, spread by results", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        const n7A = await insSection(S1, fx.next, s.lvl7, "A");
+        await client.query(
+          `insert into school_settings (school_id, key, value) values ($1, 'next_year_sections_way', '"spread_by_results"')`,
+          [S1],
+        );
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "placed", filled_by: "spread_by_results" });
+        await as(null);
+        await correctThisYear(s.stuPriB, s.secPriB, await thisYearSection(fx.four));
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: n7A, filled_by: "spread_by_results" });
+      });
+    });
+
     it("a Class the school adds between two others takes the children coming up: with a new Bridge Class between Class III and Class IV next year, Class IV's list, opened first, has neither Meera nor Kabir, and the Bridge Class's list has Meera in its A and Kabir in its B", async () => {
       await inTx(async (as) => {
         const fx = await sunrise();
