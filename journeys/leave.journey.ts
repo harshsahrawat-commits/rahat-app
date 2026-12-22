@@ -74,11 +74,12 @@ test("2. Leave and its substitution: Tarun applies for a day of Casual leave, Pr
     // A 1440 laptop zoomed to 130% is about 1095 wide: the week scrolls sideways there rather than squeeze its days.
     await sunita.setViewportSize({ width: 1095, height: 900 });
     await sunita.goto(`${SCHOOL}/calendar`);
-    const week = sunita.getByRole("main");
-    const chip = week.getByText("today", { exact: true }).locator("xpath=preceding-sibling::span");
+    const chip = sunita.getByRole("main").getByText("today", { exact: true }).locator("xpath=preceding-sibling::span");
     expect(await chip.evaluate((el) => el.getClientRects().length)).toBe(1);
-    await expect(week.getByRole("listitem").first()).toBeVisible();
-    const cut = await week.getByRole("listitem").locator("span").evaluateAll((all) => all.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+    // The substitution's week, which holds "Mathematics,", the word that was cut.
+    await sunita.goto(`${SCHOOL}/calendar?on=${day}`);
+    await expect(sunita.getByRole("button", { name: /Period 4, substitution Mathematics, 8-A/ })).toBeVisible();
+    const cut = await sunita.getByRole("main").getByRole("listitem").locator("span").evaluateAll((all) => all.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth).map((el) => el.textContent));
     expect(cut).toEqual([]);
     await sunita.setViewportSize({ width: 1440, height: 900 });
   });
