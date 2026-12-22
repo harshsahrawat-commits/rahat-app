@@ -422,6 +422,8 @@ export const PARENT_COPY = {
     },
     /** With the teachers' names, joined where it is drawn. */
     inCharge: (names: string) => `In charge: ${names}`,
+    /** Their own house's alone (the owner, 22 December 2026). */
+    points: (total: string) => `Points this year: ${total}`,
   },
 
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */

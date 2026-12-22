@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 8659dfc4
+verified: 2026-12-26 at 35c60623
 ---
 
 # How Rahat understands a school
@@ -850,7 +850,11 @@ in.
   Classes only is not the principal here. A House master or mistress sees the
   total of her own house, and a family that of the house its child is in;
   nobody else sees any, and the database refuses it (`house_points_totals()`,
-  `parent_child_house_points()`). Nothing ranks the houses or names a champion.
+  `parent_child_house_points()`). The admin gives them on School set-up › Clubs,
+  houses and teams › House points, where each house's total stands by name,
+  never by rank, above every entry; the principal reads a house's total on that
+  house's own page, as its House master does for hers, and a family on the
+  child's, as "Points this year". Nothing ranks the houses or names a champion.
 
 ## 8. Time and events
 

@@ -10722,7 +10722,7 @@
    "shows": [
     "Heading 'Clubs, houses and teams' and an intro: the groups the children belong to across Classes and Sections (in the school's own words), and who is in charge of each",
     "'Houses', 'Clubs' and 'Teams', each with its own Add button and a card for each one that runs, by name, side by side on a wide screen (two, three or four); 'No houses yet.', 'No clubs yet.' or 'No teams yet.' when there is none",
-    "'Give houses' beside 'Houses', once the school has a house that runs",
+    "'Give houses' and 'House points' beside 'Houses', once the school has a house that runs",
     "On each card: a spot in the house's colour (its word is read aloud), the name, '212 children' (or '1 child', 'No children yet'), the note such as 'Fridays, last period', and 'In charge' with each person and 'since 1 April 2026', 'from 5 January 2027' or '1 April 2026 to 31 March 2027'; 'Nobody yet' when none; 'Children' opens its own page",
     "'Add house', 'Add club' or 'Add team': Name, Colour (houses only; the first colour no other house has is offered, and 'No colour' may be chosen) and 'Note' (optional, 'All staff and the children's families read this.')",
     "'Add in-charge' (read aloud as 'Put someone in charge of Chess Club'): Person (staff who can sign in) and From (today unless changed), then Save; when the school has stopped using the responsibility, a line saying where to use it again instead of the form; 'Nobody on your Staff page can sign in yet.' with no staff",
@@ -10738,37 +10738,37 @@
      "label": "Add house / Add club / Add team",
      "does": "Makes a house, a club or a team; a second running one of its kind with the same name is refused",
      "calls": "app/actions/setup-clubs.addStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:163"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:169"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes its name, a house's colour and its note",
      "calls": "app/actions/setup-clubs.changeStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:290"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:296"
     },
     {
      "label": "Add in-charge, then Save",
      "does": "Puts a member of staff in charge from a day, through the responsibility House master or mistress (a house) or Club or activity in-charge (a club or a team)",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:416"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:422"
     },
     {
      "label": "End, then End",
      "does": "Ends a person's time in charge on their last day",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:360"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:366"
     },
     {
      "label": "Close, then Close",
      "does": "After asking, closes it today: every child leaves it and nobody is in charge of it any more; what it was is kept",
      "calls": "app/actions/setup-clubs.closeStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:317"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:323"
     },
     {
      "label": "Reopen",
      "does": "Opens a closed one again, empty",
      "calls": "app/actions/setup-clubs.reopenStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:211"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:217"
     }
    ],
    "leadsTo": [
@@ -10887,10 +10887,16 @@
      "at": "app/[school]/admin/clubs/ClubsManager.tsx:150"
     },
     {
+     "label": "House points",
+     "to": "/[school]/admin/clubs/points",
+     "when": "the school has a house that runs",
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:155"
+    },
+    {
      "label": "Children (on a card)",
      "to": "/[school]/clubs/[studentGroupId]",
      "when": "on the card of each house, club or team that runs",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:300"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:306"
     }
    ],
    "access": [
@@ -11199,6 +11205,216 @@
    ],
    "differences": null,
    "asBuilt": "The admin gives houses (docs/school-architecture.md, 'Houses, clubs and teams'; the owner, 22 December 2026)."
+  },
+  {
+   "route": "/[school]/admin/clubs/points",
+   "name": "House points",
+   "area": "School set-up",
+   "purpose": "Keep how many points each house has this session: write what the houses earned at an event, see every house's total, and take a mistake back. The admin's alone; the principal reads each house's total on its own page.",
+   "shows": [
+    "Heading 'House points', the way back to Clubs, houses and teams, and a line saying who sees what: the admin and the principal every house, whoever is in charge of a house and its families that house's total alone",
+    "'Points in 2026-27': a card for each house that runs, by name and never by rank, with a spot in its colour and its total, 0 before it has any",
+    "'Add points': a box for each house ('Fill in only the houses that earned some. To take points off, write a minus first, like -5.'), 'What for' (optional) and 'Day' (today unless changed; an earlier day of this session may be chosen)",
+    "'Points given': every entry of this session, the newest first, with its day, house, '+20' or '\u22125' and what it was for, and 'Take back'; one taken back is struck through with 'Taken back on 22 December 2026', and a house closed since says '(closed)'. The newest 100, with 'Show all' when there are more. 'No points yet this year.' before the first",
+    "Confirmations ('Saved: Nilgiri \u22125 and Udaigiri +20.', 'Udaigiri +100 taken back.') and refusals in plain words, such as 'A whole number up to 1000, or a minus for points off.' under the box, 'Write the points of at least one house.' or 'Choose a day of this session, up to today.'",
+    "Before there is anything to give: 'Your school has no houses yet.' or 'Your school has no session running yet.', each with a link to the page that adds it; '2027-28 begins on 1 April 2027. You can add points from that day.' until the session begins",
+    "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Save",
+     "does": "Gives every house its points of one event, or takes some off, all of them or none",
+     "calls": "app/actions/setup-clubs.giveHousePoints",
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:150"
+    },
+    {
+     "label": "Take back, then Take back",
+     "does": "After asking, 'Take back Udaigiri +100? It no longer counts. It stays in this list, marked as taken back.', stops an entry written by mistake from counting",
+     "calls": "app/actions/setup-clubs.takeBackHousePoints",
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:273"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:46"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Clubs, houses and teams (side menu)",
+     "to": "/[school]/admin/clubs",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:227"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:164"
+    },
+    {
+     "label": "Show all",
+     "to": "/[school]/admin/clubs/points",
+     "when": "the session has more than 100 entries",
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:103"
+    },
+    {
+     "label": "\u2190 Clubs, houses and teams",
+     "to": "/[school]/admin/clubs",
+     "when": null,
+     "at": "app/[school]/admin/clubs/points/page.tsx:57"
+    },
+    {
+     "label": "Set up the session",
+     "to": "/[school]/admin/session",
+     "when": "no session is running",
+     "at": "app/[school]/admin/clubs/points/page.tsx:66"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/clubs/points/page.tsx:39",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:187",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:187",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Only the admin and the principal see every house's points, the principal without what each was for and with nothing to change, and the database refuses them to everyone else (docs/school-architecture.md, 'Houses, clubs and teams'; the owner, 22 December 2026)."
   },
   {
    "route": "/[school]/admin/staff/[staffId]",
@@ -15592,6 +15808,7 @@
    "purpose": "One house, club or team: who is in charge of it, its captains and vice-captains, and its children, Class by Class. The teacher in charge opens it from her home page and names the captains here.",
    "shows": [
     "Its name as the heading, with a spot in the house's colour, then 'Club \u00b7 Fridays, last period \u00b7 24 children' and 'In charge: Mrs Sharma' ('Nobody is in charge yet.')",
+    "On a house, 'Points this year: 35' for the admin (with 'House points' beside it), the principal and whoever is in charge of that house, and for nobody else",
     "'Captains', once it has a child: a card for Captain and one for Vice-captain, side by side, each with its children, their Section and roll number ('Meera Iyer \u00b7 8-A \u00b7 Roll no. 12') or 'Nobody yet'. Someone who may not change them sees this part only once there is one",
     "'Children': each Class in the school's order with its number of children, and under it their names by Section with 'Captain' beside one, 'from 5 January 2027' beside one who joins later; with up to 60 children every Class stands open, with more each opens with a press. A child with no place today stands under 'Not in a Section today'. 'No children yet.' before there is one. Beside the heading, 'Choose children' for the admin and whoever is in charge of a club or a team, and 'Give houses' on a house for the admin",
     "A closed one: 'Closed on 22 December 2026.' in place of who is in charge, and no children",
@@ -15616,31 +15833,37 @@
      "label": "\u2190 Clubs, houses and teams",
      "to": "/[school]/admin/clubs",
      "when": "the admin",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:71"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:73"
     },
     {
      "label": "Write notice",
      "to": "/[school]/notices/new",
      "when": "whoever may write to its families: its teacher in charge with 'Send notices to parents', the admin, the principal and the office, while a child is in it today",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:86"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:98"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:139"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:151"
     },
     {
      "label": "Choose children",
      "to": "/[school]/clubs/[studentGroupId]/children",
      "when": "a club or a team that runs, for the admin and whoever is in charge of it",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:110"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:122"
     },
     {
      "label": "Give houses",
      "to": "/[school]/admin/clubs/houses",
      "when": "a house, for the admin",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:105"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:117"
+    },
+    {
+     "label": "House points",
+     "to": "/[school]/admin/clubs/points",
+     "when": "a house that runs, for the admin",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:90"
     }
    ],
    "access": [
@@ -15664,7 +15887,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it, as they may see who is in which Section. Only the admin and whoever is in charge today have Add and Remove. An address that is not one of this school's groups is 'not found'.",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:59",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:61",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -15678,7 +15901,7 @@
      ],
      "result": "not-found",
      "note": "When the address is not one of this school's houses, clubs or teams: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:62",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:64",
      "text": "if (!group) notFound();"
     },
     {
@@ -22776,7 +22999,7 @@
     "No attendance yet: 'Nothing marked yet. Attendance shows here as soon as the teacher marks it.' If attendance fails, the server's own message.",
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher on 10 Dec 2026' (one teacher's remarks in a subject in the order written). With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
-    "'House, clubs and teams', under the remarks, once the child is in one: a card each with 'House', 'Club' or 'Team', its name (a spot in the house's colour), 'Meera is captain.', the school's line about it ('Fridays, last period') and 'In charge: Mrs Sharma'. Never another child, nor another house",
+    "'House, clubs and teams', under the remarks, once the child is in one: a card each with 'House', 'Club' or 'Team', its name (a spot in the house's colour), 'Meera is captain.', the school's line about it ('Fridays, last period') and 'In charge: Mrs Sharma'. On their own house's card 'Points this year: 35', once it has any. Never another child, nor another house or its points",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', on a fee certificate for income tax that counted a payment since returned, greyed, 'No longer valid: a payment it counted was returned or cancelled. Get a new one from Fees.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
     "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number, APAAR ID, PEN (as the school's office typed them) and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, the parent whose sign-in is in use also with 'Contact email' (the address, or 'None: Rahat emails the address you sign in with.', with Add or Change and Remove, and 'Rahat emails you here. The school's office keeps the email you sign in with.'; Change asks 'New email', then 'Rahat emailed a six-digit code to \u2026. It works for 10 minutes.' and 'Six-digit code'), and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "In 'Details', while the child is at the school, 'Confirmation' at the top (the families plan, P5, check 6 and 7): 'Unconfirmed' or 'Confirmed by Sunita Mehta (mother), 2 April 2027', 'The school asked for: <reason>' while it waits, each open ask ('Mrs Gupta asked you to check: Address' and her note), and, while something waits, 'Confirm', which asks 'Who is this?' as the other changes do and says 'Read every detail below. When they are all right, confirm them.' (or which details to check first). 'Check Aarav's details' waits in 'Waiting for you' meanwhile ('To check: Address' or the school's reason), opening Details; nothing to clear, confirming takes it away. The school's ask counts on the bell and says how long ago ('Asked 2 days ago'); the start of a session does not. Unconfirmed blocks nothing",

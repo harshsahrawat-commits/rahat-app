@@ -1,9 +1,12 @@
 // The user journey of a school's houses, clubs and teams (docs/user-journeys.md,
 // journey 25): the admin sets them up. What it expects comes from the recorded
 // design (docs/school-architecture.md, "Houses, clubs and teams") and the
-// owner's word of 22 December 2026 to build them now. Each later part (the
-// clubs a family chooses, the houses' points) adds its step here.
-import type { Page } from "@playwright/test";
+// owner's word of 22 December 2026 to build them now.
+//
+// Journey 44 is the houses' points, after what the owner said of them that day:
+// the admin and the principal see every house's, and nobody else sees another
+// house's. It makes two houses of its own.
+import type { Page, Route } from "@playwright/test";
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, step, test, walks } from "./kit";
 
 test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and the Chess Club, puts Sunita in charge of the club, closes a team made by mistake, and gives 8-A its houses; Sunita names Meera captain of Udaigiri from her own home page, and puts Rohan and Aarav in the Chess Club, which Tarun reads on Aarav's page and his mother Pooja on hers; and Sunita writes one notice that reaches the club's two families", async ({ cast }) => {
@@ -256,5 +259,104 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
     await expect(sunita.getByRole("link", { name: "Aarav Test" })).toBeVisible();
     await anita.goto(`${SCHOOL}/admin/clubs`);
     await expect(card("Chess Club")).toContainText("2 children");
+  });
+});
+
+test("44. The houses' points: Anita gives Shivalik 20 for the quiz and takes 5 off Aravali in one save, and takes back 100 given by mistake; Sunita, in charge of Shivalik, and Pooja, whose son Aarav is in it, read that house's points and nothing of Aravali's", async ({ cast }) => {
+  walks("/[school]", "/[school]/admin/clubs", "/[school]/admin/clubs/houses", "/[school]/admin/clubs/points", "/[school]/clubs/[studentGroupId]", "/parent");
+
+  const anita = await cast.as("anita");
+  const section = (name: string) => anita.getByRole("region", { name, exact: true });
+  const card = (name: string) => anita.getByRole("article", { name });
+
+  await step("Step 1: Anita makes the houses Aravali and Shivalik, puts Sunita in charge of Shivalik and Aarav of 4-A in it", async () => {
+    await anita.goto(`${SCHOOL}/admin/clubs`);
+    for (const name of ["Aravali", "Shivalik"]) {
+      await section("Houses").getByRole("button", { name: "Add house" }).click();
+      await section("Houses").getByRole("textbox", { name: "Name" }).fill(name);
+      await section("Houses").getByRole("button", { name: "Add house" }).click();
+      await expect(section("Houses").getByText(`${name} added.`)).toBeVisible();
+    }
+    await card("Shivalik").getByRole("button", { name: "Put someone in charge of Shivalik" }).click();
+    await card("Shivalik").getByRole("combobox", { name: "Person" }).selectOption({ label: PEOPLE.sunita.name });
+    await card("Shivalik").getByRole("button", { name: "Save" }).click();
+    await expect(card("Shivalik").getByText(`${PEOPLE.sunita.name} is in charge of Shivalik.`)).toBeVisible();
+
+    await section("Houses").getByRole("link", { name: "Give houses" }).click();
+    await anita.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /^4-A/ }).click();
+    await expect(anita.getByRole("heading", { level: 2, name: "4-A" })).toBeVisible();
+    await anita.getByRole("group", { name: "Aarav Test" }).getByRole("radio", { name: "Shivalik", exact: true }).check();
+    await anita.getByRole("button", { name: "Save" }).click();
+    await expect(anita.getByText("4-A saved: 1 child changed.")).toBeVisible();
+  });
+
+  const total = (house: string) => anita.getByRole("region", { name: /^Points in / }).getByRole("term").filter({ hasText: house }).locator("xpath=following-sibling::dd[1]");
+  const box = (name: string) => anita.getByRole("region", { name: "Add points" }).getByRole("textbox", { name, exact: true });
+  const given = anita.getByRole("region", { name: "Points given" });
+
+  await step("Step 2: she opens House points and gives Shivalik 20 for the quiz and takes 5 off Aravali, in one save", async () => {
+    await anita.goto(`${SCHOOL}/admin/clubs`);
+    await section("Houses").getByRole("link", { name: "House points" }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: "House points" })).toBeVisible();
+    await expect(total("Shivalik")).toHaveText("0");
+    await box("Shivalik").fill("20");
+    await box("Aravali").fill("five");
+    await anita.getByRole("textbox", { name: /^What for/ }).fill("Inter-house quiz");
+    await anita.getByRole("button", { name: "Save" }).click();
+    // A box that holds no number is said beside it, and nothing is kept.
+    await expect(box("Aravali")).toHaveAccessibleDescription(/^A whole number up to 1000/);
+    await expect(total("Shivalik")).toHaveText("0");
+    await box("Aravali").fill("-5");
+    await anita.getByRole("button", { name: "Save" }).click();
+    await expect(anita.getByText("Saved: Aravali −5 and Shivalik +20.")).toBeVisible();
+    await expect(total("Shivalik")).toHaveText("20");
+    await expect(total("Aravali")).toHaveText("−5");
+    await expect(given.getByRole("listitem")).toHaveCount(2);
+  });
+
+  await step("Step 3: 100 typed for Shivalik by mistake, and saved twice because the first answer never came, counts once; taken back after being asked, it no longer counts and stays in the list", async () => {
+    // The school's internet drops: Rahat keeps the points, and its answer never reaches her.
+    let lost = false;
+    const drop = async (route: Route) => {
+      if (lost || route.request().method() !== "POST") return route.fallback();
+      lost = true;
+      await route.fetch();
+      await route.abort();
+    };
+    await anita.route("**/admin/clubs/points", drop);
+    await box("Shivalik").fill("100");
+    await anita.getByRole("button", { name: "Save" }).click();
+    await expect(anita.getByText(/^Rahat didn't answer/)).toBeVisible();
+    await anita.getByRole("button", { name: "Save" }).click();
+    await expect(anita.getByText("Saved: Shivalik +100.")).toBeVisible();
+    await anita.unroute("**/admin/clubs/points", drop);
+    await expect(total("Shivalik")).toHaveText("120");
+    await given.getByRole("button", { name: /^Take back Shivalik \+100 of / }).click();
+    await expect(given.getByText("Take back Shivalik +100? It no longer counts. It stays in this list, marked as taken back.")).toBeVisible();
+    await given.getByRole("button", { name: "Take back", exact: true }).click();
+    await expect(given.getByText("Shivalik +100 taken back.")).toBeVisible();
+    await expect(total("Shivalik")).toHaveText("20");
+    await expect(given.getByRole("listitem").filter({ hasText: "+100" })).toContainText("Taken back on");
+  });
+
+  await step("Step 4: Sunita, in charge of Shivalik, reads its 20 points on its page, and no points at all on Aravali's", async () => {
+    await anita.goto(`${SCHOOL}/admin/clubs`);
+    const aravali = await card("Aravali").getByRole("link", { name: "Children of Aravali" }).getAttribute("href");
+    const sunita = await cast.as("sunita");
+    await sunita.goto(SCHOOL);
+    await sunita.getByRole("link", { name: "Shivalik" }).click();
+    await expect(sunita.getByText("Points this year: 20")).toBeVisible();
+    await expect(sunita.getByRole("link", { name: "House points" })).toHaveCount(0);
+    await sunita.goto(aravali!);
+    await expect(sunita.getByRole("heading", { level: 1, name: "Aravali" })).toBeVisible();
+    await expect(sunita.getByRole("main")).not.toContainText("Points");
+  });
+
+  await step("Finish: Pooja reads on Aarav's side the 20 points of his house, Shivalik, and nothing of Aravali", async () => {
+    const pooja = await cast.as("pooja");
+    await pooja.goto("/parent");
+    const groups = pooja.getByRole("region", { name: "House, clubs and teams" });
+    await expect(groups.getByRole("article", { name: "Shivalik" })).toContainText("Points this year: 20");
+    await expect(pooja.getByRole("main")).not.toContainText("Aravali");
   });
 });
