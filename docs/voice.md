@@ -141,7 +141,7 @@ opens it, and a Section's number said as a word is read as its figure ("open the
 reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model. A child's
 name in a spoken request is found by the marks sheet's rule (section 3) on the bar's attendance and marks cards,
 over every child the teacher could mean unless they named the Section or are on its page, and its spelling counts
-as the speech service's guess: a Mohammad beside a Mohammed is asked about. The bar tells Rahat when no word of a
+as the speech service's guess: a Mohammad beside a Mohammed, or a Riya beside a Ria, is asked about. The bar tells Rahat when no word of a
 question came from listening, and then a name counts as typed (`docs/rahat-bar.md`, "The register"; #1550).
 
 **The spoken request bank** (the voice plan's V6; `lib/agent/spoken-bank.ts`). Thirty-one requests said at the
@@ -179,7 +179,10 @@ Aditya are never mixed up however either is spelt, and a name said twice ("Pranj
 22 December 2026). A heard word that is itself another name a slip away ("Vijay" with only a Vinay on the sheet,
 Varun and Tarun, Karan and Kiran) is asked about, offering the one child, never taken: the names kept apart, and
 the ways of writing one name kept together ("Shweta/Sweta"), are listed in `lib/speech/different-names.ts`, and the
-class attendance page, the Rahat bar and a name respelt in a remark follow the same list (#1550). A roll number
+class attendance page, the Rahat bar and a name respelt in a remark follow the same list (#1550). Two children
+whose names are one name written two ways (Mohammad and Mohammed, Sweta and Shweta, Ria and Riya, Jay and Jai,
+Souvik and Sauvik, or a pair kept together in that list) are both asked about when either is spoken, because the
+speech service chose the spelling (`spellingTwin`; the coordinator, 22 December 2026). A roll number
 run together with its mark ("Roll 1748") is read as roll 17, mark 48 only when one split fits the sheet and no
 child has the whole number as their roll; otherwise it is asked about. "No", "sorry", "undo" and
 "scratch that" take back the mark just heard, and a bare mark straight after a correction is the corrected

@@ -64,6 +64,14 @@ describe("attendance spoken over a register", () => {
     expect(said("Ria absent")).toEqual(["nobody: absent"]);
   });
 
+  it("asks which child when a Ria and a Riya are both on the register, because the speech service chose the spelling (the coordinator, 22 December 2026)", () => {
+    const withRia: RegisterChild[] = [...REGISTER, { studentId: "ria", name: "Ria Das", rollNo: "22" }];
+    const heard = (transcript: string) => readSpokenRegister(transcript, withRia, NEW_REGISTER_DICTATION).calls.map(short);
+    expect(heard("Riya absent")).toEqual(["which of riya/ria: absent"]);
+    expect(heard("Ria absent")).toEqual(["which of ria/riya: absent"]);
+    expect(heard("Riya Kaur absent")).toEqual(["riya: absent"]);
+  });
+
   it("names a child by roll number, as a register is often called", () => {
     expect(said("Roll number 8 present, roll 21 absent")).toEqual(["harsh: present", "sakshi: absent"]);
     expect(said("8 present, 21 absent, seven present")).toEqual(["harsh: present", "sakshi: absent", "siddharth: present"]);

@@ -38,7 +38,7 @@ import { ATTENDANCE_COPY } from "@/app/[school]/sections/[sectionId]/attendance/
 import { ATTENDANCE_STATUSES, addDays, compareRoll, countDay, isAttendanceStatus, isChangeable, type AttendanceStatus } from "@/lib/attendance/register";
 import { readData } from "@/lib/supabase/read-guard";
 import { soundsLike, soundWords } from "@/lib/speech/heard-names";
-import { anotherName, couldBe, nameFit, nameKey, softSlip, spellingTwin } from "@/lib/speech/spoken-marks";
+import { anotherName, couldBe, nameFit, nameKey, softSlip, spellingTwin, twinName } from "@/lib/speech/spoken-marks";
 import { CARD_WAITING } from "../cards";
 import { REGISTER_MAX, REGISTER_TOOL, RegisterMarks, registerTitle } from "../changes/register";
 import { findSection, noSuchSection, onPageOf, sectionNamedIn, type SectionRef, type StaffToolContext } from "./context";
@@ -208,9 +208,11 @@ function typedAsWritten(asked: string, typed: string | null | undefined): boolea
  * in both places (lib/speech/spoken-marks.ts, nameFit; the coordinator, 22
  * December 2026, for #1550): a small slip ("Sweta" for Shweta Mehta) is
  * taken when it fits one child alone (`slip`), and a name spoken with a child
- * whose name is the same with an a written as e (Mohammad and Mohammed) is
- * asked about, because the speech service chose the spelling. A name the
- * person typed (`how.typed`) counts as typed: Puja Mehta, not Pooja Mehta.
+ * whose name is the same name written another way (Mohammad and Mohammed,
+ * Sweta and Shweta, Riya and Ria, Jay and Jai: `spellingTwin`) is asked
+ * about, because the speech service chose the spelling (the coordinator, 22
+ * December 2026). A name the person typed (`how.typed`) counts as typed: Puja
+ * Mehta, not Pooja Mehta.
  */
 export function matchChild(
   roster: readonly RosterChild[],
@@ -248,7 +250,7 @@ export function matchChild(
     if (hits.length === 1) {
       const found = hits[0]!;
       if (asTyped) return { found };
-      const twins = roster.filter((c) => c.id !== found.id && nameFit(asked, c.name) === "spelling");
+      const twins = roster.filter((c) => c.id !== found.id && twinName(asked, c.name));
       return twins.length === 0 ? { found } : { several: roster.filter((c) => c.id === found.id || twins.includes(c)) };
     }
   }
@@ -337,8 +339,9 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   if (heardParts.length === 0) return false;
   // Another child the same words could name ("Souza" is Maria Souza's name too, "Arif" Arif Shah's) means asking;
   // a word taken by a slip names any other child it is a slip of, or is, too, and a word spoken names another child
-  // whose name is the same but for an a written as e ("Mohammad" said, with a Mohammed Khan too: the speech service
-  // chose the spelling, #1550), unless the person typed it.
+  // whose name is the same name written another way ("Mohammad" said, with a Mohammed Khan too, #1550; "Riya" with a
+  // Ria, "Sweta" with a Shweta, the coordinator, 22 December 2026: the speech service chose the spelling), unless the
+  // person typed it.
   return !roster.some((other) => {
     if (other.id === child.id) return false;
     const theirs = new Set(nameChunks(other.name).flatMap((chunk) => soundsOfPart(chunk)));

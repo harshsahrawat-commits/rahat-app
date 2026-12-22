@@ -168,16 +168,26 @@ describe("a child's name written two ways, in the Rahat bar and on the marks she
     }
   });
 
-  // Both children of a pair a letter apart in one Section. Spoken, the bar does as the marks sheet does: an a written
-  // as e could be either child, so both ask (Mohammed and Mohammad: the speech service chose the spelling, not the
-  // teacher); another letter is another way the name is said, so the child whose name was said is taken, as today.
-  // Typed in the bar, the spelling typed counts (the coordinator, 22 December 2026, for #1550).
+  // Both children of a pair a letter apart in one Section. Spoken, the bar does as the marks sheet does: two spellings
+  // of one sound could be either child, so both ask, because the speech service chose the spelling, not the teacher
+  // (Mohammed and Mohammad; and, the coordinator, 22 December 2026, Sweta and Shweta, Ria and Riya, Jay and Jai, and
+  // the ways of writing one name kept together in ./different-names.ts). A name said another way (Deva for Dev,
+  // Ayesha for Aisha) is the teacher's own word, so the child whose name was said is taken, as today. Typed in the
+  // bar, the spelling typed counts (the coordinator, 22 December 2026, for #1550).
   const BOTH_IN_THE_SECTION: [heard: string, other: string, spoken: Outcome, typed: Outcome][] = [
     ["Mohammad", "Mohammed", A, T],
     ["Ahmad", "Ahmed", A, T],
-    ["Sweta", "Shweta", T, T],
-    ["Ria", "Riya", T, T],
-    ["Jay", "Jai", T, T],
+    ["Sweta", "Shweta", A, T],
+    ["Shweta", "Sweta", A, T],
+    ["Ria", "Riya", A, T],
+    ["Riya", "Ria", A, T],
+    ["Jay", "Jai", A, T],
+    ["Jai", "Jay", A, T],
+    ["Sonya", "Sonia", A, T],
+    ["Shourya", "Shaurya", A, T],
+    ["Atharv", "Atharva", A, T],
+    ["Aadya", "Aadhya", A, T],
+    ["Muhammad", "Mohammed", A, T],
     ["Deva", "Dev", T, T],
     ["Ayesha", "Aisha", T, T],
   ];

@@ -453,7 +453,10 @@ describe("a name the speech service spelt a little differently (#1550)", () => {
       { studentId: "sauvik", name: "Sauvik Das", rollNo: "2" },
     ]);
     expect(read("Savik 36")).toEqual(["several 36"]);
-    expect(read("Souvik 36, Sauvik 30")).toEqual(["souvik 36", "sauvik 30"]);
+    // Souvik and Sauvik are one name sounding the same, whose spelling the speech service chose: said in full, each
+    // still asks (the coordinator, 22 December 2026: two spellings of one sound in a Section are always asked).
+    expect(read("Souvik 36, Sauvik 30")).toEqual(["several 36", "several 30"]);
+    expect(read("Souvik Banerjee 36, Sauvik Das 30")).toEqual(["souvik 36", "sauvik 30"]);
   });
 
   it("never gives a different name's mark to the one child whose name is close to it", () => {

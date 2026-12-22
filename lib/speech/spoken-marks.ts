@@ -490,9 +490,28 @@ export function softSlip(a: string, b: string): boolean {
   return couldBe(a, b) && slips(a, b).hard === 0;
 }
 
-/** Whether two smoothed name words are one name with an a written as e (Mohammad and Mohammed). */
+/**
+ * A smoothed name word with the sounds one name is often written with brought together further, only to tell whether
+ * two children's names are one name written two ways: "sh" as s (Shweta, Sweta), "ou" as au (Shourya, Shaurya), "iy"
+ * as i (Riya, Ria), y as i (Jay, Jai; Sonya, Sonia), and a doubled letter once. Never used to find a child: "Ria"
+ * heard still names only a Ria, as before.
+ */
+function oneSound(key: string): string {
+  return key.replace(/sh/g, "s").replace(/ou/g, "au").replace(/iy/g, "i").replace(/y/g, "i").replace(/(.)\1+/g, "$1");
+}
+
+/**
+ * Whether two smoothed name words are one name written two ways, between which the speech service picks by chance:
+ * an a written as e (Mohammad, Mohammed), one sound however it is written (`oneSound`: Sweta and Shweta, Ria and
+ * Riya, Jay and Jai), or ways of writing one name kept together in ./different-names.ts (Atharv and Atharva,
+ * Muhammad and Mohammed). With a child of each spelling in the Section, a name spoken is asked about, never taken as
+ * heard (the coordinator, 22 December 2026). Not true of a word and itself.
+ */
 export function spellingTwin(a: string, b: string): boolean {
-  return nearMiss(a, b) === "spelling";
+  if (a === b) return false;
+  if (nearMiss(a, b) === "spelling" || oneSound(a) === oneSound(b)) return true;
+  const entry = ENTRY_OF.get(a);
+  return entry !== undefined && ENTRY_OF.get(b) === entry;
 }
 
 /** "spelling" for an a written as e (one name written two ways), "other" for any other slip that `couldBe` allows, null when the words are too far apart. */
@@ -547,6 +566,31 @@ function fit(spoken: string[], child: string[]): Fit | null {
 }
 
 /**
+ * Whether the spoken name words name this child once each may be the child's own word written another way
+ * (`spellingTwin`): "Riya" names Ria Das. Only for asking: a child it names beside the child whose name was said
+ * exactly makes the name doubtful.
+ */
+function twinFit(spoken: string[], child: string[]): boolean {
+  const used = new Set<number>();
+  const left = spoken.filter((s) => {
+    const k = child.findIndex((c, idx) => !used.has(idx) && c === s);
+    if (k >= 0) used.add(k);
+    return k < 0;
+  });
+  return left.every((s) => {
+    const k = child.findIndex((c, idx) => !used.has(idx) && spellingTwin(c, s));
+    if (k >= 0) used.add(k);
+    return k >= 0;
+  });
+}
+
+/** Whether a name someone gave is a child's name written another way, as `twinFit` reads it (the Rahat bar asks then too). */
+export function twinName(asked: string, name: string): boolean {
+  const keys = nameWordsOf(asked);
+  return keys.length > 0 && twinFit(keys, nameWordsOf(name));
+}
+
+/**
  * How a name someone gave fits a child's name, by the marks sheet's own rule: "exact" when each word is one of the
  * name's, "spelling" when a word is the same name with an a written as e (Mohammad for Mohammed), "other" when a word
  * is another small slip `couldBe` allows (Sweta for Shweta), "another" when a word is a slip from the name but itself
@@ -591,10 +635,14 @@ export function matchChild(spoken: { words: string[]; rollNo: number | null }, c
   }
   // A child whose name was said exactly wins over a near miss that is another
   // name (Rohit over Mohit), but not over another spelling of the same name:
-  // with a Mohammed and a Mohammad, "Mohammed" asks which, because the speech
-  // service chose the spelling, not the teacher. A near miss counts only when
-  // it is the only one: never a guess between two.
-  if (exact.length > 0) return result(spelling.length > 0 ? [...exact, ...spelling] : exact);
+  // with a Mohammed and a Mohammad, or a Riya and a Ria, "Mohammed" or "Riya"
+  // asks which, because the speech service chose the spelling, not the teacher
+  // (`spellingTwin`). A near miss counts only when it is the only one: never a
+  // guess between two.
+  if (exact.length > 0) {
+    const twins = pool.filter((c) => !exact.includes(c) && twinFit(keys, nameWordsOf(c.name)));
+    return result([...exact, ...twins]);
+  }
   const near = [...spelling, ...other, ...another];
   if (near.length === 0) {
     // A name said twice, the first try cut short or misheard ("Pranjwal
