@@ -1110,6 +1110,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     s = await seedAll();
   }, testLimit(30000));
 
+  it("The test database compiles no query first (JIT off), as Supabase has it (#1664)", async () => {
+    expect((await client.query("show jit")).rows[0]).toEqual({ jit: "off" });
+  });
+
   aroundEach((runTest, context) => db.around(runTest, context));
 
   afterAll(async () => {
@@ -14846,8 +14850,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
             expect(await compare(as, "archived")).toEqual([]);
           });
-          // Nine people asked three times over: about 4 to 5 seconds on a cloud machine, nearly all of it the test
-          // Postgres compiling the two functions first (JIT, which Supabase switches off), so sometimes past 5 (#1599).
+          // Nine people asked three times over. It passed 5 seconds on slow runners while the test database still
+          // compiled each query first (#1599; JIT is off since #1664, in vitest.config.mts).
         }, testLimit(20000));
 
         it("The child's page offers Change on Kabir's health to exactly those whose change is saved: the medical room, and nobody else on the staff (review of #1518)", async () => {
@@ -52083,9 +52087,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("update staff set left_on = '2026-12-31' where id = $1", [g]);
       return { gupta: g, tsec, sec6b, hindi7b, period };
     }
+    /**
+     * On the owner connection: her Hindi lesson in 7-B ends the day before `day`. The timetable never ends a lesson
+     * before yesterday, so on the real clock it would refuse these dates from 2 January 2027 on; the change was made
+     * in time and the cases only read it later, so that guard is off for this one update.
+     */
+    const herHindiEnds = async (w: Gupta, day: string) => {
+      await client.query("alter table lessons disable trigger lessons_guard");
+      await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1 and teaching_group_id = $3", [w.gupta, day, w.hindi7b]);
+      await client.query("alter table lessons enable trigger lessons_guard");
+    };
     /** On the owner connection: from `day`, Mr Rao (TSEC) teaches 7-B's Hindi in her place and is 6-B's Class teacher. */
     const takenOn = async (w: Gupta, day: string) => {
-      await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1 and teaching_group_id = $3", [w.gupta, day, w.hindi7b]);
+      await herHindiEnds(w, day);
       await client.query(
         `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
          values ($1, $2, $3, 1, $4, $5, $6::date)`,
@@ -52142,7 +52156,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         expect((await cardsOn("2027-01-04", ADM, [w.gupta])).map((c) => c.things)).toEqual([1]);
         // Then 7-B's Hindi from Monday too: no card for anyone.
-        await client.query("update lessons set valid_to = '2027-01-03' where staff_id = $1 and teaching_group_id = $2", [w.gupta, w.hindi7b]);
+        await herHindiEnds(w, "2027-01-04");
         await client.query(
           `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
            values ($1, $2, $3, 1, $4, $5, '2027-01-04')`,
@@ -55794,10 +55808,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         expect(lines.filter((l) => l.month === "2026-06-01").map((l) => l.head)).toEqual(["Tuition"]);
         expect(new Set(lines.map((l) => l.head))).toEqual(new Set(["Tuition", "Transport"]));
-        // Tuition every month of the session, transport every month but June.
+        // Tuition every month of the session, transport every month but June: every June, for the suite's session
+        // ends 120 days after today and so holds a second one from February 2027 on.
         const months = [...new Set(lines.map((l) => l.month))];
         expect(lines.filter((l) => l.head === "Tuition").map((l) => l.month)).toEqual(months);
-        expect(lines.filter((l) => l.head === "Transport").map((l) => l.month)).toEqual(months.filter((m) => m !== "2026-06-01"));
+        expect(lines.filter((l) => l.head === "Transport").map((l) => l.month)).toEqual(months.filter((m) => !m.endsWith("-06-01")));
         expect(months.at(0)).toBe("2026-04-01");
         // A child on no bus pays tuition alone.
         expect(new Set((await linesOf(s.stuPriB)).map((l) => l.head))).toEqual(new Set(["Tuition"]));
