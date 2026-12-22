@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
-import { PRESET_POST_TITLES, PRESET_RESPONSIBILITIES, isUsualLevel, presetResponsibility } from "./presets";
+import { PRESET_POST_TITLES, PRESET_RESPONSIBILITIES, isUsualLevel, presetResponsibility, offeredWithKind } from "./presets";
 
 const MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261003120000_staff_presets_and_abilities.sql"),
@@ -101,5 +101,24 @@ describe("the job that arranges substitutions", () => {
       .flatMap(sources)
       .filter((f) => /arrangement in-charge/i.test(readFileSync(path.join(ROOT, f), "utf8")));
     expect(old).toEqual([]);
+  });
+});
+
+describe("Section allotment is offered for every kind of employee in Add person (the owner, 22 December 2026)", () => {
+  const allotment = { code: "section_allotment", kind: "teacher" };
+  it("with a teacher, an accountant, an office employee, a principal and a kind the school added", () => {
+    for (const builtInKey of ["teacher", "accounts", "office", "principal", "counselor", "medical", "library_lab", null]) {
+      expect(offeredWithKind(allotment, { builtInKey, noSignIn: false }), String(builtInKey)).toBe(true);
+    }
+  });
+  it("not with the admin, who places every child already, nor a driver, whose kind never signs in", () => {
+    expect(offeredWithKind(allotment, { builtInKey: "admin", noSignIn: false })).toBe(false);
+    expect(offeredWithKind(allotment, { builtInKey: "transport", noSignIn: true })).toBe(false);
+  });
+  it("every other responsibility stays with its own kind: Head of department with a teacher, not an accountant, and the school's own with none", () => {
+    const head = { code: "head_of_department", kind: "teacher" };
+    expect(offeredWithKind(head, { builtInKey: "teacher", noSignIn: false })).toBe(true);
+    expect(offeredWithKind(head, { builtInKey: "accounts", noSignIn: false })).toBe(false);
+    expect(offeredWithKind({ code: "assembly", kind: null }, { builtInKey: null, noSignIn: false })).toBe(false);
   });
 });

@@ -83,7 +83,7 @@ export type ResponsibilityScope = "section" | "classes" | "subject" | "none";
 
 /** A preset responsibility: the kind it is offered to and what it applies to. */
 export type PresetResponsibility = {
-  /** The kind's built-in key. The admin can still give it to anyone. */
+  /** The kind's built-in key. The admin can still give it to anyone, and Add person offers some with every kind (offeredWithKind). */
   kind: string;
   /** The vocab code, fixed: the access rules recognise some by code. */
   code: string;
@@ -117,6 +117,29 @@ export const PRESET_RESPONSIBILITIES: readonly PresetResponsibility[] = [
   // The start-of-year reshuffle of children into Sections (#64, migration 20261003180000).
   { kind: "teacher", code: "section_allotment", label: "Section allotment", scope: "classes" },
 ];
+
+/**
+ * Responsibilities Add person offers whatever kind of account is chosen, not
+ * only the kind the preset names: Section allotment is held by a person the
+ * admin chooses, a teacher, an accountant or anyone else on staff (the owner,
+ * 22 December 2026).
+ */
+const FOR_ANY_KIND: ReadonlySet<string> = new Set(["section_allotment"]);
+
+/**
+ * Whether Add person offers a responsibility with this kind of account: the
+ * preset's own kind (`dutyKind`, as the school's list keeps it), or any kind
+ * for the ones above, the school's own kinds among them. Not the Admin kind,
+ * which places every child already, nor a kind that never signs in, which
+ * could not open the work.
+ */
+export function offeredWithKind(
+  duty: { code: string; kind: string | null },
+  kind: { builtInKey: string | null; noSignIn: boolean },
+): boolean {
+  if (FOR_ANY_KIND.has(duty.code)) return kind.builtInKey !== "admin" && !kind.noSignIn;
+  return duty.kind !== null && duty.kind === kind.builtInKey;
+}
 
 /** The preset a responsibility code is, if any. */
 export function presetResponsibility(code: string): PresetResponsibility | null {

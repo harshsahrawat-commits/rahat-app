@@ -74,7 +74,7 @@ export function inPieces<T>(list: readonly T[], size = IDS_PER_READ): T[][] {
  * why a short page proves nothing). `page` builds the same ordered query for
  * the rows from..to.
  */
-async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+export async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; ) {
     const got = readData(await page(from, from + PAGE_SIZE - 1)) ?? [];

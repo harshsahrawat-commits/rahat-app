@@ -167,6 +167,8 @@ export function staffCopy(t: Terms) {
       chooseClasses: `Choose the ${t.Classes} they lead.`,
       /** The chips' name for a responsibility given for some Classes, which may lead nothing (#1384). */
       chooseSomeClasses: `Choose the ${t.Classes}.`,
+      /** Under Section allotment's Classes in Add person. */
+      noneIsWholeSchool: "Choose none for the whole school.",
       /**
        * A Leave approver may hold departments beside Classes (audit F-059,
        * Harsh, 5 December 2026): one for the teachers, one for Finance.
@@ -176,7 +178,7 @@ export function staffCopy(t: Terms) {
       /** Under both chip groups: ticking neither is the whole school, as before. */
       leaveWholeSchool: `Choose no ${t.Classes} and no departments for the whole school.`,
       duties: "Responsibilities",
-      dutiesHint: "Responsibilities this kind usually holds. Each is recorded with today's date unless you change From.",
+      dutiesHint: "Responsibilities this person can hold from the start. Each is recorded with today's date unless you change From.",
       dutySubject: (label: string) => `${label}: subject`,
       nothingMore: "Their post title is all Rahat needs for now.",
       noSession: `There is no current session yet, so teaching and Class teachers can be recorded once you set one up.`,

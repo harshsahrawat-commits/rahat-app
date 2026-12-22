@@ -26,7 +26,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { addStaffMember } from "@/app/actions/setup-staff";
 import { recordWhatTheyDo, type WhatTheyDo } from "@/app/actions/setup-staff-roles";
 import { dayWithWeekday } from "@/lib/school/dates";
-import { isUsualLevel } from "@/lib/school/presets";
+import { isUsualLevel, offeredWithKind } from "@/lib/school/presets";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { todayInIndia } from "../subjects/logic";
@@ -80,7 +80,7 @@ export default function AddPersonForm({
   const [classTeacherOf, setClassTeacherOf] = useState("");
   const [leads, setLeads] = useState<"school" | "classes">("school");
   const [leadClasses, setLeadClasses] = useState<string[]>([]);
-  const [chosenDuties, setChosenDuties] = useState<Record<string, { subjectId: string }>>({});
+  const [chosenDuties, setChosenDuties] = useState<Record<string, { subjectId: string; classIds: string[] }>>({});
   const [field, setField] = useState<FormField | null>(null);
   const [summary, setSummary] = useState<{ text: string; missed: string | null; id: string; name: string } | null>(null);
   const nextKey = useRef(2);
@@ -100,7 +100,7 @@ export default function AddPersonForm({
   const untiedTitles = titles.filter((t) => !t.archived && t.kindId === null);
   const title = titles.find((t) => t.id === titleId) ?? null;
   const kindDuties = duties.filter(
-    (d) => !d.archived && d.kind !== null && d.kind === kind?.builtInKey && d.code !== "in_charge" && d.scope !== "section",
+    (d) => !d.archived && kind !== null && offeredWithKind(d, kind) && d.code !== "in_charge" && d.scope !== "section",
   );
   const sectionLabel = useMemo(() => {
     const m = new Map<string, string>();
@@ -148,7 +148,13 @@ export default function AddPersonForm({
     for (const d of kindDuties) {
       const chosen = chosenDuties[d.code];
       if (!chosen) continue;
-      responsibilities.push({ code: d.code, label: d.label, subjectId: d.scope === "subject" ? chosen.subjectId || null : null });
+      const names = roles.allClasses.filter((c) => chosen.classIds.includes(c.id)).map((c) => c.name);
+      responsibilities.push({
+        code: d.code,
+        label: names.length > 0 ? `${d.label}: ${names.join(", ")}` : d.label,
+        subjectId: d.scope === "subject" ? chosen.subjectId || null : null,
+        ...(names.length > 0 ? { classLevelIds: chosen.classIds } : {}),
+      });
     }
     return { from, teaching, classTeacherOf: classTeacher, responsibilities };
   }
@@ -403,7 +409,7 @@ export default function AddPersonForm({
                           setChosenDuties((all) => {
                             const next = { ...all };
                             if (on) delete next[d.code];
-                            else next[d.code] = { subjectId: "" };
+                            else next[d.code] = { subjectId: "", classIds: [] };
                             return next;
                           })
                         }
@@ -416,7 +422,7 @@ export default function AddPersonForm({
                           label={words.dutySubject(d.label)}
                           value={chosenDuties[d.code]?.subjectId ?? ""}
                           onChange={(e) =>
-                            setChosenDuties((all) => ({ ...all, [d.code]: { subjectId: e.target.value } }))
+                            setChosenDuties((all) => ({ ...all, [d.code]: { subjectId: e.target.value, classIds: [] } }))
                           }
                           width={WIDTH.name}
                         >
@@ -427,6 +433,29 @@ export default function AddPersonForm({
                             </option>
                           ))}
                         </SelectField>
+                      ) : null}
+                      {on && d.code === "section_allotment" ? (
+                        // The Classes whose children they place; none chosen is the whole school, said in words.
+                        <div className="w-full rounded-md border border-border px-4 py-3">
+                          <p className="text-[15px] leading-[1.5] text-muted">{`${words.classesHint(d.code)} ${words.noneIsWholeSchool}`}</p>
+                          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={words.chooseSomeClasses}>
+                            {roles.allClasses.map((c) => (
+                              <CheckChip
+                                key={c.id}
+                                checked={chosenDuties[d.code]?.classIds.includes(c.id) ?? false}
+                                readOnly={action.pending}
+                                onChange={() =>
+                                  setChosenDuties((all) => {
+                                    const was = all[d.code]?.classIds ?? [];
+                                    return { ...all, [d.code]: { subjectId: "", classIds: was.includes(c.id) ? was.filter((x) => x !== c.id) : [...was, c.id] } };
+                                  })
+                                }
+                              >
+                                {c.name}
+                              </CheckChip>
+                            ))}
+                          </div>
+                        </div>
                       ) : null}
                     </div>
                   );

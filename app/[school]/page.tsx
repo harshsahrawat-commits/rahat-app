@@ -111,6 +111,8 @@ import { readStaffWork } from "./admin/staff/work-read";
 import AnotherClass, { type ClassChoice, type ClassGuess } from "./AnotherClass";
 import { homeCopy } from "./home-copy";
 import { staffInformation } from "./information";
+import { nextYearCopy } from "./next-year/copy";
+import { nextYearToArrange } from "./next-year/read";
 import { responsibilityLines, roleInSchool, type DepartmentPlace } from "./my-responsibilities";
 import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
@@ -192,7 +194,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, directSendingTile, officeToday, beforeLastDay, handovers, feesTile, childrenTile] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, directSendingTile, officeToday, beforeLastDay, handovers, feesTile, childrenTile, arrangesNextYear] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -273,6 +275,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // "Find child" for the principal and the admin: a search box that opens any child, with how many
     // children the school has (lib/school/find-child-tile.ts; F-160); null for everyone else.
     readChildrenTile(actor),
+    // "You arrange next year's Sections" for whoever holds Section allotment (./next-year), once next year has
+    // Sections of a Class of theirs; null for everyone else, the principal and the admin among them (from Classes).
+    nextYearToArrange(actor),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -282,6 +287,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const mine = work.get(actor.staffId) ?? { teaching: [], duties: [] };
 
   const words = homeCopy(termsFor(settings));
+  const nextYear = nextYearCopy(termsFor(settings));
   const cover = coverCopy(termsFor(settings));
   const myRow = readData(me);
   const role = roleInSchool(
@@ -692,6 +698,18 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 {words.responsibilities.reportCards.link}
               </Link>
               {words.responsibilities.reportCards.after}
+            </p>
+          ) : null}
+          {arrangesNextYear ? (
+            <p className="mt-4 text-text text-[18px] leading-[1.55]">
+              {nextYear.home.before}
+              <Link
+                href={`/${school}/next-year`}
+                className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted"
+              >
+                {nextYear.home.link}
+              </Link>
+              {nextYear.home.after(arrangesNextYear)}
             </p>
           ) : null}
           {admin ? (
