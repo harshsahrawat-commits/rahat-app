@@ -235,7 +235,20 @@ export async function readSectionRemarkCounts(actor: StaffActor, studentIds: rea
 /** A remark the writer may write about the child: a subject they teach them, or the child as a whole. */
 export type RemarkChoice = { subjectId: string | null; label: string };
 
-export type EarlierRemark = { id: string; subject: string | null; body: string; sharedAt: string };
+/** One of the person's shared remarks about the child, with the day it was written and the day it was shared. */
+export type EarlierRemark = { id: string; subject: string | null; body: string; writtenAt: string; sharedAt: string };
+
+/**
+ * "What you wrote before": the latest meeting first, and within one meeting in
+ * the order they were written, so two English remarks of 10 and 17 December
+ * read as what changed between them (review of #1614, audit F-267).
+ */
+export function earlierInOrder(remarks: readonly EarlierRemark[]): EarlierRemark[] {
+  const at = (iso: string) => Date.parse(iso) || 0;
+  return [...remarks].sort(
+    (a, b) => at(b.sharedAt) - at(a.sharedAt) || at(a.writtenAt) - at(b.writtenAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
 
 /** One of the person's open remarks about the child in the chosen subject, with the day it was written. */
 export type OpenRemark = { id: string; body: string; writtenAt: string };
@@ -354,12 +367,14 @@ export async function readWritePage(
     supabase.rpc("remark_child_results", { p_student: studentId }),
     supabase
       .from("remarks")
-      .select("id, subject_id, body, shared_at")
+      .select("id, subject_id, body, written_at, shared_at")
       .eq("school_id", schoolId)
       .eq("student_id", studentId)
       .eq("writer_staff_id", actor.staffId)
       .not("shared_at", "is", null)
-      .order("shared_at", { ascending: false }),
+      .order("shared_at", { ascending: false })
+      .order("written_at")
+      .order("id"),
     supabase.rpc("remark_child_siblings", { p_student: studentId }),
     sees.attendance ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
@@ -398,12 +413,15 @@ export async function readWritePage(
       attendance: sees.attendance
         ? summariseAttendance(days.flatMap((d) => (isAttendanceStatus(d.status) ? [{ day: d.day, status: d.status }] : [])))
         : null,
-      earlier: (readData(earlierRes) ?? []).map((r) => ({
-        id: r.id,
-        subject: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
-        body: r.body,
-        sharedAt: r.shared_at ?? "",
-      })),
+      earlier: earlierInOrder(
+        (readData(earlierRes) ?? []).map((r) => ({
+          id: r.id,
+          subject: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
+          body: r.body,
+          writtenAt: r.written_at,
+          sharedAt: r.shared_at ?? "",
+        })),
+      ),
       notes: ownNotes(noteRows),
       siblings: (readData(siblingsRes) ?? []).map(siblingFromRow),
     },

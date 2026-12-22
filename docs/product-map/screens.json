@@ -22728,11 +22728,11 @@
    "shows": [
     "'\u2190 List' (or '\u2190 Child', '\u2190 Your Class', '\u2190 Remarks', for where the teacher came from), the heading 'Remark about Aarav Sharma' and the child's Section, '4-A'",
     "For a teacher who writes more than one remark about the child: a choice of 'Overall' (the child's Class teacher) and each subject she teaches the child; the one open is marked and is not a link",
-    "'Not shared yet' over the person's remarks in that subject still waiting for the meeting, with 'Write as many as you like through the term. Each keeps the day you wrote it, and the family sees that day.': each with 'Written 10 Dec 2026' and 'Change', which opens it in the box ('Open below' marks the one open), and 'New remark' while one is open",
-    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters' and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', which writes a new remark or changes the one open, and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
+    "'Not shared yet' over the person's remarks in that subject still waiting for the meeting, with 'Write as many as you like through the term. Each keeps the day you wrote it, and the family sees that day.': each with 'Written 10 Dec 2026' and 'Change', which opens it in the box ('Open below' marks the one open), and 'New remark' while one is open; beside Change or New remark, 'holds your unsaved words' when that box holds words she typed and left unsaved to look at another remark (review of #1614)",
+    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters', 'Your unsaved words are back in the box. Save to keep them.' when it opens with words she left there unsaved, and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', which writes a new remark or changes the one open, and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
     "On a server where voice is on (Sarvam's key is set), above the box: 'Speak', which listens ('Listening. What you say is added at the end of the box.') until 'Stop listening'; 'Writing down what you said\u2026' while the last words are on their way; Save then says 'Your last words are still being written down. Try again once they are in the box.' instead of saving; a full box stops it with 'The box is full, so Rahat stopped listening.'",
     "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".' and the like",
-    "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with its day, or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",
+    "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with the day she wrote it and the day it was shared, 'Written 10 Dec 2026, English \u00b7 Shared 20 Dec 2026', the latest meeting first and one meeting's remarks in the order written (audit F-267), or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",
     "For someone who does not write remarks about the child: 'You don't write remarks about this child.' and 'A teacher writes remarks about the children they teach or look after.'",
     "The side menu, with 'Remarks' as the current place"
    ],
@@ -22741,19 +22741,19 @@
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does)",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:107"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:144"
     },
     {
      "label": "Save",
-     "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list",
+     "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list, or to the child's box where her unsaved words still wait",
      "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:77"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:114"
     },
     {
      "label": "Delete it",
-     "does": "Deletes the teacher's own remark before it is shared, then goes back to the list",
+     "does": "Deletes the teacher's own remark before it is shared, then goes back to the list, or to the child's box where her unsaved words still wait",
      "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:90"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:127"
     }
    ],
    "leadsTo": [
@@ -22761,7 +22761,7 @@
      "label": "\u2190 (where the teacher came from)",
      "to": "/[school]/remarks",
      "when": "Everyone",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:78",
      "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
     },
     {
@@ -22779,18 +22779,18 @@
      "toNote": "the same move, made in a transition that keeps the page redrawing until it shows (#252)"
     },
     {
-     "label": "Save (on success)",
+     "label": "Save or Delete it (on success)",
      "to": "/[school]/remarks",
-     "when": "After the remark is saved",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:82",
-     "toNote": "back to the list the teacher came from"
+     "when": "After the remark is saved or deleted, with no unsaved words waiting in another box of the child",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:90",
+     "toNote": "back to the list the teacher came from, by a full page load (#252)"
     },
     {
-     "label": "Delete it (on success)",
-     "to": "/[school]/remarks",
-     "when": "After the remark is deleted",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:95",
-     "toNote": "back to the list the teacher came from"
+     "label": "Save or Delete it (on success, words waiting)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": "After the remark is saved or deleted, while words she has not saved wait in another box of the child",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:94",
+     "toNote": "the same page, with the box where her unsaved words wait (./draft.ts), by a move inside the page that keeps them (#252)"
     },
     {
      "label": "Home",
@@ -22841,7 +22841,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:296",
+     "at": "app/[school]/remarks/read.ts:309",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {
@@ -22853,7 +22853,7 @@
      ],
      "result": "opens",
      "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:83",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:86",
      "text": "if (page.kind === \"refused\") {"
     },
     {
@@ -22867,7 +22867,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:71",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:74",
      "text": "if (!page) notFound();"
     }
    ]
@@ -23513,7 +23513,7 @@
     "'Save template' on a Rahat document that is not one, for anyone who can open it: then 'Saved as a template in My documents. New document offers it to start from.' with 'Open template'. A template's own page says 'This is a template. New document offers it to start from, and a change here changes the template.'",
     "An uploaded file: its name and 'PDF, 240 KB' with 'Open file' (a new tab for a PDF, a picture or a text file; any other kind saved under its own name) and 'Save copy' (saved under its own name), then the file inside the page: a PDF page after page at the column's width ('Annual Day.pdf, Page 2 of 7'; the first 100 pages, then 'Showing the first 100 of 140 pages. Press Open file for the rest.'); a picture as it is; a Word file on the A4 page as it reads in Rahat, under 'How this Word file reads in Rahat. Press Open file to see it exactly as Word shows it.' and, when pictures could not be kept, '1 picture in the file couldn't be shown here; it is still in the file.'; an Excel or CSV file as a table with column letters and row numbers, a button per sheet, and 'Showing the first 500 of 3,500 rows. Press Open file for all of them.'; a PowerPoint file as 'Slide 1', 'Slide 2'\u2026 with each title and its words under 'The words on each slide. Press Open file to see the slides as they look.'; a text file as its words. The older Word, Excel and PowerPoint formats say 'Rahat can't show this older kind of file. Press Open file to read it on your computer.', and a damaged file 'Rahat couldn't read this file. \u2026' with 'Try again'",
     "On the person's own uploaded Word file: 'Make document', which makes an editable Rahat document from it and opens it; that document says 'Made from the Word file \"PTM letter.docx\", kept beside it.' with 'Open original', which goes to the upload's own page ('Save original', saving the file under its own name, for a colleague who may open only the document)",
-    "On the person's own uploaded PDF: 'Make document', under 'Press Make document to edit this PDF's words in Rahat. Fonts, colours and drawn shapes don't come across. This file stays as it is, beside it.' While it is read, 'Reading page 3 of 40…' with a bar and 'Stop' ('Stopped. No document was made.'). When a page stayed a picture, was read by a scanner or was left out, the page says which before the document opens, such as 'Page 2 is a photo or a scan, so its words can't be edited. It is in the document as a picture.', with 'Open document'. A PDF that is only scans, whose letters don't read out right, that is locked with a password or has more than 100 pages makes no document, and the page says why",
+    "On the person's own uploaded PDF: 'Make document', under 'Press Make document to edit this PDF's words in Rahat. Fonts, colours and drawn shapes don't come across. This file stays as it is, beside it.' While it is read, 'Reading page 3 of 40\u2026' with a bar and 'Stop' ('Stopped. No document was made.'). When a page stayed a picture, was read by a scanner or was left out, the page says which before the document opens, such as 'Page 2 is a photo or a scan, so its words can't be edited. It is in the document as a picture.', with 'Open document'. A PDF that is only scans, whose letters don't read out right, that is locked with a password or has more than 100 pages makes no document, and the page says why",
     "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add colleague' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. \u2026'",
     "Typing '@' and part of a colleague's name in a document, while editing it, opens 'Colleagues' under the cursor (the school's current staff, as in the Share box); picking one writes '@Ritu Sharma' and closes the list. When it isn't shared with her yet, its owner is asked 'Share with Ritu Sharma?' ('It isn't shared with Ritu Sharma yet. Once you share it, they find it under Shared with me.') with 'Can view' or 'Can edit' and Share or 'Not now', and nothing is shared until Share; anyone else who edits it is told 'Only <owner>, who owns this document, can share it with Ritu Sharma.' (the owner's answer F-272 a, 5 December 2026)",
     "For the principal (anyone given 'Prepare and issue report cards and certificates') and the school's admin, 'Issue' beside Download on a Rahat document (pull request 10, the owner's answers 1a and 2b of 3 November 2026): the panel beside the page becomes 'Issue this document', with Kind (Certificate, Letter, Circular, Form, Something else; already chosen for a document started from one of the school's documents), About (the child it was made for; or a child to find by name; or 'No child. It is the school's own.' for a circular), Title, 'Show it to <child>'s family on Rahat' (ticked, with 'They see it on the child's page. Once shown, it can't be hidden again.'), what happens, and 'Issue', which asks 'Issue it now? Once issued, it can't be changed.' with 'Issue'",
@@ -23599,7 +23599,7 @@
     },
     {
      "label": "Make document (on a PDF)",
-     "does": "The person who uploaded a PDF makes a Rahat document from it: their own browser reads the PDF page by page ('Reading page 3 of 40…', with Stop), then the document is saved with the PDF kept beside it and opens, or first names the pages that came as pictures, need checking or stayed in the PDF",
+     "does": "The person who uploaded a PDF makes a Rahat document from it: their own browser reads the PDF page by page ('Reading page 3 of 40\u2026', with Stop), then the document is saved with the PDF kept beside it and opens, or first names the pages that came as pictures, need checking or stayed in the PDF",
      "calls": "app/actions/documents.makeDocumentFromPdf",
      "at": "app/[school]/workspace/[documentId]/FileView.tsx:176"
     },

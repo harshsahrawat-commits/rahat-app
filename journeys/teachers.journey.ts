@@ -439,6 +439,7 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
   const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${today()}T00:00:00Z`));
   const first = "Aarav lines up the digits carefully when he adds.";
   const second = "Aarav now checks his working before he hands it in.";
+  const unsaved = "Aarav explains his steps aloud to his partner.";
 
   // Tarun (teacher; Class teacher of 4-A) teaches 4-A Mathematics.
   const tarun = await cast.as("tarun");
@@ -468,12 +469,35 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
     await mine.getByRole("listitem").filter({ hasText: first }).getByRole("link", { name: "Change" }).click();
     await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(first);
   });
-  await step("Step 4: after the parent-teacher meeting, Tarun shares 4-A's remarks", async () => {
+  // The review of #1614 (22 December 2026): Change and New remark had thrown away words not saved yet.
+  await step("Step 4: words Tarun has not saved wait with their box while he looks at another remark, and are back when he returns", async () => {
+    const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+    await mine.getByRole("link", { name: "New remark" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue("");
+    await tarun.getByLabel("Your Mathematics remark about Aarav").fill(unsaved);
+    await mine.getByRole("listitem").filter({ hasText: second }).getByRole("link", { name: "Change" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(second);
+    await expect(mine).toContainText("New remark · holds your unsaved words");
+    await mine.getByRole("link", { name: "New remark" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(unsaved);
+    await expect(tarun.getByText("Your unsaved words are back in the box. Save to keep them.")).toBeVisible();
+  });
+  await step("Step 5: after the parent-teacher meeting, Tarun shares 4-A's remarks (the words he never saved are not among them)", async () => {
     await tarun.goto(`${SCHOOL}/remarks`);
     await tarun.getByRole("link", { name: /^4-A \(your Class\)/ }).click();
     await tarun.getByRole("button", { name: /^Share remarks( & cards)?$/ }).click();
     await tarun.getByRole("button", { name: "Share them" }).click();
     await expect(tarun.getByText(/remarks? (and .+ )?(for .+ )?shared\./)).toBeVisible();
+  });
+  await step("Step 6: on Aarav's page, What you wrote before shows both shared remarks, each with the day written, in the order he wrote them", async () => {
+    await tarun.goto(`${SCHOOL}/remarks`);
+    await tarun.getByRole("link", { name: /^Mathematics, 4-A/ }).click();
+    await aaravRow().getByRole("link", { name: "Write: Aarav Test" }).click();
+    const before = tarun.getByRole("region", { name: "What you wrote before", exact: true });
+    for (const words of [first, second]) await expect(before.getByRole("listitem").filter({ hasText: words })).toContainText(`Written ${day}, Mathematics · Shared ${day}`);
+    const texts = await before.getByRole("listitem").allInnerTexts();
+    expect(texts.findIndex((t) => t.includes(first))).toBeLessThan(texts.findIndex((t) => t.includes(second)));
+    await expect(before).not.toContainText(unsaved);
   });
 
   // Pooja (parent; mother of Aarav in 4-A) reads what was shared.
@@ -486,5 +510,6 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
     }
     const texts = await remarks.getByRole("article").allInnerTexts();
     expect(texts.findIndex((t) => t.includes(first))).toBeLessThan(texts.findIndex((t) => t.includes(second)));
+    await expect(remarks).not.toContainText(unsaved);
   });
 });

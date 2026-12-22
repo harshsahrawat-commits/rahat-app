@@ -11,6 +11,12 @@
  * router.push: in Next.js 15.5 a move made right after a save can stall on
  * the old page, "Saving…" (#252, #429).
  *
+ * Words she has not saved stay with the box when she moves to another remark
+ * of the child (./draft.ts) and are back in it when she returns. So when
+ * words still wait in another box of the same child, Save and Delete take her
+ * there instead, by a move inside the page that keeps them, nudged against
+ * the same stall (useRedrawNudge); a full page load would let them go.
+ *
  * A remark never says where a child stands in the class (#96): Save names the
  * words to reword before anything is sent, and the server checks again.
  *
@@ -23,7 +29,8 @@
  * waits for words still being written down.
  */
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { deleteRemark, saveRemark } from "@/app/actions/remarks";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { TextAreaField } from "@/app/[school]/admin/ui/fields";
@@ -31,11 +38,15 @@ import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox"
 import { findRankPhrase } from "@/lib/remarks/place-in-class";
 import { REMARK_MAX, REMARKS_COPY } from "./copy";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
+import { boxHref, dropDraft, keepDraft, readDraft, remarkDrafts, waitingBox, type DraftBox } from "./draft";
 
 const COPY = REMARKS_COPY.writer;
 
 type Props = {
   slug: string;
+  /** The teacher writing, so her unsaved words are never another's. */
+  staffId: string;
   studentId: string;
   /** The subject the teacher teaches the child; null for a remark about the child as a whole. */
   subjectId: string | null;
@@ -49,13 +60,39 @@ type Props = {
   names: readonly string[];
 };
 
-export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back, voice, names }: Props) {
+export default function RemarkWriter({ slug, staffId, studentId, subjectId, label, remark, back, voice, names }: Props) {
   const id = useId();
+  const router = useRouter();
   // The screen's own key for a new remark, so a repeated Save writes one.
   const [key] = useState(() => crypto.randomUUID());
-  const [body, setBody] = useState(remark?.body ?? "");
+  const remarkId = remark?.id ?? null;
+  const saved = remark?.body ?? "";
+  // The page keys this box by subject and remark, so these stay as they are for its life.
+  const [box] = useState<DraftBox>(() => ({ staffId, studentId, subjectId, remarkId }));
+  const [start] = useState(() => {
+    const waiting = readDraft(remarkDrafts(), box, saved);
+    return { body: waiting ?? saved, restored: waiting !== null };
+  });
+  const [body, setBody] = useState(start.body);
   const [pending, startTransition] = useTransition();
+  const [answered, setAnswered] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useRedrawNudge(pending, answered);
+
+  useEffect(() => keepDraft(remarkDrafts(), box, body, saved), [box, body, saved]);
+
+  /** After a save or a delete: to the box where her unsaved words wait, or back to the list. */
+  function leave() {
+    const drafts = remarkDrafts();
+    dropDraft(drafts, box);
+    const next = waitingBox(drafts, box);
+    if (!next) {
+      window.location.assign(back);
+      return;
+    }
+    setAnswered(true);
+    startTransition(() => router.push(boxHref(slug, next, back)));
+  }
   const spoken = useSpeakIntoBox({ voice, names, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
 
   function save() {
@@ -74,12 +111,12 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
     }
     setError(null);
     startTransition(async () => {
-      const result = await saveRemark(slug, { key, studentId, subjectId, remarkId: remark?.id ?? null, body });
+      const result = await saveRemark(slug, { key, studentId, subjectId, remarkId, body });
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      window.location.assign(back);
+      leave();
     });
   }
 
@@ -92,7 +129,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
         setError(result.error);
         return;
       }
-      window.location.assign(back);
+      leave();
     });
   }
 
@@ -119,6 +156,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
         className="min-h-[18rem] resize-y text-[18px]"
       />
       <p className="-mt-2 text-[15px] text-muted tabular-nums">{COPY.characters(body.length)}</p>
+      {start.restored && body !== saved ? <p className="text-[15px] leading-[1.5] text-text">{COPY.restored}</p> : null}
       <p className="text-[15px] leading-[1.5] text-muted">{COPY.keep}</p>
       <div className="flex flex-wrap items-center gap-4">
         <PrimaryButton type="submit" busy={pending}>

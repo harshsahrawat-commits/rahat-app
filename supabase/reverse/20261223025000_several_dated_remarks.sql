@@ -14,10 +14,13 @@
 -- admin with her, deletes or shares the extra ones, and this file is run
 -- again. Shared remarks are never counted: the rule was only ever on open ones.
 --
--- HOW TO USE IT, only if the change has to come out: copy this file to a new
--- timestamped migration and promote it like any other, together with the app
+-- HOW TO USE IT, only if the change has to come out: first put back the app
 -- that knew only one open remark (the one before the pull request that added
--- 20261223025000), which must not reach production before the schema.
+-- 20261223025000), which works on either schema; then copy this file to a new
+-- timestamped migration and promote it like any other. The newer app must be
+-- put back first, or its read fails: it reads and sorts parent_child_remarks()
+-- by written_at, which this file takes away, so the families' Remarks and the
+-- Rahat bar's answer about a child's remarks would fail until it is gone.
 
 set lock_timeout = '10s';
 

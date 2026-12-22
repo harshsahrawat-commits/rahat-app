@@ -8,7 +8,9 @@
  * 2026, audit F-267): those not shared yet are listed above the box, oldest
  * first, each with Change (?remark=, its id), and the box writes a new one
  * unless she is changing one. Save and the "←" link lead back to the list she
- * came from (?back=, ./back.ts).
+ * came from (?back=, ./back.ts). Words she has not saved stay with their box
+ * when she moves between remarks, marked beside the link that leads back to
+ * them (../../draft.ts).
  *
  * Who may write about the child is the database's answer (codes_for_child,
  * "remarks.write"); someone it does not reach is told so, and an address
@@ -31,6 +33,7 @@ import { REMARKS_COPY as COPY } from "../../copy";
 import { readWritePage } from "../../read";
 import NudgedLink from "../../NudgedLink";
 import RemarkWriter from "../../RemarkWriter";
+import WaitingWords from "../../WaitingWords";
 
 type Search = { subject?: string | string[]; remark?: string | string[]; back?: string | string[] };
 
@@ -93,9 +96,13 @@ export default async function ChildRemarkPage({
     );
   }
 
+  // The same signed-in teacher writePage read (cached for the request).
+  const actor = await staffForPage(school);
+  if (!actor) notFound();
   // Speak above the box only where the server can hear (Sarvam's key is set).
-  const actor = speechIsOn() ? await staffForPage(school) : null;
-  const voice = actor ? { schoolId: actor.schoolId } : null;
+  const voice = speechIsOn() ? { schoolId: actor.schoolId } : null;
+  // Which box a teacher's unsaved words belong to (../../draft.ts).
+  const box = (remarkId: string | null) => ({ staffId: actor.staffId, studentId, subjectId: page.chosen.subjectId, remarkId });
 
   const choiceHref = (subjectId: string | null, remarkId?: string) =>
     `/${school}/remarks/children/${studentId}?subject=${subjectId ?? "whole"}${remarkId ? `&remark=${remarkId}` : ""}&back=${encodeURIComponent(back.href)}`;
@@ -161,9 +168,12 @@ export default async function ChildRemarkPage({
                           {COPY.writer.changing}
                         </span>
                       ) : (
-                        <NudgedLink href={choiceHref(page.chosen.subjectId, r.id)} className={linkClass}>
-                          {COPY.writer.change}
-                        </NudgedLink>
+                        <>
+                          <NudgedLink href={choiceHref(page.chosen.subjectId, r.id)} className={linkClass}>
+                            {COPY.writer.change}
+                          </NudgedLink>
+                          <WaitingWords box={box(r.id)} />
+                        </>
                       )}
                     </p>
                     <p className="mt-1 whitespace-pre-line text-[18px] leading-[1.55] text-text">{r.body}</p>
@@ -171,9 +181,12 @@ export default async function ChildRemarkPage({
                 ))}
               </ul>
               {page.remark ? (
-                <NudgedLink href={choiceHref(page.chosen.subjectId)} className={`mt-4 inline-flex min-h-[44px] items-center text-[15px] ${linkClass}`}>
-                  {COPY.writer.fresh}
-                </NudgedLink>
+                <p className="mt-4 flex flex-wrap items-center gap-x-1">
+                  <NudgedLink href={choiceHref(page.chosen.subjectId)} className={`inline-flex min-h-[44px] items-center text-[15px] ${linkClass}`}>
+                    {COPY.writer.fresh}
+                  </NudgedLink>
+                  <WaitingWords box={box(null)} />
+                </p>
               ) : null}
             </section>
           ) : null}
@@ -181,6 +194,7 @@ export default async function ChildRemarkPage({
             // A fresh box for each remark: switching subject, or between a remark and a new one, starts from those words.
             key={`${page.chosen.subjectId ?? "whole"}:${page.remark?.id ?? "new"}`}
             slug={school}
+            staffId={actor.staffId}
             studentId={studentId}
             subjectId={page.chosen.subjectId}
             label={COPY.writer.label(page.firstName, page.chosen.subjectId === null ? null : page.chosen.label)}
