@@ -9,9 +9,10 @@ import { PEOPLE, SCHOOL, codeFor, expect, mailTo, nextSchoolDay, signIn, step, t
 /** 8-A, the Section whose families must not get 4-A's notice (supabase/seed.sql). */
 const SECTION_8A = "de000000-0000-4000-8000-000000000a81";
 
-test("5. A notice reaches the right families: Tarun asks 4-A's families to send colours, Pooja finds it waiting for her, and 8-A's families never get it", async ({ cast }) => {
+test("5. A notice reaches the right families: Tarun asks 4-A's families to send colours, Pooja finds it waiting for her, 8-A's families never get it, and a notice that only gives news is read by opening it", async ({ cast }) => {
   walks("/[school]/notices/new", "/[school]/notices/[noticeId]", "/parent/children/[studentId]", "/parent/notices/[noticeId]", "/[school]/classes/sections/[sectionId]/notices");
   const title = "Please send colours on the next school day";
+  const news = "Gate 2 is closed today";
 
   // Tarun (teacher; Class teacher of 4-A) writes once, for 4-A's families; a deadline puts it under Waiting for you.
   const tarun = await cast.as("tarun");
@@ -35,6 +36,39 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${title}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(pooja.getByRole("main").getByText("Please send colours with your child for the art class.")).toBeVisible();
+  });
+
+  // Harsh, 22 December 2026: nobody presses "I know" on a notice that only gives news. Opening it is reading it; it stays
+  // in the family's list, marked as read, until they clear it.
+  await step("Step 3: Tarun sends 4-A's families an urgent notice with no deadline", async () => {
+    await tarun.goto(`${SCHOOL}/notices/new`);
+    await tarun.getByRole("radio", { name: "Parents of a Section" }).check();
+    await tarun.getByRole("combobox", { name: "Which Section?" }).selectOption({ label: "4-A" });
+    await tarun.getByRole("textbox", { name: "Title" }).fill(news);
+    await tarun.getByRole("textbox", { name: /^The notice/ }).fill("Please drop your child at Gate 1 this morning.");
+    await tarun.getByRole("checkbox", { name: "Urgent" }).check();
+    await tarun.getByRole("button", { name: "Send", exact: true }).click();
+    await tarun.getByRole("button", { name: "Send now" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: news })).toBeVisible();
+  });
+  await step("Step 4: Pooja opens it from Waiting for you; it has nothing to press and says her family read it today", async () => {
+    await pooja.goto("/parent");
+    await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${news}` }).click();
+    await expect(pooja.getByRole("heading", { level: 1, name: news })).toBeVisible();
+    const asks = pooja.getByRole("complementary", { name: "What it asks of you" });
+    await expect(asks.getByText(/^Read by your family on /)).toBeVisible();
+    await expect(asks.getByRole("button")).toHaveCount(0);
+  });
+  await step("Step 5: Back on her home it is under For your information, marked as read, until she clears it; the colours notice still waits", async () => {
+    await pooja.goto("/parent");
+    const waiting = pooja.getByRole("region", { name: "Waiting for you" });
+    const information = pooja.getByRole("region", { name: "For your information" });
+    await expect(information.getByRole("link", { name: `Read notice: ${news}` })).toBeVisible();
+    await expect(information.getByText(/^Read by your family on .* From Tarun/)).toBeVisible();
+    await expect(waiting.getByRole("link", { name: `Read notice: ${news}` })).toHaveCount(0);
+    await expect(waiting.getByRole("link", { name: `Read notice: ${title}` })).toBeVisible();
+    await information.getByRole("button", { name: `Clear: ${news}` }).click();
+    await expect(information.getByRole("link", { name: `Read notice: ${news}` })).toHaveCount(0);
   });
 
   // Priya (principal) reads each Section's notices under Classes.

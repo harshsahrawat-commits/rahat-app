@@ -2,7 +2,7 @@
 
 /**
  * Sending, withdrawing and (once) reminding about a notice, and, for a member
- * of staff it reached, Done or "I know" on it and the Hide switch of "What's
+ * of staff it reached, Done on it and the Hide switch of "What's
  * happening in school" (docs/build-plan.md, decision 6; the owner's answers of
  * 29 October 2026; the reminder, requests R10).
  * Each notice step is one database step (send_notice, withdraw_notice and
@@ -255,10 +255,11 @@ export async function remindNotice(slug: string, noticeId: string): Promise<Remi
 export type NoticeStepResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Done, or "I know", on a notice that reached the signed-in member of staff:
- * it leaves their "Waiting for you" and their bell, and counts in the sender's
- * report. Pressing it again, or on a notice withdrawn meanwhile, changes
- * nothing and is no error.
+ * Done on a notice that reached the signed-in member of staff: it leaves
+ * their "Waiting for you" and their bell, and counts in the sender's report.
+ * A notice with no deadline only gives news, so its page asks this by itself
+ * as they open it (NoticeRead.tsx), and its sender is told nothing. Asking
+ * again, or on a notice withdrawn meanwhile, changes nothing and is no error.
  */
 export async function markNoticeDone(slug: string, noticeId: string): Promise<NoticeStepResult> {
   if (!isUuid(noticeId)) return { ok: false, error: words.couldntMark };

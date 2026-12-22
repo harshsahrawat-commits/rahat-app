@@ -452,7 +452,7 @@ export function keepSignaturePhoto(input: { schoolId: string; fileId: string; ty
   return request("/api/parent/signature", () => null, post(input));
 }
 
-/** Done, or "I know": the notice leaves the family's lists, for every child it reached. */
+/** Done, or the first opening of one that only gives news: it stops waiting for the family, for every child it reached. */
 export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/done`, () => null, post({}));
 }

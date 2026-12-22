@@ -145,11 +145,14 @@ describe("draft_notice", () => {
 
 describe("sent_notices and notices_for_me", () => {
   it("lists the notices the person sent with how each is going", async () => {
-    const sent: SentRow = { title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", dueOn: null, withdrawn: false, recipients: 32, noSignIn: 3, done: 20, toParents: true, asksReply: false, replies: 0 };
+    const sent: SentRow = { title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", dueOn: "2026-11-06", withdrawn: false, recipients: 32, noSignIn: 3, done: 20, toParents: true, asksReply: false, replies: 0 };
     const read = await noticeTool("sent_notices", noticeReads({ sent: vi.fn(async () => [sent]) })).run({}, undefined);
     expect(read.output).toEqual({
-      notices: [{ title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", deadline: null, reached: 32, childrenWithNoParentOnRahat: 3, markedDone: 20, withdrawn: false }],
+      notices: [{ title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", deadline: "2026-11-06", reached: 32, childrenWithNoParentOnRahat: 3, markedDone: 20, withdrawn: false }],
     });
+    // With no deadline the count is who has opened it (Harsh, 22 December 2026), and no sender is ever told who or how many read a notice.
+    const news = await noticeTool("sent_notices", noticeReads({ sent: vi.fn(async () => [{ ...sent, dueOn: null }]) })).run({}, undefined);
+    expect((news.output as { notices: object[] }).notices[0]).not.toHaveProperty("markedDone");
     expect((await noticeTool("sent_notices").run({}, undefined)).output).toEqual({ none: "You haven't sent a notice yet." });
   });
 

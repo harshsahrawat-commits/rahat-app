@@ -19,9 +19,9 @@ const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
  * newest first, so last month's PTM circular can be found again once it has
  * left the home page. Each shows its title, which opens it, the day it was
  * sent, who sent it and which children it is for; "Urgent" or "Needs you" on
- * one still waiting for Done, "I know" or a reply; and "Withdrawn" on one
- * the sender took back. Everything arrives through GET /api/parent/notices,
- * like every other parent page.
+ * one still waiting for Done, a reply or its first opening; and "Withdrawn"
+ * on one the sender took back. Everything arrives through GET
+ * /api/parent/notices, like every other parent page.
  */
 export default function FamilyNotices() {
   const [notices, setNotices] = useState<Loaded<FamilyNotice[]> | null>(null);

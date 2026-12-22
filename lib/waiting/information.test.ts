@@ -25,6 +25,12 @@ describe("For your information", () => {
     expect(isNewTo(item("c", "2026-10-20T04:00:00.000Z"), null)).toBe(true);
   });
 
+  it("never tags as New a notice they have already opened (Harsh, 22 December 2026)", () => {
+    const opened = { ...item("a", "2026-10-27T09:30:00.000Z"), read: true };
+    expect(isNewTo(opened, "2026-10-27T09:00:00.000Z")).toBe(false);
+    expect(isNewTo(opened, null)).toBe(false);
+  });
+
   it("leaves out what the person cleared, and puts the newest first", () => {
     const items = [
       item("older", "2026-10-20T04:00:00.000Z"),

@@ -401,7 +401,9 @@ describe("child_remarks, child_documents and child_details", () => {
 describe("family_notices", () => {
   it("says which of the family's own presses a notice waits for, and where", async () => {
     expect(noticeState(notice(), "2026-11-04")).toEqual({ state: "Your family has not marked it done yet", waitsFor: "Done" });
-    expect(noticeState(notice({ dueOn: null }), "2026-11-04")).toEqual({ state: "Your family has not marked it as read yet", waitsFor: "I know" });
+    expect(noticeState(notice({ dueOn: null }), "2026-11-04")).toEqual({ state: "Your family has not opened it yet", waitsFor: null });
+    // Opening it is reading it (Harsh, 22 December 2026): nothing to press, and the day it was read.
+    expect(noticeState(notice({ dueOn: null, doneAt: "2026-11-03T08:00:00Z" }), "2026-11-04")).toEqual({ state: "Read by your family on Tuesday, 3 November 2026", waitsFor: null });
     expect(noticeState(notice({ asksReply: true, repliesCloseOn: "2026-11-07" }), "2026-11-04")).toMatchObject({ waitsFor: "Reply" });
     expect(noticeState(notice({ doneAt: "2026-11-03T08:00:00Z" }), "2026-11-04")).toEqual({ state: "Done on Tuesday, 3 November 2026", waitsFor: null });
     // Pressed at 1:30 am in India on the 4th: still the 3rd in UTC, and the notice page says the 4th.

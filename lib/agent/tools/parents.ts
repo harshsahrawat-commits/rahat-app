@@ -18,7 +18,7 @@
  * A parent's Rahat reads, and changes one thing only, their own diary, by
  * card (docs/rahat-bar.md, decision 9: "reads and the diary, no writes";
  * add_note_to_diary, ../changes/parent-diary.ts): their own presses (Done,
- * I know, a reply) stay on their pages, so a notice's read
+ * a reply) stay on their pages, so a notice's read
  * says which press waits and where, and puts a button under Rahat's answer
  * that opens that notice ("Notice: Trip forms"); each read does the
  * same for the part of the parent's pages it read (Aarav's results, the
@@ -208,7 +208,7 @@ const ON_PAGE = {
   documents: (name: string) => `${name}'s page, under Documents, where each one downloads`,
   details: (name: string) => `${name}'s page, under Details`,
   leave: (name: string) => `${name}'s page, under Leave, where a parent tells the school of a leave ahead and takes one back`,
-  notices: "Notices, in the side menu; each notice's own page has its Done, I know or Reply",
+  notices: "Notices, in the side menu; each notice's own page has its Done or Reply",
   calendar: "Calendar, in the side menu: the school's days under School calendar, and the meetings and classes, with Join and can't come, under My calendar",
   guide: "Welcome guide, in the side menu",
   notes: "My memory, in the side menu",
@@ -268,7 +268,7 @@ export function subjectFits(subject: string, asked: string): boolean {
 }
 
 /** A notice's state for the family, and which of their presses it waits for, if any. */
-export function noticeState(n: FamilyNotice, today: string): { state: string; waitsFor: "Done" | "I know" | "Reply" | null } {
+export function noticeState(n: FamilyNotice, today: string): { state: string; waitsFor: "Done" | "Reply" | null } {
   const copy = PARENT_NOTICE_COPY.page;
   const withdrawnOn = n.withdrawnAt ? momentDay(n.withdrawnAt) : null;
   if (withdrawnOn) return { state: `Withdrawn by ${n.withdrawnByName ?? n.senderName} on ${withdrawnOn}; its text is no longer shown`, waitsFor: null };
@@ -278,11 +278,11 @@ export function noticeState(n: FamilyNotice, today: string): { state: string; wa
     return { state: n.repliesCloseOn ? `Replies closed on ${dayInWords(n.repliesCloseOn)}` : "Replies are closed", waitsFor: null };
   }
   if (n.level === "information") return { state: copy.levels.information, waitsFor: null };
-  if (n.doneAt) return { state: `${n.dueOn ? "Done" : "Seen"} on ${momentDay(n.doneAt)}`, waitsFor: null };
+  if (n.doneAt) return { state: `${n.dueOn ? "Done" : "Read by your family"} on ${momentDay(n.doneAt)}`, waitsFor: null };
   // The state in plain words, never by the button's name (#730): the button
   // is named only in theirPress, which tells the parent what to press.
   if (!needsFamily(n, today)) return { state: copy.levels[n.level], waitsFor: null };
-  return n.dueOn ? { state: "Your family has not marked it done yet", waitsFor: "Done" } : { state: "Your family has not marked it as read yet", waitsFor: "I know" };
+  return n.dueOn ? { state: "Your family has not marked it done yet", waitsFor: "Done" } : { state: "Your family has not opened it yet", waitsFor: null };
 }
 
 export function parentTools(
@@ -533,7 +533,7 @@ export function parentTools(
   const notices: RahatTool<{ child: string | null; waiting: boolean }> = {
     name: "family_notices",
     does: "read",
-    description: `The notices from the school that reached the parent's children here, the newest first (at most ${NOTICES_SHOWN}): each one's title, words, sender, deadline, whether it is urgent, and whether the family still has to press Done or I know on it, or reply, which only the parent does, on the notice's own page. With waiting true, only those still waiting for the family, however old.`,
+    description: `The notices from the school that reached the parent's children here, the newest first (at most ${NOTICES_SHOWN}): each one's title, words, sender, deadline, whether it is urgent, and whether the family still has to press Done on it, or reply, which only the parent does, on the notice's own page. One with no deadline that asks for no reply only gives news, and opening its page is reading it. With waiting true, only those still waiting for the family, however old.`,
     input: z.object({
       child: CHILD.describe("A child's name to read only their notices; null for every child here"),
       waiting: z.boolean().describe("True for only the notices still waiting for the family"),
@@ -549,9 +549,10 @@ export function parentTools(
       const all = (await reads.notices(ctx.db, ctx.schoolId, kids)).filter((n) => !only || n.children.some((k) => k.id === only.id));
       const chosen = input.waiting ? all.filter((n) => needsFamily(n, ctx.today)) : all;
       const listed = chosen.slice(0, NOTICES_SHOWN);
-      // A button to each notice that waits for the family's own press, the
-      // newest first; with none waiting, the one notice read, or Notices.
-      const waiting = listed.filter((n) => noticeState(n, ctx.today).waitsFor !== null);
+      // A button to each notice that waits for the family (to press Done, to
+      // reply, or to open), the newest first; with none waiting, the one notice
+      // read, or Notices.
+      const waiting = listed.filter((n) => needsFamily(n, ctx.today));
       const links =
         waiting.length > 0 ? waiting.slice(0, NOTICE_BUTTONS).map(BUTTON.notice) : listed.length === 1 ? [BUTTON.notice(listed[0])] : [BUTTON.notices];
       const shown = listed.map((n) => {

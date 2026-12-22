@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { clearedName, familyLists, possibleKeys } from "@/lib/parent/waiting";
 import {
   familyNotices,
   joinNames,
@@ -7,6 +8,7 @@ import {
   PARENT_NOTICE_COPY,
   parentNoticeInformation,
   parentNoticeWaiting,
+  readByOpening,
   repliesOpen,
   type ParentNoticeRow,
 } from "./parent-items";
@@ -89,7 +91,7 @@ describe("the family's notices", () => {
 });
 
 describe("in Waiting for you", () => {
-  it("holds a notice that needs the family, with its children and school, until a parent presses it", () => {
+  it("holds a notice that needs the family, with its children and school, until a parent opens it", () => {
     const items = parentNoticeWaiting(familyNotices([row({ student_id: RIYA }), row({ student_id: ARJUN })], NAMES), TODAY);
     expect(items).toEqual([
       {
@@ -211,7 +213,77 @@ describe("in For your information", () => {
   });
 });
 
+describe("a notice that only gives news is read by opening it (Harsh, 22 December 2026)", () => {
+  const read = { done_at: "2026-10-29T05:00:00Z" };
+  const one = (over: Partial<ParentNoticeRow> = {}) => familyNotices([row(over)], NAMES)[0]!;
+
+  it("is one that needs the family but names no day and asks for no reply, urgent or not", () => {
+    expect(readByOpening(one())).toBe(true);
+    expect(readByOpening(one({ level: "urgent" }))).toBe(true);
+    expect(readByOpening(one({ due_on: "2026-11-14" }))).toBe(false);
+    expect(readByOpening(one({ asks_reply: true, replies_close_on: "2026-11-04" }))).toBe(false);
+    expect(readByOpening(one({ level: "information" }))).toBe(false);
+    expect(readByOpening(one({ withdrawn_at: "2026-10-29T04:00:00Z" }))).toBe(false);
+  });
+
+  it("Riya's mother opens Sports day: it leaves Waiting for you, and stays under For your information as read, with the key a clear names", () => {
+    const notices = [one({ level: "urgent", ...read })];
+    expect(parentNoticeWaiting(notices, TODAY)).toEqual([]);
+    expect(parentNoticeInformation(notices, TODAY)).toEqual([
+      {
+        key: noticeKey("n1"),
+        what: "Sports day on Saturday",
+        detail: "Read by your family on 29 Oct 2026 · From Priya Principal · For Riya Sharma",
+        arrivedAt: "2026-10-28T04:30:00Z",
+        read: true,
+        href: "/parent/notices/n1",
+        action: "Read notice",
+        studentId: RIYA,
+        studentIds: [RIYA],
+        schoolId: SCHOOL,
+      },
+    ]);
+  });
+
+  it("is in one list at a time: nobody has opened it, so it waits and is not yet under For your information", () => {
+    expect(parentNoticeWaiting([one()], TODAY)).toHaveLength(1);
+    expect(parentNoticeInformation([one()], TODAY)).toEqual([]);
+  });
+
+  it("stays 30 days from the day it was read, however long ago it was sent", () => {
+    const old = one({ sent_at: "2026-08-01T04:30:00Z", ...read });
+    expect(parentNoticeInformation([old], TODAY)).toHaveLength(1);
+    expect(parentNoticeInformation([old], "2026-11-27")).toHaveLength(1);
+    expect(parentNoticeInformation([old], "2026-11-28")).toEqual([]);
+  });
+
+  it("leaves a notice with a deadline or a reply as it was: done or answered, it is in neither list", () => {
+    const answered = [one({ due_on: "2026-11-14", ...read }), one({ asks_reply: true, replies_close_on: "2026-11-04", reply_text: "Yes", replied_at: read.done_at, ...read })];
+    expect(parentNoticeWaiting(answered, TODAY)).toEqual([]);
+    expect(parentNoticeInformation(answered, TODAY)).toEqual([]);
+  });
+
+  it("Riya's mother opens it and clears it from her own list; her father, who cleared nothing, still has it", () => {
+    const child = { id: RIYA, fullName: "Riya Sharma", schoolId: SCHOOL };
+    const lists = (cleared: string[]) => familyLists([child], new Map(), new Set(cleared), TODAY, [one(read)]);
+    const father = lists([]);
+    expect(father.waiting).toEqual([]);
+    expect(father.information.map((i) => i.key)).toEqual([noticeKey("n1")]);
+    expect(lists([clearedName(SCHOOL, noticeKey("n1"))]).information).toEqual([]);
+    // The read of what was cleared asks for its key, or a clear would come back.
+    expect(possibleKeys([child], new Map(), TODAY, [one(read)])).toEqual([{ schoolId: SCHOOL, key: noticeKey("n1") }]);
+  });
+
+  it("leaves both lists once it is withdrawn", () => {
+    expect(parentNoticeInformation([one({ withdrawn_at: "2026-10-29T06:00:00Z", ...read })], TODAY)).toEqual([]);
+  });
+});
+
 describe("the words", () => {
+  it("asks nobody to press \"I know\", on a notice or anywhere in its words (Harsh, 22 December 2026)", () => {
+    expect(JSON.stringify(PARENT_NOTICE_COPY)).not.toMatch(/I know/);
+  });
+
   it("names the children as a parent would", () => {
     expect(joinNames(["Riya"])).toBe("Riya");
     expect(joinNames(["Arjun", "Riya"])).toBe("Arjun and Riya");

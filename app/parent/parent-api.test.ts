@@ -315,7 +315,7 @@ describe("a notice the school sent the family", () => {
     expect(JSON.parse(String(lastInit().body))).toEqual({ text: "We'll come." });
   });
 
-  it("posts Done or I know to the notice's own endpoint, naming no child", async () => {
+  it("posts Done, or the first opening, to the notice's own endpoint, naming no child", async () => {
     respond({ ok: true });
     expect(await markNoticeDone("n1")).toEqual({ ok: true, value: null });
     expect(calls[0]!.url).toBe("/api/parent/notices/n1/done");

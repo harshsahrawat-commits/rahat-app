@@ -3,6 +3,7 @@ import { bellCount, inBell, inOrder } from "@/lib/waiting/items";
 import {
   noticeInfoItems,
   noticeWaitingItems,
+  readByOpening,
   replyInfoItems,
   schoolNewsItems,
   type AskedReply,
@@ -59,7 +60,7 @@ function change(patch: Partial<StaffChange>): StaffChange {
 }
 
 describe("a notice that needs the person", () => {
-  it("waits for them until they press Done or I know, never once it is withdrawn", () => {
+  it("waits for them until they press Done, never once it is withdrawn", () => {
     const due = row({ title: "Submit the marks", due_on: "2026-11-14" });
     const urgent = row({ title: "School closed tomorrow", level: "urgent" });
     const done = row({ due_on: "2026-11-14", done_at: "2026-10-29T06:00:00Z" });
@@ -123,6 +124,43 @@ describe("a notice for the person's information", () => {
     ], TODAY);
     expect(items.map((i) => i.key)).toEqual([`notice:${fresh.notice_id}`, `notice:${edge.notice_id}`]);
     expect(items[0]).toMatchObject({ what: "Sports day photos", arrivedAt: fresh.sent_at, href: `/sunrise/notices/${fresh.notice_id}` });
+  });
+});
+
+describe("a notice that only gives news is read by opening it (Harsh, 22 December 2026)", () => {
+  const read = { done_at: "2026-10-29T06:00:00Z" };
+
+  it("is one that needs them but names no day, urgent or not", () => {
+    expect(readByOpening(row({}))).toBe(true);
+    expect(readByOpening(row({ level: "urgent" }))).toBe(true);
+    expect(readByOpening(row({ due_on: "2026-11-14" }))).toBe(false);
+    expect(readByOpening(row({ level: "information" }))).toBe(false);
+    expect(readByOpening(row({ for_me: false }))).toBe(false);
+    expect(readByOpening(row({ withdrawn_at: "2026-10-29T05:00:00Z" }))).toBe(false);
+  });
+
+  it("Mrs Rao opens School closed tomorrow: it leaves Waiting for you, and stays under For your information as read", () => {
+    const opened = row({ title: "School closed tomorrow", level: "urgent", ...read });
+    expect(noticeWaitingItems("sunrise", [opened])).toEqual([]);
+    expect(noticeInfoItems("sunrise", [opened], TODAY)).toEqual([
+      {
+        key: `notice:${opened.notice_id}`,
+        what: "School closed tomorrow",
+        detail: "Read on 29 Oct 2026 · From Ritu Sharma, to All staff",
+        arrivedAt: opened.sent_at,
+        read: true,
+        href: `/sunrise/notices/${opened.notice_id}`,
+        action: "Read notice",
+      },
+    ]);
+  });
+
+  it("stays 30 days from the day it was read, and one with a deadline they marked done is in neither list", () => {
+    const old = row({ sent_at: "2026-08-01T04:30:00Z", ...read });
+    expect(noticeInfoItems("s", [old], "2026-11-27")).toHaveLength(1);
+    expect(noticeInfoItems("s", [old], "2026-11-28")).toEqual([]);
+    expect(noticeInfoItems("s", [row({ due_on: "2026-11-14", ...read })], TODAY)).toEqual([]);
+    expect(noticeInfoItems("s", [row({ withdrawn_at: "2026-10-29T07:00:00Z", ...read })], TODAY)).toEqual([]);
   });
 });
 

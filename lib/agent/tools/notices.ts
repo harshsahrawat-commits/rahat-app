@@ -139,7 +139,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
     name: "notices_for_me",
     does: "read",
     description:
-      "The notices that reached this person at the school, the newest first: each one's title, its words, who sent it, who it was to, when, its deadline, and whether the person has marked it done; with the school's notices to families the person sees, marked as not for them.",
+      "The notices that reached this person at the school, the newest first: each one's title, its words, who sent it, who it was to, when, its deadline, and, on one with a deadline, whether the person has marked it done; with the school's notices to families the person sees, marked as not for them.",
     input: z.object({}),
     async run() {
       const rows = (await reads.received(ctx)).filter((r) => !r.withdrawn);
@@ -153,7 +153,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
             sentAt: r.sentAt,
             deadline: r.dueOn,
             forThisPerson: r.forMe,
-            ...(r.forMe ? { done: r.doneAt !== null } : {}),
+            ...(r.forMe && r.dueOn !== null ? { done: r.doneAt !== null } : {}),
           })),
           ...(rows.length > NOTICES_SHOWN ? { olderNotListed: rows.length - NOTICES_SHOWN } : {}),
         },
@@ -166,7 +166,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
     name: "sent_notices",
     does: "read",
     description:
-      "The notices this person sent in the last year, the newest first: each one's title, who it was to, when it was sent, its deadline, how many it reached, how many of those children have no parent on Rahat yet, how many marked it done or \"I know\", replies when it asked for one, and whether it was withdrawn.",
+      "The notices this person sent in the last year, the newest first: each one's title, who it was to, when it was sent, its deadline, how many it reached, how many of those children have no parent on Rahat yet, how many marked it done when it has a deadline, replies when it asked for one, and whether it was withdrawn.",
     input: z.object({}),
     async run() {
       const rows = await reads.sent(ctx);
@@ -180,7 +180,8 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
             deadline: r.dueOn,
             reached: r.recipients,
             ...(r.toParents && r.noSignIn > 0 ? { childrenWithNoParentOnRahat: r.noSignIn } : {}),
-            markedDone: r.done,
+            // Only with a deadline: on any other, the count is who opened it, which Rahat never tells a sender.
+            ...(r.dueOn !== null ? { markedDone: r.done } : {}),
             ...(r.asksReply ? { replied: r.replies > 0 } : {}),
             withdrawn: r.withdrawn,
           })),

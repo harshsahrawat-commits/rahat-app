@@ -7,7 +7,7 @@ import { familyCarries } from "@/lib/documents/signing/family-items";
 export const runtime = "nodejs";
 
 // Opened from a list or the bell, once per notice per visit, and once more
-// after Done or "I know".
+// after Done.
 const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 
 /** The same answer for a notice that is someone else's and one that never existed. */
@@ -17,8 +17,8 @@ const NOT_YOURS = "That notice wasn't sent to your family.";
  * GET /api/parent/notices/[noticeId] — one notice the school sent the family,
  * for its page (app/parent/(family)/notices/[noticeId]): its words, from whom,
  * to whom and when, its deadline, how urgent it is, which of the children it
- * reached, and whether a parent has pressed Done or "I know" on it
- * (lib/notices/parent-items.ts). A withdrawn notice answers that it was
+ * reached, and when a parent pressed Done on it, or first opened one that
+ * only gives news (lib/notices/parent-items.ts). A withdrawn notice answers that it was
  * withdrawn, without its text.
  *
  * Beside it, `carries`: for each of the children it reached, what it asks of

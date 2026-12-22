@@ -19,8 +19,9 @@
  *   - the gaps in the school's set-up, for the admin: a safeguard, so nothing
  *     that leaves a Section or a subject uncovered is missed
  *     (lib/waiting/setup-items.ts, read in ./admin/setup-gaps.ts);
- *   - the notices sent to the person that need them, until they press Done
- *     or "I know" (lib/notices/staff-items.ts, read in ./notices/received.ts);
+ *   - the notices sent to the person that need them, until they press Done,
+ *     or open one that only gives news (lib/notices/staff-items.ts, read in
+ *     ./notices/received.ts);
  *   - "Enter marks" for each test of the person's groups that has been held
  *     and is not yet published, due on its "Marks due by" day
  *     (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts), or on

@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Done, or "I know", on a notice that reached the signed-in member of staff
- * (docs/build-plan.md, decision 6; the communication plan's Done button): a
- * notice with a deadline asks for Done once they have done what it asks; one
- * without asks only to be known. Either takes it out of their "Waiting for
- * you" and their bell, and counts in the sender's report. The page then
- * redraws, saying when they pressed it.
+ * Done, on a notice with a deadline that reached the signed-in member of
+ * staff (docs/build-plan.md, decision 6; the communication plan's Done
+ * button), once they have done what it asks. It takes the notice out of their
+ * "Waiting for you" and their bell, and counts in the sender's report. The
+ * page then redraws, saying when they pressed it. A notice without a deadline
+ * has nothing to press (./NoticeRead.tsx).
  *
  * It builds its own words from the school's terms: the page's words hold
  * functions, and a function can't travel from the server to the browser.
@@ -22,12 +22,10 @@ import { useSetupAction } from "../../admin/ui/useSetupAction";
 export default function NoticeDone({
   school,
   noticeId,
-  hasDeadline,
   terms,
 }: {
   school: string;
   noticeId: string;
-  hasDeadline: boolean;
   terms: Terms;
 }) {
   const copy = noticesCopy(terms).received;
@@ -35,7 +33,7 @@ export default function NoticeDone({
   return (
     <div className="space-y-2">
       <p id="notice-done-hint" className="text-[15px] leading-[1.5] text-muted">
-        {hasDeadline ? copy.doneHint : copy.knowHint}
+        {copy.doneHint}
       </p>
       <PrimaryButton
         type="button"
@@ -43,7 +41,7 @@ export default function NoticeDone({
         aria-describedby="notice-done-hint"
         onClick={() => action.run(() => markNoticeDone(school, noticeId))}
       >
-        {action.pending ? copy.saving : hasDeadline ? copy.done : copy.know}
+        {action.pending ? copy.saving : copy.done}
       </PrimaryButton>
       <FormMessage error={action.error} />
     </div>

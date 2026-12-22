@@ -4,21 +4,21 @@ import { createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
-// A parent presses Done or "I know" on a handful of notices in a sitting; this
+// A parent presses Done on, or opens, a handful of notices in a sitting; this
 // is roomy for that and a retry or two, as POST /api/parent/cleared is.
 const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
- * POST /api/parent/notices/[noticeId]/done — a parent pressed Done (on a
- * notice with a deadline) or "I know" (on one without) on the notice's page,
- * so it leaves "Waiting for you" and the bell, for the whole family: the
- * first press counts for every child it reached and for each of their parents
+ * POST /api/parent/notices/[noticeId]/done — a parent pressed Done on a
+ * notice with a deadline, or opened one without, which only gives news and
+ * has nothing to press (Harsh, 22 December 2026), so it leaves "Waiting for
+ * you" and the bell, for the whole family: the first counts for every child
+ * it reached and for each of their parents
  * (mark_notice_done(), migration 20261029180000). The staff side's twin is
  * markNoticeDone (app/actions/notices.ts).
  *
  * No body. The function marks only what the caller may: the rows of the
- * children they have confirmed, on a notice that still stands. Pressing it
- * twice, or on a notice that was withdrawn meanwhile or was never theirs,
+ * children they have confirmed, on a notice that still stands. Asking twice, or on a notice that was withdrawn meanwhile or was never theirs,
  * changes nothing and is no error: the page reads the notice again and shows
  * where it stands.
  */
