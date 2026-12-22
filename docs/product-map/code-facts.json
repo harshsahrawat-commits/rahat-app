@@ -38248,7 +38248,7 @@
      "kind": "link",
      "written": "/${school}/admissions/settings",
      "pattern": "/*/admissions/settings",
-     "at": "app/[school]/admissions/page.tsx:125",
+     "at": "app/[school]/admissions/page.tsx:126",
      "from": "screen",
      "targets": [
       "/[school]/admissions/settings"
@@ -38258,7 +38258,7 @@
      "kind": "link",
      "written": "/${school}/admissions/poster",
      "pattern": "/*/admissions/poster",
-     "at": "app/[school]/admissions/page.tsx:128",
+     "at": "app/[school]/admissions/page.tsx:129",
      "from": "screen",
      "targets": [
       "/[school]/admissions/poster"
@@ -38268,7 +38268,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${r.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/page.tsx:192",
+     "at": "app/[school]/admissions/page.tsx:193",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -38280,19 +38280,13 @@
     {
      "kind": "link",
      "computed": "showAll",
-     "at": "app/[school]/admissions/page.tsx:159",
+     "at": "app/[school]/admissions/page.tsx:160",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "showAll",
-     "at": "app/[school]/admissions/page.tsx:168",
-     "from": "screen"
-    },
-    {
-     "kind": "redirect",
-     "computed": "applicationsHref(school, last)",
-     "at": "app/[school]/admissions/page.tsx:95",
+     "at": "app/[school]/admissions/page.tsx:169",
      "from": "screen"
     },
     {
@@ -38314,6 +38308,18 @@
      "targets": [
       "/sign-in"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:56",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:44",
+     "from": "screen"
     },
     {
      "kind": "link",
@@ -38778,22 +38784,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/admissions/page.tsx:63",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
-     "at": "app/[school]/admissions/page.tsx:95",
+     "at": "app/[school]/admissions/page.tsx:64",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/admissions/page.tsx:62",
+     "at": "app/[school]/admissions/page.tsx:63",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/page.tsx:65",
+     "at": "app/[school]/admissions/page.tsx:66",
      "from": "screen"
     },
     {
@@ -72372,9 +72373,29 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${school}/marks/groups/${onlyGroup.id}",
+     "pattern": "/*/marks/groups/*",
+     "at": "app/[school]/marks/page.tsx:57",
+     "from": "screen",
+     "targets": [
+      "/[school]/marks/groups/[groupId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/marks/sections/${onlySection.id}",
+     "pattern": "/*/marks/sections/*",
+     "at": "app/[school]/marks/page.tsx:59",
+     "from": "screen",
+     "targets": [
+      "/[school]/marks/sections/[sectionId]"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/marks/page.tsx:77",
+     "at": "app/[school]/marks/page.tsx:78",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -72384,7 +72405,7 @@
      "kind": "link",
      "written": "/${school}/marks/groups/${g.id}",
      "pattern": "/*/marks/groups/*",
-     "at": "app/[school]/marks/page.tsx:97",
+     "at": "app/[school]/marks/page.tsx:98",
      "from": "screen",
      "targets": [
       "/[school]/marks/groups/[groupId]"
@@ -72394,31 +72415,23 @@
      "kind": "link",
      "written": "/${school}/marks/sections/${s.id}",
      "pattern": "/*/marks/sections/*",
-     "at": "app/[school]/marks/page.tsx:113",
+     "at": "app/[school]/marks/page.tsx:114",
      "from": "screen",
      "targets": [
       "/[school]/marks/sections/[sectionId]"
      ]
     },
     {
-     "kind": "redirect",
-     "written": "/${school}/marks/groups/${onlyGroup.id}",
-     "pattern": "/*/marks/groups/*",
-     "at": "app/[school]/marks/page.tsx:56",
-     "from": "screen",
-     "targets": [
-      "/[school]/marks/groups/[groupId]"
-     ]
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:56",
+     "from": "screen"
     },
     {
-     "kind": "redirect",
-     "written": "/${school}/marks/sections/${onlySection.id}",
-     "pattern": "/*/marks/sections/*",
-     "at": "app/[school]/marks/page.tsx:58",
-     "from": "screen",
-     "targets": [
-      "/[school]/marks/sections/[sectionId]"
-     ]
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:44",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -72903,27 +72916,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/marks/page.tsx:48",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
-     "at": "app/[school]/marks/page.tsx:56",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
-     "at": "app/[school]/marks/page.tsx:58",
+     "at": "app/[school]/marks/page.tsx:49",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/marks/page.tsx:47",
+     "at": "app/[school]/marks/page.tsx:48",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/marks/page.tsx:74",
+     "at": "app/[school]/marks/page.tsx:75",
      "from": "screen"
     },
     {
@@ -89300,9 +89303,29 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${school}/remarks/groups/${onlyGroup.id}",
+     "pattern": "/*/remarks/groups/*",
+     "at": "app/[school]/remarks/page.tsx:47",
+     "from": "screen",
+     "targets": [
+      "/[school]/remarks/groups/[groupId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/remarks/sections/${onlySection.id}",
+     "pattern": "/*/remarks/sections/*",
+     "at": "app/[school]/remarks/page.tsx:49",
+     "from": "screen",
+     "targets": [
+      "/[school]/remarks/sections/[sectionId]"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/remarks/sections/${s.id}",
      "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/remarks/page.tsx:83",
+     "at": "app/[school]/remarks/page.tsx:84",
      "from": "screen",
      "targets": [
       "/[school]/remarks/sections/[sectionId]"
@@ -89312,31 +89335,23 @@
      "kind": "link",
      "written": "/${school}/remarks/groups/${g.id}",
      "pattern": "/*/remarks/groups/*",
-     "at": "app/[school]/remarks/page.tsx:101",
+     "at": "app/[school]/remarks/page.tsx:102",
      "from": "screen",
      "targets": [
       "/[school]/remarks/groups/[groupId]"
      ]
     },
     {
-     "kind": "redirect",
-     "written": "/${school}/remarks/groups/${onlyGroup.id}",
-     "pattern": "/*/remarks/groups/*",
-     "at": "app/[school]/remarks/page.tsx:46",
-     "from": "screen",
-     "targets": [
-      "/[school]/remarks/groups/[groupId]"
-     ]
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:56",
+     "from": "screen"
     },
     {
-     "kind": "redirect",
-     "written": "/${school}/remarks/sections/${onlySection.id}",
-     "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/remarks/page.tsx:48",
-     "from": "screen",
-     "targets": [
-      "/[school]/remarks/sections/[sectionId]"
-     ]
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:44",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -89821,22 +89836,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/page.tsx:41",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
-     "at": "app/[school]/remarks/page.tsx:46",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
-     "at": "app/[school]/remarks/page.tsx:48",
+     "at": "app/[school]/remarks/page.tsx:42",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/remarks/page.tsx:40",
+     "at": "app/[school]/remarks/page.tsx:41",
      "from": "screen"
     },
     {
@@ -95484,9 +95489,19 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${school}/salaries/${monthSlug(first)}",
+     "pattern": "/*/salaries/*",
+     "at": "app/[school]/salaries/page.tsx:43",
+     "from": "screen",
+     "targets": [
+      "/[school]/salaries/[month]"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/salaries/page.tsx:51",
+     "at": "app/[school]/salaries/page.tsx:52",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -95507,21 +95522,23 @@
      "kind": "link",
      "written": "/${school}/salaries/${monthSlug(month)}",
      "pattern": "/*/salaries/*",
-     "at": "app/[school]/salaries/page.tsx:70",
+     "at": "app/[school]/salaries/page.tsx:71",
      "from": "screen",
      "targets": [
       "/[school]/salaries/[month]"
      ]
     },
     {
-     "kind": "redirect",
-     "written": "/${school}/salaries/${monthSlug(first)}",
-     "pattern": "/*/salaries/*",
-     "at": "app/[school]/salaries/page.tsx:42",
-     "from": "screen",
-     "targets": [
-      "/[school]/salaries/[month]"
-     ]
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:56",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:44",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -96006,12 +96023,7 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/page.tsx:32",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
-     "at": "app/[school]/salaries/page.tsx:42",
+     "at": "app/[school]/salaries/page.tsx:33",
      "from": "screen"
     },
     {
@@ -104746,23 +104758,35 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${place.actor.slug}/admin/timetable",
+     "pattern": "/*/admin/timetable",
+     "at": "app/[school]/timetable/page.tsx:46",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/timetable"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${actor.slug}/timetable/sections/${s.id}",
      "pattern": "/*/timetable/sections/*",
-     "at": "app/[school]/timetable/page.tsx:123",
+     "at": "app/[school]/timetable/page.tsx:124",
      "from": "screen",
      "targets": [
       "/[school]/timetable/sections/[sectionId]"
      ]
     },
     {
-     "kind": "redirect",
-     "written": "/${place.actor.slug}/admin/timetable",
-     "pattern": "/*/admin/timetable",
-     "at": "app/[school]/timetable/page.tsx:45",
-     "from": "screen",
-     "targets": [
-      "/[school]/admin/timetable"
-     ]
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:56",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:44",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -105267,11 +105291,6 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/timetable/page.tsx:44",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
      "at": "app/[school]/timetable/page.tsx:45",
      "from": "screen"
     },
@@ -105663,14 +105682,26 @@
      "from": "screen"
     },
     {
-     "kind": "redirect",
+     "kind": "link",
      "written": "/${place.actor.slug}/admin/timetable/sections/${encodeURIComponent(sectionId)}",
      "pattern": "/*/admin/timetable/sections/*",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:28",
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29",
      "from": "screen",
      "targets": [
       "/[school]/admin/timetable/sections/[sectionId]"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:56",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/MoveOn.tsx:44",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -106185,22 +106216,17 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:27",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:31",
-     "from": "screen"
-    },
-    {
-     "gate": "redirect",
      "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:28",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:30",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:32",
      "from": "screen"
     },
     {
