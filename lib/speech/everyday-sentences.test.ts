@@ -21,6 +21,12 @@ const BEFORE_A_NAME = [
   "Vice Captain Swavik helped.", "Red House Captain Swavik lifted the cup.", "Head Boy Swavik welcomed the guests.", "Class Monitor Swavik keeps order.",
   // Class, Section and grade.
   "In Class 8-B Swavik leads.", "In 8 B Swavik leads.", "In Class VI B Swavik leads.", "In Section B Swavik leads.", "In Group C Swavik leads.", "Aarav got a B. Swavik got more.",
+  "In Class VI-B Swavik leads.", "In UKG B Swavik leads.", "Aarav got B. Swavik got more.", "Aarav got an A. Swavik got more.", "Aarav moved from B to C. Swavik stayed.",
+  // Somebody else's initial, in the next sentence.
+  "Today we praised Swavik. S Kumar helped him.", "We clapped for Swavik. A. Kumar helped him.",
+  // A word people are called too, where it is an event, a place or a subject.
+  "In Tamil Swavik reads well.", "At the Gala Swavik sang.", "The Swimming Gala Swavik won was his first.", "In Skating Swavik won.", "In Clay Modelling Swavik shines.",
+  "We miss Swavik in class.", "We saw Swavik miss the catch.",
   // The first word of a sentence, a line or what follows a colon.
   "Watching Swavik dance was a joy.", "Strengths:\nWatching Swavik dance was a joy.", "Strengths: Watching Swavik dance was a joy.", "Homework:\nSwavik forgot his book.", "Sits beside Raj\nSwavik is kind.",
   "Met Swavik's mother today.", "Spoke to Swavik after class.", "Shifted Swavik to the front row.", "Trained Swavik for the race.", "Reminded Swavik about his diary.",
@@ -42,7 +48,14 @@ const WITH_A_MARK: [string, string][] = [
   ["A in Maths for Rohaan.", "… in Maths for Rohaan."], ["A for Rohaan.", "… for Rohaan."], ["Maths: A in the unit test for Rohaan.", "Maths: … in the unit test for Rohaan."],
   ["A again for Rohaan.", "… again for Rohaan."], ["A on the project, Rohaan.", "… on the project, Rohaan."], ["A was well earned, Rohaan.", "… was well earned, Rohaan."],
   ["Rohaan got two A's and a B.", "Rohaan got … … and a …."], ["Rohaan got three As and two Bs.", "Rohaan got … … and … …."],
+  ["A went to Rohaan.", "… went to Rohaan."], ["A given to Rohaan.", "… given to Rohaan."], ["As in Maths for Rohaan.", "… in Maths for Rohaan."], ["As and Bs for Rohaan.", "… and … for Rohaan."],
+  ["Rohaan got two Os.", "Rohaan got … …."],
+  // A small letter, other words for a number, and a number in Roman letters.
+  ["Rohaan got a c in Maths.", "Rohaan got a … in Maths."], ["Rohaan got b in Maths.", "Rohaan got … in Maths."], ["Rohaan got a in Maths.", "Rohaan got … in Maths."],
+  ["Rohaan got a dozen right.", "Rohaan got a … right."], ["Rohaan got two dozens.", "Rohaan got … …."], ["Rohaan got centum.", "Rohaan got …."], ["Rohaan got XII marks.", "Rohaan got … marks."],
+  ["Rohaan got XII out of XX.", "Rohaan got … out of …."],
   // No mark, so nothing goes.
+  ["Rohaan of Class XII got a star for neat work.", "Rohaan of Class XII got a star for neat work."], ["Rohaan did e-learning, e.g. on Monday.", "Rohaan did e-learning, e.g. on Monday."], ["Rohaan got a book. I mark his work.", "Rohaan got a book. I mark his work."],
   ["A quiet child, like Rohaan.", "A quiet child, like Rohaan."], ["I sat with Rohaan.", "I sat with Rohaan."], ["Rohaan and I read Attendance rules.", "Rohaan and I read Attendance rules."],
   ["As Rohaan said, it rained.", "As Rohaan said, it rained."], ["As for Rohaan, he sang.", "As for Rohaan, he sang."], ["A kind, helpful child like Rohaan.", "A kind, helpful child like Rohaan."],
 ];
@@ -55,7 +68,8 @@ const OTHER_NAMES = (
   "Raj Rahul Aarav Priya Anita Bharat Meet Happy Lovely Karma Kashmir Santa Nil Dash Dev Om Ved Jai Ajay Vijay Amit Sumit Rohit Mohit Asha Usha Lata Rekha Sunny Lucky Honey Prince Joy Ruby Rose Jayanti Utsav " +
   "Ahmed Mohammed Javed Naved Khaled Syed Imran Irfan Zoya Fatima Farhan Gurpreet Harleen Manjeet Simran Jaspreet Fateh Lalrinpuii Zoramthanga Tsering Tshering Tashi Lepcha Longkumer Ningombam Basumatary Soren Murmu " +
   "Thomas George Jacob Mathew Joseph Mary Anna Fernandes Pinto Iyer Nair Menon Pillai Reddy Rao Gowda Hegde Patel Shah Mehta Joshi Desai More Patil Pawar Jadhav Sharma Gupta Agarwal Singh Kaur Gill Yadav Mishra Pandey Tiwari " +
-  "Das Dutta Ghosh Bose Sen Roy Banerjee Ganguly Biswas Mahato Borah Gogoi Saikia Khan Sheikh Ansari Qureshi Siddiqui Tara Chand Than"
+  "Das Dutta Ghosh Bose Sen Roy Banerjee Ganguly Biswas Mahato Borah Gogoi Saikia Khan Sheikh Ansari Qureshi Siddiqui Tara Chand Than " +
+  "Gala Tamil Paidipally Kompally Keishing Hangsing Khating"
 ).split(" ");
 
 describe("everyday sentences around a misheard name", () => {
@@ -73,6 +87,32 @@ describe("everyday sentences around a misheard name", () => {
 
   it("a number is never asked about as a child's name, also with a Neel, a Kirti and a Shivan in the Section", () => {
     for (const [said] of WITH_A_MARK) expect([said, doubtfulNames(said, LIKE_NUMBERS)?.words ?? []]).toEqual([said, said.includes("Rohaan") ? ["Rohaan"] : []]);
+  });
+
+  it.each([
+    // An initial, A too, also after "got" and after a subject in capitals.
+    "A. Kumar sang.", "Raj A. Kumar sang.", "Raj A Kumar sang.", "Kumar A sang.", "Kumar A. Rao sang.", "Kumar A Rao sang.", "We met A. Kumar.", "We got S Kumar to help.", "We got B Kumar to help.", "We got S. Kumar to help.", "In EVS S Kumar did well.",
+    // A thing named after a person.
+    "She won the Raj Kumar trophy.", "He got the Raj Kumar Memorial Cup.", "We sat in the Raj Kumar hall.",
+    // A grown-up, by the post or the way of speaking to them.
+    "Our Director Kumar gave the prizes.", "our director Kumar gave the prizes.", "Principal Kumar came.", "Chief Guest Kumar spoke.", "Coach Kumar trained them.", "Mr Kumar came.", "Mr. Kumar came.", "Dr. Kumar came.", "Mrs Kumar called.",
+    "Kumar Sir taught him.", "Kumar sir taught him.", "Kumar Madam taught him.", "Kumar Ma'am taught him.", "Kumar Uncle drove him.", "Kumar ma’am taught him.",
+    // Surnames that end like an English word.
+    "Kumar Luiting sang.", "Kumar Paidipally sang.", "Kompally Kumar sang.",
+    // A word people are called too, after a post.
+    "The Captain Bharat Kumar led.", "We gave the book to B. Kumar.",
+  ])("\"%s\" is about somebody else, so no \"Kunal\" is offered for its \"Kumar\"", (box) => {
+    expect(nameChange(box, "Kumar", "Kunal Verma")).toBeNull();
+  });
+
+  it("a misheard name that is an everyday word as written is asked about when a child's name is very near it, and only then", () => {
+    expect(doubtfulNames("Today Monsoon helped his friend.", ["Mansoor Ali", "Aarav Test"])?.words).toEqual(["Monsoon"]);
+    expect(doubtfulNames("Monsoon helped his friend.", ["Mansoor Ali", "Aarav Test"])?.words).toEqual(["Monsoon"]);
+    expect(doubtfulNames("Today Monsoon began.", ["Souvik Das", "Mohini Rao"])).toBeNull();
+    expect(doubtfulNames("On Founders Day he sang.", ["Gounder Selvam", "Aarav Test"])).toBeNull();
+    // Of five letters or fewer too many are near a name.
+    expect(doubtfulNames("At the Party he sang.", ["Parth Shah", "Aarav Test"])).toBeNull();
+    expect(putName("Today Monsoon helped his friend.", nameChange("Today Monsoon helped his friend.", "Monsoon", "Mansoor Ali")!)).toBe("Today Mansoor helped his friend.");
   });
 
   it("somebody else's name beside \"Kumar\" always holds the offer of Kunal back, wherever the two stand", () => {

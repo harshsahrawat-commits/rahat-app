@@ -84,6 +84,20 @@ describe("what one tap on the child changes in the remark", () => {
     ["Today Party Ban sang.", "Ban", "Parthiban Selvam", "Today Parthiban sang."],
     ["Zoo Bead sang.", "Bead", "Zubeida Khatoon", "Zubeida sang."],
     ["Today Add Wait sang.", "Add", "Advait Kulkarni", "Today Advait sang."],
+    ["Add wait sang.", "Add", "Advait Kulkarni", "Advait sang."],
+    ["Har meet sang.", "Har", "Harmeet Kaur", "Harmeet sang."],
+    ["Gur Meet sang.", "Gur", "Gurmeet Singh", "Gurmeet sang."],
+    ["San Jay sang.", "Jay", "Sanjay Rao", "Sanjay sang."],
+    ["Nil Esh sang.", "Esh", "Nilesh Patil", "Nilesh sang."],
+    // A word of the sentence that only sounds like a part of the name stays (#1666).
+    ["We met Ali today.", "Ali", "Mitali Roy", "We met Mitali today."],
+    ["Jas met his mother.", "Jas", "Jasmeet Kaur", "Jasmeet met his mother."],
+    ["We saw Rabh today.", "Rabh", "Saurabh Jain", "We saw Saurabh today."],
+    ["On Sports Day Ananth sang.", "Ananth", "Dayanand Rao", "On Sports Day Dayanand sang."],
+    ["Hi Raaj, well done.", "Raaj", "Viraj Shah", "Hi Viraj, well done."],
+    ["At the party Ban sang.", "Ban", "Parthiban Selvam", "At the party Parthiban sang."],
+    ["In Section B Haskar danced.", "Haskar", "Bhaskar Rao", "In Section B Bhaskar danced."],
+    ["We will meet Ali tomorrow.", "Ali", "Meetali Roy", "We will meet Meetali tomorrow."],
   ])("\"%s\" with %s meant for %s", (box, word, child, after) => {
     expect(putName(box, nameChange(box, word, child)!)).toBe(after);
   });
