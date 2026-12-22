@@ -3,14 +3,17 @@
 /**
  * Tests and marks (step 1's marks flow; docs/school-architecture.md, part 9).
  * A teacher adds a test to a group she teaches, enters each child's mark (a
- * number, or absent) and a note beside it, publishes the test once every child
- * has one, shares it with parents, and unpublishes it to correct a mark.
+ * number, or absent) and a note beside it, publishes the test (asking first
+ * while a child has none), shares it with parents, unpublishes it to correct a
+ * mark, and deletes a test that was never published.
  *
  * The database holds every rule (migrations 20261003180000 and
  * 20261030120000): only the group's teachers who enter marks add and change
  * its tests; a published test and its marks are frozen; sharing needs
- * publishing; Publish needs every child marked; who published and shared, and
- * when, is taken from the signed-in person and written to the release history.
+ * publishing; who published and shared, and when, is taken from the signed-in
+ * person and written to the release history. Publish goes ahead with children
+ * unmarked, after the screen asks (Harsh, 22 December 2026, audit F-268, pick
+ * b), and a test never published can be deleted (delete_test(), pick c).
  * The checks here come first only so a refusal arrives in plain words.
  *
  * The school comes from the address (#34). A read that fails while checking
@@ -50,10 +53,6 @@ async function myGroups(actor: StaffActor, ids: readonly string[]): Promise<stri
 /** The database's refusals, in words. */
 function refusal(error: { code?: string; hint?: string | null; message?: string }, where: string, outOf?: string): { ok: false; error: string } {
   switch (error.hint) {
-    case "publish_needs_every_mark": {
-      const missing = Number(/\((\d+) without\)/.exec(error.message ?? "")?.[1] ?? "0");
-      return { ok: false, error: missing > 0 ? words.missing(missing) : words.missing(1) };
-    }
     case "test_published":
     case "mark_published":
       return { ok: false, error: words.published };
@@ -69,6 +68,8 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.maxBelowMark };
     case "test_date_strands_marks":
       return { ok: false, error: words.dateStrandsMarks };
+    case "test_was_published":
+      return { ok: false, error: words.wasPublished };
     case "test_component_unknown":
       return { ok: false, error: words.badPart };
   }
@@ -367,4 +368,28 @@ export async function releaseTest(slug: string, input: { testId: string; action:
   });
   revalidatePath("/[school]", "layout");
   return { ok: true };
+}
+
+/**
+ * Deletes a test that was never published, its marks with it (Harsh, 22
+ * December 2026, audit F-268, pick c). The database decides (delete_test()):
+ * only the test's own teacher, and never a test that was published, even if
+ * unpublished since. Answers how many marks (a number or absent) went.
+ */
+export async function deleteTest(slug: string, input: { testId: string }): Promise<{ ok: true; marks: number } | { ok: false; error: string }> {
+  if (!isUuid(input.testId)) return { ok: false, error: words.notYours };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { actor } = g;
+  const { data, error } = await actor.supabase.rpc("delete_test", { p_test: input.testId });
+  if (error) return refusal(error, "delete");
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "assessment",
+    entityId: input.testId,
+    action: "assessment.delete",
+  });
+  revalidatePath("/[school]", "layout");
+  return { ok: true, marks: data ?? 0 };
 }

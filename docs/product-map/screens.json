@@ -16295,7 +16295,7 @@
     "'Notices waiting on families' (requests, R10; decision 19) with 'Notices with a deadline sent to 4-A's families, by you or anyone else, and which families haven't done them yet.': each notice some of them haven't done, the soonest deadline first, with its title ('Urgent' when so), 'From Priya Principal, to Parents of the whole school \u00b7 2 November 2026 at 10:30 am', 'Deadline: 14 November 2026' or, once passed, 'Overdue: the deadline was 14 November 2026', '4 of 32 families in 4-A haven't done it', 'Priya Principal reminded the families who hadn't done it on 12 November 2026.' when reminded, 'Read notice' opening its words, and beside it each of those families by the child's name with 'Message family' or 'No parent on Rahat yet'. With none: 'No notice to 4-A's families is waiting on anyone.'",
     "'Remarks' with 'For the next parent-teacher meeting.', 'Your remark about the child as a whole: 12 of 35 written', 'From subject teachers: 40 remarks so far' and 'Open remarks' (for a Class teacher who writes remarks)",
     "'Report cards' with 'Each child's card for the term, filled from the register, the published marks and the remarks.' and 'Report cards'",
-    "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent' or '\u2014', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
+    "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent', 'No mark yet' for a child of the test's group left blank when it was published (audit F-268) or '\u2014' for a child not in it, and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section",
     "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.', or for the admin 'Change this in School set-up.', the link opening Staff",
     "The side menu, where 'Your Class' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -16363,13 +16363,13 @@
      "label": "A child's name in the results",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/marks/SectionResultsView.tsx:60"
+     "at": "app/[school]/marks/SectionResultsView.tsx:63"
     },
     {
      "label": "A test's name in the results",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Each published test",
-     "at": "app/[school]/marks/SectionResultsView.tsx:46"
+     "at": "app/[school]/marks/SectionResultsView.tsx:49"
     },
     {
      "label": "Home",
@@ -17058,7 +17058,8 @@
     "For whoever keeps the group's marks while unpublished (its teacher), on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches \u2026', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next'",
     "The mark sheet: Roll, Name and Mark for every child in the group on the day of the test, each mark a number box ('Mark for Aarav Test, out of 25') with an 'Absent' button, saved as the teacher leaves the box; 'Add note' / 'Change note' beside a mark, 'Only you see it.'; '12 marked \u00b7 2 absent \u00b7 3 still to do' or '\u2026 everyone done'. With no children: 'No children were in this class on the day of the test.'",
     "On a server where voice is on (Sarvam's key is set), under an open note: 'Speak', which adds what is said at the end of the note, as on a remark, with the child's name sent; Save note waits for words still being written down, and Cancel drops words still on their way",
-    "Publish: 'Publish' (and, when everyone has a mark, 'Publish and share with parents' first) with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; until everyone has a mark or Absent: '3 children have no mark yet. Give a mark or Absent to everyone to publish.'",
+    "Publish: 'Publish' with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; while children have neither a mark nor Absent: '3 children have no mark yet. You can still publish: they stay blank, and out of the class average.', and Publish first asks '3 children have no mark. Publish anyway?' with 'Publish anyway' and 'Back' (Harsh, 22 December 2026, audit F-268, pick b)",
+    "While the test was never published, for whoever keeps the group's marks: 'Delete' ('Delete Unit test 6'), which asks 'Delete Unit test 6? Its 3 marks go with it, for good.' (or 'It has no marks yet.') with 'Delete forever' and 'Cancel' (Harsh, 22 December 2026, audit F-268, pick c); a test once published, even if unpublished since, has no Delete",
     "Once published: 'Published: the marks can't be changed. To correct one, unpublish the test first.', 'Share marks' ('Each family sees their own child's mark, with the class average once 5 marks are in.'), 'Unpublish' ('Everyone else, parents included, stops seeing the test until you publish it again.') and, once shared, 'Stop sharing'",
     "A test parents saw before and now being corrected: 'Publish & share', with 'Parents saw this test before. Its families see the corrected marks, with \"Corrected on\" beside any mark that changed.'",
     "For anyone who does not keep the group's marks, the sheet read-only with 'Only the teachers of this class change its marks.', and only the children within their reach",
@@ -17070,31 +17071,37 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:304"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:393"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name that fits two children or none saves nothing until the teacher chooses",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:122"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:130"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:440"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:529"
     },
     {
      "label": "Speak / Stop listening (in a note)",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:569"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:658"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
-     "does": "Takes the step; the database refuses Publish while a child has no mark or Absent, and writes every step to the test's history with who and when",
+     "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average); writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:196"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:231"
+    },
+    {
+     "label": "Delete / Delete forever",
+     "does": "Deletes a test that was never published, with its marks and notes, and records it; the database refuses a test that was ever published, and anyone who does not keep the group's marks",
+     "calls": "app/actions/marks.deleteTest",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:255"
     },
     {
      "label": "Save changes",
@@ -17121,6 +17128,12 @@
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Someone reading a published test who does not keep the group's marks, come from a Section's results: the admin and the principal from Classes (audit F-073)",
      "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
+    },
+    {
+     "label": "Delete forever",
+     "to": "/[school]/marks/groups/[groupId]",
+     "when": "Once a test never published is deleted, back to its group's tests",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:261"
     },
     {
      "label": "(adding a test)",
@@ -17223,7 +17236,7 @@
    "purpose": "A Section's published results, every subject child by child, for someone who sees them from Marks, or for the principal and the admin from the Section's Results card in Classes.",
    "shows": [
     "'\u2190 Marks', or '\u2190 4-A' for the principal and the admin, the heading 'Results, 4-A' and 'Every subject's published tests. A test shows here once its teacher publishes it.'",
-    "One table per subject: a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child within the person's reach with their mark, 'Absent' or '\u2014', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
+    "One table per subject: a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child within the person's reach with their mark, 'Absent', 'No mark yet' for a child of the test's group left blank when it was published (audit F-268) or '\u2014' for a child not in it, and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "The side menu, with 'Marks' as the current place, or 'Classes' for the principal and the admin whose menu has no Marks"
    ],
    "actions": [],
@@ -17244,13 +17257,13 @@
      "label": "A test's name",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Each published test",
-     "at": "app/[school]/marks/SectionResultsView.tsx:46"
+     "at": "app/[school]/marks/SectionResultsView.tsx:49"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/marks/SectionResultsView.tsx:60"
+     "at": "app/[school]/marks/SectionResultsView.tsx:63"
     },
     {
      "label": "Home",

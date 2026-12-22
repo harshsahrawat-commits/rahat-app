@@ -51,7 +51,11 @@ export type SectionResults = {
   label: string;
   children: ResultChild[];
   subjects: ResultSubject[];
-  /** Each test's marks, child by child; a child the person may not see is simply absent from it. */
+  /**
+   * Each test's marks, child by child; a child the person may not see is simply
+   * absent from it. A child who was in the test's group on its day and has no
+   * mark (published with gaps, audit F-268) is there as "none".
+   */
   marks: Map<string, Map<string, MarkValue>>;
 };
 
@@ -172,7 +176,8 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
             .order("name"),
         ) ?? []);
   const childIds = children.map((c) => c.studentId);
-  const [marksRows, subjectOf, average] = await Promise.all([
+  const testGroupIds = [...new Set(tests.map((t) => t.teaching_group_id))];
+  const [marksRows, members, subjectOf, average] = await Promise.all([
     tests.length === 0 || childIds.length === 0
       ? Promise.resolve([])
       : Promise.all(
@@ -189,7 +194,30 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
             ),
           ),
         ).then((pieces) => pieces.flat()),
-    subjectsOfGroups(actor, [...new Set(tests.map((t) => t.teaching_group_id))]),
+    // Who was in each test's group, so a child left blank reads "No mark yet"
+    // and a child who joined later a dash (Harsh, 22 December 2026, audit F-268).
+    // Rows the person may not read (subject_enrollments_read) are simply missing,
+    // and those children read the dash.
+    testGroupIds.length === 0 || childIds.length === 0
+      ? Promise.resolve([])
+      : Promise.all(
+          inPieces(testGroupIds).flatMap((groups) =>
+            inPieces(childIds).map((kids) =>
+              allRows((from, to) =>
+                supabase
+                  .from("subject_enrollments")
+                  .select("teaching_group_id, student_id, valid_from, valid_to")
+                  .eq("school_id", schoolId)
+                  .eq("status", "active")
+                  .in("teaching_group_id", groups)
+                  .in("student_id", kids)
+                  .order("id", { ascending: true })
+                  .range(from, to),
+              ),
+            ),
+          ),
+        ).then((pieces) => pieces.flat()),
+    subjectsOfGroups(actor, testGroupIds),
     opts.averages === false
       ? Promise.resolve(new Map<string, number | null>())
       : averages(
@@ -203,6 +231,16 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
     const byChild = marks.get(m.assessment_id) ?? new Map<string, MarkValue>();
     byChild.set(m.student_id, markValue(m));
     marks.set(m.assessment_id, byChild);
+  }
+  for (const t of tests) {
+    const day = t.conducted_on;
+    if (day === null) continue;
+    const byChild = marks.get(t.id) ?? new Map<string, MarkValue>();
+    for (const r of members) {
+      if (r.teaching_group_id !== t.teaching_group_id || byChild.has(r.student_id)) continue;
+      if (r.valid_from <= day && (r.valid_to === null || r.valid_to >= day)) byChild.set(r.student_id, { kind: "none" });
+    }
+    if (byChild.size > 0) marks.set(t.id, byChild);
   }
   const bySubject = new Map<string, ResultTest[]>();
   for (const t of tests) {
@@ -229,7 +267,12 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
 
 export type ChildResult = ResultTest & { subject: string; mark: MarkValue };
 
-/** One child's published results the person may see, newest first. */
+/**
+ * One child's published results the person may see, newest first. A test the
+ * child was left blank on is not one of them, as on the parent's page
+ * (parent_child_results; Harsh, 22 December 2026, audit F-268): a mark row
+ * holding only the teacher's note is skipped.
+ */
 export async function readChildResults(actor: StaffActor, studentId: string): Promise<ChildResult[]> {
   const { supabase, schoolId } = actor;
   const marks = await allRows((from, to) =>
@@ -278,6 +321,7 @@ export async function readChildResults(actor: StaffActor, studentId: string): Pr
       subject: subjectOf.get(t.teaching_group_id)?.name ?? "",
       mark: markValue(markOf.get(t.id)),
     }))
+    .filter((r) => r.mark.kind !== "none")
     .sort(
       (a, b) =>
         (b.conductedOn ?? "").localeCompare(a.conductedOn ?? "") || a.subject.localeCompare(b.subject, "en") || a.name.localeCompare(b.name, "en"),

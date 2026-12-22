@@ -5,7 +5,7 @@ import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/t
 /**
  * Tests and marks, with Supabase and "who is asking" mocked. The database's
  * own rules (only a group's teachers write, a published test is frozen, share
- * needs publish, Publish needs every child marked, who and when) are proven in
+ * needs publish, who and when, a test deleted only before it was ever published) are proven in
  * the tenant-isolation suite; here: the checks that come first, what is
  * written (never who published or shared it, never a note with a mark), the
  * ledger, the refusals in words, and "couldn't reach" for a failed read (#142).
@@ -20,7 +20,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { addTest, changeTest, releaseTest, saveMark, saveMarkNote } from "./marks";
+import { addTest, changeTest, deleteTest, releaseTest, saveMark, saveMarkNote } from "./marks";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -262,14 +262,8 @@ describe("releaseTest", () => {
     }
   });
 
-  it("says how many children still have no mark when Publish is refused", async () => {
-    setup({
-      "assessments.update": {
-        error: { code: "23514", hint: "publish_needs_every_mark", message: "every child needs a mark or absent before the test is published (3 without)" },
-      },
-    });
-    expect(await releaseTest("sunrise", { testId: TEST, action: "publish" })).toEqual({ ok: false, error: "3 children have no mark yet." });
-  });
+  // "Says how many children still have no mark when Publish is refused" went: since Harsh's answer of
+  // 22 December 2026 (audit F-268, pick b) the database publishes with gaps, after the screen asks.
 
   it("says sharing needs publishing, and that a test that is not theirs is not theirs", async () => {
     setup({ "assessments.update": { error: { code: "23514", hint: "share_needs_publish" } } });
@@ -283,5 +277,26 @@ describe("releaseTest", () => {
     expect(await releaseTest("sunrise", { testId: TEST, action: "publish" })).toEqual({ ok: false, error: "Sign in again." });
     mockStaffForAction.mockResolvedValue({ ok: false, refusal: "try_again" });
     expect(await releaseTest("sunrise", { testId: TEST, action: "publish" })).toEqual({ ok: false, error: COULDNT_REACH });
+  });
+});
+
+describe("deleteTest: a test never published goes, its marks with it (Harsh, 22 December 2026, audit F-268, pick c)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("asks the database to delete Unit Test 2, says how many marks went, and writes it to the ledger", async () => {
+    const supabase = setup({ "rpc.delete_test": { data: 3 } });
+    expect(await deleteTest("sunrise", { testId: TEST })).toEqual({ ok: true, marks: 3 });
+    expect(supabase.callsFor("rpc.delete_test")[0]!.args).toEqual([{ p_test: TEST }]);
+    expect(mockRecordEvent.mock.calls.at(-1)![1]).toMatchObject({ action: "assessment.delete", entityType: "assessment", entityId: TEST });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("says a test that was ever published stays, and that a test that is not theirs is not theirs, writing nothing to the ledger", async () => {
+    setup({ "rpc.delete_test": { error: { code: "23514", hint: "test_was_published" } } });
+    expect(await deleteTest("sunrise", { testId: TEST })).toEqual({ ok: false, error: "This test was published once, so it stays. Correct its marks instead." });
+    setup({ "rpc.delete_test": { error: { code: "42501" } } });
+    expect(await deleteTest("sunrise", { testId: TEST })).toEqual({ ok: false, error: NOT_YOURS });
+    expect(await deleteTest("sunrise", { testId: "not-a-test" })).toEqual({ ok: false, error: NOT_YOURS });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

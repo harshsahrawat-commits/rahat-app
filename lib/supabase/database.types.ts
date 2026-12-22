@@ -14818,6 +14818,7 @@ export type Database = {
       }
       delete_document: { Args: { p_document: string }; Returns: undefined }
       delete_remark: { Args: { p_remark: string }; Returns: undefined }
+      delete_test: { Args: { p_test: string }; Returns: number }
       // Called only inside department_gives() (no grant to anyone); kept by
       // hand as nullable: a department that carries no access has no code.
       department_access_code: { Args: { p_key: string }; Returns: string | null }

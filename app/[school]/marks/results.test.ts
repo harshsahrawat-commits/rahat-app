@@ -87,6 +87,25 @@ describe("one child's results (#456)", () => {
     const results = await readChildResults(actor, "child1");
     expect(results.map((r) => r.conductedOn)).toEqual([...results.map((r) => r.conductedOn)].sort().reverse());
   });
+
+  it("leaves out a test published with Aarav blank, his row holding only the teacher's note, as on his parent's page (Harsh, 22 December 2026, audit F-268)", async () => {
+    const tests = [test(1), test(2)];
+    const marks = [
+      { assessment_id: "t1", status: "submitted", obtained_marks: 15 },
+      { assessment_id: "t2", status: "submitted", obtained_marks: null },
+    ];
+    const { actor } = actorWith({
+      "marks.select": (chain) => ({ data: page(marks, chain) }),
+      "assessments.select": (chain) => ({ data: tests.filter((t) => inList(chain, "id")?.includes(t.id)) }),
+      "teaching_groups.select": (chain) => ({ data: (inList(chain, "id") ?? []).map((id) => ({ id, subject_id: "sub1" })) }),
+      "subjects.select": { data: [{ id: "sub1", name: "Mathematics" }] },
+      "rpc.test_average": { data: [{ class_average: null }] },
+    });
+
+    const results = await readChildResults(actor, "aarav");
+
+    expect(results.map((r) => [r.id, r.mark])).toEqual([["t1", { kind: "marks", value: 15 }]]);
+  });
 });
 
 describe("a Section's results", () => {
@@ -149,6 +168,54 @@ describe("a Section's results", () => {
       { studentId: "c1", name: "Aarav", rollNo: "1" },
       { studentId: "c2", name: "Diya", rollNo: "2" },
     ]);
+  });
+
+  it("reads No mark yet for Diya and Kabir, in 4-A Mathematics on the day of Unit test 7 and left blank when it was published, and a dash for Meera, who joined the group after it (Harsh, 22 December 2026, audit F-268)", async () => {
+    const memberships = [
+      { teaching_group_id: "g1", student_id: "aarav", valid_from: "2026-04-01", valid_to: null },
+      { teaching_group_id: "g1", student_id: "diya", valid_from: "2026-04-01", valid_to: null },
+      { teaching_group_id: "g1", student_id: "kabir", valid_from: "2026-04-01", valid_to: null },
+      { teaching_group_id: "g1", student_id: "meera", valid_from: "2026-12-01", valid_to: null },
+      // Another group's member, on another test's list.
+      { teaching_group_id: "g2", student_id: "meera", valid_from: "2026-04-01", valid_to: null },
+    ];
+    const { actor, supabase } = actorWith({
+      "sections.select": { data: { id: "sec4a", name: "A", class_levels: { name: "Class 4", short_name: "4" } } },
+      "teaching_group_sections.select": { data: [{ teaching_group_id: "g1" }] },
+      "enrollments.select": {
+        data: ["aarav", "diya", "kabir", "meera"].map((id, i) => ({ student_id: id, roll_no: String(i + 1), students: { full_name: id } })),
+      },
+      "assessments.select": {
+        data: [{ id: "t7", name: "Unit test 7", conducted_on: "2026-11-20", max_marks: 20, teaching_group_id: "g1", term_id: null }],
+      },
+      "marks.select": (chain) => ({
+        data: page(
+          [
+            { assessment_id: "t7", student_id: "aarav", status: "submitted", obtained_marks: 15 },
+            // Kabir's row holds only the teacher's note.
+            { assessment_id: "t7", student_id: "kabir", status: "submitted", obtained_marks: null },
+          ],
+          chain,
+        ),
+      }),
+      "subject_enrollments.select": (chain) => ({
+        data: page(
+          memberships.filter((m) => inList(chain, "teaching_group_id")?.includes(m.teaching_group_id) && inList(chain, "student_id")?.includes(m.student_id)),
+          chain,
+        ),
+      }),
+      "teaching_groups.select": { data: [{ id: "g1", subject_id: "sub1" }] },
+      "subjects.select": { data: [{ id: "sub1", name: "Mathematics" }] },
+    });
+
+    const results = await readSectionResults(actor, "sec4a", { averages: false });
+
+    expect(Object.fromEntries(results?.marks.get("t7") ?? [])).toEqual({
+      aarav: { kind: "marks", value: 15 },
+      diya: { kind: "none" },
+      kabir: { kind: "none" },
+    });
+    expect(supabase.callsFor("subject_enrollments")).toContainEqual(expect.objectContaining({ method: "eq", args: ["status", "active"] }));
   });
 
   it("gives each test its term and its subject, and skips the class averages when asked to", async () => {

@@ -17,7 +17,8 @@ const RESULTS = MARKS_COPY.results;
 
 function markText(r: ChildResult): string {
   if (r.mark.kind === "absent") return RESULTS.absent;
-  if (r.mark.kind === "none") return RESULTS.dash;
+  // Only the teacher's note beside it: the test was published with this child blank (audit F-268).
+  if (r.mark.kind === "none") return RESULTS.noMark;
   return RESULTS.markOutOf(formatMarks(r.mark.value), formatMarks(r.maxMarks));
 }
 
