@@ -72,7 +72,7 @@ dbDescribe("applying a plan whose case holds the school's year planner and a lin
   const passMark = async () => (await db.query("select value from public.school_settings where school_id = $1 and key = 'pass_mark_percent'", [schoolId])).rows.map((r) => r.value);
 
   /** A document of the case with one reading of it, checked by the Rahat team. */
-  const reading = async (kind: string, body: unknown, file?: Buffer): Promise<string> => {
+  const reading = async (kind: string, body: unknown, file?: Buffer, addedAt: string | null = null): Promise<string> => {
     const source = (await one("insert into public.case_sources (case_id, school_id, kind, via, title) values ($1, $2, 'document', 'document', $3) returning id", [caseId, schoolId, `${kind} ${randomUUID()}`])).id as string;
     if (file) {
       const fileId = randomUUID();
@@ -84,7 +84,7 @@ dbDescribe("applying a plan whose case holds the school's year planner and a lin
         [fileId, caseId, schoolId, source, path, file.byteLength, createHash("sha256").update(file).digest("hex")],
       );
     }
-    const id = (await one("insert into public.case_proposals (case_id, school_id, source_id, kind, body) values ($1, $2, $3, $4, $5) returning id", [caseId, schoolId, source, kind, JSON.stringify(body)])).id as string;
+    const id = (await one("insert into public.case_proposals (case_id, school_id, source_id, kind, body, added_at) values ($1, $2, $3, $4, $5, coalesce($6::timestamptz, now())) returning id", [caseId, schoolId, source, kind, JSON.stringify(body), addedAt])).id as string;
     await db.query("update public.case_proposals set checked_at = now() where id = $1", [id]);
     return id;
   };
@@ -115,12 +115,16 @@ dbDescribe("applying a plan whose case holds the school's year planner and a lin
 
   let planner: string;
   let students: string;
+  let otherSchool: string;
 
   beforeAll(async () => {
     db = new pg.Client({ connectionString: await freshDatabase(BASE as string, "rahat_plan_calendar_test") });
     await db.connect();
     schoolId = (await createSchool(db, parseCreateArgs(["--slug", SLUG, "--name", "Sunrise School", "--admin-email", "admin@sunrise.test", "--admin-name", "Harish Menon"]))).schoolId;
     caseId = (await one("insert into public.onboarding_cases (school_id) values ($1) returning id", [schoolId])).id as string;
+    // Another school on the same Rahat, whose session has the same name and dates and was there first.
+    otherSchool = (await createSchool(db, parseCreateArgs(["--slug", "hillside", "--name", "Hillside School", "--admin-email", "admin@hillside.test", "--admin-name", "Leela Nair"]))).schoolId;
+    await db.query("insert into public.academic_sessions (school_id, name, starts_on, ends_on) values ($1, $2, $3, $4)", [otherSchool, SESSION.name, SESSION.startsOn, SESSION.endsOn]);
     const handbook = (await one("insert into public.case_sources (case_id, school_id, kind, via, title) values ($1, $2, 'document', 'document', 'Exam rules') returning id", [caseId, schoolId])).id as string;
     await db.query(
       `insert into public.case_findings (case_id, school_id, source_id, page, kind, read_kind, sentence, read_sentence, words, outcome, place)
@@ -173,6 +177,12 @@ dbDescribe("applying a plan whose case holds the school's year planner and a lin
     expect(await passMark()).toEqual([40]);
     // The farewell is for a Class the school does not have in Rahat: named, not dropped in silence.
     expect(out.notes).toEqual([CALENDAR_WORDS.noClasses(["Class XII farewell (6 February 2027)"])]);
+  });
+
+  it("puts nothing in the calendar of another school whose session has the same name and dates", async () => {
+    const whose = `select distinct s.school_id as line from public.academic_sessions s where s.id in (select session_id from public.calendar_days where school_id = $1 union select session_id from public.calendar_weeks where school_id = $1)`;
+    expect(await lines(whose)).toEqual([schoolId]);
+    expect((await one("select (select count(*) from public.calendar_days where school_id = $1) + (select count(*) from public.calendar_weeks where school_id = $1) as n", [otherSchool])).n).toBe("0");
   });
 
   it("takes the days and the pass mark back when the plan is put back, and leaves a day the school moved", async () => {
@@ -271,6 +281,52 @@ dbDescribe("applying a plan whose case holds the school's year planner and a lin
     await setAside(holidays);
   });
 
+  it("adds the planner's PTM for Class VIII alone where the admin has it for Class IV, and takes only that off again", async () => {
+    const session = (await one("select id from public.academic_sessions where school_id = $1", [schoolId])).id as string;
+    const [four] = (await db.query("select id from public.class_levels where school_id = $1 and name = 'Class IV'", [schoolId])).rows;
+    await db.query("insert into public.calendar_weeks (school_id, session_id, saturdays) values ($1, $2, 'none')", [schoolId, session]);
+    const own = (await one("insert into public.calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school) values ($1, $2, 'ptm', 'PTM', '2026-10-10', '2026-10-10', false) returning id", [schoolId, session])).id;
+    await db.query("insert into public.calendar_day_classes (day_id, school_id, class_level_id) values ($1, $2, $3)", [own, schoolId, four!.id]);
+    const ptm = await reading("calendar", calendarProposal({ saturdays: "unclear", days: [said({ kind: "ptm", name: "PTM", starts_on: "2026-10-10" })] }, SESSION, classes));
+    const out = applied(await goAheadAndApply());
+    expect(await onCalendar()).toEqual(expect.arrayContaining(["ptm PTM 2026-10-10 2026-10-10 Class IV", "ptm PTM 2026-10-10 2026-10-10 Class VIII"]));
+    expect(await onCalendar()).toHaveLength(2);
+    expect(out.changes).toContain("Added to the calendar: PTM, 10 October 2026, for Class VIII");
+    expect(out.notes).toContain(CALENDAR_WORDS.onlyFor(["PTM (10 October 2026) for Class VIII"]));
+    await putBack();
+    expect(await onCalendar()).toEqual(["ptm PTM 2026-10-10 2026-10-10 Class IV"]);
+    await setAside(ptm);
+    await db.query("update public.calendar_days set removed_at = now() where school_id = $1 and removed_at is null", [schoolId]);
+    await db.query("update public.calendar_weeks set removed_at = now() where school_id = $1 and removed_at is null", [schoolId]);
+  });
+
+  it("tells the team to look over the days of a planner read before the student list was, though the list goes in with the same plan", async () => {
+    const early = await reading("calendar", calendarProposal({ saturdays: "none", days: [said({ name: "Class VIII study leave", starts_on: "2027-02-01", ends_on: "2027-02-15" })] }, SESSION, []), undefined, "2026-01-05T09:00:00Z");
+    const out = applied(await goAheadAndApply());
+    expect(await onCalendar()).toEqual(["closed Class VIII study leave 2027-02-01 2027-02-15"]);
+    expect(out.notes).toContain(CALENDAR_WORDS.untold(null));
+    await putBack();
+    expect(await onCalendar()).toEqual([]);
+    await setAside(early);
+  });
+
+  it("keeps the calendar's Saturdays when the plan is put back once the admin has given Class IV Saturdays of its own", async () => {
+    const holidays = await reading("calendar", calendarProposal({ saturdays: "all", days: [said({ name: "Republic Day", starts_on: "2027-01-26" })] }, SESSION, classes));
+    applied(await goAheadAndApply());
+    await db.query(
+      `insert into public.calendar_weeks (school_id, session_id, class_level_id, saturdays)
+       select c.school_id, w.session_id, c.id, 'none' from public.class_levels c join public.calendar_weeks w on w.school_id = c.school_id and w.removed_at is null where c.school_id = $1 and c.name = 'Class IV'`,
+      [schoolId],
+    );
+    const out = await putBack();
+    expect(await onCalendar()).toEqual([]);
+    expect(await saturdays()).toEqual(["all"]);
+    expect(out.leftAsItIs).toContainEqual({ summary: "Started the calendar of 2026-27, with every Saturday", why: CALENDAR_WORDS.otherDays });
+    await setAside(holidays);
+    await db.query("update public.calendar_weeks set removed_at = now() where school_id = $1 and class_level_id is not null", [schoolId]);
+    await db.query("update public.calendar_weeks set removed_at = now() where school_id = $1 and removed_at is null", [schoolId]);
+  });
+
   it("keeps the exam week for its Class when the school has renamed the Class and the student list is set aside", async () => {
     const exams = await reading("calendar", calendarProposal({ ...PLANNER, days: PLANNER.days.slice(0, 1) }, SESSION, classes));
     await setAside(students);
@@ -292,5 +348,27 @@ dbDescribe("applying a plan whose case holds the school's year planner and a lin
     const again = applied(await goAheadAndApply());
     expect(await passMark()).toEqual([35]);
     expect(again.notes).toContain(SETTINGS_WORDS.changed("pass_mark_percent", 35));
+    await putBack();
+  });
+
+  it("sets the plan's other setting again, and a pass mark the plan has changed, where the school moved away from 40 percent only", async () => {
+    // From the test before: the school chose 35 percent in place of the plan's 40.
+    const late = "Late work moves up after 3 school days.";
+    await db.query(
+      `insert into public.case_findings (case_id, school_id, source_id, page, kind, read_kind, sentence, read_sentence, words, outcome, place)
+       select case_id, school_id, source_id, 2, 'written_policy', 'written_policy', $2, $2, 'as written', 'fits', 'setting.late_work_step_days' from public.case_findings where case_id = $1 limit 1`,
+      [caseId, late],
+    );
+    const lateDays = async () => (await db.query("select value from public.school_settings where school_id = $1 and key = 'late_work_step_days'", [schoolId])).rows.map((r) => r.value);
+    const settings = [...PASS, { line: late, setting: "late_work_step_days", value: 3 }];
+    const out = applied(await goAheadAndApply({ settings }));
+    expect(await passMark()).toEqual([35]);
+    expect(await lateDays()).toEqual([3]);
+    expect(out.notes).toContain(SETTINGS_WORDS.changed("pass_mark_percent", 35));
+    await putBack();
+    expect(await lateDays()).toEqual([]);
+    applied(await goAheadAndApply({ settings: [{ ...PASS[0], value: 45 }, settings[1]] }));
+    expect(await passMark()).toEqual([45]);
+    expect(await lateDays()).toEqual([3]);
   });
 });

@@ -1178,22 +1178,33 @@ the loader's connection that refuses any database not on this machine.
   Class the lists bring in is there for its days: the holidays, exams, half
   days and events, each day one line of the plan's record, and which
   Saturdays the school works.
-  - *What the school already has stays.* A day already in the calendar is not
-    added twice, a different name on the same dates is told to the team, and
-    Saturdays the school has chosen are not changed.
+  - *What the school already has stays*, Class by Class. A day already in the
+    calendar is not added twice, a day the calendar has under the same name
+    on other dates or under another name on the same dates is told to the
+    team, and Saturdays the school has chosen are not changed. The day goes
+    in for the Classes that do not have it: where the admin has the PTM of
+    10 October for Class IV and the planner names Classes IV and VIII, only
+    Class VIII's is added. A name that comes again (a PTM each term) is one
+    day moved only where the two dates are two weeks apart or fewer. Two
+    holidays of different names over some of the same dates both stand, and
+    the team is asked to look them over.
   - *What waits.* A planner whose session Rahat does not have, or a school
     with no Saturdays chosen anywhere, leaves the calendar for later with a
     note, and the rest of the plan goes in. A session of the same name with
     other dates stops the plan.
   - *A day for a Class Rahat cannot find in the school* is left out and named.
     The Classes are those of the student list in use when the planner was
-    read, also where the plan no longer takes that list in. Several planners
+    read, also where the plan no longer takes that list in. A planner read
+    before Rahat knew the school's Classes says every day is the whole
+    school's, so the team is asked to look its days over. Several planners
     of one session go in together, and where they do not agree on the
-    Saturdays the newest is taken and the team is told.
+    Saturdays or on the dates of a day the newest is taken and the team is
+    told.
   - *Put back* takes the days out, except one the school changed or took off
     since; the Saturdays stay while the school has other days in that
     session. Applied again, a day the school took off or moved is not put in
-    a second time.
+    a second time, also where the planner has been read again with another
+    spelling or with its Classes.
 - **The settings the plan names only in words are set exactly** (22 December
   2026, audit F-246; `lib/adapting/apply-settings.ts`). For each such line
   ("the pass mark is 40 percent") Claude Code writes the exact change in a

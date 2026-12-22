@@ -83,45 +83,34 @@ function classKey(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ").replace(/^class /, "");
 }
 
-/** A day as the calendar holds it, whole school or for chosen Classes. */
-export type DayThere = { kind: DayKind; startsOn: string; endsOn: string; wholeSchool: boolean; classLevelIds: readonly string[] };
-
-/**
- * Whether the calendar already has a day: days of its kind on exactly its
- * dates cover everyone it is for. Class VI's exam week does not make Class
- * VII's on the same dates "already there". Applying a school's plan asks the
- * same (lib/adapting/apply-calendar.ts).
- */
-export function alreadyThere(existing: readonly DayThere[]): (day: DayThere) => boolean {
-  const covered = new Map<string, { wholeSchool: boolean; classes: Set<string> }>();
-  for (const d of existing) {
-    const at = `${d.kind}|${d.startsOn}|${d.endsOn}`;
-    const c = covered.get(at) ?? { wholeSchool: false, classes: new Set<string>() };
-    c.wholeSchool ||= d.wholeSchool;
-    for (const id of d.classLevelIds) c.classes.add(id);
-    covered.set(at, c);
-  }
-  return ({ kind, startsOn, endsOn, wholeSchool, classLevelIds }) => {
-    const c = covered.get(`${kind}|${startsOn}|${endsOn}`);
-    if (!c) return false;
-    if (c.wholeSchool) return true;
-    return !wholeSchool && classLevelIds.length > 0 && classLevelIds.every((id) => c.classes.has(id));
-  };
-}
-
 /** Checks Rahat's reading against the session, the school's Classes and the calendar as it is. */
 export function checkReading(
   raw: RawReading,
   context: {
     session: { startsOn: string; endsOn: string };
     classes: readonly { id: string; name: string }[];
-    existing: readonly DayThere[];
+    existing: readonly { kind: DayKind; startsOn: string; endsOn: string; wholeSchool: boolean; classLevelIds: readonly string[] }[];
   },
 ): PlannerReading {
   const { session } = context;
   const byName = new Map(context.classes.map((c) => [classKey(c.name), c.id] as const));
   const order = new Map(context.classes.map((c, i) => [c.id, i] as const));
-  const already = alreadyThere(context.existing);
+  // Who the calendar's days of each kind and dates already cover: Class VI's
+  // exam week does not make Class VII's on the same dates "already there".
+  const covered = new Map<string, { wholeSchool: boolean; classes: Set<string> }>();
+  for (const d of context.existing) {
+    const at = `${d.kind}|${d.startsOn}|${d.endsOn}`;
+    const c = covered.get(at) ?? { wholeSchool: false, classes: new Set<string>() };
+    c.wholeSchool ||= d.wholeSchool;
+    for (const id of d.classLevelIds) c.classes.add(id);
+    covered.set(at, c);
+  }
+  const already = (kind: DayKind, startsOn: string, endsOn: string, wholeSchool: boolean, classLevelIds: readonly string[]) => {
+    const c = covered.get(`${kind}|${startsOn}|${endsOn}`);
+    if (!c) return false;
+    if (c.wholeSchool) return true;
+    return !wholeSchool && classLevelIds.length > 0 && classLevelIds.every((id) => c.classes.has(id));
+  };
   const seen = new Set<string>();
   const days: PlannerDay[] = [];
   let left = 0;
@@ -191,7 +180,7 @@ export function checkReading(
       classLevelIds,
       flags,
       note,
-      already: already({ kind: d.kind, startsOn, endsOn, wholeSchool, classLevelIds }),
+      already: already(d.kind, startsOn, endsOn, wholeSchool, classLevelIds),
       noClasses: !wholeSchool && classLevelIds.length === 0,
     });
   }
