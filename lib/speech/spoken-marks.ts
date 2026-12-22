@@ -470,7 +470,7 @@ function withoutAspiration(word: string): string {
  * of them whole; ten or more, two. Aadhya and Aditya are a slip and a half
  * apart, so neither is ever taken for the other.
  */
-function couldBe(a: string, b: string): boolean {
+export function couldBe(a: string, b: string): boolean {
   if (a === b) return true;
   const shorter = Math.min(a.length, b.length);
   if (shorter <= 4) return withoutAspiration(a) === withoutAspiration(b);

@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { spellNamesAsTheSchoolDoes } from "./name-spelling";
+
+// The 40 children of the voice trial's sheet (8-B, 22 December 2026).
+const SECTION = [
+  "Aadhya Menon", "Aarav Sharma", "Aarav Gupta", "Aditya Deshpande", "Ananya Chatterjee", "Anjali Nair",
+  "Bikash Gogoi", "Dhruv Shah", "Diya Mukherjee", "Gurpreet Kaur", "Harjot Singh", "Harsh Verma", "Hetvi Patel",
+  "Ishaan Malhotra", "Ishita Bose", "Joel D'Souza", "Karthikeyan Subramanian", "Kavin Raj", "Khushi Agarwal",
+  "Lakshmi Venkataraman", "Lalremruata Hmar", "Mohammed Faiz", "Neel Joshi", "Nikhil Kumar", "Prajwal Gowda",
+  "Priya Sharma", "Riya Kaur", "Sai Kulkarni", "Sakshi Iyer", "Siddharth Rao", "Souvik Banerjee", "Sri Harsha Reddy",
+  "Subhashree Mohanty", "Tanvi Pillai", "Tenzin Dolma", "Vaishnavi Krishnan", "Varun Thakur", "Viraj Singh",
+  "Yash Bhatia", "Zoya Khan",
+];
+
+const spell = (words: string, names: readonly string[] = SECTION) => spellNamesAsTheSchoolDoes(words, names).text;
+
+describe("a child's name spoken into a box is spelt as the school spells it (#1550)", () => {
+  it("writes a name the speech service spelt a little differently as the school does, when only one child fits", () => {
+    expect(spell("Aadya is confident in class discussions.")).toBe("Aadhya is confident in class discussions.");
+    expect(spell("Savik helped two classmates catch up.")).toBe("Souvik helped two classmates catch up.");
+    expect(spell("Lalremurata spoke clearly.")).toBe("Lalremruata spoke clearly.");
+    expect(spell("Mohammad Faiz scored eighteen.")).toBe("Mohammed Faiz scored eighteen.");
+    expect(spell("Kabeer reads well.", ["Kabir Test"])).toBe("Kabir reads well.");
+  });
+
+  it("says which names it wrote differently, so the screen can show it", () => {
+    expect(spellNamesAsTheSchoolDoes("Aadya and Savik worked together.", SECTION).changed).toEqual([
+      { heard: "Aadya", written: "Aadhya" },
+      { heard: "Savik", written: "Souvik" },
+    ]);
+    expect(spellNamesAsTheSchoolDoes("Aadhya worked well.", SECTION).changed).toEqual([]);
+  });
+
+  it("keeps a possessive and the punctuation around the name", () => {
+    expect(spell("Aadya's English composition shows real imagination.")).toBe("Aadhya's English composition shows real imagination.");
+    expect(spell("Well done, Savik!")).toBe("Well done, Souvik!");
+    expect(spell("(Aadya)")).toBe("(Aadhya)");
+  });
+
+  it("writes a name heard as two words, or two words heard as one, as the school does", () => {
+    expect(spell("Shri Harsha is a quiet listener.")).toBe("Sri Harsha is a quiet listener.");
+    expect(spell("Sriharsha is a quiet listener.")).toBe("Sri Harsha is a quiet listener.");
+    expect(spell("Lal Remruata spoke clearly.")).toBe("Lalremruata spoke clearly.");
+  });
+
+  it("never mixes up Aadhya and Aditya", () => {
+    for (const heard of ["Aadhya", "Aadya", "Adhya", "Adya"]) expect(spell(`${heard} spoke well.`)).toBe("Aadhya spoke well.");
+    for (const heard of ["Aditya", "Adithya", "Aaditya", "Adittya"]) expect(spell(`${heard} spoke well.`)).toBe("Aditya spoke well.");
+  });
+
+  it("leaves a name that could be two children as it was heard, for the teacher to fix", () => {
+    // Adiya is as near to Aadhya as to Aditya.
+    expect(spell("Adiya spoke well.")).toBe("Adiya spoke well.");
+    // Sauvik and Souvik are both near "Savik" when both are in the Section.
+    expect(spell("Savik spoke well.", [...SECTION, "Sauvik Das"])).toBe("Savik spoke well.");
+  });
+
+  it("leaves a name that is another child's name as it is, however close", () => {
+    expect(spell("Riya and Diya worked together on the Hindi play.")).toBe("Riya and Diya worked together on the Hindi play.");
+    expect(spell("Tanya helped Tanvi.", [...SECTION, "Tanya Roy"])).toBe("Tanya helped Tanvi.");
+    // Divya is no child of the Section, and too short to be taken for Diya.
+    expect(spell("Divya helped.")).toBe("Divya helped.");
+  });
+
+  it("leaves ordinary words alone, also at the start of a sentence", () => {
+    const remark = "She has not handed in her Mathematics homework four times this month. Please encourage her. Science on Monday.";
+    expect(spell(remark)).toBe(remark);
+    expect(spell("he sings well and is never harsh.")).toBe("he sings well and is never harsh.");
+  });
+
+  it("changes nothing when the page knows no names", () => {
+    expect(spellNamesAsTheSchoolDoes("Aadya spoke well.", [])).toEqual({ text: "Aadya spoke well.", changed: [] });
+  });
+});
