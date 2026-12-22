@@ -78077,7 +78077,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:343",
+     "at": "app/[school]/messages/new/page.tsx:338",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78088,7 +78088,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/new/page.tsx:372",
+     "at": "app/[school]/messages/new/page.tsx:367",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -78210,7 +78210,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:322",
+     "at": "app/[school]/messages/new/page.tsx:317",
      "from": "screen",
      "targets": [
       "/[school]",

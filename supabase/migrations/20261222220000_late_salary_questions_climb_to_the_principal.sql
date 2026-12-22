@@ -16,7 +16,8 @@
 --      today, by the calendar late work counts by (first_school_day_from()),
 --      so Finance is first late the school day after, as the office is with
 --      a family's message, and a question sent on a Sunday counts from
---      Monday. Asked by the signed-in member of staff, for their own school.
+--      Monday. Asked by the signed-in member of staff, for their own school
+--      (the same staff send_request() lets send).
 --   2. late_work_above(): a salary question's one above reads salary
 --      questions (reads_salary_questions_today(): looks after salaries, or
 --      the admin), so with Finance's head's payslip view taken off it goes
@@ -44,20 +45,18 @@ set lock_timeout = '10s';
 -- ─── §1 the needed-by day of "Not received" ────────────────────────────────
 
 -- The first school day on or after today, for a member of staff of the
--- school on Rahat today; null for anyone else.
+-- school who may send a request there; null for anyone else.
 create function public.salary_question_needed_by(s uuid) returns date
 language sql stable security definer set search_path = '' as $$
+  -- The same staff send_request() lets send, so "Not received" works for
+  -- everyone it worked for before (a start date still ahead included).
   select public.first_school_day_from(s, (now() at time zone 'Asia/Kolkata')::date)
-   where exists (
-     select 1 from public.staff st
-      where st.user_id = (select auth.uid()) and st.school_id = s
-        and public.staff_on_rahat_today(s, st.id)
-   );
+   where public.my_staff_id(s) is not null and public.is_school_staff(s);
 $$;
 revoke execute on function public.salary_question_needed_by(uuid) from public, anon;
 grant execute on function public.salary_question_needed_by(uuid) to authenticated;
 comment on function public.salary_question_needed_by(uuid) is
-  'The needed-by day "Not received" under a payslip carries: the first school day on or after today (first_school_day_from()), for the signed-in member of staff of the school on Rahat today; null for anyone else. Makes a salary question late work, which climbs to the principal (audit F-034 b).';
+  'The needed-by day "Not received" under a payslip carries: the first school day on or after today (first_school_day_from()), for the signed-in member of staff send_request() lets send (my_staff_id(), is_school_staff()); null for anyone else. Makes a salary question late work, which climbs to the principal (audit F-034 b).';
 
 -- ─── §2 the one above a salary question ────────────────────────────────────
 

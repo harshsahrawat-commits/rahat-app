@@ -18,7 +18,7 @@
 import type { WaitingItem } from "@/lib/waiting/items";
 import { PAYSLIPS_JOB_KEY } from "@/lib/school/departments";
 import { REQUEST_LIMITS, type RequestToJob } from "./compose";
-import type { RequestSummary } from "./read";
+import type { RequestPerson, RequestSummary } from "./read";
 
 /** The words late work's screens use. */
 export const LATE_WORK_WORDS = {
@@ -126,6 +126,30 @@ export function lateAskRoute(row: Pick<LateWorkRow, "holder_staff_id" | "about_p
 } {
   if (row.holder_staff_id !== null) return { to: "person", toJob: null };
   return row.about_pay ? { to: "salaries", toJob: PAYSLIPS_JOB_KEY } : { to: "department", toJob: null };
+}
+
+/**
+ * Whom the "Ask …" form offers, from the person's address book and the
+ * departments they may write to: the one person who has it; else the office
+ * or the department nobody in which has taken it, a department by its id.
+ * A salary question waiting in the office (Finance switched off, its work
+ * gone there) is offered as a department, by the office's own id, so the
+ * form can name the Payslips job and only those there who look after
+ * salaries read it (lateAskRoute(); send_request() takes the office that way).
+ * Empty when the form can no longer write there.
+ */
+export function lateAskPeople(
+  row: Pick<LateWorkRow, "holder_staff_id" | "about_pay" | "department_name" | "department_id">,
+  book: readonly RequestPerson[],
+  departments: readonly RequestPerson[],
+): RequestPerson[] {
+  if (row.holder_staff_id !== null) return book.filter((p) => p.kind === "staff" && p.staffId === row.holder_staff_id);
+  if (row.department_name === "The office") {
+    const office = book.filter((p) => p.kind === "office");
+    if (!lateAskRoute(row).toJob) return office;
+    return row.department_id ? office.map((p) => ({ ...p, kind: "department" as const, departmentId: row.department_id })) : [];
+  }
+  return departments.filter((d) => d.departmentId === row.department_id);
 }
 
 /** New message to whoever has a piece of late work, from its item. */

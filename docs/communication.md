@@ -664,7 +664,8 @@ an in-charge of the whole school whom `late_work_principals()` counts as
 principal, see one item, Mrs Sharma's name and its title, never its words;
 "Ask Finance" writes for the Payslips job, so the new conversation is a
 salary question as well, read only by those who look after salaries and the
-admin (`lateAskRoute()`). A Finance member whose payslip view is taken off
+admin; so does "Ask office" when Finance is switched off and its work went
+to the office (`lateAskRoute()`, `lateAskPeople()`). A Finance member whose payslip view is taken off
 is never reminded or shown it (audit F-129). Migration
 `20261222220000_late_salary_questions_climb_to_the_principal.sql`.
 

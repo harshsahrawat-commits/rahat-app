@@ -41528,6 +41528,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(SH);
         expect(await neededBy()).toBe(later.d);
         await as(null);
+        // A member of staff whose start date is still ahead, who signs in and has a payslip, gets the day too: the same
+        // staff send_request() lets send, so "Not received" works for her as it did before.
+        await client.query(`update staff set joined_on = ${TODAY} + 30 where user_id = $1`, [SH]);
+        await as(SH);
+        expect(await neededBy()).toBe(later.d);
+        await as(null);
         // Not someone on another school's staff (school 1's principal), and not nobody.
         await as(P1);
         expect(await neededBy()).toBe(null);
@@ -41595,6 +41601,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select mark_request_done($1)", [request]);
         await as(null);
         for (const uid of [PR, VP, HD]) expect(await lateFor(as, uid), uid).toEqual([]);
+      });
+    });
+
+    it("check 4: with Finance switched off, Mrs Sharma's late salary question waits in the office; the principal's Ask goes to the office for the Payslips job, as her screen sends it, so Mr Arun, who looks after salaries, reads it and a teacher in the office who does not never sees it (audit F-034 b and F-129, 20261222220000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S5]);
+        await client.query("insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3), ($1, $2, $4)", [S5, office, w.ar, w.t2]);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S5, w.ar],
+        );
+        await as(SH);
+        const request = await ask({ toDepartment: w.finance, job: "payslips" });
+        await as(AD);
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, office]);
+        await as(null);
+        expect((await upkeep()).moved).toBe(1);
+        await lateBy(request, 3);
+        await upkeep();
+        await as(PR);
+        const item = one(
+          await client.query<{ reached_as: string; department_name: string; department_id: string; about_pay: boolean }>(
+            "select reached_as, department_name, department_id, about_pay from late_work_i_see($1) where request_id = $2",
+            [S5, request],
+          ),
+        );
+        expect(item).toEqual({ reached_as: "principal", department_name: "The office", department_id: office, about_pay: true });
+        // What the screen sends (lateAskPeople(), lateAskRoute()): the office as a department, by the item's id, for Payslips.
+        const asked = one(
+          await client.query<Sent>(
+            `select * from send_request($1, gen_random_uuid(), 'staff', 'department', null, 'question', 'About: October payslip question', 'Any news?',
+                                        null, null, null, null, null, false, $2, 'payslips')`,
+            [S5, item.department_id],
+          ),
+        ).request_id;
+        await as(null);
+        expect(one(await client.query("select about_pay from requests where id = $1", [asked]))).toEqual({ about_pay: true });
+        expect(one(await client.query("select kind from request_recipients where request_id = $1 and current", [asked]))).toEqual({ kind: "office" });
+        const sees = async (uid: string) => {
+          await as(uid);
+          const n = one(await client.query<{ n: number }>("select count(*)::int as n from requests where id = $1", [asked])).n;
+          await as(null);
+          return n;
+        };
+        expect(await sees(AR)).toBe(1);
+        expect(await sees(T2)).toBe(0);
+        expect(await sees(PR)).toBe(1);
       });
     });
 

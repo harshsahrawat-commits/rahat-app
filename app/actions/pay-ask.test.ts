@@ -107,7 +107,7 @@ describe("sayPayNotReceived", () => {
     expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: false, error: W.loadFailed });
     expect(await sayPayNotReceived("sunrise", "2026-10", KEY, ARUN, "")).toEqual({ ok: false, error: W.tryAgain });
     expect(supabase.callsFor("rpc.send_request")).toHaveLength(0);
-    // Empty for someone not on Rahat at the school today.
+    // Empty for someone who may not send a request at the school.
     supabase = setup({ "rpc.salary_question_needed_by": { data: null } });
     expect(await sayPayNotReceived("sunrise", "2026-10", KEY, ARUN, "")).toEqual({ ok: false, error: W.tryAgain });
     expect(supabase.callsFor("rpc.send_request")).toHaveLength(0);

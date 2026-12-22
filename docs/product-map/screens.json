@@ -24787,7 +24787,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:372"
+     "at": "app/[school]/messages/new/page.tsx:367"
     },
     {
      "label": "Cancel",
@@ -24855,13 +24855,13 @@
      "label": "\u2190 Waiting for you, and Cancel, when asking about late work",
      "to": "/[school]",
      "when": "Arriving from a late item's 'Ask Mr Arun' in Waiting for you (?late=; late work moving up the line)",
-     "at": "app/[school]/messages/new/page.tsx:322"
+     "at": "app/[school]/messages/new/page.tsx:317"
     },
     {
      "label": "New message, when whoever has the late work can't be written to",
      "to": "/[school]/messages/new",
      "when": "Asking about late work whose holder has left or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:343"
+     "at": "app/[school]/messages/new/page.tsx:338"
     },
     {
      "label": "\u2190 Waiting for you, and Cancel, when asking the admin about a leaver",
@@ -24927,7 +24927,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:365",
+     "at": "app/[school]/messages/new/page.tsx:360",
      "text": "readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null),"
     }
    ],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { isLateWork, LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, LATE_WORK_WORDS, lateAskRoute, lateWorkLine, withLateWork, type LateWorkRow } from "./late";
+import { isLateWork, LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, LATE_WORK_WORDS, lateAskPeople, lateAskRoute, lateWorkLine, withLateWork, type LateWorkRow } from "./late";
 import type { RequestRecipient } from "./read";
 
 const to = (kind: RequestRecipient["kind"]) => ({ kind }) as RequestRecipient;
@@ -116,6 +116,23 @@ describe("withLateWork", () => {
   it("the principal's Ask goes to Mr Arun alone once he has taken the salary question, and to the whole department for other late work nobody has taken", () => {
     expect(lateAskRoute(row({ about_pay: true }))).toEqual({ to: "person", toJob: null });
     expect(lateAskRoute(row({ holder_staff_id: null, holder_name: null }))).toEqual({ to: "department", toJob: null });
+  });
+
+  it("the principal's Ask about a late salary question waiting in the office, Finance switched off, offers the office for its salary readers only, never the whole office (audit F-129)", () => {
+    const office = { kind: "office" as const, staffId: null, studentId: null, departmentId: null, name: "The office", label: "Admissions, fees", via: "office", sortOrder: 1 };
+    const arun = { kind: "staff" as const, staffId: "s-arun", studentId: null, departmentId: null, name: "Mr Arun", label: null, via: "colleague", sortOrder: 3 };
+    const finance = { kind: "department" as const, staffId: null, studentId: null, departmentId: "d-finance", name: "Finance", label: null, via: "department", sortOrder: 2 };
+    const inOffice = row({ about_pay: true, holder_staff_id: null, holder_name: null, department_name: "The office", department_id: "d-office" });
+    // Sent as a department, the office's own id, so the form can name the Payslips job (lateAskRoute()).
+    expect(lateAskPeople(inOffice, [office, arun], [finance])).toEqual([{ ...office, kind: "department", departmentId: "d-office" }]);
+    // Other late work in the office goes to the office as before.
+    const plain = row({ holder_staff_id: null, holder_name: null, department_name: "The office", department_id: "d-office" });
+    expect(lateAskPeople(plain, [office, arun], [finance])).toEqual([office]);
+    // A department by its id, and a person who has it.
+    expect(lateAskPeople(row({ about_pay: true, holder_staff_id: null, holder_name: null }), [office, arun], [finance])).toEqual([finance]);
+    expect(lateAskPeople(row({ about_pay: true }), [office, arun], [finance])).toEqual([arun]);
+    // Somewhere the form can no longer write to: nobody, so the page says so.
+    expect(lateAskPeople(row({ holder_staff_id: null, holder_name: null, department_id: "d-gone" }), [office, arun], [finance])).toEqual([]);
   });
 
   it("keeps the asking title within a title's length", () => {

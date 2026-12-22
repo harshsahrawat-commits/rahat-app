@@ -16,7 +16,7 @@ import { readSectionLabel } from "../names";
 import { staffNotices } from "../../notices/received";
 import { readLeaverCards } from "../../leaving-notice-reads";
 import { staffLateWork } from "../../requests-reads";
-import { LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, lateAskee, lateAskRoute } from "@/lib/requests/late";
+import { LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, lateAskee, lateAskPeople, lateAskRoute } from "@/lib/requests/late";
 import NewMessageForm from "./NewMessageForm";
 
 export const metadata = { title: "New message — Rahat" };
@@ -309,13 +309,8 @@ export default async function NewMessagePage({
     const book = await readRequestPeople(actor.supabase, actor.schoolId, "staff", null);
     // The department as late_work_i_see() gives it; the office is the address book's own entry.
     const departments = lateRow.holder_staff_id === null && lateRow.department_name !== "The office" ? await readRequestDepartments(actor.supabase, actor.schoolId) : [];
-    const people =
-      lateRow.holder_staff_id !== null
-        ? book.filter((p) => p.kind === "staff" && p.staffId === lateRow.holder_staff_id)
-        : lateRow.department_name === "The office"
-          ? book.filter((p) => p.kind === "office")
-          : departments.filter((d) => d.departmentId === lateRow.department_id);
-    // A salary question nobody in Finance has taken: asked for its Payslips job, so only those who look after salaries read it (F-129).
+    const people = lateAskPeople(lateRow, book, departments);
+    // A salary question nobody has taken: asked for the Payslips job, so only those who look after salaries read it (F-129).
     const route = lateAskRoute(lateRow);
     return (
       <section className={`${PAGE_GUTTER} py-12 md:py-16`}>

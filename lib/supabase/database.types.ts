@@ -16899,7 +16899,7 @@ export type Database = {
       // Kept by hand: the day counted up to, "close" and the source may be
       // left empty (the school year's last day, 5 days, none).
       salary_question_contact: { Args: { p_asker: string; s: string }; Returns: string }
-      // Kept by hand: empty for a caller who is not on Rahat at the school today.
+      // Kept by hand: empty for a caller who may not send a request at the school.
       salary_question_needed_by: { Args: { s: string }; Returns: string | null }
       save_attendance_rule: {
         Args: {

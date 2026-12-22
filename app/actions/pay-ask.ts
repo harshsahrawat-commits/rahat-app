@@ -149,8 +149,8 @@ async function contactFor(
 
 /**
  * The day "Not received" is needed by: the first school day on or after today
- * (salary_question_needed_by()); null on a failure, or for someone not on
- * Rahat at the school today.
+ * (salary_question_needed_by()); null on a failure, or for someone who may
+ * not send a request at the school (send_request()'s own staff check).
  */
 async function neededByFor(actor: StaffActor): Promise<string | null> {
   const { data, error } = await actor.supabase.rpc("salary_question_needed_by", { s: actor.schoolId });
