@@ -2,7 +2,7 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes, a teacher's lessons and covers, the person's own leave), I can't come, or the bar of a meeting starting soon
 kind: living
-verified: 2026-12-09 at 1542886
+verified: 2026-12-22 at 4c28c1f
 ---
 # My calendar
 
@@ -105,7 +105,7 @@ Two small fixes from the browser check (#656): in the New meeting or class form,
 
 The owner agreed every recommendation of the plan's five questions:
 
-1. **Who invites whom:** a member of staff invites colleagues freely, and families exactly as a notice reaches them, by the groups Rahat records (a Section, a Class, a teaching group, the whole school). An Olympiad batch is an extra-lessons teaching group whose children the admin ticks in. Parents invite nobody. Children have no sign-in, so inviting a child means inviting their parents.
+1. **Who invites whom:** a member of staff invites colleagues freely, and families exactly as a notice reaches them, by the groups Rahat records (a Section, a Class, a teaching group, the whole school). An Olympiad batch is an extra-lessons teaching group whose children the admin ticks in. Parents invite nobody. Children have no sign-in, so inviting a child means inviting their parents. The admin invites families the same way: she writes notices to the whole school's parents (#1051), so Mrs Rao invites Class 3's parents to a briefing (the owner, 5 December 2026, audit F-040 a; `supabase/rls.integration.test.ts`, "the admin invites the parents of Class III to a briefing").
 2. **The joining link:** the organiser pastes a Google Meet, Zoom or Teams link; Rahat names the service and shows "Join Meet". Rahat making links itself can come later.
 3. **The menu:** one "Calendar" row with two tabs, above.
 4. **Answering:** nobody has to answer; an invited person can press "Can't come".

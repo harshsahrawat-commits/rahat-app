@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-21 at 3e0dde2
+verified: 2026-12-22 at a88777b
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -219,7 +219,9 @@ The case file stays open after go-live. Feedback is kept behind the same wall, b
 `supabase/reverse/`.
 
 - **The Rahat team.** `rahat_team_members` lists the accounts on the team,
-  and `is_rahat_team()` answers for the person signed in. An account is put
+  and `is_rahat_team()` answers for the person signed in, and only once their
+  sign-in has typed the authenticator app's code (`aal2`, #1003, migration
+  `20261222150000`). An account is put
   on the team, or taken off it, only by Rahat's own tools (`npm run team:add`
   and `team:end`; [the runbook](operations.md), "The Rahat team's accounts"),
   never from a screen, and an account that works at a school or is a
