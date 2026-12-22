@@ -216,16 +216,15 @@ export async function readSectionRemarkCounts(actor: StaffActor, studentIds: rea
   return { mine: new Set(mine.map((r) => r.student_id)).size, others: remarks.length - mine.length };
 }
 
-/** A remark the writer may write about the child: a subject they teach them, or the child as a whole. */
 /**
  * The names of the children placed in a Section today that the person may
  * see, for writing a child's name spoken into a remark as the school writes
  * it (#1550, the owner, 22 December 2026: only what that teacher can already
- * open). The table rules decide who comes back, never this read.
+ * open). The table rules decide who comes back, never this read; a child who
+ * has left the Section, or joins it later, is not among them.
  */
-export async function readSectionNames(actor: StaffActor, sectionId: string): Promise<string[]> {
+export async function readSectionNames(actor: StaffActor, sectionId: string, today = todayInIndia()): Promise<string[]> {
   const { supabase, schoolId } = actor;
-  const today = todayInIndia();
   const placed =
     readData(
       await supabase
@@ -242,6 +241,17 @@ export async function readSectionNames(actor: StaffActor, sectionId: string): Pr
   return students.map((s) => s.full_name);
 }
 
+/**
+ * The names a name spoken into a child's remark is written against: the
+ * child's own, and the classmates of the child's Section today (`readSectionNames`),
+ * so "Savik helped Aadya" becomes "Souvik helped Aadhya" when they are in it.
+ */
+export async function readKnownNames(actor: StaffActor, child: { name: string; sectionId: string | null }, today = todayInIndia()): Promise<string[]> {
+  if (child.sectionId === null) return [child.name];
+  return [child.name, ...(await readSectionNames(actor, child.sectionId, today))];
+}
+
+/** A remark the writer may write about the child: a subject they teach them, or the child as a whole. */
 export type RemarkChoice = { subjectId: string | null; label: string };
 
 export type EarlierRemark = { id: string; subject: string | null; body: string; sharedAt: string };

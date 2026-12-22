@@ -68,6 +68,29 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("he sings well and is never harsh.")).toBe("he sings well and is never harsh.");
   });
 
+  it("never writes a day, a place, a language or another everyday word as a child's name (the review of #1586)", () => {
+    expect(spell("He sings on Sunday.", ["Sundar Rao"])).toBe("He sings on Sunday.");
+    expect(spell("She read about India.", ["Indra Sen"])).toBe("She read about India.");
+    expect(spell("Marathi is her best subject.", ["Maruti Patil"])).toBe("Marathi is her best subject.");
+    expect(spell("She recited the Tamil poem.", ["Kamil Khan"])).toBe("She recited the Tamil poem.");
+    expect(spell("Rather than play, she reads.", ["Neha Rathore"])).toBe("Rather than play, she reads.");
+    expect(spell("Summit day went well.", ["Sumit Rao"])).toBe("Summit day went well.");
+  });
+
+  it("never writes another child's name, heard with a different letter, as a child of the Section", () => {
+    // Rohit is in 8-A, Mohit in this Section: one letter apart, but another name.
+    expect(spell("Rohit from 8-A helped him.", ["Mohit Verma"])).toBe("Rohit from 8-A helped him.");
+  });
+
+  it("cuts the school's names into words as it cuts the spoken words, so a dotted name or an initial stays as the school writes it", () => {
+    expect(spell("Mohd. Faiz reads well.", ["Mohd. Faiz"])).toBe("Mohd. Faiz reads well.");
+    expect(spell("Priya spoke well.", ["S.Priya"])).toBe("Priya spoke well.");
+    expect(spell("S.Priya spoke well.", ["S.Priya"])).toBe("S.Priya spoke well.");
+    expect(spell("Karthik spoke well.", ["Karthik.R"])).toBe("Karthik spoke well.");
+    // Still written as the school writes it when heard a little differently.
+    expect(spell("Savik spoke well.", ["Souvik.B"])).toBe("Souvik spoke well.");
+  });
+
   it("changes nothing when the page knows no names", () => {
     expect(spellNamesAsTheSchoolDoes("Aadya spoke well.", [])).toEqual({ text: "Aadya spoke well.", changed: [] });
   });

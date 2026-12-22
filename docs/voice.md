@@ -117,11 +117,15 @@ and are no longer waited for. Rahat never answers aloud: the answer comes as it 
 does), a notice's words (above them, with no names), and the note beside a mark on a test sheet (under the open
 note, with the child's name). What she says is added at the end of what the box holds, after a space, or straight
 on in a new line she has started; nothing already in the box is read or changed, and nothing is saved until she
-saves. In the remark box and a mark's note, a capitalised name in the new words that is a little off from a name
-the school writes ("Kabeer" for Kabir) is written as the school writes it when only one name fits, and a line under
-Speak says so ("Names written as the school writes them: Kabir (heard "Kabeer")."), so she can change it back
-(`lib/speech/name-spelling.ts`, #1550). The names it checks against are only ones the teacher's page already shows
-her: the child and the classmates in the child's Section today for a remark (`readSectionNames`, which reads
+saves. In the remark box and a mark's note, a capitalised name in the new words that differs from a name the
+school writes only by vowels and h's ("Kabeer" for Kabir, "Savik" for Souvik) is written as the school writes it
+when that is the only name near it, and a line under Speak says so ("Names written as the school writes them: Kabir (heard "Kabeer")."), so she can change it back
+(`lib/speech/name-spelling.ts`, #1550). A word one whole letter away ("Rohit" with only Mohit) is left as heard,
+and so are everyday capitalised words (days, months, languages, subjects, places, festivals, and English words a
+slip away from a common name: `lib/speech/everyday-words.ts`), so "Sunday" never becomes Sundar. The school's names
+are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written (the review of
+#1586). The names it checks against are only ones the teacher's page already shows
+her: the child and the classmates in the child's Section today for a remark (`readKnownNames`, which reads
 through her own access), the sheet's children for a note. What is sent to Sarvam is unchanged.
 Saving while words are still on their way stops listening and does not save yet ("Your last words are still being
 written down. Try again once they are in the box."), so a remark is never saved, nor a notice sent, without the end
@@ -171,10 +175,13 @@ spelt a little differently ("Lalremurata" for Lalremruata, "Savik" for Souvik) i
 child on the sheet fits (`couldBe`: a slip is a letter changed, added, dropped or swapped with its neighbour, and
 a vowel or an "h" counts half; a name of four letters or fewer may differ only by an "h" after a consonant, five or
 six letters by one slip, seven to nine by one and a half with at most one whole, longer ones by two); Aadhya and
-Aditya are never mixed up however either is spelt, and a name said twice ("Pranjwal Prajwal") counts once (#1550,
-22 December 2026). A roll number
-run together with its mark ("Roll 1748") is read as roll 17, mark 48 only when one split fits the sheet and no
-child has the whole number as their roll; otherwise it is asked about. "No", "sorry", "undo" and
+Aditya are never mixed up however either is spelt, and a name said twice ("Pranjwal Prajwal") counts once, but only
+when its first word fits no child but the one the second names: "Rohit, Mohit 40" with both in the Section asks
+(#1550, 22 December 2026; the review of #1586). This is the marks sheet's rule; the register keeps the stricter one
+(section 5). A roll number of three figures or more run together with its mark ("Roll 1748") may be roll 17, mark
+48 when one split fits the sheet, no child has the whole number as their roll and no mark follows ("got" and "has"
+are stepped over); even then nothing is saved: "Which child is ...?" offers roll 17's child with the 48, for the
+teacher to tap. Two figures ("Roll 42 got 30") are never split, since they could be a roll number by itself. "No", "sorry", "undo" and
 "scratch that" take back the mark just heard, and a bare mark straight after a correction is the corrected
 child's. After "roll order", bare marks fill the next child in the sheet's order who has no mark yet; a name
 moves the place, and a correction of an earlier child leaves the place where it was. A word that is both a name
@@ -240,8 +247,13 @@ length. Neither runs in CI.
 
 `lib/speech/spoken-register.ts` reads a register called aloud ("Aarav present, Sakshi absent, Riya on leave") into
 statuses for the register's rows, with no model, the way the spoken-marks reader reads marks; the register uses it
-("Speak the register", below). It matches each name with the spoken-marks reader's `matchChild`, so
-the same rule holds: a name that fits two children or none marks nobody, and the screen asks. The four statuses are
+("Speak the register", below). It matches each name with the spoken-marks reader's `matchChild`, on its stricter
+rule (`"strict"`): a name that fits two children or none marks nobody, and the screen asks, but only a one-letter
+near miss on a longer name is taken, never a wider slip ("Savik" with only Souvik in the Section marks nobody), and
+a name said twice is never cut to one ("Dev, Devansh absent" marks nobody). The class attendance page saves each
+status the moment it is heard, with no step where the teacher sees the child's name before it is saved, and a
+family's "Waiting for you" can say a child was marked absent as soon as it is; so a slip is not taken there until
+it has such a step (the coordinator, 22 December 2026, on #1586). The four statuses are
 the register's own: present ("present"), absent ("absent", "not present"), approved leave ("on leave", "leave",
 "approved leave") and medical leave ("medical leave", "sick leave", "sick"). A roll number names a child too ("roll
 number 8 present", "No. 8 present", "8 present"), as a register is often called by number; "Harsh and Sakshi
