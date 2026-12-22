@@ -8,11 +8,14 @@
  * teacher's list in app/[school]/remarks.
  *
  * No hooks: it renders on the server. A wide table scrolls inside its own box.
+ * Write and Add move inside Remarks, so they are NudgedLinks (#252); the
+ * child's name leads out of Remarks and stays a plain link.
  */
 
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { REMARKS_COPY as COPY } from "./copy";
+import NudgedLink from "./NudgedLink";
 
 export type RosterTableRow = {
   studentId: string;
@@ -76,13 +79,13 @@ export default function RosterTable({
               <td className={cell}>
                 <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span className={r.mine > 0 ? "text-text" : "text-muted"}>{r.mine > 0 ? COPY.status.written(r.mine) : COPY.status.notYet}</span>
-                  <Link
+                  <NudgedLink
                     href={r.href}
-                    aria-label={`${r.mine > 0 ? COPY.add : COPY.write}: ${r.name}`}
+                    ariaLabel={`${r.mine > 0 ? COPY.add : COPY.write}: ${r.name}`}
                     className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline underline-offset-4 decoration-primary/40 hover:decoration-primary"
                   >
                     {r.mine > 0 ? COPY.add : COPY.write}
-                  </Link>
+                  </NudgedLink>
                 </span>
               </td>
               {extraHeading ? <td className={`${cell} text-[15px] leading-[1.5]`}>{r.extra}</td> : null}

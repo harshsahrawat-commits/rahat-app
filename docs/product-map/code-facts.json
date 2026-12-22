@@ -87082,13 +87082,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/remarks/NudgedLink.tsx:28",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
      "from": "screen"
     },
     {
      "kind": "push",
      "computed": "href",
-     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
      "from": "screen"
     },
     {
@@ -87106,7 +87106,7 @@
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:80",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:81",
      "from": "screen"
     },
     {
@@ -87592,22 +87592,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:76",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
      "from": "screen"
     },
     {
      "gate": "notFound",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:104",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:43",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/remarks/children/[studentId]/page.tsx:103",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:44",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:102",
      "from": "screen"
     },
     {
@@ -87976,9 +87976,21 @@
    "links": [
     {
      "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students/${r.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/remarks/RosterTable.tsx:71",
+     "at": "app/[school]/remarks/RosterTable.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -87988,7 +88000,7 @@
     {
      "kind": "link",
      "computed": "r.href",
-     "at": "app/[school]/remarks/RosterTable.tsx:80",
+     "at": "app/[school]/remarks/RosterTable.tsx:83",
      "from": "screen"
     },
     {
@@ -88846,6 +88858,18 @@
     "app/[school]/layout.tsx"
    ],
    "links": [
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "from": "screen"
+    },
     {
      "kind": "link",
      "written": "/${school}/remarks/sections/${s.id}",
@@ -89743,9 +89767,21 @@
    "links": [
     {
      "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students/${r.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/remarks/RosterTable.tsx:71",
+     "at": "app/[school]/remarks/RosterTable.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -89755,7 +89791,7 @@
     {
      "kind": "link",
      "computed": "r.href",
-     "at": "app/[school]/remarks/RosterTable.tsx:80",
+     "at": "app/[school]/remarks/RosterTable.tsx:83",
      "from": "screen"
     },
     {

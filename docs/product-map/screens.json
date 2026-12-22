@@ -22661,6 +22661,20 @@
      "at": "app/[school]/remarks/page.tsx:101"
     },
     {
+     "label": "A card (its link)",
+     "to": "/[school]/remarks/groups/[groupId]",
+     "when": "Each card",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "toNote": "a group's list, or the Class's list for Your Class's card: each card is a NudgedLink, which draws this link"
+    },
+    {
+     "label": "A card (on press)",
+     "to": "/[school]/remarks/groups/[groupId]",
+     "when": "Each card",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "toNote": "the same move, made in a transition that keeps the page redrawing until it shows (#252)"
+    },
+    {
      "label": "(straight to the one group)",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "Someone with exactly one group and no Class",
@@ -22760,13 +22774,27 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/remarks/RosterTable.tsx:71"
+     "at": "app/[school]/remarks/RosterTable.tsx:74"
     },
     {
      "label": "Write / Change beside a child",
      "to": "/[school]/remarks/children/[studentId]",
      "when": null,
-     "at": "app/[school]/remarks/RosterTable.tsx:80"
+     "at": "app/[school]/remarks/RosterTable.tsx:83"
+    },
+    {
+     "label": "Write / Add, \u2190 Remarks (their link)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "toNote": "Write and Add open the child's remark page, \u2190 Remarks goes back to Remarks: each is a NudgedLink, which draws this link"
+    },
+    {
+     "label": "Write / Add, \u2190 Remarks (on press)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "toNote": "the same moves, made in a transition that keeps the page redrawing until it shows (#252)"
     },
     {
      "label": "Home",
@@ -22865,13 +22893,27 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/remarks/RosterTable.tsx:71"
+     "at": "app/[school]/remarks/RosterTable.tsx:74"
     },
     {
      "label": "Write / Change beside a child",
      "to": "/[school]/remarks/children/[studentId]",
      "when": null,
-     "at": "app/[school]/remarks/RosterTable.tsx:80"
+     "at": "app/[school]/remarks/RosterTable.tsx:83"
+    },
+    {
+     "label": "Write / Add, \u2190 Remarks (their link)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "toNote": "Write and Add open the child's remark page, \u2190 Remarks goes back to Remarks: each is a NudgedLink, which draws this link"
+    },
+    {
+     "label": "Write / Add, \u2190 Remarks (on press)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "toNote": "the same moves, made in a transition that keeps the page redrawing until it shows (#252)"
     },
     {
      "label": "Home",
@@ -22980,22 +23022,22 @@
      "label": "\u2190 (where the teacher came from)",
      "to": "/[school]/remarks",
      "when": "Everyone",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:80",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:81",
      "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
     },
     {
-     "label": "Change / New remark",
-     "to": "/[school]/remarks/children/[studentId]",
-     "when": "The writer of a remark not shared yet",
-     "at": "app/[school]/remarks/NudgedLink.tsx:28",
-     "toNote": "the same page, with that remark open in the box (?remark=), or the box empty for a new one"
-    },
-    {
-     "label": "Change / New remark (on press)",
+     "label": "Change / New remark / a subject / \u2190",
      "to": "/[school]/remarks/children/[studentId]",
      "when": "The writer of a remark not shared yet",
      "at": "app/[school]/remarks/NudgedLink.tsx:32",
-     "toNote": "the same move, made in a transition that keeps the page redrawing until it shows (#252)"
+     "toNote": "the same page, with that remark open in the box (?remark=), the box empty for a new one, or another subject; \u2190 goes back to the list: each is a NudgedLink, which draws this link"
+    },
+    {
+     "label": "Change / New remark / a subject / \u2190 (on press)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": "The writer of a remark not shared yet",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "toNote": "the same moves, made in a transition that keeps the page redrawing until it shows (#252)"
     },
     {
      "label": "Save or Delete it (on success)",
@@ -23072,7 +23114,7 @@
      ],
      "result": "opens",
      "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:88",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:89",
      "text": "if (page.kind === \"refused\") {"
     },
     {
@@ -23086,7 +23128,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:76",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
      "text": "if (!page) notFound();"
     }
    ]
