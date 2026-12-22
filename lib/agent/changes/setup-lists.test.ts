@@ -202,6 +202,21 @@ describe("School set-up's cards, part 1's second half", () => {
     expect(await setupListRuntimes(trouble, now()).add_usual_classes!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: false, words: ADMIN_COPY.refusals.tryAgain });
   });
 
+  // Removing the Class would be refused (#1589), so Undo leaves every one of them as it was (#640).
+  it.each([
+    ["a job or an ability names one of them", "responsibility_assignments"],
+    ["an ability names one of them", "staff_abilities"],
+  ])("Undo of the usual Classes removes none when %s", async (_, table) => {
+    const db = createMockSupabase({ responses: { "sections.select": { data: [] }, [`${table}.select`]: { data: [{ id: uid(500) }] } } });
+    await expect(REAL_LIST_NOW.classesHeld(db as never, [uid(12), uid(13)])).resolves.toBe(true);
+    expect(db.callsFor(table).filter((c) => c.method === "overlaps").map((c) => c.args)).toContainEqual(["class_level_ids", [uid(12), uid(13)]]);
+  });
+
+  it("Undo of the usual Classes goes ahead when nothing names them", async () => {
+    const db = createMockSupabase({});
+    await expect(REAL_LIST_NOW.classesHeld(db as never, [uid(12)])).resolves.toBe(false);
+  });
+
   it("refuses the usual Classes when the school's Classes or its word changed since the card", async () => {
     const a = actions();
     const more = now({ classes: vi.fn(async () => [...HAVE, ADDED[0]!]) });

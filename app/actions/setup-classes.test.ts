@@ -505,14 +505,28 @@ describe("removeClass", () => {
     expect(asked.filter((c) => c.method === "contains").map((c) => c.args)).toEqual([["class_level_ids", ["c4"]]]);
   });
 
-  it("says from which day the Class can go when what names it already has a last day ahead", async () => {
+  // An ability with a last day is fixed; a job's last day can still be moved earlier (#647), so it is ended now.
+  it("says from which day the Class can go when an ability for it already has a last day ahead", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      "staff_abilities.select": { data: [{ staff_id: "st1", valid_to: "2099-03-31" }] },
+      "staff.select": { data: { full_name: "Sunita Test", email: null } },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "Sunita Test has an ability for Class IV until 31 Mar 2099. Remove the Class after that." });
+    expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
+    // One with no last day is read first: it is the one that can be ended.
+    expect(supabase.callsFor("staff_abilities").filter((c) => c.method === "order").map((c) => c.args)).toEqual([["valid_to", { ascending: false, nullsFirst: true }]]);
+  });
+
+  it("asks to end a job now even when it already has a last day ahead", async () => {
     const supabase = setup({
       "class_levels.select": { data: { id: "c4", name: "Class IV" } },
       "sections.select": { data: [] },
       "responsibility_assignments.select": { data: [{ staff_id: "st1", valid_to: "2099-03-31" }] },
       "staff.select": { data: { full_name: "Sunita Test", email: null } },
     });
-    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "Sunita Test has a job for Class IV until 31 Mar 2099. Remove the Class after that." });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "Sunita Test has a job for Class IV. End it first." });
     expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
   });
 

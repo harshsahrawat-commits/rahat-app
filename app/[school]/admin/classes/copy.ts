@@ -46,7 +46,7 @@ export function classesCopy(t: Terms) {
     // A job or ability that names a Class can't be ended once the Class is gone (#1589).
     hasJob: (who: string, name: string) => `${who} has a job for ${name}. End it first.`,
     hasAbility: (who: string, name: string) => `${who} has an ability for ${name}. End it first, on their Staff page.`,
-    namedUntil: (who: string, thing: "a job" | "an ability", name: string, day: string) => `${who} has ${thing} for ${name} until ${day}. Remove the ${t.Class} after that.`,
+    abilityUntil: (who: string, name: string, day: string) => `${who} has an ability for ${name} until ${day}. Remove the ${t.Class} after that.`,
     // A school's own job for one Class holds the Class for good, ended or not.
     hadJob: (name: string) => `A job was given for ${name}, so it can't be removed.`,
     // Parents' applications hold a Class, so none is ever lost (docs/admissions.md, step 3).

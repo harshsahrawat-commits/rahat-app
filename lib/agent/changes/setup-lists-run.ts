@@ -31,6 +31,7 @@ import type { addSubjects, archiveSubject, copyClassSubjects, removeSubject, res
 import { cleanName, cleanOptionalName, sameName } from "@/lib/school/validate";
 import { readSchoolSettings } from "@/lib/settings/read";
 import type { ClassWord } from "@/lib/settings/registry";
+import { todayInIndia } from "@/lib/attendance/register";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
@@ -115,9 +116,20 @@ export const REAL_LIST_NOW: SetupListNow = {
   async classWord(db, schoolId) {
     return (await readSchoolSettings(db, schoolId)).termForClass;
   },
+  // Whatever removeClass() would refuse for, short of a parent's application: a Section, or a job or ability
+  // naming the Class (#1589). One such Class leaves them all as they are (#640).
   async classesHeld(db, classIds) {
     if (classIds.length === 0) return false;
-    return (readData(await db.from("sections").select("id").in("class_level_id", [...classIds]).limit(1)) ?? []).length > 0;
+    const ids = [...classIds];
+    const live = `valid_to.is.null,valid_to.gt.${todayInIndia()}`;
+    const found = await Promise.all([
+      db.from("sections").select("id").in("class_level_id", ids).limit(1),
+      // A school's own job for one Class holds it for good, ended or not.
+      db.from("responsibility_assignments").select("id").in("class_level_id", ids).limit(1),
+      db.from("responsibility_assignments").select("id").overlaps("class_level_ids", ids).or(live).limit(1),
+      db.from("staff_abilities").select("id").overlaps("class_level_ids", ids).or(live).limit(1),
+    ]);
+    return found.some((r) => (readData(r) ?? []).length > 0);
   },
   async sectionsOf(db, sessionId, classIds) {
     if (classIds.length === 0) return [];

@@ -446,8 +446,9 @@ export async function removeClass(slug: string, classId: string): Promise<SetupR
   if ((held.data ?? []).length > 0) return { ok: false, error: (await wordsFor(actor)).errors.hasSections(name) };
 
   // A job or ability that names the Class keeps naming it after the Class has
-  // gone, and the database then refuses to give it a last day (#1589). One with
-  // no last day is ended first; one with a last day ahead is waited out.
+  // gone, and the database then refuses to give it a last day (#1589). A job is
+  // ended first, also one with a last day ahead, which can still be moved
+  // earlier (#647). An ability's last day is fixed, so a dated one is waited out.
   const today = todayInIndia();
   for (const table of ["responsibility_assignments", "staff_abilities"] as const) {
     const named = await actor.supabase
@@ -464,10 +465,9 @@ export async function removeClass(slug: string, classId: string): Promise<SetupR
     const person = await actor.supabase.from("staff").select("full_name, email").eq("id", holder.staff_id).eq("school_id", actor.schoolId).maybeSingle();
     if (person.error) return failed("staff read", person.error);
     const who = person.data?.full_name ?? person.data?.email ?? "Someone";
-    const thing = table === "staff_abilities" ? "an ability" : "a job";
     const { errors } = await wordsFor(actor);
-    if (holder.valid_to) return { ok: false, error: errors.namedUntil(who, thing, name, formatDate(holder.valid_to)) };
-    return { ok: false, error: table === "staff_abilities" ? errors.hasAbility(who, name) : errors.hasJob(who, name) };
+    if (table === "responsibility_assignments") return { ok: false, error: errors.hasJob(who, name) };
+    return { ok: false, error: holder.valid_to ? errors.abilityUntil(who, name, formatDate(holder.valid_to)) : errors.hasAbility(who, name) };
   }
 
   const { data, error } = await actor.supabase
