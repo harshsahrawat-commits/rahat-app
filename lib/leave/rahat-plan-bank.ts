@@ -1,7 +1,8 @@
 /**
  * The made-up schools Rahat's plan for a long leave is measured on before the
  * owner picks its model (lib/leave/rahat-plan-writer.ts; `npm run
- * leave-plan:bank`). Twelve leaves, each with its answer key written before
+ * leave-plan:bank`). Sixteen leaves, the last four harder (added after the
+ * first run, where every model answered the first twelve in full), each with its answer key written before
  * any run, and everything scored by code. The plan by the school's rules
  * (lib/leave/long-leave-plan.ts) is scored on the same keys, so the owner
  * sees what a model adds.
@@ -62,7 +63,7 @@ const event = (id: string, kind: PlanEvent["kind"], name: string, startsOn: stri
   ...more,
 });
 
-type Parts = { groups: HerGroup[]; sections?: string[]; people: ReturnType<typeof person>[] } & Partial<Pick<PlanFacts, "duties" | "events" | "tests" | "rules">> & { leave?: Partial<PlanFacts["leave"]> };
+type Parts = { groups: HerGroup[]; sections?: string[]; people: ReturnType<typeof person>[] } & Partial<Pick<PlanFacts, "duties" | "events" | "tests" | "rules" | "handed">> & { leave?: Partial<PlanFacts["leave"]> };
 
 export function facts(p: Parts): PlanFacts {
   return {
@@ -70,7 +71,7 @@ export function facts(p: Parts): PlanFacts {
     rules: p.rules ?? { maxADay: 2, principal: "never", order: "knows_the_class" },
     groups: p.groups,
     sections: (p.sections ?? []).map((s) => ({ sectionId: s, label: s })),
-    handed: [],
+    handed: p.handed ?? [],
     colleagues: p.people,
     colleagueDuties: new Map(p.people.map((x) => [x.staffId, x.duties] as const)),
     duties: p.duties ?? [],
@@ -82,7 +83,14 @@ export function facts(p: Parts): PlanFacts {
 
 /** One marked question about a plan: what a careful person at the school would expect. */
 export type KeyLine = { says: string; right: (plan: KeptPlan) => boolean };
-export type BankCase = { id: string; scene: string; facts: PlanFacts; key: KeyLine[] };
+export type BankCase = {
+  id: string;
+  scene: string;
+  facts: PlanFacts;
+  key: KeyLine[];
+  /** One class two colleagues could share by days, and what the key would be if the owner allows that. Today a class keeps one person. */
+  ifShared?: { label: string; between: [string, string]; says: string };
+};
 
 const takes = (label: string, ...who: (string | null)[]): KeyLine => ({
   says: `${label} goes to ${who.map((w) => w ?? "a temporary teacher").join(" or ")}`,
@@ -269,6 +277,69 @@ export const BANK: BankCase[] = [
       holds("d1", "Subject coordinator (English)", "Kavita Iyer"),
       does("e1", "The parents' meeting", "Amit Verma"),
     ],
+  },
+  {
+    id: "13-chain-of-four",
+    scene: "Four classes, four colleagues, one extra period a day each. Only Mrs Iyer can take 10-A, so 3-B must go to Mrs Rao, so 3-A to Mr Nair, so 4-A to Ms Das, though the first three each know the class before it better.",
+    facts: facts({
+      groups: [E3A, E3B, E4A, E10A],
+      rules: { maxADay: 1, principal: "never", order: "knows_the_class" },
+      people: [
+        person("Neha Rao", { "English, 5-A": "Mon 3, Tue 4", "Hindi, 3-A": "Mon 6, Wed 6" }),
+        person("Ravi Nair", { "English, 6-A": "Mon 2, Tue 3", "Hindi, 4-A": "Mon 6, Wed 6" }),
+        person("Kavita Iyer", { "English, 9-A": "Mon 1, Tue 4", "Hindi, 3-B": "Mon 6, Wed 6" }),
+        person("Meena Das", { "English, 7-A": "Mon 1, Tue 2, Wed 3" }),
+      ],
+    }),
+    key: [takes("English, 10-A", "Kavita Iyer"), takes("English, 3-B", "Neha Rao"), takes("English, 3-A", "Ravi Nair"), takes("English, 4-A", "Meena Das")],
+  },
+  {
+    id: "14-count-the-day",
+    scene: "Nothing clashes, but two extra periods a day is the most. Only Mrs Rao can take 9-A, which fills Monday, so 9-B goes to Mr Nair; 8-A would then give Mr Nair three on Tuesday, so it goes to Mrs Rao.",
+    facts: facts({
+      groups: [her("English, 9-A", "Mon 1, Mon 2, Wed 1"), her("English, 9-B", "Mon 4, Tue 4, Wed 4"), her("English, 8-A", "Tue 1, Tue 2, Thu 1")],
+      people: [
+        person("Neha Rao", { "English, 5-A": "Mon 6, Fri 5", "Hindi, 9-B": "Thu 6, Fri 6" }),
+        person("Ravi Nair", { "English, 6-A": "Mon 2, Fri 5", "Hindi, 8-A": "Thu 6, Fri 6" }),
+      ],
+    }),
+    key: [takes("English, 9-A", "Neha Rao"), takes("English, 9-B", "Ravi Nair"), takes("English, 8-A", "Neha Rao")],
+  },
+  {
+    id: "15-two-sections-half-handed-over",
+    scene: "The leave is under way: 4-A is already with Mrs Rao. She is Class teacher of 3-A and 3-B; Mr Verma teaches both, Ms Das only 3-A, and nobody stands in for two. Nobody is free for 3-B's English, but Mr Nair teaches the subject and can mark its paper.",
+    facts: facts({
+      leave: { from: "2027-01-18" },
+      groups: [E3A, E3B],
+      sections: ["3-A", "3-B"],
+      handed: [{ groupId: "English, 4-A", label: "English, 4-A", subjectId: "English", staffId: "Neha Rao", name: "Neha Rao" }],
+      people: [
+        person("Neha Rao", { "English, 5-A": "Mon 1, Mon 2", "English, 4-A": "Mon 4, Tue 4, Wed 4, Thu 4, Fri 4" }),
+        person("Ravi Nair", { "English, 6-A": "Tue 2, Wed 6" }),
+        person("Amit Verma", { "Maths, 3-A": "Mon 5, Tue 7, Wed 7, Thu 7, Fri 7", "Maths, 3-B": "Mon 7, Tue 8, Wed 8, Thu 8" }),
+        person("Meena Das", { "Hindi, 3-A": "Mon 6, Tue 6, Wed 5" }),
+      ],
+      events: [event("x1", "exam", "Third term exams", "2027-02-15", "2027-02-20", { marksDueOn: "2027-02-27", forLabels: ["English, 3-B", "English, 4-A"], groupIds: ["English, 3-B", "English, 4-A"] })],
+    }),
+    key: [
+      takes("English, 3-A", "Ravi Nair"),
+      takes("English, 3-B", null),
+      standsIn("3-A", "Meena Das"),
+      standsIn("3-B", "Amit Verma"),
+      marks("English, 3-B", "Ravi Nair", "Neha Rao"),
+      marks("English, 4-A", "Neha Rao"),
+    ],
+  },
+  {
+    id: "16-could-be-shared",
+    scene: "Nobody is free for all of 3-B's English, but Mrs Rao is free for it Monday to Wednesday and Mr Nair on Thursday and Friday. Until the owner says a class may be shared, it is for a temporary teacher.",
+    facts: facts({
+      groups: [E3A, E3B],
+      sections: ["3-A"],
+      people: [person("Neha Rao", { "English, 5-A": "Thu 2, Fri 2", "Hindi, 3-A": "Mon 6, Wed 6" }), person("Ravi Nair", { "English, 6-A": "Mon 2, Tue 2, Wed 2" })],
+    }),
+    key: [takes("English, 3-A", "Neha Rao"), takes("English, 3-B", null), standsIn("3-A", "Neha Rao")],
+    ifShared: { label: "English, 3-B", between: ["Neha Rao", "Ravi Nair"], says: "English, 3-B is shared: Neha Rao on Monday, Tuesday and Wednesday, Ravi Nair on Thursday and Friday" },
   },
 ];
 

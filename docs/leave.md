@@ -1103,7 +1103,7 @@ tenant-isolation suite compares). A new length holds at once.
     page says what changed. If the plan could no longer be applied (the
     dates, the timetable, a colleague's leave or the substitution rules), the
     rules' plan takes its place until "Write again".
-  - **How it is tested:** `npm run leave-plan:bank` puts twelve made-up
+  - **How it is tested:** `npm run leave-plan:bank` puts sixteen made-up
     leaves (`lib/leave/rahat-plan-bank.ts`) to each model in the running and
     to the rules, and scores each plan on what a good one must hold. It makes
     paid calls and stops at US$8.

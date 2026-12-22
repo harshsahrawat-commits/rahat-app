@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { standInCandidates } from "./long-leave-plan";
+import { slotKey, standInCandidates } from "./long-leave-plan";
 import { classCandidates, eventsToAnswer, groupsWithPapers, planProblems, type KeptPlan, type PlanFacts } from "./rahat-plan";
 import { BANK, rulesPlan, scorePlan, type BankCase } from "./rahat-plan-bank";
 import { planText } from "./rahat-plan-writer";
@@ -25,7 +25,7 @@ function best(c: BankCase): number {
         summary: "",
         groups: f.groups.map((g, i) => ({ group: g.groupId, staff: who[i]!, reason: "" })),
         posts: f.sections.map((s, i) => ({ section: s.sectionId, staff: stand[i]!, reason: "" })),
-        papers: groupsWithPapers(f).map((g) => ({ group: g.groupId, staff: who[f.groups.findIndex((x) => x.groupId === g.groupId)] ?? null, reason: "" })),
+        papers: groupsWithPapers(f).map((g) => ({ group: g.groupId, staff: g.handedTo ?? who[f.groups.findIndex((x) => x.groupId === g.groupId)] ?? null, reason: "" })),
         duties: f.duties.map((d) => ({ duty: d.id, staff: null, reason: "" })),
         events: eventsToAnswer(f).map((e) => ({ event: e.id, staff: null, what: "" })),
       };
@@ -46,8 +46,8 @@ function best(c: BankCase): number {
 }
 
 describe("the bank of made-up long leaves", () => {
-  it("has twelve leaves, each named once", () => {
-    expect(new Set(BANK.map((c) => c.id)).size).toBe(12);
+  it("has sixteen leaves, each named once", () => {
+    expect(new Set(BANK.map((c) => c.id)).size).toBe(16);
   });
 
   it.each(BANK.map((c) => [c.id, c] as const))("%s: some allowed plan answers the whole key", (_id, c) => {
@@ -60,6 +60,16 @@ describe("the bank of made-up long leaves", () => {
     const teaches = (g: KeptPlan["groups"][number]) => bare.colleagues.some((x) => x.staffId === g.staff && x.subjects.has(bare.groups.find((y) => y.groupId === g.group)!.subjectId));
     expect(planProblems(bare, { ...byRules, groups: byRules.groups.map((g) => (teaches(g) ? g : { ...g, staff: null })) })).toEqual([]);
     expect(planText(c.facts).length).toBeGreaterThan(200);
+  });
+
+  it("the leave whose class could be shared: neither colleague is free for all of it, and between them they are", () => {
+    const shared = BANK.filter((c) => c.ifShared);
+    expect(shared.map((c) => c.id)).toEqual(["16-could-be-shared"]);
+    const { facts: f, ifShared } = shared[0]!;
+    const slots = f.groups.find((g) => g.label === ifShared!.label)!.slots.map(slotKey);
+    const free = ifShared!.between.map((name) => slots.filter((s) => !f.colleagues.find((c) => c.name === name)!.busy.has(s)));
+    expect(free.map((x) => x.length)).toEqual([3, 2]);
+    expect(new Set(free.flat())).toEqual(new Set(slots));
   });
 
   it("scores no plan as nothing right, and names each line missed", () => {
