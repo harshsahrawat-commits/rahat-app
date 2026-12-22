@@ -35,6 +35,7 @@
  */
 
 import { DECLINE_WORDS, type RequestKind } from "./compose";
+import { isAbsenceNote } from "./absence";
 import { requestNews } from "./news";
 import type { RequestMessage, RequestState, RequestSummary } from "./read";
 
@@ -207,6 +208,31 @@ export function isDepartmentKind(recipient: RequestSummary["recipient"]): boolea
 /** A department's message, read by someone in it or by the admin: the person is on its receiving side. */
 export function isDepartmentRequest(r: RequestSummary): boolean {
   return r.side === "recipient" && isDepartmentKind(r.recipient);
+}
+
+/** A question the person's own family wrote from the parent side, read on the staff side (#934). */
+export function fromOwnFamily(r: Pick<RequestSummary, "askerKind" | "side">): boolean {
+  return r.askerKind === "family" && r.side === "asker";
+}
+
+/** Whether a conversation reached this member of staff by name, rather than through a department they are in. */
+export function reachedByName(r: Pick<RequestSummary, "recipient">, staffId: string): boolean {
+  return r.recipient?.kind === "staff" && r.recipient.staffId === staffId;
+}
+
+/**
+ * Whether a conversation belongs on a member of staff's own lists: Messages'
+ * "All", Waiting for you, the bell, the Rahat bar's list and a leaver's
+ * questions. A question their own family wrote from the parent side does
+ * not: it lives on their parent side, and opened on the staff side (from the
+ * child's page, a class attendance page or a link) it shows as theirs, with
+ * no Decline, no reply as the office and no claim (#934; the coordinator's
+ * choice (a), 22 December 2026). The one kept is a family's absence note that
+ * reached them by name as the child's Class teacher: adding it to the
+ * attendance register's note stays theirs (the coordinator's choice 2).
+ */
+export function onStaffLists(r: RequestSummary, staffId: string): boolean {
+  return !fromOwnFamily(r) || (isAbsenceNote(r) && reachedByName(r, staffId));
 }
 
 /** One of the office's shared requests, read on the office's side (for what only the office does, such as a parent's sign-in). */

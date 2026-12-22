@@ -229,19 +229,32 @@ export type RegisterOffer =
   | { kind: "none" };
 
 /**
- * The register offer on an absence note, for its recipient while the day can
- * still change: a reason's "Add to note" (or that it's there
- * already), a correction's "Mark present" while it is open (or that the mark
- * is present already). After the register locks it says so and proposes
- * nothing.
+ * Whether a member of staff receives a family's absence note: they read it on
+ * its receiving side, or it reached them by name although their own family
+ * wrote it from the parent side, which makes them its asker. That is a Class
+ * teacher whose own child is in the Class: the attendance register note stays
+ * theirs to add (#934; the coordinator's choice of 22 December 2026). The
+ * register's own action decides again whether they may (app/actions/attendance.ts).
+ */
+export function receivesNote(r: Pick<RequestSummary, "side" | "recipient">, staffId?: string): boolean {
+  return r.side === "recipient" || (staffId !== undefined && r.recipient?.kind === "staff" && r.recipient.staffId === staffId);
+}
+
+/**
+ * The register offer on an absence note, for whoever receives it (receivesNote,
+ * from the reader's staff id) while the day can still change: a reason's "Add
+ * to note" (or that it's there already), a correction's "Mark present" while
+ * it is open (or that the mark is present already). After the register locks
+ * it says so and proposes nothing.
  */
 export function registerOffer(
-  r: Pick<RequestSummary, "askerKind" | "aboutOn" | "neededBy" | "side" | "state" | "askerName">,
+  r: Pick<RequestSummary, "askerKind" | "aboutOn" | "neededBy" | "side" | "state" | "askerName" | "recipient">,
   mark: { status: string; notes: string | null } | null,
   reason: string | null,
   today: string,
+  staffId?: string,
 ): RegisterOffer {
-  if (!isAbsenceNote(r) || r.side !== "recipient") return { kind: "none" };
+  if (!isAbsenceNote(r) || !receivesNote(r, staffId)) return { kind: "none" };
   const correction = r.neededBy !== null;
   if (correction && r.state !== "open") return { kind: "none" };
   if (!isChangeable(r.aboutOn, today)) return { kind: "locked" };

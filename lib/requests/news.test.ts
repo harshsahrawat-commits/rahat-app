@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ABSENCE_WORDS } from "./absence";
 import { requestNews, staffRequestHref, type RequestNewsOptions } from "./news";
 import type { RequestSummary } from "./read";
 
@@ -293,3 +294,28 @@ describe("for your information", () => {
     expect(info(closed({ state: "expired", closedSide: "rahat", closedAt: "2026-10-09T06:00:00Z" }))).toEqual([]);
   });
 });
+
+describe("a Class teacher whose own family sent the reason (#934)", () => {
+  it("tells Ms Rao, as Kabir's Class teacher, the reason her family sent her, with Add to note while the day can change", () => {
+    // Her family wrote it from the parent side, so it is read with her as its asker; it reached her by name.
+    const reason = request({
+      side: "asker",
+      askerKind: "family",
+      askerName: "Meera Rao",
+      askerStaffId: null,
+      askerStudentId: "kabir",
+      aboutStudentId: "kabir",
+      aboutOn: TODAY,
+      state: "done",
+      closedSide: "asker",
+      closedAt: "2026-11-09T03:00:00Z",
+      title: "Kabir was unwell on 9 November",
+    });
+    expect(info(reason)).toEqual([
+      expect.objectContaining({ what: ABSENCE_WORDS.staff.says("Meera Rao", "Kabir was unwell on 9 November"), action: ABSENCE_WORDS.staff.addToNote }),
+    ]);
+    // On her parent side the same reason tells her nothing new: she sent it.
+    expect(info(reason, { ...opts, staffId: null })).toEqual([]);
+  });
+});
+

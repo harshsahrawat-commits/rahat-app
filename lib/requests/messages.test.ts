@@ -12,6 +12,7 @@ import {
   mayHand,
   mayRelease,
   MESSAGES_WORDS,
+  onStaffLists,
   personValue,
   pickerMatches,
   PICKER_FIRST,
@@ -395,3 +396,44 @@ describe("the New message picker", () => {
     expect(pickerMatches(all, "nobody").shown).toEqual([]);
   });
 });
+
+describe("a member of staff whose own family wrote from the parent side (#934)", () => {
+  // Mrs Iyer (office clerk) is Aarav's mother; Ms Rao (teacher; Class teacher of 3-A, ME) is Kabir's.
+  const fromIyer = office(null, { side: "asker", askerName: "Lata Iyer", title: "Aarav's bus pass" });
+  const raoReason = request({
+    side: "asker",
+    askerKind: "family",
+    askerName: "Meera Rao",
+    askerStaffId: null,
+    askerStudentId: "kabir",
+    aboutStudentId: "kabir",
+    aboutOn: TODAY,
+    state: "done",
+    closedSide: "asker",
+    title: "Kabir was unwell on 10 November",
+  });
+
+  it("leaves the question Mrs Iyer wrote to the office as Aarav's mother out of her own lists, where it waits on her parent side", () => {
+    expect(onStaffLists(fromIyer, "staff-iyer")).toBe(false);
+  });
+
+  it("keeps a family's question she answers for the office, and her own question to a colleague, on her lists", () => {
+    expect(onStaffLists(office(null), "staff-iyer")).toBe(true);
+    expect(onStaffLists(request({ side: "asker", askerStaffId: "staff-iyer" }), "staff-iyer")).toBe(true);
+  });
+
+  it("keeps on Ms Rao's lists the reason her family sent her as Kabir's Class teacher, so the attendance register note stays hers to add", () => {
+    expect(onStaffLists(raoReason, ME)).toBe(true);
+    // Anything else her family wrote her lives on her parent side, as Mrs Iyer's does.
+    expect(onStaffLists({ ...raoReason, aboutOn: null, title: "Kabir's tablet" }, ME)).toBe(false);
+    // A reason her family sent another Class teacher is not hers to add.
+    expect(onStaffLists({ ...raoReason, recipient: recipient({ staffId: "staff-other" }) }, ME)).toBe(false);
+  });
+
+  it("opens Mrs Iyer's question as hers wherever she finds it: no Decline, no claim and no reply as the office", () => {
+    expect(actionsFor(fromIyer, "staff-iyer")).toEqual({ reply: true, accept: false, done: true, decline: false, withdraw: true });
+    expect(inView([fromIyer], "waiting", "staff-iyer")).toEqual([]);
+    expect(withWhom(fromIyer)).toBe("To the office");
+  });
+});
+

@@ -24528,7 +24528,7 @@
      "label": "New message",
      "to": "/[school]/messages/new",
      "when": null,
-     "at": "app/[school]/messages/page.tsx:94"
+     "at": "app/[school]/messages/page.tsx:96"
     },
     {
      "label": "A conversation's row",
@@ -24540,14 +24540,14 @@
      "label": "All, Nobody handling yet, You're handling, Everything open",
      "to": "/[school]/messages",
      "when": "Someone in a department, the admin, or anyone with a department's message in the list",
-     "at": "app/[school]/messages/page.tsx:185",
+     "at": "app/[school]/messages/page.tsx:187",
      "toNote": "/[school]/messages?view=waiting, ?view=mine or, for a head or the admin, ?view=open"
     },
     {
      "label": "Show unhandled",
      "to": "/[school]/messages",
      "when": "Opened by its address from a bookmark or an old link, narrowed to families' messages to the office (?from=families&to=<the Office department>); 'The office today' no longer links here (audit F-170)",
-     "at": "app/[school]/messages/page.tsx:109",
+     "at": "app/[school]/messages/page.tsx:111",
      "toNote": "/[school]/messages?view=waiting"
     },
     {
@@ -24596,8 +24596,8 @@
      ],
      "result": "opens",
      "note": "Every member of staff, each with their own conversations as asker or recipient (row-level security, requests_i_see(), migration 20261110150000); someone in a department also with the department's, and the admin with every department's (migration 20261121180000). The principal reads no one else's, and the admin no one else's conversation with a person",
-     "at": "app/[school]/messages/page.tsx:66",
-     "text": "readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() }),"
+     "at": "app/[school]/messages/page.tsx:67",
+     "text": "// A question their own family wrote from the parent side lives there, not in their staff list (#934)."
     }
    ],
    "differences": "Each person sees only the conversations they are a side of. Someone in a department also sees the messages sent to it, and the admin every department's, with the 'Nobody handling yet' and 'You're handling' tabs and who is handling each. Only a department's head today and the admin have 'Everything open', for the departments they run.",
@@ -24684,7 +24684,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:201"
+     "at": "app/[school]/messages/[requestId]/page.tsx:203"
     },
     {
      "label": "Hand over",
@@ -24715,7 +24715,7 @@
      "label": "Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they pressed Accept (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:224",
+     "at": "app/[school]/messages/[requestId]/page.tsx:226",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -24735,13 +24735,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:271"
+     "at": "app/[school]/messages/[requestId]/page.tsx:273"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:274"
+     "at": "app/[school]/messages/[requestId]/page.tsx:276"
     }
    ],
    "access": [
@@ -24783,7 +24783,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or anyone in the department it went to, and the admin, for a department's (row-level security, requests_i_see(), migrations 20261110150000 and 20261121180000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:135",
+     "at": "app/[school]/messages/[requestId]/page.tsx:137",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -24797,7 +24797,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal included, and the admin for a conversation that is not a department's), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:135",
+     "at": "app/[school]/messages/[requestId]/page.tsx:137",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
@@ -25020,19 +25020,19 @@
      "label": "See payslip",
      "to": "/[school]/your-time/pay/[month]",
      "when": null,
-     "at": "app/[school]/your-time/page.tsx:103"
+     "at": "app/[school]/your-time/page.tsx:104"
     },
     {
      "label": "Download PDF / Download Excel",
      "to": "/[school]/[...rest]",
      "when": "a Rahat document, sheet or presentation: the file downloads from /api/documents/[documentId]/download, and a refusal is shown beside the button",
-     "at": "app/[school]/your-time/page.tsx:157"
+     "at": "app/[school]/your-time/page.tsx:158"
     },
     {
      "label": "Open (a message to the office)",
      "to": "/[school]/your-time/messages/[requestId]",
      "when": null,
-     "at": "app/[school]/your-time/page.tsx:191"
+     "at": "app/[school]/your-time/page.tsx:192"
     },
     {
      "label": "Download (an upload)",
@@ -25062,7 +25062,7 @@
      ],
      "result": "opens",
      "note": "Only in the days after their last day at the school (two unless School set-up's Notice period says otherwise; my_leaving_days()), and then every other address of the school brings them here. While they are still at the school, or once those days are over, 'This page doesn't exist.'",
-     "at": "app/[school]/your-time/page.tsx:68",
+     "at": "app/[school]/your-time/page.tsx:69",
      "text": "const actor = await leaverForPage(school);"
     },
     {
@@ -25076,7 +25076,7 @@
      ],
      "result": "not-found",
      "note": "Every member of staff who is still at the school, as every sample person is, or whose days after their last day are over: 'This page doesn't exist.'",
-     "at": "app/[school]/your-time/page.tsx:69",
+     "at": "app/[school]/your-time/page.tsx:70",
      "text": "if (!actor) notFound();"
     },
     {

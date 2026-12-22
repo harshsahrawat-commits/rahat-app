@@ -8,6 +8,7 @@ import {
   inView,
   isDepartmentRequest,
   MESSAGES_WORDS,
+  onStaffLists,
   waitingCount,
   type InboxView,
 } from "@/lib/requests/messages";
@@ -63,8 +64,8 @@ export default async function MessagesPage({
 
   const today = todayInIndia();
   const [requests, myDepartments] = await Promise.all([
-    // Their own family's questions, written from the parent side, are theirs here too (#934).
-    staffMe(actor.supabase, actor.staffId).then((me) => readRequests(actor.supabase, [actor.schoolId], me)),
+    // A question their own family wrote from the parent side lives there, not in their staff list (#934).
+    staffMe(actor.supabase, actor.staffId).then(async (me) => (await readRequests(actor.supabase, [actor.schoolId], me)).filter((r) => onStaffLists(r, actor.staffId))),
     readMyDepartments(actor.supabase, actor.schoolId, actor.staffId, today),
   ]);
   const admin = isAdminRole(actor.role);

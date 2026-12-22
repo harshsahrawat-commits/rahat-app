@@ -184,6 +184,9 @@ export function sideOf(row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "
  * side; that question stays theirs on the staff side too, as
  * request_side_of_me() says, so they are never shown it as one to answer
  * (#934). A failed read throws, rather than showing it to them that way.
+ * One child differs from the database's rule: one whose admission was taken
+ * back as entered in error, which parent_children_display() leaves out and
+ * is_guardian_of() keeps (#1593; matching it needs a database read).
  */
 export async function staffMe(db: Db, staffId: string): Promise<Me> {
   return staffMeFrom(staffId, readData(await db.rpc("parent_children_display")) ?? []);

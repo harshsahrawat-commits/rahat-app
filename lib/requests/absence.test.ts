@@ -170,6 +170,18 @@ describe("the Class teacher's register note", () => {
     expect(registerOffer(note({ aboutOn: null }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "none" });
   });
 
+  it("offers Ms Rao, Class teacher of 3-A, the register note for the reason she sent as Aarav's own parent (#934)", () => {
+    // Her family wrote it from the parent side, so the database reads her as its asker; it reached her by name as Aarav's Class teacher.
+    const hers = note({ side: "asker", askerName: "Meera Rao" });
+    expect(registerOffer(hers, { status: "absent", notes: null }, "Unwell.", TODAY, "t1")).toEqual({ kind: "add_note", note: "Unwell (Meera Rao)" });
+    expect(registerOffer({ ...hers, neededBy: "2026-11-16", state: "open" }, { status: "absent", notes: null }, "Aarav was at school", TODAY, "t1")).toEqual({ kind: "mark_present" });
+  });
+
+  it("offers no register note to a parent on the staff who is not the note's Class teacher (#934)", () => {
+    expect(registerOffer(note({ side: "asker" }), { status: "absent", notes: null }, "Unwell.", TODAY, "t2")).toEqual({ kind: "none" });
+    expect(registerOffer(note({ side: "asker" }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "none" });
+  });
+
   it("says the child and the day above the register buttons, which only say Add note and Mark present", () => {
     const staff = ABSENCE_WORDS.staff;
     expect([staff.addButton, staff.markPresent]).toEqual(["Add note", "Mark present"]);

@@ -7,6 +7,7 @@ import { readMyMonths } from "@/lib/pay/reads";
 import { RELIEVING_WORDS } from "@/lib/leaving/relieving-letter";
 import { readMyRelievingLetters } from "@/lib/leaving/relieving-letter-read";
 import { PAY_WORDS } from "@/lib/pay/words";
+import { onStaffLists } from "@/lib/requests/messages";
 import { readRequests, staffMe } from "@/lib/requests/read";
 import { dayInWords } from "@/lib/school/dates";
 import { leaverForPage, type LeaverActor } from "@/lib/school/leaver-actor";
@@ -72,7 +73,8 @@ export default async function YourTimePage({ params }: { params: Promise<{ schoo
     readMyMonths(actor),
     readMyRelievingLetters(actor.supabase, actor.schoolId, actor.staffId),
     readMyFiles(actor),
-    staffMe(actor.supabase, actor.staffId).then((me) => readRequests(actor.supabase, [actor.schoolId], me)),
+    // A question their own family wrote from the parent side is not one of their questions to the office here (#934).
+    staffMe(actor.supabase, actor.staffId).then(async (me) => (await readRequests(actor.supabase, [actor.schoolId], me)).filter((r) => onStaffLists(r, actor.staffId))),
   ]);
   const day = (iso: string) => dayInWords(iso) ?? iso;
 

@@ -39,7 +39,7 @@ import { addDays, isChangeable } from "@/lib/attendance/register";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { ABSENCE_WORDS, isAbsenceReason } from "./absence";
+import { ABSENCE_WORDS, isAbsenceReason, receivesNote } from "./absence";
 import { DECLINE_WORDS } from "./compose";
 import type { RequestSummary } from "./read";
 
@@ -156,7 +156,10 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   }
   const closedAt = r.closedAt;
   const key = `request:${r.id}:${r.state}`;
-  if (r.side === "asker") {
+  // A reason the person's own family sent them as the child's Class teacher reads them as its asker, yet the
+  // register note is still theirs to add (#934): it is told to them as to any Class teacher. A family has no staff id.
+  const classTeacherOfOwn = r.side === "asker" && opts.staffId !== null && isAbsenceReason(r) && receivesNote(r, opts.staffId);
+  if (r.side === "asker" && !classTeacherOfOwn) {
     if (r.state === "declined") {
       const reason = r.declineReason ? DECLINE_WORDS[r.declineReason] : null;
       const detail = r.declineWords ? (reason && r.declineReason !== "other" ? `${reason}: ${r.declineWords}` : r.declineWords) : reason;

@@ -258,6 +258,13 @@ describe("my_messages and read_message", () => {
     expect((open.output as { conversations: unknown[] }).conversations).toHaveLength(1);
   });
 
+  it("leaves out of the list a question the person's own family wrote from the parent side, which lives there (#934)", async () => {
+    const theirs = summary({ id: uid(22), side: "asker", askerKind: "family", askerName: "Lata Iyer", askerStaffId: null, askerStudentId: AARAV, title: "Aarav's bus pass" });
+    const r = reads({ list: vi.fn(async () => [summary(), theirs]) });
+    const done = await tool("my_messages", r).run({ open: false }, undefined);
+    expect((done.output as { conversations: { id: string }[] }).conversations.map((c) => c.id)).toEqual([REQ]);
+  });
+
   it("reads one conversation through, with what the person may still do", async () => {
     const done = await tool("read_message").run({ id: REQ }, undefined);
     expect(done.output).toEqual({

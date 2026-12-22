@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-21 at 2596e14
+verified: 2026-12-22 at 19cd5e6
 ---
 # Requests: people reach each other through Rahat
 
@@ -198,8 +198,12 @@ never its own asker: the member of staff who asked it, or a parent of the
 child a family's question is from, such as a clerk whose own child is at the
 school. A member of staff who asked it reads it as its asker. A clerk who
 asked it as a parent and opens it on the staff side is told who is handling
-it once someone is, and nothing while nobody is (her page still offers her
-the office's side otherwise, #934). The head or the admin hands it to
+it once someone is, and nothing while nobody is. On the staff side it reads
+as hers, as `request_side_of_me()` says, with no Decline, no reply as the
+office and no claim, and her Messages list, Waiting for you, bell and Rahat
+bar there leave it out: it lives on her parent side (#934, the coordinator's
+choice of 22 December 2026). A Class teacher whose own family sends them a
+reason for an absence still adds it to the attendance register's note. The head or the admin hands it to
 someone else in it, never its asker (`hand_request()`), and whoever is
 handling it, the head or the admin lets it go back to the others
 (`release_request()`). The principal and the admin read the counts only:

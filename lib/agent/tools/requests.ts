@@ -37,6 +37,7 @@ import {
   isDepartmentRequest,
   isYourTurn,
   MESSAGES_WORDS,
+  onStaffLists,
   withWhom,
   type ConversationActions,
 } from "@/lib/requests/messages";
@@ -226,7 +227,8 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
     async run({ open }) {
       const staffId = await reads.me(ctx);
       if (!staffId) return notStaff;
-      const all = await reads.list(ctx, staffId);
+      // A question their own family wrote from the parent side lives there, as in Messages (#934).
+      const all = (await reads.list(ctx, staffId)).filter((r) => onStaffLists(r, staffId));
       const rows = open ? all.filter((r) => r.state === "open") : all;
       if (rows.length === 0) return { output: { none: open ? "No open conversations." : MESSAGES_WORDS.none }, line: "No conversations" };
       const shown = rows.slice(0, MESSAGES_SHOWN);

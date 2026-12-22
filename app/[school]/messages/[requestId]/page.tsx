@@ -40,7 +40,7 @@ import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
-import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
+import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, receivesNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
 import { readData } from "@/lib/supabase/read-guard";
 import { childOf, readNames, readSectionLabel } from "../names";
 import ClaimOnOpen from "./ClaimOnOpen";
@@ -239,8 +239,8 @@ export default async function ConversationPage({
           inDepartment ? (
             <ClaimOnOpen school={school} requestId={r.id} department={departmentInWords(shared)} />
           ) : admin ? (
-            // Only the admin, outside the department, handles it by answering. Anyone else who reads it here
-            // (a teacher reading her own family's question to the office, #934) never does.
+            // Only the admin, outside the department, handles it by answering. Anyone else who reads it here never
+            // does; a question their own family wrote reads as theirs and never comes here (#934).
             <p className="mt-3 max-w-[860px] text-[15px] text-text">{talk.nobodyHandlingOutside(departmentInWords(shared))}</p>
           ) : null
         ) : shared.claimedBy === actor.staffId ? (
@@ -367,7 +367,8 @@ async function registerFor(
   child: string | null,
   messages: readonly RequestMessage[],
 ): Promise<{ offer: RegisterOffer; where: { sectionId: string; studentId: string; day: string } | null; dayLabel: string } | null> {
-  if (!isAbsenceNote(r) || r.side !== "recipient" || !child) return null;
+  // Its Class teacher keeps the offer on a note their own family sent them (#934).
+  if (!isAbsenceNote(r) || !receivesNote(r, actor.staffId) || !child) return null;
   const today = todayInIndia();
   const mark = readData(
     await actor.supabase
@@ -396,7 +397,7 @@ async function registerFor(
   if (!sectionId || !readData(await actor.supabase.rpc("may_take_register", { p_section: sectionId, p_day: r.aboutOn }))) return null;
   const reason = messages.find((m) => m.side === "asker")?.body ?? null;
   return {
-    offer: registerOffer(r, mark, reason, today),
+    offer: registerOffer(r, mark, reason, today, actor.staffId),
     where: mark ? { sectionId: mark.section_id, studentId: child, day: r.aboutOn } : null,
     dayLabel: dayName(r.aboutOn, today),
   };
