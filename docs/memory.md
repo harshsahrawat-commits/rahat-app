@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-22 at af9dd0c1
+verified: 2026-12-22 at 4f67909
 ---
 # Memory: what Rahat remembers for each person
 
@@ -37,8 +37,8 @@ Three kinds of remembered things, kept apart:
   principal, the counsellor and the admin. Parents never see it (decision 1);
   they read only what they were told about a note (section 8, idea B).
   The same shape sits on an admission application, for everyone who handles
-  admissions. A note is corrected by a new version and marked "No longer true"
-  when it stops being true; the writer cannot delete it, because colleagues
+  admissions. A note is corrected by a new version and marked outdated ("Mark
+  outdated") when it stops being true; the writer cannot delete it, because colleagues
   relied on it; only the admin removes one.
 - **The private diary: one person's memory.** One per person per school, for
   every member of staff and every parent. Only its owner reads it: not the
@@ -253,6 +253,12 @@ The same run warns the Rahat team by email before Supermemory's credit runs
 out: once a day it reads the balance, and it emails on the day of a refusal
 for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,
 "Rahat's clock").
+The admin sees whether it is running: one line at the top of School set-up,
+read through `clock_last_run()`, says Running, Behind (runs start but none
+has finished all its work in a day, or none ever has; a run that leaves work
+for the next is ordinary), Stopped (no run in three hours) or Not started yet, and when it is not running leads to "Tell Rahat", the Feedback
+and ideas box, since the admin cannot restart it herself
+(`lib/school/clock-heartbeat.ts`; should-have a13, 22 December 2026).
 
 ## 3. The screens
 
@@ -261,7 +267,7 @@ for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,
 - **My memory** (`/[school]/memory`, in the side menu's rows under the person's
   name, `app/[school]/memory/page.tsx`): "Write note"; "Promises", the person's
   open promises with Done (and, for one Rahat picked up, "Rahat picked this up
-  from your note" and "Not a promise"); "Search memory", with "Show
+  from your note" and "Not promised"); "Search memory", with "Show
   outdated"; then a card per child, each with its newest notes and a link
   to the rest, then a card per Section and per colleague, "Admission
   applications", "Children you no longer teach", "Not about a child", and "How
@@ -347,8 +353,8 @@ and 3 (a) of 1 November).
   again when corrected.
 - **What the person sees**: the promise on their Promises and in "Waiting for
   you", in the note's own words (answer 1 (a)), marked "Rahat picked this up
-  from your note", with "Not a promise", which takes it off for good. Its
-  buttons read "Not a promise" then "Done" on every screen. A promise Rahat
+  from your note", with "Not promised", which takes it off for good. Its
+  buttons read "Not promised" then "Done" on every screen. A promise Rahat
   picked up is kept off the child's card on My memory and out of its count
   while it is still to keep and shows under "Promises", since it repeats the
   note it came from (#488); once done or closed it is on its card, and a
@@ -481,8 +487,6 @@ sent in time order.
   section 15). So the first check on app.userahat.com comes once the first
   school is loaded: a note that names a day becomes a promise, and a search
   finds a note by meaning (#490).
-- **The clock's heartbeat for the admin**: `clock_last_run()` is there for the
-  admin's set-up page, which is still to build.
 - **Rahat choosing who should know about a note, and telling the parent** (the
   owner's answer Q3 beyond its options, 30 October 2026, and his direction of 31
   October): a fact that plainly helps the parent (weak eyesight, so the child is

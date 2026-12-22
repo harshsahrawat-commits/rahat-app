@@ -73,6 +73,9 @@ test("20. A family pays its fees by UPI: Pooja pays Aarav's fees due so far and 
   await step("Step 2: Pooja pays Aarav's fees by the school's UPI QR and says I've paid", async () => {
     await pooja.goto("/parent/fees");
     await pooja.getByRole("button", { name: /^Pay/ }).first().click();
+    // Before paying she sees what the months come to, head by head (Harsh, 22 December 2026).
+    const breakdown = pooja.getByRole("table", { name: "What you pay" });
+    await expect(breakdown.getByRole("rowheader", { name: "Tuition" })).toBeVisible();
     // The QR carries the school's UPI ID, the amount and the note (check 6).
     await expect(pooja.getByRole("img", { name: /^To / })).toBeVisible();
     await pooja.getByRole("textbox", { name: /^Bank reference/ }).fill(reference);

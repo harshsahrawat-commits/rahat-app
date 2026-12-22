@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountPaise, claimLines, daysBefore, familyClaims, feeMonths, linesPaise, MAX_PAY_LINES, owedByNow, owedFor, payLineCount, payWays } from "./fees";
+import { amountPaise, claimLines, daysBefore, familyClaims, feeMonths, linesPaise, MAX_PAY_LINES, owedByNow, owedFor, payBreakdown, payLineCount, payWays } from "./fees";
 
 const line = (month: string, head: string, due: number, paid = 0, waiting = 0, headId = head.toLowerCase()) => ({
   month, head_id: headId, head, choice: null as unknown as string, amount: due, concession: 0, due, due_on: `${month.slice(0, 8)}10`, paid, waiting,
@@ -94,5 +94,51 @@ describe("what a family's I've paid carries", () => {
     const months = feeMonths(kabir);
     expect(payLineCount(months, ["2026-10-01", "2026-12-01"])).toBe(2);
     expect(MAX_PAY_LINES).toBe(60);
+  });
+});
+
+describe("the Pay box's breakdown of the charges, before a family pays (Harsh, 22 December 2026)", () => {
+  // Meera: tuition ₹5,000 less her 50% staff-child concession, and bus band 2 ₹2,000, due on the 10th.
+  // Sunita has paid ₹1,000 of November's tuition; October is paid in full.
+  const withConcession = (month: string, head: string, amount: number, concession: number, paid = 0, waiting = 0) => ({
+    ...line(month, head, amount - concession, paid, waiting),
+    amount,
+    concession,
+  });
+  const meera = [
+    withConcession("2026-10-01", "Tuition", 5000, 2500, 2500), withConcession("2026-10-01", "Transport", 2000, 0, 2000),
+    withConcession("2026-11-01", "Tuition", 5000, 2500, 1000), withConcession("2026-11-01", "Transport", 2000, 0),
+    withConcession("2026-12-01", "Tuition", 5000, 2500), withConcession("2026-12-01", "Transport", 2000, 0, 0, 500),
+  ];
+
+  it("Sunita ticks November and December for Meera and sees each head's charge, the concession, what is already paid, and what she pays, adding up to the total", () => {
+    const months = feeMonths(meera);
+    const rows = payBreakdown(months, ["2026-11-01", "2026-12-01"]);
+    expect(rows).toEqual([
+      { headId: "tuition", head: "Tuition", charge: 10000, concession: 5000, paid: 1000, toPay: 4000 },
+      { headId: "transport", head: "Transport", charge: 4000, concession: 0, paid: 500, toPay: 3500 },
+    ]);
+    expect(rows.reduce((t, r) => t + r.toPay, 0)).toBe(owedFor(months, ["2026-11-01", "2026-12-01"]));
+    expect(rows.reduce((t, r) => t + r.toPay, 0)).toBe(7500);
+  });
+
+  it("each row's charge less its concession and what is paid is what it pays, the same as I've paid sends", () => {
+    const months = feeMonths(meera);
+    const chosen = ["2026-11-01", "2026-12-01"];
+    for (const r of payBreakdown(months, chosen)) expect(r.charge - r.concession - r.paid).toBe(r.toPay);
+    const sent = claimLines(meera, chosen)!;
+    expect(linesPaise(sent) / 100).toBe(7500);
+  });
+
+  it("a month paid in full, or one not ticked, adds no row and nothing to pay", () => {
+    const months = feeMonths(meera);
+    expect(payBreakdown(months, ["2026-10-01"])).toEqual([]);
+    expect(payBreakdown(months, [])).toEqual([]);
+    expect(payBreakdown(months, ["2026-12-01"]).map((r) => r.toPay)).toEqual([2500, 1500]);
+  });
+
+  it("the month rows carry each head's charge and concession too", () => {
+    const nov = feeMonths(meera).find((m) => m.month === "2026-11-01")!;
+    expect(nov.lines[0]).toMatchObject({ head: "Tuition", charge: 5000, concession: 2500, due: 2500, paid: 1000, owed: 1500 });
   });
 });

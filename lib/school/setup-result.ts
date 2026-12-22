@@ -37,6 +37,7 @@ export type SetupField =
   | "section"
   | "sections"
   | "classLevel"
+  | "departments"
   | "subject"
   | "from"
   | "endsOn"
