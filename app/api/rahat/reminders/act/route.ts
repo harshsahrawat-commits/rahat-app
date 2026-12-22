@@ -9,7 +9,7 @@ const ACTS = ["done", "later", "stop"] as const;
 type Act = (typeof ACTS)[number];
 
 /**
- * POST /api/rahat/reminders/act — Done, "In an hour" or Stop on one of the
+ * POST /api/rahat/reminders/act — Done, "In 1 hour" or Stop on one of the
  * person's reminders (lib/reminders/view.ts): from the bar across the top of
  * a page, "Waiting for you", the bell, or the Reminders list on Your chats.
  * Body `{ school, reminderId, act }`, act being "done", "later" or "stop".
@@ -19,10 +19,10 @@ type Act = (typeof ACTS)[number];
  * under that sign-in through rahat_reminder_done(), rahat_reminder_later()
  * or rahat_stop_reminder(), which find only their own (migration
  * 20261106210000). Done finishes a one-off and moves a repeating one to its
- * next time; "In an hour" shows it again an hour from now; Stop ends it for
+ * next time; "In 1 hour" shows it again an hour from now; Stop ends it for
  * good. Answers `{ ok: true }`. Refused with words: not a press (400),
  * signed out (401), not on this school's staff (403), a reminder that is not
- * theirs (404), one that has finished, for "In an hour" (409), too many
+ * theirs (404), one that has finished, for "In 1 hour" (409), too many
  * presses (429), and the school not answering (502).
  */
 export async function POST(req: Request) {

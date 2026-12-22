@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * "In an hour" and "Done" on one of the person's own reminders, wherever a
+ * "In 1 hour" and "Done" on one of the person's own reminders, wherever a
  * due one shows: the bar across the top of the page (./ReminderBar.tsx),
  * "Waiting for you" on the home page and the bell (lib/reminders/view.ts;
  * the owner, 6 November 2026). Done finishes a one-off and moves a
- * repeating reminder on to its next time; "In an hour" shows it again an
+ * repeating reminder on to its next time; "In 1 hour" shows it again an
  * hour from now. Either asks POST /api/rahat/reminders/act under the
  * person's own sign-in, then reads the page again, so the reminder leaves
  * the bar, the list and the bell together.

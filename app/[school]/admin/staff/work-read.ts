@@ -46,7 +46,7 @@ export type DutyItem = {
   id: string;
   code: string;
   label: string;
-  /** Where it applies, in words: "8-B", "Class I to Class V", "Mathematics"; null when nowhere in particular. */
+  /** Where it applies, in words: "8-B", "Class I to Class V", "Mathematics", "Finance"; null when nowhere in particular. */
   where: string | null;
   sectionId: string | null;
   from: string;
@@ -105,12 +105,17 @@ export async function readStaffWork(
   const sectionIds = [
     ...new Set([...groupSections.map((g) => g.section_id), ...duties.map((d) => d.section_id).filter((x): x is string => !!x)]),
   ];
-  const [sections, classesRes, subjectsRes] = await Promise.all([
+  const heldDepartmentIds = [...new Set(duties.flatMap((d) => d.department_ids ?? []))];
+  const [sections, classesRes, subjectsRes, departmentsRes] = await Promise.all([
     inBatches(sectionIds, async (batch) =>
       readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", batch)) ?? [],
     ),
     supabase.from("class_levels").select("id, name, short_name, sort_order").eq("school_id", schoolId).order("sort_order"),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
+    // A Leave approver's departments (audit F-059), named even once switched off; read only when one is held.
+    heldDepartmentIds.length === 0
+      ? null
+      : supabase.from("departments").select("id, name, sort_order").eq("school_id", schoolId).in("id", heldDepartmentIds).order("sort_order").order("name"),
   ]);
   const classes = readData(classesRes) ?? [];
   const classOf = new Map(classes.map((c) => [c.id, c] as const));
@@ -143,10 +148,13 @@ export async function readStaffWork(
       ordered.map((id) => ({ label: labelOfSection.get(id)!, place: rankOfSection.get(id)! })),
     );
   }
-  const classesInWords = (ids: string[]) => {
-    const names = [...ids].sort((a, b) => (classOrder.get(a) ?? 0) - (classOrder.get(b) ?? 0)).map((id) => classOf.get(id)?.name ?? "");
-    return andList(names.filter(Boolean));
-  };
+  const classNames = (ids: string[]) =>
+    [...ids].sort((a, b) => (classOrder.get(a) ?? 0) - (classOrder.get(b) ?? 0)).map((id) => classOf.get(id)?.name ?? "");
+  const departments = departmentsRes ? (readData(departmentsRes) ?? []) : [];
+  const departmentNames = (ids: string[]) => departments.filter((dep) => ids.includes(dep.id)).map((dep) => dep.name);
+  // A Leave approver's Classes, then its departments: "Class III and Finance".
+  const placesInWords = (classIds: string[], departmentIds: string[]) =>
+    andList([...classNames(classIds), ...departmentNames(departmentIds)].filter(Boolean));
 
   const work = new Map<string, StaffWork>();
   const of = (staffId: string) => {
@@ -176,7 +184,9 @@ export async function readStaffWork(
   for (const d of duties) {
     let where: string | null = null;
     if (d.section_id) where = labelOfSection.get(d.section_id) ?? null;
-    else if (d.class_level_ids && d.class_level_ids.length > 0) where = classesInWords(d.class_level_ids);
+    else if ((d.class_level_ids?.length ?? 0) > 0 || (d.department_ids?.length ?? 0) > 0) {
+      where = placesInWords(d.class_level_ids ?? [], d.department_ids ?? []);
+    }
     else if (d.class_level_id) where = classOf.get(d.class_level_id)?.name ?? null;
     else if (d.subject_id) where = subjectName.get(d.subject_id) ?? null;
     of(d.staff_id).duties.push({

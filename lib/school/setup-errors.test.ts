@@ -83,6 +83,13 @@ const MEMBERSHIP_GUARD_MIGRATION = readFileSync(
   "utf8",
 );
 const MEMBERSHIP_GUARD_HINTS = ["membership_would_strand_marks"];
+// A Leave approver's departments (audit F-059): the Staff page's person page
+// gives them, and the re-poured responsibility guard refuses any but this school's.
+const LEAVE_APPROVER_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261222180000_a_leave_approver_for_departments.sql"),
+  "utf8",
+);
+const LEAVE_APPROVER_HINTS = ["responsibility_department_unknown"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -108,6 +115,7 @@ describe("setupErrorKind", () => {
     for (const hint of DEPARTMENT_HINTS) expect(DEPARTMENTS_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of CASE_FILE_HINTS) expect(CASE_FILE_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of MEMBERSHIP_GUARD_HINTS) expect(MEMBERSHIP_GUARD_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of LEAVE_APPROVER_HINTS) expect(LEAVE_APPROVER_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
         ...raised,
@@ -117,6 +125,7 @@ describe("setupErrorKind", () => {
         ...DEPARTMENT_HINTS,
         ...CASE_FILE_HINTS,
         ...MEMBERSHIP_GUARD_HINTS,
+        ...LEAVE_APPROVER_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });

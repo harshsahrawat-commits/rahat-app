@@ -8,17 +8,15 @@
  *
  * While the microphone is opening, a press cancels, so a browser that never
  * answers (a permission prompt closed without a choice) cannot leave the
- * button stuck.
+ * button stuck. The button then reads "Opening…", and the quiet line beside
+ * it says what is opening and that a press cancels.
  */
 
 import { Mic, Square } from "lucide-react";
+import { SPEAK_BUTTON_WORDS } from "./speak-words";
 import type { useSpeak } from "./useSpeak";
 
-export const SPEAK_BUTTON_WORDS = {
-  starting: "Opening the microphone… (press to cancel)",
-  stop: "Stop listening",
-  listening: "Listening.",
-} as const;
+export { SPEAK_BUTTON_WORDS };
 
 type Props = {
   speak: ReturnType<typeof useSpeak>;
@@ -56,6 +54,10 @@ export default function SpeakButton({ speak, label, hint }: Props) {
           <p role="status" className="flex items-center gap-2 text-[15px] text-muted">
             <span aria-hidden="true" className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-primary" />
             {hint ? `${W.listening} ${hint}` : W.listening}
+          </p>
+        ) : starting ? (
+          <p role="status" className="text-[15px] text-muted">
+            {W.startingLine}
           </p>
         ) : null}
       </div>

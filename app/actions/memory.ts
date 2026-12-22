@@ -188,7 +188,7 @@ export async function saveMemoryEntry(slug: string, input: MemoryEntryInput): Pr
   return answer(result);
 }
 
-/** "No longer true" from a day (today when the screen sends today), or true again with null. */
+/** "Mark outdated": no longer true from a day (today when the screen sends today), or true again with null. */
 export async function closeMemoryEntry(slug: string, entryId: string, until: string | null): Promise<Done> {
   const g = await gate(slug);
   if (!g.ok) return g;
@@ -214,7 +214,7 @@ export async function markCommitmentDone(slug: string, entryId: string, done: bo
 }
 
 /**
- * "Not a promise": takes a promise Rahat picked up off the person's list for
+ * "Not promised": takes a promise Rahat picked up off the person's list for
  * good, every version, and its copies; Rahat never picks that note up again.
  */
 export async function markNotAPromise(slug: string, entryId: string): Promise<Done> {

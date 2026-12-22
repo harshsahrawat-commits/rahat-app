@@ -35396,6 +35396,131 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Harsh, 5 December 2026 (audit F-059): approving leave is an add-on
+    // responsibility any employee can hold, and a school may have one approver
+    // for the teachers, one for Finance and one for Accounts, or one for all.
+    it("Mr Rao (office; Leave approver for Finance) approves the leave of Mrs Gupta (office; in Finance); Mrs Verma (teacher; Leave approver for Class III) still approves the Class III teacher's; a whole-school holder approves everyone (audit F-059)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const RAO = "00000000-9494-9494-9494-000000000003";
+        const GUPTA = "00000000-9494-9494-9494-000000000004";
+        const JOSHI = "00000000-9494-9494-9494-000000000005"; // in the school's own Accounts department
+        const KAPUR = "00000000-9494-9494-9494-000000000006"; // Leave approver for Accounts
+        await addStaff(RAO, S1, "office", "Mr Rao");
+        await addStaff(GUPTA, S1, "office", "Mrs Gupta");
+        await addStaff(JOSHI, S1, "office", "Mr Joshi");
+        await addStaff(KAPUR, S1, "office", "Mrs Kapur");
+        const [rao, gupta, joshi, kapur] = [await staffOf(RAO), await staffOf(GUPTA), await staffOf(JOSHI), await staffOf(KAPUR)];
+        const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const accounts = await insId("insert into departments (school_id, name) values ($1, 'Accounts') returning id", [S1]);
+        const place = (department: string, staff: string) =>
+          insId(
+            "insert into department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, '2026-04-01') returning id",
+            [S1, department, staff],
+          );
+        await place(finance, rao);
+        const guptaInFinance = await place(finance, gupta);
+        await place(accounts, joshi);
+        await client.query("update departments set is_on = true where id = any ($1)", [[finance, accounts, office]]);
+        const approvers = async (staff: string) =>
+          (await client.query<{ id: string }>(`select leave_approvers($1, $2, ${TODAY}) as id`, [S1, staff])).rows
+            .map((r) => r.id)
+            .sort();
+        const GIVE = `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, department_ids, valid_from)
+                      values ($1, $2, $3, $4, $5, '2026-04-01') returning id`;
+
+        // Check 6: the admin gives Mr Rao "Leave approver" by ticking Finance, and Mrs Kapur by ticking Accounts.
+        await as(ADM);
+        const raoPost = await insId(GIVE, [S1, rao, "leave_approver", null, [finance]]);
+        await insId(GIVE, [S1, kapur, "leave_approver", null, [accounts]]);
+        await as(null);
+
+        // Check 1: Mrs Gupta's leave goes to Mr Rao, and no longer to the principal.
+        expect(await approvers(gupta)).toEqual([rao]);
+        // Check 2: the Class III teacher's still goes to Mrs Verma alone, not to Mr Rao.
+        expect(await approvers(p.tpri)).toEqual([p.vp]);
+        // Check 7: several approvers in one school: Accounts' Mr Joshi goes to Mrs Kapur.
+        expect(await approvers(joshi)).toEqual([kapur]);
+        // Someone in no department an approver holds, and nobody approves their own: the principal.
+        expect(await approvers(p.off)).toEqual([p.p1]);
+        expect(await approvers(rao)).toEqual([p.p1]);
+        // Who decides after Mr Rao leaves, listed before Save: the principal.
+        const without = async (staff: string, leaver: string) =>
+          (await client.query<{ id: string }>(`select leave_approvers_without($1, $2, ${TODAY}, $3) as id`, [S1, staff, leaver])).rows
+            .map((r) => r.id)
+            .sort();
+        expect(await without(gupta, rao)).toEqual([p.p1]);
+        expect(await without(joshi, rao)).toEqual([kapur]);
+
+        // Mr Rao finds her leave to decide, and only hers; Mrs Verma does not see it.
+        const mine = async () =>
+          (await client.query<{ id: string }>("select staff_i_approve_leave() as id")).rows.map((r) => r.id).sort();
+        await as(RAO);
+        expect(await mine()).toEqual([gupta]);
+        await as(VP);
+        expect(await mine()).not.toContain(gupta);
+
+        // She applies; Mr Rao approves; it is an absence.
+        await as(null);
+        const d = await openDay(3);
+        await as(GUPTA);
+        const leave = await apply(gupta, p.casual, d, d);
+        await as(RAO);
+        await decide(leave, true);
+        await as(null);
+        expect(await leaveRow(leave)).toMatchObject({ state: "approved", decided_by: rao });
+
+        // Check 3: a whole-school holder approves everyone, Finance included, beside the department's own.
+        const hm = await wholeSchoolApprover();
+        expect(await approvers(gupta)).toEqual([rao, hm].sort());
+        expect(await approvers(p.off)).toEqual([hm]);
+
+        // Check 4: Finance switched off, its work going to the Office: Mr Rao reaches nobody through it.
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [finance, office]);
+        expect(await approvers(gupta)).toEqual([hm]);
+        await client.query("update departments set is_on = true where id = $1", [finance]);
+        expect(await approvers(gupta)).toEqual([rao, hm].sort());
+
+        // Check 5: her place in Finance ended yesterday: Mr Rao no longer approves her leave.
+        await client.query(`update department_members set valid_to = ${TODAY} - 1 where id = $1`, [guptaInFinance]);
+        expect(await approvers(gupta)).toEqual([hm]);
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1 where staff_id = $1 and code = 'leave_approver'`,
+          [hm],
+        );
+        expect(await approvers(gupta)).toEqual([p.p1]);
+
+        // One Leave approver may hold Classes and departments together.
+        await client.query(`update department_members set valid_to = null where id = $1`, [guptaInFinance]);
+        await as(ADM);
+        await insId(GIVE, [S1, p.vp, "leave_approver", [s.lvl7], [finance]]);
+        await as(null);
+        expect(await approvers(p.tsec)).toEqual([p.vp]);
+        expect(await approvers(gupta)).toEqual([rao, p.vp].sort());
+
+        // Only a Leave approver holds departments, each this school's and each once, and they never change.
+        const s2Finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S2]);
+        await as(ADM);
+        for (const [code, departments] of [
+          ["arrangement_in_charge", [finance]],
+          ["leave_approver", []],
+          ["leave_approver", [finance, finance]],
+          ["leave_approver", [s2Finance]],
+        ] as const) {
+          expect(await hintFrom(GIVE, [S1, joshi, code, null, departments]), `${code} ${departments.length}`).toBe(
+            "responsibility_department_unknown",
+          );
+        }
+        expect(
+          await hintFrom("update responsibility_assignments set department_ids = $2 where id = $1", [raoPost, [accounts]]),
+        ).toBe("responsibility_moves");
+        expect(
+          await hintFrom("update responsibility_assignments set department_ids = null where id = $1", [raoPost]),
+        ).toBe("responsibility_moves");
+      });
+    });
+
     it("she applies, whoever approves her leave decides, the first to decide settles it; approved, it is an absence; colleagues see only names and dates", async () => {
       await inTx(async (as) => {
         const p = await people();

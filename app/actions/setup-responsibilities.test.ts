@@ -123,6 +123,38 @@ describe("assignResponsibility", () => {
     });
   });
 
+  // Harsh, 5 December 2026 (audit F-059): a Leave approver for Finance, beside one for the teachers.
+  it("records the departments a Leave approver holds, each once, and refuses departments for any other responsibility", async () => {
+    const supabase = setup({ "responsibility_assignments.insert": { data: { id: ROW } } });
+    const finance = id(8);
+    expect(
+      await assignResponsibility("sunrise", { staffId: PERSON, code: "leave_approver", departmentIds: [finance, finance], from: "2026-04-01" }),
+    ).toEqual({ ok: true, id: ROW });
+    expect(callsOf(supabase, "responsibility_assignments", "insert")[0]!.args[0]).toMatchObject({
+      code: "leave_approver",
+      class_level_ids: null,
+      department_ids: [finance],
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ payload: { department_ids: [finance] } });
+    const refused = setup();
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "in_charge", departmentIds: [finance], from: "2026-04-01" })).toEqual({
+      ok: false,
+      error: "Only a Leave approver holds departments. Choose switched-on departments of your school, each once.",
+      field: "departments",
+    });
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "leave_approver", departmentIds: ["nope"], from: "2026-04-01" })).toMatchObject({
+      ok: false,
+      field: "departments",
+    });
+    expect(callsOf(refused, "responsibility_assignments", "insert")).toHaveLength(0);
+    // Another school's department, or a repeat, is refused by the database too.
+    setup({ "responsibility_assignments.insert": { error: { code: "23514", hint: "responsibility_department_unknown" } } });
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "leave_approver", departmentIds: [finance], from: "2026-04-01" })).toMatchObject({
+      ok: false,
+      field: "departments",
+    });
+  });
+
   it("carries a school responsibility's subject, and no Section", async () => {
     const supabase = setup({ "responsibility_assignments.insert": { data: { id: ROW } } });
     expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "hod", subjectId: SUBJECT, from: "2026-04-01" })).toEqual({ ok: true, id: ROW });
