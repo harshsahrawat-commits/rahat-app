@@ -21,7 +21,7 @@
 --      the old rule an APAAR ID typed on the wrong child could never go on the
 --      right one. And a child has at most one standing APAAR ID and one
 --      standing PEN.
---   §2 child_ids(school, child): the child's standing APAAR ID and PEN, for
+--   §2 child_ids(child): the child's standing APAAR ID and PEN, for
 --      the admin, whoever holds pupils.admit (the office) and the child's
 --      confirmed family; no row for anyone else, teachers included.
 --   §3 set_child_id(school, child, kind, value): the admin or whoever holds
@@ -73,7 +73,7 @@ comment on index public.identity_claims_one_standing_id_key is
 
 -- ─── §2 who reads a child's APAAR ID and PEN ────────────────────────────────
 
-create or replace function public.child_ids(p_school uuid, p_student uuid)
+create or replace function public.child_ids(p_student uuid)
 returns table (apaar_id text, pen text)
 language sql stable security definer set search_path = '' as $$
   select
@@ -85,15 +85,14 @@ language sql stable security definer set search_path = '' as $$
         and c.claim_type = 'pen' and c.valid_to is null)
   from public.students st
   where st.id = p_student
-    and st.school_id = p_school
-    and (public.is_admin(p_school)
-         or public.has_ability(p_school, 'pupils.admit')
-         or public.is_guardian_of(p_school, p_student));
+    and (public.is_admin(st.school_id)
+         or public.has_ability(st.school_id, 'pupils.admit')
+         or public.is_guardian_of(st.school_id, st.id));
 $$;
-revoke execute on function public.child_ids(uuid, uuid) from public, anon;
-grant execute on function public.child_ids(uuid, uuid) to authenticated;
-comment on function public.child_ids(uuid, uuid) is
-  'A child''s standing APAAR ID and PEN (identity_claims, valid_to is null), each null when none stands. One row for the admin, whoever holds pupils.admit and the child''s confirmed family; no row for anyone else (the families-own-details plan, P6; 20261222170000).';
+revoke execute on function public.child_ids(uuid) from public, anon;
+grant execute on function public.child_ids(uuid) to authenticated;
+comment on function public.child_ids(uuid) is
+  'A child''s standing APAAR ID and PEN (identity_claims, valid_to is null), each null when none stands. One row for the admin of the child''s school, whoever holds pupils.admit there and the child''s confirmed family; no row for anyone else (the families-own-details plan, P6; 20261222170000).';
 
 -- ─── §3 the office types or corrects one ────────────────────────────────────
 

@@ -22,7 +22,7 @@
 set lock_timeout = '10s';
 
 drop function public.set_child_id(uuid, uuid, text, text);
-drop function public.child_ids(uuid, uuid);
+drop function public.child_ids(uuid);
 
 drop index public.identity_claims_one_standing_id_key;
 drop index public.identity_claims_standing_value_key;

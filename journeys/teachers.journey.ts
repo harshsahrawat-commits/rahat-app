@@ -170,8 +170,8 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
   });
 });
 
-test("16. A child's page: every member of staff reads Aarav's In an emergency box, and only those who look after him read his health notes, what Rahat has learned and his attendance", async ({ cast }) => {
-  walks("/[school]/students", "/[school]/students/[studentId]", "/[school]/students/[studentId]/attendance");
+test("16. A child's page: every member of staff reads Aarav's In an emergency box, only those who look after him read his health notes, what Rahat has learned and his attendance, and the office types his APAAR ID, which his mother reads", async ({ cast }) => {
+  walks("/[school]/students", "/[school]/students/[studentId]", "/[school]/students/[studentId]/attendance", "/parent");
   const child = "Aarav Test";
   // Aarav's emergency facts in the sample school (supabase/seed.sql): what every member of staff reads.
   const box = ["B+", "Mild asthma", "Peanuts", `${PEOPLE.pooja.name} (Mother), 9800000001`];
@@ -229,11 +229,43 @@ test("16. A child's page: every member of staff reads Aarav's In an emergency bo
     await expect(tarun.getByRole("region", { name: "What colleagues know" }).getByText("Nothing yet.")).toBeVisible();
     await expect(tarun.getByRole("region", { name: "What the numbers show" }).getByText("Nothing yet.")).toBeVisible();
   });
-  await step("Finish: Tarun opens Aarav's attendance and reads his marked days month by month, his absences among them", async () => {
+  await step("Step 7: Tarun opens Aarav's attendance and reads his marked days month by month, his absences among them", async () => {
     // No line is open on the test stack (no nightly checks run), so no day is marked Counted; lib/memory/child-attendance.test.ts covers that.
     await tarun.goto(`${page}/attendance`);
     await expect(tarun.getByRole("heading", { level: 1, name: "Aarav's attendance" })).toBeVisible();
     await expect(tarun.getByText(/^Absent: \d+$/)).toBeVisible();
     await expect(tarun.getByRole("main").getByText("Absent", { exact: true }).first()).toBeVisible();
+  });
+
+  // Check 8 of the families-own-details plan (P6): the office types a child's APAAR ID once, after admission;
+  // his family reads it and cannot change it, and a teacher does not read it (the coordinator's reading, 21 December 2026).
+  const apaar = "400016000016";
+  // Omkar (office; admits children).
+  const omkar = await cast.as("omkar");
+  await step("Step 8: Omkar, who admits children, types Aarav's APAAR ID on his page and it stands there", async () => {
+    await omkar.goto(page);
+    await expect(omkar.getByRole("heading", { level: 1, name: child })).toBeVisible();
+    // A second run finds the number already typed, so Omkar opens the box with Change and the page says it is already Aarav's.
+    const add = omkar.getByRole("button", { name: "Add APAAR ID", exact: true });
+    await (await add.isVisible() ? add : omkar.getByRole("button", { name: "Change APAAR ID", exact: true })).click();
+    await omkar.getByRole("textbox", { name: "APAAR ID", exact: true }).fill(apaar);
+    await omkar.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(omkar.getByText(/^(APAAR ID saved\.|APAAR ID corrected\.|That is already Aarav's APAAR ID\.)$/)).toBeVisible();
+    await expect(omkar.getByRole("main").getByText(apaar, { exact: true })).toBeVisible();
+  });
+  await step("Step 9: Tarun, a teacher, does not read Aarav's APAAR ID on his page", async () => {
+    await tarun.goto(page);
+    await expect(tarun.getByRole("heading", { level: 1, name: child })).toBeVisible();
+    await expect(tarun.getByRole("main")).not.toContainText(apaar);
+    await expect(tarun.getByRole("main").getByText("APAAR ID", { exact: true })).toHaveCount(0);
+  });
+  // Pooja (parent; mother of Aarav in 4-A).
+  const pooja = await cast.as("pooja");
+  await step("Finish: Pooja reads Aarav's APAAR ID under Details on her page, with no box or button to change it", async () => {
+    await pooja.goto("/parent");
+    const details = pooja.getByRole("region", { name: "Details" });
+    await expect(details.getByText(apaar, { exact: true })).toBeVisible();
+    await expect(details.getByRole("textbox")).toHaveCount(0);
+    await expect(details.getByRole("button")).toHaveCount(0);
   });
 });

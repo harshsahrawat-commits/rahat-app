@@ -356,6 +356,8 @@ describe("the identity card", () => {
     fatherName: "Rakesh Sharma",
     motherName: "Priya Sharma",
     admissionNo: "ADM-2019-0142",
+    apaarId: "123456789012",
+    pen: null,
     identityConfirmed: true,
     identityConfirmedAt: "2026-08-01T00:00:00Z",
   };
@@ -368,6 +370,8 @@ describe("the identity card", () => {
       "Father's name",
       "Mother's name",
       "Admission number",
+      "APAAR ID",
+      "PEN",
       "School",
     ]);
   });
@@ -389,7 +393,13 @@ describe("the identity card", () => {
     expect(value("Date of birth")).toBe(MISSING_VALUE);
     expect(value("Father's name")).toBe(MISSING_VALUE);
     expect(value("Admission number")).toBe(MISSING_VALUE);
+    expect(value("PEN")).toBe(MISSING_VALUE);
     expect(value("School")).toBe(MISSING_VALUE);
+  });
+
+  it("shows the APAAR ID the office typed, as plain text the family cannot change (check 8)", () => {
+    const apaar = identityFields(child, null).find((f) => f.label === "APAAR ID");
+    expect(apaar).toEqual({ label: "APAAR ID", value: "123456789012" });
   });
 });
 

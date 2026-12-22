@@ -52,6 +52,9 @@ export type ChildRecord = {
   fatherName: string | null;
   motherName: string | null;
   admissionNo: string | null;
+  /** The APAAR ID and PEN the office typed (the families-own-details plan, P6): the family reads them and cannot change them. */
+  apaarId: string | null;
+  pen: string | null;
   identityConfirmed: boolean;
   identityConfirmedAt: string | null;
 };
@@ -182,6 +185,8 @@ export function identityFields(
     { label: "Father's name", value: child.fatherName || MISSING_VALUE },
     { label: "Mother's name", value: child.motherName || MISSING_VALUE },
     { label: "Admission number", value: child.admissionNo || MISSING_VALUE },
+    { label: "APAAR ID", value: child.apaarId || MISSING_VALUE },
+    { label: "PEN", value: child.pen || MISSING_VALUE },
     { label: "School", value: schoolName || MISSING_VALUE },
   ];
 }

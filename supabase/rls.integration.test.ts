@@ -28542,9 +28542,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // The families-own-details plan, P6, check 8 (Harsh, 2 December 2026; audit F-006 a): the office types a
       // child's APAAR ID and PEN after admission and corrects a wrong one; the family reads them and changes neither.
       describe("the office types a child's APAAR ID and PEN (20261222170000)", () => {
-        const IDS = "select apaar_id, pen from child_ids($1, $2)";
+        const IDS = "select apaar_id, pen from child_ids($1)";
         type Ids = { apaar_id: string | null; pen: string | null };
-        const ids = async (student = s.stuPriA, school = S1) => (await client.query<Ids>(IDS, [school, student])).rows;
+        const ids = async (student = s.stuPriA) => (await client.query<Ids>(IDS, [student])).rows;
         const setId = async (kind: string, value: string, student = s.stuPriA, school = S1) =>
           one(await client.query<{ r: string }>("select set_child_id($1, $2, $3, $4) as r", [school, student, kind, value])).r;
         const setHint = (kind: string, value: string, student = s.stuPriA, school = S1) =>
@@ -28609,7 +28609,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
-        it("the admin types a PEN too; a teacher, the counsellor, another child's family and another school's principal neither read nor type Aarav's numbers", async () => {
+        it("the admin types a PEN too; a teacher, the counsellor, another child's family and another school's principal and admin neither read nor type Aarav's numbers", async () => {
           await inTx(async (as) => {
             await as(ADM);
             expect(await setId("pen", "12345678901")).toBe("added");
@@ -28619,9 +28619,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect(await ids(), uid).toEqual([]);
               expect(await setHint("pen", "10987654321"), uid).toBe("child_id_not_allowed");
             }
-            // Another school's principal, naming her own school, still reaches no child of this one.
-            await as(P2);
-            expect(await ids(s.stuPriA, S2)).toEqual([]);
+            // An admin of another school, naming her own school, types nothing on a child of this one.
+            await as(null);
+            await client.query(
+              "insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'admin', 'ADM in S2')",
+              [S2, ADM],
+            );
+            await as(ADM);
+            expect(await setHint("pen", "10987654321", s.stuPriA, S2)).toBe("child_id_no_child");
             await as(null);
             expect((await claims("pen")).map((c) => c.value)).toEqual(["12345678901"]);
           });
@@ -28648,7 +28653,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         it("both functions are for signed-in people only, and the numbers' table stays closed to everyone", async () => {
           const can = async (role: string, fn: string) =>
             one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
-          for (const fn of ["child_ids(uuid,uuid)", "set_child_id(uuid,uuid,text,text)"]) {
+          for (const fn of ["child_ids(uuid)", "set_child_id(uuid,uuid,text,text)"]) {
             expect(await can("authenticated", fn), fn).toBe(true);
             expect(await can("anon", fn), fn).toBe(false);
           }
