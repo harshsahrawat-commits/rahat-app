@@ -73,6 +73,17 @@ export const HOMEWORK_COPY = {
     removeNote: (label: string) => `It goes from the page of every child in ${label}, and it can't be brought back.`,
   },
 
+  /** The children a piece is for, beside its form (HomeworkChildren.tsx). */
+  children: {
+    heading: "Children",
+    /** Before its due day. */
+    notYet: (day: string) => `From ${day} you can mark who did not do it.`,
+    hint: "Tap Not done beside a child who did not do it. Only that child's family reads it.",
+    marksGo: "If you move the due day later, the marks come off.",
+    notDone: "Not done",
+    none: "No child is in this class now.",
+  },
+
   /** Why a day will not do for a class: "Sunday 10 January is not a school day for Hindi, 4-A." */
   dueDay: (problem: DueDayProblem, day: string, label: string) => {
     switch (problem.why) {
@@ -99,6 +110,8 @@ export const HOMEWORK_COPY = {
     dueDay: "Pick a school day after today, in this school year.",
     noChildren: "One of those classes has no children yet, so no family would read it.",
     gone: "That homework was already deleted.",
+    notDue: "You can mark this from the day it is due.",
+    notInClass: "That child was not in the class on the day it was due. Reload the page.",
     fileType: "Choose a PDF or a photo (JPEG or PNG).",
     fileSize: "That file is larger than 10 MB. Choose a smaller one.",
     fileNotThat: "That file isn't the PDF or photo it says it is. Choose it again.",

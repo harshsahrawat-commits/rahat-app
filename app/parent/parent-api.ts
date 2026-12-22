@@ -297,9 +297,14 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
   }));
 }
 
-/** The parent has seen an item ("I know", or Clear), so it leaves their lists for good. */
+/** Clear: the parent has seen an item, so it leaves their lists for good. */
 export function clearListItem(schoolId: string, key: string): Promise<Loaded<null>> {
   return request("/api/parent/cleared", () => null, post({ schoolId, key }));
+}
+
+/** Clear all: every one of these leaves the parent's lists for good, or none does. */
+export function clearListItems(items: readonly { schoolId: string; key: string }[]): Promise<Loaded<null>> {
+  return request("/api/parent/cleared", () => null, post({ items: items.map(({ schoolId, key }) => ({ schoolId, key })) }));
 }
 
 /** The family's notices from the last year, newest first, for the Notices page (#448). */

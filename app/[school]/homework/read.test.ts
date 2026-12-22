@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readChildHomework, readSectionHomework } from "./read";
+import { readChildHomework, readHomeworkChildren, readSectionHomework } from "./read";
 
 const HINDI = "g-hindi-4a";
 const MATHS = "g-maths-4a";
@@ -48,6 +48,12 @@ describe("a child's homework on the staff side", () => {
     expect(read.map((p) => p.files)).toEqual([[{ id: "w1", name: "Page 12.pdf" }], []]);
   });
 
+  it("hands on the day a child was marked as not having done a piece", async () => {
+    const marked = [{ ...ROWS[0], not_done_at: "2027-01-07T04:30:00Z" }, { ...ROWS[1], not_done_at: null }];
+    const read = await readChildHomework(as("teacher", "staff-rao", [HINDI], { "rpc.child_homework": { data: marked } }).actor, "dev");
+    expect(read.map((p) => p.notDoneAt)).toEqual(["2027-01-07T04:30:00Z", null]);
+  });
+
   it("lets the principal read and change nothing", async () => {
     const read = await readChildHomework(as("principal", "staff-principal", []).actor, "aarav");
     expect(read.map((p) => p.mayChange)).toEqual([false, false]);
@@ -56,6 +62,25 @@ describe("a child's homework on the staff side", () => {
   it("says a failed read is a failure, never an empty list", async () => {
     const { actor } = as("teacher", "staff-rao", [HINDI], { "rpc.child_homework": { data: null, error: { message: "boom" } } });
     await expect(readChildHomework(actor, "aarav")).rejects.toThrow();
+  });
+});
+
+describe("a piece's children, for its own teacher", () => {
+  it("lists them as the attendance register is called: by roll number, those without one last", async () => {
+    const { actor } = as("teacher", "staff-rao", [HINDI], {
+      "rpc.homework_class": {
+        data: [
+          { student_id: "s-aarav", full_name: "Aarav Mehta", roll_no: "10", not_done_at: null },
+          { student_id: "s-dev", full_name: "Dev Kumar", roll_no: "2", not_done_at: "2027-01-07T04:30:00Z" },
+          { student_id: "s-new", full_name: "Anya Bose", roll_no: null, not_done_at: null },
+        ],
+      },
+    });
+    expect(await readHomeworkChildren(actor, "h1")).toEqual([
+      { id: "s-dev", name: "Dev Kumar", rollNo: "2", notDone: true },
+      { id: "s-aarav", name: "Aarav Mehta", rollNo: "10", notDone: false },
+      { id: "s-new", name: "Anya Bose", rollNo: null, notDone: false },
+    ]);
   });
 });
 

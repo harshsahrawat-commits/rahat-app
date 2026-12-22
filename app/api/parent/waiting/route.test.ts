@@ -488,7 +488,7 @@ describe("GET /api/parent/waiting", () => {
     );
   });
 
-  it("gives Riya's mother one notification for each piece of homework, and I know on the Hindi one leaves the Maths one (Harsh, 22 December 2026)", async () => {
+  it("gives Riya's mother one notification for each piece of homework, and Clear on the Hindi one leaves the Maths one (Harsh, 22 December 2026)", async () => {
     const HINDI = "11111111-0000-4000-8000-000000000001";
     const MATHS = "22222222-0000-4000-8000-000000000002";
     const piece = (over: Record<string, unknown>) => ({
@@ -515,7 +515,7 @@ describe("GET /api/parent/waiting", () => {
     expect(bellCount(body.waiting, body.today)).toBe(2);
     expect(body.information).toEqual([]);
 
-    // She presses "I know" on the Hindi one: it was asked for by its key, and stays away.
+    // She clears the Hindi one: it was asked for by its key, and stays away.
     const later = signedIn({
       ...responses,
       "cleared_items.select": (chain: CallRecord[]) => {

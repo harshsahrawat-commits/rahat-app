@@ -1,7 +1,8 @@
 /**
  * The reads behind Homework (the owner, 22 December 2026): the classes the
- * signed-in person sets homework for, what is due in them, and one piece to
- * change; and the same homework as a child's page and Your Class show it.
+ * signed-in person sets homework for, what is due in them, one piece to
+ * change and the children it is for; and the same homework as a child's page
+ * and Your Class show it.
  *
  * Who sees what is the database's answer: groups_i_set_homework() names the
  * classes (those the person teaches, and one whose lesson they take today as
@@ -12,6 +13,7 @@
  * Server-only.
  */
 
+import { compareRoll } from "@/lib/attendance/register";
 import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import type { HomeworkItem } from "@/lib/homework/by-day";
 import { dueDays, type DueDays } from "@/lib/homework/due-days";
@@ -163,6 +165,7 @@ export async function readChildHomework(actor: StaffActor, studentId: string): P
       setBy: h?.set_by === actor.staffId ? null : (r.set_by_name ?? SOMEONE),
       setAt: r.set_at,
       changedAt: r.changed_at,
+      notDoneAt: r.not_done_at,
       files: homeworkFilesOf(r.files).map((f) => ({ id: f.fileId, name: f.name })),
       mayChange: isAdminRole(actor.role) || (h !== undefined && (mine ?? []).includes(h.teaching_group_id)),
     };
@@ -190,4 +193,15 @@ export async function readHomeworkToChange(
   const [of] = await withDays(actor, await describeGroups(actor, [row.teaching_group_id], { closedToo: true }), calendars, today);
   if (!of) return null;
   return { piece: piece(row, of.label, actor.staffId), of };
+}
+
+/** A child a piece is for, and whether its teacher marked that it was not done. */
+export type HomeworkChild = { id: string; name: string; rollNo: string | null; notDone: boolean };
+
+/** The children one piece is for, as the attendance register is called, for whoever may change it; nobody else is answered (homework_class()). */
+export async function readHomeworkChildren(actor: StaffActor, homeworkId: string): Promise<HomeworkChild[]> {
+  const rows = readData(await actor.supabase.rpc("homework_class", { p_homework: homeworkId })) ?? [];
+  return rows
+    .map((r) => ({ id: r.student_id, name: r.full_name, rollNo: r.roll_no, notDone: r.not_done_at !== null }))
+    .sort(compareRoll);
 }

@@ -41,7 +41,7 @@
  * docs/children-leave.md); nothing to clear, giving the reason takes it away.
  *
  * Each piece of homework waits for each child it was set for, from the day it
- * was set until the parent presses "I know" or its due day has passed
+ * was set until the parent clears it or its due day has passed
  * (lib/waiting/homework-items.ts; the owner, 22 December 2026).
  *
  * An absence the family may still explain carries its day (`absence`), so

@@ -36,8 +36,9 @@ describe("one notification for each piece of homework", () => {
         startsOn: MON,
         urgent: false,
         href: `/parent/children/${AARAV.id}#homework`,
-        action: "I know",
+        action: "Clear",
         clears: true,
+        clearsWithAll: true,
         alsoOpens: "Homework",
       },
     ]);
@@ -56,7 +57,7 @@ describe("one notification for each piece of homework", () => {
     expect(bellCount(homeworkWaiting(AARAV, [piece({ dueOn: "2027-01-14" })], MON), MON)).toBe(1);
   });
 
-  it("a correction keeps the same notification, so one she pressed I know on stays away", () => {
+  it("a correction keeps the same notification, so one she cleared stays away", () => {
     const before = homeworkWaiting(AARAV, [piece()], MON)[0]!;
     const after = homeworkWaiting(AARAV, [piece({ body: "Write page 21 again", changedAt: "2027-01-05T09:00:00Z" })], "2027-01-05")[0]!;
     expect(after.key).toBe(before.key);

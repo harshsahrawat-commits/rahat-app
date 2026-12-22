@@ -1,15 +1,21 @@
 ---
-purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class reads it on their child's page. The tables and functions, who sets, changes, deletes and reads what, how long it shows, the screens, and what is not built
-read_when: Changing the homework or homework_files tables, set_homework(), change_homework(), delete_homework(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
+purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. Once it is due the teacher can mark who did not do it. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
+read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
-verified: 2026-12-22 at 0326f11
+verified: 2026-12-22 at b90bc54
 ---
 # Homework
 
 On Monday Mrs Rao (teacher; teaches Hindi in 4-A and 4-B) sets "Write page 12
 again" for both classes, due on Thursday, with a photo of the page. Aarav's
-mother reads it that evening on Aarav's page, under Homework, and opens the
-photo. A child has no sign-in of his own, so his family reads it for him.
+mother has a notification that evening, reads it on Aarav's page, under
+Homework, and opens the photo. On Thursday Mrs Rao taps "Not done" beside Dev
+(4-A), and only Dev's family reads that. A child has no sign-in of his own, so
+his family reads it for him.
+
+**Paper and Rahat go together** (the owner, 22 December 2026): the teacher
+still hands the sheet over in class, and also adds it here, so the family has
+it even if the child loses the paper.
 
 The owner asked for it on 22 December 2026 ("build transport and homework
 now"; trips come later). "Class" on these screens is the word a teacher uses
@@ -31,6 +37,7 @@ screens say the same thing earlier and in words.
 | **Who changes or deletes it:** any teacher of the class today, its substitute today, and the admin. So homework stays with the class when a teacher leaves, and the next teacher takes it over. | `homework_to_change()` |
 | **A change is marked** ("Changed on 5 January"), and families read the new words at once. | `changed_at` |
 | **Delete asks first,** then takes the piece off every page. Its row stays, read by nobody signed in. | `delete_homework()` |
+| **"Not done"** is the teacher's own tap beside a child, from the due day on, by whoever could change the piece. Rahat never marks a child by itself. A second tap takes it back. Moving the due day to a later one takes every mark off, since the homework is no longer due. | `mark_homework_not_done()` |
 | **Worksheets and photos:** up to five, each a PDF, JPEG or PNG of up to 10 MB, uploaded by the person who puts it on. | `homework_keep_files()`, `lib/documents/signing/family-file-rules.ts` |
 
 ## Who reads it
@@ -41,6 +48,10 @@ screens say the same thing earlier and in words.
 | The class's teachers, and its substitute today | Every piece of the class. |
 | The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), on a child's page and, for the Class teacher, in Your Class. |
 
+**A "Not done" mark** is read by that child's own family and by the staff who
+read the child's homework, never by another family. The teacher reads the
+whole class beside the piece (`homework_class()`).
+
 There is no list of homework teacher by teacher for the principal or the
 admin: Rahat never watches a teacher's work item by item. They meet homework on
 a child's own page.
@@ -50,12 +61,28 @@ then "Past", folded, for 30 days (`HOMEWORK_PAST_DAYS`). `lib/homework/by-day.ts
 orders it and `components/homework/HomeworkList.tsx` draws it, the same
 everywhere.
 
+## The notifications
+
+A family has one notification for each piece of homework, for each child (the
+owner, 22 December 2026), in the bell and under "Waiting for you"
+(`lib/waiting/homework-items.ts`). It names the subject, the child and the due
+day, and opens the child's page at Homework.
+
+- **It is cleared, never answered.** The button says "Clear", and nothing asks
+  the family to say they have read it. "Clear all" clears every one at once
+  (`lib/waiting/clear-all.ts`), and leaves out whatever needs an answer and
+  today's absence. Clearing takes the notification away and nothing else: the
+  homework stays on the child's page.
+- **It goes by itself** once the due day is over or the piece is deleted.
+- **A changed piece does not come back** as a second notification; the child's
+  page says when it was changed.
+
 ## The screens
 
 | Screen | For | File |
 |---|---|---|
 | Homework, a row of the side menu | Whoever sets some class homework today | `app/[school]/homework/page.tsx` |
-| Change homework | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
+| Change homework, with the class's children and "Not done" beside each | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
 | Homework, on a child's page | The readers above, once there is some | `app/[school]/students/[studentId]/page.tsx` |
 | Homework, in Your Class | The Class teacher | `app/[school]/your-class/page.tsx` |
 | Homework, on the family's page of the child | The family | `app/parent/HomeworkSection.tsx` |
@@ -84,8 +111,7 @@ worksheet's bytes 30 days after it was taken off or its piece was deleted
 
 ## What is not built
 
-- Handing homework in, marking it, or noting who did not do it.
-- Telling a family about new homework: it waits on the child's page.
+- Handing homework in through Rahat, or marking it.
 - Asking Rahat about homework in the bar, beyond opening the page ("open
   homework").
 - A stop for Classes 1 and 2, for which the national School Bag Policy 2020

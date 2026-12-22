@@ -1,5 +1,7 @@
 /**
- * One piece of homework, to change or delete: for a teacher of its class, its
+ * One piece of homework: on the left the form that changes or deletes it, on
+ * the right the children it is for, whom its teacher marks Not done from its
+ * due day on (../HomeworkChildren.tsx). For a teacher of its class, its
  * substitute today, and the school's admin (the owner's rule of 5 December
  * 2026: the admin can do anything outside the exceptions list). For anyone
  * else, also someone who may read it, and for a piece already deleted, the
@@ -16,19 +18,24 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { todayInIndia } from "@/lib/attendance/register";
-import { PAGE_GUTTER } from "@/lib/page-frame";
+import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { dayNamed } from "@/lib/recheck/copy";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { schoolCalendars } from "../../calendar-reads";
+import HomeworkChildren from "../HomeworkChildren";
 import HomeworkForm from "../HomeworkForm";
 import { HOMEWORK_COPY as COPY } from "../copy";
-import { readHomeworkToChange } from "../read";
+import { readHomeworkChildren, readHomeworkToChange } from "../read";
 
 /** The piece in the address, if the person may change it (cached per request). */
 const toChange = cache(async (school: string, homeworkId: string) => {
   const actor = await staffForPage(school);
   if (!actor || !isUuid(homeworkId)) return null;
-  return readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), todayInIndia());
+  const today = todayInIndia();
+  const found = await readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), today);
+  if (!found) return null;
+  return { ...found, children: found.piece.dueOn <= today ? await readHomeworkChildren(actor, homeworkId) : null };
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; homeworkId: string }> }): Promise<Metadata> {
@@ -47,7 +54,7 @@ export default async function OneHomeworkPage({
   const { school, homeworkId } = await params;
   const found = await toChange(school, homeworkId);
   if (!found) notFound();
-  const { piece, of } = found;
+  const { piece, of, children } = found;
   const { child } = await searchParams;
   const fromChild = typeof child === "string" && isUuid(child);
   const back = fromChild ? `/${school}/students/${child}` : `/${school}/homework`;
@@ -62,8 +69,23 @@ export default async function OneHomeworkPage({
         {fromChild ? COPY.one.backToChild : COPY.one.back}
       </a>
       <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.one.heading(of.label)}</h1>
-      <div className="mt-6 max-w-[56rem]">
+      <div className="mt-6 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(22rem,2fr)_3fr]">
         <HomeworkForm mode="change" slug={school} back={back} of={of} piece={{ id: piece.id, body: piece.body, dueOn: piece.dueOn, files: piece.files }} />
+        <section aria-labelledby="children" className="min-w-0 lg:mt-4">
+          <h2 id="children" className="font-heading font-semibold text-text text-[24px]">
+            {COPY.children.heading}
+          </h2>
+          {children === null ? (
+            <p className={`mt-3 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{COPY.children.notYet(dayNamed(piece.dueOn))}</p>
+          ) : children.length === 0 ? (
+            <p className={`mt-3 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{COPY.children.none}</p>
+          ) : (
+            <>
+              <p className={`mt-2 text-[15px] leading-[1.5] text-muted ${PROSE}`}>{`${COPY.children.hint} ${COPY.children.marksGo}`}</p>
+              <HomeworkChildren slug={school} homeworkId={piece.id} childrenOfIt={children} />
+            </>
+          )}
+        </section>
       </div>
     </section>
   );

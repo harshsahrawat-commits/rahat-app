@@ -1,50 +1,41 @@
 "use client";
 
 /**
- * "I know" on a child marked absent today, and Clear on an item of "For your
- * information", on the parent side: the parent has seen it, and it leaves
- * their page and their bell for good (POST /api/parent/cleared, through
+ * Clear on an item of the parent side's two lists, on the page and in the
+ * bell: a child marked absent today, a piece of homework, or anything under
+ * "For your information". The parent has seen it, and it leaves their page
+ * and their bell for good (POST /api/parent/cleared, through
  * ParentLists.tsx). The staff side's twin is components/app/ClearButton.tsx,
  * which clears through a server action instead.
  *
- * "I know" is the card's one action, so on the page it is the filled button
- * the card would otherwise carry; in the bell it is quiet, beside the row, as
- * Clear is. On today's absence, whose reasons sit under it on the page, it is
- * quiet too, so the reasons lead and a parent tells the Class teacher why
- * rather than only that they know (#764; the owner, 11 November 2026).
+ * It is always the quiet button and always says Clear, never something to
+ * agree to first (Harsh, 22 December 2026, who turned down "I know"). On
+ * today's absence the reasons under it lead, so a parent tells the Class
+ * teacher why rather than only putting it away (#764; the owner, 11 November
+ * 2026).
+ *
+ * `ListClearAllButton`, beside a heading, clears every item handed to it at
+ * once (lib/waiting/clear-all.ts), and draws nothing for fewer than two.
  */
 
 import { useState } from "react";
-import { ACTION } from "@/components/app/WaitingCard";
+import { CLEAR_ALL_COPY, inOnePress, showsClearAll } from "@/lib/waiting/clear-all";
 import { INFO_COPY } from "@/lib/waiting/information";
 import { useParentLists } from "./ParentLists";
 
-const QUIET =
-  "inline-flex min-h-[44px] items-center rounded-lg px-3 text-[15px] font-medium text-muted transition-colors duration-150 hover:bg-text/[0.06] hover:text-text active:bg-text/[0.12] disabled:cursor-wait cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+type Item = { schoolId: string; key: string };
 
-export default function ListClearButton({
-  item,
-  words,
-  look,
-}: {
-  item: { schoolId: string; key: string; what: string };
-  /** What the button says: "I know" or "Clear". */
-  words: string;
-  look: "filled" | "quiet";
-}) {
-  const { clear } = useParentLists();
+function QuietClear({ words, label, run }: { words: string; label: string; run: () => Promise<string | null> }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run() {
+  async function press() {
     setPending(true);
     setError(null);
-    const refused = await clear(item);
-    // On success the item leaves the list, and this button with it.
-    if (refused) {
-      setError(refused);
-      setPending(false);
-    }
+    const refused = await run();
+    // Once cleared, the items leave their list, and this button with them unless more are left.
+    setPending(false);
+    if (refused) setError(refused);
   }
 
   return (
@@ -52,9 +43,9 @@ export default function ListClearButton({
       <button
         type="button"
         disabled={pending}
-        aria-label={`${words}: ${item.what}`}
-        onClick={() => void run()}
-        className={look === "filled" ? `${ACTION} cursor-pointer disabled:cursor-wait` : QUIET}
+        aria-label={label}
+        onClick={() => void press()}
+        className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-[15px] font-medium text-muted transition-colors duration-150 hover:bg-text/[0.06] hover:text-text active:bg-text/[0.12] disabled:cursor-wait cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       >
         {pending ? INFO_COPY.clearing : words}
       </button>
@@ -65,4 +56,16 @@ export default function ListClearButton({
       ) : null}
     </span>
   );
+}
+
+export default function ListClearButton({ item }: { item: Item & { what: string } }) {
+  const { clear } = useParentLists();
+  return <QuietClear words={INFO_COPY.clear} label={INFO_COPY.clearLabel(item.what)} run={() => clear([item])} />;
+}
+
+/** `heading`: the list's own heading, so a screen reader hears which one is cleared. */
+export function ListClearAllButton({ items, heading }: { items: readonly Item[]; heading: string }) {
+  const { clear } = useParentLists();
+  if (!showsClearAll(items)) return null;
+  return <QuietClear words={CLEAR_ALL_COPY.label} label={CLEAR_ALL_COPY.labelFor(heading)} run={() => clear(inOnePress(items))} />;
 }

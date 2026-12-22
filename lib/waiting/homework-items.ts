@@ -6,10 +6,11 @@
  * the day it is due, and the bell counts it from the day it was set, however
  * far ahead the due day is.
  *
- * It leaves when she presses "I know", or once the due day has passed; the
- * homework itself stays on the child's page. A correction shows its new words
- * but is the same notification, so it never comes back to someone who has
- * pressed "I know".
+ * It leaves when she clears it, alone or with Clear all (./clear-all.ts), or
+ * once the due day has passed; the homework itself stays on the child's page.
+ * There is nothing to agree to: Harsh turned down an "I know" here the same
+ * day. A correction shows its new words but is the same notification, so it
+ * never comes back to someone who has cleared it.
  *
  * What it reads is parent_child_homework() (docs/homework.md), which carries
  * the confirmation gate and answers only the child's own classes.
@@ -19,11 +20,11 @@
 
 import { todayInIndia } from "@/lib/attendance/register";
 import type { HomeworkRow } from "@/lib/parent/homework";
+import { INFO_COPY } from "./information";
 import type { WaitingItem } from "./items";
 
 export const HOMEWORK_ITEM_COPY = {
   what: (subject: string, child: string) => `${subject} homework for ${child}`,
-  iKnow: "I know",
   /** The plain link beside it, to the child's page where the homework is. */
   open: "Homework",
 } as const;
@@ -62,8 +63,9 @@ export function homeworkWaiting(child: { id: string; fullName: string }, homewor
         startsOn: setOn,
         urgent: false,
         href: `/parent/children/${encodeURIComponent(child.id)}#homework`,
-        action: COPY.iKnow,
+        action: INFO_COPY.clear,
         clears: true,
+        clearsWithAll: true,
         alsoOpens: COPY.open,
       };
     });

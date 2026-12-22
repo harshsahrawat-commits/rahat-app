@@ -1015,13 +1015,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -1739,6 +1739,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -1877,13 +1882,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -2676,6 +2681,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -2816,13 +2826,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -3625,6 +3635,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -3775,13 +3790,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -4614,6 +4629,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -4774,13 +4794,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -5618,6 +5638,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -5769,13 +5794,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -6598,6 +6623,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -6746,13 +6776,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -7615,6 +7645,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -7780,13 +7815,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -8622,6 +8657,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -8785,13 +8825,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -9682,6 +9722,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -9845,13 +9890,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -10752,6 +10797,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -10886,13 +10936,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -11700,6 +11750,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -11854,13 +11909,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -12703,6 +12758,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -12902,13 +12962,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -13695,6 +13755,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -13793,13 +13858,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -14632,6 +14697,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -14760,13 +14830,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -15604,6 +15674,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -15814,13 +15889,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -16723,6 +16798,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -16877,13 +16957,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -17761,6 +17841,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -17925,13 +18010,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -18794,6 +18879,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -18932,13 +19022,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -19801,6 +19891,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -19935,13 +20030,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -20804,6 +20899,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -20958,13 +21058,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -21857,6 +21957,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -22001,13 +22106,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -22895,6 +23000,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -23033,13 +23143,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -23902,6 +24012,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -24068,13 +24183,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -24892,6 +25007,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -25056,13 +25176,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -25880,6 +26000,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -26054,13 +26179,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -26883,6 +27008,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -27057,13 +27187,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -27911,6 +28041,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -28057,13 +28192,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -28891,6 +29026,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -29055,13 +29195,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -29869,6 +30009,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -30061,13 +30206,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -30815,6 +30960,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -31018,13 +31168,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -31842,6 +31992,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -32013,13 +32168,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -32752,6 +32907,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -32911,13 +33071,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -33650,6 +33810,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -33792,13 +33957,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -34536,6 +34701,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -34672,13 +34842,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -35411,6 +35581,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -35580,13 +35755,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -36339,6 +36514,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -36515,13 +36695,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -37269,6 +37449,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -37435,13 +37620,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -38162,6 +38347,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -38345,13 +38535,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -39079,6 +39269,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -39220,13 +39415,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -39954,6 +40149,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -40120,13 +40320,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -40889,6 +41089,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -41039,13 +41244,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -41788,6 +41993,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -41952,13 +42162,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -42691,6 +42901,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -42945,13 +43160,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -43684,6 +43899,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -43844,13 +44064,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -44544,6 +44764,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -44690,13 +44915,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -45419,6 +45644,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -45574,13 +45804,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -46318,6 +46548,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -46445,13 +46680,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -47184,6 +47419,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -47331,13 +47571,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -48070,6 +48310,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -48202,13 +48447,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -48936,6 +49181,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -49079,13 +49329,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -49823,6 +50073,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -49960,13 +50215,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -50709,6 +50964,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -50846,13 +51106,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -51595,6 +51855,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -51732,13 +51997,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -52486,6 +52751,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -52613,13 +52883,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -53357,6 +53627,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -53495,13 +53770,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -54239,6 +54514,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -54378,13 +54658,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -55122,6 +55402,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -55345,13 +55630,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -56089,6 +56374,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -56222,13 +56512,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -56966,6 +57256,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -57103,13 +57398,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -57852,6 +58147,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -57995,13 +58295,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -58739,6 +59039,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -58901,13 +59206,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -59640,6 +59945,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -59781,13 +60091,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -60545,6 +60855,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -60677,13 +60992,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -61411,6 +61726,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -61572,13 +61892,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -62349,6 +62669,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -62501,13 +62826,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -63240,6 +63565,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -63432,13 +63762,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -64161,6 +64491,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -64305,13 +64640,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -65079,6 +65414,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -65221,13 +65561,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -65965,6 +66305,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -66120,13 +66465,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -66852,6 +67197,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -66984,13 +67334,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -67718,6 +68068,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -67855,13 +68210,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -68609,6 +68964,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -68699,7 +69059,7 @@
     {
      "kind": "link",
      "computed": "back",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:58",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:65",
      "from": "screen"
     },
     {
@@ -68747,13 +69107,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -69185,27 +69545,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:49",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:56",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:29",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:33",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:167",
+     "at": "app/[school]/homework/read.ts:170",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:188",
+     "at": "app/[school]/homework/read.ts:191",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/actions/homework.ts:150",
+     "at": "app/actions/homework.ts:173",
      "from": "screen"
     },
     {
@@ -69486,6 +69846,11 @@
    ],
    "actions": [
     {
+     "action": "homework.markHomeworkNotDone",
+     "at": "app/[school]/homework/HomeworkChildren.tsx:17",
+     "from": "screen"
+    },
+    {
      "action": "homework.homeworkFileLink",
      "at": "app/[school]/homework/HomeworkFiles.tsx:15",
      "from": "screen"
@@ -69518,6 +69883,11 @@
     {
      "action": "auth.signOut",
      "at": "app/[school]/layout.tsx:23",
+     "from": "layout"
+    },
+    {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
      "from": "layout"
     },
     {
@@ -69607,7 +69977,7 @@
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/homework/page.tsx:52",
+     "at": "app/[school]/homework/page.tsx:53",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -69616,7 +69986,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/homework/HomeworkList.tsx:85",
+     "at": "components/homework/HomeworkList.tsx:87",
      "from": "screen"
     },
     {
@@ -69664,13 +70034,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -70102,32 +70472,32 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/homework/page.tsx:38",
+     "at": "app/[school]/homework/page.tsx:39",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/homework/page.tsx:37",
+     "at": "app/[school]/homework/page.tsx:38",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/page.tsx:49",
+     "at": "app/[school]/homework/page.tsx:50",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:167",
+     "at": "app/[school]/homework/read.ts:170",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:188",
+     "at": "app/[school]/homework/read.ts:191",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/actions/homework.ts:150",
+     "at": "app/actions/homework.ts:173",
      "from": "screen"
     },
     {
@@ -70440,6 +70810,11 @@
     {
      "action": "auth.signOut",
      "at": "app/[school]/layout.tsx:23",
+     "from": "layout"
+    },
+    {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
      "from": "layout"
     },
     {
@@ -70584,13 +70959,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -71363,6 +71738,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -71494,13 +71874,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -72228,6 +72608,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -72375,13 +72760,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -73119,6 +73504,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -73290,13 +73680,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -74034,6 +74424,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -74176,13 +74571,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -74905,6 +75300,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -75042,13 +75442,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -75806,6 +76206,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -75938,13 +76343,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -76667,6 +77072,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -76857,13 +77267,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -77634,6 +78044,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -77789,13 +78204,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -78598,6 +79013,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -78737,13 +79157,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -79579,6 +79999,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -79799,13 +80224,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -80596,6 +81021,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -80950,13 +81380,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -81689,6 +82119,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -81850,13 +82285,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -82584,6 +83019,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -82822,13 +83262,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -83569,6 +84009,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -83740,13 +84185,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -84474,6 +84919,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -84627,13 +85077,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -85351,6 +85801,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -85456,7 +85911,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=done",
      "pattern": "/*/chats",
-     "at": "app/[school]/page.tsx:370",
+     "at": "app/[school]/page.tsx:371",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -85467,7 +85922,7 @@
      "kind": "link",
      "written": "/${school}/cover",
      "pattern": "/*/cover",
-     "at": "app/[school]/page.tsx:576",
+     "at": "app/[school]/page.tsx:577",
      "from": "screen",
      "targets": [
       "/[school]/cover"
@@ -85477,7 +85932,7 @@
      "kind": "link",
      "written": "/${school}/report-cards",
      "pattern": "/*/report-cards",
-     "at": "app/[school]/page.tsx:689",
+     "at": "app/[school]/page.tsx:693",
      "from": "screen",
      "targets": [
       "/[school]/report-cards"
@@ -85487,7 +85942,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:701",
+     "at": "app/[school]/page.tsx:705",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -85497,7 +85952,7 @@
      "kind": "link",
      "written": "/${school}/classes/attendance-rules",
      "pattern": "/*/classes/attendance-rules",
-     "at": "app/[school]/page.tsx:911",
+     "at": "app/[school]/page.tsx:915",
      "from": "screen",
      "targets": [
       "/[school]/classes/attendance-rules"
@@ -85507,7 +85962,7 @@
      "kind": "link",
      "written": "/${school}/sections/${r.sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/page.tsx:943",
+     "at": "app/[school]/page.tsx:947",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -85517,7 +85972,7 @@
      "kind": "link",
      "written": "/${school}/circulars",
      "pattern": "/*/circulars",
-     "at": "app/[school]/page.tsx:990",
+     "at": "app/[school]/page.tsx:994",
      "from": "screen",
      "targets": [
       "/[school]/circulars"
@@ -85527,7 +85982,7 @@
      "kind": "link",
      "written": "/${school}/cover/month",
      "pattern": "/*/cover/month",
-     "at": "app/[school]/page.tsx:1018",
+     "at": "app/[school]/page.tsx:1022",
      "from": "screen",
      "targets": [
       "/[school]/cover/month"
@@ -85536,37 +85991,37 @@
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:425",
+     "at": "app/[school]/page.tsx:426",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:449",
+     "at": "app/[school]/page.tsx:450",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:503",
+     "at": "app/[school]/page.tsx:504",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:532",
+     "at": "app/[school]/page.tsx:533",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:1050",
+     "at": "app/[school]/page.tsx:1054",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "l.href",
-     "at": "app/[school]/page.tsx:1083",
+     "at": "app/[school]/page.tsx:1087",
      "from": "screen"
     },
     {
@@ -85667,13 +86122,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -86187,27 +86642,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:175",
+     "at": "app/[school]/page.tsx:176",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:277",
+     "at": "app/[school]/page.tsx:278",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:174",
+     "at": "app/[school]/page.tsx:175",
      "from": "screen"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/page.tsx:188",
+     "at": "app/[school]/page.tsx:189",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:183",
+     "at": "app/[school]/page.tsx:184",
      "from": "screen"
     },
     {
@@ -86483,6 +86938,11 @@
      "from": "screen"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "screen"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "screen"
@@ -86642,13 +87102,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -87401,6 +87861,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -87558,13 +88023,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -88287,6 +88752,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -88426,13 +88896,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -89170,6 +89640,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -89318,13 +89793,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -90047,6 +90522,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -90208,13 +90688,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -90947,6 +91427,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -91095,13 +91580,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -91829,6 +92314,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -91963,13 +92453,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -92715,6 +93205,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -92856,13 +93351,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -93585,6 +94080,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -93713,13 +94213,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -94465,6 +94965,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -94596,13 +95101,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -95325,6 +95830,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -95467,13 +95977,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -96231,6 +96741,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -96393,13 +96908,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -97127,6 +97642,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -97292,13 +97812,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -98051,6 +98571,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -98205,13 +98730,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -98962,6 +99487,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -99083,13 +99613,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -99837,6 +100367,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -99968,13 +100503,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -100697,6 +101232,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -100829,13 +101369,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -101573,6 +102113,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -101741,13 +102286,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -102495,6 +103040,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -102686,7 +103236,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/homework/HomeworkList.tsx:85",
+     "at": "components/homework/HomeworkList.tsx:87",
      "from": "screen"
     },
     {
@@ -102753,13 +103303,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -103189,12 +103739,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:167",
+     "at": "app/[school]/homework/read.ts:170",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:188",
+     "at": "app/[school]/homework/read.ts:191",
      "from": "screen"
     },
     {
@@ -103665,6 +104215,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -103827,13 +104382,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -104571,6 +105126,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -104709,13 +105269,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -105438,6 +105998,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -105584,13 +106149,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -106343,6 +106908,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -106492,13 +107062,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -107271,6 +107841,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -107509,13 +108084,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -108446,6 +109021,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -108627,13 +109207,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -109431,6 +110011,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -109626,7 +110211,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/homework/HomeworkList.tsx:85",
+     "at": "components/homework/HomeworkList.tsx:87",
      "from": "screen"
     },
     {
@@ -109674,13 +110259,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -110112,12 +110697,12 @@
    "gates": [
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:167",
+     "at": "app/[school]/homework/read.ts:170",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:188",
+     "at": "app/[school]/homework/read.ts:191",
      "from": "screen"
     },
     {
@@ -110423,6 +111008,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -110577,13 +111167,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -111319,6 +111909,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -111456,13 +112051,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -112205,6 +112800,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -112372,13 +112972,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -113111,6 +113711,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -113242,13 +113847,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -113976,6 +114581,11 @@
      "from": "layout"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -114384,7 +114994,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -114394,7 +115004,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -114404,7 +115014,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -114413,49 +115023,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -114483,13 +115093,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -114637,6 +115247,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -114680,12 +115295,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -114783,7 +115398,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -114793,7 +115408,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -114803,7 +115418,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -114812,49 +115427,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -114882,13 +115497,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -115035,6 +115650,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -115078,12 +115698,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -115156,7 +115776,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/homework/HomeworkList.tsx:85",
+     "at": "components/homework/HomeworkList.tsx:87",
      "from": "screen"
     },
     {
@@ -115183,7 +115803,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -115193,7 +115813,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -115203,7 +115823,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -115212,49 +115832,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -115282,13 +115902,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -115424,6 +116044,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -115467,12 +116092,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -115527,7 +116152,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -115537,7 +116162,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -115547,7 +116172,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -115556,49 +116181,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -115626,13 +116251,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -115798,6 +116423,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -115841,12 +116471,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -115901,7 +116531,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -115911,7 +116541,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -115921,7 +116551,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -115930,49 +116560,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -116000,13 +116630,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -116172,6 +116802,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -116215,12 +116850,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -116275,7 +116910,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -116285,7 +116920,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -116295,7 +116930,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -116304,49 +116939,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -116374,13 +117009,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -116546,6 +117181,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -116589,12 +117229,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -116649,7 +117289,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -116659,7 +117299,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -116669,7 +117309,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -116678,49 +117318,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -116748,13 +117388,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -116920,6 +117560,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -116963,12 +117608,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -117023,7 +117668,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -117033,7 +117678,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -117043,7 +117688,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -117052,49 +117697,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -117122,13 +117767,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -117294,6 +117939,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -117337,12 +117987,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -117409,7 +118059,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -117419,7 +118069,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -117429,7 +118079,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -117438,49 +118088,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -117508,13 +118158,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -117680,6 +118330,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -117723,12 +118378,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -117777,7 +118432,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -117787,7 +118442,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -117797,7 +118452,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -117806,49 +118461,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -117876,13 +118531,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -118048,6 +118703,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -118091,12 +118751,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -118155,7 +118815,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -118165,7 +118825,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -118175,7 +118835,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -118184,49 +118844,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -118254,13 +118914,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -118426,6 +119086,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -118469,12 +119134,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -118529,7 +119194,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -118539,7 +119204,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -118549,7 +119214,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -118558,49 +119223,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -118628,13 +119293,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -118800,6 +119465,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -118843,12 +119513,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -118900,7 +119570,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -118910,7 +119580,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -118920,7 +119590,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -118929,49 +119599,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -118999,13 +119669,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -119191,6 +119861,11 @@
      "from": "screen"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -119234,12 +119909,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
@@ -119333,7 +120008,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:90",
+     "at": "app/parent/ParentSideMenu.tsx:88",
      "from": "layout",
      "targets": [
       "/parent"
@@ -119343,7 +120018,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:153",
+     "at": "app/parent/ParentSideMenu.tsx:151",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -119353,7 +120028,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:157",
+     "at": "app/parent/ParentSideMenu.tsx:155",
      "from": "layout",
      "targets": [
       "/app"
@@ -119362,49 +120037,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:105",
+     "at": "app/parent/ParentSideMenu.tsx:103",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:110",
+     "at": "app/parent/ParentSideMenu.tsx:108",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:115",
+     "at": "app/parent/ParentSideMenu.tsx:113",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:121",
+     "at": "app/parent/ParentSideMenu.tsx:119",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:126",
+     "at": "app/parent/ParentSideMenu.tsx:124",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:137",
+     "at": "app/parent/ParentSideMenu.tsx:135",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:143",
+     "at": "app/parent/ParentSideMenu.tsx:141",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:149",
+     "at": "app/parent/ParentSideMenu.tsx:147",
      "from": "layout"
     },
     {
@@ -119432,13 +120107,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/Bell.tsx:103",
+     "at": "components/app/Bell.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:185",
+     "at": "components/app/Bell.tsx:200",
      "from": "layout"
     },
     {
@@ -119579,6 +120254,11 @@
      "from": "screen"
     },
     {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -119622,12 +120302,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:607",
+     "at": "app/parent/parent-api.ts:612",
      "from": "screen"
     },
     {
