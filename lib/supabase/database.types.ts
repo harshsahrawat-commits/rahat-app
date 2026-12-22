@@ -6282,6 +6282,60 @@ export type Database = {
           },
         ]
       }
+      family_email_codes: {
+        Row: {
+          code_hash: string
+          email: string
+          expires_at: string
+          guardian_id: string
+          id: string
+          school_id: string
+          sent_at: string
+          tries: number
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          email: string
+          expires_at: string
+          guardian_id: string
+          id?: string
+          school_id: string
+          sent_at?: string
+          tries?: number
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          email?: string
+          expires_at?: string
+          guardian_id?: string
+          id?: string
+          school_id?: string
+          sent_at?: string
+          tries?: number
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_email_codes_guardian_id_school_id_fkey"
+            columns: ["guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_email_codes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback_to_rahat: {
         Row: {
           guardian_id: string | null
@@ -6396,6 +6450,8 @@ export type Database = {
           address_set_at: string | null
           blood_group: string | null
           confidence: number | null
+          contact_email: string | null
+          contact_email_set_at: string | null
           created_at: string
           email: string | null
           entered_via: string | null
@@ -6415,6 +6471,8 @@ export type Database = {
           address_set_at?: string | null
           blood_group?: string | null
           confidence?: number | null
+          contact_email?: string | null
+          contact_email_set_at?: string | null
           created_at?: string
           email?: string | null
           entered_via?: string | null
@@ -6434,6 +6492,8 @@ export type Database = {
           address_set_at?: string | null
           blood_group?: string | null
           confidence?: number | null
+          contact_email?: string | null
+          contact_email_set_at?: string | null
           created_at?: string
           email?: string | null
           entered_via?: string | null
@@ -7685,6 +7745,7 @@ export type Database = {
           left_at: string | null
           outcome: string | null
           reason: string
+          request_key: string
           school_id: string
           student_id: string
           told_family: boolean
@@ -7707,6 +7768,7 @@ export type Database = {
           left_at?: string | null
           outcome?: string | null
           reason: string
+          request_key: string
           school_id: string
           student_id: string
           told_family?: boolean
@@ -7729,6 +7791,7 @@ export type Database = {
           left_at?: string | null
           outcome?: string | null
           reason?: string
+          request_key?: string
           school_id?: string
           student_id?: string
           told_family?: boolean
@@ -13864,6 +13927,7 @@ export type Database = {
           p_came_at: string | null
           p_details: string | null
           p_given: string | null
+          p_key: string
           p_left_at: string | null
           p_outcome: string | null
           p_reason: string
@@ -14248,6 +14312,7 @@ export type Database = {
         Args: { p_student: string }
         Returns: {
           blood_group: string | null
+          contact_email: string | null
           email: string | null
           full_name: string
           guardian_id: string
@@ -14577,6 +14642,40 @@ export type Database = {
           medicines: string | null
         }[]
       }
+      family_clear_contact_email: {
+        Args: { p_student: string; p_who: string }
+        Returns: undefined
+      }
+      family_contact_email: {
+        Args: { p_school: string; p_user: string }
+        Returns: string
+      }
+      family_email_code_check: {
+        Args: { p_code: string; p_student: string; p_user: string; p_who: string }
+        Returns: {
+          email: string | null
+          outcome: string
+        }[]
+      }
+      family_email_code_make: {
+        Args: {
+          p_code_hash: string
+          p_code_id: string
+          p_email: string
+          p_student: string
+          p_user: string
+        }
+        Returns: string
+      }
+      family_own_row: {
+        Args: { p_student: string; p_user: string }
+        Returns: {
+          full_name: string
+          guardian_id: string
+          relation: string | null
+          school_id: string
+        }[]
+      }
       family_set_emergency_contact: {
         Args: {
           p_full_name: string | null
@@ -14587,6 +14686,13 @@ export type Database = {
           p_who: string
         }
         Returns: undefined
+      }
+      family_who: {
+        Args: { p_student: string; p_user: string; p_who: string }
+        Returns: {
+          full_name: string
+          relation: string | null
+        }[]
       }
       leave_corrections_after_pay: {
         Args: { p_school: string; p_since: string }

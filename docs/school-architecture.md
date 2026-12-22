@@ -1764,14 +1764,23 @@ The owner's decisions:
   staff sees his medicines and the emergency contacts in "In an emergency",
   and "Changes by the family" lists the same changes, each to whoever reads
   that detail; nothing there can be changed. Who hears of a family's change
-  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a line
-  in "For your information" for the child's Class teacher and the medical
-  room, a change of name or date of birth one in the office's, and a phone,
-  address or email change tells nobody; since migration `20261222130000`
-  `family_changes_to_tell_me()` gives each member of staff those lines (the
-  list does not show them yet). Not built yet: confirming again each
-  session, and the office's screen for the APAAR ID and PEN after
-  admission.
+  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a
+  line in "For your information" for the child's Class teacher and the
+  medical room, a change of name or date of birth one in the office's, and a
+  phone, address or email change tells nobody; since migration
+  `20261222130000` `family_changes_to_tell_me()` gives each member of staff
+  those lines, shown under "For your information" on their home page. The
+  office keeps the email a parent signs in with, and the parent keeps her own
+  contact email (audit F-011): since migration `20261222175000` the record
+  holding the family's sign-in has a contact email beside it, which only the
+  family sets, after Rahat's server emails a one-time code to the new address
+  (`family_email_code_make()`, `family_email_code_check()`; ten minutes, five
+  tries), or removes (`family_clear_contact_email()`), each naming who of the
+  family did it, and which goes when the office moves or takes away the
+  sign-in that checked it (`guardians_contact_email_goes()`);
+  `family_contact_email()` gives the address for everything else Rahat emails
+  the family (reading 5 of the families plan; no email uses it yet). Not
+  built yet: confirming again each session.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
@@ -1868,7 +1877,8 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   Only the medical room writes one (`staff_may_add_medical_visit()`), for
   today, while the child is at the school; nobody rewrites or deletes one, a
   visit still open is finished once, and one written on the wrong child stays,
-  marked as a wrong entry. The staff read them as the health is read; the
+  marked as a wrong entry. Pressing Save again after the connection dropped
+  never saves a second one (each form carries its own key). The staff read them as the health is read; the
   family through `family_medical_visits()`. The nurse can keep a visit from
   the family: it then learns of it only if the child was sent home, without
   the reason. The child's Class teacher hears of each visit in "For your
@@ -1876,7 +1886,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   nurse kept it from the family; she still reads it on the child's page. A
   kept visit is also kept from the child's own parent who works at the school,
   whatever the state of the link and however long ago the child left
-  (`linked_to_child()`). A visit changes nothing in the attendance register. No screen uses these yet.
+  (`linked_to_child()`), except from the nurse who wrote it, who has to finish
+  it. It knows a parent by the sign-in on the child's guardian record: a parent
+  on the staff whose record carries no sign-in is not recognised. A visit changes nothing in the attendance register. No screen uses these yet.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's

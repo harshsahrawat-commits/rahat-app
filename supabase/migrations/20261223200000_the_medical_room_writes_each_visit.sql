@@ -15,13 +15,15 @@
 --      child has at most one such visit a day. Read as his health is read
 --      (student_health_read, D-0029): the admin, and health.see or
 --      health.manage within reach; a visit kept from the family (§3) is kept
---      from his own parent on the staff too. Written only through §2, so nobody signed
---      in rewrites or deletes one.
+--      from his own parent on the staff too, unless she wrote it herself.
+--      Written only through §2, so nobody signed in rewrites or deletes one.
 --   §2 The writes, for the medical room alone (schools_i_record_health(),
 --      audit F-003: the admin sees health and never records it):
 --      staff_may_add_medical_visit() holds the rule and add_medical_visit()
 --      checks it: while the child is at the school, for today only (an older
---      visit goes in as a dated note), at its own time.
+--      visit goes in as a dated note), at its own time. Each press of Save
+--      carries its form's key, so a second press after the line dropped is
+--      never a second dose on his record.
 --      finish_medical_visit() writes how a visit still open ended, and adds to
 --      what was given; what was written before stays as it was.
 --      medical_visit_in_error() marks a visit written on the wrong child. The
@@ -80,6 +82,9 @@ create table public.medical_visits (
   in_error_by_staff_id uuid references public.staff(id) on delete set null,
   in_error_by_name text,
   in_error_at timestamptz,
+  -- The key of the form it was saved from.
+  request_key uuid not null,
+  unique (school_id, request_key),
   foreign key (student_id, school_id) references public.students(id, school_id) on delete cascade,
   check (came_on = (came_at at time zone 'Asia/Kolkata')::date),
   check (reason <> 'other' or details is not null),
@@ -132,11 +137,16 @@ create policy medical_visits_read on public.medical_visits
       or student_id in (select public.children_in_scope('health.see'))
       or student_id in (select public.children_in_scope('health.manage'))
     )
-    -- A visit kept from his family is kept from a parent who works here too.
-    and (told_family or not public.linked_to_child(school_id, student_id))
+    -- A visit kept from his family is kept from a parent who works here too,
+    -- but never from the nurse who wrote it: she has to finish it.
+    and (
+      told_family
+      or written_by_staff_id in (select public.my_staff_ids())
+      or not public.linked_to_child(school_id, student_id)
+    )
   );
 comment on policy medical_visits_read on public.medical_visits is
-  'Read as student_health is (student_health_read, 20261222040000): the admin, and health.see or the medical room''s health.manage within reach (D-0029); but a visit kept from the family never to the child''s own parent on the staff.';
+  'Read as student_health is (student_health_read, 20261222040000): the admin, and health.see or the medical room''s health.manage within reach (D-0029); but a visit kept from the family never to the child''s own parent on the staff, unless she wrote it.';
 
 -- ─── §2 the writes ───────────────────────────────────────────────────────────
 create function public.staff_may_add_medical_visit(p_student uuid)
@@ -176,7 +186,8 @@ create function public.add_medical_visit(
   p_came_at timestamptz,
   p_outcome text,
   p_left_at timestamptz,
-  p_tell_family boolean
+  p_tell_family boolean,
+  p_key uuid
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -189,6 +200,7 @@ declare
   v_me uuid;
   v_name text;
   v_id uuid;
+  v_saved public.medical_visits;
 begin
   select s.school_id into v_school
   from public.students s
@@ -196,6 +208,35 @@ begin
   if v_school is null then
     raise exception 'only the medical room writes a child''s visit, while he is at the school'
       using errcode = 'insufficient_privilege';
+  end if;
+  v_me := public.my_staff_id(v_school);
+
+  -- A second press of the same Save finds the visit the first one wrote; two
+  -- at once wait their turn on the key. With anything changed since, she is
+  -- told that the first is saved rather than that the change is.
+  if p_key is null then
+    raise exception 'each form carries its own key'
+      using errcode = 'invalid_parameter_value', hint = 'key';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('medical_visit:' || v_school::text || ':' || p_key::text, 0));
+  select * into v_saved from public.medical_visits v
+  where v.school_id = v_school and v.request_key = p_key;
+  if found then
+    if v_saved.written_by_staff_id is not distinct from v_me
+      and v_saved.student_id = p_student
+      and v_saved.reason is not distinct from p_reason
+      and v_saved.details is not distinct from v_details
+      and v_saved.given is not distinct from v_given
+      and v_saved.outcome is not distinct from p_outcome
+      and (p_came_at is null or v_saved.came_at = v_came)
+      and (p_left_at is null or v_saved.left_at is not distinct from v_left)
+      and v_saved.told_family = coalesce(p_tell_family, true)
+    then
+      return v_saved.id;
+    end if;
+    raise exception 'this visit is already saved'
+      using errcode = 'unique_violation', hint = 'saved';
   end if;
 
   if p_reason is null or p_reason not in (
@@ -237,29 +278,30 @@ begin
       using errcode = 'unique_violation', hint = 'open';
   end if;
 
-  v_me := public.my_staff_id(v_school);
   select public.medical_visit_words(st.full_name) into v_name from public.staff st where st.id = v_me;
   v_name := coalesce(v_name, 'Medical room');
 
   insert into public.medical_visits (
     school_id, student_id, came_on, came_at, reason, details, given, outcome, left_at, told_family,
-    written_by_staff_id, written_by_name, finished_by_staff_id, finished_by_name, finished_at
+    written_by_staff_id, written_by_name, finished_by_staff_id, finished_by_name, finished_at,
+    request_key
   ) values (
     v_school, p_student, v_today, v_came, p_reason, v_details, v_given, p_outcome, v_left,
     coalesce(p_tell_family, true),
     v_me, v_name,
     case when p_outcome is not null then v_me end,
     case when p_outcome is not null then v_name end,
-    case when p_outcome is not null then clock_timestamp() end
+    case when p_outcome is not null then clock_timestamp() end,
+    p_key
   )
   returning id into v_id;
   return v_id;
 end;
 $$;
-revoke execute on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean) from public, anon, service_role;
-grant execute on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean) to authenticated;
-comment on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean) is
-  'Writes a child''s visit to the medical room, for whoever staff_may_add_medical_visit() allows: the reason (other needs words), what was given, when he came (null: now; today only), how it ended (null: still there, one such visit a day) and when he left, and whether his family is told (null: yes). Returns the new row''s id; 20261223200000.';
+revoke execute on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean, uuid) from public, anon, service_role;
+grant execute on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean, uuid) to authenticated;
+comment on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean, uuid) is
+  'Writes a child''s visit to the medical room, for whoever staff_may_add_medical_visit() allows: the reason (other needs words), what was given, when he came (null: now; today only), how it ended (null: still there, one such visit a day) and when he left, and whether his family is told (null: yes). The same press again (p_key, the form''s) returns the visit it saved. Returns the new row''s id; 20261223200000.';
 
 -- The visit the signed-in person may finish or mark as a wrong entry, locked:
 -- any visit of a child the medical room looks after, whoever wrote it, and

@@ -8,7 +8,7 @@ drop function public.family_medical_visits(uuid);
 drop function public.medical_visit_in_error(uuid);
 drop function public.finish_medical_visit(uuid, text, text, timestamptz);
 drop function public.medical_visit_to_change(uuid);
-drop function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean);
+drop function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean, uuid);
 drop function public.medical_visit_words(text);
 drop function public.staff_may_add_medical_visit(uuid);
 
