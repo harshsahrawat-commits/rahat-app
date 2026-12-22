@@ -42,6 +42,7 @@ export const FEEDBACK_WORDS = {
 export const TEAM_FEEDBACK_WORDS = {
   heading: "Feedback and ideas",
   back: "Case file",
+  // button-words-allow: the name Harsh gave this page (28 November 2026), kept whole as the side menu says it
   toFeedback: "Feedback and ideas",
   toFeedbackLead: "Read everything this school's staff and parents sent the Rahat team.",
   lead:

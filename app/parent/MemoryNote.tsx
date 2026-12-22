@@ -24,7 +24,7 @@ const COPY = NOTES_COPY;
 
 type Props = {
   note: ParentNote;
-  /** Today in India, as YYYY-MM-DD: the day "No longer true" starts. */
+  /** Today in India, as YYYY-MM-DD: the day "Mark outdated" makes a note no longer true from. */
   today: string;
   /** Called once a change is made, so the page reads the diary again. */
   onChanged: () => Promise<void>;

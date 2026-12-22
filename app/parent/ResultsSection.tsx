@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { fetchResults } from "./parent-api";
 import {
   EVERY_SESSION,
@@ -53,6 +53,7 @@ const FRAME = { left: 52, right: 52, top: 28, bottom: 46 };
 export default function ResultsSection({ studentId, childName }: { studentId: string; childName: string }) {
   const [result, setResult] = useState<Loaded<ChildResults> | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  const sessionId = useId();
 
   useEffect(() => {
     let live = true;
@@ -79,9 +80,11 @@ export default function ResultsSection({ studentId, childName }: { studentId: st
           {COPY.heading}
         </h2>
         {sessions.length > 1 ? (
-          <label className="flex items-center gap-3 text-muted text-[15px]">
-            {COPY.session}
+          // The label sits beside the choice rather than round it, so its name is the one word "Session".
+          <div className="flex items-center gap-3 text-muted text-[15px]">
+            <label htmlFor={sessionId}>{COPY.session}</label>
             <select
+              id={sessionId}
               value={session ?? ""}
               onChange={(event) => setChosen(event.target.value)}
               className="bg-bg border border-border rounded-md text-text text-[15px] min-h-[44px] px-3 cursor-pointer"
@@ -93,7 +96,7 @@ export default function ResultsSection({ studentId, childName }: { studentId: st
               ))}
               <option value={EVERY_SESSION}>{COPY.everySession}</option>
             </select>
-          </label>
+          </div>
         ) : null}
       </div>
 

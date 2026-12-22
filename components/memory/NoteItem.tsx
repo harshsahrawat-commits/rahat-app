@@ -54,7 +54,7 @@ type Props = {
   readers?: string;
   /** The school's admin, who removes notes on record. */
   isAdmin: boolean;
-  /** Today in India, as YYYY-MM-DD: the day "No longer true" starts. */
+  /** Today in India, as YYYY-MM-DD: the day "Mark outdated" makes a note no longer true from. */
   today: string;
   /** On My memory, while Rahat has its Supermemory key: a "Related" button under the note (./RelatedNotes.tsx). */
   related?: boolean;

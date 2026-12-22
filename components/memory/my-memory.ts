@@ -378,7 +378,7 @@ export type ComingUp = { entryId: string; body: string; when: string; overdue: b
 /**
  * The promises still to keep, soonest first: not done and still true.
  * `byRahat` holds the ids of those Rahat picked up from the person's notes
- * (the memory plan, pull request 9), which say so and carry "Not a promise".
+ * (the memory plan, pull request 9), which say so and carry "Not promised".
  */
 export function comingUp(diary: readonly DiaryRow[], today: string = todayInIndia(), byRahat: ReadonlySet<string> = new Set()): ComingUp[] {
   return diary

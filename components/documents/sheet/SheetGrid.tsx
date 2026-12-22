@@ -1191,9 +1191,13 @@ export default function SheetGrid({
         <label htmlFor="sheet-formula-bar" className="sr-only">
           {sw.formulaBar}
         </label>
+        <span id="sheet-formula-bar-hint" className="sr-only">
+          {sw.formulaBarHint}
+        </span>
         <input
           ref={barBox}
           id="sheet-formula-bar"
+          aria-describedby="sheet-formula-bar-hint"
           value={barText}
           readOnly={!canEdit}
           maxLength={MAX_CELL_CHARS}
