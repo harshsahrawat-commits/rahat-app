@@ -16,14 +16,18 @@
 --      its marks are due. Where a child with a mark in it was not in the
 --      group that day, it takes instead the nearest day on which every child
 --      with a mark was, as assessments_guard asks of any test's day (#87);
---      where no such day exists, the migration stops and names the test, to
---      be given its day by hand. A day the marks were due that falls before
---      the session began fits no day of it, and is cleared: the screens then
---      count a week after the test, as for a test given none. The marks stay
---      as they are. The two triggers that would refuse a published test's new
---      day or due day (assessments_guard, assessments_publish_complete) are
---      switched off for this one pass, which writes nothing but those two
---      columns (and updated_at).
+--      where no such day exists, the migration stops and names the test. No
+--      day can then be given by hand, because assessments_guard refuses
+--      every day that leaves a mark's child outside the group: instead
+--      unpublish the test if it is published, remove the mark of the child
+--      who was not in its group when it was held, and run this again. A day
+--      the marks were due that falls before the session began fits no day of
+--      it, and is cleared: the screens then count a week after the test, as
+--      for a test given none. The marks stay as they are. The two triggers
+--      that would refuse a published test's new day or due day
+--      (assessments_guard, assessments_publish_complete) are switched off for
+--      this one pass, which writes nothing but those two columns (and
+--      updated_at).
 --   §2 conducted_on is never empty from now on, for everyone, the owner
 --      connection included.
 --
@@ -91,7 +95,7 @@ begin
      order by abs(c.d - v_made), c.d
      limit 1;
     if v_day is null then
-      raise exception 'test % (%) has marks of children who were never in its group on one same day: give it its day by hand, then run this migration again', t.id, t.name
+      raise exception 'test % (%) has marks of children who were never in its group on one same day: unpublish it if it is published and remove the mark of the child who was not in its group when it was held, then run this migration again', t.id, t.name
         using errcode = 'check_violation', hint = 'test_date_strands_marks';
     end if;
     update public.assessments

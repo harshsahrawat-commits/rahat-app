@@ -17207,7 +17207,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("an old test with no day whose marked children were never in the group on one same day stops the fix, naming the test, to be given its day by hand", async () => {
+    it("an old published test with no day whose marked children were never in the group on one same day stops the fix, naming the test and a step that works: unpublished and rid of the mark of the child never in the group, it takes its day", async () => {
       await inTx(async (as) => {
         await as(null);
         await client.query("alter table assessments alter column conducted_on drop not null");
@@ -17215,9 +17215,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await markAsBefore(test, s.stuPriA, 15);
         // Pri B is in 3-B and was never in English 3-A.
         await markAsBefore(test, s.stuPriB, 12);
+        await client.query("update assessments set published_at = '2026-07-20T06:00:00Z' where id = $1", [test]);
         const err = await attempt(fixOnce);
-        expect(err).toMatchObject({ hint: "test_date_strands_marks", message: expect.stringContaining("Unit Test 4") });
-        expect(await dayOf(test)).toEqual({ day: null, due: null, published: false });
+        expect(err).toMatchObject({
+          hint: "test_date_strands_marks",
+          message: expect.stringContaining("Unit Test 4"),
+        });
+        expect(err?.message).toContain("unpublish it if it is published and remove the mark of the child who was not in its group");
+        expect(await dayOf(test)).toEqual({ day: null, due: null, published: true });
+
+        // Giving it a day by hand cannot work: every day leaves Pri B's mark outside the group (#1535 review).
+        await client.query("update assessments set published_at = null where id = $1", [test]);
+        expect(await hintFrom("update assessments set conducted_on = '2026-07-14' where id = $1", [test])).toBe("test_date_strands_marks");
+
+        // The step the message names does.
+        await client.query("delete from marks where assessment_id = $1 and student_id = $2", [test, s.stuPriB]);
+        expect(await hintFrom(fixOnce)).toBe("no error");
+        expect(await dayOf(test)).toEqual({ day: "2026-07-14", due: null, published: false });
       });
     });
   });
