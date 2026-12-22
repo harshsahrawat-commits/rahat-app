@@ -10250,6 +10250,50 @@ export type Database = {
         }
         Relationships: []
       }
+      rahat_updates: {
+        Row: {
+          for_whom: string
+          id: string
+          release: string
+          release_key: string
+          released_at: string
+          released_by: string | null
+          school_id: string
+          title: string
+          words: string
+        }
+        Insert: {
+          for_whom?: string
+          id?: string
+          release: string
+          release_key: string
+          released_at?: string
+          released_by?: string | null
+          school_id: string
+          title: string
+          words: string
+        }
+        Update: {
+          for_whom?: string
+          id?: string
+          release?: string
+          release_key?: string
+          released_at?: string
+          released_by?: string | null
+          school_id?: string
+          title?: string
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_updates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recheck_cards: {
         Row: {
           answered_at: string | null
@@ -16319,6 +16363,16 @@ export type Database = {
         }[]
       }
       my_own_codes: { Args: { s: string }; Returns: string[] }
+      my_rahat_updates: {
+        Args: { p_school: string; p_side: string }
+        Returns: {
+          id: string
+          release: string
+          released_at: string
+          title: string
+          words: string
+        }[]
+      }
       my_responsibilities: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -18164,6 +18218,21 @@ export type Database = {
       team_feedback_review: { Args: { p_review: string }; Returns: Json }
       team_feedback_reviews: { Args: Record<PropertyKey, never>; Returns: Json }
       team_member_name: { Args: Record<PropertyKey, never>; Returns: string | null }
+      team_rahat_updates: {
+        Args: { p_school: string }
+        Returns: {
+          for_whom: string
+          id: string
+          release: string
+          released_at: string
+          title: string
+          words: string
+        }[]
+      }
+      team_release_update: {
+        Args: { p_for: string; p_key: string; p_release: string; p_school: string; p_title: string; p_words: string }
+        Returns: string
+      }
       // Kept by hand: case_id and case_opened_at are empty for a school with
       // no case file open. Answers the Rahat team only; nothing for anyone else.
       team_schools: {

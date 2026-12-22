@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 52ea2d8
+verified: 2026-12-22 at 3b79cd9
 ---
 # When someone leaves the school
 
@@ -624,6 +624,7 @@ whose access has closed.
 | rahat_skills | proposed_by | staff | kept | A school skill she proposed stays the school's. |  |
 | rahat_skills | decided_by | staff | kept | A record of who did it, kept with their name. |  |
 | rahat_team_members | user_id | team | kept | A Rahat team account, never a school's staff or family. |  |
+| rahat_updates | released_by | team | kept | The Rahat team member who released an update to the school, never a school's staff or family; kept with the update. |  |
 | recheck_cards | answered_by | staff | kept | A record of who did it, kept with their name. |  |
 | record_notes | student_id | child | kept | Notes on his record are kept. |  |
 | record_notes | writer_staff_id | staff | kept | A record of who did it, kept with their name. |  |
