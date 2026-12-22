@@ -369,6 +369,13 @@ export function familyChangeLines(
   });
 }
 
+/** The way to the child's fees page, for whoever keeps fees and the admin (docs/fees.md, part 9). */
+export const FEES_LINK_COPY = {
+  label: "Fees",
+  open: "Open",
+  aria: (child: string) => `Open ${child}'s fees`,
+};
+
 /**
  * Whether the family has confirmed the child's details this session, and the
  * office's ask to check one detail (the families plan, P5, reading 4; audit

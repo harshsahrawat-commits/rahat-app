@@ -17,6 +17,7 @@ import type { ChildDocuments } from "./documents-view";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildFees } from "@/lib/parent/fees";
+import type { TaxYear } from "@/lib/fees/tax";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -723,4 +724,17 @@ export function sendPaid(
   paid: { way: "upi" | "bank_transfer"; reference: string; paidOn: string; months: string[]; amount: string },
 ): Promise<Loaded<{ note: string }>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/claim`, (b) => ({ note: String(b.note ?? "") }), post(paid));
+}
+
+/** The child's years for the fee certificate for income tax, the newest first (docs/fees.md, part 9); none when the school takes fees at the office. */
+export function fetchTaxYears(studentId: string): Promise<Loaded<{ today: string; years: TaxYear[] }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/tax`, (b) => ({
+    today: typeof b.today === "string" ? b.today : "",
+    years: Array.isArray(b.years) ? (b.years as TaxYear[]) : [],
+  }));
+}
+
+/** Makes the certificate for one year, or gives the one that is still right. Printing takes a few seconds. */
+export function getTaxCertificate(studentId: string, year: number): Promise<Loaded<{ number: string }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/tax`, (b) => ({ number: String(b.number ?? "") }), post({ year }));
 }

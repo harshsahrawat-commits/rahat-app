@@ -4,6 +4,9 @@
  * Buttons and labels are one or two words (CLAUDE.md).
  */
 
+import type { TaxYearWords } from "./tax";
+import type { TaxRefusal } from "./tax-certificate";
+
 export const FEE_PLAN_WORDS = {
   title: "Fee plan",
   intro: (session: string) =>
@@ -92,6 +95,18 @@ export const FEE_PLAN_WORDS = {
   headKind: "A head charged by Class can't change to choice while it has amounts, nor the other way. Remove it and add it again.",
   noHeadPicked: "Tick at least one head it reduces.",
   headPaid: "Payments were made against this head, so it stays in the plan. Take it off each Class or choice instead.",
+
+  // Which heads count on the yearly fee certificate for income tax (docs/fees.md, part 9).
+  taxTitle: "Income tax",
+  taxHint:
+    "Families download a yearly certificate of the fees they paid, for their income-tax return. The law counts tuition fees only: not a development fee, a donation, transport or another charge. Mark every head a family pays; while one they paid is unmarked, no certificate is made.",
+  taxNoHeads: "No fee heads yet. Add the plan's heads first, then mark them here.",
+  taxCounts: "Counts",
+  taxNotCounted: "Not counted",
+  taxUnmarked: "Not marked yet",
+  taxLeft: (n: number) => (n === 0 ? "All marked" : n === 1 ? "1 head not marked yet" : `${n} heads not marked yet`),
+  taxSave: "Save",
+  taxNone: "Choose Counts or Not counted for at least one head.",
 } as const;
 
 /** The errors a save can come back with, by the short word the address carries. */
@@ -110,6 +125,7 @@ export const FEE_PLAN_ERRORS = {
   head_kind: FEE_PLAN_WORDS.headKind,
   heads: FEE_PLAN_WORDS.noHeadPicked,
   head_paid: FEE_PLAN_WORDS.headPaid,
+  tax_none: FEE_PLAN_WORDS.taxNone,
 } as const;
 
 export type FeePlanError = keyof typeof FEE_PLAN_ERRORS;
@@ -311,6 +327,48 @@ export type FeesPayError = keyof typeof FEES_PAY_ERRORS;
 /** The words for an error the address carries; null for none or one Rahat never sends. */
 export function feesPayError(raw: unknown): string | null {
   return typeof raw === "string" && raw in FEES_PAY_ERRORS ? FEES_PAY_ERRORS[raw as FeesPayError] : null;
+}
+
+/** The yearly fee certificate for income tax on a child's fees page (docs/fees.md, part 9), as Accounts reads it; the family's words are PARENT_COPY.fees.tax. */
+export const FEES_TAX_WORDS = {
+  title: "Tax certificate",
+  intro:
+    "For the family's income-tax return: the tuition fees received from April to March, with each receipt and who paid it. The family gets it on their own Fees page too, until 90 days after the child leaves.",
+  nothingPaid: "No fees paid yet.",
+  make: "Make certificate",
+  download: "Download",
+  plan: "Fee plan",
+
+  counts: (amount) => `${amount} of what was paid counts.`,
+  running: "The year is still running, so a certificate made now counts payments up to today.",
+  issued: (number, total, day) => `${number} · ${total} · Issued ${day}`,
+  soFar: (day) => `It counts payments up to ${day}. One for the whole year can be made after 31 March.`,
+  changed: (number) => `${number} is out of date: something it says has changed. A new certificate replaces it.`,
+  lapsed: (number) => `${number} is no longer valid: a payment it counted was returned or cancelled.`,
+  heads: (heads) => `Not marked for income tax yet: ${heads}. Mark them on the Fee plan page, then make the certificate.`,
+  none: "Nothing paid in this year counts for income tax.",
+  making: "Being printed. Reload the page in two minutes.",
+
+  made: (number: string) => `Certificate ${number} is ready to download below.`,
+  madeNotShown: (number: string) => `Certificate ${number} is made, but Rahat couldn't show it to the family. Press Make certificate again.`,
+} as const satisfies TaxYearWords & Record<string, unknown>;
+
+export const FEES_TAX_ERRORS: Record<TaxRefusal | "failed" | "sign_in", string> = {
+  sign_in: "Sign in again to make a certificate.",
+  not_yours: "Only whoever keeps fees at this school, the admin and the child's family make this certificate.",
+  heads: "A fee this family paid isn't marked for income tax yet. Mark it on the Fee plan page first.",
+  nothing: "Nothing paid in that year counts for income tax.",
+  making: "It is being printed. Reload the page in two minutes.",
+  no_prefix: "The school has no document number prefix yet, so Rahat can't number a certificate. The admin sets it in School set-up › Documents.",
+  try_again: "Couldn't make it just now. Try again.",
+  failed: "Rahat couldn't print it just now. Make it again in two minutes; it gets a new number.",
+};
+
+export type FeesTaxError = keyof typeof FEES_TAX_ERRORS;
+
+/** The words for an error the address carries; null for none or one Rahat never sends. */
+export function feesTaxError(raw: unknown): string | null {
+  return typeof raw === "string" && raw in FEES_TAX_ERRORS ? FEES_TAX_ERRORS[raw as FeesTaxError] : null;
 }
 
 /** Online payments (docs/fees.md, part 7): the ways families may pay the school from Rahat. */

@@ -453,7 +453,7 @@ export function parentTools(
   const documents: RahatTool<{ child: string | null }> = {
     name: "child_documents",
     does: "read",
-    description: "One of the parent's children's documents the school issued and showed the family (report cards, certificates, letters), the newest first, each with its number and the day it was issued; a corrected one says which copy replaced it.",
+    description: "One of the parent's children's documents the school issued and showed the family (report cards, certificates, letters), the newest first, each with its number and the day it was issued; a corrected one says which copy replaced it, and a fee certificate for income tax says when it is no longer valid.",
     input: z.object({ child: CHILD }),
     async run(input) {
       const found = await child(input.child);
@@ -473,6 +473,8 @@ export function parentTools(
             ...(d.term ? { term: d.term } : {}),
             ...(d.replacedBy ? { replacedBy: d.replacedBy } : {}),
             ...(d.replaces ? { corrects: d.replaces } : {}),
+            // One already replaced only names the newer one, as Documents does (correctionLine()).
+            ...(d.stands || d.replacedBy ? {} : { note: "No longer valid: a payment it counted was returned or cancelled. The parent gets a new one from Fees." }),
           })),
           onTheirPage: ON_PAGE.documents(c.name),
         },
