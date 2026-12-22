@@ -74973,22 +74973,22 @@
     },
     {
      "action": "my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:12",
+     "at": "components/app/MyDetailsForm.tsx:13",
      "from": "screen"
     },
     {
      "action": "my-details.currentSignInEmail",
-     "at": "components/app/MyDetailsForm.tsx:12",
+     "at": "components/app/MyDetailsForm.tsx:13",
      "from": "screen"
     },
     {
      "action": "my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:12",
+     "at": "components/app/MyDetailsForm.tsx:13",
      "from": "screen"
     },
     {
      "action": "my-details.updateMyDetails",
-     "at": "components/app/MyDetailsForm.tsx:12",
+     "at": "components/app/MyDetailsForm.tsx:13",
      "from": "screen"
     },
     {
@@ -111625,6 +111625,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -112018,6 +112023,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/scheduled/stop",
      "at": "components/app/rahat-scheduled.tsx:36",
      "from": "screen"
@@ -112396,6 +112406,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -112762,6 +112777,11 @@
     {
      "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:568",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
      "from": "screen"
     },
     {
@@ -113134,6 +113154,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -113500,6 +113525,11 @@
     {
      "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:568",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
      "from": "screen"
     },
     {
@@ -113872,6 +113902,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -114238,6 +114273,11 @@
     {
      "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:568",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
      "from": "screen"
     },
     {
@@ -114622,6 +114662,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -114982,6 +115027,11 @@
     {
      "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:568",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
      "from": "screen"
     },
     {
@@ -115358,6 +115408,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -115727,6 +115782,11 @@
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
+     "from": "screen"
+    },
+    {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
@@ -116047,22 +116107,22 @@
    "actions": [
     {
      "action": "my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:12",
+     "at": "components/app/MyDetailsForm.tsx:13",
      "from": "screen"
     },
     {
      "action": "my-details.currentSignInEmail",
-     "at": "components/app/MyDetailsForm.tsx:12",
+     "at": "components/app/MyDetailsForm.tsx:13",
      "from": "screen"
     },
     {
      "action": "my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:12",
+     "at": "components/app/MyDetailsForm.tsx:13",
      "from": "screen"
     },
     {
      "action": "my-details.updateMyDetails",
-     "at": "components/app/MyDetailsForm.tsx:12",
+     "at": "components/app/MyDetailsForm.tsx:13",
      "from": "screen"
     },
     {
@@ -116110,6 +116170,11 @@
     {
      "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:568",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
      "from": "screen"
     },
     {
@@ -116493,6 +116558,11 @@
     {
      "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:568",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:593",
      "from": "screen"
     },
     {

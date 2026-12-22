@@ -356,7 +356,7 @@ export function familyChangeLines(
   parents: readonly { guardian_id: string; full_name: string }[],
   today: string,
 ): FamilyChangeLine[] {
-  const named = parents.map((p) => ({ id: p.guardian_id, name: p.full_name, relation: null, phone: null, pan: null, bloodGroup: null, speaksFor: false }));
+  const named = parents.map((p) => ({ id: p.guardian_id, name: p.full_name }));
   return rows.map((r) => {
     const change = { field: r.field, parentId: r.guardian_id, position: r.position };
     return {

@@ -10,7 +10,8 @@
  * THE SIGNING CARD, the DocuSign way: the parent chooses "I give consent" or
  * "I do not give consent" (an answer, never a decline: either signs the
  * form), sees the exact words they agree to, types their name, asks Rahat to
- * email a six-digit code to the address they sign in with, and signs with it.
+ * email a six-digit code (to the family's contact email when set, else the
+ * address they sign in with; the families plan, reading 5), and signs with it.
  * A form that asks for two signatures is signed twice from the family's one
  * account, one parent after the other. A parent who keeps a photo of their
  * signature under My details (S6) can place it, with the time printed under
