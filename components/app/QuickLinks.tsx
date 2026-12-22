@@ -167,6 +167,7 @@ export default function QuickLinks({ schoolId, links, reach }: { schoolId: strin
                       type="button"
                       disabled={busy}
                       aria-label={QUICK_LINKS_COPY.removeLabel(l.title)}
+                      // delete-confirm-allow: turns down a suggested link; nothing of the person's is deleted.
                       onClick={() => void send({ action: "remove", id: l.id }, l.id)}
                       className={`${SMALL_BUTTON} text-muted hover:text-text`}
                     >

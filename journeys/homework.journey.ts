@@ -71,8 +71,9 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     await tarun.goto(`${SCHOOL}/homework`);
     await tarun.getByRole("link", { name: /^Change Mathematics, 4-A homework due / }).first().click();
     await tarun.getByRole("button", { name: "Delete this homework" }).click();
-    await expect(tarun.getByText(/^Delete this homework\? It goes from the page of every child in Mathematics, 4-A/)).toBeVisible();
-    await tarun.getByRole("button", { name: "Delete", exact: true }).click();
+    const box = tarun.getByRole("dialog", { name: "You are about to delete the homework for Mathematics, 4-A." });
+    await expect(box.getByText("Do you still want to delete it?")).toBeVisible();
+    await box.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: "Homework", exact: true })).toBeVisible();
     await pooja.reload();
     await expect(homework.getByText(/^Nothing is due\. /)).toBeVisible();

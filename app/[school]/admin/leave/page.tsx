@@ -108,7 +108,7 @@ export default async function LeaveSetupPage({
                   <span className="text-text">{a.name}</span>
                   <span className="text-muted">
                     {" · "}
-                    {a.classes === null ? copy.approvers.wholeSchool : a.classes.join(", ")}
+                    {a.places === null ? copy.approvers.wholeSchool : a.places.join(", ")}
                   </span>
                 </li>
               ))}

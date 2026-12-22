@@ -90,6 +90,7 @@ export default function ParentListsProvider({ children }: { children: React.Reac
 
   const clear = useCallback(
     async (item: { schoolId: string; key: string }) => {
+      // delete-confirm-allow: hides the item from this parent's own list; nothing is deleted.
       const done = await clearListItem(item.schoolId, item.key);
       if (!done.ok) return done.error;
       drop(item);

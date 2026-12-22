@@ -73,7 +73,7 @@ describe("GET /api/rahat/reminders", () => {
 });
 
 describe("POST /api/rahat/reminders/act", () => {
-  it("carries out Done, In an hour and Stop on the person's own reminder under their sign-in", async () => {
+  it("carries out Done, In 1 hour and Stop on the person's own reminder under their sign-in", async () => {
     const supabase = staff({
       "rpc.rahat_reminder_done": { data: null, error: null },
       "rpc.rahat_reminder_later": { data: null, error: null },

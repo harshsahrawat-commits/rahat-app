@@ -94,6 +94,7 @@ export default function HomeworkFiles({
           {files.map((f) => (
             <li key={f.fileId} className="flex items-center gap-4 px-4 py-1">
               <span className="min-w-0 flex-1 break-words text-[16px] text-text">{f.name}</span>
+              {/* delete-confirm-allow: takes the file off the form; nothing changes until Save. */}
               <TextButton
                 type="button"
                 aria-label={COPY.removeFileAria(f.name)}

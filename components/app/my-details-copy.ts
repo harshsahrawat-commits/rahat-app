@@ -21,7 +21,7 @@ export const MY_DETAILS_COPY = {
     nameRequired: "Give your name.",
     nameTooLong: (n: number) => `A name is at most ${n} characters.`,
     phoneInvalid: "That doesn't look like an Indian mobile number.",
-    parentNote: "Your school keeps your name and phone number. To change them, ask the school.",
+    parentNote: "Your name, phone and contact email are on your child's page, under Details, where you can change them.",
   },
   email: {
     heading: "Your sign-in email",
@@ -48,6 +48,7 @@ export const MY_DETAILS_COPY = {
     wait: "Wait a moment before asking for another code.",
     badCode: "That code is wrong or has run out. Ask for a new one.",
     failed: "Couldn't change your email just now. Try again.",
+    officeKeeps: "Your school's office changes the email you sign in with. To change it, ask the office.",
   },
   notice: {
     oldSubject: "Your Rahat sign-in email was changed",

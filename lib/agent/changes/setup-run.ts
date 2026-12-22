@@ -145,7 +145,8 @@ const sorted = (v: unknown): unknown =>
   Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)])) : v;
 export const same = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 
-export type Result = { ok: true; id?: string } | { ok: false; error: string };
+// A done result may carry a note the admin should still read, such as a removal whose sign-out failed (#900).
+export type Result = { ok: true; id?: string; note?: string } | { ok: false; error: string };
 
 /** An undo by the page's own remove: refused because something was put on it since, it is left as it is. */
 export async function removeBack(remove: () => Promise<Result>) {
@@ -199,7 +200,8 @@ export function runtime<P>(
       const { done, before, after } = await carry(parsed.data, ctx);
       if (!done.ok) return refusedBy(done);
       const kept = await after(done.id);
-      return { ok: true, summary: summary(parsed.data), before, after: kept, undoWith: kept };
+      const said = summary(parsed.data);
+      return { ok: true, summary: done.note ? `${said}. ${done.note}` : said, before, after: kept, undoWith: kept };
     },
     undo,
   };

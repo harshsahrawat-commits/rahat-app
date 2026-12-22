@@ -145,9 +145,7 @@ export const WORKSPACE_WORDS = {
   footnote: `Newest change first. A deleted document waits under Deleted for ${DELETED_DAYS} days, so it can be put back.`,
   share: "Share",
   delete: "Delete",
-  deleteSure: "Delete it?",
-  deleteYes: "Yes, delete",
-  keep: "Keep it",
+  deleteNote: `It waits under Deleted for ${DELETED_DAYS} days, so it can be put back.`,
   restore: "Restore",
   open: "Open",
   // The document page.
@@ -249,6 +247,17 @@ export const WORKSPACE_WORDS = {
   ownerWord: "Owner",
   remove: "Remove",
   shareNote: "Only your school's current staff can be added. They find it under Shared with me. No parent, and nobody else, can open it.",
+  /**
+   * "@" and a colleague's name in a document (audit F-272, Harsh, 5 December 2026): the list's name, the
+   * owner's share step, what it says once shared, and what a colleague who does not own it is told.
+   */
+  mentionList: "Colleagues",
+  mentionAsk: (name: string) => `Share with ${name}?`,
+  mentionAskNote: (name: string) => `It isn't shared with ${name} yet. Once you share it, they find it under Shared with me.`,
+  mentionNotNow: "Not now",
+  mentionShared: (name: string) => `Shared with ${name}. They find it under Shared with me.`,
+  mentionOwnerOnly: (owner: string, name: string) => `Only ${owner}, who owns this document, can share it with ${name}.`,
+  mentionClose: "Close",
   done: "Done",
   you: "You",
 } as const;
@@ -658,7 +667,7 @@ export const SIGNING_WORDS = {
     typedName: "Name typed",
     account: "Signed in as",
     checked: "How they were checked",
-    checkedBy: { emailed_code: "A fresh six-digit code Rahat emailed to the address they sign in with" } as Record<string, string>,
+    checkedBy: { emailed_code: "A fresh six-digit code Rahat emailed them" } as Record<string, string>,
     words: "Words agreed",
     answer: "Answer",
     answers: { consent: "I give consent", no_consent: "I do not give consent" } as Record<string, string>,

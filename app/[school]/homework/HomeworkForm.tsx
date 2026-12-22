@@ -21,7 +21,8 @@
 import { useId, useState, useTransition } from "react";
 import { changeHomework, deleteHomework, setHomework, type HomeworkResult } from "@/app/actions/homework";
 import CheckChip from "@/app/[school]/admin/ui/CheckChip";
-import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import { FormMessage, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { dueDayProblem, firstDueDay } from "@/lib/homework/due-days";
 import { HOMEWORK_MAX } from "@/lib/homework/rules";
@@ -56,6 +57,8 @@ export default function HomeworkForm(props: Props) {
   const [pending, startTransition] = useTransition();
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Why a delete was refused, said in its own box and never beside Save. */
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const busy = pending || leaving;
 
   /** Why the day picked will not do, for the first class it will not do for; the day a piece already has always stands. */
@@ -70,13 +73,13 @@ export default function HomeworkForm(props: Props) {
   }
   const dueError = dayProblem();
 
-  function run(save: () => Promise<HomeworkResult>) {
+  function run(save: () => Promise<HomeworkResult>, refused = setError) {
     if (busy) return;
-    setError(null);
+    refused(null);
     startTransition(async () => {
       const result = await save();
       if (!result.ok) {
-        setError(result.error);
+        refused(result.error);
         return;
       }
       setLeaving(true);
@@ -165,15 +168,15 @@ export default function HomeworkForm(props: Props) {
           {props.mode === "set" ? (busy ? COPY.setting : COPY.set) : busy ? COPY.saving : COPY.save}
         </PrimaryButton>
         {props.mode === "change" ? (
-          <ConfirmRemove
+          <ConfirmDelete
             label={ONE.remove}
             ariaLabel={ONE.removeAria}
-            question={ONE.removeQuestion(props.of.label)}
-            confirmLabel={ONE.removeConfirm}
-            pendingLabel={ONE.removing}
-            cancelLabel={ONE.cancel}
+            what={ONE.removeWhat(props.of.label)}
+            note={ONE.removeNote(props.of.label)}
             pending={busy}
-            onConfirm={() => run(() => deleteHomework(slug, props.piece.id))}
+            error={deleteError}
+            onConfirm={() => run(() => deleteHomework(slug, props.piece.id), setDeleteError)}
+            onCancel={() => setDeleteError(null)}
           />
         ) : null}
       </div>

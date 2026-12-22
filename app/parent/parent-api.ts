@@ -589,6 +589,32 @@ export async function changeChildDetail(studentId: string, change: DetailChangeA
   }
 }
 
+/** One step of setting a parent's own contact email: a code to the new address, the code typed back, or none any more. */
+/** `who` is the parent picked under "Who is this?", as for any other change (DetailChangeAsked). */
+export type ContactEmailAsked = ({ step: "send"; email: string } | { step: "check"; code: string } | { step: "remove" }) & { who: string };
+
+/** What a step answers: the address (or none, once removed), or a refusal in words naming the field it is about. */
+export type ContactEmailAnswer = { ok: true; email: string | null } | { ok: false; error: string; field: "email" | "code" | "who" | null };
+
+/**
+ * A parent's own contact email, from their child's page (the families plan,
+ * reading 5; audit F-011 b). A new address is used only once the code Rahat
+ * emails to it is typed back. Reads the answer itself, as a change to the
+ * details does, so a refusal keeps the field it is about.
+ */
+export async function contactEmailStep(studentId: string, asked: ContactEmailAsked): Promise<ContactEmailAnswer> {
+  try {
+    const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/details/email`, { ...post(asked), cache: "no-store", credentials: "same-origin" });
+    const answer = (await response.json()) as Envelope;
+    if (answer?.ok === true) return { ok: true, email: typeof answer.email === "string" ? answer.email : null };
+    const field = answer?.field === "email" || answer?.field === "code" || answer?.field === "who" ? answer.field : null;
+    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field };
+  } catch (e) {
+    console.error("[parent] a contact email step failed:", e);
+    return { ok: false, error: UNREACHABLE, field: null };
+  }
+}
+
 /** Takes a leave back, or says the child is back: with no day, as much as can still be taken back. */
 export function takeBackChildLeave(studentId: string, leaveId: string, backOn: string | null = null): Promise<Loaded<null>> {
   return request(

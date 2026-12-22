@@ -68,10 +68,9 @@ export const HOMEWORK_COPY = {
     keep: "Families read the new words at once, marked as changed today.",
     remove: "Delete",
     removeAria: "Delete this homework",
-    removeQuestion: (label: string) => `Delete this homework? It goes from the page of every child in ${label}, and it can't be brought back.`,
-    removeConfirm: "Delete",
-    removing: "Deleting…",
-    cancel: "Cancel",
+    /** The box every delete opens first (components/app/ConfirmDelete.tsx): what goes, and what goes with it. */
+    removeWhat: (label: string) => `the homework for ${label}`,
+    removeNote: (label: string) => `It goes from the page of every child in ${label}, and it can't be brought back.`,
   },
 
   /** Why a day will not do for a class: "Sunday 10 January is not a school day for Hindi, 4-A." */

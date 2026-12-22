@@ -1,3 +1,4 @@
+import { ConfirmDeleteSave } from "@/components/app/ConfirmDeleteSave";
 import { SaveForm } from "@/components/app/SaveForm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -205,13 +206,14 @@ export default async function ChildFeesPage({
                       <span className="text-[16px] text-text">
                         {headName.get(c.headId)}: {c.choice} · <span className="text-muted">{when(c.from, c.to)}</span>
                       </span>
-                      <SaveForm action={removeChildChoice.bind(null, school)}>
-                        <input type="hidden" name="student" value={studentId} />
-                        <input type="hidden" name="row" value={c.id} />
-                        <button type="submit" className={REMOVE}>
-                          {words.remove}
-                        </button>
-                      </SaveForm>
+                      <ConfirmDeleteSave
+                        label={words.remove}
+                        className={REMOVE}
+                        what={words.childChoiceWhat(child.name, headName.get(c.headId) ?? "")}
+                        note={`${c.choice} · ${when(c.from, c.to)}`}
+                        action={removeChildChoice.bind(null, school)}
+                        fields={{ student: studentId, row: c.id }}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -262,13 +264,14 @@ export default async function ChildFeesPage({
                       <span className="text-[16px] text-text">
                         {concessionName.get(c.concessionId)} · <span className="text-muted">{when(c.from, c.to)}</span>
                       </span>
-                      <SaveForm action={removeChildConcession.bind(null, school)}>
-                        <input type="hidden" name="student" value={studentId} />
-                        <input type="hidden" name="row" value={c.id} />
-                        <button type="submit" className={REMOVE}>
-                          {words.remove}
-                        </button>
-                      </SaveForm>
+                      <ConfirmDeleteSave
+                        label={words.remove}
+                        className={REMOVE}
+                        what={words.childConcessionWhat(child.name, concessionName.get(c.concessionId) ?? "")}
+                        note={when(c.from, c.to)}
+                        action={removeChildConcession.bind(null, school)}
+                        fields={{ student: studentId, row: c.id }}
+                      />
                     </li>
                   ))}
                 </ul>

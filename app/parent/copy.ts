@@ -125,6 +125,20 @@ export const PARENT_COPY = {
     cancel: "Cancel",
     switchWho: "Switch",
     showAll: "Show all",
+    // A parent's own contact email (the families plan, reading 5; audit F-011 b).
+    contactEmail: "Contact email",
+    contactEmailHint: "Rahat emails you here. The school's office keeps the email you sign in with.",
+    newEmail: "New email",
+    newEmailHint: "Rahat emails a six-digit code to it. It becomes your contact email once you type the code here, and Rahat tells the address you sign in with.",
+    sendCode: "Send code",
+    sending: "Sending",
+    codeSent: (email: string) => `Rahat emailed a six-digit code to ${email}. It works for 10 minutes.`,
+    code: "Six-digit code",
+    confirm: "Confirm",
+    confirming: "Confirming",
+    noContactEmail: "None: Rahat emails the address you sign in with.",
+    removedContactEmail: (email: string) => `the contact email ${email}`,
+    afterRemovingContactEmail: "Rahat will email the address you sign in with instead.",
   },
 
   /**

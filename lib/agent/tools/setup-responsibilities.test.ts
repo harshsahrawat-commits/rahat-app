@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { setupDutyRuntimes, type SetupDutyActions } from "../changes/setup-responsibilities-run";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
 import type { SetupClass, SetupSession } from "./setup";
-import { setupDutyTools, type DutyHeld, type DutyKind, type SetupDutyReads } from "./setup-responsibilities";
+import { setupDutyTools, type DutyDepartment, type DutyHeld, type DutyKind, type SetupDutyReads } from "./setup-responsibilities";
 import type { TeachPerson, TeachSection, TeachSubject } from "./setup-teaching";
 import type { AnyRahatTool } from "./shape";
 
@@ -36,7 +37,12 @@ const KINDS: DutyKind[] = [
   { code: "sports_in_charge", label: "Sports in-charge", builtIn: false, preset: false, archived: false, scope: "none" },
   { code: "quiz_club", label: "Quiz club", builtIn: false, preset: false, archived: false, scope: "none" },
 ];
-const at = (n: number, staff: number, code: string, over: Partial<DutyHeld> = {}): DutyHeld => ({ id: uid(n), staffId: uid(staff), code, sectionId: null, classId: null, subjectId: null, classIds: null, from: "2026-04-01", to: null, ...over });
+const at = (n: number, staff: number, code: string, over: Partial<DutyHeld> = {}): DutyHeld => ({ id: uid(n), staffId: uid(staff), code, sectionId: null, classId: null, subjectId: null, classIds: null, departmentIds: null, from: "2026-04-01", to: null, ...over });
+const DEPARTMENTS: DutyDepartment[] = [
+  { id: uid(91), name: "Finance", on: true },
+  { id: uid(92), name: "Office", on: true },
+  { id: uid(93), name: "Library", on: false },
+];
 const HELD: DutyHeld[] = [
   at(81, 61, "class_teacher", { sectionId: uid(41) }),
   at(82, 62, "class_teacher", { sectionId: uid(43), to: "2026-11-30" }),
@@ -53,6 +59,7 @@ function reads(over: Partial<SetupDutyReads> = {}): SetupDutyReads {
     subjects: vi.fn(async () => SUBJECTS),
     kinds: vi.fn(async () => KINDS),
     held: vi.fn(async () => HELD),
+    departments: vi.fn(async () => DEPARTMENTS),
     ...over,
   };
 }
@@ -63,7 +70,7 @@ const asAdmin = (r: SetupDutyReads = reads()) => setupDutyTools(ctxFor(ADMIN), r
 
 const READ = { session: null, section: null, person: null };
 const CT = { do: "set", session: null, section: null, person: null, on: null };
-const DUTY = { do: "give", session: null, responsibility: null, person: null, section: null, className: null, subject: null, classes: null, on: null };
+const DUTY = { do: "give", session: null, responsibility: null, person: null, section: null, className: null, subject: null, classes: null, departments: null, on: null };
 const LIST = { do: "add", responsibility: null };
 
 describe("Rahat's School set-up, Class teachers and responsibilities", () => {
@@ -149,6 +156,141 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Head of department", person: "Sunita" })).output).toMatchObject({ notProposed: expect.stringContaining("already holds") });
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Class teacher", person: "Sunita" })).card).toBeUndefined();
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Librarian", person: "Sunita" })).output).toMatchObject({ notFound: expect.any(String), responsibilities: expect.arrayContaining(["Quiz club"]) });
+  });
+
+  // #1557: "Make Sunita a leave approver for Class IV" reached the whole school on 22 December 2026.
+  const LEAVE: DutyKind = { code: "leave_approver", label: "Leave approver", builtIn: false, preset: true, archived: false, scope: "classes" };
+  const EXAMS: DutyKind = { code: "examination_in_charge", label: "Examination in-charge", builtIn: false, preset: true, archived: false, scope: "none" };
+  const withJobs = (over: Partial<SetupDutyReads> = {}) => asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE, EXAMS]), ...over }));
+  const give = (over: object, r: Partial<SetupDutyReads> = {}) => run(withJobs(r), "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita", ...over });
+
+  it("gives Sunita (teacher) Leave approver for Class IV alone when Rahat names that one Class, and saves just that", async () => {
+    const one = await give({ className: "Class IV" });
+    expect(one.card).toMatchObject({
+      title: "Sunita Teacher Test holds Leave approver (Class IV)",
+      proposal: { forClasses: true, classId: null, className: null, classIds: [uid(14)], classNames: ["Class IV"] },
+    });
+    const both = await give({ className: "Class I", classes: ["4", "Class I"] });
+    expect(both.card?.proposal).toMatchObject({ classIds: [uid(11), uid(14)], classNames: ["Class I", "Class IV"] });
+    const assignResponsibility = vi.fn(async () => ({ ok: true as const, id: uid(99) }));
+    const approve = setupDutyRuntimes({ assignResponsibility } as unknown as SetupDutyActions);
+    await approve.give_responsibility!.carryOut(one.card!.proposal, { slug: "dev-school", db: {} as never, cardId: uid(900) });
+    expect(assignResponsibility).toHaveBeenCalledWith("dev-school", expect.objectContaining({ classLevelId: null, classLevelIds: [uid(14)] }));
+  });
+
+  it("proposes no card when the Class cannot be read, or a Section or subject is named for a job given for Classes: never the whole school instead", async () => {
+    for (const over of [{ className: "Class XIII" }, { classes: ["Class IV", "Class XIII"] }, { section: "4-A" }, { subject: "Maths" }, { classes: ["Class IV"], section: "4-A" }]) {
+      expect((await give(over)).card, JSON.stringify(over)).toBeUndefined();
+    }
+    // Leave approvers are given for departments too since audit F-059 (#1533).
+    expect((await give({ section: "4-A" })).output).toEqual({ notProposed: "Leave approver can't be limited to 4-A: it is given for Classes, departments or the whole school, so ask the admin which." });
+  });
+
+  // A department named beside a Section stays in the words, as a Class does (audit F-059).
+  it("tells Rahat that Sunita (teacher) can be a Leave approver for Finance but not for 4-A, so Finance is not lost on the next try", async () => {
+    const refused = await give({ section: "4-A", departments: ["Finance"] });
+    expect(refused.card).toBeUndefined();
+    expect(refused.output).toEqual({ notProposed: "Leave approver can't be limited to 4-A, only to Finance: ask the admin before giving it without that." });
+    expect((await give({ section: "4-A", classes: ["Class IV"], departments: ["Finance"] })).output).toEqual({ notProposed: "Leave approver can't be limited to 4-A, only to Class IV and Finance: ask the admin before giving it without that." });
+  });
+
+  it("puts no Class on a job of Rahat's that isn't given for Classes, and one at most on the school's own", async () => {
+    for (const over of [{ classes: ["Class IV"] }, { className: "Class IV" }, { section: "4-A" }, { subject: "Maths" }]) {
+      expect((await give({ responsibility: "Examination in-charge", ...over })).card, JSON.stringify(over)).toBeUndefined();
+    }
+    expect((await give({ responsibility: "Head of department", person: "Tarun", classes: ["Class IV"] })).card).toBeUndefined();
+    // What the job does take is never listed as something it can't.
+    const hod = await give({ responsibility: "Head of department", person: "Tarun", subject: "Maths", className: "Class IV" });
+    expect(hod.output).toEqual({ notProposed: "Head of department can't be limited to Class IV, only to Mathematics: ask the admin before giving it without that." });
+    expect((await give({ classes: ["Class IV"], section: "4-A" })).output).toEqual({ notProposed: "Leave approver can't be limited to 4-A, only to Class IV: ask the admin before giving it without that." });
+    const own = await give({ responsibility: "Quiz club", classes: ["Class IV"] });
+    expect(own.card).toMatchObject({ title: "Sunita Teacher Test holds Quiz club (Class IV)", proposal: { classId: uid(14), classIds: [] } });
+    expect((await give({ responsibility: "Quiz club", classes: ["Class I", "Class IV"] })).card).toBeUndefined();
+  });
+
+  it("says a Leave approver saved the old way, with one Class and an empty list, is for the whole school, and names no Class", async () => {
+    const asSaved = asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]), held: vi.fn(async () => [at(86, 62, "leave_approver", { classId: uid(14) })]) }));
+    expect((await run(asSaved, "school_responsibilities", READ)).output).toMatchObject({ otherResponsibilities: ["Leave approver (the whole school): Sunita Teacher Test (from 1 Apr 2026)"] });
+  });
+
+  it("ends a job only when it is held for just the Classes named, never one held wider", async () => {
+    const holding = (classIds: string[] | null) => ({ held: vi.fn(async () => [...HELD, at(86, 62, "leave_approver", { classIds })]) });
+    const whole = await give({ do: "end", className: "Class IV" }, holding(null));
+    expect(whole.card).toBeUndefined();
+    expect(whole.output).toMatchObject({ notProposed: expect.stringContaining("the whole school") });
+    expect((await give({ do: "end", classes: ["Class IV"] }, holding([uid(14), uid(12)]))).card).toBeUndefined();
+    expect((await give({ do: "end", section: "4-A" }, holding(null))).card).toBeUndefined();
+    // As the old card saved it: one Class beside an empty list still reaches the whole school.
+    const asSaved = { held: vi.fn(async () => [...HELD, at(86, 62, "leave_approver", { classId: uid(14), classIds: null })]) };
+    expect((await give({ do: "end", classes: ["Class IV"] }, asSaved)).card).toBeUndefined();
+    expect((await give({ do: "end", classes: ["Class IV", "Class II"] }, holding([uid(14), uid(12)]))).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(86) } });
+    expect((await give({ do: "end" }, holding(null))).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(86) } });
+  });
+
+  it("ends a Head of department only for the subject named, one no longer offered too", async () => {
+    const subjects = vi.fn(async () => [...SUBJECTS, { id: uid(72), name: "Sanskrit", shortName: null, archived: true }]);
+    const end = (subjectId: string, subject: string) =>
+      give({ do: "end", responsibility: "Head of department", person: "Tarun", subject }, { subjects, held: vi.fn(async () => [at(88, 61, "head_of_department", { subjectId })]) });
+    expect((await end(uid(72), "Maths")).card).toBeUndefined();
+    expect((await end(uid(71), "Sanskrit")).card).toBeUndefined();
+    expect((await end(uid(72), "Sanskrit")).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(88) } });
+  });
+
+  it("ends a job held for a Section when its own Class is named beside it", async () => {
+    const club = { held: vi.fn(async () => [at(87, 61, "quiz_club", { sectionId: uid(41) })]) };
+    const end = async (over: object) => (await give({ do: "end", responsibility: "Quiz club", person: "Tarun", section: "4-A", ...over }, club)).card;
+    expect(await end({ className: "Class IV" })).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(87) } });
+    expect(await end({ className: "Class I" })).toBeUndefined();
+  });
+
+  // Harsh, 5 December 2026 (audit F-059): one Leave approver for the teachers, one for Finance.
+  it("gives Sunita (teacher) Leave approver for Finance, or for Class I and Finance; refuses a department that is switched off, and departments for any other responsibility", async () => {
+    const LEAVE: DutyKind = { code: "leave_approver", label: "Leave approver", builtIn: false, preset: true, archived: false, scope: "classes" };
+    const tools = asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]) }));
+    const finance = await run(tools, "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita", departments: ["finance"] });
+    expect(finance.card).toMatchObject({
+      tool: "give_responsibility",
+      title: "Sunita Teacher Test holds Leave approver (Finance)",
+      proposal: { code: "leave_approver", forClasses: true, classIds: [], departmentIds: [uid(91)], departmentNames: ["Finance"] },
+    });
+    const both = await run(tools, "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita", classes: ["Class I"], departments: ["Finance"] });
+    expect(both.card?.title).toBe("Sunita Teacher Test holds Leave approver (Class I and Finance)");
+    const whole = await run(tools, "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita" });
+    expect(whole.card).toMatchObject({ title: "Sunita Teacher Test holds Leave approver (the whole school)", proposal: { classIds: [], departmentIds: [] } });
+    expect((await run(tools, "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita", departments: ["Library"] })).output).toMatchObject({
+      notFound: expect.stringContaining("Library"),
+      departments: ["Finance", "Office"],
+    });
+    expect((await run(tools, "change_responsibility", { ...DUTY, responsibility: "In charge of a part of the school", person: "Sunita", departments: ["Finance"] })).output).toMatchObject({
+      notProposed: expect.stringContaining("only Leave approver"),
+    });
+    // What someone holds reads its departments too.
+    const holder = reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]), held: vi.fn(async () => [...HELD, at(86, 61, "leave_approver", { departmentIds: [uid(91)] })]) });
+    expect((await run(asAdmin(holder), "school_responsibilities", { ...READ, person: "Tarun" })).output).toMatchObject({
+      holdsNow: expect.arrayContaining([expect.stringContaining("Leave approver (Finance)")]),
+    });
+  });
+
+  // An end ends all of a row: naming one department or Class must never end the Leave approver's other places too.
+  it("ends Tarun's (teacher) Leave approver for Class I and Finance only when the admin names just those or nothing: naming Finance, the Office or Class I alone ends nothing", async () => {
+    const LEAVE: DutyKind = { code: "leave_approver", label: "Leave approver", builtIn: false, preset: true, archived: false, scope: "classes" };
+    const holding = (row: Partial<DutyHeld>) => asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]), held: vi.fn(async () => [...HELD, at(86, 61, "leave_approver", row)]) }));
+    const tarun = holding({ classIds: [uid(11)], departmentIds: [uid(91)] });
+    const end = (tools: AnyRahatTool[], over: object) => run(tools, "change_responsibility", { ...DUTY, do: "end", responsibility: "Leave approver", person: "Tarun", ...over });
+    for (const over of [{ departments: ["Finance"] }, { departments: ["Office"] }, { classes: ["Class I"] }, { className: "Class I" }, { classes: ["Class I"], departments: ["Finance", "Office"] }]) {
+      expect((await end(tarun, over)).card, JSON.stringify(over)).toBeUndefined();
+    }
+    expect((await end(tarun, { departments: ["Office"] })).output).toMatchObject({ notProposed: expect.stringContaining("Leave approver (Class I and Finance), not just what was named") });
+    expect((await end(tarun, { departments: ["Atlantis"] })).output).toMatchObject({ notFound: expect.stringContaining("Atlantis") });
+    const ends = { tool: "end_responsibility", proposal: { assignmentId: uid(86), what: "Leave approver (Class I and Finance)" } };
+    expect((await end(tarun, { classes: ["Class I"], departments: ["finance"] })).card).toMatchObject(ends);
+    expect((await end(tarun, {})).card).toMatchObject(ends);
+    // A department switched off since can still be named to end the one held for it.
+    expect((await end(holding({ departmentIds: [uid(93)] }), { departments: ["Library"] })).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(86) } });
+    // Only a Leave approver is held for departments.
+    expect((await run(asAdmin(), "change_responsibility", { ...DUTY, do: "end", responsibility: "Head of department", person: "Sunita", departments: ["Finance"] })).output).toMatchObject({
+      notProposed: expect.stringContaining("only Leave approver"),
+    });
   });
 
   it("ends a responsibility a person holds, on its last day", async () => {
