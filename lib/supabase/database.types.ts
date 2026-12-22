@@ -14262,6 +14262,7 @@ export type Database = {
           relation: string | null
         }[]
       }
+      child_certificates_lapsed: { Args: { p_student: string }; Returns: string[] }
       child_detail_changes: {
         Args: { p_student: string }
         Returns: {

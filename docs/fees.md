@@ -279,7 +279,7 @@ NGPS/FT/2026-27/0001. The database is built; its screens follow.
 | A payment counts in the year it was received, whichever month's fee it pays: April's tuition paid on 28 March is on the year ending that March. | `fees_tax_lines_of()` |
 | While the year runs, a certificate counts to the day it is made; once the year is over it counts to 31 March, so one made earlier is made again in full. | `fees_tax_state_of()` |
 | Asked for twice, it is the same certificate and number. After another payment, a returned cheque, a head's changed answer, a corrected name or a receipt printed again under a new number, the next one has a new number and replaces the last printed one. | `fees_make_tax_certificate()` |
-| A certificate that counted a payment since returned or cancelled no longer stands: its check code answers `lapsed`, never why, and the family's documents say so (`stands`). A head's changed answer alone does not end one already given. | `fees_tax_stands()`, `verify_document()`, `parent_child_documents()` |
+| A certificate that counted a payment since returned or cancelled no longer stands: its check code answers `lapsed`, never why, and the family's documents (`stands`) and the staff's list of the child's documents say so. A head's changed answer alone does not end one already given. | `fees_tax_stands()`, `verify_document()`, `parent_child_documents()`, `child_certificates_lapsed()` |
 | One child has one certificate for a year, whoever of the family paid: it names who paid each receipt. | `fees_tax_certificate_data()` |
 
 | Piece | What it holds |

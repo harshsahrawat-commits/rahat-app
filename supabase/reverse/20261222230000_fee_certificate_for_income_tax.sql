@@ -165,6 +165,7 @@ comment on function public.verify_document(text) is
   'The public verification page: for a code from an issued document''s QR, the school''s name, the kind, the number, the date, and valid or replaced (with the number that replaced it), or waiting (collecting signatures) or withdrawn for an issue sent for signing; and the family''s signed copies of it, each with the day it completed and its fingerprint. Nothing about a child. Answers nothing for an issue neither printed nor sent for signing. For Rahat''s server (the service role) alone, which serves the public page.';
 
 -- As 20261103200000 made it.
+drop function public.child_certificates_lapsed(uuid);
 drop function public.parent_child_documents(uuid);
 create function public.parent_child_documents(p_student uuid)
 returns table (

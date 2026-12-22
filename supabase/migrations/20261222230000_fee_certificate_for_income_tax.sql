@@ -608,6 +608,23 @@ grant execute on function public.parent_child_documents(uuid) to authenticated;
 comment on function public.parent_child_documents(uuid) is
   'A confirmed parent''s issued documents for one child: printed, shown to the family, newest first, each with the PDF''s path for the download, when the family first saw it, the number of the earlier copy it corrects (when the family saw that too), the number of the printed correction that replaced it, a report card''s term, and whether it still stands (false only for a fee certificate for income tax that counted a payment since returned or cancelled).';
 
+-- The same for the staff's list of a child's documents, which is a read of
+-- issued_documents under row-level security and so has no "stands" of its own:
+-- only certificates the person may read, so nobody else learns that a payment
+-- was returned.
+create or replace function public.child_certificates_lapsed(p_student uuid) returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select i.id
+    from public.issued_documents i
+   where i.student_id = p_student and i.kind = 'fee_tax_certificate'
+     and not public.fees_tax_stands(i.id)
+     and public.issued_document_readable(i.id);
+$$;
+revoke execute on function public.child_certificates_lapsed(uuid) from public, anon, service_role;
+grant execute on function public.child_certificates_lapsed(uuid) to authenticated;
+comment on function public.child_certificates_lapsed(uuid) is
+  'For the staff''s list of a child''s documents: which of the fee certificates for income tax the signed-in person may read (issued_document_readable()) no longer stand, because a payment they counted was returned or cancelled since. Nothing for anyone else.';
+
 -- ─── §6 who reads a certificate ─────────────────────────────────────────────
 
 -- 20261222100000's, with the fee certificate for income tax read as a

@@ -54233,8 +54233,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("fee certificate, check 6: when the bank returns a cheque it counted, its check code no longer says valid, the family's documents say it no longer stands, and the next one leaves the cheque out", async () => {
+    it("fee certificate, check 6: when the bank returns a cheque it counted, its check code no longer says valid, the family's documents and the staff's list say it no longer stands, and the next one leaves the cheque out", async () => {
       await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        /** The certificates that no longer stand, as each person's own list of Kabir's documents marks them. */
+        const lapsed = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select id from child_certificates_lapsed($1) id", [s.stuPriA])).rows.map((x) => x.id);
+        };
         const p = await kabirOwes(as);
         await headCounts(p.tuition, true);
         const kept = await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
@@ -54244,8 +54250,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const first = await makeCertificate(year, "tax-code-returned");
         await asServer();
         await printed(first.id);
-        await as(FEEACC);
+        expect(await lapsed(FEEACC)).toEqual([]);
         await client.query(`select * from fees_cancel_payment($1, 'returned', ${TODAY}, 'Funds insufficient', $2)`, [cheque.payment_id, sha("bounced")]);
+        // Mr Arun, the admin, Kabir's Class teacher and the principal read the certificate, so their list marks it; nobody else learns of it.
+        for (const uid of [FEEACC, ADM, TPRI, P1]) expect(await lapsed(uid), uid).toEqual([first.id]);
+        for (const uid of [OFF, CNS, TSEC, GPAR, GPAR2, P2]) expect(await lapsed(uid), uid).toEqual([]);
         await asServer();
         // The page says it lapsed and nothing about why.
         const page = one(await client.query("select * from verify_document('tax-code-returned')"));
@@ -54261,6 +54270,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await printed(second.id);
         expect(await checked("tax-code-returned")).toMatchObject({ status: "replaced", replaced_by: second.number });
         expect((await checked("tax-code-after")).status).toBe("valid");
+        expect(await lapsed(FEEACC)).toEqual([first.id]);
         await as(GPAR);
         expect(await inDocuments()).toEqual([
           { number: first.number, stands: false, replaced_by: second.number },
@@ -54701,7 +54711,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("the certificate functions are for signed-in people, Rahat's server prints and shows one, and the helpers are for nobody", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
-      for (const fn of ["public.fees_tax_years(uuid, uuid)", "public.fees_make_tax_certificate(uuid, uuid, integer, text)", "public.parent_child_documents(uuid)"]) {
+      for (const fn of ["public.fees_tax_years(uuid, uuid)", "public.fees_make_tax_certificate(uuid, uuid, integer, text)", "public.parent_child_documents(uuid)", "public.child_certificates_lapsed(uuid)"]) {
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }
