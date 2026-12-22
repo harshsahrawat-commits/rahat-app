@@ -25,11 +25,14 @@ export const UPDATES_WORDS = {
   // Harsh's own words for the message (F-285).
   lead: "These are the new updates in Rahat.",
   none: "No updates yet. When the Rahat team releases something new for your school, it shows here.",
+  // A parent whose children have all left, while they still read the children's pages (F-285).
+  noChildThere: "New updates reach a family while a child of theirs is at the school.",
   beta: "Beta",
   betaHint: "A beta is new and still being tried at your school.",
   releasedOn: (iso: string) => `Released ${formatDate(istDayOf(iso))}`,
   // The line on the Feedback and ideas page that leads here.
   fromFeedback: "What the Rahat team released for your school:",
+  fromFeedbackFamily: "What the Rahat team released for your children's school:",
   fromFeedbackLink: "New updates",
   item: {
     what: (title: string) => `New in Rahat: ${title}`,

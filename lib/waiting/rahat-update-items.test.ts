@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staffUpdateItems, updateKey } from "./rahat-update-items";
+import { familyUpdateItems, staffUpdateItems, updateKey } from "./rahat-update-items";
 
 // "New updates in Rahat" under For your information (Harsh's answer F-285;
 // later lane L-D, a94): each update the Rahat team released for the school
@@ -33,5 +33,52 @@ describe("New updates in Rahat under a member of staff's For your information", 
       "2026-12-24",
     );
     expect(items.map((i) => i.key)).toEqual([updateKey("kept")]);
+  });
+});
+
+// The family side: the same update reaches a parent who has said yes to a
+// child still at the school, once for the family however many of their
+// children are there, and opens the family's updates page.
+describe("New updates in Rahat under a family's For your information", () => {
+  const update = (id: string, title: string, releasedAt: string, release = "full") => ({ id, title, words: `${title}.`, release, releasedAt });
+
+  it("Pooja (parent; mother of Aarav in 4-A and Diya in 1-A) reads one item for Dev School's update, on both children's pages, opening her updates page", () => {
+    const items = familyUpdateItems(
+      [{ schoolId: "dev", studentIds: ["aarav", "diya"], updates: [update("u1", "Fees by UPI", "2026-12-24T05:30:00Z", "beta")] }],
+      "2026-12-24",
+    );
+    expect(items).toEqual([
+      {
+        key: "rahat-update:u1",
+        what: "New in Rahat: Fees by UPI",
+        detail: "New updates in Rahat · Beta",
+        arrivedAt: "2026-12-24T05:30:00Z",
+        href: "/parent/updates",
+        action: "See updates",
+        studentId: "aarav",
+        studentIds: ["aarav", "diya"],
+        schoolId: "dev",
+      },
+    ]);
+  });
+
+  it("a family with children at two schools reads each school's own update under that school, and nothing from a school with no child of theirs", () => {
+    const items = familyUpdateItems(
+      [
+        { schoolId: "dev", studentIds: ["aarav"], updates: [update("u1", "Dev's", "2026-12-24T05:30:00Z")] },
+        { schoolId: "other", studentIds: ["kabir"], updates: [update("u2", "Other's", "2026-12-23T05:30:00Z")] },
+        { schoolId: "none", studentIds: [], updates: [update("u3", "Nobody's", "2026-12-23T05:30:00Z")] },
+      ],
+      "2026-12-24",
+    );
+    expect(items.map((i) => [i.key, i.schoolId, i.studentIds])).toEqual([
+      ["rahat-update:u1", "dev", ["aarav"]],
+      ["rahat-update:u2", "other", ["kabir"]],
+    ]);
+  });
+
+  it("a family's update stays 30 days too: released on 24 November it is gone on 24 December", () => {
+    const items = familyUpdateItems([{ schoolId: "dev", studentIds: ["aarav"], updates: [update("old", "Older", "2026-11-24T05:30:00Z")] }], "2026-12-24");
+    expect(items).toEqual([]);
   });
 });

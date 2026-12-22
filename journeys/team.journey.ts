@@ -2,16 +2,16 @@
 // teacher sends under Feedback and ideas reaches the Rahat team's case file
 // for the school; what the admin asks under Fit my school and Rahat cannot
 // make reaches the team's list, whose question she answers on her own page; the
-// team tells the school what is new in Rahat, and a teacher reads it under For
-// your information (F-285); and the team, who are on no school's staff, never
-// see the school's own pages. What it expects comes from decisions already
-// recorded (docs/adapting-plan.md, sections 5.1 and 5.8; decision cards D-0010 to D-0012 and
-// docs/fit-my-school.md; supabase/seed.sql), never from what the code
-// happens to do.
+// team tells the school what is new in Rahat, and a teacher and a parent read it
+// under For your information (F-285); and the team, who are on no school's
+// staff, never see the school's own pages. What it expects comes from decisions
+// already recorded (docs/adapting-plan.md, sections 5.1 and 5.8; decision cards
+// D-0010 to D-0012 and docs/fit-my-school.md; supabase/seed.sql), never from
+// what the code happens to do.
 import { SCHOOL, expect, step, test, walks } from "./kit";
 
-test("13. Feedback reaches the Rahat team: Tarun sends an idea and Anita asks for a change under Fit my school; Tara finds the idea in Dev School's case file, asks Anita a question about her request, reads her answer, releases a new update in Rahat that Tarun reads under For your information, and cannot open the school's Students page", async ({ cast }) => {
-  walks("/[school]/feedback", "/[school]/fit", "/sign-in/team/password", "/sign-in/team/code", "/team", "/team/[school]", "/team/[school]/feedback", "/team/[school]/updates", "/[school]", "/[school]/updates", "/[school]/students");
+test("13. Feedback reaches the Rahat team: Tarun sends an idea and Anita asks for a change under Fit my school; Tara finds the idea in Dev School's case file, asks Anita a question about her request, reads her answer, releases a new update in Rahat that Tarun and Pooja read under For your information, and cannot open the school's Students page", async ({ cast }) => {
+  walks("/[school]/feedback", "/[school]/fit", "/sign-in/team/password", "/sign-in/team/code", "/team", "/team/[school]", "/team/[school]/feedback", "/team/[school]/updates", "/[school]", "/[school]/updates", "/parent", "/parent/updates", "/[school]/students");
   const idea = "The attendance register should open on my own Section first.";
   const request = "Tarun should be able to mark 4-B's attendance register on Fridays, when its Class teacher teaches elsewhere.";
   const question = "From which Friday should this start?";
@@ -114,6 +114,20 @@ test("13. Feedback reaches the Rahat team: Tarun sends an idea and Anita asks fo
     const card = tarun.getByRole("main").getByRole("listitem").filter({ hasText: updateTitle });
     await expect(card.getByText(updateWords)).toBeVisible();
     await expect(card.getByText("Beta", { exact: true })).toBeVisible();
+  });
+
+  // Pooja (parent; mother of Aarav in 4-A) has said yes to a child at Dev School, so an update for everyone reaches her too.
+  const pooja = await cast.as("pooja");
+  await step("Step 9: Pooja reads the same update under For your information and opens her New updates in Rahat", async () => {
+    await pooja.goto("/parent");
+    const line = pooja
+      .getByRole("region", { name: "For your information" })
+      .getByRole("listitem")
+      .filter({ hasText: `New in Rahat: ${updateTitle}` });
+    await expect(line.getByText("New updates in Rahat · Beta")).toBeVisible();
+    await line.getByRole("link", { name: `See updates: New in Rahat: ${updateTitle}` }).click();
+    await expect(pooja.getByRole("heading", { level: 1, name: "New updates in Rahat" })).toBeVisible();
+    await expect(pooja.getByRole("main").getByRole("listitem").filter({ hasText: updateTitle }).getByText(updateWords)).toBeVisible();
   });
 
   await step("Finish: Tara cannot open Dev School's Students page, because she is on no school's staff", async () => {

@@ -70194,7 +70194,8 @@
      "at": "app/[school]/feedback/page.tsx:57",
      "from": "screen",
      "targets": [
-      "/[school]/updates"
+      "/[school]/updates",
+      "/parent/updates"
      ]
     },
     {
@@ -140169,8 +140170,18 @@
    "links": [
     {
      "kind": "link",
+     "written": "/parent/updates",
+     "pattern": "/parent/updates",
+     "at": "app/parent/FamilyFeedback.tsx:60",
+     "from": "screen",
+     "targets": [
+      "/parent/updates"
+     ]
+    },
+    {
+     "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/FamilyFeedback.tsx:51",
+     "at": "app/parent/FamilyFeedback.tsx:53",
      "from": "screen"
     },
     {
@@ -143255,6 +143266,384 @@
      "at": "app/parent/FamilyNotices.tsx:81",
      "from": "screen"
     },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "push",
+     "computed": "leaveFor",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "app/parent/ParentSideMenu.tsx:88",
+     "from": "layout",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/parent/me",
+     "pattern": "/parent/me",
+     "at": "app/parent/ParentSideMenu.tsx:151",
+     "from": "layout",
+     "targets": [
+      "/parent/me"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "app/parent/ParentSideMenu.tsx:155",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:103",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MESSAGES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:108",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "CALENDAR_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "FEES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:119",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "GUIDE_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:124",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "CHATS_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:135",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:141",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "FEEDBACK_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:147",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/parent/layout.tsx:49",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "assign",
+     "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
+     "at": "components/app/AskRahat.tsx:387",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "chatsHref",
+     "at": "components/app/AskRahat.tsx:184",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:109",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:200",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:93",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:123",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/MenuFrame.tsx:176",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MenuFrame.tsx:240",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:99",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:111",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:141",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "link.href",
+     "at": "components/app/rahat-chat.tsx:238",
+     "from": "layout"
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/rahat-chat.tsx:137",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:55",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:58",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:237",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:239",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:377",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/month-read.ts:40",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/month-read.ts:79",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/leave-news.ts:145",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/leave/read.ts:490",
+     "from": "layout"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:92",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:144",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/staff-actor.ts:153",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:116",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markNotAPromise",
+     "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:25",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:25",
+     "from": "layout"
+    }
+   ],
+   "api": [
+    {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:617",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:645",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:695",
+     "from": "screen"
+    },
+    {
+     "route": "/api/rahat/reminders/act",
+     "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/parent/updates",
+   "file": "app/parent/(family)/updates/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/parent/layout.tsx",
+    "app/parent/(family)/layout.tsx"
+   ],
+   "links": [
     {
      "kind": "link",
      "to": "https://signature-place.rahat.invalid/${link}",

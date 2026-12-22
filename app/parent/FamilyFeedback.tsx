@@ -14,7 +14,8 @@
  * Everything arrives through the parent endpoints, like every other parent
  * page: the children (and so the schools) from GET /api/parent/children, and
  * each school's list from GET /api/parent/feedback. After a Send the page
- * reads that school's list again.
+ * reads that school's list again. A line leads to New updates in Rahat
+ * (/parent/updates), what the Rahat team released at the family's schools.
  */
 
 import Link from "next/link";
@@ -22,6 +23,7 @@ import { useCallback, useEffect, useState } from "react";
 import FeedbackForm from "@/components/app/FeedbackForm";
 import { sentFeedback } from "@/lib/feedback/rules";
 import { FEEDBACK_WORDS as WORDS } from "@/lib/feedback/words";
+import { UPDATES_WORDS } from "@/lib/updates/words";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { PARENT_COPY } from "./copy";
 import { fetchChildren, fetchFeedback, sendFeedback, type SentFeedbackRow } from "./parent-api";
@@ -50,6 +52,13 @@ export default function FamilyFeedback() {
         {`${WORDS.aboutSchool} `}
         <Link href={MESSAGES_PATH} className="text-primary underline underline-offset-4 hover:text-primary-hover">
           {WORDS.messages}
+        </Link>
+        .
+      </p>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.6] ${PROSE}`}>
+        {`${UPDATES_WORDS.fromFeedbackFamily} `}
+        <Link href="/parent/updates" className="text-primary underline underline-offset-4 hover:text-primary-hover">
+          {UPDATES_WORDS.fromFeedbackLink}
         </Link>
         .
       </p>

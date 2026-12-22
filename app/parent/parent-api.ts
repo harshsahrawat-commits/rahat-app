@@ -807,6 +807,14 @@ export function fetchFeedback(schoolId: string): Promise<Loaded<SentFeedbackRow[
   return request(`/api/parent/feedback?schoolId=${encodeURIComponent(schoolId)}`, (b) => (Array.isArray(b.sent) ? (b.sent as SentFeedbackRow[]) : []));
 }
 
+/** One new update in Rahat at a school, as GET /api/parent/updates gives it (F-285). */
+export type RahatUpdateRow = { id: string; title: string; words: string; release: string; released_at: string };
+
+/** The new updates in Rahat the family reads at one school, newest first. */
+export function fetchUpdates(schoolId: string): Promise<Loaded<RahatUpdateRow[]>> {
+  return request(`/api/parent/updates?schoolId=${encodeURIComponent(schoolId)}`, (b) => (Array.isArray(b.updates) ? (b.updates as RahatUpdateRow[]) : []));
+}
+
 /** One piece of feedback or an idea. The key is the screen's own id for this Send, so a repeated Send writes one piece. */
 export function sendFeedback(piece: { schoolId: string; key: string; words: string }): Promise<Loaded<null>> {
   return request("/api/parent/feedback", () => null, post(piece));

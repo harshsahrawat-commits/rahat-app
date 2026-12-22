@@ -168,6 +168,7 @@ const SHORT = {
   "/parent/me": "My details (parent)",
   "/parent/memory": "My memory (parent)",
   "/parent/feedback": "Feedback and ideas (parent)",
+  "/parent/updates": "New updates (parent)",
   "/parent/chats": "Your chats (parent)",
   "/[school]/admin/teaching": "Who teaches what",
   "/[school]/admin/settings": "Settings",

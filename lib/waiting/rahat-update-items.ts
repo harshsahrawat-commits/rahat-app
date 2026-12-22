@@ -5,7 +5,9 @@
  * for 30 days, or until they clear it, and opens the page that lists every
  * update. Which updates a person reads is the database's: my_rahat_updates()
  * (migration 20261224130000) gives the staff side the updates for everyone
- * and for the staff, to a member of the school's staff today.
+ * and for the staff, to a member of the school's staff today, and the parent
+ * side the updates for everyone and for the families, to a parent who has
+ * said yes to a child still at the school.
  *
  * Pure: no Supabase, no React.
  */
@@ -36,4 +38,35 @@ export function staffUpdateItems(slug: string, updates: readonly RahatUpdate[], 
       href: `/${slug}/updates`,
       action: UPDATES_WORDS.item.action,
     }));
+}
+
+/** One school's updates for a family, with the family's children there (from GET /api/parent/waiting). */
+export type FamilySchoolUpdates = { schoolId: string; studentIds: readonly string[]; updates: readonly RahatUpdate[] };
+
+/**
+ * The family's updates as items, one for the family however many of its
+ * children are at the school, on each of their pages, opening the family's
+ * updates page. A school with no child of theirs gives nothing.
+ */
+export function familyUpdateItems(
+  schools: readonly FamilySchoolUpdates[],
+  today: string,
+): (InfoItem & { studentId: string; studentIds: string[]; schoolId: string })[] {
+  return schools.flatMap((s) => {
+    const [first] = s.studentIds;
+    if (first === undefined) return [];
+    return s.updates
+      .filter((u) => recent(u, today))
+      .map((u) => ({
+        key: updateKey(u.id),
+        what: UPDATES_WORDS.item.what(u.title),
+        detail: UPDATES_WORDS.item.detail(u.release),
+        arrivedAt: u.releasedAt,
+        href: "/parent/updates",
+        action: UPDATES_WORDS.item.action,
+        studentId: first,
+        studentIds: [...s.studentIds],
+        schoolId: s.schoolId,
+      }));
+  });
 }
