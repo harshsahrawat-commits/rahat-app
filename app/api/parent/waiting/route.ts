@@ -17,7 +17,7 @@ import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents"
 import type { ChildMark } from "@/lib/waiting/child-attendance";
 import { INFO_DAYS } from "@/lib/waiting/information";
 import { familyMeetings, type ParentMeetingRow } from "@/lib/my-calendar/family";
-import { familyMe } from "@/lib/requests/family";
+import { familyMe, readFamily } from "@/lib/requests/family";
 import { readRequests, type RequestSummary } from "@/lib/requests/read";
 import { readToldToFamily, type ToldToFamily } from "@/lib/memory/tellings";
 import { parentLeave } from "@/lib/children-leave/rows";
@@ -129,6 +129,8 @@ export async function GET(req: Request) {
   // Only the days the lists can hold: today and the 30 days of "For your information".
   const first = addDays(today, -(INFO_DAYS - 1));
   const keeping = children.filter((c) => atSchool.has(c.id));
+  // Every school they asked something at, one whose only child of theirs was taken off the record included.
+  let familySchools: string[] = [];
   const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, rides, certified] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     supabase.rpc("parent_notices"),
@@ -140,7 +142,12 @@ export async function GET(req: Request) {
     Promise.all(children.map((c) => supabase.rpc("parent_child_substitutions", { stu: c.id }))),
     Promise.all(children.map((c) => supabase.rpc("parent_child_documents", { p_student: c.id }))),
     supabase.rpc("parent_meetings"),
-    readRequests(supabase, schools, familyMe(children)).then(
+    // Every child of theirs decides whose a conversation is, one taken off the school's record too (#1593).
+    readFamily(supabase).then((own) => {
+      if (!own.ok) throw own.error;
+      familySchools = [...new Set(own.children.map((c) => c.schoolId))];
+      return readRequests(supabase, familySchools, familyMe(own.children));
+    }).then(
       (list): { data: RequestSummary[]; error: null } => ({ data: list, error: null }),
       (error: unknown) => ({ data: [] as RequestSummary[], error }),
     ),
@@ -235,7 +242,7 @@ export async function GET(req: Request) {
   // every clear for ever, and row-level security shows each person their own.
   const cleared = new Set<string>();
   const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data, toldOf, substitutions, feeClaims, collections, busChanges, certificates);
-  for (const school of schools) {
+  for (const school of new Set([...schools, ...familySchools])) {
     const own = keys.filter((k) => k.schoolId === school).map((k) => k.key);
     for (let i = 0; i < own.length; i += KEYS_PER_READ) {
       const rows = await supabase

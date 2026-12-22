@@ -33,7 +33,12 @@ export type RequestSide = "asker" | "recipient";
 export type RequestState = "open" | "done" | "declined" | "expired" | "withdrawn";
 
 /** Who the person is, for telling their side: their staff id at the school, or their children. */
-export type Me = { staffId: string | null; childIds: ReadonlySet<string> };
+export type Me = {
+  staffId: string | null;
+  childIds: ReadonlySet<string>;
+  /** On the staff side: a parent whose pages list no child any more, so there is no parent side to read a question on (#1593). */
+  noParentSide?: boolean;
+};
 
 /** Who a request reaches now. */
 export type RequestRecipient = {
@@ -73,6 +78,8 @@ export type RequestSummary = {
   title: string;
   state: RequestState;
   side: RequestSide;
+  /** Its reader is a member of staff with no parent side to open: what their own family asked stays on their staff lists (#1593). */
+  noParentSide?: boolean;
   askerKind: "staff" | "family";
   askerName: string;
   askerStaffId: string | null;
@@ -187,23 +194,21 @@ export function sideOf(row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "
 
 /**
  * Who a member of staff is, for telling their side of a request: their staff
- * id, and the children they confirmed as a parent (parent_children_display(),
+ * id, and the children they confirmed as a parent (my_own_children(),
  * as the family side reads them, lib/requests/family.ts). A member of staff
  * whose own child is at the school may write to the office from the parent
  * side; that question stays theirs on the staff side too, as
  * request_side_of_me() says, so they are never shown it as one to answer
- * (#934). A failed read throws, rather than showing it to them that way.
- * One child differs from the database's rule: one whose admission was taken
- * back as entered in error, which parent_children_display() leaves out and
- * is_guardian_of() keeps (#1593; matching it needs a database read).
+ * (#934), also when that child's admission was since taken back as entered in
+ * error (#1593). A failed read throws, rather than showing it to them that way.
  */
 export async function staffMe(db: Db, staffId: string): Promise<Me> {
-  return staffMeFrom(staffId, readData(await db.rpc("parent_children_display")) ?? []);
+  return staffMeFrom(staffId, readData(await db.rpc("my_own_children")) ?? []);
 }
 
-/** The same, from rows of parent_children_display() already read. */
-export function staffMeFrom(staffId: string, children: readonly { student_id: string }[]): Me {
-  return { staffId, childIds: new Set(children.map((c) => c.student_id)) };
+/** The same, from rows of my_own_children() already read. */
+export function staffMeFrom(staffId: string, children: readonly { student_id: string; on_parent_side: boolean }[]): Me {
+  return { staffId, childIds: new Set(children.map((c) => c.student_id)), noParentSide: !children.some((c) => c.on_parent_side) };
 }
 
 function toRecipient(row: RecipientRow): RequestRecipient {
@@ -237,6 +242,7 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     title: coverTitleOn({ title: row.title, closesBy, aboutOn: row.about_on, sentOn: row.sent_on }, today),
     state: row.state as RequestState,
     side: sideOf(row, me),
+    ...(me.noParentSide ? { noParentSide: true } : {}),
     askerKind: row.asker_kind as "staff" | "family",
     askerName: row.asker_name,
     askerStaffId: row.asker_staff_id,

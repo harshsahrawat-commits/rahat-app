@@ -55,6 +55,12 @@ const family = {
       { student_id: ARJUN, school_id: SCHOOL_B, school_name: "Other School", class_label: "8-B" },
     ],
   },
+  "rpc.my_own_children": {
+    data: [
+      { student_id: RIYA, school_id: SCHOOL_A, on_parent_side: true },
+      { student_id: ARJUN, school_id: SCHOOL_B, on_parent_side: true },
+    ],
+  },
   "students.select": {
     data: [
       { id: ARJUN, full_name: "Arjun Sharma", school_id: SCHOOL_B },
@@ -160,6 +166,81 @@ describe("GET /api/parent/waiting", () => {
       [`absent-on:${RIYA}:2026-10-27`, undefined],
       [`absent-on:${RIYA}:2026-10-20`, undefined],
     ]);
+  });
+
+  it("Kabir's record was taken back as entered in error: what his mother asked the office about him never waits on her as if the school had asked it (#1593)", async () => {
+    const KABIR = "00000000-0000-4000-8000-0000000000e9";
+    const asked = {
+      id: "r-kabir",
+      school_id: SCHOOL_A,
+      kind: "question",
+      title: "Kabir's bus pass",
+      state: "open",
+      asker_kind: "family",
+      asker_name: "Priya Sharma",
+      asker_staff_id: null,
+      asker_student_id: KABIR,
+      about_student_id: KABIR,
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: `${TODAY}T05:00:00Z`,
+      sent_on: TODAY,
+      last_message_at: `${TODAY}T05:00:00Z`,
+      last_message_side: "asker",
+      expires_on: "2026-11-05",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+    };
+    const withKabir = (own: unknown[]) => signedIn({ ...family, "requests.select": { data: [asked] }, "rpc.my_own_children": { data: own } });
+    const waits = async () => (await (await GET(req())).json()).waiting.map((i: { key: string }) => i.key).filter((k: string) => k.includes("r-kabir"));
+    withKabir(family["rpc.my_own_children"].data);
+    expect(await waits(), "someone else's child: the school's side, as the read alone would say").toHaveLength(1);
+    withKabir([...family["rpc.my_own_children"].data, { student_id: KABIR, school_id: SCHOOL_A, on_parent_side: false }]);
+    expect(await waits()).toEqual([]);
+  });
+
+  it("Kabir was her only child at that school: the office's answer about him still waits on her, and what she cleared there is read (#1593)", async () => {
+    const KABIR = "00000000-0000-4000-8000-0000000000e9";
+    const SCHOOL_C = "00000000-0000-4000-8000-00000000000c";
+    const answered = {
+      id: "r-kabir",
+      school_id: SCHOOL_C,
+      kind: "question",
+      title: "Kabir's bus pass",
+      state: "open",
+      asker_kind: "family",
+      asker_name: "Priya Sharma",
+      asker_staff_id: null,
+      asker_student_id: KABIR,
+      about_student_id: KABIR,
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: `${TODAY}T05:00:00Z`,
+      sent_on: TODAY,
+      last_message_at: `${TODAY}T06:00:00Z`,
+      last_message_side: "recipient",
+      expires_on: "2026-11-05",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+    };
+    const supabase = signedIn({
+      ...family,
+      "rpc.my_own_children": { data: [...family["rpc.my_own_children"].data, { student_id: KABIR, school_id: SCHOOL_C, on_parent_side: false }] },
+      "requests.select": (chain: CallRecord[]) => ({
+        data: (chain.find((c) => c.method === "in" && c.args[0] === "school_id")?.args[1] as string[] | undefined)?.includes(SCHOOL_C)
+          ? [answered, { ...answered, id: "r-done", state: "done", closed_at: `${TODAY}T06:00:00Z`, closed_side: "recipient" }]
+          : [],
+      }),
+    });
+    const waits = (await (await GET(req())).json()).waiting.map((i: { key: string }) => i.key).filter((k: string) => k.includes("r-kabir"));
+    expect(waits).toHaveLength(1);
+    expect(supabase.callsFor("cleared_items").some((c) => c.args[0] === "school_id" && c.args[1] === SCHOOL_C)).toBe(true);
   });
 
   it("records no visit at any school (F-076), and reads each child's register through the gated function", async () => {
@@ -784,6 +865,7 @@ describe("GET /api/parent/waiting", () => {
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
+      "rpc.my_own_children",
       "students.select",
       "rpc.parent_child_attendance",
       "rpc.parent_notices",

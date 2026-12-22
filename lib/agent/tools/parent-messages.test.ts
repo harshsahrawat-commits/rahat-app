@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { Conversation, RequestPerson, RequestSummary } from "@/lib/requests/read";
 import { CARD_WAITING } from "../cards";
 import type { ServerSupabase } from "./context";
-import { FAMILY_MESSAGES_SHOWN, parentMessageTools, type FamilyRequestReads } from "./parent-messages";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { FAMILY_MESSAGES_SHOWN, REAL_FAMILY_REQUEST_READS, parentMessageTools, type FamilyRequestReads } from "./parent-messages";
 import type { ParentChild, ParentToolContext } from "./parents";
 import type { AnyRahatTool } from "./shape";
 
@@ -67,6 +68,7 @@ const conversation = (over: Partial<RequestSummary> = {}): Conversation => ({
 
 function reads(over: Partial<FamilyRequestReads> = {}) {
   return {
+    me: vi.fn(async () => ({ staffId: null, childIds: new Set([AARAV.id]) })),
     list: vi.fn(async () => [summary()]),
     conversation: vi.fn(async () => conversation()),
     people: vi.fn(async () => [RITU_P, MEERA_P, OFFICE, PRINCIPAL_P]),
@@ -114,6 +116,17 @@ describe("family_messages", () => {
     });
     expect(done.line).toBe("3 conversations");
     expect(done.links?.[0]).toEqual({ href: `/parent/messages/${REQ}`, title: "Conversation: Hindi test chapters?" });
+  });
+
+  it("reads each as every child of the parent's does, one whose record was taken back too, as Messages does (#1593)", async () => {
+    const own = [
+      { student_id: AARAV.id, school_id: SCHOOL, on_parent_side: true },
+      { student_id: uid(40), school_id: SCHOOL, on_parent_side: false },
+    ];
+    const db = createMockSupabase({ responses: { "rpc.my_own_children": { data: own } } });
+    expect(await REAL_FAMILY_REQUEST_READS.me({ ...context(), db: db as never })).toEqual({ staffId: null, childIds: new Set([AARAV.id, uid(40)]) });
+    const down = createMockSupabase({ responses: { "rpc.my_own_children": { error: { message: "down" } } } });
+    await expect(REAL_FAMILY_REQUEST_READS.me({ ...context(), db: down as never })).rejects.toBeTruthy();
   });
 
   it("keeps to the open ones when asked, says when there are none, and caps a long list", async () => {

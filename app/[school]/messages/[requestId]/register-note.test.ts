@@ -37,7 +37,7 @@ afterEach(() => vi.useRealTimers());
 describe("the attendance register offer on a family's reason for an absence (#934)", () => {
   it("offers Ms Rao, who takes 3-A's attendance register that day, Add note on her own family's reason that went to the office", async () => {
     const db = kabirsReasonSchool("rao");
-    const r = toSummary(KABIRS_REASON, recipientRow("r-kabir"), staffMeFrom(RAO, [{ student_id: KABIR }]));
+    const r = toSummary(KABIRS_REASON, recipientRow("r-kabir"), staffMeFrom(RAO, [{ student_id: KABIR, on_parent_side: true }]));
     expect(r.side).toBe("asker");
     const got = await registerFor({ supabase: db as never, schoolId: SCHOOL, staffId: RAO }, r, KABIR, said);
     expect(got).toMatchObject({ offer: { kind: "add_note", note: "Fever (Meera Rao)" }, where: { sectionId: SECTION_3A, studentId: KABIR, day: KABIR_AWAY_ON } });
@@ -46,7 +46,7 @@ describe("the attendance register offer on a family's reason for an absence (#93
 
   it("offers Mrs Iyer (office clerk), who takes no attendance register, nothing on the same reason, which reached her as the office", async () => {
     const db = kabirsReasonSchool("iyer");
-    const r = toSummary(KABIRS_REASON, recipientRow("r-kabir"), staffMeFrom(IYER, [{ student_id: AARAV }]));
+    const r = toSummary(KABIRS_REASON, recipientRow("r-kabir"), staffMeFrom(IYER, [{ student_id: AARAV, on_parent_side: true }]));
     expect(r.side).toBe("recipient");
     expect(await registerFor({ supabase: db as never, schoolId: SCHOOL, staffId: IYER }, r, KABIR, said)).toBeNull();
   });

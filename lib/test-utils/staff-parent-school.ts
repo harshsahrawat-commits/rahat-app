@@ -123,7 +123,7 @@ export function iyerSchool(
   return createMockSupabase({
     user: { id: "u-iyer" },
     responses: {
-      "rpc.parent_children_display": { data: children.map((student_id) => ({ student_id, class_label: "3-A" })) },
+      "rpc.my_own_children": { data: children.map((student_id) => ({ student_id, on_parent_side: true })) },
       "staff.select": { data: { id: IYER } },
       "requests.select": (chain) => {
         const id = filteredOn(chain, "id");

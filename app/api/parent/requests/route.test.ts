@@ -22,8 +22,42 @@ const KEY = "00000000-0000-4000-8000-0000000000aa";
 const REQUEST = "00000000-0000-4000-8000-0000000000cc";
 
 const FAMILY: MockResponses = {
-  "rpc.parent_children_display": { data: [{ student_id: CHILD }] },
-  "students.select": { data: [{ id: CHILD, school_id: SCHOOL }] },
+  "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: true }] },
+};
+
+/** The family's one open conversation, sent to Aarav's Class teacher. */
+const LIST: MockResponses = {
+  ...FAMILY,
+  // The list reads the open conversations first, then the rest (#949): this one is open.
+  "requests.select": (chain) => ({
+    data: !chain.some((c) => c.method === "eq" && c.args[0] === "state") ? [] : [
+      {
+        id: REQUEST,
+        school_id: SCHOOL,
+        kind: "question",
+        title: "Homework",
+        state: "open",
+        asker_kind: "family",
+        asker_name: "Priya Mehta",
+        asker_staff_id: null,
+        asker_student_id: CHILD,
+        about_student_id: CHILD,
+        about_section_id: null,
+        about_on: null,
+        needed_by: null,
+        sent_at: "2026-11-09T04:00:00Z",
+        sent_on: "2026-11-09",
+        last_message_at: "2026-11-09T04:00:00Z",
+        last_message_side: "asker",
+        expires_on: "2026-11-16",
+        closed_at: null,
+        closed_side: null,
+        decline_reason: null,
+        decline_words: null,
+      },
+    ],
+  }),
+  "request_recipients.select": { data: [{ request_id: REQUEST, kind: "staff", staff_id: TEACHER, student_id: null, name: "Ritu Sharma", label: "Class teacher of 3-A", claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: "2026-11-09T04:00:00Z" }] },
 };
 
 function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
@@ -49,39 +83,7 @@ describe("GET /api/parent/requests", () => {
   });
 
   it("reads the family's conversations at their children's schools, the family's side on each", async () => {
-    const supabase = signedIn({
-      ...FAMILY,
-      // The list reads the open conversations first, then the rest (#949): this one is open.
-      "requests.select": (chain) => ({
-        data: !chain.some((c) => c.method === "eq" && c.args[0] === "state") ? [] : [
-          {
-            id: REQUEST,
-            school_id: SCHOOL,
-            kind: "question",
-            title: "Homework",
-            state: "open",
-            asker_kind: "family",
-            asker_name: "Priya Mehta",
-            asker_staff_id: null,
-            asker_student_id: CHILD,
-            about_student_id: CHILD,
-            about_section_id: null,
-            about_on: null,
-            needed_by: null,
-            sent_at: "2026-11-09T04:00:00Z",
-            sent_on: "2026-11-09",
-            last_message_at: "2026-11-09T04:00:00Z",
-            last_message_side: "asker",
-            expires_on: "2026-11-16",
-            closed_at: null,
-            closed_side: null,
-            decline_reason: null,
-            decline_words: null,
-          },
-        ],
-      }),
-      "request_recipients.select": { data: [{ request_id: REQUEST, kind: "staff", staff_id: TEACHER, student_id: null, name: "Ritu Sharma", label: "Class teacher of 3-A", claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: "2026-11-09T04:00:00Z" }] },
-    });
+    const supabase = signedIn(LIST);
     const res = await GET(get());
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
@@ -91,9 +93,18 @@ describe("GET /api/parent/requests", () => {
   });
 
   it("answers an empty list for a parent with no children on Rahat, without reading requests", async () => {
-    const supabase = signedIn({ "rpc.parent_children_display": { data: [] } });
+    const supabase = signedIn({ "rpc.my_own_children": { data: [] } });
     expect((await (await GET(get())).json()).requests).toEqual([]);
     expect(supabase.callsFor("requests")).toEqual([]);
+  });
+
+  it("Aarav's record was taken back as entered in error: what his mother wrote about him stays hers in the list, and she can't write a new message about him (#1593)", async () => {
+    const offRecord = { "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: false }] } };
+    signedIn({ ...LIST, ...offRecord });
+    expect((await (await GET(get())).json()).requests.map((r: { id: string; side: string }) => [r.id, r.side])).toEqual([[REQUEST, "asker"]]);
+    const supabase = signedIn(offRecord);
+    expect((await POST(post(message))).status).toBe(404);
+    expect(supabase.callsFor("rpc.send_request")).toEqual([]);
   });
 
   it("502s on a failed read, never an empty list", async () => {

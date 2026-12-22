@@ -18749,6 +18749,14 @@ export type Database = {
         }[]
       }
       // Called only inside the access rule's functions (no grant to anyone).
+      my_own_children: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          on_parent_side: boolean
+          school_id: string
+          student_id: string
+        }[]
+      }
       my_staffing: {
         Args: Record<PropertyKey, never>
         Returns: {

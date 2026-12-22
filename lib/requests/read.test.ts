@@ -93,9 +93,9 @@ describe("a member of staff who is also a parent (#934)", () => {
   const familyQuestion = { asker_kind: "family", asker_staff_id: null, asker_student_id: CHILD };
 
   it("counts the children they confirmed as a parent, so their family's question to the office is theirs on the staff side too", async () => {
-    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: [{ student_id: CHILD, class_label: "3-A" }] } } });
+    const db = createMockSupabase({ responses: { "rpc.my_own_children": { data: [{ student_id: CHILD, on_parent_side: true }] } } });
     const me = await staffMe(db as never, ME);
-    expect(me).toEqual({ staffId: ME, childIds: new Set([CHILD]) });
+    expect(me).toEqual({ staffId: ME, childIds: new Set([CHILD]), noParentSide: false });
     expect(sideOf(familyQuestion, me)).toBe("asker");
     expect(sideOf({ asker_kind: "staff", asker_staff_id: ME, asker_student_id: null }, me)).toBe("asker");
   });
@@ -104,7 +104,7 @@ describe("a member of staff who is also a parent (#934)", () => {
     const db = createMockSupabase({
       user: { id: "u" },
       responses: {
-        "rpc.parent_children_display": { data: [{ student_id: CHILD, class_label: "3-A" }] },
+        "rpc.my_own_children": { data: [{ student_id: CHILD, on_parent_side: true }] },
         "requests.select": { data: row("r1", { asker_kind: "family", asker_staff_id: null, asker_student_id: CHILD }) },
         "request_recipients.select": { data: recipient("r1", { kind: "office", staff_id: null }) },
         "request_messages.select": { data: [] },
@@ -115,12 +115,12 @@ describe("a member of staff who is also a parent (#934)", () => {
   });
 
   it("is a recipient of every other family's question, as before", () => {
-    expect(sideOf({ ...familyQuestion, asker_student_id: "another-child" }, staffMeFrom(ME, [{ student_id: CHILD }]))).toBe("recipient");
+    expect(sideOf({ ...familyQuestion, asker_student_id: "another-child" }, staffMeFrom(ME, [{ student_id: CHILD, on_parent_side: true }]))).toBe("recipient");
     expect(sideOf(familyQuestion, staffMeFrom(ME, []))).toBe("recipient");
   });
 
   it("throws when their children could not be read, rather than showing their family's question as one to answer", async () => {
-    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: null, error: { message: "boom" } } } });
+    const db = createMockSupabase({ responses: { "rpc.my_own_children": { data: null, error: { message: "boom" } } } });
     await expect(staffMe(db as never, ME)).rejects.toThrow();
   });
 });
