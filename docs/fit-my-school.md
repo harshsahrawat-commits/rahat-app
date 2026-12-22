@@ -2,7 +2,7 @@
 purpose: How Fit my school works, the admin's page for asking Rahat in her own words to change how Rahat works for her school, and where each part is kept
 read_when: Changing Fit my school, its requests or the Rahat team's answers to them, or anything that lets Rahat propose a change to a school from free words
 kind: living
-verified: 2026-12-22 at c9df3fb
+verified: 2026-12-22 at 0d5cfc7
 ---
 # Fit my school
 

@@ -97,6 +97,9 @@ export const PARENT_COPY = {
     addressHint: "The family's address: the same on all your children's pages.",
     parents: "Parents",
     ownSignIn: "Changes their own details from their own sign-in.",
+    health: "Health",
+    // Every member of staff reads all four in the "In an emergency" box on the child's page (child_emergency_card(), Harsh, 14 December 2026).
+    healthHint: "Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.",
     emergency: "Emergency contacts",
     emergencyHint: "Up to two people other than the parents the school can call.",
     emergencyName: "Name",
@@ -110,6 +113,8 @@ export const PARENT_COPY = {
     was: "Was ",
     removed: "Removed",
     admissionNo: "Admission number",
+    apaarId: "APAAR ID",
+    pen: "PEN",
     school: "School",
     schoolKeeps: "The school keeps these.",
     change: "Change",
