@@ -23578,7 +23578,7 @@
      "label": "Name version, Restore",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1162"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1163"
     },
     {
      "label": "Share, access, Remove",
@@ -23729,7 +23729,7 @@
      "label": "Start signing, then Send",
      "to": "/[school]/signing/[signingId]",
      "when": "Once it is sent for signing",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1233"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1234"
     }
    ],
    "access": [
