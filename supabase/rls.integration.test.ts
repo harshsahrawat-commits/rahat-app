@@ -5824,7 +5824,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // to the office: who a child's parents are and who his main contact
         // is are the family's to change (audit F-025 and F-001 c, 5 and 2
         // December 2026; 20261221200000), so the office cannot quietly make
-        // someone else Aarav's main contact. Adding a link (above) stays.
+        // someone else Kabir's main contact. Adding a link (above) stays.
         await expect(
           asUser(OFF, (c) =>
             c.query(
@@ -5926,7 +5926,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // With it, a counsellor is still refused the repoint when signed in:
         // which parent a link names is the family's to change (audit F-025
         // and F-001 c; 20261221200000), so no member of staff, the admin
-        // included, swaps Aarav's father for a record the family never
+        // included, swaps Kabir's father for a record the family never
         // entered. The trigger still lets her through on a path that skips
         // the column grant (a function acting on her behalf).
         await seededAs(
@@ -14218,7 +14218,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Aarav's mother leaves Aadhaar and PAN blank at admission and adds them later from the family's page; the office reads them and cannot change them", async () => {
+      it("Kabir's mother leaves Aadhaar and PAN blank at admission and adds them later from the family's page; the office reads them and cannot change them", async () => {
         await inTx(async (as) => {
           const mother = await family();
           await as(GPAR);
@@ -14236,7 +14236,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("select aadhaar from students where id = $1", [s.stuPriA]))?.message).toMatch(/permission denied for table students/i);
           expect((await attempt("update students set aadhaar = '111111111111' where id = $1", [s.stuPriA]))?.message).toMatch(/permission denied for table students/i);
           expect((await attempt("update guardians set pan = 'ZZZZZ9999Z' where id = $1", [mother]))?.message).toMatch(/permission denied for table guardians/i);
-          // A teacher who does not teach Aarav reads neither.
+          // A teacher who does not teach Kabir reads neither.
           await as(TSEC);
           expect(await client.query("select aadhaar from child_record($1)", [s.stuPriA]).then((r) => r.rows[0]?.aadhaar ?? null)).toBeNull();
           // The family takes the Aadhaar away again by leaving it blank.
@@ -14332,6 +14332,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ["emergency_contact", "Asha Rao (neighbour), 9822222222", null],
             ["emergency_contact", null, "Asha Rao (neighbour), 9822222222"],
             ["emergency_contact", null, "Ramesh Mehta (uncle), 9811111111"],
+            // The nurse's regular medicines, above: since 20261222130000 a change of
+            // a standing health fact by the medical room is kept too (audit F-010).
+            ["medicines", null, "Salbutamol inhaler when wheezy"],
           ]);
         });
       });
@@ -14594,6 +14597,262 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await linesOf(s.stuPriA)).toEqual([]);
         });
       });
+
+      describe("the family and the medical room record a child's standing health facts, whoever reads his health adds dated notes, and a family's change reaches the people Harsh named (audit F-002 b, F-003, F-010; Harsh, 21 December 2026, Q1 a; 20261222130000)", () => {
+        const health = (student: string, field: string, value: string | null, who: string) =>
+          client.query("select family_change_health($1, $2, $3, $4)", [student, field, value, who]);
+        const note = (student: string, body: string) => client.query("select add_health_note($1, $2)", [student, body]);
+        type Told = { field: string; new_value: string | null; changed_by_name: string; told_as: string; student_name: string };
+        const toldNow = async () =>
+          (await client.query<Told>("select field, new_value, changed_by_name, told_as, student_name from family_changes_to_tell_me(now() - interval '30 days') order by field")).rows;
+
+        it("Kabir's mother records asthma; Ms Joseph in the medical room adds 'inhaler used at 10:40 on 3 December'; his Class teacher reads both; the admin reads both and can record neither", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            await health(s.stuPriA, "conditions", "  Asthma ", mother);
+            expect(await rowOf("select blood_group, conditions, allergies, medicines from family_child_health($1)", [s.stuPriA])).toMatchObject({
+              conditions: "Asthma",
+            });
+            await as(MED);
+            await note(s.stuPriA, "Inhaler used at 10:40 on 3 December");
+            for (const uid of [CT3, ADM]) {
+              await as(uid);
+              expect((await rowOf<{ conditions: string }>("select conditions from student_health where student_id = $1", [s.stuPriA])).conditions, uid).toBe("Asthma");
+              expect(
+                (await client.query<{ body: string; written_by_name: string }>("select body, written_by_name from student_health_notes where student_id = $1", [s.stuPriA])).rows,
+                uid,
+              ).toEqual([{ body: "Inhaler used at 10:40 on 3 December", written_by_name: "med" }]);
+              expect((await linesOf(s.stuPriA)).map((l) => [l.field, l.new_value, l.changed_by_name, l.changed_by_relation]), uid).toEqual([
+                ["conditions", "Asthma", "Sunita Mehta", "mother"],
+              ]);
+            }
+            // Harsh, 5 December 2026 (audit F-003): the admin sees health and records none.
+            await as(ADM);
+            expect((await attempt("select add_health_note($1, 'Seen by the doctor')", [s.stuPriA]))?.code).toBe("42501");
+            expect((await attempt("select family_change_health($1, 'allergies', 'Dust', $2)", [s.stuPriA, mother]))?.code).toBe("42501");
+            expect((await client.query("update student_health set conditions = 'None' where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+          });
+        });
+
+        it("Sunita adds 'allergic to peanuts' on Saturday night; on Monday Kabir's Class teacher and the medical room each have a line in For your information, and nobody else does", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            await health(s.stuPriA, "allergies", "Allergic to peanuts", mother);
+            await as(CT3);
+            expect(await toldNow()).toEqual([
+              { field: "allergies", new_value: "Allergic to peanuts", changed_by_name: "Sunita Mehta", told_as: "class_teacher", student_name: "Kabir Mehta" },
+            ]);
+            await as(MED);
+            expect((await toldNow()).map((t) => [t.field, t.told_as])).toEqual([["allergies", "medical_room"]]);
+            // His English teacher reads his health and is not his Class teacher;
+            // the office, the principal, the counsellor and the admin are told nothing.
+            for (const uid of [TPRI, OFF, P1, CNS, ADM, TSEC, P2]) {
+              await as(uid);
+              expect(await toldNow(), uid).toEqual([]);
+            }
+          });
+        });
+
+        it("When the admin takes 3-A's health away from Kabir's Class teacher, Sunita's allergy change reaches the medical room and not her", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(ADM);
+            await client.query(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id, valid_from)
+               values ($1, (select id from staff where user_id = $2 and school_id = $1), 'health.see', false, 'section', null, $3, (now() at time zone 'Asia/Kolkata')::date)`,
+              [S1, CT3, s.secPriA],
+            );
+            await as(GPAR);
+            await health(s.stuPriA, "allergies", "Allergic to dust", mother);
+            await as(CT3);
+            expect(await toldNow()).toEqual([]);
+            await as(MED);
+            expect((await toldNow()).map((t) => [t.field, t.told_as])).toEqual([["allergies", "medical_room"]]);
+          });
+        });
+
+        it("When Sunita changes Kabir's date of birth the office has the line; when his father changes his phone number nobody is told and the page shows who changed it", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            await change(s.stuPriA, "date_of_birth", "2018-03-21", mother);
+            await change(s.stuPriA, "parent_phone", "9876543210", s.gdnS1, s.gdnS1);
+            await change(s.stuPriA, "address", "14 Civil Lines, Jaipur", mother);
+            await as(OFF);
+            expect((await toldNow()).map((t) => [t.field, t.new_value, t.told_as])).toEqual([["date_of_birth", "2018-03-21", "office"]]);
+            for (const uid of [CT3, MED, TPRI, P1, ADM]) {
+              await as(uid);
+              expect(await toldNow(), uid).toEqual([]);
+            }
+            await as(ADM);
+            expect((await linesOf(s.stuPriA)).map((l) => [l.field, l.changed_by_name])).toEqual([
+              ["address", "Sunita Mehta"],
+              ["parent_phone", "Parent"],
+              ["date_of_birth", "Sunita Mehta"],
+            ]);
+          });
+        });
+
+        it("The medical room changes a standing fact: the record names the nurse, the family sees the line, and nobody is told", async () => {
+          await inTx(async (as) => {
+            await family();
+            await as(MED);
+            expect((await client.query("update student_health set allergies = 'Dust' where student_id = $1", [s.stuPriA])).rowCount).toBe(1);
+            for (const uid of [GPAR, CT3]) {
+              await as(uid);
+              expect((await linesOf(s.stuPriA)).map((l) => [l.field, l.new_value, l.changed_by_name, l.changed_by_relation]), uid).toEqual([
+                ["allergies", "Dust", "med", "medical room"],
+              ]);
+              expect(await toldNow(), uid).toEqual([]);
+            }
+            await as(GPAR);
+            expect(await rowOf("select allergies from family_child_health($1)", [s.stuPriA])).toEqual({ allergies: "Dust" });
+            // A health line reaches only those who read his health: the office and
+            // a teacher of another Class see the record, not this line.
+            for (const uid of [OFF, TSEC]) {
+              await as(uid);
+              expect(await linesOf(s.stuPriA), uid).toEqual([]);
+            }
+          });
+        });
+
+        it("His English teacher adds a note too; the office, a teacher of another Class and his family cannot, and the family never reads the notes", async () => {
+          await inTx(async (as) => {
+            await family();
+            await as(TPRI);
+            await note(s.stuPriA, "Felt dizzy after PE");
+            for (const uid of [OFF, TSEC, GPAR, P2]) {
+              await as(uid);
+              expect((await attempt("select add_health_note($1, 'A note')", [s.stuPriA]))?.code, uid).toBe("42501");
+              expect(await idsNow("student_health_notes"), uid).toEqual([]);
+            }
+            await as(TPRI);
+            expect((await attempt("select add_health_note($1, '   ')", [s.stuPriA]))?.hint).toBe("body");
+            expect((await attempt("select add_health_note($1, $2)", [s.stuPriA, "x".repeat(501)]))?.hint).toBe("body");
+            // Append-only: nobody signed in writes the table directly.
+            const [id] = await idsNow("student_health_notes");
+            for (const uid of [TPRI, MED, ADM]) {
+              await as(uid);
+              expect((await attempt("update student_health_notes set body = 'Changed' where id = $1", [id]))?.message, uid).toMatch(/permission denied/i);
+              expect((await attempt("delete from student_health_notes where id = $1", [id]))?.message, uid).toMatch(/permission denied/i);
+              expect(
+                (await attempt("insert into student_health_notes (school_id, student_id, body, written_by_name) values ($1, $2, 'Mine', 'Me')", [S1, s.stuPriA]))?.message,
+                uid,
+              ).toMatch(/permission denied/i);
+            }
+          });
+        });
+
+        it("Nobody but the family uses the family's way in; a wrong parent, blood group or field is refused and writes nothing; the medical room cannot pose as a parent", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            for (const uid of [TPRI, OFF, MED, ADM, GPAR2]) {
+              await as(uid);
+              expect((await attempt("select family_change_health($1, 'allergies', 'Dust', $2)", [s.stuPriA, mother]))?.code, uid).toBe("42501");
+              expect(await attempt("select * from family_child_health($1)", [s.stuPriA]), uid).toBeNull();
+              expect((await client.query("select * from family_child_health($1)", [s.stuPriA])).rowCount, uid).toBe(0);
+            }
+            await as(GPAR);
+            const refused = async (field: string, value: string, who: string) =>
+              (await attempt("select family_change_health($1, $2, $3, $4)", [s.stuPriA, field, value, who]))?.hint;
+            expect(await refused("allergies", "Dust", s.gdnS1b)).toBe("who");
+            expect(await refused("blood_group", "C+", mother)).toBe("blood_group");
+            expect(await refused("medicines", "x".repeat(501), mother)).toBe("medicines");
+            expect(await refused("notes", "Anything", mother)).toBe("field");
+            expect(await linesOf(s.stuPriA)).toEqual([]);
+            // A setting only family_change_health() makes: a nurse who sets it herself is refused, not taken for Sunita.
+            await as(MED);
+            await client.query("select set_config('rahat.family_who', $1, true)", [mother]);
+            expect((await attempt("update student_health set allergies = 'Dust' where student_id = $1", [s.stuPriA]))?.code).toBe("42501");
+          });
+        });
+
+        it("After Kabir's last day his family records no health and staff add no note", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+            await client.query(`update student_admissions set left_on = ${TODAY} - 1, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+            await as(GPAR);
+            expect((await attempt("select family_change_health($1, 'allergies', 'Dust', $2)", [s.stuPriA, mother]))?.code).toBe("42501");
+            await as(MED);
+            expect((await attempt("select add_health_note($1, 'Seen')", [s.stuPriA]))?.code).toBe("42501");
+          });
+        });
+      });
+    });
+
+    it("full health notes reach only the people Harsh kept, and the child's page shows them to exactly those (D-0029, 16 December 2026)", async () => {
+      // Harsh, 16 December 2026 (draft card D-0029, awaiting his tap; he chose to keep the code): a child's full
+      // health notes are read by every teacher who teaches him, his Class teacher, the principal (an in-charge for
+      // her Classes), the counsellor, the medical room and the admin. Everyone else on the staff sees only the
+      // "In an emergency" box. The child's page works this out again from codes_for_child (seesFullHealth()), so
+      // the two are compared here for each person.
+      const TRN = "00000000-6464-6464-6464-0000000000d1"; // Transport kind (a conductor)
+      await inTx(async (as) => {
+        await as(null);
+        await onKind(TRN, "transport", "trn");
+        const people: [string, string, boolean][] = [
+          [TPRI, "Aarav's English teacher", true],
+          [CT3, "3-A's Class teacher, who teaches nothing", true],
+          [P1, "the principal", true],
+          [VP, "the in-charge of Class III", true],
+          [CNS, "the counsellor", true],
+          [MED, "the nurse", true],
+          [ADM, "the admin", true],
+          [TSEC, "a teacher who doesn't teach him", false],
+          [HOD, "the head of English, who teaches nothing", false],
+          [EXM, "the examination in-charge", false],
+          [OFF, "the office clerk", false],
+          [ACC, "the accountant", false],
+          [TRN, "the bus conductor", false],
+          [LEFT, "his teacher whose last day has passed", false],
+        ];
+        for (const [uid, who, reads] of people) {
+          await as(uid);
+          const inDatabase = (await idsNow("student_health")).includes(s.shPriA);
+          const codes = (await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c;
+          const onScreen = seesFullHealth(uid === ADM, codes);
+          expect(inDatabase, who).toBe(reads);
+          expect(onScreen, who).toBe(inDatabase);
+          // Everyone still on the staff reads the emergency box.
+          const box = (await client.query("select * from child_emergency_card($1)", [s.stuPriA])).rows;
+          expect(box.length, who).toBe(uid === LEFT ? 0 : 1);
+        }
+      });
+    }, testLimit(20000));
+
+    it("the admin gives a teacher 'See health' for one Section: she reads its children's health and records none (audit F-003)", async () => {
+      // "Mr Amit Kumar needs to see the health data of 6-A" (Harsh, 8 December 2026, Fit my school): the see-only
+      // tick, never the medical room's.
+      await inTx(async (as) => {
+        await as(ADM);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+           values ($1, $2, 'health.see', true, 'section', $3, ${TODAY})`,
+          [S1, await staffOf(TSEC), s.secPriA],
+        );
+        await as(TSEC);
+        expect(await idsNow("student_health")).toContain(s.shPriA);
+        expect((await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c).toContain("health.see");
+        expect((await client.query("update student_health set notes = 'checked' where id = $1", [s.shPriA])).rowCount).toBe(0);
+        expect(
+          await attempt("insert into student_health (school_id, student_id, blood_group) values ($1, $2, 'A+')", [S1, s.stuPriB]),
+        ).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+        // Only 3-A: 3-B's children, in the same Class, do not come with it.
+        expect((await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriB])).c).not.toContain("health.see");
+      });
+    });
+
+    it("the principal, teachers and counsellor see health with the see-only tick, and only the medical room holds the tick that records it (audit F-003)", async () => {
+      expect(await codesOf(P1)).toContain("health.see");
+      expect(await codesOf(P1)).not.toContain("health.manage");
+      expect(await codesOf(TPRI)).toContain("health.see");
+      expect(await codesOf(TPRI)).not.toContain("health.manage");
+      expect(await codesOf(CNS)).toContain("health.see");
+      expect(await codesOf(CNS)).not.toContain("health.manage");
+      expect(await codesOf(MED)).toEqual(["health.manage"]);
     });
 
     it("full health notes reach only the people Harsh kept, and the child's page shows them to exactly those (D-0029, 16 December 2026)", async () => {

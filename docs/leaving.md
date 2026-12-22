@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 7fe1af1
+verified: 2026-12-22 at 4fa0db3
 ---
 # When someone leaves the school
 
@@ -677,6 +677,8 @@ whose access has closed.
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
 | student_guardians | denied_by | account | kept | A record of who did it, kept with their name. |  |
 | student_health | student_id | child | kept | His health notes are kept. |  |
+| student_health_notes | student_id | child | kept | The dated notes on his health are kept with his record and can never be changed or deleted; no new one is added after his last day (`add_health_note()`). | 20261222130000 |
+| student_health_notes | written_by | account | kept | A record of who wrote it, kept with their name. | 20261222130000 |
 | student_leaves | student_id | child | open | Leave told ahead for days after his last day stays. | #1192 |
 | student_leaves | told_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | student_leaves | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |

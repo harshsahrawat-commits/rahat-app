@@ -12637,6 +12637,51 @@ export type Database = {
           },
         ]
       }
+      student_health_notes: {
+        Row: {
+          body: string
+          id: string
+          noted_at: string
+          school_id: string
+          student_id: string
+          written_by: string | null
+          written_by_name: string
+        }
+        Insert: {
+          body: string
+          id?: string
+          noted_at?: string
+          school_id: string
+          student_id: string
+          written_by?: string | null
+          written_by_name: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          noted_at?: string
+          school_id?: string
+          student_id?: string
+          written_by?: string | null
+          written_by_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_health_notes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_health_notes_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_leaves: {
         Row: {
           ends_on: string
@@ -13708,6 +13753,7 @@ export type Database = {
       // Rahat team or take it off (npm run team:add). A typed entry here is
       // not a grant.
       add_rahat_team_member: { Args: { p_full_name: string; p_user: string }; Returns: string }
+      add_health_note: { Args: { p_body: string; p_student: string }; Returns: string }
       add_meeting: {
         Args: {
           p_card?: string
@@ -14369,6 +14415,40 @@ export type Database = {
           p_who: string
         }
         Returns: undefined
+      }
+      family_change_health: {
+        Args: {
+          p_field: string
+          p_student: string
+          p_value: string | null
+          p_who: string
+        }
+        Returns: undefined
+      }
+      family_changes_to_tell_me: {
+        Args: { p_since: string }
+        Returns: {
+          changed_at: string
+          changed_by_name: string
+          changed_by_relation: string | null
+          field: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          school_id: string
+          student_id: string
+          student_name: string
+          told_as: string
+        }[]
+      }
+      family_child_health: {
+        Args: { p_student: string }
+        Returns: {
+          allergies: string | null
+          blood_group: string | null
+          conditions: string | null
+          medicines: string | null
+        }[]
       }
       family_set_emergency_contact: {
         Args: {

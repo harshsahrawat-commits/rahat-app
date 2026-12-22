@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at cf9d1e1
+verified: 2026-12-22 at 4fa0db3
 ---
 
 # How Rahat understands a school
@@ -1763,8 +1763,14 @@ The owner's decisions:
   read his family see each parent's PAN and blood group, every member of
   staff sees his medicines and the emergency contacts in "In an emergency",
   and "Changes by the family" lists the same changes, each to whoever reads
-  that detail; nothing there can be changed. Not built yet: confirming again
-  each session, and the office's screen for the APAAR ID and PEN after
+  that detail; nothing there can be changed. Who hears of a family's change
+  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a line
+  in "For your information" for the child's Class teacher and the medical
+  room, a change of name or date of birth one in the office's, and a phone,
+  address or email change tells nobody; since migration `20261222130000`
+  `family_changes_to_tell_me()` gives each member of staff those lines (the
+  list does not show them yet). Not built yet: confirming again each
+  session, and the office's screen for the APAAR ID and PEN after
   admission.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
@@ -1840,8 +1846,17 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   can update it; parents can update it too (#112, not built). Decided by Harsh
   on 5 Dec 2026 (audit F-003): only the parents and the staff of the school's
   medical room (its teacher, nurse or doctor) update a child's health; the
-  admin sees it but does not record it. Not built yet: today the staff named
-  above and the admin can update it, and parents cannot.
+  admin sees it but does not record it. Since migration `20261222130000` the
+  family records the standing facts (blood group, conditions, allergies,
+  regular medicines) through `family_change_health()`, naming which parent is
+  making it, and the medical room writes them as `20261221200000` lets it;
+  every change of either is kept, with the old value, who and when (a trigger
+  on `student_health`), and the family reads the facts through
+  `family_child_health()`. Whoever reads a child's full health but the admin
+  adds dated notes ("inhaler used at 10:40 on 3 December", audit F-002 b; the
+  families plan, reading 1) through `add_health_note()`, kept in
+  `student_health_notes`, read as the health is and never by the family.
+  Not built yet: the screens for these.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
