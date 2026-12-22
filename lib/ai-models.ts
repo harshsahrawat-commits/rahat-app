@@ -245,6 +245,29 @@ export const FILE_SORT_MODEL = DEFAULT_MODEL;
 export const FILE_SORT_EFFORT = "medium";
 
 /**
+ * The model that tidies the grammar and language of a teacher's remark when
+ * they press Tidy (lib/remarks/tidy.ts; the owner, 5 December 2026, audit
+ * F-074). A placeholder until the owner picks from the test on the bank of
+ * remarks (`npm run remarks:tidy`): the button is off until then
+ * (remarkTidyEnabled()).
+ */
+export const REMARK_TIDY_MODEL: string = DEFAULT_MODEL;
+
+/** Sent with REMARK_TIDY_MODEL: she waits for the answer, so "low" until the test says otherwise. */
+export const REMARK_TIDY_EFFORT: "low" | "medium" = "low";
+
+/**
+ * The models and efforts the test compares: the 5.5 generation alone (the
+ * owner, 22 December 2026: Rahat's own models stay on 5.5 for now).
+ */
+export const REMARK_TIDY_CANDIDATES = [
+  { model: "claude-haiku-5-5", effort: "low" },
+  { model: DEFAULT_MODEL, effort: "low" },
+  { model: DEFAULT_MODEL, effort: "medium" },
+  { model: "claude-opus-5-5", effort: "low" },
+] as const;
+
+/**
  * US dollars per million tokens in and out, for the cost the by-hand checks
  * report (the same overview, 3 November 2026; Haiku 5.5's price is for
  * prompts of 100,000 tokens or fewer, which every Rahat reading is).

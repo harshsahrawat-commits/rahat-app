@@ -14,6 +14,11 @@
  * A remark never says where a child stands in the class (#96): Save names the
  * words to reword before anything is sent, and the server checks again.
  *
+ * Where Tidy is switched on, the button under the box asks Rahat to fix the
+ * grammar and language of their words (the owner, 5 December 2026, audit
+ * F-074). The answer is shown beside their own; Use puts it in the box and Keep
+ * leaves theirs. Nothing is saved until they press Save.
+ *
  * While saving, the box and the button stay as they are and ignore presses
  * (busy) instead of being disabled, so the keyboard keeps its place (#121).
  *
@@ -24,8 +29,8 @@
  */
 
 import { useId, useState, useTransition } from "react";
-import { deleteRemark, saveRemark } from "@/app/actions/remarks";
-import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { deleteRemark, saveRemark, tidyRemark } from "@/app/actions/remarks";
+import { ConfirmRemove, PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { TextAreaField } from "@/app/[school]/admin/ui/fields";
 import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
 import { findRankPhrase } from "@/lib/remarks/place-in-class";
@@ -46,9 +51,11 @@ type Props = {
   voice: { schoolId: string } | null;
   /** The child's name, for the speech service to spell. */
   names: readonly string[];
+  /** Whether Tidy is switched on (remarkTidyEnabled()). */
+  tidy?: boolean;
 };
 
-export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back, voice, names }: Props) {
+export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back, voice, names, tidy = false }: Props) {
   const id = useId();
   // The screen's own key for a new remark, so a repeated Save writes one.
   const [key] = useState(() => crypto.randomUUID());
@@ -79,6 +86,30 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
         return;
       }
       window.location.assign(back);
+    });
+  }
+
+  const [tidying, startTidying] = useTransition();
+  // The words that were sent and the answer: shown only while the box still holds those words.
+  const [offer, setOffer] = useState<{ own: string; tidied: string } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const shown = offer && offer.own === body ? offer : null;
+
+  function askTidy() {
+    if (tidying || pending || spoken.stillHearing()) return;
+    const own = body;
+    setOffer(null);
+    setNote(null);
+    if (own.trim() === "") {
+      setError(REMARKS_COPY.refusals.empty);
+      return;
+    }
+    setError(null);
+    startTidying(async () => {
+      const result = await tidyRemark(slug, { studentId, body: own }).catch(() => ({ ok: false as const, error: REMARKS_COPY.refusals.couldntTidy }));
+      if (!result.ok) setError(result.error);
+      else if (result.tidied === null) setNote(COPY.nothingToTidy);
+      else setOffer({ own, tidied: result.tidied });
     });
   }
 
@@ -118,6 +149,43 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
         className="min-h-[18rem] resize-y text-[18px]"
       />
       <p className="-mt-2 text-[15px] text-muted tabular-nums">{COPY.characters(body.length)}</p>
+      {tidy ? (
+        <div className="flex flex-col gap-3" aria-live="polite">
+          <SecondaryButton type="button" busy={tidying} onClick={askTidy} className="self-start">
+            {tidying ? COPY.tidying : COPY.tidy}
+          </SecondaryButton>
+          {note && !shown ? <p className="text-[15px] text-muted">{note}</p> : null}
+          {shown ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  [COPY.yourWords, shown.own],
+                  [COPY.tidied, shown.tidied],
+                ].map(([heading, text]) => (
+                  <div key={heading} className="rounded-md border border-border p-4">
+                    <h3 className="text-[15px] font-medium text-muted">{heading}</h3>
+                    <p className="mt-1 whitespace-pre-line text-[18px] leading-[1.55] text-text">{text}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <SecondaryButton
+                  type="button"
+                  onClick={() => {
+                    setBody(shown.tidied);
+                    setOffer(null);
+                  }}
+                >
+                  {COPY.use}
+                </SecondaryButton>
+                <SecondaryButton type="button" onClick={() => setOffer(null)}>
+                  {COPY.keepMine}
+                </SecondaryButton>
+              </div>
+            </>
+          ) : null}
+        </div>
+      ) : null}
       <p className="text-[15px] leading-[1.5] text-muted">{COPY.keep}</p>
       <div className="flex flex-wrap items-center gap-4">
         <PrimaryButton type="submit" busy={pending}>

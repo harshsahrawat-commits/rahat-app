@@ -23,9 +23,12 @@
 
 import { revalidatePath } from "next/cache";
 import { REMARK_MAX, REMARKS_COPY } from "@/app/[school]/remarks/copy";
+import { remarkTidyEnabled } from "@/lib/feature-flags";
+import { createRateLimiter } from "@/lib/rate-limit";
 import { findRankPhrase } from "@/lib/remarks/place-in-class";
+import { tidyRemarkWith } from "@/lib/remarks/tidy";
 import { isUuid } from "@/lib/school/sessions";
-import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
+import { codesForChild, staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 
 const words = REMARKS_COPY.refusals;
 
@@ -108,6 +111,42 @@ export async function saveRemark(slug: string, input: RemarkInput): Promise<Rema
   if (error) return refusal(error, input.remarkId !== null ? "change_remark" : "write_remark");
   revalidatePath("/[school]", "layout");
   return { ok: true };
+}
+
+/** Each call costs money: a teacher tidying by hand stays far below this. */
+const tidies = createRateLimiter({ windowMs: 10 * 60_000, max: 30 });
+
+/**
+ * The teacher's words with their grammar and language tidied (the owner, 5
+ * December 2026, audit F-074), for them to compare and choose. Saves nothing:
+ * their words change only if they take the answer and then press Save.
+ */
+export async function tidyRemark(
+  slug: string,
+  input: { studentId: string; body: string },
+): Promise<{ ok: true; tidied: string | null } | { ok: false; error: string }> {
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { supabase, schoolId, staffId } = g.actor;
+  if (!remarkTidyEnabled()) return { ok: false, error: words.couldntTidy };
+  if (!isUuid(input.studentId)) return { ok: false, error: words.notYours };
+  const own = input.body.trim();
+  if (own === "") return { ok: false, error: words.empty };
+  if (own.length > REMARK_MAX) return { ok: false, error: words.tooLong };
+  try {
+    if (!(await codesForChild(g.actor, input.studentId)).includes("remarks.write")) return { ok: false, error: words.notYours };
+    const { data: child, error } = await supabase.from("students").select("full_name").eq("school_id", schoolId).eq("id", input.studentId).maybeSingle();
+    if (error || !child) return { ok: false, error: words.couldntTidy };
+    if (!tidies.check(staffId).ok) return { ok: false, error: words.tidyOften };
+    const result = await tidyRemarkWith(own, [child.full_name]);
+    if (result.kind === "unchanged") return { ok: true, tidied: null };
+    if (result.kind === "refused" || result.text.length > REMARK_MAX) return { ok: false, error: words.tidyChanged };
+    return { ok: true, tidied: result.text };
+  } catch (e) {
+    // The kind of failure only: the error could repeat the remark.
+    console.error("[remarks] tidy failed:", e instanceof Error ? e.name : "unknown");
+    return { ok: false, error: words.couldntTidy };
+  }
 }
 
 /** Deletes the writer's own remark before it is shared. */

@@ -41,6 +41,16 @@ export function noteLinesEnabled(env: Env = process.env): boolean {
   return env.MEMORY_NOTE_LINES?.trim().toLowerCase() === "on";
 }
 
+/**
+ * The Tidy button on a teacher's remark (lib/remarks/tidy.ts; the owner, 5
+ * December 2026, audit F-074). OFF until the owner has picked its model from
+ * the test on the bank of remarks (`npm run remarks:tidy`); then
+ * REMARK_TIDY=on shows it.
+ */
+export function remarkTidyEnabled(env: Env = process.env): boolean {
+  return env.REMARK_TIDY?.trim().toLowerCase() === "on";
+}
+
 // Cloudflare's published test site key that always passes (Turnstile docs,
 // "Testing"). supabase/config.toml pairs it with the matching test secret.
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";

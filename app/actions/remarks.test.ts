@@ -10,14 +10,18 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * words, and "couldn't reach" when the person can't be read (#142).
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockTidy, mockCodes } = vi.hoisted(() => ({
+  mockTidy: vi.fn(),
+  mockCodes: vi.fn(),
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
 }));
-vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction, codesForChild: mockCodes }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
-import { deleteRemark, saveRemark, shareWithFamilies } from "./remarks";
+vi.mock("@/lib/remarks/tidy", () => ({ tidyRemarkWith: mockTidy }));
+
+import { deleteRemark, saveRemark, shareWithFamilies, tidyRemark } from "./remarks";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -154,5 +158,51 @@ describe("shareWithFamilies", () => {
     const supabase = setup();
     expect(await shareWithFamilies("sunrise", SECTION, "not-a-term")).toEqual({ ok: false, error: "This term isn't one of the current session's. Reload the page." });
     expect(supabase.callsFor("rpc.share_with_families")).toHaveLength(0);
+  });
+});
+
+describe("tidyRemark", () => {
+  const asked = { studentId: CHILD, body: "  aarav do his homework late  " };
+  const child = { "students.select": { data: { full_name: "Aarav Mehta" } } };
+
+  beforeEach(() => {
+    vi.stubEnv("REMARK_TIDY", "on");
+    mockCodes.mockResolvedValue(["remarks.write"]);
+    mockTidy.mockResolvedValue({ kind: "tidied", text: "Aarav does his homework late." });
+  });
+
+  it("offers the tidied words beside her own and saves nothing", async () => {
+    const supabase = setup(child);
+    expect(await tidyRemark("sunrise", asked)).toEqual({ ok: true, tidied: "Aarav does his homework late." });
+    expect(mockTidy).toHaveBeenCalledWith("aarav do his homework late", ["Aarav Mehta"]);
+    expect(supabase.callsFor("rpc.write_remark")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.change_remark")).toHaveLength(0);
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("leaves her words as they are when the model fails", async () => {
+    setup(child);
+    mockTidy.mockRejectedValue(new Error("down"));
+    expect(await tidyRemark("sunrise", asked)).toEqual({ ok: false, error: "Couldn't tidy just now. Your words are as you left them." });
+  });
+
+  it("offers nothing that says something else, and says why nothing changed", async () => {
+    setup(child);
+    mockTidy.mockResolvedValue({ kind: "refused", why: "words" });
+    expect(await tidyRemark("sunrise", asked)).toMatchObject({ ok: false });
+  });
+
+  it("sends nothing while the switch is off", async () => {
+    setup(child);
+    vi.stubEnv("REMARK_TIDY", "");
+    expect(await tidyRemark("sunrise", asked)).toMatchObject({ ok: false });
+    expect(mockTidy).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing for someone who doesn't write remarks about the child", async () => {
+    setup(child);
+    mockCodes.mockResolvedValue([]);
+    expect(await tidyRemark("sunrise", asked)).toEqual({ ok: false, error: "You don't write remarks about this child." });
+    expect(mockTidy).not.toHaveBeenCalled();
   });
 });
