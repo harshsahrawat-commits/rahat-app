@@ -128,6 +128,7 @@ describe("reachesScreen", () => {
     isClassTeacher: false,
     seesClasses: false,
     usesMarks: false,
+    setsHomework: false,
     writesRemarks: false,
     writesNotices: false,
     looksAfterSalaries: false,
@@ -156,6 +157,7 @@ describe("who is offered Pin (audit F-035; Harsh, 5 December 2026: the office re
     isClassTeacher: false,
     seesClasses: false,
     usesMarks: false,
+    setsHomework: false,
     writesRemarks: false,
     writesNotices: true,
     looksAfterSalaries: false,
@@ -229,6 +231,7 @@ describe("the pages Quick links can name", () => {
     // School set-up; Quick links has no way yet to name the person a pinned one is about, so it is not pinned.
     // One child's attendance is reached from an attendance line on that child's page and names the line (?line=),
     // so, like the attendance letter, it is not pinned (Harsh, 16 December 2026).
+    // One piece of homework is changed or deleted and done with; Homework, which pins, lists them all.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -241,6 +244,7 @@ describe("the pages Quick links can name", () => {
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/cover/month",
       "/handover/[staffId]",
+      "/homework/[homeworkId]",
       "/leave/plan",
       "/messages/[requestId]",
       "/pay/[month]",

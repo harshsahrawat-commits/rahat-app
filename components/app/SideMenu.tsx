@@ -25,6 +25,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BookMarked,
+  BookOpenText,
   CalendarClock,
   CalendarDays,
   CircleUserRound,
@@ -84,6 +85,8 @@ type SideMenuProps = {
    * Section's results for them (Harsh, 3 November 2026).
    */
   usesMarks: boolean;
+  /** Someone who sets a class homework today, its teacher or that day's substitute (groups_i_set_homework()): Homework appears (docs/homework.md). */
+  setsHomework: boolean;
   /**
    * Someone who holds "Write remarks about children" and is a Class teacher
    * or teaches a group today: Remarks appears, with its picker (the owner, 30
@@ -124,6 +127,7 @@ export default function SideMenu({
   isClassTeacher,
   classes,
   usesMarks,
+  setsHomework,
   writesRemarks,
   writesNotices,
   looksAfterSalaries,
@@ -173,6 +177,11 @@ export default function SideMenu({
           {usesMarks ? (
             <li>
               <MenuLink href={`/${school}/marks`} icon={NotebookPen} move="write" label={MENU_COPY.marks} current={place === "marks"} />
+            </li>
+          ) : null}
+          {setsHomework ? (
+            <li>
+              <MenuLink href={`/${school}/homework`} icon={BookOpenText} move="page" label={MENU_COPY.homework} current={place === "homework"} />
             </li>
           ) : null}
           {writesRemarks ? (

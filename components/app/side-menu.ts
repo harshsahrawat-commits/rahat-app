@@ -21,6 +21,8 @@ export const MENU_COPY = {
   /** Everyone at the school today, each name opening that person's page (Harsh's answer (a), 14 December 2026). */
   staff: "People",
   marks: "Marks",
+  /** What a teacher sets her classes, for whoever sets it today (docs/homework.md; the owner, 22 December 2026). */
+  homework: "Homework",
   remarks: "Remarks",
   notices: "Notices",
   /** Every conversation the person sent or received (requests, the owner's answer 20, 9 November 2026). */
@@ -81,6 +83,7 @@ export type MenuPlace =
   | "students"
   | "staff"
   | "marks"
+  | "homework"
   | "remarks"
   | "notices"
   | "messages"
@@ -117,6 +120,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("students")) return "students";
   if (under("staff")) return "staff";
   if (under("marks")) return "marks";
+  if (under("homework")) return "homework";
   if (under("remarks")) return "remarks";
   if (under("notices")) return "notices";
   if (under("messages")) return "messages";

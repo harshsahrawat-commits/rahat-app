@@ -43,6 +43,7 @@ describe("the side menu's places", () => {
       isClassTeacher: true,
       seesClasses: false,
       usesMarks: true,
+      setsHomework: false,
       writesRemarks: true,
       writesNotices: false,
       looksAfterSalaries: false,
@@ -94,6 +95,15 @@ describe("the side menu's places", () => {
     // The tick alone is not the answer: someone added before their joining day holds it but reads nobody's pay.
     const notYet = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": NONE }, { role: "custom", codes: ["pay.manage"] });
     expect(await notYet.reach).toMatchObject({ looksAfterSalaries: false });
+  });
+
+  it("gives Homework to whoever sets it for a class today, as the database answers it: a teacher or that day's substitute, never the principal who teaches none", async () => {
+    const teacher = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": { data: ["hindi-4-a"], error: null } }, { role: "teacher" });
+    expect(await teacher.reach).toMatchObject({ setsHomework: true });
+    const principal = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": NONE }, { role: "principal" });
+    expect(await principal.reach).toMatchObject({ setsHomework: false });
+    const failed = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": { data: null, error: { message: "timeout" } } }, { role: "teacher" });
+    expect(await failed.reach).toMatchObject({ setsHomework: false });
   });
 
   it("gives Fees to whoever keeps fees at this school with Rahat's fees on, as the database answers it, and to nobody for another school", async () => {
@@ -168,6 +178,7 @@ describe("the side menu's places", () => {
       isClassTeacher: true,
       seesClasses: false,
       usesMarks: true,
+      setsHomework: false,
       writesRemarks: false,
       writesNotices: false,
       looksAfterSalaries: false,
