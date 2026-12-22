@@ -102,15 +102,21 @@ language sql stable security definer set search_path = '' as $$
         l.state = 'approved'
         and l.source <> 'emergency'
         and l.school_id in (select public.schools_i_arrange())
+        -- "Back today", pressed once school has begun, withdraws the absence
+        -- at once, though her first day back is tomorrow.
+        and exists (
+          select 1 from public.staff_absences ab
+          where ab.id = l.absence_id and ab.school_id = l.school_id and ab.withdrawn_at is null
+        )
         and (
-          -- A lesson of hers in one of those classes during it. One with no
-          -- end day ends with its school year (#1454).
+          -- A lesson of hers in one of those classes during it, today or
+          -- later. One with no end day ends with its school year (#1454).
           exists (
             select 1 from public.lessons ls
             join public.academic_sessions ses on ses.id = ls.session_id and ses.school_id = ls.school_id
             join public.teaching_group_sections gs on gs.teaching_group_id = ls.teaching_group_id and gs.school_id = ls.school_id
             where ls.school_id = l.school_id and ls.staff_id = l.staff_id
-              and ls.valid_from <= d.last_day and coalesce(ls.valid_to, ses.ends_on) >= l.starts_on
+              and ls.valid_from <= d.last_day and coalesce(ls.valid_to, ses.ends_on) >= greatest(l.starts_on, (now() at time zone 'Asia/Kolkata')::date)
               and gs.section_id in (select public.sections_i_arrange())
           )
           -- Apply handed her classes over: none of her own lessons runs then.
@@ -162,7 +168,10 @@ language sql stable security definer set search_path = '' as $$
   ), hers as (
     -- The days of the leave each class would be hers: by her own lessons, or
     -- handed to a colleague for it by Apply, from the first of those lessons
-    -- (the change itself begins with the leave) until she is back.
+    -- (the change itself begins with the leave) until she is back. The admin
+    -- may have made another of one since, under an id Apply never knew: any of
+    -- the colleague's of that class that begins with the change or later
+    -- counts. With none left, no day of it is hers.
     select ls.teaching_group_id, greatest(ls.valid_from, leave.starts_on) as from_on,
            least(coalesce(ls.valid_to, ses.ends_on), leave.ends_on) as to_on
     from leave
@@ -174,9 +183,12 @@ language sql stable security definer set search_path = '' as $$
     join public.leave_plan_changes c on c.absence_id = leave.absence_id and c.school_id = leave.school_id
     cross join lateral (
       select min(ls.valid_from) as lesson_on from public.lessons ls
-      where ls.id = any (c.lesson_ids) and ls.school_id = c.school_id
+      where ls.school_id = c.school_id
+        and (ls.id = any (c.lesson_ids)
+             or (ls.teaching_group_id = c.teaching_group_id and ls.staff_id = c.staff_id
+                 and ls.valid_from >= c.from_on))
     ) first
-    where c.teaching_group_id is not null
+    where c.teaching_group_id is not null and first.lesson_on is not null
   )
   select a.teaching_group_id, a.name, a.conducted_on, a.marks_due_on
   from leave
