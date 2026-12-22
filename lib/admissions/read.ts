@@ -93,6 +93,14 @@ export async function readAdmitContext(actor: Pick<StaffActor, "supabase" | "sch
         );
   const bySection = new Map<string, (string | null)[]>();
   for (const p of places) bySection.set(p.section_id, [...(bySection.get(p.section_id) ?? []), p.roll_no]);
+  // A child planned to move into a Section on a later day has its seat and roll number there spoken for.
+  const joining =
+    ids.length === 0
+      ? []
+      : (readData(
+          await supabase.from("section_move_plans").select("to_section_id, roll_no").eq("school_id", schoolId).eq("status", "waiting").in("to_section_id", ids),
+        ) ?? []);
+  for (const p of joining) if (p.to_section_id) bySection.set(p.to_section_id, [...(bySection.get(p.to_section_id) ?? []), p.roll_no]);
 
   const sections: AdmitSection[] = sectionRows
     .map((s) => {

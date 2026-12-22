@@ -77,7 +77,9 @@ export function notSavedOnSheet(voice: SheetVoice, studentId: string): SheetVoic
   if (at < 0) return voice;
   const latest = at === d.saved.length - 1;
   const next = latest && d.rollOrder ? (d.saved[at].nextBefore ?? d.next) : d.next;
-  return { ...voice, dictation: { ...d, saved: d.saved.filter((_, k) => k !== at), next } };
+  // Where the place was not known before that mark, it is not known now, whatever was said since.
+  const held = d.held || d.saved[at].heldBefore;
+  return { ...voice, dictation: { ...d, saved: d.saved.filter((_, k) => k !== at), next, held } };
 }
 
 /** A mark whose name fits no child on the sheet. */
@@ -88,8 +90,14 @@ function namesNoChild(e: SpokenEntry | undefined): boolean {
 /**
  * The dictation once the teacher has answered "Which Aarav?" by choosing a
  * child and that child's mark is saved: "undo" then takes it back, and in roll
- * order the place moves on as it would for a named mark.
+ * order the place moves on as it would for a named mark. `latest` is false
+ * when more was heard since the question: what she said since has put the place
+ * where it is, known or not (`Dictation.held`), so her tap leaves it there,
+ * and only steps past the child she tapped when the place was that child's.
  */
-export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string): SheetVoice {
-  return { ...voice, dictation: markSaved(voice.dictation, children, studentId) };
+export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string, latest = true): SheetVoice {
+  const before = voice.dictation;
+  const picked = markSaved(before, children, studentId);
+  if (latest) return { ...voice, dictation: picked };
+  return { ...voice, dictation: { ...picked, next: before.next === studentId ? picked.next : before.next, held: before.held } };
 }

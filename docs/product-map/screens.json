@@ -94,151 +94,157 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:157"
+     "at": "components/app/SideMenu.tsx:158"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:163"
+     "at": "components/app/SideMenu.tsx:164"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:167"
+     "at": "components/app/SideMenu.tsx:168"
     },
     {
      "label": "People",
      "to": "/[school]/staff",
      "when": "Every member of staff (Harsh's answer (a), 14 December 2026)",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:172"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:175"
+     "at": "components/app/SideMenu.tsx:176"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:180"
+     "at": "components/app/SideMenu.tsx:181"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:185"
+     "at": "components/app/SideMenu.tsx:186"
     },
     {
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:190"
+     "at": "components/app/SideMenu.tsx:191"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:194"
+     "at": "components/app/SideMenu.tsx:195"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:198"
+     "at": "components/app/SideMenu.tsx:199"
     },
     {
      "label": "Substitution",
      "to": "/[school]/cover",
      "when": "Whoever arranges substitutions for a Section of this school today: the Substitution in Charge of some Classes, the principal for any Class without one, or the admin for every Section (sections_i_arrange())",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Timetable",
      "to": "/[school]/timetable",
      "when": "Staff who are the Timetable in Charge of a Section, not the admin (sections_i_timetable(); audit F-250)",
-     "at": "components/app/SideMenu.tsx:207"
+     "at": "components/app/SideMenu.tsx:208"
     },
     {
      "label": "Leave",
      "to": "/[school]/leave",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:212"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "School rules",
      "to": "/[school]/rules",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:216"
+     "at": "components/app/SideMenu.tsx:217"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:220"
+     "at": "components/app/SideMenu.tsx:221"
     },
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
      "when": "Whoever looks after salaries at the school today, and the admin (schools_i_pay(); the Accounts kind by default; #1051)",
-     "at": "components/app/SideMenu.tsx:225"
+     "at": "components/app/SideMenu.tsx:226"
     },
     {
      "label": "Fees",
      "to": "/[school]/fees",
      "when": "Whoever keeps fees at the school today, and the admin, while the school uses Rahat's fees (schools_i_keep_fees(); the Accounts kind by default; docs/fees.md)",
-     "at": "components/app/SideMenu.tsx:230"
+     "at": "components/app/SideMenu.tsx:231"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:235"
+     "at": "components/app/SideMenu.tsx:236"
+    },
+    {
+     "label": "Fit my school",
+     "to": "/[school]/fit",
+     "when": "Admin only (decision card D-0010)",
+     "at": "components/app/SideMenu.tsx:242"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:244"
+     "at": "components/app/SideMenu.tsx:251"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:247"
+     "at": "components/app/SideMenu.tsx:254"
     },
     {
      "label": "My pay",
      "to": "/[school]/pay",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:251"
+     "at": "components/app/SideMenu.tsx:258"
     },
     {
      "label": "Feedback and ideas",
      "to": "/[school]/feedback",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:255"
+     "at": "components/app/SideMenu.tsx:262"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:258"
+     "at": "components/app/SideMenu.tsx:265"
     },
     {
      "label": "Parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:263"
+     "at": "components/app/SideMenu.tsx:270"
     }
    ]
   },
@@ -298,7 +304,7 @@
      "to": "/parent/notices/[noticeId]",
      "when": "A parent's question whose answer read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, in the bar, the panel or Your chats (no staff read hands one on yet)",
      "at": "components/app/rahat-chat.tsx:208",
-     "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
+     "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for them, for Done, a reply or, with no deadline, until they clear it (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     }
    ]
   },
@@ -435,14 +441,14 @@
     {
      "label": "[an item] (a row in the bell's panel, on the parent side)",
      "to": "/parent/children/[studentId]",
-     "when": "Every page of the parent side, a parent whose child was marked absent today (on the page, 'I know' takes the card's button's place)",
+     "when": "Every page of the parent side, a parent whose child was marked absent today (on the page, 'Clear' takes the card's button's place)",
      "at": "components/app/WaitingCard.tsx:141",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read notice (the card's button, on a parent's pages)",
      "to": "/parent/notices/[noticeId]",
-     "when": "A parent sent a notice that needs the family (Urgent, or Needs you), until a parent presses Done or I know on it",
+     "when": "A parent sent a notice that needs the family (Urgent, or Needs you), until a parent presses Done on it or, when it has no deadline, clears it from their own list",
      "at": "components/app/WaitingCard.tsx:111"
     },
     {
@@ -587,73 +593,73 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:90"
+     "at": "app/parent/ParentSideMenu.tsx:85"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:95"
+     "at": "app/parent/ParentSideMenu.tsx:90"
     },
     {
      "label": "Notices",
      "to": "/parent/notices",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:105"
+     "at": "app/parent/ParentSideMenu.tsx:100"
     },
     {
      "label": "Messages",
      "to": "/parent/messages",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:110"
+     "at": "app/parent/ParentSideMenu.tsx:105"
     },
     {
      "label": "Calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:115"
+     "at": "app/parent/ParentSideMenu.tsx:110"
     },
     {
      "label": "Fees",
      "to": "/parent/fees",
      "when": "A parent with a confirmed child whose school keeps fees in Rahat",
-     "at": "app/parent/ParentSideMenu.tsx:121"
+     "at": "app/parent/ParentSideMenu.tsx:116"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:126"
+     "at": "app/parent/ParentSideMenu.tsx:121"
     },
     {
      "label": "Your chats",
      "to": "/parent/chats",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:137"
+     "at": "app/parent/ParentSideMenu.tsx:132"
     },
     {
      "label": "My memory",
      "to": "/parent/memory",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:143"
+     "at": "app/parent/ParentSideMenu.tsx:138"
     },
     {
      "label": "Feedback and ideas",
      "to": "/parent/feedback",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:149"
+     "at": "app/parent/ParentSideMenu.tsx:144"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:153"
+     "at": "app/parent/ParentSideMenu.tsx:148"
     },
     {
      "label": "Staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:157"
+     "at": "app/parent/ParentSideMenu.tsx:152"
     }
    ]
   },
@@ -1153,7 +1159,7 @@
     "Then, at a CBSE school, 'CBSE circulars' for the principal who receives the board's circulars, tagged 'From Rahat': the circulars new in the last seven days large ('2'), 'new circulars this week' (or 'No new circulars this week'), how many still ask the school to act after the person's Done, those with no last date included ('1 needs action by 15 Dec 2026', '2 need action, the first by 10 Dec 2026', '1 needs action, no last date given', or 'Nothing to act on'), 'Rahat couldn't check CBSE's site today.' when this morning's check failed, 'Rahat reads CBSE's site each morning and says which circulars ask your school to act.', and 'All circulars'. A read that failed: 'Couldn't read the CBSE circulars. Reload the page to try again.'",
     "Last, 'Rahat to families' (audit F-044, Harsh's answer (a) of 5 December 2026): 'On' large, 'Rahat tells families plain steps and attendance facts without asking a teacher.' and 'Turn off', which asks first ('Turn off Rahat's messages to families for the whole school? From now on every note waits for its writer's tap, and every attendance line for the Class teacher's. Families keep what they already read.', with 'Keep on' and 'Turn off'). Off: 'Off' large, 'Every note waits for its writer, and every attendance line for the Class teacher.', 'Off since Monday, 21 December 2026, by Priya Principal Test.' and 'Turn on', which asks first too ('Keep off' and 'Turn on'); once turned back on, 'On again since <day>, by <name>.' After something Rahat sent was marked 'Shouldn't have gone': 'Off', 'Stopped on <day>, when something Rahat sent was marked \"Shouldn't have gone\". It stays off.' and no button. A read that failed: 'Couldn't read this switch. Reload the page to try again.' in red. Not for a principal in charge of only some Classes",
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') A meeting or class today, the person's own or one that invites them, until it ends, unless they said they can't come: its name, 'Today, 4 pm to 5 pm' (', in Room 12'), 'Due today' and 'See it on your calendar'. An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
-    "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs you'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
+    "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs you'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read notice'. One with a deadline stays until they press Done on the notice's page; one with no deadline has nothing to press there and stays until they press 'Clear' beside 'Read notice', which takes it from their own list only, and opening it stores nothing (Harsh, 22 December 2026). An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "The day after a member of staff's last day, for the school's admin, one card for each leaver anything still points at that nobody has taken on (L14; the same for a Finance accountant as for a teacher): 'Sunita Gupta left on 31 December 2026: 2 things still point at them', 'Nobody has taken them on yet. Give each to someone on their page.', 'Reached you', with 'Their page', which opens the leaver's page in School set-up at what still points at them. Still there after the school's late-work step (one school day unless the school changes it), the principal has the same one card, 'Nobody has taken them on yet, and the admin has had it since the day after their last day.', with 'Ask admin' in place of the page; an in-charge of only some Classes never has it. A count, never a list of what. It goes the moment the last thing is taken on",
     "Documents sent to be issued (the documents' core, pull request 10, part b), in 'Waiting for you' and the bell for whoever may issue them (the principal, or anyone given 'Prepare and issue report cards and certificates', for the child or the school, and the school's admin): 'Issue: Bonafide certificate, Aarav Test', 'Sent by Priya Sharma \u00b7 \u201cFor the bank by Friday\u201d', 'Sent 2 days ago', with 'Issue', which opens the document with Issue already open; it leaves once issued, sent back or taken back. Its sender gets 'Sent back: Bonafide certificate, Aarav Test' with 'Anita Rao: \u201cAdd the date of birth\u201d' and 'Open', until they send it again, delete it, or 30 days pass; and once it is issued, in 'For your information', 'Issued: Bonafide certificate, Aarav Test', 'As NGPS/CT/2026-27/0001, by Anita Rao', with 'Open document', for 30 days or until cleared",
     "Report cards (the documents' core, pull request 11, part b), in 'Waiting for you' and the bell: for whoever issues them, one card per class and term, 'Report cards for 4-A: 3 to issue', 'Term II \u00b7 Sent by Meena Iyer \u00b7 \u201cAll checked\u201d', 'Sent today', with 'Open cards', which opens the class's cards; it leaves once none is waiting. For the Class teacher, when cards came back, 'Sent back: 1 report card for 4-A', 'Term II \u00b7 Anita Rao: \u201cAdd the child's words\u201d', with 'Open', which opens the first of them in Your Class \u203a Report cards; it leaves once she sends them again",
@@ -1487,7 +1493,7 @@
     {
      "label": "Read notice (a card in Waiting for you)",
      "to": "/[school]/notices/[noticeId]",
-     "when": "A notice sent to the person that needs them, until they press Done or 'I know'",
+     "when": "A notice sent to the person that needs them, until they press Done or, when it has no deadline, clear it",
      "at": "components/app/WaitingCard.tsx:111"
     },
     {
@@ -1858,7 +1864,7 @@
     }
    ],
    "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Another Section' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up, and each skill a member of staff proposed for the whole school ('Approve a skill for the school: PTM slips', 'Proposed by Mrs Sunita Sharma', with 'Answer', which opens Your skills). The principal and the admin (whoever may issue) get the documents sent to them to be issued, and whoever sent one hears back when it is sent back or issued. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach (and, the school day before a child starts in a Section they are Class teacher of, Rahat's note 'Aarav Mehta joins 4-A tomorrow', tagged 'From Rahat', with 'Open 4-A'), and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets their own promises with a By date, and the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
-   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). A register waits only on a school day for the Section's Class by the school calendar (School set-up, Calendar); while the session has no calendar, on every day but Sunday, holidays included (the owner's choice, 28 October 2026). Once the session has a calendar, the bell's two days before a deadline are school days: an item due on a Monday enters on the Thursday before when Saturday is off; an item with its own lead (a notice's days of work, the next session's 30 days) keeps ordinary days. The calendar is read once per request with every session's weeks and days (app/[school]/calendar-reads.ts). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done and 'I know' are mark_notice_done(), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed. The calendar changes come from calendar_announcements (migration 20261030140000), every one of the last 30 days for every member of staff, whichever Classes the day is for. A colleague's new note is read from record_notes through the person's own row-level security (the children their details rule reaches), for the children in the Sections they are Class teacher of and the groups they teach today; nothing new is stored and no database function is added (lib/memory/new-notes.ts). The principal, the office, the counsellor and the admin are told only of the children they are Class teacher of or teach (the memory plan, Q3)."
+   "asBuilt": "The school comes from the address. Any staff member who signs in can be made a Class teacher, but only someone who takes attendance has the register waiting for them, so someone whose kind does not take attendance (a counselor, a custom account or the admin) made a Class teacher sees 'Class teacher of 8-B' under 'Your responsibilities' and no register waiting; a principal is never a Class teacher (the owner, 28 October 2026). A register waits only on a school day for the Section's Class by the school calendar (School set-up, Calendar); while the session has no calendar, on every day but Sunday, holidays included (the owner's choice, 28 October 2026). Once the session has a calendar, the bell's two days before a deadline are school days: an item due on a Monday enters on the Thursday before when Saturday is off; an item with its own lead (a notice's days of work, the next session's 30 days) keeps ordinary days. The calendar is read once per request with every session's weeks and days (app/[school]/calendar-reads.ts). The list is read for the day in India when the page is drawn; the bell and the tab title are read with it, and are drawn again after an attendance save, not on every move between pages. The admissions cards count what their pages count: new applications are those still 'New' that are not entry-level (an entry-level application waits for its lists, so the Applications page's New filter can show more); questions are due on their window's last day, or count from the day they were asked when the scheme has lost that window; a Class's claims card is due on the day of its next list not yet published and goes once every list is up or after the closing day. The admin, who sees admissions but decides nothing, gets none of these unless they also hold 'admit children'; the admin's own items are the set-up gaps, which also head School set-up. An admin without assignments sees 'Nothing is recorded for you yet.' under 'Your responsibilities'. The Rahat wordmark brings the admin here, but /app (the not-found button and the sign-in landing) sends the admin to /[school]/admin instead. The layout also redirects a missing user to /sign-in, but the middleware does this first. When the school in the address is wrong, the tab title becomes 'Page not found \u2014 Rahat', because this page sets no title of its own. 'For your information' and the bell record each visit: any staff page marks the person as in Rahat at that school, at most once a minute, and a visit ends after an hour away, so a reload or a quick look back within the hour keeps the 'New' tags (person_state, note_visit). Before a person's first visit has ended, everything there is new. A cleared item is cleared for good and only for that person; a child who later moves into another of their classes comes back as a new item. These items never add to the bell's count. Notices come from staff_notices() (migration 20261029180000), read once per request for both lists, the bell and 'What's happening in school'; Done is mark_notice_done(), Clear on one with no deadline is a row of cleared_items (app/[school]/notices/waiting-reads.ts), and the Hide switch is the person's own person_state.hides_school_news. Who joins and who leaves is read from the staff list (joined_on, left_on) with each designation, the admin's account and the person themselves left out; a join is new from when the person was added, a last day from when their row last changed. The calendar changes come from calendar_announcements (migration 20261030140000), every one of the last 30 days for every member of staff, whichever Classes the day is for. A colleague's new note is read from record_notes through the person's own row-level security (the children their details rule reaches), for the children in the Sections they are Class teacher of and the groups they teach today; nothing new is stored and no database function is added (lib/memory/new-notes.ts). The principal, the office, the counsellor and the admin are told only of the children they are Class teacher of or teach (the memory plan, Q3)."
   },
   {
    "route": "/[school]/memory",
@@ -2093,6 +2099,120 @@
    ],
    "differences": "Each person sees only what they sent (the owner's answer 3a, 28 November 2026): no shared board, no votes.",
    "asBuilt": "Sent through send_feedback() and read back from feedback_to_rahat, whose one rule lets the writer alone read a row (migration 20261201180000); nobody is granted insert, update or delete on it. The Rahat team reads a school's on /team/[school]/feedback. The fortnightly review (F2) and hearing back (F3) come later (docs/adapting-plan.md, section 5.8)."
+  },
+  {
+   "route": "/[school]/fit",
+   "name": "Fit my school",
+   "area": "Staff",
+   "purpose": "Where the school's admin asks Rahat, in her own words, to change how Rahat works for her school, and sees where each request stands (decision cards D-0010 to D-0012; the owner, 8 December 2026). Rahat shows at once how it understood her, as cards she approves, and nothing changes until she presses Approve; what goes against a rule that protects people at every school comes back Not possible with that rule; what Rahat can't do yet goes to the Rahat team, who answer by 8 AM the next morning. From its own row in the side menu, right after School set-up.",
+   "shows": [
+    "The heading 'Fit my school' and 'Ask Rahat to change how it works for your school, in your own words. Rahat shows you how it understood you, and nothing changes until you press Approve. What Rahat can't do yet goes to the Rahat team, who answer by the next morning.'",
+    "Across a wide screen, two columns: the box on the left, 'Your request' ('Who it is about, what should change, and from when. Up to 2,000 characters.') with 'Send'; and 'Your requests' on the right, newest first, or 'Nothing yet.'",
+    "After a Send: 'Rahat is reading your request\u2026' while Rahat reads it under her own sign-in, then the page again with the request at the top; a refusal in words under the box ('Write something first.', 'That is longer than 2,000 characters. \u2026', 'You have sent 20 today. Send the rest tomorrow.', 'Couldn't send it just now. Try again.')",
+    "Each request: where it stands (Sent, Question, Ready, Done, Not now, Planned, Not possible or Withdrawn), 'Sent on 9 December 2026' and her words; while it is with the Rahat team, 'With the Rahat team. You'll have an answer by 8 AM on 10 December.', or once that time has passed 'With the Rahat team. Your answer is taking longer than usual.'; while Rahat prepares what the Rahat team asked it to, 'Rahat is preparing the Rahat team's answer\u2026', then the page again",
+    "A request Rahat understood: 'How Rahat understood it' and Rahat's words, which stay once it is Done or Not now, and its cards she can read (each with Approve, Edit and Not now, 'Nothing changes until you press Approve.'), with 'Not now leaves everything as it is.' under a card still waiting",
+    "A request against a protective rule: Not possible and that rule's one line, such as 'Marks stay with their teacher until the teacher publishes them, at every school. Rahat can let someone see marks once they are published.'",
+    "The Rahat team's answers and hers, each under 'The Rahat team' or 'You'; 'Your answer' with 'Answer' while the team's question waits for her"
+   ],
+   "actions": [
+    {
+     "label": "Send",
+     "does": "Sends the words as a request (send_fit_request(): twenty a day, and a second press of the same Send writes nothing new), then has Rahat read it under her own sign-in with the tools she holds and record how it understood it (fit_request_read()): a change it can make becomes cards waiting for her, a protective rule makes it Not possible, anything else stays Sent for the Rahat team",
+     "calls": "app/actions/fit.sendFitRequest, app/actions/fit.readFitRequest",
+     "at": "app/[school]/fit/FitAsk.tsx:79"
+    },
+    {
+     "label": "Approve",
+     "does": "The card's own Approve: makes the change Rahat proposed, as on any of Rahat's cards; the request becomes Done",
+     "calls": "/api/rahat/card",
+     "at": "components/app/rahat-card.tsx:343"
+    },
+    {
+     "label": "Not now",
+     "does": "The card's decline, named for this page: nothing changes and the request shows Not now",
+     "calls": "/api/rahat/card",
+     "at": "components/app/rahat-card.tsx:373"
+    },
+    {
+     "label": "Answer",
+     "does": "Answers the Rahat team's question; the request goes back to the team as Sent, due by 8 AM the morning after",
+     "calls": "app/actions/fit.answerFitQuestion",
+     "at": "app/[school]/fit/FitRequestButtons.tsx:89"
+    },
+    {
+     "label": "Withdraw",
+     "does": "Takes back a request still with the Rahat team; it shows Withdrawn and stays in the list",
+     "calls": "app/actions/fit.withdrawFitRequest",
+     "at": "app/[school]/fit/FitRequestButtons.tsx:34"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "Staff who are not the school's admin",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin opens her own requests and the box. The database lets only the school's admin read or send a request (migration 20261223010000).",
+     "at": "app/[school]/fit/page.tsx:47",
+     "text": "const requests = await readFitRequests(actor.supabase, actor.schoolId);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228).",
+     "at": "app/[school]/fit/page.tsx:45",
+     "text": "return <RefusalView words={refusalWords({ why: \"admin_only\" }, await signedInAs(actor.supabase, actor.userId, actor.schoolId))} />;"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The admin's alone (decision card D-0010). The person a change is about is not told yet (a later step). Rahat reads a request once as it stands; the Rahat team's 'prepare' answer has it read again with the team's words.",
+   "asBuilt": "Requests in fit_requests and the answers in fit_request_answers, which the school's admin alone reads (migration 20261223010000). Rahat reads a request through the same Rahat bar agent as a question in the bar (lib/fit/reading.ts), with only the reading tools and the school set-up tools she holds, plus one tool that names a protective rule; its cards are ordinary Rahat cards, and a trigger moves the request to Done or Not now as they are decided. The Rahat team answers on its own list (team_fit_requests(), team_answer_fit_request()), never changing a setting. docs/fit-my-school.md."
   },
   {
    "route": "/[school]/cover",
@@ -3289,14 +3409,15 @@
    "route": "/[school]/fees/children/[studentId]",
    "name": "A child's fees",
    "area": "Staff",
-   "purpose": "One child's fees for the current session, month by month and head by head with what stands paid, their choices and concessions, recording a payment with its printed receipt, and the session's payments, for whoever keeps fees and the admin (docs/fees.md, parts 2 and 4). From a child on a Section's fees.",
+   "purpose": "One child's fees for the current session, month by month and head by head with what stands paid, their choices and concessions, recording a payment with its printed receipt, the session's payments, and the yearly fee certificate for income tax, for whoever keeps fees and the admin (docs/fees.md, parts 2, 4 and 9). From a child on a Section's fees, or from the child's record under Students, the way to a child who left.",
    "shows": [
-    "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', after a payment 'Payment recorded. Receipt NGPS/FR/2026-27/0001 is in the child's documents, and the family sees it.' (or that its printing or showing failed), each said at the top of the page, or the refusal in red",
+    "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', after a payment 'Payment recorded. Receipt NGPS/FR/2026-27/0001 is in the child's documents, and the family sees it.' (or that its printing or showing failed), after 'Make certificate' 'Certificate NGPS/FT/2026-27/0001 is ready to download below.', each said at the top of the page, or the refusal in red",
     "'Record payment': each month still owed with a tick that ticks its heads, each head with 'Owed \u20b9\u2026', a tick and an amount starting at what is still owed, 'Total ticked: \u20b9\u2026' as boxes are ticked, then 'Received on', 'Paid by', 'Reference', 'Received from' and 'Record'; with nothing owed 'Nothing is owed for this session just now.'",
     "'Choices': each choice the child holds ('Transport: Band 2 \u00b7 From April 2026') with 'Remove', and for each head charged by choice a form with its choices and amounts, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no head charged by choice.'",
     "'Concessions': each concession the child holds with its months and 'Remove', and a form with the plan's concessions, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no concessions.'",
     "'Month by month': each month with its total due and paid, and under it each head with its amount, the concession taken off, what is due, what stands paid and the due date (the database's fee_child_months()); with nothing, 'Nothing is charged for this child in this session yet.'",
-    "'Payments': each payment of the session, the newest first, with its amount, day, way and reference and who paid, its receipt's number to download (or 'Not printed'), and its standing ('Received', 'Returned by the bank on \u2026' or 'Cancelled on \u2026: reason', with the cancellation's number); with none, 'No payments recorded for this session yet.'"
+    "'Payments': each payment of the session, the newest first, with its amount, day, way and reference and who paid, its receipt's number to download (or 'Not printed'), and its standing ('Received', 'Returned by the bank on \u2026' or 'Cancelled on \u2026: reason', with the cancellation's number); with none, 'No payments recorded for this session yet.'",
+    "'Tax certificate': the yearly fee certificate for the family's income-tax return (docs/fees.md, part 9), a row for each year something was paid in, the newest first ('April 2026 to March 2027'), with 'NGPS/FT/2026-27/0001 \u00b7 \u20b960,000 \u00b7 Issued 3 April 2027', what counts, or why there is none ('Not marked for income tax yet: Transport. Mark them on the Fee plan page, then make the certificate.'), or that the last one is out of date or no longer valid; 'No fees paid yet.' with none"
    ],
    "actions": [
     {
@@ -3309,43 +3430,49 @@
      "label": "Returned, then Confirm",
      "does": "Marks a cheque, draft, UPI, bank or card payment returned by the bank on a day, and prints the cancellation that replaces its receipt; those months are owed again",
      "calls": "cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:416"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:427"
     },
     {
      "label": "Cancel, then Confirm",
      "does": "Cancels a payment recorded in error, with the reason, and prints the cancellation that replaces its receipt",
      "calls": "cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:435"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:446"
     },
     {
      "label": "Print again",
      "does": "Prints a receipt or cancellation whose printing failed, ten minutes on, under a new number",
      "calls": "printFeeReceiptAgain",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:390"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:401"
     },
     {
      "label": "Show family",
      "does": "Shows a printed receipt or cancellation to the family when showing it failed after printing, so it reaches their Documents",
      "calls": "showFeeIssueToFamily",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:401"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:412"
     },
     {
      "label": "Add (a choice)",
      "does": "Puts the child on a choice of a head from a month, until a month or open",
      "calls": "addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:224"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:235"
     },
     {
      "label": "Add (a concession)",
      "does": "Gives the child a concession from a month, until a month or open",
      "calls": "addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:278"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:289"
     },
     {
      "label": "Remove",
      "does": "Takes a choice or a concession away",
      "calls": "removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:208"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:219"
+    },
+    {
+     "label": "Make certificate",
+     "does": "Makes the child's fee certificate for income tax for that year, numbered and printed into the child's documents and shown to the family; the one that is still right is never made twice",
+     "calls": "makeChildTaxCertificate",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:503"
     }
    ],
    "leadsTo": [
@@ -3353,13 +3480,26 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:153"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:164"
     },
     {
      "label": "A receipt's or cancellation's number (in 'Payments')",
      "to": null,
      "when": "Once it is printed",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:66",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
+     "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
+    },
+    {
+     "label": "Fee plan",
+     "to": "/[school]/fees/plan",
+     "when": "Under a year with a fee that isn't marked for income tax yet",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:494"
+    },
+    {
+     "label": "Download (a tax certificate)",
+     "to": null,
+     "when": "Once a certificate is made and still right",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:509",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
@@ -3410,7 +3550,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:115",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:122",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3423,7 +3563,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:116",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:123",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3543,32 +3683,39 @@
     "With no current session: 'This school has no current session yet. The admin sets one in School set-up first.'",
     "With no plan for the session yet: 'Start the plan', the choice 'Concessions' between 'Larger counts' and 'Add up', each with its example, and 'Start plan'",
     "Once started: how two concessions for one child count, with 'Change'; 'Fee heads', a card for each head with how it is charged, its months ('Every month but Jun') and due day, and its amounts: a box for each Class for a head charged by Class, with 'Save amounts', or its choices with their amounts, 'Remove' beside each, and 'Choice', 'Amount' and 'Add choice' for a head charged by choice; then a form to add a head ('Head', 'Charged by' Class or Choice, 'Months', 'Due day', 'Add head')",
-    "'Concessions', each with its percentage and the heads it reduces ('10% off Tuition') and 'Remove', and a form to add one ('Concession', 'Percent', 'Reduces', 'Add concession')"
+    "'Concessions', each with its percentage and the heads it reduces ('10% off Tuition') and 'Remove', and a form to add one ('Concession', 'Percent', 'Reduces', 'Add concession')",
+    "'Income tax', under the plan and also before the session has one: 'Families download a yearly certificate of the fees they paid, for their income-tax return. The law counts tuition fees only \u2026', then each session with its heads, the newest first ('2026-27 \u00b7 1 head not marked yet' or 'All marked'), each head with 'Counts' and 'Not counted' ('Not marked yet' beside one with no answer), and 'Save'; after it 'Saved.' or the refusal under the heading; with no heads yet 'No fee heads yet. Add the plan's heads first, then mark them here.' (docs/fees.md, part 9)"
    ],
    "actions": [
     {
      "label": "Start plan",
      "does": "Starts the current session's plan with how concessions count",
      "calls": "startFeePlan",
-     "at": "app/[school]/fees/plan/page.tsx:116"
+     "at": "app/[school]/fees/plan/page.tsx:128"
     },
     {
      "label": "Add head",
      "does": "Adds a fee head to the plan",
      "calls": "addFeeHead",
-     "at": "app/[school]/fees/plan/page.tsx:264"
+     "at": "app/[school]/fees/plan/page.tsx:276"
     },
     {
      "label": "Save amounts",
      "does": "Saves a head's amount for each Class; an empty box takes that Class's amount away",
      "calls": "saveClassAmounts",
-     "at": "app/[school]/fees/plan/page.tsx:194"
+     "at": "app/[school]/fees/plan/page.tsx:206"
     },
     {
      "label": "Add concession",
      "does": "Adds a concession with the heads it reduces",
      "calls": "addFeeConcession",
-     "at": "app/[school]/fees/plan/page.tsx:353"
+     "at": "app/[school]/fees/plan/page.tsx:365"
+    },
+    {
+     "label": "Save (Income tax)",
+     "does": "Marks which of a session's fee heads count on the yearly fee certificate for income tax; a head left unmarked stays as it was",
+     "calls": "markFeesForTax",
+     "at": "app/[school]/fees/plan/page.tsx:429"
     }
    ],
    "leadsTo": [
@@ -3576,7 +3723,7 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/plan/page.tsx:63"
+     "at": "app/[school]/fees/plan/page.tsx:74"
     },
     {
      "label": "Opens this page again after every save, with 'Saved.' or the refusal",
@@ -3608,7 +3755,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
-     "at": "app/[school]/fees/plan/page.tsx:52",
+     "at": "app/[school]/fees/plan/page.tsx:61",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3621,7 +3768,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/plan/page.tsx:53",
+     "at": "app/[school]/fees/plan/page.tsx:62",
      "text": "if (!actor) notFound();"
     },
     {
@@ -6318,62 +6465,69 @@
     "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that the principal and the admin see it as the pass line on each Section's 'How it is doing' page in Classes, with no pass line while none is set",
     "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
     "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
-    "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+    "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'",
+    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only, Family list and Office list, each with a line on what it means, a note that the office checks an ID and records each collection and that changing who keeps the list takes everyone off it, and 'Save'"
    ],
    "actions": [
     {
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:237"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:242"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:171"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:176"
     },
     {
      "label": "Also rename \u2026 (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:364"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:369"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:316"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:321"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:415"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:420"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:481"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:486"
     },
     {
      "label": "Remove",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:503"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:508"
     },
     {
      "label": "Save (Who parents can write to)",
      "does": "Saves whom parents may start a message to, which their New message's address book follows",
      "calls": "app/actions/setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:569"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:574"
     },
     {
      "label": "Save (Teachers' answers given again)",
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:637"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:723"
+    },
+    {
+     "label": "Save (Early collection)",
+     "does": "Saves who may collect a child early; a change of who keeps the list first asks ('You are about to remove everyone the families have listed to collect a child early.', Cancel or 'Save & remove'), as it takes everyone off every child's list; when the school's choice changed since the page opened, saves nothing and says the present one; Off takes the setting away, so nobody can be recorded as collecting a child early",
+     "calls": "app/actions/setup-settings.saveEarlyCollection",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:659"
     }
    ],
    "leadsTo": [
@@ -6812,19 +6966,19 @@
      "label": "Make changes",
      "does": "Opens a draft of the card in use, or of Rahat's card when none is; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:483"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:561"
     },
     {
      "label": "Use card",
      "does": "Puts Rahat's card in use as it is, while the stage has no card in use",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:487"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:565"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:237"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:250"
     },
     {
      "label": "Add record, then a record",
@@ -6836,19 +6990,19 @@
      "label": "Use changes, then Use changes",
      "does": "Saves what is left, then makes the draft the card in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:462"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:540"
     },
     {
      "label": "Reset card, then Reset card",
      "does": "Replaces the draft's page with Rahat's card for the stage",
      "calls": "app/actions/setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:551"
     },
     {
      "label": "Use again",
      "does": "On an earlier version, makes it the card in use again",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:556"
     },
     {
      "label": "Show Rahat your card, then a file and Read card",
@@ -6860,7 +7014,7 @@
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft straight away without it; the draft can be put in use once no place is left",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:514"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:592"
     },
     {
      "label": "Change, then the grades and Save (Grades)",
@@ -6874,27 +7028,27 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:634"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:713"
     },
     {
      "label": "Preview (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:557",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:635",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:410",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:486",
      "toNote": "the stage's own page, which opens the draft"
     },
     {
      "label": "After Rahat changed the draft from the bar, on an earlier version",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
      "toNote": "the stage's own page, which opens the draft Rahat made"
     },
     {
@@ -7094,13 +7248,13 @@
      "label": "Make changes",
      "does": "Opens the document's draft, or makes one from the version in use; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-school-documents.startSchoolDocumentChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:483"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:561"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:237"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:250"
     },
     {
      "label": "Add record, then a record",
@@ -7112,13 +7266,13 @@
      "label": "Use changes, then Use changes",
      "does": "Saves what is left, then makes the draft the version in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:462"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:540"
     },
     {
      "label": "Use again",
      "does": "On an earlier version, makes it the version in use again",
      "calls": "app/actions/setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:556"
     },
     {
      "label": "Filled for a child, then a child",
@@ -7136,7 +7290,7 @@
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft without it",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:514"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:592"
     }
    ],
    "leadsTo": [
@@ -7144,27 +7298,27 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:634"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:713"
     },
     {
      "label": "Preview (a version)",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:557",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:635",
      "toNote": "/[school]/admin/documents/school-documents/<id>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:410",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:486",
      "toNote": "the document's own page, which opens the draft"
     },
     {
      "label": "After Rahat changed the draft from the bar, on an earlier version",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
      "toNote": "the document's own page, which opens the draft Rahat made"
     },
     {
@@ -13890,6 +14044,7 @@
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
     "For whoever admits children and for the admin, beside them: 'APAAR ID' and 'PEN', each the number or '\u2014', with 'Add' (or 'Change' once there is one) for whoever admits children; asked in place: the number's box, '12 digits' or '11 digits' (with 'Save it empty to take it off. A correction keeps the old number in the record.' when changing), 'Save' and 'Cancel'; after it, 'APAAR ID saved.', 'APAAR ID corrected.', 'APAAR ID taken off.' or 'That is already Aarav's APAAR ID.', and refusals such as 'An APAAR ID is 12 digits.' or 'Another child of the school has this APAAR ID. Check the number.' (the families-own-details plan, P6). Teachers do not see them",
     "'In an emergency', for every member of staff of the school while the child is at it (child_emergency_card(); Harsh, 14 December 2026, in place of audit F-003's readers for these facts): Blood group, Conditions, Allergies and Main contact ('Pooja Parent Test (Mother), 9800000001', a parent with a phone first), then Medicines and the family's Emergency contacts, one per line ('Ravi Mehta (Uncle), 9811111111'), a dash for what is not recorded, then 'For any member of staff helping Aarav when hurt or unwell.'; never the health notes or the family's emails. Left out once the child has left or the record is archived",
+    "'Fees' beside those, for whoever keeps fees and the admin while the school uses Rahat's fees: 'Open', to the child's fees. The Fees pages list only children in a Section today, so this is the way to a child who left",
     "'Personal details': Date of birth, written as '21 Oct 2013', Aadhaar in groups of four ('2345 6789 0123') and the family's Address, as the family keeps them, for those it reaches",
     "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone, email, and 'PAN ABCDE1234F' and 'Blood group B+' when the family gave them) or 'None recorded yet.', for those it reaches",
     "'Changes by the family', for whoever reads the child's personal details or family: 'The family keeps these details and changes them from their own page. Newest first.', then each change in the family's own words ('Address: 14 Civil Lines, Jaipur 302006', 'Was: \u2026', 'Updated by Pooja Parent Test (mother), 21 December'), each line only to whoever reads that detail (child_detail_changes()), or 'The family hasn't changed anything yet.'; nothing there can be changed",
@@ -13904,15 +14059,16 @@
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer, subject and the day it was written ('Ritu Verma \u00b7 About the child as a whole \u00b7 10 Dec 2026' first) and 'Change' on the person's own, which opens that one; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
     "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
-    "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B \u00b7 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', said and not asked while a move starts today only: 'Today, Tuesday, 22 December 2026' (none for a child whose place began today), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.') and 'Anika then joins 4-B and its groups from that day. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.', then 'Confirm move' and 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.' or 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' Once recorded ahead, for everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026'",
-    "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show family in a red line under the part",
+    "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B \u00b7 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', from today up to 60 days ahead and starting on tomorrow (said and not asked when only one day can be chosen; none for a child whose place began today and no later day is left), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.'). For today: 'Anika then joins 4-B and its groups from today. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.' and 'Confirm move'. For a later day: 'Anika stays in 4-A until then. Rahat moves Anika to 4-B and its groups at the start of <day>, and 4-A's Class teacher, 4-B's Class teacher and the family are told. Until then the move can be called off here.' and 'Plan move'. Both with 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.', 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' or 'That day is today now. Open the record again and choose the day once more.' While a planned move waits, the form is replaced, for whoever could plan it, by 'Moves to 4-B from <day>.', the reason if Rahat could not make it yet, and 'Call off', which asks 'Call off Anika's move to 4-B on <day>? Anika stays in 4-A.' with 'Call off' and 'Keep move'. For everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026', with any reason a planned move waits, or for 30 days 'The move to 4-B planned for <day> was called off' and why, until another plan or a later move",
+    "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', on a fee certificate for income tax that counted a payment since returned, greyed, a 'No longer valid' tag and 'A payment it counted was returned or cancelled.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show family in a red line under the part",
     "'\u2014' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
     "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by \u2026', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'",
     "Under 'Documents', 'From the family' when the child's family has uploaded a file a notice asked for and the person may read it: 'Files the family uploaded because a notice asked for them.', and each one as 'A photo of the child's Aadhaar card \u00b7 Uploaded 13 November 2026' (the file's own name where the person may not read the notice), 'For the notice \"Class 4 trip\"' where they may, and 'Download'",
     "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 \u00b7 Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download copy' (the signing tail's S4c)",
-    "'Leave' (docs/children-leave.md), for whoever may read the child's leave (the child's Class teacher today, the principal, the office and the admin) once there is one, and always for whoever records one (the Class teacher, the office and the admin, for a child on the roll): 'Leave Aarav's family told the school about, and leave recorded here for a parent who phoned. Nobody approves it.' (for a reader who records none, 'Leave Aarav's family told the school about. Nobody approves it.'), then each leave not over, the soonest first: 'Away 20 to 22 November' ('Away now' once begun), 'Family matter \u00b7 Told by Sunita Mehta' or 'Recorded by Meena Gupta' ('Recorded by you'), the teller's words in quotes, and for whoever records, 'Take back' up to its first day or 'Back today' once it has begun; with none, 'No leave told for Aarav.' (or 'No leave coming up for Aarav.' when only earlier leave exists) 'Record leave' (spoken as 'Record leave for Aarav'; 'For a parent who phoned or sent word.') opens the same days, reason and words as the parent's form, the words 'Only the school reads it, never the family.', with 'Record leave'; after it, 'Recorded: Aarav will be away 20 to 22 November.' 'Earlier leave' opens the ones over or taken back. Left out for everyone else"
+    "'Leave' (docs/children-leave.md), for whoever may read the child's leave (the child's Class teacher today, the principal, the office and the admin) once there is one, and always for whoever records one (the Class teacher, the office and the admin, for a child on the roll): 'Leave Aarav's family told the school about, and leave recorded here for a parent who phoned. Nobody approves it.' (for a reader who records none, 'Leave Aarav's family told the school about. Nobody approves it.'), then each leave not over, the soonest first: 'Away 20 to 22 November' ('Away now' once begun), 'Family matter \u00b7 Told by Sunita Mehta' or 'Recorded by Meena Gupta' ('Recorded by you'), the teller's words in quotes, and for whoever records, 'Take back' up to its first day or 'Back today' once it has begun; with none, 'No leave told for Aarav.' (or 'No leave coming up for Aarav.' when only earlier leave exists) 'Record leave' (spoken as 'Record leave for Aarav'; 'For a parent who phoned or sent word.') opens the same days, reason and words as the parent's form, the words 'Only the school reads it, never the family.', with 'Record leave'; after it, 'Recorded: Aarav will be away 20 to 22 November.' 'Earlier leave' opens the ones over or taken back. Left out for everyone else",
+    "'Early collection' (docs/early-collection.md), for the admin and whoever admits children always, and for whoever reads the child's family while the school has a rule or a collection is on record (child_collect_rule()): the school's rule for the child ('Aarav's parents may collect Aarav early, and so may the people the family lists here.'); at a school with a list, 'Who else may collect' with each person's name, relation and mobile, who added them, and those taken off; and each early collection, its day and 'Collected at 11:42 am by Ramesh Kumar (grandfather). Another photo ID checked by Omkar Mehta.', struck through with 'Recorded in error' when it was a wrong entry, or 'No early collections recorded.'"
    ],
    "actions": [
     {
@@ -13979,7 +14135,7 @@
      "label": "Show family, then Show family to confirm (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:141"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:147"
     },
     {
      "label": "Add / Change, then Save (beside 'APAAR ID' or 'PEN')",
@@ -14040,6 +14196,30 @@
      "does": "Only for the child's Class teacher and the admin (may_mark_telling_wrong(), Harsh, 16 December 2026). Asks first, then records that Rahat's direct send was wrong; from then on Rahat tells no family at the school on its own, for notes and pattern lines alike, and a teacher is asked first",
      "calls": "app/actions/memory-page.markPatternToldShouldNotHaveGone",
      "at": "components/memory/RahatLines.tsx:61"
+    },
+    {
+     "label": "Collect early (then 'Collected by', 'ID checked' and 'Record')",
+     "does": "For the office and the admin while the school has a rule: records the child collected early now, by one of his parents (child_collect_parents()) or a person on his list, once the ID is checked; once a day. A refusal says why in words (early collection off, parents only, not on the list, no ID checked, already collected today)",
+     "calls": "app/actions/early-collection.recordEarlyCollection",
+     "at": "components/early-collection/CollectPanel.tsx:213"
+    },
+    {
+     "label": "Wrong entry",
+     "does": "On the day only, for the office and the admin (child_collect_rule()'s may_mark_wrong): marks the collection recorded in error; it stays, struck through, and the child can be recorded again",
+     "calls": "app/actions/early-collection.markCollectionWrong",
+     "at": "components/early-collection/CollectPanel.tsx:171"
+    },
+    {
+     "label": "Add (Name, Relation, Mobile)",
+     "does": "At a school where the office keeps the list, for the office and the admin: adds a person who may collect the child (at most ten)",
+     "calls": "app/actions/early-collection.addCollectPersonAsOffice",
+     "at": "components/early-collection/CollectPanel.tsx:296"
+    },
+    {
+     "label": "Remove",
+     "does": "At a school where the office keeps the list: asks first ('You are about to remove Ramesh Kumar from the people who may collect Aarav early.', 'Do you still want to remove them?', Cancel or Remove), then takes the person off; the record keeps that they were on it",
+     "calls": "app/actions/early-collection.removeCollectPersonAsOffice",
+     "at": "components/early-collection/CollectPanel.tsx:135"
     }
    ],
    "leadsTo": [
@@ -14047,7 +14227,13 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:508"
+     "at": "app/[school]/students/[studentId]/page.tsx:413"
+    },
+    {
+     "label": "Open (Fees)",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "For whoever keeps fees and the admin",
+     "at": "app/[school]/students/[studentId]/page.tsx:606"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
@@ -14126,21 +14312,21 @@
      "label": "Download PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:120",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:126",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:126",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:132",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
     },
     {
      "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:171",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:177",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -14160,7 +14346,7 @@
      "label": "Download (in 'From the family')",
      "to": null,
      "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:191",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:197",
      "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],
@@ -14203,7 +14389,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:193",
+     "at": "app/[school]/students/[studentId]/page.tsx:206",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -14217,7 +14403,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:206",
+     "at": "app/[school]/students/[studentId]/page.tsx:219",
      "text": "if (!student) notFound();"
     },
     {
@@ -14231,7 +14417,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:192",
+     "at": "app/[school]/students/[studentId]/page.tsx:205",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -17055,7 +17241,7 @@
     "'\u2190 Mathematics, 8-B' for whoever keeps the group's marks (its teacher), '\u2190 Results, 4-A' for anyone else who came from a Section's results (the admin and the principal from Classes), or '\u2190 Marks', then the test's name as the heading",
     "'Mathematics, 8-B \u00b7 Held on 12 Nov 2026 \u00b7 Out of 25 \u00b7 Marks due by 19 Nov 2026' (the due day only while marks are being entered), then 'Class average: 17.4 out of 25' or 'The class average shows once 5 marks are in.'",
     "For whoever keeps the group's marks while unpublished (its teacher): 'Edit test', opening the same fields as 'Add test' with 'Save changes' and 'Cancel'",
-    "For whoever keeps the group's marks while unpublished (its teacher), on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches \u2026', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next'",
+    "For whoever keeps the group's marks while unpublished (its teacher), on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches \u2026', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next', until a mark is said whose child Rahat could not settle: then no row is, and a mark said with no name is asked about ('Didn't catch whose mark \"forty\" is. Say the name and the mark.') until the teacher names a child or answers the question",
     "The mark sheet: Roll, Name and Mark for every child in the group on the day of the test, each mark a number box ('Mark for Aarav Test, out of 25') with an 'Absent' button, saved as the teacher leaves the box; 'Add note' / 'Change note' beside a mark, 'Only you see it.'; '12 marked \u00b7 2 absent \u00b7 3 still to do' or '\u2026 everyone done'. With no children: 'No children were in this class on the day of the test.'",
     "On a server where voice is on (Sarvam's key is set), under an open note: 'Speak', which adds what is said at the end of the note, as on a remark, with the child's name sent; Save note waits for words still being written down, and Cancel drops words still on their way",
     "Publish: 'Publish' (and, when everyone has a mark, 'Publish and share with parents' first) with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; until everyone has a mark or Absent: '3 children have no mark yet. Give a mark or Absent to everyone to publish.'",
@@ -17070,31 +17256,31 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:310"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:312"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children a name that fits none may mean ('Did you mean Souvik Das?'), and only a tap on the child saves the mark. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:128"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:130"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:446"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:448"
     },
     {
      "label": "Speak / Stop listening (in a note)",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:575"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:582"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
      "does": "Takes the step; the database refuses Publish while a child has no mark or Absent, and writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:202"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:204"
     },
     {
      "label": "Save changes",
@@ -17108,19 +17294,19 @@
      "label": "\u2190 the group",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Whoever keeps the group's marks (its teacher)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:87"
     },
     {
      "label": "\u2190 Marks",
      "to": "/[school]/marks",
      "when": "Someone reading a published test who does not keep the group's marks and did not come from a Section's results",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:87"
     },
     {
      "label": "\u2190 Results, 4-A",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Someone reading a published test who does not keep the group's marks, come from a Section's results: the admin and the principal from Classes (audit F-073)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:87"
     },
     {
      "label": "(adding a test)",
@@ -17175,7 +17361,7 @@
      ],
      "result": "opens",
      "note": "The group's teacher who enters marks, while the test is being marked and after; the seed has no tests, so the map's screenshots open one only when a test has been added first",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "text": "if (!found) notFound();"
     },
     {
@@ -17184,7 +17370,7 @@
      ],
      "result": "opens",
      "note": "The school's admin, once the test is published, read-only, with every child's mark; before it is published it doesn't exist for the admin (audit F-028, F-073, in place of #1051)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "text": "if (!found) notFound();"
     },
     {
@@ -17195,7 +17381,7 @@
      ],
      "result": "opens",
      "note": "Once the test is published, read-only, for those who see published results (assessments_read, marks_read; #64), with the marks of the children within their reach; a Class teacher of a Section the group draws on reads it the same way",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "text": "if (!found) notFound();"
     },
     {
@@ -17209,7 +17395,7 @@
      ],
      "result": "not-found",
      "note": "A test the database does not let them read (not their group, and not published or not within their reach), a test of another school, or an address that is not a test's id: 'This page doesn't exist.' beside the side menu (#228)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "text": "if (!found) notFound();"
     }
    ],
@@ -17580,7 +17766,7 @@
    "route": "/[school]/notices/[noticeId]",
    "name": "A notice",
    "area": "Staff",
-   "purpose": "Shows its sender (and the principal and the school's admin, who read every notice) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going, and for a notice to parents with a deadline which families haven't done it; and lets the sender withdraw it, or withdraw it and write it again, and remind once. Shows a member of staff it reached the notice, with Done or 'I know'.",
+   "purpose": "Shows its sender (and the principal and the school's admin, who read every notice) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going, and for a notice to parents with a deadline which families haven't done it; and lets the sender withdraw it, or withdraw it and write it again, and remind once. Shows a member of staff it reached the notice, with Done when it has a deadline.",
    "shows": [
     "'Notices' (back), or 'Notices to 4-A's families' when opened from a Section's notices in Classes; just after sending, 'Sent to 34 families.' with how many have no parent on Rahat yet",
     "The title, 'To Parents of 8-B \u00b7 Sent by you on 29 October 2026 at 4:10 pm' (or 'Sent by Ritu Sharma\u2026' for the principal and the admin, and for a colleague who took the notice over after Ritu Sharma's last day), and 'Deadline: 14 November 2026, about 3 days of work'",
@@ -17593,7 +17779,7 @@
     "For a notice to parents with a deadline (requests, R10; decisions 11 and 19), to its sender, the principal and the admin: under the text, 'Families who haven't done it' with '4 families haven't done it yet.', each child by name, headed by Section ('3-A \u00b7 2 families') when it reached several, 'No parent on Rahat yet' beside a family with none, and, for the sender, 'Message family'; once all have, 'Every family it reached has done it.'; and 'Rahat shows who hasn't done a notice to families so you can follow up. Notices to staff show counts only.'",
     "For its sender, while some of those families have a parent on Rahat: 'Remind families (4)', asking once ('Remind the 4 families who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once.', adding '2 more families have no parent on Rahat yet, so they won't see it.' when so); once pressed, 'You reminded the families who hadn't done it on 12 November 2026.'",
     "The side menu, where 'Notices' is marked as the current place",
-    "For a member of staff it reached: 'Home' (back), the title, 'From Ritu Sharma, to All staff \u00b7 29 October 2026 at 4:10 pm', the deadline, and the text; beside it 'Urgent', 'Needs you' or 'For information', and, while it stands, 'Done' with 'Press Done once you've done what it asks. It then leaves your list.' for a notice with a deadline, or 'I know' with 'Press I know once you've read it\u2026' without one (none for information); once pressed, 'You marked it done on 30 October 2026.' or 'You said you know it on 30 October 2026.'",
+    "For a member of staff it reached: 'Home' (back), the title, 'From Ritu Sharma, to All staff \u00b7 29 October 2026 at 4:10 pm', the deadline, and the text; beside it 'Urgent', 'Needs you' or 'For information', and, while it stands, 'Done' with 'Press Done once you've done what it asks. It then leaves your list.' for a notice with a deadline (nothing to press without one, or on one for information); once pressed, 'You marked it done on 30 October 2026.'",
     "For a member of staff a notice from another member of staff reached (requests, R10): 'Reply' (spoken as 'Reply to Ritu Sharma'), with 'Only Ritu Sharma reads your reply. Nobody else this notice reached sees it.'; while they haven't pressed Done on a reminded one, 'Ritu Sharma reminded everyone who hadn't done it on 12 November 2026.'",
     "For a notice to the parents of the whole school, opened from 'What's happening in school': the same, with 'This went to the parents of the whole school. It's here so you know what families were told.' and nothing to press",
     "A withdrawn notice, to those it reached: 'Withdrawn by Ritu Sharma on 30 October 2026. Its text is no longer shown.'",
@@ -17609,10 +17795,10 @@
      "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:29"
     },
     {
-     "label": "Done / I know",
+     "label": "Done",
      "does": "Takes the notice out of the person's 'Waiting for you' and bell, and counts in the sender's report",
      "calls": "app/actions/notices.markNoticeDone",
-     "at": "app/[school]/notices/[noticeId]/NoticeDone.tsx:44"
+     "at": "app/[school]/notices/[noticeId]/NoticeDone.tsx:41"
     },
     {
      "label": "Submit (or 'Resubmit')",
@@ -17626,19 +17812,19 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:146"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:147"
     },
     {
      "label": "Notices to 4-A's families (back)",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": "The principal or the admin, opened from a Section's notices in Classes",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:146"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:147"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:375"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:372"
     },
     {
      "label": "Withdraw",
@@ -17657,7 +17843,7 @@
      "label": "Reply (spoken as Reply to Ritu Sharma)",
      "to": "/[school]/messages/new",
      "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:336",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:333",
      "toNote": "/[school]/messages/new?notice=<the notice>"
     },
     {
@@ -17766,8 +17952,8 @@
       "custom"
      ],
      "result": "opens",
-     "note": "The notice's sender, the principal and the admin, who read every notice of the school (row-level security, migrations 20261029180000 and 20261103230000; a Principal-kind in-charge of only some Classes reads only their own), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done or 'I know'",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:112",
+     "note": "The notice's sender, the principal and the admin, who read every notice of the school (row-level security, migrations 20261029180000 and 20261103230000; a Principal-kind in-charge of only some Classes reads only their own), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done, on a notice with a deadline",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:113",
      "text": "if (!n && !reached) notFound();"
     },
     {
@@ -17781,12 +17967,12 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:112",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:113",
      "text": "if (!n && !reached) notFound();"
     }
    ],
-   "differences": "The sender sees Withdraw and Withdraw & edit while the notice stands; the principal and the admin see the same page without them. A member of staff it reached sees its words with Done or 'I know'; every member of staff can read a notice to the whole school's parents. Everyone else on staff is told the page doesn't exist.",
-   "asBuilt": "The sender's, the principal's and the admin's view is read from the notices table through the person's own client (row-level security, migrations 20261029180000 and 20261103230000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done and 'I know' mark_notice_done(). The sender is recognised by their sign-in account, or by their staff record for a notice loaded from the school's history (migration 20261031130000, #443). For a notice to parents with a deadline, the families not done come from notice_waiting_families() and its one reminder is remind_notice() (migration 20261111010000), which reaches only families with a parent on Rahat. No read state is kept."
+   "differences": "The sender sees Withdraw and Withdraw & edit while the notice stands; the principal and the admin see the same page without them. A member of staff it reached sees its words, with Done when it has a deadline; every member of staff can read a notice to the whole school's parents. Everyone else on staff is told the page doesn't exist.",
+   "asBuilt": "The sender's, the principal's and the admin's view is read from the notices table through the person's own client (row-level security, migrations 20261029180000 and 20261103230000), with the done count and the family's reply from notice_recipients; the received view from staff_notices(), which keeps no text for a withdrawn notice. Withdrawing calls withdraw_notice(), Done mark_notice_done(). The sender is recognised by their sign-in account, or by their staff record for a notice loaded from the school's history (migration 20261031130000, #443). For a notice to parents with a deadline, the families not done come from notice_waiting_families() and its one reminder is remind_notice() (migration 20261111010000), which reaches only families with a parent on Rahat. No read state is kept."
   },
   {
    "route": "/app",
@@ -19812,7 +19998,7 @@
     "Pop-up 'This isn't your family?' with 'You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.' and 'Go back' / 'Not mine'. An error line appears if the answer can't be saved.",
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one quiet button, 'Clear'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done on it, or clears one with no deadline from their own list: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago' with 'Read notice' and 'Clear' (Harsh, 22 December 2026); the others' button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
     "In 'Waiting for you', 'Check Aarav's details' while a child's details wait for the family since the session began or the school asked, with 'To check: Address' or 'The school asked for: <reason>', and 'Check', which opens Details on the child's page (the families plan, P5); nothing to clear, confirming takes it away",
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'Attendance register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar \u00b7 For Riya Sharma' (every child of the family it reached), 'See calendar' and 'Clear'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'Welcome guide' and 'Clear'. A meeting or class a member of staff invited a child to: 'Mrs Sharma invited Aarav Sharma and Riya Sharma: Olympiad Maths class, every Saturday at 4 pm', with 'For Aarav Sharma and Riya Sharma' under it and 'See it on your calendar', which opens Calendar on the next day it is held; then, as they happen, 'Mrs Sharma changed Olympiad Maths class: now every Saturday at 4 pm', 'Olympiad Maths class on Saturday, 21 November 2026 is cancelled' and 'Mrs Sharma cancelled Olympiad Maths class', each for 30 days or until cleared. With nothing there, a muted tick and 'Nothing new'",
     "Under today's absence in 'Waiting for you', 'Tell why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why absent' and 'Send'), and 'Was present' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Note' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'Open message', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
@@ -19833,10 +20019,10 @@
      "at": "app/parent/ParentLists.tsx:49"
     },
     {
-     "label": "I know (a child marked absent today, on the page and in the bell's panel)",
-     "does": "Clears the item for this parent only: it leaves the page and the bell for good. From the next day the absence is under For your information. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
+     "label": "Clear (a child marked absent today or a notice with no deadline, on the page and in the bell's panel)",
+     "does": "Clears the item for this parent only: it leaves the page and the bell for good. From the next day an absence is under For your information; a notice stays under Notices. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
      "calls": "app/api/parent/cleared",
-     "at": "app/parent/ListClearButton.tsx:50"
+     "at": "app/parent/ListClearButton.tsx:45"
     },
     {
      "label": "Unwell / Family matter / Travelling / Other (under a child's absence)",
@@ -19854,7 +20040,7 @@
      "label": "Clear (an item in For your information, on the page and in the bell's panel)",
      "does": "Clears the item for this parent only: it leaves the page and the bell for good",
      "calls": "app/api/parent/cleared",
-     "at": "app/parent/ListClearButton.tsx:50"
+     "at": "app/parent/ListClearButton.tsx:45"
     },
     {
      "label": "Try again",
@@ -20195,7 +20381,7 @@
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
     "Under the name (and today's line), 'Ask Ritu Sharma' (the child's Class teacher) and 'Ask office', each opening New message about the child with that person chosen; when the school has neither, or who to write to can't be read, one 'Message school' (read out as 'Message school about Aarav'; requests, R5)",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one quiet button, 'Clear'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done on it, or clears one with no deadline from their own list: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago' with 'Read notice' and 'Clear' (Harsh, 22 December 2026); the others' button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'Attendance register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'Welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 \u00b7 Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'Open document', which opens this page at the documents (#documents). A meeting or class a member of staff invited this child to, and its changes and cancellations, as on Home, with 'See it on your calendar'",
     "Under today's absence in 'Waiting for you', 'Tell why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why absent' and 'Send'), and 'Was present' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Note' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'Open message', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
     "'Leave', above the register (docs/children-leave.md; the owner's decision 6 of 17 November 2026): 'Tell the school ahead when Aarav will be away, or on the day itself. Nobody needs to approve it.', then each leave the school holds that is not over, the soonest first: 'Away 20 to 22 November' ('Away now' beside it once it has begun), 'Family matter \u00b7 Told by you' (or 'Told by Sunita Mehta' for the other parent, or 'Recorded by the school (Ritu Sharma)' for one a member of staff recorded, whose words the parent never reads), the family's own words in quotes, and 'Take back' up to its first day or 'Back today' once it has begun; with none, 'No leave told for Aarav.' (or 'No leave coming up for Aarav.' when only earlier leave exists) Then 'Tell school' (spoken as 'Tell school: Aarav will be away'), which opens 'First day' and 'Last day' (date boxes, today to 60 days ahead and at most 30 days, each with its weekday; 'For one day, leave both on the same day.'), 'Reason' (Unwell, Family matter, Travelling, Other), 'Note' ('Optional. The school reads it. Up to 500 characters.'; 'Why' for Other, which needs it), 'Tell school' and 'Cancel'. After it: 'The school knows Aarav will be away 20 to 22 November.' Refusals beside their field, such as 'Choose days from today to 60 days ahead, and at most 30 days in one leave.', 'Say why, in up to 500 characters.' and 'The school already holds a leave for Aarav on some of those days. Take that one back first, or choose other days.' 'Earlier leave' opens the ones over or taken back ('Taken back by the school (Ritu Sharma)', 'Back from 22 November (first told to 24 November)'). If the leaves can't be read, the server's own words",
@@ -20205,18 +20391,19 @@
     "No attendance yet: 'Nothing marked yet. Attendance shows here as soon as the teacher marks it.' If attendance fails, the server's own message.",
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher on 10 Dec 2026' (one teacher's remarks in a subject in the order written). With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
-    "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
+    "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', on a fee certificate for income tax that counted a payment since returned, greyed, 'No longer valid: a payment it counted was returned or cancelled. Get a new one from Fees.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
     "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number, APAAR ID, PEN (as the school's office typed them) and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, the parent whose sign-in is in use also with 'Contact email' (the address, or 'None: Rahat emails the address you sign in with.', with Add or Change and Remove, and 'Rahat emails you here. The school's office keeps the email you sign in with.'; Change asks 'New email', then 'Rahat emailed a six-digit code to \u2026. It works for 10 minutes.' and 'Six-digit code'), and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "In 'Details', while the child is at the school, 'Confirmation' at the top (the families plan, P5, check 6 and 7): 'Unconfirmed' or 'Confirmed by Sunita Mehta (mother), 2 April 2027', 'The school asked for: <reason>' while it waits, each open ask ('Mrs Gupta asked you to check: Address' and her note), and, while something waits, 'Confirm', which asks 'Who is this?' as the other changes do and says 'Read every detail below. When they are all right, confirm them.' (or which details to check first). 'Check Aarav's details' waits in 'Waiting for you' meanwhile ('To check: Address' or the school's reason), opening Details; nothing to clear, confirming takes it away. The school's ask counts on the bell and says how long ago ('Asked 2 days ago'); the start of a session does not. Unconfirmed blocks nothing",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
-    "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
+    "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'",
+    "'Early collection' (docs/early-collection.md), once the school has named who may collect or a collection is on record: the school's rule for the child; at a school with a list, 'Who else may collect' with each person and who added them ('You have listed nobody yet. Add anyone other than the parents who may collect Aarav, such as a grandparent or the van driver.' while empty), with 'Who is this?' first when the family has more than one sign-in; and each early collection with who collected, the ID checked and who recorded it"
    ],
    "actions": [
     {
      "label": "(page opens)",
      "does": "Loads the child's details and the family's details with their changes (app/api/parent/children/[studentId]/details), then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
      "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/details, app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
-     "at": "app/parent/ChildDashboard.tsx:80"
+     "at": "app/parent/ChildDashboard.tsx:83"
     },
     {
      "label": "(page opens, the lists)",
@@ -20225,10 +20412,10 @@
      "at": "app/parent/ParentLists.tsx:49"
     },
     {
-     "label": "I know (a child marked absent today, on the page and in the bell's panel)",
-     "does": "Clears the item for this parent only: it leaves the page and the bell for good. From the next day the absence is under For your information. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
+     "label": "Clear (a child marked absent today or a notice with no deadline, on the page and in the bell's panel)",
+     "does": "Clears the item for this parent only: it leaves the page and the bell for good. From the next day an absence is under For your information; a notice stays under Notices. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
      "calls": "app/api/parent/cleared",
-     "at": "app/parent/ListClearButton.tsx:50"
+     "at": "app/parent/ListClearButton.tsx:45"
     },
     {
      "label": "Unwell / Family matter / Travelling / Other (under a child's absence)",
@@ -20258,7 +20445,7 @@
      "label": "Clear (an item in For your information, on the page and in the bell's panel)",
      "does": "Clears the item for this parent only: it leaves the page and the bell for good",
      "calls": "app/api/parent/cleared",
-     "at": "app/parent/ListClearButton.tsx:50"
+     "at": "app/parent/ListClearButton.tsx:45"
     },
     {
      "label": "School year",
@@ -20282,7 +20469,7 @@
      "label": "Children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:135"
+     "at": "app/parent/ChildDashboard.tsx:138"
     },
     {
      "label": "Sign out (side menu)",
@@ -20306,41 +20493,59 @@
      "label": "Change (a detail under Details, or a health fact under Health)",
      "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day (a health fact the medical room changed shows 'Updated by Ms Joseph (medical room), 3 December'); a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:492"
+     "at": "app/parent/DetailsSection.tsx:456"
     },
     {
      "label": "Add, Change or Remove (an emergency contact)",
      "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'You are about to remove Ramesh Mehta. Do you still want to remove them?' with Remove and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:962"
+     "at": "app/parent/DetailsSection.tsx:926"
     },
     {
      "label": "Send code, then Confirm (the contact email under Parents)",
      "does": "Rahat tells the address they sign in with that a new one was asked for, then emails a six-digit code to the new address (none goes out if that first email can't); once it is typed back the address is the parent's contact email, where Rahat emails the family from then on, Changes shows it, and the address they sign in with is told again, as is the earlier contact email. It is kept on the parent whose sign-in is in use, and Changes names who of the family did it ('Who is this?', as for any other detail); the office keeps the email they sign in with (the families plan, reading 5; audit F-011 b)",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:874"
+     "at": "app/parent/DetailsSection.tsx:838"
     },
     {
      "label": "Remove, then Delete (the contact email)",
      "does": "Asks first ('You are about to delete the contact email sunita@work.example. Rahat will email the address you sign in with instead. Do you still want to delete it?', with Delete and Cancel), then no contact email any more: Rahat emails the address they sign in with again, and tells both addresses. Needs no code",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:879"
+     "at": "app/parent/DetailsSection.tsx:843"
     },
     {
      "label": "Confirm, then Confirm (Confirmation at the top of Details)",
      "does": "Says the child's details are right for this session: asks 'Who is this?' as the other changes do, answers the school's ask and the checks on the page, and takes 'Check <child>'s details' out of Waiting for you. An ask sent after the page was opened stays",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:615"
+     "at": "app/parent/DetailsSection.tsx:579"
     },
     {
      "label": "Switch",
      "does": "Forgets which parent this visit speaks as, so the next change asks 'Who is this?' again",
-     "at": "app/parent/DetailsSection.tsx:330"
+     "at": "app/parent/DetailsSection.tsx:294"
     },
     {
      "label": "Show all",
      "does": "Shows every change, not only the newest five",
-     "at": "app/parent/DetailsSection.tsx:435"
+     "at": "app/parent/DetailsSection.tsx:399"
+    },
+    {
+     "label": "(page opens, early collection)",
+     "does": "Reads the child's early collection and the family's sign-ins",
+     "calls": "app/api/parent/children/[studentId]/early-collection",
+     "at": "app/parent/EarlyCollectionSection.tsx:36"
+    },
+    {
+     "label": "Add (Name, Relation, Mobile)",
+     "does": "At a school where the family keeps the list: adds a person who may collect the child, as the parent this visit speaks as; the list then says who added them",
+     "calls": "app/api/parent/children/[studentId]/early-collection",
+     "at": "app/parent/EarlyCollectionSection.tsx:110"
+    },
+    {
+     "label": "Remove",
+     "does": "At a school where the family keeps the list: asks first, in the same box as the office's Remove, then takes the person off the list",
+     "calls": "app/api/parent/children/[studentId]/early-collection",
+     "at": "app/parent/EarlyCollectionSection.tsx:111"
     }
    ],
    "leadsTo": [
@@ -20354,7 +20559,7 @@
      "label": "Children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:135"
+     "at": "app/parent/ChildDashboard.tsx:138"
     },
     {
      "label": "Ask Ritu Sharma / Ask office",
@@ -20654,7 +20859,7 @@
    "shows": [
     "The heading 'Notices' and 'What the school has sent your family in the last year, newest first. Open one to read it.'",
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the notices can't be read",
-    "Each notice once, however many of the children it reached, newest first: its title, then 'From <sender> \u00b7 For <children> \u00b7 <day it was sent>'; on the right 'Urgent' (red) or 'Needs you' on one still waiting for Done, 'I know' or a reply, and 'Withdrawn' on one the sender took back (its text is no longer shown on its page). With none: 'The school hasn't sent your family a notice in the last year.'",
+    "Each notice once, however many of the children it reached, newest first: its title, then 'From <sender> \u00b7 For <children> \u00b7 <day it was sent>'; on the right 'Urgent' (red) or 'Needs you' on one still waiting for Done, a reply or this parent's Clear, and 'Withdrawn' on one the sender took back (its text is no longer shown on its page). With none: 'The school hasn't sent your family a notice in the last year.'",
     "The parent side menu, with 'Notices' marked"
    ],
    "actions": [
@@ -20662,7 +20867,7 @@
      "label": "A notice's title",
      "does": "Opens that notice's page",
      "calls": null,
-     "at": "app/parent/FamilyNotices.tsx:76"
+     "at": "app/parent/FamilyNotices.tsx:81"
     }
    ],
    "leadsTo": [
@@ -20670,7 +20875,7 @@
      "label": "A notice's title",
      "to": "/parent/notices/[noticeId]",
      "when": null,
-     "at": "app/parent/FamilyNotices.tsx:76"
+     "at": "app/parent/FamilyNotices.tsx:81"
     },
     {
      "label": "automatic redirect",
@@ -20744,7 +20949,7 @@
     }
    ],
    "differences": "A parent sees only the notices that reached one of their confirmed children, from the last 365 days; a notice that reached two of them shows once, naming both.",
-   "asBuilt": "Everything comes from GET /api/parent/notices, which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds each notice's rows into one (lib/notices/parent-items.ts, familyNotices). 'Needs you' follows the same rule as 'Waiting for you' (needsFamily). The page is read-only; Done, 'I know' and the reply are on the notice's own page."
+   "asBuilt": "Everything comes from GET /api/parent/notices, which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds each notice's rows into one (lib/notices/parent-items.ts, familyNotices). 'Needs you' follows the same rule as 'Waiting for you' (needsFamily). The page is read-only; Done and the reply are on the notice's own page, and Clear is in 'Waiting for you'."
   },
   {
    "route": "/parent/fees",
@@ -20759,6 +20964,7 @@
     "The pay panel, 'Pay Kabir Mehta's fees': the owed months to tick, those already due ticked, and 'Total \u20b97,000'; 'Way to pay' (UPI or Bank transfer) when the school takes both; for UPI, the QR, 'To NextGen Public School (nextgen@upi)', 'Scan with any UPI app. The amount and the note NG4127-DEC are filled in.' and 'Open app'; for a bank transfer, the account holder, number, IFSC, bank and the note to write in the remarks",
     "'After paying': 'Bank reference' with 'The UTR or reference number your app shows once the payment goes through.', 'Paid on' (today, or up to 30 days back), 'I've paid' and 'Close'. Once sent: 'Thank you. The school will confirm NG4127-DEC once it reaches its bank; the receipt then appears in Documents.' A refusal shows in words, such as 'This bank reference was already given for a payment. Check it and try again.'",
     "'Your payments': each 'I've paid', newest first: '\u20b97,000 by UPI, reference 412345678901, paid 21 December 2026', its months, and 'Waiting for the school to confirm', 'Confirmed: the receipt is in Documents' or 'The school did not receive it. These months are owed again.' with the school's note (check 7)",
+    "'Tax certificate', under a child something was paid for: 'For a parent's income-tax return: the tuition fees the school received from April to March, with each receipt and who paid it.', then a row for each year, the newest first ('April 2026 to March 2027'): what counts with 'Get certificate', 'NGPS/FT/2026-27/0001 \u00b7 \u20b960,000 \u00b7 Issued 3 April 2027' with 'Download', or why there is none ('The school hasn't marked these fees for income tax yet: Transport. Ask its office, then get the certificate here.'); one that is out of date or no longer valid says so. Once made: 'NGPS/FT/2026-27/0001 is ready. It is in Documents too.' (docs/fees.md, part 9)",
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the children can't be read",
     "The parent side menu, with 'Fees' marked"
    ],
@@ -20767,25 +20973,31 @@
      "label": "Pay \u20b97,000 / Pay ahead",
      "does": "Opens the pay panel under the child's months",
      "calls": null,
-     "at": "app/parent/FamilyFees.tsx:139"
+     "at": "app/parent/FamilyFees.tsx:143"
     },
     {
      "label": "Open app (UPI)",
      "does": "Opens the phone's UPI app with the school, the amount and the note filled in",
      "calls": null,
-     "at": "app/parent/FamilyFees.tsx:450"
+     "at": "app/parent/FamilyFees.tsx:455"
     },
     {
      "label": "I've paid",
      "does": "Tells the school the bank reference, the day and the amount the panel showed; the months then wait for Accounts to confirm, and no receipt is made until it does. Refused, with words, for a reference already given, a day more than 30 days back, more months than one payment carries, or when what the months come to changed while the family was paying (another guardian paid one meanwhile)",
      "calls": "POST /api/parent/children/[studentId]/fees/claim",
-     "at": "app/parent/FamilyFees.tsx:515"
+     "at": "app/parent/FamilyFees.tsx:520"
     },
     {
      "label": "Close",
      "does": "Closes the pay panel",
      "calls": null,
-     "at": "app/parent/FamilyFees.tsx:518"
+     "at": "app/parent/FamilyFees.tsx:523"
+    },
+    {
+     "label": "Get certificate",
+     "does": "Makes the child's fee certificate for income tax for that year, numbered, printed and put in the child's Documents; asked for again it is the same one until a payment or what counts changes",
+     "calls": "POST /api/parent/children/[studentId]/fees/tax",
+     "at": "app/parent/TaxCertificates.tsx:77"
     }
    ],
    "leadsTo": [
@@ -20793,7 +21005,14 @@
      "label": "Open app (UPI)",
      "to": null,
      "when": "The school takes UPI: a upi:// link to the phone's UPI app",
-     "at": "app/parent/FamilyFees.tsx:450"
+     "at": "app/parent/FamilyFees.tsx:455"
+    },
+    {
+     "label": "Download (a tax certificate)",
+     "to": null,
+     "when": "Once a certificate is made and still right",
+     "at": "app/parent/TaxCertificates.tsx:82",
+     "toNote": "the issued PDF, through /api/parent/children/<child>/documents/<document>/pdf, as under Documents"
     },
     {
      "label": "automatic redirect",
@@ -20867,7 +21086,7 @@
     }
    ],
    "differences": "A parent sees only their own confirmed children, and only those whose school keeps fees in Rahat; the school's UPI ID and bank account show only while the school has that way switched on.",
-   "asBuilt": "Everything comes from GET /api/parent/children/[studentId]/fees (fee_child_months, fees_pay_ways, the family's fee_pay_claims), GET .../fees/note (fees_pay_note) and POST .../fees/claim (fees_claim_payment), the endpoints Android and iOS will read too."
+   "asBuilt": "Everything comes from GET /api/parent/children/[studentId]/fees (fee_child_months, fees_pay_ways, the family's fee_pay_claims), GET .../fees/note (fees_pay_note) POST .../fees/claim (fees_claim_payment) and GET and POST .../fees/tax (fees_tax_years, fees_make_tax_certificate), the endpoints Android and iOS will read too."
   },
   {
    "route": "/parent/memory",
@@ -21094,7 +21313,7 @@
    "route": "/parent/notices/[noticeId]",
    "name": "The notice's title (the page heading)",
    "area": "Parents",
-   "purpose": "One notice the school sent the family, opened from 'Waiting for you', 'For your information' or the bell: its words, who sent it and to whom, which of the children it is for, its deadline, how urgent it is, and Done or 'I know' when it needs the family.",
+   "purpose": "One notice the school sent the family, opened from 'Waiting for you', 'For your information' or the bell: its words, who sent it and to whom, which of the children it is for, its deadline, how urgent it is, and Done when it asks the family to do something by a day.",
    "shows": [
     "'Home', back to the parent's home",
     "'One moment.' while the notice loads",
@@ -21102,8 +21321,8 @@
     "The notice's text, or 'No text beyond the title.'",
     "Beside it, under 'What it asks of you': 'Urgent' with a small deep-red dot, 'Needs you' or 'For information'",
     "While the family hasn't done one its sender reminded the families about (requests, R10): 'Priya Principal Test reminded the families who hadn't done it on 12 November 2026.'; the card in 'Waiting for you' and the bell then reads 'Reminded on 12 Nov 2026 \u00b7 From Priya Principal Test \u00b7 For Aarav Test', in the bell from that day",
-    "A notice that needs the family, with a deadline: 'Press Done once you've done what it asks. It counts for your whole family.' and 'Done'; without one: 'Press I know once you've read it. It counts for your whole family.' and 'I know' ('Saving\u2026' while saving). Once a parent has pressed it, this one or the other: 'Done on 30 October 2026.' or 'Seen on 30 October 2026.' A notice for information has nothing to press",
-    "A notice that asked the family for a reply has, under its text, 'Your reply': a box for up to 1,000 characters, 'It goes to Priya Principal Test. The first reply counts for your family. Replies close on 5 November 2026. 0 of 1,000 characters.', and 'Send reply' ('Sending\u2026'); empty, 'Write your reply first.'. Once a parent has sent it: 'Your family replied on 30 October 2026 at 9:10 am.' and the reply; after replies close with none, 'Replies closed on 5 November 2026.' It has no Done or I know",
+    "A notice that needs the family, with a deadline: 'Press Done once you've done what it asks. It counts for your whole family.' and 'Done' ('Saving\u2026' while saving). Once a parent has pressed it, this one or the other: 'Done on 30 October 2026.' A notice with no deadline, or for information, has nothing to press: opening it stores nothing, and a parent clears it from their own list",
+    "A notice that asked the family for a reply has, under its text, 'Your reply': a box for up to 1,000 characters, 'It goes to Priya Principal Test. The first reply counts for your family. Replies close on 5 November 2026. 0 of 1,000 characters.', and 'Send reply' ('Sending\u2026'); empty, 'Write your reply first.'. Once a parent has sent it: 'Your family replied on 30 October 2026 at 9:10 am.' and the reply; after replies close with none, 'Replies closed on 5 November 2026.' It has no Done",
     "A withdrawn notice: 'Withdrawn by Priya Principal Test on 30 October 2026. Its text is no longer shown.', without its text or anything to press",
     "A notice that wasn't sent to one of their children, or an address that names none: 'Not on your list' and 'That notice wasn't sent to your family.'",
     "On a notice that asks the family for a file, a card for each child it reached, under the notice's words: 'Upload the file' ('Upload for Aarav Test' when it reached more than one child), 'The school asks for' and the school's words, 'A photo (JPEG or PNG) or a PDF, up to 10 MB. The school's staff who look after your child see it.' and 'Upload' ('Uploading\u2026'). Once uploaded: 'Uploaded on 13 November 2026.', 'Download file', 'The school sees the newest one you upload.' and 'Upload new'. In place of Done: 'This notice is done once the file is uploaded.' (or '\u2026once the form is signed and the file is uploaded.'). Refusals in words, such as 'That file is larger than 10 MB. Choose a smaller one, or take the photo again.'",
@@ -21114,7 +21333,7 @@
      "label": "(page opens)",
      "does": "Loads the notice",
      "calls": "app/api/parent/notices/[noticeId]",
-     "at": "app/parent/ParentNotice.tsx:52"
+     "at": "app/parent/ParentNotice.tsx:55"
     },
     {
      "label": "(page opens, the lists)",
@@ -21123,16 +21342,16 @@
      "at": "app/parent/ParentLists.tsx:49"
     },
     {
-     "label": "Done / I know",
+     "label": "Done",
      "does": "Marks the notice done for the whole family: every child of the family it reached, and their other parent too. It leaves 'Waiting for you' and the bell at once, and the page says the day. Says the endpoint's words if it couldn't, for example 'Couldn't save that right now. Try again in a moment.'",
      "calls": "app/api/parent/notices/[noticeId]/done",
-     "at": "app/parent/ParentNotice.tsx:193"
+     "at": "app/parent/ParentNotice.tsx:225"
     },
     {
      "label": "Send reply",
      "does": "Sends the family's reply to the sender: the first reply counts for the family and marks the notice done for them, so it leaves 'Waiting for you' and the bell. Says the endpoint's words if it can't, for example 'Replies to this notice have closed.' or 'Your family has already replied.'",
      "calls": "app/api/parent/notices/[noticeId]/reply",
-     "at": "app/parent/ParentNotice.tsx:277"
+     "at": "app/parent/ParentNotice.tsx:272"
     },
     {
      "label": "Upload (or 'Upload new')",
@@ -21164,7 +21383,7 @@
      "label": "Home",
      "to": "/parent",
      "when": null,
-     "at": "app/parent/ParentNotice.tsx:62"
+     "at": "app/parent/ParentNotice.tsx:65"
     },
     {
      "label": "automatic redirect",
@@ -21245,7 +21464,7 @@
     }
    ],
    "differences": "A parent sees only the notices sent to their own confirmed children. A notice that reached two of their children is one notice, naming both, and one press counts for both and for the other parent. A notice for information has nothing to press, and a withdrawn one shows only that it was withdrawn.",
-   "asBuilt": "Everything comes from GET /api/parent/notices/[noticeId], which reads parent_notices() (migration 20261029180000; with when its sender reminded the families since 20261111010000), self-scoped to the parent's own confirmed children, and folds the notice's rows for each child into one (lib/notices/parent-items.ts). Done and 'I know' go to POST /api/parent/notices/[noticeId]/done, which runs mark_notice_done() for every child of the family it reached. Notices are text only until the file store (step 4), and in English. The sender is never told who has read it. A reply goes to POST /api/parent/notices/[noticeId]/reply, which runs reply_to_notice() for the child it reached; nothing goes to a parent's phone or email until the phone apps."
+   "asBuilt": "Everything comes from GET /api/parent/notices/[noticeId], which reads parent_notices() (migration 20261029180000; with when its sender reminded the families since 20261111010000), self-scoped to the parent's own confirmed children, and folds the notice's rows for each child into one (lib/notices/parent-items.ts). Done goes to POST /api/parent/notices/[noticeId]/done, which runs mark_notice_done() for every child of the family it reached. Notices are text only until the file store (step 4), and in English. The sender is never told who has read it. A reply goes to POST /api/parent/notices/[noticeId]/reply, which runs reply_to_notice() for the child it reached; nothing goes to a parent's phone or email until the phone apps."
   },
   {
    "route": "/parent/messages",
@@ -22739,27 +22958,27 @@
    "actions": [
     {
      "label": "Speak / Stop listening",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:219"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:222"
     },
     {
      "label": "Save",
      "does": "Writes the remark, or changes the teacher's own one before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait; when that answer finds words for a remark shared since that she has not been shown, she stays on the child's page to see them, in a fresh box after a new remark, with 'Your remark is saved. It's under Not shared yet.' (#1647)",
      "calls": "app/actions/remarks.saveRemark, then app/actions/remarks.openRemarksAbout",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:155"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:158"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait, or to the box for a new remark to see words a remark shared since could not take (#1647)",
      "calls": "app/actions/remarks.deleteRemark, then app/actions/remarks.openRemarksAbout",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:176"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:179"
     },
     {
      "label": "Done",
      "does": "Puts away the unsaved words shown above the box, which their remark could no longer take, once she has them; they were only ever in the page's memory (#1647)",
      "calls": null,
-     "at": "app/[school]/remarks/RemarkWriter.tsx:213"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:216"
     }
    ],
    "leadsTo": [
@@ -22767,7 +22986,7 @@
      "label": "\u2190 (where the teacher came from)",
      "to": "/[school]/remarks",
      "when": "Everyone",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:80",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:81",
      "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
     },
     {
@@ -22788,14 +23007,14 @@
      "label": "Save or Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved or deleted, with no unsaved words waiting in another box of the child and none newly shown to her",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:122",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:124",
      "toNote": "back to the list the teacher came from, by a full page load (#252)"
     },
     {
      "label": "Save or Delete it (on success, words waiting)",
      "to": "/[school]/remarks/children/[studentId]",
      "when": "After the remark is saved or deleted, while words she has not saved wait in another box of the child, or words a remark shared since could not take are newly shown to her",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:133",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:135",
      "toNote": "the same page, with the box where her unsaved words wait (./draft.ts), or the box for a new remark under the words she is shown (#1647), by a move inside the page that keeps them (#252)"
     },
     {
@@ -22847,7 +23066,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:351",
+     "at": "app/[school]/remarks/read.ts:391",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {
@@ -22859,7 +23078,7 @@
      ],
      "result": "opens",
      "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:88",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:89",
      "text": "if (page.kind === \"refused\") {"
     },
     {
@@ -22873,7 +23092,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:76",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:77",
      "text": "if (!page) notFound();"
     }
    ]
@@ -24205,6 +24424,7 @@
    "shows": [
     "'Genuine and valid' with School, Kind, Number and Issued on, and 'Compare this with the paper in front of you. If the number or the date differ, the paper is not the one the school issued.'",
     "'Replaced by a correction' with the same and 'Replaced by' the newer number, and 'Ask the family or the school for the newer document.'",
+    "'No longer valid' for a fee certificate for income tax that counted a payment since returned or cancelled, with School, Kind, Number and Issued on, and 'The school issued this document, but it no longer stands. Ask the family or the school for the newer one.'; never why",
     "Under a valid form that families sign, 'Signed copies': one line on what they are, then each 'Signed copy completed on 12 November 2026' with its 'Fingerprint (SHA-256)'; nothing about whose copy it is",
     "For a document sent for signing that has not completed: 'Being signed, not issued yet' with School, Kind, Number and Numbered on, and 'The school sent this document for signing. It is issued only once everyone has signed, so this paper is not valid yet. \u2026'; for one withdrawn first: 'Withdrawn before it was issued' and '\u2026 so it was never valid. Ask the school for the current one.'",
     "'Rahat has no issued document with this code. Check that you typed it as printed.'; 'Rahat couldn't check it just now. Try again in a moment.' when the check fails",
@@ -24525,7 +24745,7 @@
      "to": "/parent/notices/[noticeId]",
      "when": "An answer that read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, kept with the chat",
      "at": "components/app/rahat-chat.tsx:208",
-     "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for their Done, I know or reply (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
+     "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for them, for Done, a reply or, with no deadline, until they clear it (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     },
     {
      "label": "What Rahat did for you (under the search)",

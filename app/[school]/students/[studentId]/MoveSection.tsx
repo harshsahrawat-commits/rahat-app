@@ -5,15 +5,17 @@
  * whoever places children in the child's Section and another of the Class
  * this school year (the Section allotment teacher for the Class, or the
  * admin; lib/school/section-move.ts) picks the Section, the first day there
- * (for now always today, so the day is said rather than asked) and, if they
- * like, a roll number, then confirms once, because the child's place in the
- * old Section ends the day before (app/actions/section-move.ts).
+ * and, if they like, a roll number, then confirms once. From today the move
+ * is made at once, because the child's place in the old Section ends the day
+ * before; a later day saves a plan, which Rahat makes at the start of that
+ * day and which can be called off until then (app/actions/section-move.ts,
+ * PlannedMove.tsx).
  * Each Section says how full it is, as the admit page does, and a full one
  * says so without refusing.
  *
- * The page leaves the part out for everyone else, and for a child whose place
- * already has a last day; a move recorded ahead shows beside the child's
- * Section instead.
+ * The page leaves the part out for everyone else, for a child whose place
+ * already has a last day, and while a planned move waits; a move recorded
+ * ahead or planned shows beside the child's Section instead.
  */
 
 import { useState } from "react";
@@ -21,6 +23,7 @@ import { moveToSection } from "@/app/actions/section-move";
 import Button from "@/components/ui/Button";
 import { isFull } from "@/lib/admissions/sections";
 import { COULDNT_REACH } from "@/lib/documents/words";
+import { isValidISODate } from "@/lib/dates";
 import { dayWithWeekday } from "@/lib/school/dates";
 import type { SectionMove } from "@/lib/school/section-move";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -37,12 +40,15 @@ export default function MoveSection({
   studentId,
   first,
   move,
+  today,
   terms,
 }: {
   school: string;
   studentId: string;
   first: string;
   move: SectionMove;
+  /** Today in India: a later first day plans the move rather than making it. */
+  today: string;
   terms: Terms;
 }) {
   const w = moveCopy(terms);
@@ -54,13 +60,15 @@ export default function MoveSection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const suggested = move.targets.find((t) => t.id === move.suggested) ?? null;
+  // A later first day saves a plan for Rahat to make on that day.
+  const later = isValidISODate(firstDay) && firstDay > today;
 
   async function confirm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || !to) return;
     setBusy(true);
     setError(null);
-    const done = await moveToSection(school, { studentId, toSectionId: to.id, firstDay, rollNo }).catch(() => null);
+    const done = await moveToSection(school, { studentId, toSectionId: to.id, firstDay, rollNo, plan: later }).catch(() => null);
     if (done?.ok) {
       // A plain reload, so the record shows the move: Next.js 15.5 can keep a page's old content after a server action's refresh (#252).
       window.location.reload();
@@ -106,11 +114,11 @@ export default function MoveSection({
           </SelectField>
           {to && isFull(to) ? <p className="text-[15px] leading-[1.5] text-text">{w.full(to.label, to.children, to.capacity!)}</p> : null}
           {move.earliest === move.latest ? (
-            // Only one day can be chosen (for now, today: lib/school/section-move.ts, MOVE_DAYS_AHEAD), so it is said, not asked.
+            // Only one day can be chosen (the school year's last day), so it is said, not asked.
             <div className="flex flex-col gap-1.5">
               <p className="text-[15px] font-medium text-text">{w.firstDay}</p>
               <p id="move-first-day" className="text-[15px] leading-[1.5] text-text">
-                {w.today(dayWithWeekday(firstDay) ?? firstDay)}
+                {firstDay === today ? w.today(dayWithWeekday(firstDay) ?? firstDay) : (dayWithWeekday(firstDay) ?? firstDay)}
               </p>
             </div>
           ) : (
@@ -144,7 +152,11 @@ export default function MoveSection({
             readOnly={busy}
             width={WIDTH.short}
           />
-          {to ? <p className="text-[15px] leading-[1.5] text-text">{w.sure(first, move.fromLabel, to.label)}</p> : null}
+          {to ? (
+            <p className="text-[15px] leading-[1.5] text-text">
+              {later ? w.sureLater(first, move.fromLabel, to.label, dayWithWeekday(firstDay) ?? firstDay) : w.sure(first, move.fromLabel, to.label)}
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className={ALERT}>
               {error}
@@ -152,7 +164,7 @@ export default function MoveSection({
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" busy={busy} disabled={!to || firstDay === ""}>
-              {busy ? w.moving : w.confirm}
+              {busy ? w.moving : later ? w.plan : w.confirm}
             </Button>
             <TextButton
               type="button"

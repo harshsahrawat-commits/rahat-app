@@ -37,7 +37,7 @@
  * waits for words still being written down.
  */
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteRemark, openRemarksAbout, saveRemark } from "@/app/actions/remarks";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
@@ -70,9 +70,11 @@ type Props = {
   known?: readonly string[];
   /** What the teacher may still write in about the child, and when the page read it: unsaved words for anything else leave their box, to be shown to her. */
   open: StillOpen;
+  /** Whether a heard name that fits no child is asked about (HEARD_NAMES). */
+  asksNames?: boolean;
 };
 
-export default function RemarkWriter({ slug, staffId, studentId, subjectId, label, remark, back, voice, names, known, open }: Props) {
+export default function RemarkWriter({ slug, staffId, studentId, subjectId, label, remark, back, voice, names, known, open, asksNames = false }: Props) {
   const id = useId();
   const router = useRouter();
   // The screen's own key for a new remark, so a repeated Save writes one; a fresh one once it is saved and the box starts again.
@@ -132,7 +134,8 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     const target = next.to === "box" ? next.box : { ...box, remarkId: null };
     startTransition(() => router.push(boxHref(slug, target, back)));
   }
-  const spoken = useSpeakIntoBox({ voice, names, known, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
+  const asks = useMemo(() => (asksNames ? { kind: "remark" as const, studentId } : null), [asksNames, studentId]);
+  const spoken = useSpeakIntoBox({ voice, names, known, asks, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
 
   function save() {
     if (pending) return;

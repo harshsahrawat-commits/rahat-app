@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 76e5b63
+verified: 2026-12-22 at 22910ad
 ---
 # Fees
 
@@ -64,7 +64,7 @@ amount (part 3), so a receipt never changes.
 | Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`), and "Paid so far" (part 8). |
 | A Section's fees | Its children today in roll order, each with the same amounts, each opening the child. |
 | A child's fees | `fee_child_months()` month by month and head by head; the child's choices (a bus band from a month, until a month or open) and concessions, added and removed (`app/actions/fees-child.ts`). |
-| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces (`app/actions/fees-plan.ts`). |
+| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces, and mark which heads count for income tax (part 9) (`app/actions/fees-plan.ts`). |
 
 Every page is for whoever keeps fees and the admin (`lib/fees/reads.ts`,
 `feesForPage()`); every save runs through the person's own client, so the
@@ -211,6 +211,7 @@ not received with the school's note.
 |---|---|
 | GET `/api/parent/children/[studentId]/fees` | `{ today, fees }`: the session, months and heads, the ways to pay that are on, and the claims; `fees: null` when the school takes fees at the office |
 | GET `.../fees/note?months=` | The note for those months, from `fees_pay_note()` |
+| GET, POST `.../fees/tax` | The child's tax years with where each stands; POST `{ year }` makes that year's certificate, or gives back the one that is still right (part 9) |
 | POST `.../fees/claim` | `{ way, reference, paidOn, months, amount }`: the family's "I've paid"; refused when the months no longer come to `amount` (another guardian paid one meanwhile), so a claim never records less than was paid, or when they carry more than 60 heads-and-months |
 
 They follow the other parent endpoints (`resolveApiSession`, a rate limit, a
@@ -275,7 +276,9 @@ Reminders to late families are not built yet (below).
 
 In April Sunita Mehta needs a certificate of the tuition fees she paid for
 Kabir from 1 April to 31 March. Rahat adds up his receipts and numbers it
-NGPS/FT/2026-27/0001. The database is built; its screens follow.
+NGPS/FT/2026-27/0001. Sunita presses Get certificate on Fees and downloads
+it there or from Kabir's Documents; Mr Arun makes the same one from Kabir's
+fees page for a parent at the window.
 
 | Rule | Where |
 |---|---|
@@ -298,6 +301,20 @@ NGPS/FT/2026-27/0001. The database is built; its screens follow.
 | `fees_make_tax_certificate()` | the child's family, whoever keeps fees | The printed certificate that is still right, or a new one to print. A printing that failed gets a new number after two minutes. The server calls `fees_issue_shown()` after either, so one whose showing failed (`hidden`) reaches the family when it is asked for again. |
 | `fees_tax_certificate_data()` | Rahat's server | What it prints: the school, the child, the year, each receipt and what of it counts, the total under each head, and the heads left out. |
 
+| Screen | What it does |
+|---|---|
+| Fee plan, "Income tax" (`#tax`) | Every session's heads, the newest session first, because April's certificate counts the session that ended: each head Counts or Not counted, saved a session at a time (`markFeesForTax()`), with how many are not marked yet. Only the answers the person changed are saved, so a page opened earlier never undoes a colleague's. |
+| The family's Fees, "Tax certificate" (`app/parent/TaxCertificates.tsx`) | A row for each year something was paid in, the newest first: Get certificate, Download, or why there is none (a head not marked: ask the office). |
+| A child's fees, "Tax certificate" (`#tax`) | The same rows for whoever keeps fees, with Make certificate, and Fee plan while a head is not marked (`app/actions/fees-tax.ts`). A child who left is in no Section, so their record under Students links to their fees, for whoever keeps fees. |
+| The printed page (`lib/fees/tax-page.ts`) | The school, the child, the year and its law, each receipt with its day, who paid and what of it counts, the total in figures and words, the heads paid but not counted, and the check strip. |
+| The check page, the family's Documents and the child's Documents under Students | "No longer valid" for one that no longer stands (`lapsed`, `stands`, `child_certificates_lapsed()`). A child's fees page lists only the newest certificate, and says so there when that one no longer stands. |
+
+What a row says and offers is one function for both sides (`taxYearView()` in
+`lib/fees/tax.ts`). Making one numbers it, prints it, files it and shows it to
+the family (`lib/fees/tax-certificate.ts`, with the receipts' printing in
+`lib/fees/receipts.ts`); Rahat's server prints only a number its own call
+gave.
+
 Who reads a printed one: whoever may see the child's fees, as a receipt. The
 principal and the Class teacher make none. Once a child has left more than 90
 days ago the family's side is closed, and whoever keeps fees makes it.
@@ -308,5 +325,4 @@ The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
 (audit F-024), uploading the
-bank's sheet, the screens of the income-tax fee certificate (part 9), and
-whether a transfer certificate waits for unpaid fees (each school's choice, audit F-021 b).
+bank's sheet, and whether a transfer certificate waits for unpaid fees (each school's choice, audit F-021 b).

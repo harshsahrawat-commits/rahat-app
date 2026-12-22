@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { phoneSignInEnabled, robotCheckSiteKey, signInOpen, TEAM_SIGN_IN, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
+import { heardNamesEnabled, phoneSignInEnabled, robotCheckSiteKey, signInOpen, TEAM_SIGN_IN, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
 
 describe("signInOpen", () => {
   const HOSTED = "https://buyjohsdepphcghazcdj.supabase.co";
@@ -34,6 +34,14 @@ describe("signInOpen", () => {
     // Under a reserved name, so the team's address needs no change to the
     // database's list of reserved school addresses (lib/school/reserved-slugs.ts).
     expect(TEAM_SIGN_IN).toBe("/sign-in/team");
+  });
+});
+
+describe("heardNamesEnabled", () => {
+  it("is off until the variable says on, and stays off without Anthropic's key", () => {
+    for (const value of [undefined, "", "off", "true", "1"]) expect(heardNamesEnabled({ HEARD_NAMES: value, ANTHROPIC_API_KEY: "k" }), String(value)).toBe(false);
+    expect(heardNamesEnabled({ HEARD_NAMES: "on" })).toBe(false);
+    expect(heardNamesEnabled({ HEARD_NAMES: " On ", ANTHROPIC_API_KEY: "k" })).toBe(true);
   });
 });
 
