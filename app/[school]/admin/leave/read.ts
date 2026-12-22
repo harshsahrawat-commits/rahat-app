@@ -90,6 +90,8 @@ export type LeaveYear = {
   endsOn: string;
   /** The academic session it is, when it is exactly one and the school keeps sessions; otherwise null. */
   session: string | null;
+  /** Whether the school has any academic session, so a year with none of its own still follows their dates. */
+  hasSessions: boolean;
   /** A short leave year, between the school's old leave years and its new ones: days in proportion. */
   short: boolean;
   /** The month leave years begin in today (1 to 12), or null for the academic sessions. */
