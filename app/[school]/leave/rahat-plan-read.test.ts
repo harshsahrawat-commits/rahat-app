@@ -102,6 +102,7 @@ const BASE: MockResponses = {
     )(chain),
   "rpc.staff_on_leave": { data: [] },
   "rpc.long_leave_tests": { data: [{ teaching_group_id: "e3a", name: "Spelling test", held_on: "2027-01-20", marks_due_on: "2027-01-27" }] },
+  "rpc.long_leave_i_plan_from": { data: "her-leave" },
   "substitutions.select": once([]),
   "school_settings.select": { data: [] },
 };
@@ -156,6 +157,19 @@ const open = async (more: MockResponses, today = TODAY) => {
   if (page.kind !== "plan") throw new Error("no plan page");
   return page;
 };
+/** 3-A handed over: Apply ended her lessons and began Mr Nair's for the leave's days. */
+const APPLIED: MockResponses = {
+  "lessons.select": once([...LESSONS.slice(2), { ...lesson("n1", "nair", "e3a", 1, "p1"), valid_from: "2027-01-04", valid_to: "2027-03-31" }, { ...lesson("n2", "nair", "e3a", 3, "p1"), valid_from: "2027-01-04", valid_to: "2027-03-31" }]),
+  "leave_plan_changes.select": once([
+    { id: "c1", kind: "group", teaching_group_id: "e3a", section_id: null, staff_id: "nair", from_on: "2027-01-04", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-12-22T05:30:00+00:00", ended_on: null },
+  ]),
+};
+/** One colleague's leave, answered as staff_on_leave() does: only for days asked about, at most 63 of them. */
+const onLeave = (staff: string, from: string, to: string) => (chain: CallRecord[]) => {
+  const { p_from, p_to } = chain.find((c) => c.method === "rpc")!.args[0] as { p_from: string; p_to: string };
+  if ((Date.parse(p_to) - Date.parse(p_from)) / 86_400_000 > 62) return { data: null, error: { message: "ask about at most 63 days" } };
+  return { data: from <= p_to && to >= p_from ? [{ staff_id: staff, full_name: staff, starts_on: from, ends_on: to, half: false }] : [] };
+};
 const takers = (page: Awaited<ReturnType<typeof open>>) => page.plan.groups.map((g) => `${g.label}: ${g.takenBy?.name ?? "nobody"}`);
 /** What the school's rules give: 3-A to Mrs Rao, first by name of the two English teachers free then, and 3-B to Mr Nair. */
 const BY_RULES = ["English, 3-A: Neha Rao", "English, 3-B: Ravi Nair"];
@@ -195,6 +209,19 @@ describe("what Rahat's model is given about Mrs Sharma's leave", () => {
     const tables = new Set((a.supabase as unknown as { calls: CallRecord[] }).calls.map((c) => c.table));
     for (const t of ["staff_leaves", "students", "enrolments", "enrollments", "guardians", "vocab_leave_kinds"]) expect(tables, t).not.toContain(t);
     expect(planText(facts)).not.toMatch(/maternity|expecting/i);
+  });
+
+  it("late in a long leave with 70 tests, the ones still to come are weighed, not the 60 soonest, which are over; and the days passing change nothing", async () => {
+    const tests = Array.from({ length: 70 }, (_, i) => ({ teaching_group_id: "e3a", name: `Test ${i + 1}`, held_on: i < 65 ? "2027-01-20" : "2027-03-20", marks_due_on: null }));
+    const many = { "rpc.long_leave_tests": { data: tests } };
+    const late = (await readLongLeaveFacts(actor(many), SHARMA, "2027-03-01", CALENDARS))!;
+    expect(late.facts.tests.map((t) => t.name)).toEqual(["Test 66", "Test 67", "Test 68", "Test 69", "Test 70"]);
+    expect(late.from).toEqual((await readLongLeaveFacts(actor(many), SHARMA, TODAY, CALENDARS))!.from);
+  });
+
+  it("3-A handed over to Mr Nair is told with its periods, which count in his extra periods a day", async () => {
+    const { facts } = (await readLongLeaveFacts(actor(APPLIED), SHARMA, TODAY, CALENDARS))!;
+    expect(facts.handed).toEqual([{ groupId: "e3a", label: "English, 3-A", subjectId: "english", staffId: "nair", name: "Ravi Nair", slots: [{ weekday: 1, periodId: "p1" }, { weekday: 3, periodId: "p1" }] }]);
   });
 
   it("a leave already under way leaves out what is over, and keeps an exam whose marks are still due", async () => {
@@ -269,9 +296,34 @@ describe("the kept plan on the page", () => {
     expect(takers(page)).toEqual(["English, 3-A: Neha Rao", "English, 3-B: nobody"]);
   });
 
-  it("check 8: Mrs Rao goes on leave herself after the plan was written: the page names a colleague's leave", async () => {
-    const page = await open({ ...(await row()), "rpc.staff_on_leave": { data: [{ staff_id: "rao", full_name: "Neha Rao", starts_on: "2027-02-01", ends_on: "2027-02-10", half: false }] } });
+  it("check 8: Mr Nair, whom the plan gives both classes, goes on leave himself: the page names a colleague's leave, stops the plan and offers to write again", async () => {
+    const page = await open({ ...(await row()), "rpc.staff_on_leave": onLeave("nair", "2027-02-01", "2027-02-10") });
     expect(page.rahat).toMatchObject({ state: "outdated", stops: ["leave"], canWrite: true });
+  });
+
+  it("check 8: Mrs Rao, whom the plan gives nothing, goes on leave: the plan stands, and the page says a colleague's leave changed and offers to write again", async () => {
+    const page = await open({ ...(await row()), "rpc.staff_on_leave": onLeave("rao", "2027-02-01", "2027-02-10") });
+    expect(page.rahat).toMatchObject({ state: "written", stops: [], since: ["leave"], canWrite: true });
+  });
+
+  it("a colleague's leave late in hers, known when the plan was written, never makes it out of date as the days pass", async () => {
+    // Mrs Rao is away 22 to 25 March: past the first 63 days when the plan is written, inside them a month later.
+    const rao = { "rpc.staff_on_leave": onLeave("rao", "2027-03-22", "2027-03-25") };
+    const { facts, from } = (await readLongLeaveFacts(actor(rao), SHARMA, TODAY, CALENDARS))!;
+    expect(facts.colleagues.map((c) => c.staffId).sort()).toEqual(["nair", "verma"]);
+    const kept = { ...(await row({ made_from: madeFromText(from) })), ...rao };
+    for (const day of [TODAY, "2027-01-20", "2027-02-24", "2027-03-29"]) expect((await open(kept, day)).rahat, day).toMatchObject({ state: "written", stops: [], since: [] });
+  });
+
+  it("the plan is found by the leave itself, which the database names for her and the first day, and by nothing else", async () => {
+    const a = actor(await row());
+    await readLongLeavePlan(a, SHARMA, TODAY, CALENDARS);
+    expect(calls(a, "rpc.long_leave_i_plan_from")[0]!.args).toEqual([{ p_staff: "sharma", p_starts_on: "2027-01-04" }]);
+    expect(calls(a, "long_leave_plans").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", SCHOOL], ["leave_id", "her-leave"]]);
+    // A leave the database shows no plan of: none is read.
+    const none = actor({ ...(await row()), "rpc.long_leave_i_plan_from": { data: null } });
+    await readLongLeavePlan(none, SHARMA, TODAY, CALENDARS);
+    expect(calls(none, "long_leave_plans")).toEqual([]);
   });
 
   it("a new test leaves who takes each class as it is, and the page says what changed", async () => {
@@ -280,14 +332,7 @@ describe("the kept plan on the page", () => {
   });
 
   it("handing over 3-A by Apply leaves the plan for 3-B standing, and 3-A's paper with whoever has the class", async () => {
-    // Apply ended her lessons and began Mr Nair's for the leave's days.
-    const applied: MockResponses = {
-      "lessons.select": once([...LESSONS.slice(2), { ...lesson("n1", "nair", "e3a", 1, "p1"), valid_from: "2027-01-04", valid_to: "2027-03-31" }, { ...lesson("n2", "nair", "e3a", 3, "p1"), valid_from: "2027-01-04", valid_to: "2027-03-31" }]),
-      "leave_plan_changes.select": once([
-        { id: "c1", kind: "group", teaching_group_id: "e3a", section_id: null, staff_id: "nair", from_on: "2027-01-04", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-12-22T05:30:00+00:00", ended_on: null },
-      ]),
-    };
-    const page = await open({ ...(await row()), ...applied });
+    const page = await open({ ...(await row()), ...APPLIED });
     expect(page.rahat).toMatchObject({ state: "written", stops: [], since: [] });
     expect(takers(page)).toEqual(["English, 3-B: Ravi Nair"]);
     expect(page.rahat?.papers.map((p) => `${p.label}: ${p.who}`)).toEqual(["English, 3-A: Ravi Nair", "English, 3-B: Ravi Nair"]);

@@ -144,18 +144,26 @@ export function periodsPerDay(slots: readonly PlanSlot[]): Map<number, number> {
 /**
  * Everyone who could take one group by itself: free in every one of its
  * periods, within the school's extra periods a day, and already teaching its
- * subject or one of its Sections; the principal only when the school allows
- * it and nobody else could. Taking two groups may still clash. `subjectOnly`
- * keeps to those who teach the subject, as planLongLeave()'s.
+ * subject or one of its Sections. The principal is listed last and only when
+ * the school allows it, for a group nobody else is left for once the other
+ * groups are given out, which is the caller's to check. Taking two groups may
+ * still clash. `subjectOnly` keeps to those who teach the subject, as
+ * planLongLeave()'s; `already` is the extra periods a day each has from her
+ * groups handed over before, by staff id and weekday.
  */
-export function groupCandidates(g: HerGroup, colleagues: readonly PlanColleague[], rules: PlanRules, options: { subjectOnly?: boolean } = {}): { colleague: PlanColleague; knows: Knows }[] {
+export function groupCandidates(
+  g: HerGroup,
+  colleagues: readonly PlanColleague[],
+  rules: PlanRules,
+  options: { subjectOnly?: boolean; already?: ReadonlyMap<string, ReadonlyMap<number, number>> } = {},
+): { colleague: PlanColleague; knows: Knows }[] {
   const pool = colleagues.flatMap((colleague) => {
     const k = knows(colleague, g);
-    const free = !g.slots.some((s) => colleague.busy.has(slotKey(s))) && [...periodsPerDay(g.slots).values()].every((n) => n <= rules.maxADay);
+    const already = options.already?.get(colleague.staffId);
+    const free = !g.slots.some((s) => colleague.busy.has(slotKey(s))) && [...periodsPerDay(g.slots)].every(([day, n]) => (already?.get(day) ?? 0) + n <= rules.maxADay);
     return k && (!options.subjectOnly || k !== "section") && free ? [{ colleague, knows: k }] : [];
   });
-  const others = pool.filter((p) => !p.colleague.isPrincipal);
-  return others.length > 0 ? others : rules.principal === "last" ? pool : [];
+  return [...pool.filter((p) => !p.colleague.isPrincipal), ...(rules.principal === "last" ? pool.filter((p) => p.colleague.isPrincipal) : [])];
 }
 
 /** Everyone who could stand in as Class teacher of a Section: teaches it, isn't the principal, and is Class teacher of none. */

@@ -94,6 +94,20 @@ describe("the long leaves the person sees a plan for", () => {
     expect(absences).toContainEqual(expect.objectContaining({ method: "is", args: ["withdrawn_at", null] }));
   });
 
+  it("a long sickness that begins the day a leave was applied for: the page is on the leave applied for, still waiting, as the database has it", async () => {
+    const a = actor({
+      "rpc.staff_i_approve_leave": { data: ["sharma"] },
+      "staff.select": { data: [{ id: "sharma", full_name: "Asha Sharma", left_on: null }] },
+      "staff_leaves.select": {
+        data: [
+          { staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2026-12-31", back_on: null, state: "approved", source: "emergency" },
+          { staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2027-03-31", back_on: null, state: "applied", source: "applied" },
+        ],
+      },
+    });
+    expect(await readLongLeavesIPlan(a, TODAY)).toEqual([{ staffId: "sharma", name: "Asha Sharma", startsOn: "2026-12-01", endsOn: "2027-03-31", waiting: true, arranges: false }]);
+  });
+
   it("whoever arranges cover keeps a leave once Apply handed over her classes in their Sections, though none of her lessons then runs", async () => {
     const a = actor({
       "rpc.sections_i_arrange": { data: ["s3a"] },

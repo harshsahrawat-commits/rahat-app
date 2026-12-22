@@ -44,7 +44,7 @@ export function RahatNotice({ slug, staffId, startsOn, rahat }: { slug: string; 
       {state === "failed" ? <p className={LINE}>{R.failed}</p> : null}
       {state === "writing" ? <p className={LINE}>{R.writing}</p> : null}
       {(changed || state === "failed") && !rahat.canWrite && !rahat.writing ? <p className={NOTE}>{R.noMoreToday}</p> : null}
-      <WritePlan slug={slug} staffId={staffId} startsOn={startsOn} atOnce={state === "none" && rahat.canWrite} again={rahat.canWrite && (changed || state === "failed")} saidFailed={state === "failed"} />
+      <WritePlan key={rahat.writtenAt ?? "none"} slug={slug} staffId={staffId} startsOn={startsOn} atOnce={state === "none" && rahat.canWrite} again={rahat.canWrite && (changed || state === "failed")} saidFailed={state === "failed"} saidWriting={state === "writing"} />
     </section>
   );
 }

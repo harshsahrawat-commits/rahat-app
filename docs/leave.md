@@ -1079,7 +1079,8 @@ tenant-isolation suite compares). A new length holds at once.
 - **Rahat's own plan** (audit F-279), off until `LONG_LEAVE_PLAN` is `on`.
   Off, nothing is read for it or sent anywhere, and the page is the rules'
   plan alone. On, the first person to open a plan has Rahat write it
-  (`app/actions/write-leave-plan.ts`): one call to the model named in
+  (`app/api/leave/plan/route.ts`, a route so that Apply can be pressed while
+  it writes): one call to the model named in
   `LONG_LEAVE_PLAN_MODEL` (`lib/ai-models.ts`), asked once more when its
   answer breaks a rule (`lib/leave/rahat-plan-writer.ts`). It weighs all of
   the leave together: who takes each class, who stands in as Class teacher,
@@ -1094,15 +1095,21 @@ tenant-isolation suite compares). A new length holds at once.
   - **What it may answer** (`lib/leave/rahat-plan.ts`, `planProblems()`): a
     class goes to one colleague who teaches its subject and is free in all
     its periods, inside the school's extra periods a day over the whole plan,
-    or to a temporary teacher. An answer that breaks this is never kept.
+    or to a temporary teacher. The periods of classes handed over already in
+    this leave count, and the principal, where the school allows it, is given
+    a class only when no other colleague is left for it. An answer that
+    breaks this is never kept.
   - **Only suggested:** Apply hands over classes and Class teacher posts as
     below and nothing else. Naming someone for a paper gives them no access
     to papers or marks, and the admin moves a responsibility in School
     set-up.
   - **When something changes after it is written** (`planChanges()`): the
-    page says what changed. If the plan could no longer be applied (the
-    dates, the timetable, a colleague's leave or the substitution rules), the
-    rules' plan takes its place until "Write again".
+    page says what changed, and offers "Write again". If the plan could no
+    longer be applied (the dates, the timetable, the substitution rules, or
+    the leave of a colleague it gives something), the rules' plan takes its
+    place until then; a new test, or the leave of a colleague it gives
+    nothing, leaves it standing. It weighs who is on leave on every day of
+    the leave, not the first 63.
   - **How it is tested:** `npm run leave-plan:bank` puts sixteen made-up
     leaves (`lib/leave/rahat-plan-bank.ts`) to each model in the running and
     to the rules, and scores each plan on what a good one must hold. It makes

@@ -424,17 +424,21 @@ export async function readLongLeavesIApprove(
   const [leavesRes, settings] = await Promise.all([
     supabase
       .from("staff_leaves")
-      .select("staff_id, starts_on, ends_on, back_on, state")
+      .select("staff_id, starts_on, ends_on, back_on, state, source")
       .eq("school_id", schoolId)
       .in(
         "staff_id",
         approve.map((p) => p.id),
       )
       .gte("ends_on", today)
-      .order("starts_on"),
+      .order("starts_on")
+      .order("applied_at")
+      .order("id"),
     readSchoolSettings(supabase, schoolId),
   ]);
-  const rows = readData(leavesRes) ?? [];
+  const read = readData(leavesRes) ?? [];
+  // A sickness comes after the leaves applied for: of two from one day the first is planned, as long_leave_i_plan_from() has it.
+  const rows = [...read.filter((r) => r.source !== "emergency"), ...read.filter((r) => r.source === "emergency")];
   const nameOf = new Map(approve.map((p) => [p.id, p.name] as const));
   return rows.flatMap((r) => {
     if (r.state !== "applied" && r.state !== "approved") return [];

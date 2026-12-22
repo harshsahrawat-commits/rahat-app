@@ -2438,13 +2438,13 @@
      "label": "Apply plan, then Hand over",
      "does": "Hands each of their classes and their Class teacher post in the Sections the person arranges to the colleague the plan names, for the leave's days; the plan is made again at the press and nothing is applied if it changed",
      "calls": "app/actions/leave-plan.applyLongLeavePlan",
-     "at": "app/[school]/leave/plan/ApplyPlan.tsx:72"
+     "at": "app/[school]/leave/plan/ApplyPlan.tsx:75"
     },
     {
      "label": "Write again",
      "does": "Asks Rahat to write its own plan again, when what it was made from has changed or the last try failed; the first plan is asked for by itself when the page opens. Only where Rahat's own plan is switched on (LONG_LEAVE_PLAN), which it isn't yet",
-     "calls": "app/actions/write-leave-plan.writeLongLeavePlan",
-     "at": "app/[school]/leave/plan/WritePlan.tsx:50"
+     "calls": "app/api/leave/plan",
+     "at": "app/[school]/leave/plan/WritePlan.tsx:71"
     }
    ],
    "leadsTo": [
@@ -2452,7 +2452,7 @@
      "label": "\u2190 Leave",
      "to": "/[school]/leave",
      "when": null,
-     "at": "app/[school]/leave/plan/page.tsx:56"
+     "at": "app/[school]/leave/plan/page.tsx:52"
     }
    ],
    "access": [
@@ -2476,7 +2476,7 @@
      ],
      "result": "opens",
      "note": "The plan for a leave among their own: the long leave, waiting or approved, of someone whose leave they approve today (staff_i_approve_leave()), or the approved long leave of a teacher with a lesson during it in a Section whose substitution they arrange (sections_i_arrange()). The admin arranges substitutions for every Section (the owner, 13 December 2026), so sees the plan of any approved long leave of a teacher with a lesson during it. Any other address shows 'This isn't a plan you see' and reads no timetable.",
-     "at": "app/[school]/leave/plan/page.tsx:80",
+     "at": "app/[school]/leave/plan/page.tsx:76",
      "text": "if (!leave) {"
     },
     {

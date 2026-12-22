@@ -19,7 +19,7 @@ function best(c: BankCase): number {
   const everyone = [null, ...f.colleagues.map((x) => x.staffId)];
   const right = (plan: KeptPlan) => scorePlan(c, plan).right;
   let top = -1;
-  for (const who of product(f.groups.map((g) => [null, ...classCandidates(g, f.colleagues, f.rules).map((x) => x.colleague.staffId)]))) {
+  for (const who of product(f.groups.map((g) => [null, ...classCandidates(g, f).map((x) => x.colleague.staffId)]))) {
     for (const stand of product(f.sections.map((s) => [null, ...standInCandidates(s.sectionId, f.colleagues).map((x) => x.staffId)]))) {
       const plan: KeptPlan = {
         summary: "",

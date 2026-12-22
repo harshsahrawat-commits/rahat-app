@@ -39,10 +39,6 @@ import { readLongLeavePlan, readLongLeavesIPlan } from "../plan-read";
 import ApplyPlan from "./ApplyPlan";
 import RahatPart, { RahatNotice } from "./RahatPart";
 
-// Writing Rahat's plan is a server action, which runs within the page's time
-// on Vercel (maxDuration): five minutes, stated as the Calendar page does.
-export const maxDuration = 300;
-
 export const metadata: Metadata = { title: `${LEAVE_COPY.plan.title} — Rahat` };
 
 const P = LEAVE_COPY.plan;

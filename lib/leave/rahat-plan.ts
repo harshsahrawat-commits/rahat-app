@@ -40,6 +40,7 @@ import {
   type LongLeavePlan,
   type PlanColleague,
   type PlanRules,
+  type PlanSlot,
 } from "./long-leave-plan";
 
 /** One of her responsibilities besides teaching and Class teacher: "Leave approver (Class 3)", "Head of Finance". */
@@ -62,8 +63,8 @@ export type PlanEvent = {
 /** A test of one of her groups held, or with marks due, during her leave. */
 export type PlanTest = { groupId: string; name: string; heldOn: string | null; marksDueOn: string | null };
 
-/** A group Apply has handed over already, and to whom. */
-export type HandedGroup = { groupId: string; label: string; subjectId: string; staffId: string; name: string };
+/** A group Apply has handed over already, to whom, and its periods, which count in their extra periods a day. */
+export type HandedGroup = { groupId: string; label: string; subjectId: string; staffId: string; name: string; slots: readonly PlanSlot[] };
 
 export type PlanFacts = {
   leave: { name: string; startsOn: string; endsOn: string; from: string; sessionEndsOn: string; leavesOn: string | null };
@@ -113,8 +114,20 @@ export function groupsWithPapers(facts: Pick<PlanFacts, "groups" | "handed" | "e
   ].filter((g) => with_.has(g.groupId));
 }
 
-/** Who Rahat's plan may give one of her classes: free in all its periods, and teaching its subject. */
-export const classCandidates = (g: HerGroup, colleagues: readonly PlanColleague[], rules: PlanRules) => groupCandidates(g, colleagues, rules, { subjectOnly: true });
+/** The extra periods a day each colleague has from her classes handed over already, by staff id and weekday. */
+function handedPerDay(handed: readonly HandedGroup[]): Map<string, Map<number, number>> {
+  const out = new Map<string, Map<number, number>>();
+  for (const g of handed) {
+    const days = out.get(g.staffId) ?? new Map<number, number>();
+    for (const [day, n] of periodsPerDay(g.slots)) days.set(day, (days.get(day) ?? 0) + n);
+    out.set(g.staffId, days);
+  }
+  return out;
+}
+
+/** Who Rahat's plan may give one of her classes: free in all its periods, and teaching its subject. The principal comes last (planProblems()). */
+export const classCandidates = (g: HerGroup, facts: Pick<PlanFacts, "colleagues" | "rules" | "handed">) =>
+  groupCandidates(g, facts.colleagues, facts.rules, { subjectOnly: true, already: handedPerDay(facts.handed) });
 
 /** Who may be suggested to set and mark a group's papers: whoever teaches its subject. Whoever is given the class may too (planProblems()). */
 export function paperCandidates(subjectId: string, colleagues: readonly PlanColleague[]): PlanColleague[] {
@@ -124,8 +137,33 @@ export function paperCandidates(subjectId: string, colleagues: readonly PlanColl
 const WEEKDAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export const weekdayName = (n: number) => WEEKDAYS[n] ?? `Day ${n}`;
 
-/** Words that guess at why she is away. Rahat is never told, so a plan that says one is refused. */
-const GUESSES_WHY = /\b(matern\w*|patern\w*|pregnan\w*|bab(?:y|ies)|child ?birth|deliver(?:y|ing) (?:of )?(?:her|a|the) (?:baby|child)|sick(?:ness)?|ill(?:ness)?|medical|surgery|hospital\w*|unwell|bereave\w*|sabbatical|childcare)\b/i;
+/** Words that guess at why she is away. Rahat is never told, so a plan that says one is refused (guessesWhy()). */
+const GUESSES_WHY = /\b(matern\w*|patern\w*|pregnan\w*|bab(?:y|ies)|child ?birth|deliver(?:y|ing) (?:of )?(?:her|a|the) (?:baby|child)|sick(?:ness)?|ill(?:ness)?|medical|surgery|hospital\w*|unwell|bereave\w*|sabbatical|childcare)\b/gi;
+
+/**
+ * Whether words say or guess why she is away. A word the school itself uses
+ * in a name Rahat was given (a colleague called Baby Thomas, "Hospitality,
+ * 11-A", "Medical check-up day") is no guess, however much of the name is
+ * written, unless it speaks of a leave ("on medical leave").
+ */
+function guessesWhy(words: readonly string[], facts: PlanFacts): boolean {
+  const names = [
+    facts.leave.name,
+    ...facts.colleagues.map((c) => c.name),
+    ...facts.groups.map((g) => g.label),
+    ...facts.handed.flatMap((g) => [g.label, g.name]),
+    ...facts.sections.map((s) => s.label),
+    ...facts.events.map((e) => e.name),
+    ...facts.tests.map((t) => t.name),
+    ...facts.duties.map((d) => d.label),
+    ...[...facts.colleagueDuties.values()].flat(),
+  ];
+  const inNames = new Set(names.flatMap((n) => [...n.matchAll(GUESSES_WHY)].map((m) => m[0].toLowerCase())));
+  return words.some((w) => [...w.matchAll(GUESSES_WHY)].some((m) => !inNames.has(m[0].toLowerCase()) || /^\s+(?:leave|reasons?|grounds)\b/i.test(w.slice(m.index + m[0].length))));
+}
+
+/** A value of the model's that is on no list, as it is told back to it. */
+const quoted = (value: string) => `"${value.slice(0, 80)}"`;
 
 /**
  * Why a plan cannot stand, in sentences the model can act on; empty when it
@@ -136,10 +174,11 @@ const GUESSES_WHY = /\b(matern\w*|patern\w*|pregnan\w*|bab(?:y|ies)|child ?birth
 export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
   const out: string[] = [];
   const colleague = new Map(facts.colleagues.map((c) => [c.staffId, c] as const));
+  const called = (staff: string) => colleague.get(staff)?.name ?? quoted(staff);
   const once = <T>(what: string, wanted: readonly { id: string; label: string }[], given: readonly T[], idOf: (x: T) => string): Map<string, T> => {
     const found = new Map<string, T>();
     for (const x of given) {
-      if (!wanted.some((w) => w.id === idOf(x))) out.push(`An answer names ${what} that is not on the list.`);
+      if (!wanted.some((w) => w.id === idOf(x))) out.push(`An answer names ${what} that is not on the list: ${quoted(idOf(x))}.`);
       else if (found.has(idOf(x))) out.push(`${wanted.find((w) => w.id === idOf(x))!.label} is answered twice.`);
       else found.set(idOf(x), x);
     }
@@ -149,15 +188,18 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
 
   const groups = once("a class", facts.groups.map((g) => ({ id: g.groupId, label: g.label })), plan.groups, (g) => g.group);
   const taken = new Map<string, Map<string, string>>();
+  const before = handedPerDay(facts.handed);
   const perDay = new Map<string, Map<number, number>>();
+  const principals: HerGroup[] = [];
   for (const g of facts.groups) {
     const staff = groups.get(g.groupId)?.staff ?? null;
     if (staff === null) continue;
-    const who = classCandidates(g, facts.colleagues, facts.rules).find((c) => c.colleague.staffId === staff);
+    const who = classCandidates(g, facts).find((c) => c.colleague.staffId === staff);
     if (!who) {
-      out.push(`${colleague.get(staff)?.name ?? "Someone not on the list"} cannot take ${g.label}: only the people listed under it can.`);
+      out.push(`${called(staff)} cannot take ${g.label}: only the people listed under it can.`);
       continue;
     }
+    if (who.colleague.isPrincipal) principals.push(g);
     const theirs = taken.get(staff) ?? new Map<string, string>();
     for (const s of g.slots) {
       const other = theirs.get(slotKey(s));
@@ -165,14 +207,25 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
       else theirs.set(slotKey(s), g.label);
     }
     taken.set(staff, theirs);
-    const days = perDay.get(staff) ?? new Map<number, number>();
+    const days = perDay.get(staff) ?? new Map(before.get(staff));
     for (const [day, n] of periodsPerDay(g.slots)) days.set(day, (days.get(day) ?? 0) + n);
     perDay.set(staff, days);
   }
   for (const [staff, days] of perDay) {
     for (const [day, n] of days) {
-      if (n > facts.rules.maxADay) out.push(`${colleague.get(staff)!.name} is given ${n} extra periods on ${weekdayName(day)}; the most the school allows is ${facts.rules.maxADay}.`);
+      if (n > facts.rules.maxADay) out.push(`${colleague.get(staff)!.name} is given ${n} extra periods on ${weekdayName(day)}${before.get(staff)?.has(day) ? ", with those handed over already" : ""}; the most the school allows is ${facts.rules.maxADay}.`);
     }
+  }
+
+  // The principal only when nobody else is left for the class, with everything else as this plan gives it.
+  for (const g of principals) {
+    const left = classCandidates(g, facts).find(
+      ({ colleague: c }) =>
+        !c.isPrincipal &&
+        !g.slots.some((s) => taken.get(c.staffId)?.has(slotKey(s))) &&
+        [...periodsPerDay(g.slots)].every(([day, n]) => ((perDay.get(c.staffId) ?? before.get(c.staffId))?.get(day) ?? 0) + n <= facts.rules.maxADay),
+    );
+    if (left) out.push(`${g.label} goes to the principal, but ${left.colleague.name} is still free for it.`);
   }
 
   const posts = once("a Section", facts.sections.map((x) => ({ id: x.sectionId, label: `Class teacher of ${x.label}` })), plan.posts, (p) => p.section);
@@ -181,7 +234,7 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
     const staff = posts.get(sec.sectionId)?.staff ?? null;
     if (staff === null) continue;
     if (!standInCandidates(sec.sectionId, facts.colleagues).some((c) => c.staffId === staff)) {
-      out.push(`${colleague.get(staff)?.name ?? "Someone not on the list"} cannot stand in as Class teacher of ${sec.label}: only the people listed under it can.`);
+      out.push(`${called(staff)} cannot stand in as Class teacher of ${sec.label}: only the people listed under it can.`);
     } else if (standing.has(staff)) out.push(`${colleague.get(staff)!.name} stands in as Class teacher of two Sections.`);
     standing.add(staff);
   }
@@ -191,26 +244,23 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
   for (const g of withPapers) {
     const answer = papers.get(g.groupId);
     if (!answer) continue;
-    const takes = g.handedTo ?? groups.get(g.groupId)?.staff ?? null;
+    // Whoever has it already may have gone on leave since: then its papers may be a temporary teacher's.
+    const takes = g.handedTo !== null ? (colleague.has(g.handedTo) ? g.handedTo : null) : (groups.get(g.groupId)?.staff ?? null);
     if (answer.staff === null) {
       if (takes !== null) out.push(`The papers of ${g.label} go to a temporary teacher, but the class goes to ${colleague.get(takes)?.name ?? "a colleague"}.`);
     } else if (answer.staff !== takes && !paperCandidates(g.subjectId, facts.colleagues).some((c) => c.staffId === answer.staff)) {
-      out.push(`${colleague.get(answer.staff)?.name ?? "Someone not on the list"} does not teach the subject of ${g.label}, so cannot set and mark its papers.`);
+      out.push(`${called(answer.staff)} does not teach the subject of ${g.label}, so cannot set and mark its papers.`);
     }
   }
 
   const duties = once("a responsibility", facts.duties.map((d) => ({ id: d.id, label: d.label })), plan.duties, (d) => d.duty);
   const events = once("an event", eventsToAnswer(facts).map((e) => ({ id: e.id, label: e.name })), plan.events, (e) => e.event);
   for (const staff of [...[...duties.values()].map((d) => d.staff), ...[...events.values()].map((e) => e.staff)]) {
-    if (staff !== null && !colleague.has(staff)) out.push("A responsibility or an event names someone who is not on the list of colleagues.");
+    if (staff !== null && !colleague.has(staff)) out.push(`${quoted(staff)} is not on the list of colleagues, yet is named for a responsibility or an event.`);
   }
 
   const words = [plan.summary, ...plan.groups.map((g) => g.reason), ...plan.posts.map((p) => p.reason), ...plan.papers.map((p) => p.reason), ...plan.duties.map((d) => d.reason), ...plan.events.map((e) => e.what)];
-  // An event's or a test's own name may hold such a word ("Medical check-up"), so only the plan's other words count.
-  const names = [...facts.events.map((e) => e.name), ...facts.tests.map((t) => t.name), ...facts.duties.map((d) => d.label), ...[...facts.colleagueDuties.values()].flat()].filter(Boolean);
-  if (words.some((w) => GUESSES_WHY.test(names.reduce((rest, n) => rest.split(n).join(" "), w)))) {
-    out.push("The plan says or guesses why the teacher is away. Leave that out.");
-  }
+  if (guessesWhy(words, facts)) out.push("The plan says or guesses why the teacher is away. Leave that out.");
   return [...new Set(out)];
 }
 
@@ -222,14 +272,13 @@ export const eventsToAnswer = (facts: Pick<PlanFacts, "events">) => facts.events
  * Apply use for the rules' plan too; null when it no longer fits: a class it
  * has no answer for, or someone who can no longer take what it gives them.
  */
-export function planFromKept(kept: KeptPlan, left: Pick<PlanFacts, "groups" | "sections" | "colleagues" | "rules">): LongLeavePlan | null {
+export function planFromKept(kept: KeptPlan, left: Pick<PlanFacts, "groups" | "sections" | "colleagues" | "rules" | "handed">): LongLeavePlan | null {
   const groupIds = new Set(left.groups.map((g) => g.groupId));
   const sectionIds = new Set(left.sections.map((s) => s.sectionId));
   const plan: KeptPlan = { ...kept, groups: kept.groups.filter((g) => groupIds.has(g.group)), posts: kept.posts.filter((p) => sectionIds.has(p.section)), papers: [], duties: [], events: [] };
   const facts: PlanFacts = {
     ...left,
     leave: { name: "", startsOn: "", endsOn: "", from: "", sessionEndsOn: "", leavesOn: null },
-    handed: [],
     colleagueDuties: new Map(),
     duties: [],
     events: [],
@@ -264,7 +313,9 @@ const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(valu
  * The parts, from the timetable as it was before Apply (a class handed over
  * still counts as hers), so handing over one class never makes the plan for
  * the rest out of date. Nothing that moves by itself from day to day is in
- * it: not today's date, nor the substitutions each took this month.
+ * it: not today's date, nor the substitutions each took this month. `away`
+ * is whoever is on leave on any day of hers, past days included, never only
+ * of the days still to come.
  */
 export function madeFrom(
   /** Her classes and Sections, and every colleague, those on leave themselves included. */
@@ -272,7 +323,7 @@ export function madeFrom(
   rest: Pick<PlanFacts, "rules" | "duties" | "events" | "tests"> & { endsOn: string; leavesOn: string | null; away: ReadonlySet<string> },
 ): MadeFrom {
   const sorted = (xs: Iterable<string>) => [...xs].sort();
-  const forGroups = whole.groups.map((g) => ({ id: g.groupId, who: classCandidates(g, whole.colleagues, rest.rules).map((c) => ({ id: c.colleague.staffId, knows: c.knows })) }));
+  const forGroups = whole.groups.map((g) => ({ id: g.groupId, who: classCandidates(g, { colleagues: whole.colleagues, rules: rest.rules, handed: [] }).map((c) => ({ id: c.colleague.staffId, knows: c.knows })) }));
   const forSections = whole.sections.map((s) => ({ id: s.sectionId, who: standInCandidates(s.sectionId, whole.colleagues).map((c) => c.staffId) }));
   // Only the leave of someone who could otherwise take something of hers bears on the plan.
   const could = new Set([...forGroups.flatMap((g) => g.who.map((c) => c.id)), ...forSections.flatMap((s) => s.who)]);
@@ -300,7 +351,7 @@ export const madeFromText = (m: MadeFrom) => JSON.stringify(m);
  * What changed between the facts a plan was written from and today's.
  * `stops` are the changes that make its classes or stand-ins doubtful, so it
  * is no longer applied; `since` are the ones that leave them as they are (a
- * new test, a new duty), which the page only mentions. A plan whose facts
+ * new test, a new duty, the leave of someone it gives nothing to), which the page only mentions. A plan whose facts
  * cannot be read counts as made from another timetable.
  */
 export function planChanges(was: string, now: MadeFrom): { stops: PlanChange[]; since: PlanChange[] } {
@@ -317,8 +368,9 @@ export function planChanges(was: string, now: MadeFrom): { stops: PlanChange[]; 
   if (old.rules !== now.rules) stops.push("rules");
   // The school's rules decide who could take a class too, so new rules are named alone.
   if (old.classes !== now.classes || (old.free !== now.free && old.rules === now.rules)) stops.push("timetable");
-  if (old.away !== now.away && old.free === now.free) stops.push("leave");
   const since: PlanChange[] = [];
+  // The page stops the plan itself when it gives something to the person now on leave (readRahatPlan()).
+  if (old.away !== now.away) since.push("leave");
   if (old.duties !== now.duties) since.push("duties");
   if (old.events !== now.events) since.push("events");
   return { stops, since };

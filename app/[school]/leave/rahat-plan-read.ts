@@ -61,6 +61,9 @@ export type PlanBase = {
   left: { groups: HerGroup[]; sections: HerSection[]; colleagues: PlanColleague[] };
   /** The same with nothing handed over yet and nobody else away (madeFrom()). */
   whole: { groups: HerGroup[]; sections: HerSection[]; colleagues: PlanColleague[] };
+  /** Whoever is on leave on any day of hers, past days included, so that no day passing changes it (madeFrom()). */
+  awayEver: ReadonlySet<string>;
+  /** Whoever is on leave on a day still to plan. */
   away: ReadonlySet<string>;
   handed: HandedGroup[];
   /** Each Section's Class, and each Section in words. */
@@ -91,7 +94,7 @@ export function eventsDuring(base: Pick<PlanBase, "leave" | "sessionEndsOn" | "w
       groupIds: day.kind === "exam" ? groups.map((g) => g.groupId) : [],
     });
   }
-  return [...out.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id)).slice(0, MOST_EVENTS);
+  return [...out.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id));
 }
 
 /** Everyone's responsibilities on a day besides teaching and Class teacher, or one person's: "Leave approver (Class 3)", "Head of Finance". */
@@ -132,15 +135,19 @@ async function readDuties({ supabase, schoolId }: Reader, day: string, onlyStaff
 async function readTests({ supabase, schoolId }: Reader, leave: LongLeave): Promise<PlanTest[]> {
   void schoolId; // The database reads her school from the leave itself.
   const rows = readData(await supabase.rpc("long_leave_tests", { p_staff: leave.staffId, p_starts_on: leave.startsOn })) ?? [];
-  return rows.slice(0, MOST_TESTS).map((t) => ({ groupId: t.teaching_group_id, name: t.name, heldOn: t.held_on, marksDueOn: t.marks_due_on }));
+  return rows.map((t) => ({ groupId: t.teaching_group_id, name: t.name, heldOn: t.held_on, marksDueOn: t.marks_due_on }));
 }
 
-/** What the plan is made from besides the timetable, and the parts of it that say when a plan is out of date. */
+/**
+ * What the plan is made from besides the timetable, and the parts of it that
+ * say when a plan is out of date: every event and test of the leave, the past
+ * ones too, so that no day passing makes a plan out of date.
+ */
 async function readRest(actor: Reader, base: PlanBase, calendars: readonly DatedCalendar[], everyone: boolean) {
   const [dutiesOf, tests] = await Promise.all([readDuties(actor, base.from, everyone ? undefined : base.leave.staffId), readTests(actor, base.leave)]);
   const events = eventsDuring(base, calendars);
   const duties = dutiesOf.get(base.leave.staffId) ?? [];
-  const now = madeFrom(base.whole, { rules: base.rules, duties, events, tests, endsOn: base.leave.endsOn, leavesOn: base.leavesOn, away: base.away });
+  const now = madeFrom(base.whole, { rules: base.rules, duties, events, tests, endsOn: base.leave.endsOn, leavesOn: base.leavesOn, away: base.awayEver });
   return { dutiesOf, duties, events, tests, now };
 }
 
@@ -160,8 +167,8 @@ export async function readPlanFacts(actor: Reader, base: PlanBase, calendars: re
     ),
     duties: rest.duties,
     // What is over by the plan's first day needs no plan, unless its marks are still due.
-    events: rest.events.filter((e) => (e.marksDueOn ?? e.endsOn) >= base.from || e.endsOn >= base.from),
-    tests: rest.tests.filter((t) => (t.heldOn ?? "") >= base.from || (t.marksDueOn ?? "") >= base.from),
+    events: rest.events.filter((e) => (e.marksDueOn ?? e.endsOn) >= base.from || e.endsOn >= base.from).slice(0, MOST_EVENTS),
+    tests: rest.tests.filter((t) => (t.heldOn ?? "") >= base.from || (t.marksDueOn ?? "") >= base.from).slice(0, MOST_TESTS),
     periodNames: base.periodNames,
   };
   return { facts, from: rest.now };
@@ -191,6 +198,13 @@ export type RahatPlanView = {
   events: { id: string; name: string; startsOn: string; endsOn: string; who: string | null; what: string }[];
 };
 
+/** The kept plan's row, by the leave the database names for her and her first day (a sickness may begin the same day). */
+async function readKeptRow({ supabase, schoolId }: Reader, leave: LongLeave) {
+  const id = readData(await supabase.rpc("long_leave_i_plan_from", { p_staff: leave.staffId, p_starts_on: leave.startsOn }));
+  if (!id) return null;
+  return readData(await supabase.from("long_leave_plans").select("plan, made_from, made_at, writing_since, tries_on, tries").eq("school_id", schoolId).eq("leave_id", id).maybeSingle());
+}
+
 /** The kept plan of one leave, checked against today's facts; with `plan`, its classes and stand-ins when it still holds. */
 export async function readRahatPlan(
   actor: Reader,
@@ -199,17 +213,9 @@ export async function readRahatPlan(
   today: string,
   now: Date = new Date(),
 ): Promise<{ view: RahatPlanView; plan: LongLeavePlan | null }> {
-  const { supabase, schoolId } = actor;
   const [rest, row] = await Promise.all([
     readRest(actor, base, calendars, false),
-    supabase
-      .from("long_leave_plans")
-      .select("plan, made_from, made_at, writing_since, tries_on, tries")
-      .eq("school_id", schoolId)
-      .eq("leave_staff_id", base.leave.staffId)
-      .eq("leave_starts_on", base.leave.startsOn)
-      .maybeSingle()
-      .then((r) => readData(r)),
+    readKeptRow(actor, base.leave),
   ]);
   const view: RahatPlanView = { state: "none", stops: [], since: [], canWrite: true, writing: false, writtenAt: null, summary: "", papers: [], duties: [], events: [] };
   if (!row) return { view, plan: null };
@@ -223,9 +229,13 @@ export async function readRahatPlan(
   }
 
   const changed = planChanges(row.made_from, rest.now);
-  const plan = changed.stops.length === 0 ? planFromKept(kept, { ...base.left, rules: base.rules }) : null;
-  // The same facts, yet someone can no longer take what the plan gives them: the timetable moved under it.
-  view.stops = plan === null && changed.stops.length === 0 ? ["timetable"] : changed.stops;
+  const plan = changed.stops.length === 0 ? planFromKept(kept, { ...base.left, rules: base.rules, handed: base.handed }) : null;
+  // The same timetable, yet someone can no longer take what the plan still gives them: they are on leave themselves, else the timetable moved under it.
+  const given = [
+    ...base.left.groups.map((g) => kept.groups.find((x) => x.group === g.groupId)?.staff),
+    ...base.left.sections.map((x) => kept.posts.find((p) => p.section === x.sectionId)?.staff),
+  ];
+  view.stops = plan !== null || changed.stops.length > 0 ? changed.stops : given.some((staff) => staff && base.away.has(staff)) ? ["leave"] : ["timetable"];
   view.since = changed.since;
   if (plan === null) {
     view.state = writing ? "writing" : "outdated";

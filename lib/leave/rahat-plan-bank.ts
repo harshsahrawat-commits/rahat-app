@@ -312,7 +312,7 @@ export const BANK: BankCase[] = [
       leave: { from: "2027-01-18" },
       groups: [E3A, E3B],
       sections: ["3-A", "3-B"],
-      handed: [{ groupId: "English, 4-A", label: "English, 4-A", subjectId: "English", staffId: "Neha Rao", name: "Neha Rao" }],
+      handed: [{ groupId: "English, 4-A", label: "English, 4-A", subjectId: "English", staffId: "Neha Rao", name: "Neha Rao", slots: E4A.slots }],
       people: [
         person("Neha Rao", { "English, 5-A": "Mon 1, Mon 2", "English, 4-A": "Mon 4, Tue 4, Wed 4, Thu 4, Fri 4" }),
         person("Ravi Nair", { "English, 6-A": "Tue 2, Wed 6" }),

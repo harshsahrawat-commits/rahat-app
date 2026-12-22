@@ -32,7 +32,7 @@ export const PLAN_SYSTEM_PROMPT = `You plan how an Indian school carries on whil
 
 You are given the teacher's classes with the colleagues who are free for each, the Sections they are Class teacher of, their other responsibilities, and the exams, tests and events during the leave. Think about all of it together, then answer:
 
-- classes: for every class, one colleague listed under it, or "${TEMP}". A class keeps one person for the whole leave. Everyone listed teaches the subject; prefer someone who teaches this Section too. Use "${TEMP}" when nobody is listed, or when the people listed are needed more for the teacher's other classes. Never give two classes with the same period to one person, and never more extra periods on one day, over all the classes you give them, than the school allows. Spread the work: prefer someone with fewer periods of their own and fewer substitutions this month when both know the class equally well. Keep a colleague off a class when their own responsibilities during an exam week would clash, if someone else can take it.
+- classes: for every class, one colleague listed under it, or "${TEMP}". A class keeps one person for the whole leave. Everyone listed teaches the subject; prefer someone who teaches this Section too. Use "${TEMP}" when nobody is listed, or when the people listed are needed more for the teacher's other classes. Give the principal a class only when nobody else listed under it is left. Never give two classes with the same period to one person, and never more extra periods on one day, over all the classes you give them and those they have already, than the school allows. Spread the work: prefer someone with fewer periods of their own and fewer substitutions this month when both know the class equally well. Keep a colleague off a class when their own responsibilities during an exam week would clash, if someone else can take it.
 - class_teacher: for every Section, one person listed under it, or "${NOBODY}". Nobody stands in for two Sections. Prefer the person who will see the Section most once your plan is in place, the classes you give them included.
 - papers: for every class listed under "Papers to set and mark" and no other class, who sets and marks them: whoever you give the class, or another teacher of the subject when that person does not teach it. "${TEMP}" only when the class goes to a temporary teacher and no colleague teaches the subject.
 - duties: for every responsibility, the colleague best placed to hold it meanwhile, or "${NOBODY}" when it can wait or the school has someone for it already.
@@ -94,13 +94,13 @@ export function planText(facts: PlanFacts, called: Named = names(facts)): string
   if (facts.groups.length === 0) lines.push("None.");
   for (const g of facts.groups) {
     lines.push(`- ${called.group.get(g.groupId)}: ${g.slots.length} periods a week (${periodsInWords(g.slots, facts)}). Free for all of them:`);
-    const free = classCandidates(g, facts.colleagues, facts.rules);
+    const free = classCandidates(g, facts);
     if (free.length === 0) lines.push(`  - nobody, so "${TEMP}"`);
-    for (const c of free) lines.push(`  - ${who(c.colleague)}: ${c.knows === "subject_and_section" ? "teaches the subject, and this Section too" : "teaches the subject"}`);
+    for (const c of free) lines.push(`  - ${who(c.colleague)}: ${c.knows === "subject_and_section" ? "teaches the subject, and this Section too" : "teaches the subject"}${c.colleague.isPrincipal ? "; the principal, only when nobody else listed is left for it" : ""}`);
   }
   if (facts.handed.length > 0) {
-    lines.push("", "CLASSES ALREADY WITH A COLLEAGUE (not to plan again)");
-    for (const g of facts.handed) lines.push(`- ${called.group.get(g.groupId)}: ${called.person.get(g.staffId) ?? oneLine(g.name)}`);
+    lines.push("", "CLASSES ALREADY WITH A COLLEAGUE (not to plan again; their periods count in that person's extra periods a day)");
+    for (const g of facts.handed) lines.push(`- ${called.group.get(g.groupId)}: ${called.person.get(g.staffId) ?? oneLine(g.name)}, ${g.slots.length} extra periods a week (${periodsInWords(g.slots, facts)})`);
   }
 
   lines.push("", "CLASS TEACHER OF");
@@ -120,7 +120,9 @@ export function planText(facts: PlanFacts, called: Named = names(facts)): string
   lines.push("", "PAPERS TO SET AND MARK");
   if (papers.length === 0) lines.push("None.");
   for (const g of papers) {
-    lines.push(`- ${called.group.get(g.groupId)}${g.handedTo ? ` (already with ${called.person.get(g.handedTo) ?? "a colleague"})` : ""}:`);
+    const has = g.handedTo === null ? null : (called.person.get(g.handedTo) ?? null);
+    const away = g.handedTo !== null && has === null ? oneLine(facts.handed.find((h) => h.groupId === g.groupId)!.name) : null;
+    lines.push(`- ${called.group.get(g.groupId)}${has ? ` (already with ${has})` : away ? ` (with ${away} now, who is away for part of the leave)` : ""}:`);
     for (const e of facts.events) if (e.groupIds.includes(g.groupId)) lines.push(`  - exam <name>${oneLine(e.name)}</name>, ${days(e.startsOn, e.endsOn)}${e.marksDueOn ? `, marks due ${e.marksDueOn}` : ""}`);
     for (const t of facts.tests) if (t.groupId === g.groupId) lines.push(`  - test <name>${oneLine(t.name)}</name>${t.heldOn ? `, ${t.heldOn}` : ""}${t.marksDueOn ? `, marks due ${t.marksDueOn}` : ""}`);
     const teach = paperCandidates(g.subjectId, facts.colleagues);
@@ -142,24 +144,22 @@ export function planText(facts: PlanFacts, called: Named = names(facts)): string
   return lines.join("\n");
 }
 
-const oneOf = (xs: Iterable<string>) => z.enum([...new Set(xs)] as [string, ...string[]]);
-/** An answer about one of these, or an empty list where there are none. */
-const listOf = <T extends z.ZodRawShape>(ids: string[], shape: (id: z.ZodType<string>) => T) => z.array(z.object(shape(ids.length > 0 ? oneOf(ids) : oneOf([NOBODY]))));
-
-function schemaFor(called: Named) {
-  const people = [...called.person.values()];
-  const withTemp = oneOf([TEMP, ...people]);
-  const withNobody = oneOf([NOBODY, ...people]);
-  return z.object({
-    classes: listOf([...called.group.values()], (id) => ({ class: id, who: withTemp, reason: z.string() })),
-    class_teacher: listOf([...called.section.values()], (id) => ({ section: id, who: withNobody, reason: z.string() })),
-    papers: listOf([...called.group.values()], (id) => ({ class: id, who: withTemp, reason: z.string() })),
-    duties: listOf([...called.duty.values()], (id) => ({ responsibility: id, who: withNobody, reason: z.string() })),
-    events: listOf([...called.event.values()], (id) => ({ event: id, who: withNobody, what: z.string() })),
-    summary: z.string(),
-  });
-}
-type PlanAnswer = z.infer<ReturnType<typeof schemaFor>>;
+/**
+ * Plain words, checked in code (planProblems()): the SDK sends an enum as a
+ * hint and throws on a value outside it, so a name spelled another way would
+ * cost the whole plan instead of being sent back once.
+ */
+const NAME = z.string().describe("Exactly as written in the lists");
+const who = (from: string, orElse: string) => z.string().describe(`${from}, exactly as written, or "${orElse}"`);
+const ANSWER = z.object({
+  classes: z.array(z.object({ class: NAME, who: who("A colleague listed under the class", TEMP), reason: z.string() })),
+  class_teacher: z.array(z.object({ section: NAME, who: who("A colleague listed under the Section", NOBODY), reason: z.string() })),
+  papers: z.array(z.object({ class: NAME, who: who("A colleague", TEMP), reason: z.string() })),
+  duties: z.array(z.object({ responsibility: z.string().describe('Its code alone, such as "D1"'), who: who("A colleague", NOBODY), reason: z.string() })),
+  events: z.array(z.object({ event: z.string().describe('Its code alone, such as "E1"'), who: who("A colleague", NOBODY), what: z.string() })),
+  summary: z.string(),
+});
+type PlanAnswer = z.infer<typeof ANSWER>;
 
 const cut = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -211,7 +211,7 @@ export async function writeRahatPlan(facts: PlanFacts, use: PlanUse = { model: L
         max_tokens: PLAN_MAX_TOKENS,
         system: PLAN_SYSTEM_PROMPT,
         messages: [{ role: "user", content: `${text}${before}` }],
-        output_config: { effort: use.effort, format: zodOutputFormat(schemaFor(called)) },
+        output_config: { effort: use.effort, format: zodOutputFormat(ANSWER) },
       });
       use.keep?.(response);
       out.usage.inputTokens += response.usage.input_tokens;

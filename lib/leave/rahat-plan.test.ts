@@ -78,7 +78,7 @@ describe("a plan nobody could follow is refused", () => {
     expect(planProblems(SCHOOL, { ...GOOD, duties: [] })).toEqual(["Leave approver (Class 3) has no answer."]);
     expect(planProblems(SCHOOL, { ...GOOD, duties: [{ duty: "d1", staff: null, reason: "" }] })).toEqual([]);
     expect(planProblems(SCHOOL, { ...GOOD, duties: [{ duty: "d1", staff: "someone else", reason: "" }] })).toEqual([
-      "A responsibility or an event names someone who is not on the list of colleagues.",
+      '"someone else" is not on the list of colleagues, yet is named for a responsibility or an event.',
     ]);
   });
 
@@ -103,10 +103,59 @@ describe("a plan nobody could follow is refused", () => {
     expect(planProblems(f, { ...GOOD, events: [{ event: "e1", staff: "Amit Verma", what: "Takes 3-A to the Medical check-up day." }] })).toEqual([]);
   });
 
+  it("check 6: a colleague called Baby Thomas and a class called Hospitality are not guesses at why she is away, however the names are written", () => {
+    const f = facts({
+      groups: [her("Hospitality, 11-A", "Mon 1")],
+      people: [person("Baby Thomas", { "Hospitality, 11-B": "Tue 5" })],
+      events: [{ id: "e1", kind: "event", name: "Medical check-up day", startsOn: "2027-02-01", endsOn: "2027-02-01", marksDueOn: null, forLabels: [], groupIds: [] }],
+    });
+    const plan = (reason: string): KeptPlan => ({ summary: "", groups: [{ group: "Hospitality, 11-A", staff: "Baby Thomas", reason }], posts: [], papers: [], duties: [], events: [{ event: "e1", staff: "Baby Thomas", what: "Takes 11-A to the medical check-up." }] });
+    expect(planProblems(f, plan("Baby Thomas teaches hospitality to 11-B already."))).toEqual([]);
+    expect(planProblems(f, plan("The teacher is on medical leave."))).toEqual(["The plan says or guesses why the teacher is away. Leave that out."]);
+    expect(planProblems(f, plan("The teacher is in hospital."))).toEqual(["The plan says or guesses why the teacher is away. Leave that out."]);
+  });
+
+  it("a class handed over to Mrs Rao counts in her extra periods a day: with one allowed, she is not listed for another on Monday", () => {
+    const handed = [{ groupId: "English, 4-A", label: "English, 4-A", subjectId: "English", staffId: "Neha Rao", name: "Neha Rao", slots: at("Mon 4") }];
+    const people = [person("Neha Rao", { "English, 4-A": "Mon 4" })];
+    const plan: KeptPlan = { summary: "", groups: [{ group: "English, 3-A", staff: "Neha Rao", reason: "" }], posts: [], papers: [], duties: [], events: [] };
+    const f = facts({ groups: [her("English, 3-A", "Mon 1")], people, handed, rules: { maxADay: 1, principal: "never", order: "knows_the_class" } });
+    expect(planProblems(f, plan)).toEqual(["Neha Rao cannot take English, 3-A: only the people listed under it can."]);
+    expect(planProblems({ ...f, rules: { ...f.rules, maxADay: 2 } }, plan)).toEqual([]);
+    // Two more of hers on Monday are each allowed alone, and not together.
+    const two = { ...f, rules: { ...f.rules, maxADay: 2 }, groups: [her("English, 3-A", "Mon 1"), her("English, 3-B", "Mon 2")] };
+    expect(planProblems(two, { ...plan, groups: two.groups.map((g) => ({ group: g.groupId, staff: "Neha Rao", reason: "" })) })).toEqual([
+      "Neha Rao is given 3 extra periods on Monday, with those handed over already; the most the school allows is 2.",
+    ]);
+  });
+
+  it("the papers of a class handed over to someone now on leave may go to a temporary teacher, or to another English teacher", () => {
+    const f = facts({
+      groups: [],
+      people: [NAIR],
+      handed: [{ groupId: "English, 3-B", label: "English, 3-B", subjectId: "English", staffId: "Neha Rao", name: "Neha Rao", slots: at("Mon 2") }],
+      events: [EXAMS],
+    });
+    const plan = (staff: string | null): KeptPlan => ({ summary: "", groups: [], posts: [], papers: [{ group: "English, 3-B", staff, reason: "" }], duties: [], events: [] });
+    expect(planProblems(f, plan(null))).toEqual([]);
+    expect(planProblems(f, plan("Ravi Nair"))).toEqual([]);
+    expect(planProblems(f, plan("Neha Rao"))).not.toEqual([]);
+  });
+
+  it("the principal, whom the school allows only when nobody else can, is given a class only when no other English teacher is left for it", () => {
+    const principal = person("Anil Kapoor", { "English, 12-A": "Sat 1" }, { isPrincipal: true });
+    // Mr Nair is free for either class, and not for both: they are in the same period.
+    const f = facts({ groups: [her("English, 3-A", "Mon 1"), her("English, 3-B", "Mon 1")], people: [NAIR, principal], rules: { maxADay: 2, principal: "last", order: "knows_the_class" } });
+    const plan = (a: string | null, b: string | null): KeptPlan => ({ summary: "", groups: [{ group: "English, 3-A", staff: a, reason: "" }, { group: "English, 3-B", staff: b, reason: "" }], posts: [], papers: [], duties: [], events: [] });
+    expect(planProblems(f, plan("Ravi Nair", "Anil Kapoor"))).toEqual([]);
+    expect(planProblems(f, plan(null, "Anil Kapoor"))).toEqual(["English, 3-B goes to the principal, but Ravi Nair is still free for it."]);
+    expect(planProblems({ ...f, rules: { ...f.rules, principal: "never" } }, plan("Ravi Nair", "Anil Kapoor"))).toEqual(["Anil Kapoor cannot take English, 3-B: only the people listed under it can."]);
+  });
+
   it("a class left out, answered twice or not hers, and a stand-in who can't be one, are each named", () => {
     expect(planProblems(SCHOOL, { ...GOOD, groups: [GOOD.groups[0]!, GOOD.groups[0]!, { group: "Hindi, 9-A", staff: null, reason: "" }] })).toEqual([
       "English, 3-A is answered twice.",
-      "An answer names a class that is not on the list.",
+      'An answer names a class that is not on the list: "Hindi, 9-A".',
       "English, 3-B has no answer.",
     ]);
     // Mr Nair teaches 3-A nothing.
@@ -117,7 +166,7 @@ describe("a plan nobody could follow is refused", () => {
 });
 
 describe("the kept plan on the page and for Apply", () => {
-  const left = { groups: SCHOOL.groups, sections: SCHOOL.sections, colleagues: SCHOOL.colleagues, rules: SCHOOL.rules };
+  const left = { handed: [], groups: SCHOOL.groups, sections: SCHOOL.sections, colleagues: SCHOOL.colleagues, rules: SCHOOL.rules };
 
   it("reads back in the shape Apply uses, each with Rahat's reason, and the periods a week for a temporary teacher", () => {
     expect(planFromKept(withClass("English, 3-B", null), left)).toEqual({
@@ -164,8 +213,9 @@ describe("check 8: what changed after the plan was written", () => {
     expect(planChanges(was, made({ people: [RAO, nair, VERMA] }))).toEqual({ stops: ["timetable"], since: [] });
   });
 
-  it("a colleague's new leave stops it only when they could have taken something of hers", () => {
-    expect(planChanges(was, made({ away: ["Ravi Nair"] }))).toEqual({ stops: ["leave"], since: [] });
+  // Whether it stops the plan is for the page to say: only when the plan gives them something (rahat-plan-read.test.ts).
+  it("a colleague's new leave is named when they could have taken something of hers", () => {
+    expect(planChanges(was, made({ away: ["Ravi Nair"] }))).toEqual({ stops: [], since: ["leave"] });
     expect(planChanges(was, made({ away: ["A colleague who teaches neither"] }))).toEqual({ stops: [], since: [] });
   });
 
