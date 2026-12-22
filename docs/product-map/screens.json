@@ -3007,31 +3007,63 @@
    "route": "/[school]/fees/children/[studentId]",
    "name": "A child's fees",
    "area": "Staff",
-   "purpose": "One child's fees for the current session, month by month and head by head, and their choices and concessions, for whoever keeps fees and the admin (docs/fees.md, part 2). From a child on a Section's fees.",
+   "purpose": "One child's fees for the current session, month by month and head by head with what stands paid, their choices and concessions, recording a payment with its printed receipt, and the session's payments, for whoever keeps fees and the admin (docs/fees.md, parts 2 and 4). From a child on a Section's fees.",
    "shows": [
-    "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', or the refusal in red",
+    "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', after a payment 'Payment recorded. Receipt NGPS/FR/2026-27/0001 is in the child's documents, and the family sees it.' (or that its printing or showing failed), each said at the top of the page, or the refusal in red",
+    "'Record payment': each month still owed with a tick that ticks its heads, each head with 'Owed \u20b9\u2026', a tick and an amount starting at what is still owed, 'Total ticked: \u20b9\u2026' as boxes are ticked, then 'Received on', 'Paid by', 'Reference', 'Received from' and 'Record'; with nothing owed 'Nothing is owed for this session just now.'",
     "'Choices': each choice the child holds ('Transport: Band 2 \u00b7 From April 2026') with 'Remove', and for each head charged by choice a form with its choices and amounts, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no head charged by choice.'",
     "'Concessions': each concession the child holds with its months and 'Remove', and a form with the plan's concessions, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no concessions.'",
-    "'Month by month': each month with its total, and under it each head with its amount, the concession taken off, what is due and the due date (the database's fee_child_months()); with nothing, 'Nothing is charged for this child in this session yet.'"
+    "'Month by month': each month with its total due and paid, and under it each head with its amount, the concession taken off, what is due, what stands paid and the due date (the database's fee_child_months()); with nothing, 'Nothing is charged for this child in this session yet.'",
+    "'Payments': each payment of the session, the newest first, with its amount, day, way and reference and who paid, its receipt's number to download (or 'Not printed'), and its standing ('Received', 'Returned by the bank on \u2026' or 'Cancelled on \u2026: reason', with the cancellation's number); with none, 'No payments recorded for this session yet.'"
    ],
    "actions": [
+    {
+     "label": "Record",
+     "does": "Records the payment for the lines ticked, numbers its receipt and prints it into the child's documents, shown to the family",
+     "calls": "recordFeePayment",
+     "at": "app/[school]/fees/children/[studentId]/RecordPayment.tsx:73"
+    },
+    {
+     "label": "Returned, then Confirm",
+     "does": "Marks a cheque, draft, UPI, bank or card payment returned by the bank on a day, and prints the cancellation that replaces its receipt; those months are owed again",
+     "calls": "cancelFeePayment",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:413"
+    },
+    {
+     "label": "Cancel, then Confirm",
+     "does": "Cancels a payment recorded in error, with the reason, and prints the cancellation that replaces its receipt",
+     "calls": "cancelFeePayment",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:432"
+    },
+    {
+     "label": "Print again",
+     "does": "Prints a receipt or cancellation whose printing failed, ten minutes on, under a new number",
+     "calls": "printFeeReceiptAgain",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:387"
+    },
+    {
+     "label": "Show family",
+     "does": "Shows a printed receipt or cancellation to the family when showing it failed after printing, so it reaches their Documents",
+     "calls": "showFeeIssueToFamily",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:398"
+    },
     {
      "label": "Add (a choice)",
      "does": "Puts the child on a choice of a head from a month, until a month or open",
      "calls": "addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:138"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:222"
     },
     {
      "label": "Add (a concession)",
      "does": "Gives the child a concession from a month, until a month or open",
      "calls": "addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:191"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:275"
     },
     {
      "label": "Remove",
      "does": "Takes a choice or a concession away",
      "calls": "removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:123"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:207"
     }
    ],
    "leadsTo": [
@@ -3039,12 +3071,37 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:90"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:152"
+    },
+    {
+     "label": "A receipt's or cancellation's number (in 'Payments')",
+     "to": null,
+     "when": "Once it is printed",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:65",
+     "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Opens this page again after every save, with 'Saved.' or the refusal",
      "to": "/[school]/fees/children/[studentId]",
      "when": "after a save",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again after a refused payment, cancellation or Print again, with the refusal",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a refusal",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again when the receipt or cancellation could not be printed, saying to print it again in ten minutes",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a payment whose printing failed",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again with the receipt's or cancellation's number",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a payment, a cancellation or Print again",
      "at": "components/app/SaveForm.tsx:35"
     }
    ],
@@ -3065,7 +3122,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:114",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3078,7 +3135,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:74",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:115",
      "text": "if (!actor) notFound();"
     },
     {

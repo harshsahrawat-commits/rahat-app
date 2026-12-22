@@ -239,7 +239,18 @@ export async function readSectionFees(
   return { label: sectionName(section) ?? "", children };
 }
 
-export type FeeLine = { month: string; headId: string; head: string; choice: string | null; amount: number; concession: number; due: number; dueOn: string };
+export type FeeLine = {
+  month: string;
+  headId: string;
+  head: string;
+  choice: string | null;
+  amount: number;
+  concession: number;
+  due: number;
+  dueOn: string;
+  /** What stands paid of it: the payments neither returned nor cancelled (docs/fees.md, part 3). */
+  paid: number;
+};
 export type ChildChoice = { id: string; headId: string; choice: string; from: string; to: string | null };
 export type ChildConcession = { id: string; concessionId: string; from: string; to: string | null };
 
@@ -269,8 +280,85 @@ export async function readChildFees(
       concession: Number(l.concession),
       due: Number(l.due),
       dueOn: l.due_on,
+      paid: Number(l.paid),
     })),
     choices: (readData(choices) ?? []).map((c) => ({ id: c.id, headId: c.head_id, choice: c.choice, from: c.from_month, to: c.to_month })),
     concessions: (readData(concessions) ?? []).map((c) => ({ id: c.id, concessionId: c.concession_id, from: c.from_month, to: c.to_month })),
   };
+}
+
+// ─── A child's payments (docs/fees.md, parts 3 and 4) ───────────────────────
+
+/**
+ * A receipt or cancellation as the payments list shows it: printed or not,
+ * whether the family can see it yet (Show family, when showing it failed),
+ * and since when it has been numbered.
+ */
+export type FeeIssue = { id: string; number: string; printed: boolean; shown: boolean; numberedAt: string };
+
+export type FeePayment = {
+  id: string;
+  receivedOn: string;
+  way: string;
+  reference: string | null;
+  payer: string | null;
+  amount: number;
+  status: "received" | "returned" | "cancelled";
+  statusOn: string | null;
+  statusNote: string | null;
+  receipt: FeeIssue | null;
+  cancellation: FeeIssue | null;
+};
+
+/** A child's payments for a session, the newest first, each with its receipt and any cancellation. */
+export async function readChildPayments(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  sessionId: string,
+  studentId: string,
+): Promise<FeePayment[]> {
+  const { supabase, schoolId } = actor;
+  const rows =
+    readData(
+      await supabase
+        .from("fee_payments")
+        .select("id, received_on, way, reference, payer, amount, status, status_on, status_note, receipt_id, cancellation_id, recorded_at")
+        .eq("school_id", schoolId)
+        .eq("student_id", studentId)
+        .eq("session_id", sessionId)
+        .order("received_on", { ascending: false })
+        .order("recorded_at", { ascending: false }),
+    ) ?? [];
+  const ids = rows.flatMap((r) => [r.receipt_id, r.cancellation_id]).filter((id): id is string => id !== null);
+  const issues = ids.length
+    ? (readData(await supabase.from("issued_documents").select("id, number, pdf_file_id, family_visible_from, issued_at").eq("school_id", schoolId).in("id", ids)) ?? [])
+    : [];
+  const byId = new Map(issues.map((i) => [i.id, { id: i.id, number: i.number, printed: i.pdf_file_id !== null, shown: i.family_visible_from !== null, numberedAt: i.issued_at }]));
+  return rows.map((r) => ({
+    id: r.id,
+    receivedOn: r.received_on,
+    way: r.way,
+    reference: r.reference,
+    payer: r.payer,
+    amount: Number(r.amount),
+    status: r.status === "returned" ? "returned" : r.status === "cancelled" ? "cancelled" : "received",
+    statusOn: r.status_on,
+    statusNote: r.status_note,
+    receipt: byId.get(r.receipt_id) ?? null,
+    cancellation: r.cancellation_id ? (byId.get(r.cancellation_id) ?? null) : null,
+  }));
+}
+
+/** A receipt or cancellation that is printed and filed but that the family can't see, because showing it failed: Show family offers it. */
+export function mayShowFamily(issue: FeeIssue | null): issue is FeeIssue {
+  return !!issue && issue.printed && !issue.shown;
+}
+
+/**
+ * Whether a receipt or cancellation may be printed again now: it was never
+ * printed and was numbered more than ten minutes ago, as fees_print_again()
+ * decides (the database answers again when it is pressed).
+ */
+export function mayPrintAgain(issue: FeeIssue | null, now: Date): boolean {
+  if (!issue || issue.printed) return false;
+  return now.getTime() - new Date(issue.numberedAt).getTime() > 10 * 60 * 1000;
 }
