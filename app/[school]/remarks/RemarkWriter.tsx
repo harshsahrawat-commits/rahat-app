@@ -15,7 +15,9 @@
  * of the child (./draft.ts) and are back in it when she returns. So when
  * words still wait in another box of the same child, Save and Delete take her
  * there instead, by a move inside the page that keeps them, nudged against
- * the same stall (useRedrawNudge); a full page load would let them go.
+ * the same stall (useRedrawNudge); a full page load would let them go. Words
+ * waiting for a box she can no longer write in (a remark shared since) are let
+ * go as the box opens, so Save never leads there (review of #1614).
  *
  * A remark never says where a child stands in the class (#96): Save names the
  * words to reword before anything is sent, and the server checks again.
@@ -39,7 +41,7 @@ import { findRankPhrase } from "@/lib/remarks/place-in-class";
 import { REMARK_MAX, REMARKS_COPY } from "./copy";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
-import { boxHref, dropDraft, keepDraft, readDraft, remarkDrafts, waitingBox, type DraftBox } from "./draft";
+import { boxHref, dropDraft, forgetClosed, keepDraft, readDraft, remarkDrafts, waitingBox, type DraftBox, type StillOpen } from "./draft";
 
 const COPY = REMARKS_COPY.writer;
 
@@ -60,9 +62,11 @@ type Props = {
   names: readonly string[];
   /** The child and the classmates the teacher may see: a heard name that fits only one of them is written as the school writes it. */
   known?: readonly string[];
+  /** What the teacher may still write in about the child, as the page was drawn: unsaved words for anything else are let go. */
+  open: StillOpen;
 };
 
-export default function RemarkWriter({ slug, staffId, studentId, subjectId, label, remark, back, voice, names, known }: Props) {
+export default function RemarkWriter({ slug, staffId, studentId, subjectId, label, remark, back, voice, names, known, open }: Props) {
   const id = useId();
   const router = useRouter();
   // The screen's own key for a new remark, so a repeated Save writes one.
@@ -81,6 +85,8 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
   const [error, setError] = useState<string | null>(null);
   useRedrawNudge(pending, answered);
 
+  // Before anything leads on from here: words for a remark shared since, or a subject no longer hers, have nowhere to go.
+  useEffect(() => forgetClosed(remarkDrafts(), staffId, studentId, open), [staffId, studentId, open]);
   useEffect(() => keepDraft(remarkDrafts(), box, body, saved), [box, body, saved]);
 
   /** After a save or a delete: to the box where her unsaved words wait, or back to the list. */

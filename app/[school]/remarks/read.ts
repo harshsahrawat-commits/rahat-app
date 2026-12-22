@@ -315,6 +315,8 @@ export type WritePage =
       mine: OpenRemark[];
       /** The one of them being changed (?remark=), or null for the box that writes a new one. */
       remark: { id: string; body: string } | null;
+      /** Every remark of the person's about the child not shared yet, in any subject: unsaved words for any other are let go (./draft.ts). */
+      openIds: string[];
       about: AboutChild;
     };
 
@@ -329,8 +331,9 @@ export function firstName(fullName: string): string {
  * child as a whole for the child's Class teacher or someone who teaches the
  * child no subject), the one asked for, their open remarks in it, oldest
  * first, the one of them being changed if the address names it (?remark=),
- * and the "About the child" panel. Null when the address names no child of
- * the school.
+ * which of their remarks about the child in any subject are still open, and
+ * the "About the child" panel. Null when the address names no child of the
+ * school.
  */
 export async function readWritePage(
   actor: StaffActor,
@@ -399,8 +402,15 @@ export async function readWritePage(
     .order("id");
   const sees = { attendance: codes.includes("attendance.see") || codes.includes("attendance.mark") };
 
-  const [remarkRes, resultsRes, earlierRes, siblingsRes, schoolRes, subjectsRes, noteRows] = await Promise.all([
+  const [remarkRes, openRes, resultsRes, earlierRes, siblingsRes, schoolRes, subjectsRes, noteRows] = await Promise.all([
     remarkQuery,
+    supabase
+      .from("remarks")
+      .select("id")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .eq("writer_staff_id", actor.staffId)
+      .is("shared_at", null),
     supabase.rpc("remark_child_results", { p_student: studentId }),
     supabase
       .from("remarks")
@@ -445,6 +455,7 @@ export async function readWritePage(
     chosen,
     mine,
     remark: remark ? { id: remark.id, body: remark.body } : null,
+    openIds: (readData(openRes) ?? []).map((r) => r.id),
     about: {
       seesEverySubject: codes.includes("marks.see_published"),
       results: resultsByYear(readData(resultsRes) ?? []),

@@ -131,14 +131,18 @@ describe("a child's remarks on the child's page", () => {
 /**
  * Mrs Sharma (teacher; Class teacher of 3-A, and Aarav's English teacher):
  * one open remark about Aarav's English, one open remark about Aarav as a
- * whole, and three shared at two meetings, handed back out of order.
+ * whole, and three shared at two meetings, handed back out of order. The two
+ * shared on 20 December have ids that sort the other way round from the days
+ * they were written, as real (random) ids may.
  */
+const TENTH = "f7c2-remark-10-dec";
+const SEVENTEENTH = "0a91-remark-17-dec";
 const SHARMA_ON_AARAV = [
   { id: "open-english", subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "Reads aloud with confidence now.", written_at: "2026-12-10T05:00:00+00:00", shared_at: null },
   { id: "open-whole", subject_id: null, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "A kind friend to the new children.", written_at: "2026-12-12T05:00:00+00:00", shared_at: null },
-  { id: "dec-17", subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "His tenses are now right.", written_at: "2026-12-17T05:00:00+00:00", shared_at: "2026-12-20T06:00:00+00:00" },
+  { id: SEVENTEENTH, subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "His tenses are now right.", written_at: "2026-12-17T05:00:00+00:00", shared_at: "2026-12-20T06:00:00+00:00" },
   { id: "nov", subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "Enjoys stories.", written_at: "2026-11-02T05:00:00+00:00", shared_at: "2026-11-15T06:00:00+00:00" },
-  { id: "dec-10", subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "Aarav still mixes up his tenses.", written_at: "2026-12-10T04:00:00+00:00", shared_at: "2026-12-20T06:00:00+00:00" },
+  { id: TENTH, subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "Aarav still mixes up his tenses.", written_at: "2026-12-10T04:00:00+00:00", shared_at: "2026-12-20T06:00:00+00:00" },
 ];
 
 /** The remarks a query asks for, as the database would filter them: eq, is null and not is null. */
@@ -189,6 +193,13 @@ describe("a child's remark page for the teacher writing", () => {
     expect(page.mine.map((r) => r.id)).toEqual(["open-english"]);
   });
 
+  it("knows every remark of hers about Aarav not shared yet, in every subject, so words waiting for one shared since are let go (review of #1614)", async () => {
+    const { actor: a } = actor(AARAV_IN_3A);
+    const page = await readWritePage(a, AARAV, ENGLISH);
+    if (page?.kind !== "write") throw new Error("expected the write page");
+    expect([...page.openIds].sort()).toEqual(["open-english", "open-whole"]);
+  });
+
   it("opens her remark about Aarav as a whole under Overall, with Change", async () => {
     const { actor: a } = actor(AARAV_IN_3A);
     const page = await readWritePage(a, AARAV, "whole", "open-whole");
@@ -202,8 +213,8 @@ describe("a child's remark page for the teacher writing", () => {
     const page = await readWritePage(a, AARAV, ENGLISH);
     if (page?.kind !== "write") throw new Error("expected the write page");
     expect(page.about.earlier).toEqual([
-      { id: "dec-10", subject: "English", body: "Aarav still mixes up his tenses.", writtenAt: "2026-12-10T04:00:00+00:00", sharedAt: "2026-12-20T06:00:00+00:00" },
-      { id: "dec-17", subject: "English", body: "His tenses are now right.", writtenAt: "2026-12-17T05:00:00+00:00", sharedAt: "2026-12-20T06:00:00+00:00" },
+      { id: TENTH, subject: "English", body: "Aarav still mixes up his tenses.", writtenAt: "2026-12-10T04:00:00+00:00", sharedAt: "2026-12-20T06:00:00+00:00" },
+      { id: SEVENTEENTH, subject: "English", body: "His tenses are now right.", writtenAt: "2026-12-17T05:00:00+00:00", sharedAt: "2026-12-20T06:00:00+00:00" },
       { id: "nov", subject: "English", body: "Enjoys stories.", writtenAt: "2026-11-02T05:00:00+00:00", sharedAt: "2026-11-15T06:00:00+00:00" },
     ]);
   });

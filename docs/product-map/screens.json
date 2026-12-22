@@ -22741,19 +22741,19 @@
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:146"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:152"
     },
     {
      "label": "Save",
      "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list, or to the child's box where her unsaved words still wait",
      "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:116"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:122"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, then goes back to the list, or to the child's box where her unsaved words still wait",
      "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:129"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:135"
     }
    ],
    "leadsTo": [
@@ -22761,7 +22761,7 @@
      "label": "\u2190 (where the teacher came from)",
      "to": "/[school]/remarks",
      "when": "Everyone",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:78",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:79",
      "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
     },
     {
@@ -22782,14 +22782,14 @@
      "label": "Save or Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved or deleted, with no unsaved words waiting in another box of the child",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:92",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:98",
      "toNote": "back to the list the teacher came from, by a full page load (#252)"
     },
     {
      "label": "Save or Delete it (on success, words waiting)",
      "to": "/[school]/remarks/children/[studentId]",
      "when": "After the remark is saved or deleted, while words she has not saved wait in another box of the child",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:96",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:102",
      "toNote": "the same page, with the box where her unsaved words wait (./draft.ts), by a move inside the page that keeps them (#252)"
     },
     {
@@ -22841,7 +22841,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:346",
+     "at": "app/[school]/remarks/read.ts:349",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {
@@ -22853,7 +22853,7 @@
      ],
      "result": "opens",
      "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:86",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:87",
      "text": "if (page.kind === \"refused\") {"
     },
     {
@@ -22867,7 +22867,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:74",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
      "text": "if (!page) notFound();"
     }
    ]

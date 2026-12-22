@@ -85184,19 +85184,19 @@
     {
      "kind": "push",
      "computed": "boxHref(slug, next, back)",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:96",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:102",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:92",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:98",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:78",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:79",
      "from": "screen"
     },
     {
@@ -85672,22 +85672,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:74",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
      "from": "screen"
     },
     {
      "gate": "notFound",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:102",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:43",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/remarks/children/[studentId]/page.tsx:101",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:42",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:100",
      "from": "screen"
     },
     {
@@ -85964,12 +85964,12 @@
    "actions": [
     {
      "action": "remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:34",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:36",
      "from": "screen"
     },
     {
      "action": "remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:34",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:36",
      "from": "screen"
     },
     {

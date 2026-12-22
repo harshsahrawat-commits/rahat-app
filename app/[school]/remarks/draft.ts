@@ -14,6 +14,15 @@
  * colleague signed in later in the same tab never gets them. On the server
  * (the first drawing of a page) there are never any: the memory there is
  * shared by every school's requests.
+ *
+ * Words waiting for a box the teacher can no longer write in (a remark shared
+ * at the meeting since, or deleted elsewhere, or a subject she no longer
+ * teaches the child) are let go each time the child's page is drawn
+ * (forgetClosed), so Save never leads her to such a box; and a box opened at
+ * such an address starts fresh, with its own save key (writerKey). Before
+ * that, Save could lead Tarun to a remark of his already shared, and his next
+ * edit there was dropped while Rahat said it was saved (review of #1614,
+ * 22 December 2026).
  */
 
 export type DraftBox = {
@@ -79,6 +88,35 @@ export function waitingBox(drafts: Drafts | null, from: DraftBox): DraftBox | nu
     if (key !== here && box.staffId === from.staffId && box.studentId === from.studentId) return box;
   }
   return null;
+}
+
+/** What the child's page says the teacher may still write in: the subjects she may write about the child, and her remarks about the child not shared yet. */
+export type StillOpen = { subjects: readonly (string | null)[]; remarks: readonly string[] };
+
+/**
+ * Lets go of this teacher's words about this child that wait for a box she can
+ * no longer write in: a remark not among those still open, or a subject she
+ * may no longer write about. Another teacher's words, and words about
+ * another child, are left as they are.
+ */
+export function forgetClosed(drafts: Drafts | null, staffId: string, studentId: string, open: StillOpen): void {
+  if (!drafts) return;
+  for (const [key, { box }] of drafts) {
+    if (box.staffId !== staffId || box.studentId !== studentId) continue;
+    const closed = !open.subjects.includes(box.subjectId) || (box.remarkId !== null && !open.remarks.includes(box.remarkId));
+    if (closed) drafts.delete(key);
+  }
+}
+
+/**
+ * The key the child's page gives its box: the address asked for as well as
+ * the box shown. An address naming a remark shared since shows the box for a
+ * new one; with the address in the key that box is drawn afresh, with its own
+ * save key, rather than kept as the new box she has just saved, whose next
+ * Save would only find the remark already written.
+ */
+export function writerKey(asked: { subject?: string; remark?: string }, shown: { subjectId: string | null; remarkId: string | null }): string {
+  return [asked.subject ?? "", asked.remark ?? "", shown.subjectId ?? "whole", shown.remarkId ?? "new"].join(":");
 }
 
 /** The address of a box on the child's remark page, keeping where Save leads back to. */

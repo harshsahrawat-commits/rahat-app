@@ -10,7 +10,7 @@
  * unless she is changing one. Save and the "←" link lead back to the list she
  * came from (?back=, ./back.ts). Words she has not saved stay with their box
  * when she moves between remarks, marked beside the link that leads back to
- * them (../../draft.ts).
+ * them, and words for a remark shared since are let go (../../draft.ts).
  *
  * Who may write about the child is the database's answer (codes_for_child,
  * "remarks.write"); someone it does not reach is told so, and an address
@@ -31,6 +31,7 @@ import AboutChild from "../../AboutChild";
 import { backTo } from "../../back";
 import { REMARKS_COPY as COPY } from "../../copy";
 import { readKnownNames, readWritePage } from "../../read";
+import { writerKey } from "../../draft";
 import NudgedLink from "../../NudgedLink";
 import RemarkWriter from "../../RemarkWriter";
 import WaitingWords from "../../WaitingWords";
@@ -195,8 +196,12 @@ export default async function ChildRemarkPage({
             </section>
           ) : null}
           <RemarkWriter
-            // A fresh box for each remark: switching subject, or between a remark and a new one, starts from those words.
-            key={`${page.chosen.subjectId ?? "whole"}:${page.remark?.id ?? "new"}`}
+            // A fresh box for each remark: switching subject, or between a remark and a new one, starts from those words;
+            // so does an address whose remark was shared since, though it shows the box for a new one (../../draft.ts).
+            key={writerKey(
+              { subject: one(search.subject), remark: one(search.remark) },
+              { subjectId: page.chosen.subjectId, remarkId: page.remark?.id ?? null },
+            )}
             slug={school}
             staffId={teacher.staffId}
             studentId={studentId}
@@ -207,6 +212,7 @@ export default async function ChildRemarkPage({
             voice={voice}
             names={[page.name]}
             known={known}
+            open={{ subjects: page.choices.map((c) => c.subjectId), remarks: page.openIds }}
           />
         </div>
         <AboutChild firstName={page.firstName} about={page.about} />
