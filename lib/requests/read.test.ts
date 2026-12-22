@@ -4,6 +4,7 @@ import {
   readConversation,
   readConfirmedParentUsers,
   readDepartmentPeopleToday,
+  readHandToToday,
   readMyDepartments,
   readRequestDepartments,
   readRequestPeople,
@@ -423,6 +424,14 @@ describe("the departments in the address book", () => {
     expect(asked).toContainEqual(["eq", "department_id", "d-fin"]);
     expect(asked).toContainEqual(["lte", "valid_from", "2026-11-21"]);
     expect(asked).toContainEqual(["or", "valid_to.is.null,valid_to.gte.2026-11-21"]);
+  });
+
+  it("asks the database whom Hand to may offer on a request, so a salary question offers only those who look after salaries (audit F-129)", async () => {
+    const db = createMockSupabase({ user: { id: "u" }, responses: { "rpc.request_hand_to_today": { data: ["s-kapoor", "s-iyer"] } } });
+    expect([...(await readHandToToday(db as never, "r-pay"))]).toEqual(["s-kapoor", "s-iyer"]);
+    expect(db.callsFor("rpc.request_hand_to_today")[0]?.args[0]).toEqual({ p_request_id: "r-pay" });
+    const failed = createMockSupabase({ user: { id: "u" }, responses: { "rpc.request_hand_to_today": { data: null, error: { message: "boom" } } } });
+    await expect(readHandToToday(failed as never, "r-pay")).rejects.toThrow();
   });
 
   it("finds the sign-ins of a child's parents who said the child is theirs, as hand_request() does", async () => {

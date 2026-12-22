@@ -207,12 +207,13 @@ describe("while Finance is on (D6)", () => {
     });
   });
 
-  it("sends it to everyone in Finance, with no job, when its Payslips holder cannot see payslips", async () => {
+  it("still sends it for the Payslips job when its holder cannot see payslips, so it stays a salary question (audit F-129)", async () => {
+    // Harsh's pick (b) of 5 December 2026: only Finance members who can see payslips get a salary question. Sent with
+    // no job it was everyone's in Finance; the database now keeps it from the holder who cannot see payslips instead.
     const supabase = setup({ "rpc.pay_finance_route": route(false) });
     expect(await sayPayNotReceived("sunrise", "2026-10", KEY, `department:${FINANCE}`, "")).toEqual({ ok: true, requestId: REQUEST });
     const sent = supabase.callsFor("rpc.send_request")[0]!.args[0] as Record<string, unknown>;
-    expect(sent).toMatchObject({ p_to_kind: "department", p_to_department_id: FINANCE, p_to_staff_id: null });
-    expect(sent).not.toHaveProperty("p_to_job");
+    expect(sent).toMatchObject({ p_to_kind: "department", p_to_department_id: FINANCE, p_to_staff_id: null, p_to_job: "payslips" });
   });
 
   it("sends nothing where the screen no longer says: Finance switched on or off since, or a route it can't read", async () => {
