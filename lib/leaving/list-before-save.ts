@@ -17,6 +17,7 @@ export const STAFF_LIST_COVERS: Readonly<Record<string, readonly StandItem["kind
   "department_members.staff_id": ["job", "head"],
   "document_shares.user_id": { noLine: "A document shared with her closes to her; it stays with its owner." },
   "document_signers.user_id": ["signature"],
+  "family_consent_contacts.staff_id": { noLine: "Families who ask about their data are given the admin's name instead, until the admin chooses again." },
   "habit_arrangement.user_id": { noLine: "Her habit records are her own, erased on the seventh day after her last day, and never pass (#1215)." },
   "habit_summaries.user_id": { noLine: "Her habit records are her own, erased on the seventh day after her last day, and never pass (#1215)." },
   "habit_visits.user_id": { noLine: "Her habit records are her own, erased on the seventh day after her last day, and never pass (#1215)." },

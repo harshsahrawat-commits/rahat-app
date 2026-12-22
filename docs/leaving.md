@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 52ea2d8
+verified: 2026-12-22 at 3b79cd9
 ---
 # When someone leaves the school
 
@@ -515,6 +515,11 @@ whose access has closed.
 | family_confirmations | student_id | child | kept | When his family confirmed his details, kept with his record; once he has left his family confirms nothing more (`family_confirm_details()`). | 20261222185000 |
 | family_confirmations | confirmed_by_guardian_id | family | kept | A record of who confirmed, kept with their name. | 20261222185000 |
 | family_confirmations | confirmed_by_user | account | kept | A record of who confirmed, kept with their name. | 20261222185000 |
+| family_consent_answers | student_id | child | kept | Each answer his parents gave on keeping his record in Rahat is the school's proof, never changed or deleted; after his last day they may still change their answer for as long as they read his pages (`family_consent_school()`). | 20261225030000 |
+| family_consent_answers | guardian_id | family | kept | A record of who answered, kept with their name. | 20261225030000 |
+| family_consent_answers | user_id | account | kept | A record of whose sign-in answered, kept with their name. | 20261225030000 |
+| family_consent_contacts | staff_id | staff | stops | From the day after her last day the page names the school's admin, by name alone, as whom families ask about their data, until the admin chooses again. | `family_consent_contact()` |
+| family_consent_contacts | set_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261225030000 |
 | family_detail_changes | student_id | child | kept | What his family changed in his details, kept with his record; his family reads it for 90 days after his last day, as his other pages (`child_detail_changes()`). | 20261222110000 |
 | family_detail_changes | guardian_id | family | kept | Whose detail it was, kept with the change. | 20261222110000 |
 | family_detail_changes | changed_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261222110000 |

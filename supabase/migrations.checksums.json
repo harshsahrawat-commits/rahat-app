@@ -264,6 +264,7 @@
     "20261222180000_a_leave_approver_for_departments.sql": "sha256:06b08aea75c715009829db469baa6da10b6222e7d9a8bdc87c1d92cc5de44524",
     "20261222185000_families_confirm_each_session.sql": "sha256:7affd02558b0f2988422e4da322c536e5c7f7d8c7f8483ea55c403888bf33f50",
     "20261222190000_every_test_has_its_day.sql": "sha256:e3f96d5ae239776b50e12e5073294e347f878b4b01564106329ba925a6cb3d8c",
-    "20261222210000_who_may_collect_a_child_early.sql": "sha256:3c8ade5c10888fe80c328033751e821b0ae7e4e7b6b115471f7920aa0dc85b97"
+    "20261222210000_who_may_collect_a_child_early.sql": "sha256:3c8ade5c10888fe80c328033751e821b0ae7e4e7b6b115471f7920aa0dc85b97",
+    "20261225030000_each_parents_answer_on_consent.sql": "sha256:340cb4b7881c8b76e98deb238a27b9ab7ee725217cfdab5e582ba1c3b31f79bb"
   }
 }
