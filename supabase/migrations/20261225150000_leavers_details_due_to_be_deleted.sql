@@ -37,7 +37,7 @@
 --      and when, and how it ended. One stands at a time; the others stay as a
 --      record. Read by the admin; written only through §4.
 --      leaver_details_asked, one row for each child who waits for the admin,
---      with the night Rahat's clock first found him waiting. It is what
+--      with the day Rahat's clock first found him waiting. It is what
 --      lateness is counted from, and the clock takes it away once the admin
 --      has answered.
 --   §3 child_details_due_on(): the day a child's details are due. The latest
@@ -65,7 +65,7 @@
 --      before and for the principal from the day it is late, with no name), and
 --      leaver_details_late_schools() (Rahat's team: the schools 30 days late,
 --      with a number and no child's name). And note_leaver_details_asked(),
---      which Rahat's clock will call each night once the reminders are on the
+--      which Rahat's clock will call each hour once the reminders are on the
 --      screens; nothing calls it yet.
 --   §6 Two indexes, so that a child's working documents and doubts are found
 --      by the child and not by reading the whole school's.
@@ -223,7 +223,7 @@ create policy leaver_details_decisions_read on public.leaver_details_decisions
   for select to authenticated
   using (school_id in (select public.schools_i_admin()));
 
--- One row for each child who waits for the admin, from the night the clock first
+-- One row for each child who waits for the admin, from the day the clock first
 -- found him waiting. A child who was already past his day when Rahat first asked
 -- (the school shortened its time, his last day was entered late, a Keep ran out)
 -- would otherwise be months late before the admin had a day to answer.
@@ -696,7 +696,7 @@ $$;
 revoke execute on function public.note_leaver_details_asked(date) from public, anon, authenticated;
 grant execute on function public.note_leaver_details_asked(date) to service_role;
 comment on function public.note_leaver_details_asked(date) is
-  'For Rahat''s clock, once a night: notes the day the admin was first asked about each child who waits for Confirm or Keep, and forgets it once he no longer waits, so lateness is counted from when the admin could first answer. Returns how many are new; 20261225150000.';
+  'For Rahat''s clock, each hour: notes the day the admin was first asked about each child who waits for Confirm or Keep, and forgets it once he no longer waits, so lateness is counted from when the admin could first answer. Returns how many are new; 20261225150000.';
 
 -- ─── §6 found by the child ───────────────────────────────────────────────────
 create index workspace_documents_student_idx on public.workspace_documents (student_id, school_id) where student_id is not null;

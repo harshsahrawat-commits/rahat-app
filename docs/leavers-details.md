@@ -99,7 +99,7 @@ a child counts as late from his due day, or from 30 days after the admin was
 first asked when that is later. That second day matters when a child is
 already past his day the first time Rahat asks, because the school shortened
 its time, his last day was entered late, or a Keep ran out. Rahat's clock
-notes each night who waits (`note_leaver_details_asked()`, one row a child in
+notes each hour who waits (`note_leaver_details_asked()`, one row a child in
 `leaver_details_asked`) and forgets it once the admin has answered; nothing
 calls it until the reminders are on the screens.
 
@@ -166,7 +166,7 @@ emailed or downloaded, and papers sent to his new school.
 | identity_claims | part | The numbers that stand (APAAR ID, PEN, board registration) stay; earlier values and where each came from go. | our reading |
 | import_records | stays | Which Rahat record an imported child became, so a second import does not add him again. It holds no detail of his. | our reading |
 | issued_documents | stays | The transfer certificate, report cards and every other issued document. | the owner, 22 December 2026 |
-| leaver_details_asked | goes | Since which night the admin has been asked about him; it goes by itself once the admin has answered. | our reading |
+| leaver_details_asked | goes | Since which day the admin has been asked about him; it goes by itself once the admin has answered. | our reading |
 | leaver_details_decisions | stays | Who confirmed or kept, and when: how the school shows it did what it promised. | our reading |
 | marks | stays | His marks in every test. | the owner, 22 December 2026 |
 | meeting_cant_come | goes | His family's "I can't come" to a meeting. | with messages |
