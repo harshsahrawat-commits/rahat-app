@@ -84,6 +84,9 @@ describe("a child's name on the Rahat bar's attendance card, under the marks she
     expect(named.card?.proposal).toMatchObject({ marks: [{ name: "Shweta Mehta" }] });
     const onItsPage = await markAbsent(reads, "Sweta", spoken("Mark Sweta absent today"), `/dev-school/sections/${SEC_4A.id}/attendance`);
     expect(onItsPage.card?.proposal).toMatchObject({ marks: [{ name: "Shweta Mehta" }] });
+    // Your Class names its Section after "?", as the bar sends it (lib/agent/page-address.ts; the review of #1636).
+    const onYourClass = await markAbsent(reads, "Sweta", spoken("Mark Sweta absent today"), `/dev-school/your-class?section=${SEC_4A.id}`);
+    expect(onYourClass.card?.proposal).toMatchObject({ marks: [{ name: "Shweta Mehta" }] });
   });
 
   it("asks which child when Sweta Rao is in 4-B, whose register the teacher takes today in a colleague's place", async () => {
@@ -372,5 +375,33 @@ describe("a child's name across the messages of one chat, on the attendance and 
     expect(done.card?.proposal).toMatchObject({ section: "4-B", marks: [{ studentId: SWETA_RAO.id }] });
     const notOffered = await markIn(reads, "4-B", "roll 4", chat([say("Mark roll 4 absent today")]));
     expect(notOffered.card).toBeUndefined();
+  });
+});
+
+describe("a whole sheet said in Hindi on the Rahat bar's marks card (the review of #1636)", () => {
+  const AARAV = kid(18, "Aarav Mehta", "18");
+  const DIYA = kid(19, "Diya Nair", "19");
+  const saveAll = (reads: MarksReads, marks: { child: string; mark: string }[], turn: ToolTurn) =>
+    tool(marksTools(context(), reads), "save_marks").run({ testId: TEST, marks }, undefined, turn);
+
+  // Names said in Devanagari reach the card in the school's own spelling, as the model passes them.
+  it("gives a card for all three children of the sheet when the teacher says \"आरव 18, दीया 22, कबीर 20\", as for two of them", async () => {
+    const reads = marksReads([AARAV, DIYA, KABIR], [ZUBIN]);
+    const three = [
+      { child: AARAV.name, mark: "18" },
+      { child: DIYA.name, mark: "22" },
+      { child: KABIR.name, mark: "20" },
+    ];
+    const all = await saveAll(reads, three, spoken("आरव 18, दीया 22, कबीर 20"));
+    expect(all.card?.proposal).toMatchObject({ marks: [{ studentId: AARAV.id }, { studentId: DIYA.id }, { studentId: KABIR.id }] });
+    const two = await saveAll(reads, three.slice(0, 2), spoken("आरव 18, दीया 22"));
+    expect(two.card?.proposal).toMatchObject({ marks: [{ studentId: AARAV.id }, { studentId: DIYA.id }] });
+  });
+
+  it("gives no card for the whole sheet when the teacher said two names in Hindi and the model passes all three children", async () => {
+    const reads = marksReads([AARAV, DIYA, KABIR], [ZUBIN]);
+    const done = await saveAll(reads, [{ child: AARAV.name, mark: "18" }, { child: DIYA.name, mark: "22" }, { child: KABIR.name, mark: "20" }], spoken("आरव 18, दीया 22"));
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: expect.arrayContaining([KABIR.name]) });
   });
 });

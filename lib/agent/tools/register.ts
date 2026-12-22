@@ -395,7 +395,10 @@ const HEARD_BY_SOUND_FROM = 5;
  * children and proposed them all present, though a teacher calls each
  * child's name (the owner, 1 October 2026). Names typed in Devanagari reach
  * the card in the roster's own spelling, which cannot be found in the
- * person's words, so then only a card for the whole Section is refused.
+ * person's words, so then only a card for the whole Section is refused,
+ * unless the person's last message (`last`) says as many different names
+ * in Devanagari as the card has children: "आरव 18, दीया 22, कबीर 20" for a
+ * sheet of three (the review of #1636).
  */
 export function namedByNobody(
   heard: string,
@@ -403,12 +406,24 @@ export function namedByNobody(
   roster: readonly RosterChild[],
   wholeSection: boolean,
   typed: string | null = null,
+  last: string = heard,
 ): string[] {
   const unsaid = [
     ...new Set(picked.filter((p) => !p.answered && !saidBy(heard, p.asked, p.child, p.among ?? roster, p.typed !== undefined ? p.typed : typed)).map((p) => p.child.name)),
   ];
-  if (DEVANAGARI.test(heard)) return wholeSection ? unsaid : [];
+  if (DEVANAGARI.test(heard)) return wholeSection && namesInDevanagari(last) !== new Set(picked.map((p) => p.child.id)).size ? unsaid : [];
   return unsaid;
+}
+
+/** How many different names a message says in Devanagari: its runs of Devanagari words, each ended by a mark, a comma or other words ("आरव 18, दीया 22" says two). */
+function namesInDevanagari(words: string): number {
+  const runs = words.normalize("NFC").match(/[\u0900-\u0963\u0971-\u097F]+(?:[^\S\n]+[\u0900-\u0963\u0971-\u097F]+)*/g) ?? [];
+  return new Set(runs.map((r) => r.replace(/\s+/g, " "))).size;
+}
+
+/** The person's last message in the chat, where a name said in Devanagari is counted (namedByNobody). */
+export function lastMessage(turn: ToolTurn): string {
+  return messagesOf(turn).at(-1)?.words ?? turn.heard;
 }
 
 /**
@@ -755,7 +770,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
         };
       }
       if (turn) {
-        const notNamed = namedByNobody(turn.heard, picked, roster, asked.size === roster.length);
+        const notNamed = namedByNobody(turn.heard, picked, roster, asked.size === roster.length, null, lastMessage(turn));
         if (notNamed.length > 0) {
           return {
             output: {

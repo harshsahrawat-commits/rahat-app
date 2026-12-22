@@ -29,7 +29,7 @@ import { MARKS_ITEM_COPY } from "@/lib/waiting/marks-items";
 import { CARD_WAITING } from "../cards";
 import { MARKS_MAX, MARKS_TOOL, SheetMarks, marksTitle } from "../changes/marks";
 import { onPageOf, type StaffToolContext } from "./context";
-import { answerTo, matchChild, nameInChat, namedByNobody, offeredBy, type HowNamed, type PickedChild, type RosterChild } from "./register";
+import { answerTo, lastMessage, matchChild, nameInChat, namedByNobody, offeredBy, type HowNamed, type PickedChild, type RosterChild } from "./register";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** The newest tests of a group one read lists. */
@@ -308,7 +308,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       // child's whole name from the sheet though the person's own words name someone else too ("Mohammad" said, with a
       // Mohammed Khan in the group) or nobody at all.
       if (turn) {
-        const notNamed = namedByNobody(turn.heard, [...asked.values()].map((a) => a.pick), roster, asked.size === roster.length);
+        const notNamed = namedByNobody(turn.heard, [...asked.values()].map((a) => a.pick), roster, asked.size === roster.length, null, lastMessage(turn));
         if (notNamed.length > 0) {
           return {
             output: {
