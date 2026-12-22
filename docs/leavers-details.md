@@ -2,7 +2,7 @@
 purpose: What Rahat keeps about a child after he has left the school and what goes, the time each school sets for it, the admin's list of children who are due with Confirm and Keep, and the line every table that holds something about a child has in "Stays or goes"
 read_when: Adding a table that holds something about a child or his family (npm test fails until its line is here), changing the leaver_details_months setting, leaver_details_decisions, leaver_details_asked, child_details_due_on(), child_details_last_written(), child_details_kept_months() or the leaver_details functions, or building the deletion (#1715)
 kind: living
-verified: 2026-12-22 at 4db6dd3
+verified: 2026-12-22 at 27d644e
 ---
 # A leaver's details
 
