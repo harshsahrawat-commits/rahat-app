@@ -65,7 +65,7 @@ amount (part 3), so a receipt never changes.
 | Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`), and "Paid so far" (part 8). |
 | A Section's fees | Its children today in roll order, each with the same amounts, each opening the child. |
 | A child's fees | `fee_child_months()` month by month and head by head; the child's choices (a bus band from a month, until a month or open) and concessions, added and removed (`app/actions/fees-child.ts`). |
-| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces, and mark which heads count for income tax (part 9) (`app/actions/fees-plan.ts`). |
+| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day; the months are listed from the month the school's session starts, never assumed to be April), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces, and mark which heads count for income tax (part 9) (`app/actions/fees-plan.ts`). |
 
 Every page is for whoever keeps fees and the admin (`lib/fees/reads.ts`,
 `feesForPage()`); every save runs through the person's own client, so the
