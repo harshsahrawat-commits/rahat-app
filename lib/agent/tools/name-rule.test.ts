@@ -1236,6 +1236,8 @@ describe("a message that only mentions 4-A's sheet, a question in Hindi in betwe
       "Take 4-A's absent children to the office",
       "Mark 4-A's attendance later",
       "Start 4-A",
+      "4-A attendance?",
+      "Mark 4-A's attendance?",
     ]) {
       const done = await markAbsent(reads, "Sweta", chat([say(opening), say("Sweta is absent today")]));
       expect(done.card, opening).toBeUndefined();
