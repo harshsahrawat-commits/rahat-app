@@ -279,16 +279,22 @@ export const AbilityGive = z
      */
     seenAlsoBy: Name(300).optional(),
     /**
-     * A take-away of seeing children's health information (health.see) from someone whose kind of account, place in
-     * Medical or an ability of their own also lets them record it (health.manage), which shows it too: what gives that,
-     * which the card names and leaves as it is (#1626's review).
+     * A take-away of seeing children's health information (health.see) from someone whom Rahat's own Medical kind or a
+     * place in Medical also lets record it (health.manage), which shows it too: what gives that, which the card names and
+     * leaves as it is (#1626's review).
      */
     managedAlsoBy: Name(300).optional(),
+    /**
+     * The same, where health.manage comes from a school's own kind or an ability of their own, which shows children's
+     * health information but records none (schools_i_record_health(), 20261221200000; #1626's third review).
+     */
+    managedSeenBy: Name(300).optional(),
   })
   .refine((a) => (a.scope === "classes" ? a.classIds.length > 0 && a.classIds.length === a.classNames.length : a.classIds.length === 0), { message: "the Classes it applies in" })
   .refine((a) => (a.scope === "section" ? a.sectionId !== null && a.section !== null : a.sectionId === null), { message: "the Section it applies in" })
   .refine((a) => a.seenAlsoBy === undefined || (!a.given && a.through !== undefined && a.code === MEDICAL_GIVES), { message: "what else lets them see goes only with a take-away of what Medical gives" })
-  .refine((a) => a.managedAlsoBy === undefined || (!a.given && a.code === SEES_HEALTH), { message: "what else lets them record goes only with a take-away of seeing health information" });
+  .refine((a) => a.managedAlsoBy === undefined || (!a.given && a.code === SEES_HEALTH), { message: "what else lets them record goes only with a take-away of seeing health information" })
+  .refine((a) => a.managedSeenBy === undefined || (!a.given && a.code === SEES_HEALTH), { message: "what else lets them see through health.manage goes only with a take-away of seeing health information" });
 export type AbilityGive = z.infer<typeof AbilityGive>;
 
 /**
@@ -318,6 +324,7 @@ export const giveAbilityChange: ChangeSpec<AbilityGive> = {
       : `${a.through ? `Their place in ${a.through}` : "Their kind of account"} gives it; this takes it away for them alone.`,
     ...(a.seenAlsoBy ? [`Seeing children's health information also comes from ${a.seenAlsoBy}, and this leaves that as it is.`] : []),
     ...(a.managedAlsoBy ? [`Seeing and recording children's health information also comes from ${a.managedAlsoBy}, and this leaves that as it is: take that away too to stop it.`] : []),
+    ...(a.managedSeenBy ? [`Seeing children's health information also comes from ${a.managedSeenBy} (${MEDICAL_GIVES}), and this leaves that as it is.`] : []),
     ABILITY_STAYS_LINE,
   ],
   fields: [{ key: "from", label: "From", kind: "date" }],

@@ -170,6 +170,8 @@ const THROUGH: Record<DepartmentAccessCode, { does: string; may: string }> = {
 };
 
 const ADMIN_KEY = "admin";
+/** Rahat's own Medical kind of account: with a place in Medical, the one way to record children's health information. */
+const MEDICAL_KEY = "medical";
 const KIND = z.string().trim().min(1).max(60);
 const PERSON = z.string().trim().min(1).max(80);
 const DATE = z.iso.date().nullable();
@@ -506,35 +508,73 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
               (scope === "classes" && x.scope === "classes" && classes.every((cl) => (x.classIds ?? []).includes(cl.id))) ||
               (scope === "section" && ((x.scope === "section" && x.sectionId === section!.id) || (x.scope === "classes" && (x.classIds ?? []).includes(section!.classId))))),
         );
+      /** An ability of their own that gives a code on the day or later, one with no last day first (#1626's third review). */
+      const ownOf = (c: string): PersonAbility | undefined => {
+        const mine = all.filter((x) => x.staffId === p.id && x.code === c && x.given && (x.to === null || x.to >= day));
+        return mine.find((x) => x.to === null) ?? mine[0];
+      };
+      /**
+       * How an ability of their own stops: one with no last day, by an end the bar can propose; one with a last day runs
+       * to it, since the bar and their page under Staff end only an ability with none, and their page can still take it
+       * away from a day, which wins over it (#1626's third review).
+       */
+      const ownStops = (x: PersonAbility): { end?: string; lasts?: string } =>
+        x.to === null
+          ? { end: `end what they were given on its own (${at.words(x)})` }
+          : { lasts: `what they were given on its own (${at.words(x)}) holds until its last day, ${formatDate(x.to)}, unless it is taken away from an earlier day on their page under Staff` };
       /**
        * What else gives a code, named as facts the admin can check on their page (their kind, a place in a department, an
        * ability of their own), never as whose children that leaves them seeing: the database works that out from every
-       * take-away, first day and Class, and the card does not guess it (#1626's review).
+       * take-away, first day and Class, and the card does not guess it (#1626's review). Recording children's health
+       * information takes Rahat's own Medical kind or a place in Medical (schools_i_record_health(), 20261221200000): a
+       * school's own kind or an ability of their own that gives health.manage only shows it (#1626's third review).
        */
-      const alsoBy = (c: string, withPlace: boolean): string[] => {
+      const alsoBy = (c: string, withPlace: boolean): Source[] => {
         if (takenAwayHere(c)) return [];
-        const by: string[] = [];
-        if (k?.codes.includes(c)) by.push(`their kind of account (${k.name})`);
+        const by: Source[] = [];
+        if (k?.codes.includes(c)) by.push({ words: `their kind of account (${k.name})`, records: c === MEDICAL_GIVES && k.builtInKey === MEDICAL_KEY });
         const place = withPlace ? placeGiving(c) : undefined;
-        if (place) by.push(`their place in ${place.department}`);
-        if (all.some((x) => x.staffId === p.id && x.code === c && x.given && (x.to === null || x.to >= day))) by.push("an ability given to them on its own");
+        if (place) by.push({ words: `their place in ${place.department}`, records: c === MEDICAL_GIVES });
+        const own = ownOf(c);
+        if (own) by.push({ words: "an ability given to them on its own", records: false, own });
         return by;
       };
+      /** "Their place in Medical lets Sunita see and record children's health information, and an ability given to them on
+       * its own lets them see it": who records it and who only sees it, as the database decides (#1626's third review). */
+      const healthBy = (by: Source[], still: boolean): string => {
+        const lets = (n: number) => `${still ? "still " : ""}${n > 1 ? "let" : "lets"}`;
+        const records = by.filter((x) => x.records);
+        const sees = by.filter((x) => !x.records);
+        const parts: string[] = [];
+        if (records.length > 0) parts.push(`${andWords(records.map((x) => x.words))} ${lets(records.length)} ${p.name} see and record children's health information`);
+        if (sees.length > 0) parts.push(`${andWords(sees.map((x) => x.words))} ${lets(sees.length)} ${records.length > 0 ? "them see it" : `${p.name} see children's health information`}`);
+        return upFirst(parts.join(", and "));
+      };
+      /**
+       * How to stop what gives health.manage, and an ability of their own to see it: a take-away where their kind or a
+       * place gives it (it wins over an ability of their own too), an end where they were given it on its own with no
+       * last day, or the last day it runs to.
+       */
+      const stopHealth = (by: Source[], ownSee: PersonAbility | undefined): string => {
+        const fromKindOrPlace = by.some((x) => x.own === undefined);
+        const own = [...(fromKindOrPlace ? [] : by.flatMap((x) => (x.own ? [x.own] : []))), ...(ownSee ? [ownSee] : [])].map(ownStops);
+        const steps = [...(fromKindOrPlace ? [`take away ${MEDICAL_GIVES}`] : []), ...own.flatMap((x) => (x.end ? [x.end] : []))];
+        const lasts = own.flatMap((x) => (x.lasts ? [x.lasts] : []));
+        return [...(steps.length > 0 ? [`to stop it, ${andWords(steps)}`] : []), ...lasts].join("; ");
+      };
       if (given && kindGives && k!.reach === "school") return not(`${p.name}'s kind of account, ${k!.name}, already lets them ${sentenceOf(code).toLowerCase()} for every child.`, "Already has it");
-      // Recording children's health information (health.manage, from Rahat's Medical kind, a place in Medical or an
-      // ability of their own) shows it too, and a take-away of only seeing it (health.see) leaves that standing: the
-      // health.see card names it, and with nothing to take away the admin is pointed to it (#1626's review).
+      // What gives health.manage (Rahat's Medical kind, a school's own kind, a place in Medical or an ability of their
+      // own) shows children's health information too, and a take-away of only seeing it (health.see) leaves that
+      // standing: the health.see card names it, and with nothing to take away the admin is pointed to it (#1626's review).
       const managedBy = !given && code === SEES_HEALTH ? alsoBy(MEDICAL_GIVES, true) : [];
       if (!given && !kindGives && !departmentGives) {
-        const own = all.find((x) => x.staffId === p.id && x.code === code && x.given && x.to === null);
+        const own = ownOf(code);
         if (managedBy.length > 0) {
-          return not(
-            `${upFirst(andWords(managedBy))} ${managedBy.length > 1 ? "let" : "lets"} ${p.name} see and record children's health information (${MEDICAL_GIVES}), so taking away only seeing it (${SEES_HEALTH}) would not stop it: to stop it, take away ${MEDICAL_GIVES}${own ? `, and end what they were given on its own (${at.words(own)})` : ""}.`,
-            "Recorded too",
-          );
+          return not(`${healthBy(managedBy, false)} (${MEDICAL_GIVES}), so taking away only seeing it (${SEES_HEALTH}) would not stop it: ${stopHealth(managedBy, own)}.`, "Shown another way");
         }
+        const stops = own ? ownStops(own) : undefined;
         return not(
-          `${k ? `${p.name}'s kind of account, ${k.name},` : "Their kind of account"} doesn't give that, so there is nothing to take away${own ? `: they were given it on its own, so end that instead (${at.words(own)})` : ""}.`,
+          `${k ? `${p.name}'s kind of account, ${k.name},` : "Their kind of account"} doesn't give that, so there is nothing to take away${stops?.end ? `: they were given it on its own, so end that instead (${at.words(own!)})` : stops?.lasts ? `: ${stops.lasts}` : ""}.`,
           "Nothing to take away",
         );
       }
@@ -552,7 +592,12 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
           (scope !== "section" || x.sectionId === section?.id) &&
           (scope !== "classes" || sameClasses(x)),
       );
-      if (same) return not(`${p.name} has that already: ${at.words(same)}.`, "Already so");
+      if (same) {
+        // Seeing it already taken away while what gives health.manage still shows it: the answer says so, never only
+        // "has that already" (#1626's third review).
+        if (managedBy.length > 0) return not(`${p.name} has that already: ${at.words(same)}. ${healthBy(managedBy, true)} (${MEDICAL_GIVES}): ${stopHealth(managedBy, undefined)}.`, "Shown another way");
+        return not(`${p.name} has that already: ${at.words(same)}.`, "Already so");
+      }
       const c = AbilityGive.safeParse({
         staffId: p.id,
         person: p.name,
@@ -566,8 +611,9 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         from: day,
         // The card names what gives it: the kind when it does, otherwise the place.
         ...(through !== undefined ? { through } : {}),
-        ...(seenAlsoBy.length > 0 ? { seenAlsoBy: andWords(seenAlsoBy) } : {}),
-        ...(managedBy.length > 0 ? { managedAlsoBy: andWords(managedBy) } : {}),
+        ...(seenAlsoBy.length > 0 ? { seenAlsoBy: andWords(seenAlsoBy.map((x) => x.words)) } : {}),
+        ...(managedBy.some((x) => x.records) ? { managedAlsoBy: andWords(managedBy.filter((x) => x.records).map((x) => x.words)) } : {}),
+        ...(managedBy.some((x) => !x.records) ? { managedSeenBy: andWords(managedBy.filter((x) => !x.records).map((x) => x.words)) } : {}),
       });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
       return card(GIVE_ABILITY_TOOL, SETUP_KIND_TITLES.give(p.name, given), c.data, true, `${given ? "give" : "take away from"} ${p.name}: ${canWords([code])}`);
@@ -576,6 +622,10 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
 
   return [changeAbility, changeKind, read];
 }
+
+/** One thing that gives a code: what the admin is told, whether it records children's health information, and the
+ * person's own ability when it is one. */
+type Source = { words: string; records: boolean; own?: PersonAbility };
 
 const inOrderIds = (ids: readonly string[]) => [...ids].sort().join();
 const upFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

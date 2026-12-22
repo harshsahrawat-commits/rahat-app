@@ -206,6 +206,18 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(AbilityGive.safeParse({ ...SEE, managedAlsoBy: "their place in Medical" }).success).toBe(true);
     expect(AbilityGive.safeParse({ ...GIVE, managedAlsoBy: "their place in Medical" }).success).toBe(false);
     expect(AbilityGive.safeParse({ ...MEDICAL, managedAlsoBy: "their place in Medical" }).success).toBe(false);
+    // #1626's third review: an ability of their own or a school's own kind that gives health.manage only shows children's
+    // health information (schools_i_record_health(), 20261221200000), so the card says "seeing" for it, never "recording".
+    expect(giveAbilityChange.lines({ ...SEE, managedAlsoBy: "their place in Medical", managedSeenBy: "an ability given to them on its own" })).toEqual([
+      "Sunita Teacher Test can no longer see children's health information across the school, from 9 Nov 2026",
+      "Their kind of account gives it; this takes it away for them alone.",
+      "Seeing and recording children's health information also comes from their place in Medical, and this leaves that as it is: take that away too to stop it.",
+      "Seeing children's health information also comes from an ability given to them on its own (health.manage), and this leaves that as it is.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(AbilityGive.safeParse({ ...SEE, managedSeenBy: "their kind of account (Nurse aide)" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...GIVE, managedSeenBy: "their kind of account (Nurse aide)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...MEDICAL, managedSeenBy: "an ability given to them on its own" }).success).toBe(false);
     expect(endAbilityChange.lines(END)).toEqual([
       "Sunita Teacher Test's ability ends: Given: see children's health information, across the school",
       "Its last day is 5 Nov 2026; it has held since 1 Apr 2026.",

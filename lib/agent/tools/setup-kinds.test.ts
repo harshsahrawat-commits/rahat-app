@@ -328,8 +328,11 @@ describe("taking away salaries or health information that Finance or Medical giv
     withPlaces(places, { kinds: vi.fn(async () => kinds), abilities: vi.fn(async () => abilities) });
   const RECORDS = (by: string) =>
     `${by} Omkar Office Test see and record children's health information (health.manage), so taking away only seeing it (health.see) would not stop it: to stop it, take away health.manage.`;
+  // An ability of one's own that gives health.manage only shows health information: only Rahat's own Medical kind or a
+  // place in Medical records it (schools_i_record_health(), 20261221200000; #1626's third review).
+  const OWN_MANAGE = "Given: see children's health information; records it only in Medical, across the school";
 
-  it("asked to stop Omkar seeing health information, names whatever lets him record it, his place in Medical, Rahat's Medical kind or an ability of his own, and never says there is nothing to take away", async () => {
+  it("asked to stop Omkar seeing health information, names his place in Medical and Rahat's Medical kind as letting him record it, an ability of his own as letting him see it, and never says there is nothing to take away", async () => {
     const seeing = { person: "Omkar", ability: "health.see" };
     const inMedical = await takeAway(omkarWith([place(63, "medical")]), seeing);
     expect(inMedical.card).toBeUndefined();
@@ -337,15 +340,19 @@ describe("taking away salaries or health information that Finance or Medical giv
     // A nurse on Rahat's own Medical kind, with no place in the department.
     const nurse = officeKind().map((k) => (k.builtInKey === "office" ? kind(32, "medical") : k));
     expect((await takeAway(omkarWith([], ABILITIES, nurse), seeing)).output).toEqual({ notProposed: RECORDS("Their kind of account (Medical) lets") });
-    // Given recording it on his own.
-    expect((await takeAway(omkarWith([], [...ABILITIES, ability(57, 63, "health.manage")]), seeing)).output).toEqual({ notProposed: RECORDS("An ability given to them on its own lets") });
-    // Both a place and an ability of his own.
+    // Given health.manage on his own, which shows it but records nothing: ending that is what stops it.
+    expect((await takeAway(omkarWith([], [...ABILITIES, ability(57, 63, "health.manage")]), seeing)).output).toEqual({
+      notProposed: `An ability given to them on its own lets Omkar Office Test see children's health information (health.manage), so taking away only seeing it (health.see) would not stop it: to stop it, end what they were given on its own (${OWN_MANAGE}).`,
+    });
+    // Both a place and an ability of his own: the place records it, his own ability only shows it, and taking away
+    // health.manage wins over both.
     expect((await takeAway(omkarWith([place(63, "medical")], [...ABILITIES, ability(57, 63, "health.manage")]), seeing)).output).toEqual({
-      notProposed: RECORDS("Their place in Medical and an ability given to them on its own let"),
+      notProposed:
+        "Their place in Medical lets Omkar Office Test see and record children's health information, and an ability given to them on its own lets them see it (health.manage), so taking away only seeing it (health.see) would not stop it: to stop it, take away health.manage.",
     });
     // Given seeing it on his own as well, the admin is told to end that too.
     const alsoGiven = await takeAway(omkarWith([place(63, "medical")], [...ABILITIES, ability(57, 63, "health.see", { scope: "classes", classIds: [uid(11)] })]), seeing);
-    expect(alsoGiven.output).toMatchObject({ notProposed: expect.stringContaining("take away health.manage, and end what they were given on its own (Given: see children's health information, in Class I).") });
+    expect(alsoGiven.output).toMatchObject({ notProposed: expect.stringContaining("to stop it, take away health.manage and end what they were given on its own (Given: see children's health information, in Class I).") });
     // Without anything that lets him record it, there is nothing to take away, as before.
     expect((await takeAway(omkarWith([]), seeing)).output).toMatchObject({ notProposed: expect.stringContaining("nothing to take away") });
   });
@@ -423,5 +430,58 @@ describe("taking away salaries or health information that Finance or Medical giv
     ] as const) {
       expect((await omkar([...ABILITIES, x])).card!.proposal, why).not.toHaveProperty("seenAlsoBy");
     }
+  });
+
+  it("asked again to stop Sunita seeing health information already taken away, says her place in Medical still lets her see and record it, and how to stop that", async () => {
+    const seeingTaken = ability(58, 62, "health.see", { given: false, from: "2026-10-01" });
+    const out = await takeAway(withPlaces([place(62, "medical")], { abilities: vi.fn(async () => [...ABILITIES, seeingTaken]) }), { person: "Sunita", ability: "health.see" });
+    expect(out.card).toBeUndefined();
+    expect(out.output).toEqual({
+      notProposed:
+        "Sunita Teacher Test has that already: Taken away: see children's health information, across the school. Their place in Medical still lets Sunita Teacher Test see and record children's health information (health.manage): to stop it, take away health.manage.",
+    });
+    // What Medical gives taken away for good as well, nothing else shows it, and the answer is only that she has that.
+    const both = withPlaces([place(62, "medical")], { abilities: vi.fn(async () => [...ABILITIES, seeingTaken, ability(59, 62, "health.manage", { given: false, from: "2026-10-01" })]) });
+    expect((await takeAway(both, { person: "Sunita", ability: "health.see" })).output).toEqual({
+      notProposed: "Sunita Teacher Test has that already: Taken away: see children's health information, across the school.",
+    });
+  });
+
+  it("taking away Sunita's seeing health information while a school's own kind or an ability of her own gives health.manage, says on the card that it shows it, never that it records it", async () => {
+    // A school's own kind, Nurse aide, that ticks both: it records nothing, as only Rahat's Medical kind or a place does.
+    const aide = KINDS.map((k) => (k.builtInKey === "teacher" ? kind(31, null, { name: "Nurse aide", codes: ["health.see", "health.manage"] }) : k));
+    const byKind = await takeAway(withPlaces([], { kinds: vi.fn(async () => aide) }), { person: "Sunita", ability: "health.see" });
+    expect(byKind.card).toMatchObject({ proposal: { code: "health.see", given: false, managedSeenBy: "their kind of account (Nurse aide)" } });
+    expect(byKind.card!.proposal).not.toHaveProperty("managedAlsoBy");
+    // Her Teacher kind gives seeing it; health.manage given on her own only shows it.
+    const byOwn = await takeAway(withPlaces([], { abilities: vi.fn(async () => [...ABILITIES, ability(57, 62, "health.manage")]) }), { person: "Sunita", ability: "health.see" });
+    expect(byOwn.card).toMatchObject({ proposal: { code: "health.see", given: false, managedSeenBy: "an ability given to them on its own" } });
+    expect(byOwn.card!.proposal).not.toHaveProperty("managedAlsoBy");
+    // With a place in Medical too, the place is named as recording it and her own ability as showing it.
+    const both = await takeAway(withPlaces([place(62, "medical")], { abilities: vi.fn(async () => [...ABILITIES, ability(57, 62, "health.manage")]) }), { person: "Sunita", ability: "health.see" });
+    expect(both.card).toMatchObject({ proposal: { managedAlsoBy: "their place in Medical", managedSeenBy: "an ability given to them on its own" } });
+  });
+
+  it("names an ability of Omkar's own that runs until 31 March by its last day, whether he is asked about seeing health information or about health.manage, and never sends the admin in a circle", async () => {
+    const seeing = { person: "Omkar", ability: "health.see" };
+    const lasts = (words: string) => `what they were given on its own (${words}) holds until its last day, 31 Mar 2027, unless it is taken away from an earlier day on their page under Staff`;
+    // Given health.manage on his own until 31 March: stopping him seeing it names that ability and its last day.
+    const manageUntil = omkarWith([], [...ABILITIES, ability(57, 63, "health.manage", { to: "2027-03-31" })]);
+    expect((await takeAway(manageUntil, seeing)).output).toEqual({
+      notProposed: `An ability given to them on its own lets Omkar Office Test see children's health information (health.manage), so taking away only seeing it (health.see) would not stop it: ${lasts(OWN_MANAGE)}.`,
+    });
+    // Asked then about health.manage, the same ability, never "nothing to take away" with no word of it.
+    expect((await takeAway(manageUntil, { person: "Omkar", ability: "health.manage" })).output).toEqual({
+      notProposed: `Omkar Office Test's kind of account, Office, doesn't give that, so there is nothing to take away: ${lasts(OWN_MANAGE)}.`,
+    });
+    // In Medical, and given seeing it on his own until 31 March: both are named.
+    const seeUntil = omkarWith([place(63, "medical")], [...ABILITIES, ability(57, 63, "health.see", { to: "2027-03-31" })]);
+    expect((await takeAway(seeUntil, seeing)).output).toEqual({
+      notProposed: `Their place in Medical lets Omkar Office Test see and record children's health information (health.manage), so taking away only seeing it (health.see) would not stop it: to stop it, take away health.manage; ${lasts("Given: see children's health information, across the school")}.`,
+    });
+    // One that ended on 31 October is no longer named.
+    expect((await takeAway(omkarWith([], [...ABILITIES, ability(57, 63, "health.manage", { to: "2026-10-31" })]), seeing)).output).toMatchObject({
+      notProposed: expect.stringContaining("nothing to take away."),
+    });
   });
 });
