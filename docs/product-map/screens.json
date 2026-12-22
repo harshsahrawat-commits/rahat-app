@@ -472,16 +472,16 @@
     {
      "label": "Open record (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
-     "when": "On the home page, someone with a child new to their classes",
+     "when": "On the home page, someone with a child new to their classes, or someone told of a family's change to a child's details: his Class teacher and the medical room for his health, the office for his name or date of birth (family_changes_to_tell_me())",
      "at": "components/app/InformationCard.tsx:88",
-     "toNote": "each item leads where there is more to see: today, a new child's record"
+     "toNote": "each item leads where there is more to see: today, a new child's record, or the record of a child whose family changed a detail"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
-     "when": "Every page of the staff side, someone with a child new to their classes",
+     "when": "Every page of the staff side, someone with a child new to their classes, or someone told of a family's change to a child's details: his Class teacher and the medical room for his health, the office for his name or date of birth (family_changes_to_tell_me())",
      "at": "components/app/InformationCard.tsx:118",
-     "toNote": "each item leads where there is more to see: today, a new child's record"
+     "toNote": "each item leads where there is more to see: today, a new child's record, or the record of a child whose family changed a detail"
     },
     {
      "label": "Read note (the card's button, on the home page only)",
@@ -13837,7 +13837,7 @@
     "Arriving from 'Admit a child' (?signIn=), the part first says what admitting did: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.', 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', or 'Rahat couldn't give the sign-in when the child was admitted. Give it below.'",
     "Asked once more in place, under the parent: an email field ('Sign-in email', with 'Rahat sends it a welcome email saying how to sign in. There is no link in it.') and what it will change, brothers and sisters included: 'The old address then no longer sees Anika or Aarav Test (4-A). The new one confirms Anika first.', 'Pooja Parent Test then no longer signs in for Anika.', 'The sign-in also covers Aarav Test (4-A), once Vikram confirms them.' or 'Pooja Parent Test then no longer signs in for Anika. Their name, phone and email stay on the record.'",
     "After saving: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.' or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', with 'Pooja Parent Test no longer signs in.' after a move, or 'Done. Pooja Parent Test no longer signs in to Rahat.'; refusals such as 'That email address doesn't look right.', 'That is already the email this parent signs in with.', 'That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.'",
-    "'Health': Blood group, Conditions, Allergies and Notes, or 'Nothing recorded yet.', for those it reaches",
+    "'Health', for those it reaches: Blood group, Conditions, Allergies, Medicines and Notes, a dash for what is not recorded, 'The family and the medical room keep these up to date.', then 'Dated notes', newest first, each with who wrote it and when ('Ms Joseph, 3 Dec, 10:45 am'), or 'No dated notes yet.' (the families-own-details plan, P3; reading 1)",
     "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks, an attendance line's days open the child's attendance page) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send, for the child's Class teacher and the admin alone, 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
     "'Homework', once there is some, for whoever may read that class's homework (the class's teachers, the child's Class teacher, the head of the subject, the principal, the office and the admin): each piece under the day it is due ('Tomorrow, Friday 8 January 2027'), with its worksheets and photos to open, 'Set by Mrs Rao on 4 January' and 'Changed on 5 January' once it was changed; 'Past' folds away the last 30 days. The owner, 22 December 2026",
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
@@ -13877,6 +13877,18 @@
      "does": "Closes the question without changing anything",
      "calls": null,
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:214"
+    },
+    {
+     "label": "Change (on a fact under 'Health', then 'Save' or 'Cancel')",
+     "does": "For the medical room only (health.manage, not the admin), while the child is at the school: changes that one fact (a blood group from the list, or up to 500 letters), or takes it away when left empty. Every change of the blood group, conditions, allergies or medicines is kept with the nurse's name, '(medical room)', in the child's history, which the family sees",
+     "calls": "app/actions/child-health.recordHealthFact",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:76"
+    },
+    {
+     "label": "Add note (under 'Dated notes')",
+     "does": "For whoever reads the child's full health but the admin (the principal, teachers and counsellors with health.see, and the medical room), while the child is at the school: adds a dated note of up to 500 letters with the writer's name, which nobody can change or delete and the family never reads",
+     "calls": "app/actions/child-health.addHealthNote",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:198"
     },
     {
      "label": "Sign out here",
@@ -14125,7 +14137,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:186",
+     "at": "app/[school]/students/[studentId]/page.tsx:187",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -14139,7 +14151,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:199",
+     "at": "app/[school]/students/[studentId]/page.tsx:200",
      "text": "if (!student) notFound();"
     },
     {
@@ -14153,12 +14165,12 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:185",
+     "at": "app/[school]/students/[studentId]/page.tsx:186",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "Everyone on staff sees the name, admission number, Class and Section, and the 'In an emergency' box (Harsh, 14 December 2026). The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line and the 'In an emergency' box only. 'What colleagues know' and 'What the numbers show' follow the details rule like the notes, and a pattern line shows only to whoever reads every mark or attendance record behind it, so a teacher who reaches the page reads its attendance lines (every teacher reads every Section's attendance register) but a marks line only for a subject she teaches the child. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show family only to whoever may issue for the child (the principal and the admin).",
-   "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, Aadhaar, the family's address, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself; the family changes them from their own page, and the database refuses the office and the admin (20261222110000). Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
+   "differences": "Everyone on staff sees the name, admission number, Class and Section, and the 'In an emergency' box (Harsh, 14 December 2026). The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line and the 'In an emergency' box only. 'What colleagues know' and 'What the numbers show' follow the details rule like the notes, and a pattern line shows only to whoever reads every mark or attendance record behind it, so a teacher who reaches the page reads its attendance lines (every teacher reads every Section's attendance register) but a marks line only for a subject she teaches the child. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show family only to whoever may issue for the child (the principal and the admin). Under 'Health', 'Change' shows only to the medical room and 'Add note' to whoever reads the child's full health but the admin, both only while the child is at the school.",
+   "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a) and the health part: the medical room changes the standing health facts and its notes here, and whoever reads the child's full health but the admin adds dated notes (20261222130000); nothing else there can be changed. It shows no attendance. The date of birth, Aadhaar, the family's address, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself; the family changes them from their own page, and the database refuses the office and the admin (20261222110000). Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
    "route": "/[school]/students/[studentId]/attendance",
@@ -20154,7 +20166,7 @@
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
-    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
+    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
    ],
@@ -20250,26 +20262,26 @@
      "at": "components/app/SignOutButton.tsx:115"
     },
     {
-     "label": "Change (a detail under Details)",
-     "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day; a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
+     "label": "Change (a detail under Details, or a health fact under Health)",
+     "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day (a health fact the medical room changed shows 'Updated by Ms Joseph (medical room), 3 December'); a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:337"
+     "at": "app/parent/DetailsSection.tsx:377"
     },
     {
      "label": "Add, Change or Remove (an emergency contact)",
      "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'Remove Ramesh Mehta?' with Save and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:590"
+     "at": "app/parent/DetailsSection.tsx:633"
     },
     {
      "label": "Switch",
      "does": "Forgets which parent this visit speaks as, so the next change asks 'Who is this?' again",
-     "at": "app/parent/DetailsSection.tsx:231"
+     "at": "app/parent/DetailsSection.tsx:262"
     },
     {
      "label": "Show all",
      "does": "Shows every change, not only the newest five",
-     "at": "app/parent/DetailsSection.tsx:293"
+     "at": "app/parent/DetailsSection.tsx:333"
     },
     {
      "label": "[a worksheet's or photo's name]",
