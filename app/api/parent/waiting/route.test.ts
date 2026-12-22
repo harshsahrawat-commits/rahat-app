@@ -300,6 +300,7 @@ describe("GET /api/parent/waiting", () => {
       written_by: "Priya Teacher",
       subject: null,
       body: "Settles quickly.",
+      written_at: "2026-10-20T05:30:00+00:00",
       shared_at: "2026-10-28T06:00:00+00:00",
       ...over,
     });

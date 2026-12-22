@@ -2,16 +2,18 @@
 
 /**
  * Remarks (step 1's remarks flow; docs/school-architecture.md, "Remarks are
- * permanent once shared"). A teacher writes one remark about each child she
+ * permanent once shared"). A teacher writes remarks about each child she
  * teaches or looks after, for the next parent-teacher meeting, in her own
- * words (the owner, 30 October 2026: no drafting by Rahat), and changes or
- * deletes it until the child's Class teacher shares the meeting's remarks;
- * from then they are kept as they were.
+ * words (the owner, 30 October 2026: no drafting by Rahat), as many in one
+ * subject as she likes through the term, each with the day she wrote it
+ * (Harsh, 5 December 2026, audit F-267), and changes or deletes each until the
+ * child's Class teacher shares the meeting's remarks; from then they are kept
+ * as they were.
  *
- * The database holds every rule (migration 20261030130000): who writes about
- * which child, one open remark per writer, child and subject, a subject only
- * one the writer teaches the child, the length, permanence once shared, and
- * that only the Section's Class teacher shares. The checks here come first
+ * The database holds every rule (migrations 20261030130000 and
+ * 20261223025000): who writes about which child, a subject only one the
+ * writer teaches the child, the length, permanence once shared, and that only
+ * the Section's Class teacher shares. The checks here come first
  * only so a refusal arrives in plain words; the place-in-class check (#96)
  * is the one rule of this file's own.
  *
@@ -46,8 +48,6 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.tooLong };
     case "remark_subject":
       return { ok: false, error: words.subject };
-    case "remark_exists":
-      return { ok: false, error: words.exists };
     case "remark_not_yours":
       return { ok: false, error: words.notYourRemark };
     case "remark_shared":

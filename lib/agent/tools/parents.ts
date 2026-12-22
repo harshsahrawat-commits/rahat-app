@@ -425,7 +425,7 @@ export function parentTools(
   const remarks: RahatTool<{ child: string | null }> = {
     name: "child_remarks",
     does: "read",
-    description: "One of the parent's children's remarks: what the teachers wrote about the child, as a whole and subject by subject, shared with the family after each parent-teacher meeting, the newest meeting first, with each teacher's name.",
+    description: "One of the parent's children's remarks: what the teachers wrote about the child, as a whole and subject by subject, shared with the family after each parent-teacher meeting, the newest meeting first, with each teacher's name and the day they wrote it.",
     input: z.object({ child: CHILD }),
     async run(input) {
       const found = await child(input.child);
@@ -440,7 +440,7 @@ export function parentTools(
           child: c.name,
           meetings: meetings.map((m) => ({
             sharedOn: momentDay(m.sharedAt),
-            remarks: m.remarks.map((r) => ({ about: r.subject ?? `${c.name} as a whole`, by: r.writtenBy, words: cut(r.body) })),
+            remarks: m.remarks.map((r) => ({ about: r.subject ?? `${c.name} as a whole`, by: r.writtenBy, writtenOn: momentDay(r.writtenAt), words: cut(r.body) })),
           })),
           onTheirPage: ON_PAGE.remarks(c.name),
         },

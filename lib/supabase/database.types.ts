@@ -16159,6 +16159,7 @@ export type Database = {
           remark_id: string
           shared_at: string
           subject: string | null
+          written_at: string
           written_by: string
         }[]
       }

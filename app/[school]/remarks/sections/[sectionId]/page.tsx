@@ -57,7 +57,7 @@ export default async function SectionRemarksPage({ params }: { params: Promise<{
   // Each term's issued cards of the Section's children not yet shown to the families, in the terms' order.
   const cards = (readData(cardsRes) ?? []).map((t) => ({ termId: t.term_id, termName: t.term_name, count: t.cards }));
   const here = `/${school}/remarks/sections/${section.id}`;
-  const done = roster.rows.filter((r) => r.remarkId).length;
+  const done = roster.rows.filter((r) => r.mine > 0).length;
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>

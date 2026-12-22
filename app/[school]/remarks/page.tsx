@@ -55,8 +55,8 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
 
   // How far each list has got: "18 of 32 written".
   const [groupCounts, sectionCounts] = await Promise.all([
-    Promise.all(groups.map(async (g) => (await readGroupRoster(actor, g)).reduce((n, r) => ({ done: n.done + (r.remarkId ? 1 : 0), total: n.total + 1 }), { done: 0, total: 0 }))),
-    Promise.all(sections.map(async (s) => (await readSectionRoster(actor, s.id)).rows.reduce((n, r) => ({ done: n.done + (r.remarkId ? 1 : 0), total: n.total + 1 }), { done: 0, total: 0 }))),
+    Promise.all(groups.map(async (g) => (await readGroupRoster(actor, g)).reduce((n, r) => ({ done: n.done + (r.mine > 0 ? 1 : 0), total: n.total + 1 }), { done: 0, total: 0 }))),
+    Promise.all(sections.map(async (s) => (await readSectionRoster(actor, s.id)).rows.reduce((n, r) => ({ done: n.done + (r.mine > 0 ? 1 : 0), total: n.total + 1 }), { done: 0, total: 0 }))),
   ]);
   const card =
     "flex min-h-[64px] flex-col justify-center gap-0.5 rounded-md border border-border bg-bg px-4 py-3 text-[18px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 group/card";

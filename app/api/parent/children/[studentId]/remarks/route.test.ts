@@ -23,6 +23,7 @@ function row(over: Record<string, unknown> = {}) {
     written_by: "Priya Teacher",
     subject: null,
     body: "Aarav settles quickly and helps others.",
+    written_at: "2026-11-10T05:30:00Z",
     shared_at: NOVEMBER,
     ...over,
   };
@@ -78,13 +79,13 @@ describe("GET /api/parent/children/[studentId]/remarks", () => {
           {
             sharedAt: NOVEMBER,
             remarks: [
-              { remarkId: "r1", writtenBy: "Priya Teacher", subject: null, body: "Aarav settles quickly and helps others." },
-              { remarkId: "r2", writtenBy: "Ravi Teacher", subject: "Mathematics", body: "Works carefully." },
+              { remarkId: "r1", writtenBy: "Priya Teacher", subject: null, body: "Aarav settles quickly and helps others.", writtenAt: "2026-11-10T05:30:00Z" },
+              { remarkId: "r2", writtenBy: "Ravi Teacher", subject: "Mathematics", body: "Works carefully.", writtenAt: "2026-11-10T05:30:00Z" },
             ],
           },
           {
             sharedAt: AUGUST,
-            remarks: [{ remarkId: "r3", writtenBy: "Priya Teacher", subject: null, body: "A good start to the year." }],
+            remarks: [{ remarkId: "r3", writtenBy: "Priya Teacher", subject: null, body: "A good start to the year.", writtenAt: "2026-11-10T05:30:00Z" }],
           },
         ],
       },
@@ -98,7 +99,7 @@ describe("GET /api/parent/children/[studentId]/remarks", () => {
     const body = (await res.json()) as { remarks: { meetings: { remarks: Record<string, unknown>[] }[] } };
 
     expect(Object.keys(body.remarks.meetings[0]!).sort()).toEqual(["remarks", "sharedAt"]);
-    expect(Object.keys(body.remarks.meetings[0]!.remarks[0]!).sort()).toEqual(["body", "remarkId", "subject", "writtenBy"]);
+    expect(Object.keys(body.remarks.meetings[0]!.remarks[0]!).sort()).toEqual(["body", "remarkId", "subject", "writtenAt", "writtenBy"]);
   });
 
   it("answers 200 with nothing for the caller's own child with nothing shared yet", async () => {

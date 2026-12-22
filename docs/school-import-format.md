@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-21 at 1992cc4
+verified: 2026-12-22 at 4c28c1f
 ---
 
 # The school import format
@@ -263,8 +263,9 @@ share again. `test`, `child` (refs), `marks`, `absent`, `at`. Parents see "Corre
 `id`, `child`, `writer` (staff ref), `subject` (ref, or `null` for a remark about the child as a
 whole), `body` (up to 2000 characters), `written_at`, `shared_at` (when parents were given it;
 after the parent-teacher meeting). Decided by Harsh on 5 Dec 2026 (audit F-267): a teacher may write
-several dated remarks for a child in a subject through the term. Not built yet: Rahat keeps one
-open remark per writer, child and subject (`remarks_one_open_idx`).
+several dated remarks for a child in a subject through the term, so an import may hold several rows
+for one writer, child and subject, each with its own `written_at` (migration `20261223025000` took
+away the one-open-remark rule, `remarks_one_open_idx`).
 
 ### notices
 
