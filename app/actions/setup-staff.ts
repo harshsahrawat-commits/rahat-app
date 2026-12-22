@@ -18,6 +18,8 @@
  * NOT ONE TRANSACTION. Creating the sign-in and inserting the staff row are
  * two steps. If the row is refused after Rahat created the account, the
  * account is deleted again; an account that already existed is never touched.
+ * Removing a person is two steps too: the row goes first, then their sessions
+ * end, so a removal the database refuses signs nobody out (#900).
  */
 
 import { revalidatePath } from "next/cache";
@@ -36,7 +38,7 @@ import { OFFICE_KEY } from "@/lib/school/departments";
 import { cameBackWords } from "@/lib/school/leaving-stands";
 import { isUuid } from "@/lib/school/sessions";
 import { emptyDepartmentOf, setupErrorKind } from "@/lib/school/setup-errors";
-import type { SetupField, SetupResult } from "@/lib/school/setup-result";
+import type { SetupField, SetupResult, SetupResultWithNote } from "@/lib/school/setup-result";
 import { cleanName } from "@/lib/school/validate";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COULDNT_REACH } from "@/lib/supabase/access";
@@ -375,8 +377,11 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
   return { ok: true, id: staffId, backWords: await givenBack(actor, staffId, data[0].updated_at) };
 }
 
-/** Ends every session of a person of the admin's school. Returns how many ended. */
-async function endSessions(actor: AdminActor, staffId: string): Promise<{ ok: true; sessions: number; userId: string | null } | Refusal> {
+/** The sign-in of a person of the admin's school, and the admin client that can end its sessions (none for a person with no sign-in). */
+async function signInOf(
+  actor: AdminActor,
+  staffId: string,
+): Promise<{ ok: true; userId: string; admin: ReturnType<typeof createAdminClient> } | { ok: true; userId: null } | Refusal> {
   const person = await actor.supabase
     .from("staff")
     .select("id, user_id")
@@ -385,17 +390,30 @@ async function endSessions(actor: AdminActor, staffId: string): Promise<{ ok: tr
     .maybeSingle();
   if (person.error) return failed("staff read", person.error);
   if (!person.data) return { ok: false, error: copy.errors.gone };
-  if (!person.data.user_id) return { ok: true, sessions: 0, userId: null };
-  let admin: ReturnType<typeof createAdminClient>;
+  if (!person.data.user_id) return { ok: true, userId: null };
   try {
-    admin = createAdminClient();
+    return { ok: true, userId: person.data.user_id, admin: createAdminClient() };
   } catch (e) {
     console.error("[setup-staff] admin client unavailable:", e);
     return { ok: false, error: copy.errors.signInsUnavailable };
   }
-  const ended = await admin.rpc("auth_end_sessions", { target: person.data.user_id });
+}
+
+/** Ends every session of one sign-in. Returns how many ended. */
+async function endSessionsOf(admin: ReturnType<typeof createAdminClient>, userId: string): Promise<{ ok: true; sessions: number } | Refusal> {
+  const ended = await admin.rpc("auth_end_sessions", { target: userId });
   if (ended.error) return failed("auth_end_sessions", ended.error);
-  return { ok: true, sessions: typeof ended.data === "number" ? ended.data : 0, userId: person.data.user_id };
+  return { ok: true, sessions: typeof ended.data === "number" ? ended.data : 0 };
+}
+
+/** Ends every session of a person of the admin's school. Returns how many ended. */
+async function endSessions(actor: AdminActor, staffId: string): Promise<{ ok: true; sessions: number; userId: string | null } | Refusal> {
+  const signIn = await signInOf(actor, staffId);
+  if (!signIn.ok) return signIn;
+  if (signIn.userId === null) return { ok: true, sessions: 0, userId: null };
+  const ended = await endSessionsOf(signIn.admin, signIn.userId);
+  if (!ended.ok) return ended;
+  return { ok: true, sessions: ended.sessions, userId: signIn.userId };
 }
 
 export async function signOutEverywhere(slug: string, staffId: string): Promise<SignOutResult> {
@@ -416,17 +434,19 @@ export async function signOutEverywhere(slug: string, staffId: string): Promise<
   return { ok: true, sessions: ended.sessions };
 }
 
-export async function removeStaffMember(slug: string, staffId: string): Promise<SetupResult> {
+export async function removeStaffMember(slug: string, staffId: string): Promise<SetupResultWithNote> {
   if (!isUuid(staffId)) return { ok: false, error: copy.errors.gone };
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
 
-  // Sessions end first: a removal that failed half way must not leave a
-  // departed person signed in.
-  const ended = await endSessions(actor, staffId);
-  if (!ended.ok) return ended;
+  // Who they sign in as is read before the row goes, and a copy of Rahat
+  // that can't end sessions removes nobody who can sign in.
+  const signIn = await signInOf(actor, staffId);
+  if (!signIn.ok) return signIn;
 
+  // The removal first, so one the database refuses (they still teach, the
+  // last of a department, the last admin) signs nobody out (#900).
   const { data, error } = await actor.supabase
     .from("staff")
     .delete()
@@ -436,16 +456,22 @@ export async function removeStaffMember(slug: string, staffId: string): Promise<
   if (error) return staffRefusal(error, "staff delete");
   if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
 
+  // Then every session ends, so a removed person is not left signed in. The
+  // school's pages already refuse them, since the database reads the staff
+  // row on every request. If the sign-out fails, the removal still stands
+  // (a Rahat bar card counts it as done) and the admin reads a note saying so.
+  const ended = signIn.userId === null ? ({ ok: true, sessions: 0 } as const) : await endSessionsOf(signIn.admin, signIn.userId);
+
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
     actorId: actor.staffId,
     entityType: "staff",
     entityId: staffId,
     action: "staff.removed",
-    payload: { sessions_ended: ended.sessions },
+    payload: { sessions_ended: ended.ok ? ended.sessions : null },
   });
   revalidatePath("/[school]", "layout");
-  return { ok: true, id: staffId };
+  return ended.ok ? { ok: true, id: staffId } : { ok: true, id: staffId, note: copy.errors.notSignedOut };
 }
 
 // ─── designations ────────────────────────────────────────────────────────────

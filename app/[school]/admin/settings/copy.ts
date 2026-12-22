@@ -110,6 +110,7 @@ export function settingsCopy(t: Terms) {
       suffix: "%",
       note: `The principal and you see it as the pass line on each ${t.Section}'s "How it is doing" page in ${t.Classes}. While none is set, no pass line is shown.`,
       remove: "Remove",
+      removeWhat: (percent: number) => `the pass mark (${percent}%)`,
       removing: "Removing…",
       removed: "Pass mark removed.",
     },
