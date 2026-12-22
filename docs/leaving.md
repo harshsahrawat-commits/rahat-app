@@ -584,6 +584,10 @@ whose access has closed.
 | meeting_cant_come | answered_by | account | kept | A record of who did it, kept with their name. |  |
 | meeting_invites | targets | several | open | A meeting that invites Aarav by name keeps inviting his family after his last day (`audience_children()` drops only an archived child). An invitation to Mrs Sharma by name stops reaching her after her last day, as a staff group does (`meeting_reaches_staff()`). The list before Save shows those still to come that the person reading it organised (`child_leaving_stands()`). | L7 |
 | meetings | organiser_staff_id | staff | stops | A meeting or class she organises is not held after her last day; her page tells the admin. | `staff_leaving_stands()` |
+| next_year_list_children | student_id | child | stops | His line on next year's list of his Class drops off the list as soon as his leaving is recorded: no Section is held for him, saving the list never waits on him, and the line is kept. | `next_year_list_members()` |
+| next_year_list_children | set_by | staff | kept | Who placed a child on next year's list, kept with their name; the list stays for whoever holds Section allotment after her. |  |
+| next_year_lists | opened_by | staff | kept | Who first opened next year's list of a Class, kept with their name. |  |
+| next_year_lists | saved_by | staff | kept | Who saved next year's list of a Class, kept with their name; a list she saved still moves the children on the new year's first day. |  |
 | note_tellings | student_id | child | kept | Who was told about a note on his record, kept. |  |
 | note_tellings | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
 | note_tellings | sent_by | account | kept | A record of who did it, kept with their name. |  |
