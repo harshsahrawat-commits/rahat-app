@@ -55,6 +55,7 @@ import { confirmationBox, sessionBegun } from "../app/[school]/students/confirma
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver } from "../lib/leaving/leaver-days";
+import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
@@ -57779,6 +57780,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { full_name: "Ramesh Kumar", removed_by_name: admin },
         ]);
         expect(await takenOffBy(elsewhere)).toBeNull();
+      });
+    });
+
+    it("Anita's Save on Early collection asks first exactly when the database takes everyone off the lists: of every change between Off, Parents only, Family list and Office list, only a change away from Family list or Office list takes Ramesh, on Aarav's list, off", async () => {
+      await inTx(async (as) => {
+        await family();
+        const choices = [null, "parents_only", "family_list", "office_list"] as const;
+        for (const from of choices) {
+          for (const to of choices) {
+            await as(null);
+            await rule(from);
+            const ramesh = await insId(
+              "insert into early_collection_people (school_id, student_id, full_name, relation, phone, added_by_name, added_by_side) values ($1, $2, 'Ramesh Kumar', 'grandfather', '9811122233', 'Sunita Kumar', 'family') returning id",
+              [S1, s.stuPriA],
+            );
+            // As the School set-up card saves it (app/actions/setup-settings.ts): Off removes the row, any other choice is upserted.
+            await as(ADM);
+            if (to === null) await client.query("delete from school_settings where school_id = $1 and key = 'early_collection'", [S1]);
+            else
+              await client.query(
+                "insert into school_settings (school_id, key, value) values ($1, 'early_collection', $2::jsonb) on conflict (school_id, key) do update set value = excluded.value",
+                [S1, JSON.stringify(to)],
+              );
+            await as(null);
+            const takenOff = (await rowOf<{ off: boolean }>("select removed_at is not null as off from early_collection_people where id = $1", [ramesh])).off;
+            expect(takenOff, `${from ?? "off"} to ${to ?? "off"}`).toBe(emptiesTheLists(from, to));
+            await client.query("delete from early_collection_people where student_id = $1", [s.stuPriA]);
+          }
+        }
       });
     });
 
