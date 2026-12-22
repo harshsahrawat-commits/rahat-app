@@ -1789,8 +1789,19 @@ The owner's decisions:
   set, changed or removed Rahat emails that address again, saying what changed
   and what to do if it wasn't them, and tells the earlier contact email that
   it stopped (`tellContactEmailChanged()`). My details shows
-  a parent the email they sign in with and no "Change email". Not built yet:
-  confirming again each session.
+  a parent the email they sign in with and no "Change email". Since migration
+  `20261222185000` a family confirms each child's details again every session
+  and when the office asks (a trip, say), naming which parent confirms
+  (`family_confirm_details()`); a session set up early clears nothing before
+  its first day, and a confirmation counts only while the sign-in that gave
+  it is still the child's confirmed parent. A holder of `pupils.admit` asks a
+  Section's or chosen children's families to confirm with a reason
+  (`ask_families_to_confirm()`), asks a family to check one detail with a
+  note (`ask_family_to_check()`, answered once the family confirms
+  with the check on its page, never by a tap on a page opened before it, or by
+  its change of a detail the child has only one of) and sees,
+  Section by Section, who has not confirmed (`families_not_confirmed()`); an unconfirmed child blocks
+  nothing (reading 4). Not built yet: the screens for these.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
