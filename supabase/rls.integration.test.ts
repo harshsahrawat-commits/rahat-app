@@ -51712,7 +51712,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     // ─── Part 3: payments and receipts (20261222100000) ─────────────────────
-    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const sha = (text: string) => createHash("sha256").update(text).digest("hex");
     /** On the owner connection inside inTx: the school's number prefix, as the admin sets it. */
     const prefix = () =>

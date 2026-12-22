@@ -9,7 +9,7 @@
 -- It refuses while any payment has been recorded, because a payment and its
 -- receipt are never deleted. Otherwise it loses nothing: fee_child_months(),
 -- fee_school_months(), the issued documents' read rule and the kinds go back
--- to what 20261222010000 and 20261203090000 made them.
+-- to what 20261222010000 and 20261221230000 made them.
 --
 -- HOW TO USE IT: deploy application code that no longer records payments
 -- first; then copy this file to a new timestamped migration and promote it
@@ -26,7 +26,7 @@ begin
 end;
 $$;
 
--- As 20261203090000 made them.
+-- As 20261221230000 made them.
 create or replace function public.issued_document_readable(p_issue uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
@@ -37,19 +37,20 @@ language sql stable security definer set search_path = '' as $$
                   or i.issued_by = (select auth.uid())
                   or public.is_admin(i.school_id)
                   or i.student_id in (select public.children_in_scope('pupils.details'))
-                  or (i.pdf_file_id is not null and i.staff_id in (select public.my_staff_ids()))))
+                  or (i.pdf_file_id is not null and i.staff_id in (select public.my_staff_ids()))
+                  or (i.staff_id is not null and public.documents_may_issue_kind(i.school_id, null, 'letter', true))))
             or (i.pdf_file_id is not null
                 and i.staff_id in (select l.staff_id from public.my_leaving_days() l)))
   );
 $$;
-
 comment on function public.issued_document_readable(uuid) is
-  'Whether the signed-in person may read an issued document. Current staff: by the child''s details rule, as its issuer, as the admin, any of them for a document about nobody, and the person a printed letter is about. In their last days after leaving (my_leaving_days()): a printed letter about them, such as their relieving letter.';
+  'Whether the signed-in person may read an issued document. Current staff: by the child''s details rule, as its issuer, as the admin, any of them for a document about nobody, the person a printed letter is about, and whoever issues relieving letters for a letter about a member of staff (20261221230000). In their last days after leaving (my_leaving_days()): a printed letter about them, such as their relieving letter.';
 
 drop policy issued_documents_read on public.issued_documents;
 -- The same rule as issued_document_readable(), written out so the child
 -- scope is worked out once per read rather than once per row (a school holds
--- tens of thousands of report cards).
+-- tens of thousands of report cards); the tick is asked only of a letter
+-- about a member of staff.
 create policy issued_documents_read on public.issued_documents for select to authenticated
   using (
     (public.is_school_staff(school_id)
@@ -57,7 +58,8 @@ create policy issued_documents_read on public.issued_documents for select to aut
           or issued_by = (select auth.uid())
           or public.is_admin(school_id)
           or student_id in (select public.children_in_scope('pupils.details'))
-          or (pdf_file_id is not null and staff_id in (select public.my_staff_ids()))))
+          or (pdf_file_id is not null and staff_id in (select public.my_staff_ids()))
+          or (staff_id is not null and public.documents_may_issue_kind(school_id, null, 'letter', true))))
     or (staff_id is not null and pdf_file_id is not null
         and staff_id in (select l.staff_id from public.my_leaving_days() l))
   );
