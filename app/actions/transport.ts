@@ -51,6 +51,7 @@ import {
   tripsFrom,
 } from "@/lib/transport/form";
 import { readPlacesOnRoute } from "@/lib/transport/reads";
+import { placingRefusalOf, refusalOf, type DatabaseRefusal } from "@/lib/transport/refusals";
 import { placesToMove } from "@/lib/transport/riders";
 import type { TransportError } from "@/lib/transport/words";
 
@@ -58,33 +59,7 @@ type Outcome = { ok: true } | { ok: false; error: TransportError };
 
 const no = (error: TransportError): Outcome => ({ ok: false, error });
 
-/** The database's refusals (their hints), as the page's words. */
-const REFUSALS: Readonly<Record<string, TransportError>> = {
-  transport_not_yours: "not_yours",
-  transport_removed: "removed",
-  bus_has_routes: "has_routes",
-  bus_full: "seats_taken",
-  bus_day: "day",
-  bus_route_in_use: "route_in_use",
-  bus_stop_in_use: "stop_in_use",
-  bus_stop_no_time: "time",
-  bus_crew_begun: "crew_begun",
-  bus_crew_not_here: "crew_not_here",
-  bus_crew_elsewhere: "crew_elsewhere",
-  bus_place_begun: "place_begun",
-  bus_child_not_here: "child_not_here",
-  bus_route_no_bus: "route_no_bus",
-  bus_no_place: "no_place",
-};
-
-function refused(error: { code?: string; hint?: string | null }, what: string): Outcome {
-  const known = error.hint ? REFUSALS[error.hint] : undefined;
-  if (known) return no(known);
-  if (error.code === "23505") return no("name_taken");
-  if (error.code === "42501") return no("not_yours");
-  console.error(`[transport] ${what} failed:`, error);
-  return no("try_again");
-}
+const refused = (error: DatabaseRefusal, what: string): Outcome => no(refusalOf(error, what));
 
 /** The person and the school, or why not. */
 async function who(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok: false; error: TransportError }> {
@@ -110,7 +85,7 @@ const routePath = (routeId: string) => (isUuid(routeId) ? `/routes/${routeId}` :
 const childPath = (studentId: string) => (isUuid(studentId) ? `/children/${studentId}` : "/children");
 
 /** What a change of one row answered: no row means it is not this person's to change, or not there. */
-function changed(got: { data: unknown[] | null; error: { code?: string; hint?: string | null } | null }, what: string): Outcome {
+function changed(got: { data: unknown[] | null; error: DatabaseRefusal | null }, what: string): Outcome {
   if (got.error) return refused(got.error, what);
   return got.data && got.data.length > 0 ? { ok: true } : no("not_yours");
 }
@@ -393,10 +368,7 @@ async function savePlaces(slug: string, children: readonly unknown[], form: Form
     if (!places) return no("not_on_route");
   }
   const { error } = await me.actor.supabase.rpc("place_children_on_buses", { p_school: me.actor.schoolId, p_places: places, ...days });
-  // The same refusals as for a bus with fewer seats and a stop with no time, but here it is the children's choice that doesn't fit.
-  if (error?.hint === "bus_full") return no("no_seat");
-  if (error?.hint === "bus_stop_no_time") return no("stop_no_time");
-  return error ? refused(error, "placing children on a bus") : { ok: true };
+  return error ? no(placingRefusalOf(error, "placing children on a bus")) : { ok: true };
 }
 
 /** From a day, until a day or for good, takes a child off the bus, one way or both. */

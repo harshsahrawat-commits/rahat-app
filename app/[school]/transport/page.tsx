@@ -7,6 +7,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { CREW_JOBS } from "@/lib/transport/form";
 import { readBuses, readRoutes, transportForPage, type Bus, type SchoolBuses } from "@/lib/transport/reads";
 import { jobOn, type Route } from "@/lib/transport/view";
+import { UPLOAD_WORDS } from "@/lib/transport/upload-words";
 import { TRANSPORT_WORDS as words } from "@/lib/transport/words";
 import { ADD, type Asked, BUTTON, BusBoxes, BusChoice, DaysBoxes, Notice, PRIMARY, PlaceBox } from "./parts";
 
@@ -50,10 +51,17 @@ export default async function TransportPage({
         <a href={`/${school}/transport/changes`} className="text-[16px] font-medium text-primary underline underline-offset-4">
           {words.changes}
         </a>
+        <a href={`/${school}/transport/upload`} className="text-[16px] font-medium text-primary underline underline-offset-4">
+          {UPLOAD_WORDS.title}
+        </a>
       </p>
       <Notice asked={asked} />
 
-      {all.buses.length === 0 ? <p className="mt-8 text-[18px] text-text">{words.noBuses}</p> : null}
+      {all.buses.length === 0 ? (
+        <p className="mt-8 text-[18px] text-text">
+          {words.noBuses} {UPLOAD_WORDS.emptyHint}
+        </p>
+      ) : null}
       <ul className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {all.buses.map((bus) => (
           <li key={bus.id} className="min-w-0">

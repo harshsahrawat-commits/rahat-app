@@ -63,6 +63,7 @@ import { ABOUT_NOBODY, standingSlips, type SlipRow } from "../lib/documents/sign
 import { changesInWords, idsNamed, type ChangeRow } from "../lib/transport/changes";
 import { asStaff, type RideChangeRow } from "../lib/transport/ride-changes";
 import { seatsLeft, type Place } from "../lib/transport/riders";
+import { readBusSheet, type BusUpload, type Here, type Sheets } from "../lib/transport/upload";
 import { ahead, jobOn, onDay, type Ahead, type CrewTurn, type Span } from "../lib/transport/view";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
 import { familyNotices, needsFamily, type ParentNoticeRow } from "../lib/notices/parent-items";
@@ -58199,6 +58200,132 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect([await reads(LATA), await reads(KAVITA)]).toEqual([true, false]);
       });
     });
+
+    it("check 19: a school joins with a sheet of 12 buses, 12 drivers, 12 marshals, 12 routes and 480 children's stops; Mr Khan then sees the same as on the sheet, a van with more children than seats is left out as the database would refuse it, and the same sheet again adds nothing", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        const children = (
+          await client.query<{ id: string }>(
+            "insert into students (school_id, full_name, admission_no) select $1, 'Rider ' || n, 'R-' || n from generate_series(1, 482) n returning id",
+            [S1],
+          )
+        ).rows.map((r) => r.id);
+        const [{ today, session }] = (
+          await client.query<{ today: string; session: string }>("select $2::date::text as today, session_id as session from sections where id = $1", [s.secPriA, day(0)])
+        ).rows as [{ today: string; session: string }];
+        await client.query(
+          `with admitted as (insert into student_admissions (school_id, student_id, admitted_on) select $1, unnest($2::uuid[]), $5::date - 30 returning id, student_id)
+           insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) select $1, student_id, id, $3, $4, $5::date - 30 from admitted`,
+          [S1, children, s.secPriA, session, today],
+        );
+        await client.query(
+          `insert into staff (school_id, role, kind_id, full_name)
+           select $1, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'support'), who || ' ' || n from generate_series(1, 12) n, unnest(array['Driver', 'Marshal']) who`,
+          [S1],
+        );
+        await as(KHAN);
+
+        const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+        const twelve = Array.from({ length: 12 }, (_, i) => i + 1);
+        const stopOf = (n: number) => `Stop ${(n % 4) + 1}`;
+        const sheets: Sheets = {
+          buses: [["Bus", "Seats", "Driver", "Marshal"], ...twelve.map((n) => [`Bus ${n}`, "40", `Driver ${n}`, `Marshal ${n}`]), ["Van 1", "1", "", ""]],
+          stops: [
+            ["Route", "Bus", "Stop", "Pick-up", "Drop"],
+            ...twelve.flatMap((n) => [1, 2, 3, 4].map((stop) => [`Route ${n}`, `Bus ${n}`, `Stop ${stop}`, clock(420 + 5 * stop), clock(840 + 5 * stop)])),
+            ["Van route", "Van 1", "Gate", "07:30", "14:30"],
+          ],
+          children: [
+            ["Admission number", "Route", "Pick-up stop", "Drop stop"],
+            ...Array.from({ length: 480 }, (_, i) => [`R-${i + 1}`, `Route ${(i % 12) + 1}`, stopOf(i), stopOf(i + 1)]),
+            ["R-481", "Van route", "Gate", "Gate"],
+            ["R-482", "Van route", "Gate", "Gate"],
+            ["R-999", "Route 1", "Stop 1", "Stop 1"],
+          ],
+        };
+
+        /** What the upload is matched to, as Mr Khan reads it (readHere(), lib/transport/reads.ts). */
+        const here = async (): Promise<Here> => {
+          const rows = async <T extends object>(sql: string) => (await client.query<T>(sql, [S1])).rows;
+          const runs = await rows<Span<string> & { route: string }>(`select route_id as route, bus_id as value, valid_from::text as from, valid_to::text as to from bus_route_buses where school_id = $1`);
+          const times = await rows<Span<string> & { stop: string; trip: string }>(
+            `select stop_id as stop, trip, to_char(at, 'HH24:MI') as value, valid_from::text as from, valid_to::text as to from bus_stop_times where school_id = $1`,
+          );
+          const stops = await rows<{ id: string; name: string; route: string }>("select id, name, route_id as route from bus_stops where school_id = $1 and removed_at is null");
+          const at = (stop: string, trip: string) => ahead(times.filter((t) => t.stop === stop && t.trip === trip), today);
+          return {
+            buses: await rows(`select id, name, number_plate as "numberPlate", seats from buses where school_id = $1 and removed_at is null`),
+            turns: await rows(`select bus_id as "busId", job, staff_id as "staffId", valid_from::text as from, valid_to::text as to from bus_crew_of($1)`),
+            staff: await rows("select id, full_name as name, email from staff where school_id = $1 and role <> 'admin'"),
+            routes: (await rows<{ id: string; name: string }>("select id, name from bus_routes where school_id = $1 and removed_at is null")).map((r) => ({
+              route: { ...r, stopCount: 0, bus: ahead(runs.filter((b) => b.route === r.id), today) },
+              stops: stops.filter((st) => st.route === r.id).map((st) => ({ id: st.id, name: st.name, times: { to_school: at(st.id, "to_school"), to_home: at(st.id, "to_home") } })),
+            })),
+            places: await rows(`select student_id as "studentId", stop_id as "stopId", trip, valid_from::text as from, valid_to::text as to from bus_places where school_id = $1`),
+            children: await rows(
+              `select st.id, st.full_name as name, st.admission_no as "admissionNo", '' as section from enrollments e join students st on st.id = e.student_id
+                where e.school_id = $1 and e.status <> 'entered_in_error' and daterange(e.valid_from, e.valid_to, '[]') @> '${today}'::date`,
+            ),
+          };
+        };
+        const read = async (): Promise<BusUpload> => {
+          const got = readBusSheet(sheets, await here(), today);
+          if (!got.ok) throw new Error(got.error);
+          return got.upload;
+        };
+
+        const first = await read();
+        expect([first.buses.length, first.crew.length, first.routes.length, first.stops.length, first.children.length]).toEqual([13, 24, 13, 49, 480]);
+        // The child nobody has, and the van's two children, once for the way to school and once for the way home.
+        expect(first.left.map((l) => [l.sheet, l.row])).toEqual([["children", 484], ["children", null], ["children", null]]);
+
+        // Saved in the order app/actions/upload-buses.ts saves it.
+        const made = new Map<string, string>();
+        const idOf = (ref: string) => made.get(ref) ?? ref;
+        for (const b of first.buses) made.set(b.ref, await insId(NEW_BUS, [S1, b.name, b.seats]));
+        for (const c of first.crew) await client.query(CREW, [idOf(c.bus), c.job, c.staffId, today]);
+        for (const r of first.routes) made.set(r.ref, await insId(NEW_ROUTE, [S1, r.name, idOf(r.bus), today, null, null]));
+        for (const st of first.stops) made.set(st.ref, await insId(NEW_STOP, [idOf(st.route), st.name, st.times.to_school, st.times.to_home, today, null, null]));
+        const places = first.children.flatMap((c) => c.places.map((p) => ({ student: c.student, stop: idOf(p.stop), trips: p.trips })));
+        expect(await hintFrom(PLACE_MANY, [S1, JSON.stringify(places), today, null, null])).toBe("no error");
+
+        // Mr Khan reads the same buses, people, stops, times and children as on the sheet.
+        const crew = await crewOf();
+        expect(twelve.map((n) => crew.filter((c) => c.bus === `Bus ${n}`).map((c) => c.who))).toEqual(twelve.map((n) => [`Driver ${n}`, `Marshal ${n}`]));
+        const rides = (
+          await client.query<{ child: string; ride: string }>(
+            `select st.admission_no as child, concat_ws(', ', r.name, b.name, s.name, to_char(t.at, 'HH24:MI')) as ride
+               from bus_places p join students st on st.id = p.student_id join bus_stops s on s.id = p.stop_id join bus_routes r on r.id = s.route_id
+               join bus_route_buses rb on rb.route_id = r.id join buses b on b.id = rb.bus_id join bus_stop_times t on t.stop_id = s.id and t.trip = p.trip
+              where p.school_id = $1 order by p.trip desc`,
+            [S1],
+          )
+        ).rows;
+        const [, ...stopLines] = sheets.stops!;
+        const at = (route: string, stop: string, trip: 3 | 4) => stopLines.find((l) => l[0] === route && l[2] === stop)![trip];
+        const onSheet = sheets.children!.slice(1, 481).flatMap(([child, route, up, down]) => {
+          const bus = route!.replace("Route", "Bus");
+          return [[child, `${route}, ${bus}, ${up}, ${at(route!, up!, 3)}`], [child, `${route}, ${bus}, ${down}, ${at(route!, down!, 4)}`]];
+        });
+        const sorted = (lines: unknown[][]) => lines.map((l) => l.join(" ")).sort();
+        expect(sorted(rides.map((r) => [r.child, r.ride]))).toEqual(sorted(onSheet));
+
+        // The two children the van has one seat for: the database refuses them together, and takes either alone.
+        const gate = made.get(first.stops.at(-1)!.ref)!;
+        const two = children.slice(480).map((student) => ({ student, stop: gate, trips: BOTH }));
+        expect(await hintFrom(PLACE_MANY, [S1, JSON.stringify(two), today, null, null])).toBe("bus_full");
+        await client.query("savepoint one_child");
+        expect(await hintFrom(PLACE_MANY, [S1, JSON.stringify(two.slice(0, 1)), today, null, null])).toBe("no error");
+        await client.query("rollback to savepoint one_child");
+
+        // The same file once more: everything is there, and only what could not be placed is said again.
+        const again = await read();
+        expect([again.buses, again.crew, again.routes, again.stops, again.children].flat()).toEqual([]);
+        expect(again.left.map((l) => [l.sheet, l.row])).toEqual(first.left.map((l) => [l.sheet, l.row]));
+        expect(again.already).toBe(13 + 49 + 480);
+      });
+    }, testLimit(60_000));
 
     it("a route that runs for some days only takes a child for those days and no longer", async () => {
       await inTx(async (as) => {
