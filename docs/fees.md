@@ -1,8 +1,8 @@
 ---
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
-read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
+read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments or Payments to confirm, fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at a43fc84
+verified: 2026-12-22 at 01be058
 ---
 # Fees
 
@@ -215,10 +215,32 @@ and iOS can use them as they are. The child must be one
 also read the child's fees through RLS, but they are not the family, so they
 get the same 404 as a stranger.
 
+## Part 7: Online payments and Payments to confirm
+
+Fees opens **Online payments** (`/[school]/fees/ways`, the ways families may pay) and **To confirm**
+(`/[school]/fees/to-confirm`, with how many wait). On Online payments, Mr
+Arun ticks Accept UPI and picks the school's own UPI QR picture: the browser reads it
+with jsQR (`lib/fees/read-qr.ts`; nothing is uploaded) and
+`upiPayeeFrom()` (`lib/fees/upi.ts`) takes the UPI ID, name and any
+merchant code from its `upi://pay` link, which stay editable for a code
+Rahat can't read (a BharatQR in another format, say). Bank transfer takes
+the account. Save calls `fees_set_pay_ways()` (`app/actions/fees-ways.ts`).
+
+Payments to confirm lists every claim still waiting, oldest first
+(`lib/fees/claims-read.ts`), with the child, who paid, the months, the
+reference and the note to look for in the bank statement. **Confirm** calls
+`fees_confirm_claim()` on the day the money reached the bank (empty: the
+family's day) and prints the receipt as Record payment does
+(`app/actions/fees-claims.ts`, `lib/fees/receipts.ts`), so the family sees
+it in Documents (check 6). **Not received** calls
+`fees_claim_not_received()` with an optional note: the months are owed
+again, no receipt is made, and the family is told in For your information
+(`lib/waiting/fee-claim-items.ts`, read by GET /api/parent/waiting) and on
+Fees (check 7).
+
 ## Not built yet
 
-Accounts' pay settings page and "Payments to confirm", "Fees not paid" and the principal's
-tile, and "paid" in the Fees totals by Class and Section. The plan and its
+"Fees not paid" and the principal's tile, and "paid" in the Fees totals by Class and Section. The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up (audit F-024), uploading the
 bank's sheet, the income-tax fee certificate, and whether a transfer
