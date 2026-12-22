@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { toChildDocuments } from "@/lib/parent/documents";
+import { toPaperForms, withPaperForms } from "@/lib/documents/signing/paper-forms";
 import { isUuid } from "@/lib/school/sessions";
 
 export const runtime = "nodejs";
@@ -29,7 +30,9 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
  *
  * Beside them come the forms the family signed for the child
  * (`child_signed_copies()`, migration 20261111060000; the signing tail's
- * S4b), finished copies only, never where a file is kept.
+ * S4b), finished copies only, and each slip the family signed in ink that
+ * the school recorded (`child_forms_signed_on_paper()`, should-have a80),
+ * never where a file is kept.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ studentId: string }> }) {
   const session = await resolveApiSession(req);
@@ -53,17 +56,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  const [{ data: own, error: ownError }, { data: rows, error: rowsError }, { data: signed, error: signedError }] = await Promise.all([
-    session.supabase.rpc("parent_children_display"),
-    session.supabase.rpc("parent_child_documents", { p_student: studentId }),
-    session.supabase.rpc("child_signed_copies", { p_student: studentId }),
-  ]);
+  const [{ data: own, error: ownError }, { data: rows, error: rowsError }, { data: signed, error: signedError }, { data: papers, error: papersError }] =
+    await Promise.all([
+      session.supabase.rpc("parent_children_display"),
+      session.supabase.rpc("parent_child_documents", { p_student: studentId }),
+      session.supabase.rpc("child_signed_copies", { p_student: studentId }),
+      session.supabase.rpc("child_forms_signed_on_paper", { p_student: studentId }),
+    ]);
 
-  if (ownError || rowsError || signedError) {
+  if (ownError || rowsError || signedError || papersError) {
     // Never the parent's fault — give the rate slot back so a genuine retry
     // isn't locked out behind a transient database hiccup.
     limiter.forget(session.user.id);
-    console.error("[parent/children/:id/documents] read failed:", ownError ?? rowsError ?? signedError);
+    console.error("[parent/children/:id/documents] read failed:", ownError ?? rowsError ?? signedError ?? papersError);
     return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
   }
 
@@ -72,7 +77,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
   }
 
   const { documents, signed: signedCopies } = toChildDocuments(rows ?? [], signed ?? []);
-  return json({ ok: true, documents, signed: signedCopies });
+  // A slip the family signed in ink that the school recorded sits beside the copies signed on Rahat (a80).
+  return json({ ok: true, documents, signed: withPaperForms(signedCopies, toPaperForms(papers ?? [])) });
 }
 
 /** Every parent response is private and uncacheable — one family's documents. */

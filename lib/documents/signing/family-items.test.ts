@@ -26,6 +26,8 @@ const row = (over: Partial<FamilyNoticeItemRow> = {}): FamilyNoticeItemRow => ({
   asks_file: null,
   file_given_at: null,
   done_at: null,
+  paper_at: null,
+  paper_answer: null,
   ...over,
 });
 
@@ -39,7 +41,7 @@ describe("familyCarries", () => {
       {
         studentId: "aarav",
         document: { issueId: "i1", number: "DEV/CR/2026-27/0007", title: "Trip consent" },
-        sign: { needed: 2, done: 0, copyId: null, completedAt: null },
+        sign: { needed: 2, done: 0, copyId: null, completedAt: null, paper: null },
         asksFile: null,
         fileGivenAt: null,
       },
@@ -50,7 +52,7 @@ describe("familyCarries", () => {
 });
 
 describe("signState", () => {
-  const sign = (done: number, completedAt: string | null = null) => ({ sign: { needed: 2 as const, done, copyId: "c", completedAt } });
+  const sign = (done: number, completedAt: string | null = null) => ({ sign: { needed: 2 as const, done, copyId: "c", completedAt, paper: null } });
   it("is open, finishing, complete or closed", () => {
     expect(signState(sign(1), false)).toBe("open");
     expect(signState(sign(2), false)).toBe("finishing");
@@ -66,5 +68,18 @@ describe("signState", () => {
     expect(signState(sign(2, "2026-12-16T05:00:00Z"), false, true)).toBe("complete");
     // Withdrawn wins: a withdrawn notice takes nothing, even a finished signature.
     expect(signState(sign(2), true, true)).toBe("closed");
+  });
+});
+
+describe("a form the family signed on paper (a80)", () => {
+  it("carries the slip the school recorded, when and with which answer", () => {
+    const [carry] = familyCarries([row({ paper_at: "2026-12-22T06:00:00Z", paper_answer: "no_consent" })], NOTICE);
+    expect(carry!.sign).toEqual({ needed: 2, done: 0, copyId: null, completedAt: null, paper: { at: "2026-12-22T06:00:00Z", answer: "no_consent" } });
+  });
+
+  it("is signed on paper, even with a copy begun on Rahat or the notice withdrawn since, so the family is asked to sign nothing", () => {
+    const paper = { at: "2026-12-22T06:00:00Z", answer: "consent" };
+    expect(signState({ sign: { needed: 2, done: 1, copyId: "c", completedAt: null, paper } }, false)).toBe("paper");
+    expect(signState({ sign: { needed: 1, done: 0, copyId: null, completedAt: null, paper } }, true)).toBe("paper");
   });
 });

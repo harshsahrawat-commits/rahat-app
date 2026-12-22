@@ -124,6 +124,53 @@ describe("GET /api/parent/children/[studentId]/documents", () => {
     expect(supabase.callsFor("rpc.child_signed_copies")[0]!.args[0]).toEqual({ p_student: STUDENT });
   });
 
+  it("adds a slip the family signed in ink that the school recorded, newest first beside the copies, never where its photo is kept (a80)", async () => {
+    const supabase = signedIn({
+      ...OWN,
+      [RPC]: { data: [] },
+      "rpc.child_signed_copies": {
+        data: [
+          {
+            copy_id: "c1",
+            issue_id: "i8",
+            issue_number: "DPS/CF/2026-27/0003",
+            issue_title: "Swimming consent",
+            notice_id: "n1",
+            notice_title: "Swimming",
+            signatures_needed: 1,
+            signatures_done: 1,
+            answers: ["consent"],
+            completed_at: "2026-11-12T05:00:00Z",
+            storage_path: "s1/signing/c1/b.pdf",
+          },
+        ],
+      },
+      "rpc.child_forms_signed_on_paper": {
+        data: [
+          {
+            paper_id: "p1",
+            notice_id: "n2",
+            notice_title: "Zoo trip",
+            issue_id: "i9",
+            issue_number: "DPS/CF/2026-27/0004",
+            issue_title: "Trip consent",
+            answer: "no_consent",
+            recorded_at: "2026-11-14T05:00:00Z",
+            storage_path: "s1/uploads/u/slip.jpg",
+            content_type: "image/jpeg",
+          },
+        ],
+      },
+    });
+    const body = await (await call()).json();
+    expect(body.signed).toEqual([
+      { id: "p1", number: "DPS/CF/2026-27/0004", title: "Trip consent", completedAt: "2026-11-14T05:00:00Z", answers: ["no_consent"], paper: true },
+      { id: "c1", number: "DPS/CF/2026-27/0003", title: "Swimming consent", completedAt: "2026-11-12T05:00:00Z", answers: ["consent"] },
+    ]);
+    expect(JSON.stringify(body)).not.toContain("uploads/");
+    expect(supabase.callsFor("rpc.child_forms_signed_on_paper")[0]!.args[0]).toEqual({ p_student: STUDENT });
+  });
+
   it("answers a child who is not the caller's, and a malformed id, with the same 404", async () => {
     signedIn({ ...OWN, [RPC]: { data: [] } });
     const stranger = await call(OTHER);
@@ -143,6 +190,12 @@ describe("GET /api/parent/children/[studentId]/documents", () => {
 
   it("is a 502 when the signed forms can't be read", async () => {
     signedIn({ ...OWN, [RPC]: { data: [] }, "rpc.child_signed_copies": { data: null, error: { message: "down" } } });
+    const res = await call();
+    expect(res.status).toBe(502);
+  });
+
+  it("is a 502 when the forms signed on paper can't be read", async () => {
+    signedIn({ ...OWN, [RPC]: { data: [] }, "rpc.child_signed_copies": { data: [] }, "rpc.child_forms_signed_on_paper": { data: null, error: { message: "down" } } });
     const res = await call();
     expect(res.status).toBe(502);
   });
