@@ -583,13 +583,18 @@ fee receipts but should not see salaries" (answer (a)).
   a person says "Looks after salaries through Finance", by the school's name
   for the department, or that the Staff page took it away; it says nothing
   of a place for the admin, who records no health information anywhere
-  (audit F-003), or for someone who never signs in. Asked to stop someone
-  seeing health information (`health.see`) while their place in Medical
-  shows them every child's, it points the admin to what Medical gives
-  (`health.manage`), or, when their kind of account lets them see it too,
-  asks which to take away, never answering that there is nothing; the card
-  taking away what Medical gives says whose health information they still
-  see, by their kind or on their own. The Staff page does not say it yet.
+  (audit F-003), or for someone who never signs in. Recording health
+  information (`health.manage`, from a place in Medical, Rahat's Medical
+  kind or an ability of their own) shows it too, so asked to stop someone
+  seeing it (`health.see`), the bar makes the card when their kind gives
+  seeing it and names what lets them record it, which the card leaves as it
+  is; when nothing else gives seeing it, it points the admin to taking away
+  `health.manage` and never answers that there is nothing. The card taking
+  away what Medical gives names their kind or an ability of their own when
+  either also lets them see it, never whose children that leaves: the
+  database alone works that out from every take-away, first day and Class.
+  A source is left unnamed only once a take-away with no last day already
+  covers everything the card reaches. The Staff page does not say it yet.
 - **Anyone in it, the admin and the principal included.** A place counts
   whoever holds it: a principal in Finance sees names and amounts, and an
   admin who puts themselves in Finance looks after salaries like anyone in

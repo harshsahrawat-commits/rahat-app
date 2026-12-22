@@ -254,6 +254,8 @@ export function abilityWhere(a: { scope: "school" | "classes" | "section"; class
 
 /** What a place in Medical gives: seeing every child's health information and recording it (lib/school/departments.ts). */
 const MEDICAL_GIVES = "health.manage";
+/** Seeing children's health information, the see-only tick (lib/school/health-readers.ts). */
+const SEES_HEALTH = "health.see";
 
 export const AbilityGive = z
   .object({
@@ -271,26 +273,34 @@ export const AbilityGive = z
     /** For a take-away of what their place in Finance or Medical gives, not their kind: that department's name (#967). */
     through: Name(DEPARTMENT_NAME_MAX).optional(),
     /**
-     * For a take-away of what a place in Medical gives (seeing and recording every child's health information), from
-     * someone who still sees it another way, by their kind or on their own: whether that is every child's, and whose and
-     * by what, as the card says it after "They still see" (#1626's review).
+     * A take-away of what a place in Medical gives, from someone whose kind of account or an ability of their own also
+     * lets them see children's health information: what else gives it, which the card names and leaves as it is. It
+     * never says whose children that leaves them seeing, which the database alone works out (#1626's review).
      */
-    stillSees: z.object({ everyChild: z.boolean(), how: Name(300) }).optional(),
+    seenAlsoBy: Name(300).optional(),
+    /**
+     * A take-away of seeing children's health information (health.see) from someone whose kind of account, place in
+     * Medical or an ability of their own also lets them record it (health.manage), which shows it too: what gives that,
+     * which the card names and leaves as it is (#1626's review).
+     */
+    managedAlsoBy: Name(300).optional(),
   })
   .refine((a) => (a.scope === "classes" ? a.classIds.length > 0 && a.classIds.length === a.classNames.length : a.classIds.length === 0), { message: "the Classes it applies in" })
   .refine((a) => (a.scope === "section" ? a.sectionId !== null && a.section !== null : a.sectionId === null), { message: "the Section it applies in" })
-  .refine((a) => a.stillSees === undefined || (!a.given && a.through !== undefined && a.code === MEDICAL_GIVES), { message: "what they still see goes only with a take-away of what Medical gives" });
+  .refine((a) => a.seenAlsoBy === undefined || (!a.given && a.through !== undefined && a.code === MEDICAL_GIVES), { message: "what else lets them see goes only with a take-away of what Medical gives" })
+  .refine((a) => a.managedAlsoBy === undefined || (!a.given && a.code === SEES_HEALTH), { message: "what else lets them record goes only with a take-away of seeing health information" });
 export type AbilityGive = z.infer<typeof AbilityGive>;
 
 /**
- * What a take-away stops, in words: the catalogue's sentence, but for what Medical gives, which says what goes given
- * what the person still sees another way, since "see children's health information; records it only in Medical" read
- * as if they would see none (#1626's review).
+ * What a change does, in words, for the card's first line and the line kept once it is approved: the catalogue's
+ * sentence, but a take-away of what a place in Medical gives says it goes through that place, since "see children's
+ * health information; records it only in Medical" read as if they would see none however else they see it (#1626's
+ * review).
  */
-function takenWords(a: AbilityGive): string {
-  if (a.through === undefined || a.code !== MEDICAL_GIVES) return lower(sentenceOf(a.code));
-  if (!a.stillSees) return "see or record children's health information";
-  return a.stillSees.everyChild ? "record children's health information" : "record children's health information, nor see every child's,";
+function abilityChangeWords(a: AbilityGive): string {
+  if (a.given) return `${a.person} can also ${lower(sentenceOf(a.code))} ${abilityWhere(a)}`;
+  const what = a.through !== undefined && a.code === MEDICAL_GIVES ? `see or record children's health information through their place in ${a.through}` : lower(sentenceOf(a.code));
+  return `${a.person} can no longer ${what} ${abilityWhere(a)}`;
 }
 
 /** Giving, taking away or ending: the ability is in force from its first day, and kept with its dates. */
@@ -302,11 +312,12 @@ export const giveAbilityChange: ChangeSpec<AbilityGive> = {
   title: "Give one person an ability, or take one away",
   schema: AbilityGive,
   lines: (a) => [
-    cap(`${a.person} ${a.given ? `can also ${lower(sentenceOf(a.code))}` : `can no longer ${takenWords(a)}`} ${abilityWhere(a)}, from ${formatDate(a.from)}`),
+    cap(`${abilityChangeWords(a)}, from ${formatDate(a.from)}`),
     a.given
       ? "This is beyond what their kind of account gives."
       : `${a.through ? `Their place in ${a.through}` : "Their kind of account"} gives it; this takes it away for them alone.`,
-    ...(a.stillSees ? [`They still see ${a.stillSees.how}.`] : []),
+    ...(a.seenAlsoBy ? [`Seeing children's health information also comes from ${a.seenAlsoBy}, and this leaves that as it is.`] : []),
+    ...(a.managedAlsoBy ? [`Seeing and recording children's health information also comes from ${a.managedAlsoBy}, and this leaves that as it is: take that away too to stop it.`] : []),
     ABILITY_STAYS_LINE,
   ],
   fields: [{ key: "from", label: "From", kind: "date" }],
@@ -346,7 +357,7 @@ export const SETUP_KIND_SUMMARIES = {
   change: (k: KindChange) => cap(k.name !== k.before.name ? `Changed the kind of account ${k.before.name}, now ${k.name}` : `Changed the kind of account ${k.name}`),
   reset: (k: KindReset) => cap(`Put ${k.name} back to Rahat's default ticks`),
   inUse: (k: KindInUse) => cap(k.inUse ? `${k.name} can be given again` : `Retired the kind ${k.name}`),
-  give: (a: AbilityGive) => cap(`${a.person} ${a.given ? "can also" : "can no longer"} ${lower(sentenceOf(a.code))} ${abilityWhere(a)} from ${formatDate(a.from)}`),
+  give: (a: AbilityGive) => cap(`${abilityChangeWords(a)} from ${formatDate(a.from)}`),
   end: (a: AbilityEnd) => cap(`Ended ${a.person}'s ability on ${formatDate(a.on)}: ${a.what}`),
 } as const;
 
