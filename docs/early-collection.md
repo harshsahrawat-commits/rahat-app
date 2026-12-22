@@ -154,7 +154,8 @@ recorded it, and, if it was recorded in error, who said so and when.
   is the one the other names at once, and a form already open asks again
   with nobody ticked. A "who" refusal (a parent this sign-in
   spoke for was given a sign-in of their own since the page was read) asks
-  again and reads the parents anew, as the child's details do (#1663). Where
+  again and reads the parents anew, as the child's details do (#1663); if
+  that read fails, the list, the form and the refusal stay as they were. Where
   early collection is off and nothing is on record, the
   section does not show. A person someone else in the family took off since
   the page was read is told as such ("Ramesh Kumar is already off the list.")

@@ -16,7 +16,7 @@
  * It loads on its own, as every section of the page does.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup } from "@/app/[school]/admin/ui/fields";
 import CollectPanel, { type CollectAnswer } from "@/components/early-collection/CollectPanel";
@@ -34,7 +34,10 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
   const [result, setResult] = useState<Loaded<FamilyCollect> | null>(null);
 
   const read = useCallback(() => fetchChildCollect(studentId), [studentId]);
+  // The read the page shows now, so a re-read that answers after the page moved to another child is dropped.
+  const shown = useRef(read);
   useEffect(() => {
+    shown.current = read;
     let live = true;
     void read().then((next) => {
       if (live) setResult(next);
@@ -73,9 +76,12 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
     const answer = await ask(speaker.id);
     if (!answer.ok && answer.field === "who") {
       // The parents this sign-in may speak for changed since the page read them (one was given a sign-in of their own):
-      // read them again, as the child's details do, so the page stops offering that parent (#1663).
+      // read them again, as the child's details do, so the page stops offering that parent (#1663). A read that fails
+      // keeps what is on screen, list and refusal included, as the child's details do.
       setWho(null);
-      void read().then(setResult);
+      void read().then((next) => {
+        if (next.ok && shown.current === read) setResult(next);
+      });
     }
     return answer.ok ? answer : { ok: false, error: answer.error, present: answer.present };
   }

@@ -80,4 +80,14 @@ describe("Early collection on Aarav's page when Sunita was given her own sign-in
     await act(async () => addButton().click());
     expect(changeChildCollect).toHaveBeenCalledWith("stu-aarav", expect.objectContaining({ kind: "add", who: RAJESH.id }));
   });
+
+  it("when that second read fails, Rajesh keeps the list, the Add form and the refusal, rather than only an error line", async () => {
+    fetchChildCollect.mockReset();
+    fetchChildCollect.mockResolvedValue({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+    await act(async () => addButton().click());
+    expect(fetchChildCollect).toHaveBeenCalledTimes(1);
+    expect(page.textContent).not.toContain("Couldn't load right now");
+    expect(addButton()).toBeDefined();
+    expect(page.textContent).toContain("Pick who is making this change.");
+  });
 });
