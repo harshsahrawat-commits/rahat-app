@@ -52,7 +52,8 @@ describe("Mrs Iyer's news of Aarav collected early", () => {
   it("a collection on 3 December, still unread on 22 December, names its day, so Mrs Iyer does not take it for today's", () => {
     const [item] = earlyCollectionItems("sunrise", [{ ...NEWS, collectedAt: "2026-12-03T06:12:00Z" }], SINCE);
     expect(item.what).toBe("Aarav left early on 3 Dec 2026 at 11:42 am, collected by Ramesh Kumar (grandfather)");
-    const [wrong] = earlyCollectionItems("sunrise", [{ ...NEWS, collectedAt: "2026-12-03T06:12:00Z", inErrorAt: "2026-12-03T06:20:00Z" }], SINCE);
+    // Marked the next morning: the line keeps the collection's day, not the mark's. (The database allows a mark only on the collection's day, so the two agree at a school; this keeps the line from reading the wrong one.)
+    const [wrong] = earlyCollectionItems("sunrise", [{ ...NEWS, collectedAt: "2026-12-03T06:12:00Z", inErrorAt: "2026-12-04T03:30:00Z" }], SINCE);
     expect(wrong.what).toBe("Aarav's early collection on 3 Dec 2026 at 11:42 am was a wrong entry");
   });
 

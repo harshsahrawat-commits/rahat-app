@@ -310,8 +310,8 @@ test("39. A child collected early reaches his Class teacher and his family: Anit
   const grandfather = "Ramesh Test";
   // "11:42 am": the time Omkar records it, whatever the run's.
   const time = String.raw`\d{1,2}:\d{2} [ap]m`;
-  // "22 Dec 2026": the staff list shows no day of its own, so the Class teacher's line names it (the review of #1696).
-  const day = String.raw`\d{1,2} [A-Z][a-z]{2} \d{4}`;
+  // "22 Dec 2026" ("3 Sept 2026" in September): the staff list shows no day of its own, so the Class teacher's line names it (the review of #1696).
+  const day = String.raw`\d{1,2} [A-Z][a-z]{2,3} \d{4}`;
 
   // Anita (admin) names who may collect a child early; until she does, nobody can be recorded (audit F-100 c: off at the start).
   const anita = await cast.as("anita");

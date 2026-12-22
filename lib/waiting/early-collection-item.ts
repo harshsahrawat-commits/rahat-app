@@ -1,11 +1,13 @@
 /**
  * A child collected early in the Class teacher's "For your information"
  * (./information.ts; docs/early-collection.md; office release A5b: "3-A's
- * Class teacher is told at once"): "Aarav left early at 11:42 am, collected
- * by Ramesh Kumar (grandfather)", and, when the office says it was a wrong
- * entry, "Aarav's early collection at 11:42 am was a wrong entry" in its
- * place, so a teacher who saw the first, or cleared it, knows it was wrong. Each stays 30 days, or
- * until cleared, and opens early collection on the child's record.
+ * Class teacher is told at once"): "Aarav left early on 22 Dec 2026 at
+ * 11:42 am, collected by Ramesh Kumar (grandfather)", and, when the office
+ * says it was a wrong entry, "Aarav's early collection on 22 Dec 2026 at
+ * 11:42 am was a wrong entry" in its place, so a teacher who saw the first,
+ * or cleared it, knows it was wrong. The line names the day because the
+ * staff list shows none of its own. Each stays 30 days, or until cleared,
+ * and opens early collection on the child's record.
  *
  * Only the child's Class teacher of that day is told
  * (early_collections_to_tell_me()); the principal, the office and the admin
