@@ -47,7 +47,9 @@ Saturdays and holidays; for staff, the next day the school is open
 tried (`library_class_on()`), so a move in a break counts, and a child with no
 Section yet is in the Class they were admitted into; their loan rule follows
 the same Class. For someone with a last day it is never later than
-that day. The loan keeps only the day the rule gives; the rest is worked out
+that day. A child already admitted again for after a last day is under the old
+admission, with its Class and its last day, until the new one begins
+(`library_admission_on()`). The loan keeps only the day the rule gives; the rest is worked out
 each time it is read (`library_loans_out()`), so a holiday added after the
 book was given, or a last day moved or cleared, needs no repair. A book is
 late from the day after it is due.

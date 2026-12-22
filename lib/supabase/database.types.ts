@@ -15692,6 +15692,30 @@ export type Database = {
           copies_already: number
         }[]
       }
+      library_admission_on: {
+        Args: { p_day: string; p_student: string; s: string }
+        Returns: {
+          admitted_on: string
+          class_level_id: string | null
+          created_at: string
+          entered_in_error_admission_no: string | null
+          entered_in_error_at: string | null
+          entered_in_error_by: string | null
+          entered_in_error_note: string | null
+          id: string
+          leaving_reason: string | null
+          left_on: string | null
+          school_id: string
+          student_id: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "student_admissions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       library_borrower_there: {
         Args: { p_day: string; p_staff: string; p_student: string; s: string }
         Returns: {

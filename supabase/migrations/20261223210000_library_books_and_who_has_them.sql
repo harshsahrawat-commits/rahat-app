@@ -405,8 +405,24 @@ grant execute on function public.library_add_books(uuid, jsonb) to authenticated
 comment on function public.library_add_books(uuid, jsonb) is
   'Adds a school''s copies, one list entry each, all or none, for whoever keeps the library: the same title, author and ISBN join one book, and an accession number already kept is left as it is. Returns the books and copies added and the copies already there.';
 
+-- The admission a child is under on a day: the newest that has begun by then,
+-- so one already recorded for after a last day waits for its own first day.
+-- No row before the first (a book is only ever given to a child who is there,
+-- library_borrower_there()); one entered in error never counts. Callable by
+-- no one.
+create or replace function public.library_admission_on(s uuid, p_student uuid, p_day date) returns setof public.student_admissions
+language sql stable security definer set search_path = '' as $$
+  select a.*
+    from public.student_admissions a
+   where a.school_id = s and a.student_id = p_student and a.entered_in_error_at is null
+     and a.admitted_on <= p_day
+   order by a.admitted_on desc, a.created_at desc
+   limit 1;
+$$;
+revoke execute on function public.library_admission_on(uuid, uuid, date) from public, anon, authenticated, service_role;
+
 -- The Class a child is in on a day: of their latest Section by then under
--- their newest admission (still that one between two Sections), or the Class
+-- that day's admission (still that one between two Sections), or the Class
 -- they were admitted into while they have no Section. A place is entered in
 -- error only together with its admission (enter_admission_in_error()), so
 -- leaving that admission out leaves the place out. Callable by no one.
@@ -420,10 +436,7 @@ language sql stable security definer set search_path = '' as $$
              order by e.valid_from desc
              limit 1),
            a.class_level_id)
-    from public.student_admissions a
-   where a.school_id = s and a.student_id = p_student and a.entered_in_error_at is null
-   order by a.admitted_on desc, a.created_at desc
-   limit 1;
+    from public.library_admission_on(s, p_student, p_day) a;
 $$;
 revoke execute on function public.library_class_on(uuid, uuid, date) from public, anon, authenticated, service_role;
 
@@ -558,8 +571,8 @@ $$;
 -- Every open loan of a school, or only one loan, one child's or one member of
 -- staff's, with the day it is really due (moved on past closed days, never
 -- after the borrower's last day) and how many days late it is today. A child
--- admitted again after a last day is at the school: only the newest admission
--- counts. Callable by no one: the functions below read it.
+-- admitted again after a last day is at the school from the new admission's
+-- first day; until then the last day stands (library_admission_on()). Callable by no one: the functions below read it.
 create or replace function public.library_loans_out(s uuid, p_loan uuid default null, p_student uuid default null, p_staff uuid default null)
 returns table (
   loan_id uuid, copy_id uuid, accession_no text, book_id uuid, title text, author text,
@@ -573,12 +586,7 @@ language sql stable security definer set search_path = '' as $$
     join public.library_copies c on c.id = l.copy_id and c.school_id = l.school_id
     join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
     left join public.staff st on st.id = l.staff_id and st.school_id = l.school_id
-    left join lateral (
-      select a.left_on from public.student_admissions a
-       where a.student_id = l.student_id and a.school_id = l.school_id and a.entered_in_error_at is null
-       order by a.admitted_on desc, a.created_at desc
-       limit 1
-    ) adm on true
+    left join lateral public.library_admission_on(l.school_id, l.student_id, (now() at time zone 'Asia/Kolkata')::date) adm on true
     cross join lateral (
       select coalesce(st.left_on, adm.left_on) as left_on,
              least(public.library_open_from(l.school_id, l.student_id, l.due_on), coalesce(st.left_on, adm.left_on)) as due

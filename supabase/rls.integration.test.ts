@@ -54504,6 +54504,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("check 2: a child in Class 3 whose last day is 20 days away, already admitted again into Class 7 from day 30, has Class 3's loan days today, and no book is due after that last day", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const [seven, twenty] = [await dayOf(7), await dayOf(20)];
+        await client.query("update enrollments set valid_to = $2, status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA, twenty]);
+        await client.query("update student_admissions set left_on = $2, leaving_reason = 'A term abroad' where student_id = $1", [s.stuPriA, twenty]);
+        await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4)", [S1, s.stuPriA, await dayOf(30), s.lvl7]);
+        await library(as);
+        for (const [level, days] of [[s.lvl3, 7], [s.lvl7, 15]] as const) {
+          await client.query("insert into library_rules (school_id, borrower, class_level_id, loan_days, books_at_once, renewals) values ($1, 'child', $2, $3, 2, 1)", [S1, level, days]);
+        }
+        expect((await issue("1041", { child: s.stuPriA })).due_on).toBe(seven);
+        await client.query("update library_rules set loan_days = 45 where school_id = $1 and class_level_id = $2", [S1, s.lvl3]);
+        expect((await issue("1042", { child: s.stuPriA })).due_on).toBe(twenty);
+      });
+    });
+
+    it("check 2: once a child admitted again has begun in Class 7, the last day they had in Class 3 no longer counts", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const thirty = await dayOf(30);
+        await client.query("update enrollments set valid_to = $2, status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA, await dayOf(-1)]);
+        await client.query("update student_admissions set left_on = $2, leaving_reason = 'A term abroad' where student_id = $1", [s.stuPriA, await dayOf(-1)]);
+        await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4)", [S1, s.stuPriA, await dayOf(0), s.lvl7]);
+        await library(as);
+        await client.query("insert into library_rules (school_id, borrower, class_level_id, loan_days, books_at_once, renewals) values ($1, 'child', $2, 30, 2, 1)", [S1, s.lvl7]);
+        expect((await issue("1041", { child: s.stuPriA })).due_on).toBe(thirty);
+      });
+    });
+
     it("check 2: a child who left Class 3 on 10 January 2027 and was then admitted into Class 7 by mistake: the mistake does not count, and the book follows Class 3", async () => {
       await inTx(async () => {
         await typedWeek();
@@ -54912,7 +54942,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }
-      for (const fn of ["library_class_on(uuid, uuid, date)", "library_open_from(uuid, uuid, date)", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)"]) {
+      for (const fn of ["library_admission_on(uuid, uuid, date)", "library_class_on(uuid, uuid, date)", "library_open_from(uuid, uuid, date)", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
       for (const table of ["library_books", "library_copies", "library_rules", "library_loans"]) {
