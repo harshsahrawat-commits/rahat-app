@@ -167,28 +167,31 @@ language sql stable security definer set search_path = '' as $$
     where l.id = public.long_leave_i_plan_from(p_staff, p_starts_on)
   ), hers as (
     -- The days of the leave each class would be hers: by her own lessons, or
-    -- handed to a colleague for it by Apply, from the first of those lessons
-    -- (the change itself begins with the leave) until she is back. The admin
-    -- may have made another of one since, under an id Apply never knew: any of
-    -- the colleague's of that class that begins with the change or later
-    -- counts. With none left, no day of it is hers.
+    -- handed to a colleague for it by Apply (the change itself begins with the
+    -- leave), from the first of Apply's own lessons that is still the
+    -- colleague's until she is back. When the admin has made another of it
+    -- since, under an id Apply never knew, the colleague's lessons of that
+    -- class that are not over before the change count instead: the timetable
+    -- screen starts a new lesson on the day it is made, so one may well have
+    -- begun before the leave. With none left, no day of it is hers.
     select ls.teaching_group_id, greatest(ls.valid_from, leave.starts_on) as from_on,
            least(coalesce(ls.valid_to, ses.ends_on), leave.ends_on) as to_on
     from leave
     join public.lessons ls on ls.school_id = leave.school_id and ls.staff_id = leave.staff_id
     join public.academic_sessions ses on ses.id = ls.session_id and ses.school_id = ls.school_id
     union
-    select c.teaching_group_id, greatest(c.from_on, first.lesson_on), least(coalesce(c.ended_on - 1, c.to_on), leave.ends_on)
+    select c.teaching_group_id, first.lesson_on, least(coalesce(c.ended_on - 1, c.to_on), leave.ends_on)
     from leave
     join public.leave_plan_changes c on c.absence_id = leave.absence_id and c.school_id = leave.school_id
     cross join lateral (
-      select min(ls.valid_from) as lesson_on from public.lessons ls
+      select greatest(ls.valid_from, c.from_on) as lesson_on
+      from public.lessons ls
       where ls.school_id = c.school_id
-        and (ls.id = any (c.lesson_ids)
-             or (ls.teaching_group_id = c.teaching_group_id and ls.staff_id = c.staff_id
-                 and ls.valid_from >= c.from_on))
+        and ls.teaching_group_id = c.teaching_group_id and ls.staff_id = c.staff_id
+        and (ls.valid_to is null or ls.valid_to >= c.from_on)
+      order by ls.id = any (c.lesson_ids) desc, ls.valid_from
+      limit 1
     ) first
-    where c.teaching_group_id is not null and first.lesson_on is not null
   )
   select a.teaching_group_id, a.name, a.conducted_on, a.marks_due_on
   from leave

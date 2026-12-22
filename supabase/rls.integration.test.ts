@@ -41119,7 +41119,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, s.sess1, period, s.grpSec, p.tpri, mid],
         );
         await client.query("set local session_replication_role = origin");
-        for (const [name, on] of [["Before she takes it", addDays(mid, -1)], ["Hers by then", mid]] as const) {
+        for (const [name, on] of [["Before her leave", addDays(from, -5)], ["Before she takes it", addDays(mid, -1)], ["Hers by then", mid]] as const) {
           await client.query(
             "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, $3, 20, $4)",
             [S1, s.grpSec, name, on],
@@ -41152,14 +41152,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await listed(), `ends ${ends}`).toEqual(["Hers by then"]);
           await client.query("rollback to savepoint moved");
         }
+        // As the timetable screen does it, the new lesson starts today, before the leave: the class is the colleague's all through the leave, and no sooner, whatever other lesson of it starts later.
+        await client.query("savepoint moved");
+        await again(p.rel, addDays(from, -10), addDays(from, 24));
+        await again(p.rel, addDays(from, 25), null);
+        await as(ARR7);
+        expect(await listed(), "given again today").toEqual(["Before she takes it", "Hers by then"]);
+        await client.query("rollback to savepoint moved");
         // With no lesson of it left with the colleague, or only one from before or after the leave, or someone else's, no day of it is hers.
-        for (const [staff, starts, ends] of [[null, "", ""], [p.rel, addDays(from, -10), addDays(from, 30)], [p.rel, addDays(from, 38), addDays(from, 60)], [p.sub, was!.valid_from, was!.valid_to]] as const) {
+        for (const [staff, starts, ends] of [[null, "", ""], [p.rel, addDays(from, -10), addDays(from, -1)], [p.rel, addDays(from, 38), addDays(from, 60)], [p.sub, was!.valid_from, was!.valid_to]] as const) {
           await client.query("savepoint moved");
           if (staff) await again(staff, starts, ends);
           await as(ARR7);
           expect(await listed(), `${staff} ${starts}`).toEqual([]);
           await client.query("rollback to savepoint moved");
         }
+        // Nor by a lesson the colleague has of another class.
+        await client.query("savepoint moved");
+        await byHand(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from) values ($1, $2, $3, 2, $4, $5, $6)`,
+          [S1, s.sess1, period, s.grpPriA, p.rel, was!.valid_from],
+        );
+        await as(ARR7);
+        expect(await listed(), "another class's lesson").toEqual([]);
+        await client.query("rollback to savepoint moved");
+        // Apply's own lesson still there: one more of the class five days into the leave moves nothing.
+        await client.query("rollback to savepoint before_apply");
+        await as(ARR7);
+        await applyPlan(absence, [{ group: s.grpSec, staff: p.rel }], []);
+        await as(null);
+        await client.query("savepoint moved");
+        await again(p.rel, addDays(from, 5), null);
+        await as(ARR7);
+        expect(await listed(), "one lesson more").toEqual(["Hers by then"]);
+        await client.query("rollback to savepoint moved");
+        // The admin gives Apply's lesson itself to someone else before it begins: its id stays, and it is no longer the colleague's.
+        await byHand("update lessons set staff_id = $3 where teaching_group_id = $1 and staff_id = $2", [s.grpSec, p.rel, p.sub]);
+        await as(ARR7);
+        expect(await listed(), "someone else's now").toEqual([]);
+        await as(null);
         await client.query("rollback to savepoint before_apply");
         // Were that timetable's school year over before her leave, a lesson with no end day would have ended with it.
         await as(null);
