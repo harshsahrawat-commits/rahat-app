@@ -254,16 +254,18 @@ export const FILE_SORT_EFFORT = "medium";
 export const REMARK_TIDY_MODEL: string = DEFAULT_MODEL;
 
 /** Sent with REMARK_TIDY_MODEL: she waits for the answer, so "low" until the test says otherwise. */
-export const REMARK_TIDY_EFFORT: "low" | "medium" = "low";
+export const REMARK_TIDY_EFFORT: "low" | "medium" | "high" = "low";
 
 /**
  * The models and efforts the test compares: the 5.5 generation alone (the
- * owner, 22 December 2026: Rahat's own models stay on 5.5 for now).
+ * owner, 22 December 2026: Rahat's own models stay on 5.5 for now). The first
+ * round (22 December) ran Haiku low, Sonnet low and medium, and Opus low; the
+ * owner then asked about Haiku at a higher effort, so Sonnet is not repeated.
  */
 export const REMARK_TIDY_CANDIDATES = [
   { model: "claude-haiku-5-5", effort: "low" },
-  { model: DEFAULT_MODEL, effort: "low" },
-  { model: DEFAULT_MODEL, effort: "medium" },
+  { model: "claude-haiku-5-5", effort: "medium" },
+  { model: "claude-haiku-5-5", effort: "high" },
   { model: "claude-opus-5-5", effort: "low" },
 ] as const;
 

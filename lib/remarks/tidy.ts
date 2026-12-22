@@ -59,7 +59,7 @@ const tidyClient = () => new Anthropic({ timeout: 30_000, maxRetries: 1 }) as un
 export async function tidyRemarkWith(
   remark: string,
   names: readonly string[],
-  { client = tidyClient(), model = REMARK_TIDY_MODEL, effort = REMARK_TIDY_EFFORT }: { client?: TidyClaude; model?: string; effort?: "low" | "medium" } = {},
+  { client = tidyClient(), model = REMARK_TIDY_MODEL, effort = REMARK_TIDY_EFFORT }: { client?: TidyClaude; model?: string; effort?: "low" | "medium" | "high" } = {},
 ): Promise<Tidied> {
   const own = remark.trim();
   const { masked, restore } = maskName(own, names);

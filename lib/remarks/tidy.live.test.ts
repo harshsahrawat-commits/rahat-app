@@ -11,8 +11,9 @@
  *
  * REMARK_TIDY_OUT names the folder for report.md and report.json (default:
  * the system's temporary folder); REMARK_TIDY_BUDGET (US dollars, default
- * 0.9) stops the run before a call that could pass it. The whole run should
- * cost about US$0.45. It asserts only that every call was made or stopped by
+ * 0.9) stops the run before a call that could pass it; REMARK_TIDY_RUNS
+ * (default 1) repeats the whole set, one round at a time, because a gap of one
+ * or two remarks can be chance. Three rounds should cost about US$0.55. It asserts only that every call was made or stopped by
  * the budget; the rest is for the owner to judge.
  */
 
@@ -37,6 +38,8 @@ if (!process.env.ANTHROPIC_API_KEY) {
 const SKIP = process.env.SKIP_REMARK_TIDY !== "0" || !process.env.ANTHROPIC_API_KEY;
 const OUT = process.env.REMARK_TIDY_OUT || join(tmpdir(), "rahat-remark-tidy");
 const BUDGET = Number(process.env.REMARK_TIDY_BUDGET || "0.9");
+const RUNS = Number(process.env.REMARK_TIDY_RUNS || "1");
+const CANDIDATES = Array.from({ length: RUNS }, (_, run) => REMARK_TIDY_CANDIDATES.map((c) => ({ ...c, run: run + 1 }))).flat();
 
 type Row = { candidate: string; id: string; own: string; answer: string; outcome: string; seconds: number; usd: number };
 
@@ -77,8 +80,8 @@ describe.skipIf(SKIP)("tidying the bank of remarks", () => {
       const rows: Row[] = [];
       let spent = 0;
       let stopped = false;
-      for (const { model, effort } of REMARK_TIDY_CANDIDATES) {
-        const candidate = `${model}, ${effort}`;
+      for (const { model, effort, run } of CANDIDATES) {
+        const candidate = `${model}, ${effort}, run ${run}`;
         for (const b of TIDY_BANK) {
           if (spent + worstUsd(model) > BUDGET) {
             stopped = true;
@@ -108,8 +111,8 @@ describe.skipIf(SKIP)("tidying the bank of remarks", () => {
       writeFileSync(join(OUT, "report.md"), report(rows, spent, stopped));
       console.log(`Report: ${join(OUT, "report.md")}`);
       console.log(`Problem report: ${rows.some((r) => r.outcome.startsWith("failed")) ? "some calls failed; see report.json" : "none"}`);
-      expect(stopped || rows.length === TIDY_BANK.length * REMARK_TIDY_CANDIDATES.length).toBe(true);
+      expect(stopped || rows.length === TIDY_BANK.length * CANDIDATES.length).toBe(true);
     },
-    testLimit(30 * 60_000),
+    testLimit(60 * 60_000),
   );
 });
