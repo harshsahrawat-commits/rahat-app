@@ -16185,6 +16185,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect((await leaves())[0]).toEqual(["Dev Rao", today]);
               await as(null);
               await client.query("rollback to savepoint told");
+              // The clock runs on the first day Rahat asks, so Dev's last day passes on the day before that one, whatever today is.
+              await client.query("update child_leaving_notices set last_day = $2::date - 1, told_at = $2::date - 20 where student_id = $1", [dev, asks_from]);
               await clockAt(`${asks_from} 06:10`);
               expect(await reasonsOf(rohan)).toEqual([]);
               for (const child of [tara, dev]) expect(await reasonsOf(child)).toEqual(["CBSE registration"]);
