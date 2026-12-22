@@ -50917,6 +50917,204 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    /** Inside inTx: each relieving letter about staff being written, as the signed-in person reads them. */
+    const lettersBeingWritten = async () =>
+      (
+        await client.query<{ staff_id: string; document_id: string; writer: string; mine: boolean }>(
+          "select staff_id, document_id, writer, mine from staff_letters_being_written($1) order by document_id",
+          [S1],
+        )
+      ).rows;
+    /** Inside inTx: the name staff_letters_being_written() gives a writer. */
+    const writerName = async (uid: string) =>
+      one(
+        await client.query<{ n: string }>(
+          "select coalesce(nullif(btrim(full_name), ''), nullif(btrim(email), ''), '') as n from staff where user_id = $1 and school_id = $2",
+          [uid, S1],
+        ),
+      ).n;
+
+    it("Mr Verma (office; issues relieving letters) starts Mr Khan's relieving letter and then leaves the school himself: on his last day his unfinished letter still stops a second, and from the next day the admin sees nobody writing it and makes Mr Khan's letter (#1573 review)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 3);
+        await giveAbility(OFF, "documents.issue_relieving");
+        const verma = await staffOf(OFF);
+        await as(OFF);
+        const his = await makeLetter(khan);
+        // Today is his last day: he still works here and may still issue it.
+        await lastDay(as, verma, 0);
+        await as(ADM);
+        expect(await lettersBeingWritten()).toEqual([{ staff_id: khan, document_id: his, writer: await writerName(OFF), mine: false }]);
+        expect(await hintFrom(MAKE_LETTER, [S1, khan, JSON.stringify(BODY)])).toBe("documents_letter_being_written");
+        // His last day was yesterday: his letter stays with his closed account, and nobody waits for it.
+        await lastDay(as, verma, 1);
+        await as(ADM);
+        expect(await lettersBeingWritten()).toEqual([]);
+        const hers = await makeLetter(khan);
+        expect(await lettersBeingWritten()).toEqual([{ staff_id: khan, document_id: hers, writer: await writerName(ADM), mine: true }]);
+      });
+    });
+
+    it("the admin takes 'Issue relieving letters' away from Mr Verma (office) while he writes Mr Khan's letter: his unfinished letter stops nobody once the tick is gone, whether removed or taken away for the whole school, and stops a second again while he holds it (#1573 review)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 3);
+        await giveAbility(OFF, "documents.issue_relieving");
+        const verma = await staffOf(OFF);
+        await as(OFF);
+        const his = await makeLetter(khan);
+        const being = [{ staff_id: khan, document_id: his, writer: await writerName(OFF), mine: false }];
+        await as(ADM);
+        expect(await lettersBeingWritten()).toEqual(being);
+        expect(await hintFrom(MAKE_LETTER, [S1, khan, JSON.stringify(BODY)])).toBe("documents_letter_being_written");
+        // Removed.
+        await as(null);
+        await client.query("delete from staff_abilities where staff_id = $1 and code = 'documents.issue_relieving'", [verma]);
+        await as(ADM);
+        expect(await lettersBeingWritten()).toEqual([]);
+        // Given back.
+        await as(null);
+        await giveAbility(OFF, "documents.issue_relieving");
+        await as(ADM);
+        expect(await lettersBeingWritten()).toEqual(being);
+        // Taken away for the whole school, which wins over the gift.
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, $2, 'documents.issue_relieving', false, 'school', '2026-04-01')`,
+          [S1, verma],
+        );
+        await as(ADM);
+        expect(await lettersBeingWritten()).toEqual([]);
+        const hers = await makeLetter(khan);
+        expect(await lettersBeingWritten()).toEqual([{ staff_id: khan, document_id: hers, writer: await writerName(ADM), mine: true }]);
+      });
+    });
+
+    it("the admin sends Mr Khan's relieving letter to Mrs Kapoor (principal) to sign and then deletes it from her Workspace: while the signing is open Mr Verma (office; issues relieving letters) sees her writing it and cannot make a second; once she withdraws the signing he can (#1573 review)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 3);
+        await giveAbility(OFF, "documents.issue_relieving");
+        await as(ADM);
+        const letter = await makeLetter(khan);
+        const issue = await startLetter(letter, randomUUID());
+        const signing = one(
+          await client.query<{ id: string }>("select send_for_signing($1, $2::jsonb, 'issuer_taps', false) as id", [
+            issue.id,
+            JSON.stringify([{ user_id: P1, role: "Principal" }]),
+          ]),
+        ).id;
+        expect(await hintFrom("select delete_document($1)", [letter])).toBe("no error");
+        // Her own deleted letter is not hers to open as being written; her page shows the signing instead.
+        expect(await lettersBeingWritten()).toEqual([]);
+        await as(OFF);
+        expect(await lettersBeingWritten()).toEqual([{ staff_id: khan, document_id: letter, writer: await writerName(ADM), mine: false }]);
+        expect(await hintFrom(MAKE_LETTER, [S1, khan, JSON.stringify(BODY)])).toBe("documents_letter_being_written");
+        await as(ADM);
+        expect(await hintFrom("select withdraw_signing($1)", [signing])).toBe("no error");
+        await as(OFF);
+        expect(await lettersBeingWritten()).toEqual([]);
+        const his = await makeLetter(khan);
+        expect(await lettersBeingWritten()).toEqual([{ staff_id: khan, document_id: his, writer: await writerName(OFF), mine: true }]);
+      });
+    });
+
+    it("the admin deletes her relieving letter for Mr Khan and Mr Verma (office; issues relieving letters) makes his: she cannot bring hers back from the Deleted list while he writes his, and can once he has deleted it (#1573 review)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 3);
+        await giveAbility(OFF, "documents.issue_relieving");
+        await as(ADM);
+        const hers = await makeLetter(khan);
+        expect(await hintFrom("select delete_document($1)", [hers])).toBe("no error");
+        await as(OFF);
+        const his = await makeLetter(khan);
+        await as(ADM);
+        expect(await hintFrom("select restore_document($1)", [hers])).toBe("documents_letter_being_written");
+        await as(null);
+        expect(one(await client.query<{ gone: boolean }>("select deleted_at is not null as gone from workspace_documents where id = $1", [hers])).gone).toBe(true);
+        // A document about nobody comes back as before.
+        await as(ADM);
+        const plain = one(await client.query<{ id: string }>("select create_document($1, 'document', 'Notes', $2::jsonb, null, false) as id", [S1, JSON.stringify(BODY)])).id;
+        expect(await hintFrom("select delete_document($1)", [plain])).toBe("no error");
+        expect(await hintFrom("select restore_document($1)", [plain])).toBe("no error");
+        await as(OFF);
+        expect(await hintFrom("select delete_document($1)", [his])).toBe("no error");
+        await as(ADM);
+        expect(await hintFrom("select restore_document($1)", [hers])).toBe("no error");
+        expect(await lettersBeingWritten()).toEqual([{ staff_id: khan, document_id: hers, writer: await writerName(ADM), mine: true }]);
+      });
+    });
+
+    it("whether a letter's writer still issues relieving letters is answered as the writer's own Issue would answer it: the admin; Mr Verma (office) with no tick, given it, with it taken away for the whole school, with his gift ended yesterday, through his kind of account, on his last day and the day after; Mrs Kapoor (principal) (#1573 review)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const verma = await staffOf(OFF);
+        const asked: Record<string, { writer: boolean; own: boolean }> = {};
+        const ask = async (label: string, uid: string) => {
+          await as(null);
+          const writer = one(await client.query<{ a: boolean }>("select relieving_letter_issuer_today($1, $2) as a", [S1, uid])).a;
+          await as(uid);
+          const own = one(await client.query<{ a: boolean }>("select documents_may_issue_kind($1, null, 'letter', true) as a", [S1])).a;
+          asked[label] = { writer, own };
+        };
+        await ask("admin", ADM);
+        await ask("principal", P1);
+        await ask("office, no tick", OFF);
+        await as(null);
+        await giveAbility(OFF, "documents.issue_relieving");
+        await ask("office, given", OFF);
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, $2, 'documents.issue_relieving', false, 'school', '2026-04-01')`,
+          [S1, verma],
+        );
+        await ask("office, taken away for the school", OFF);
+        await as(null);
+        await client.query("delete from staff_abilities where staff_id = $1 and code = 'documents.issue_relieving'", [verma]);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from, valid_to)
+           values ($1, $2, 'documents.issue_relieving', true, 'school', '2026-04-01', ${TODAYD} - 1)`,
+          [S1, verma],
+        );
+        await ask("office, gift ended yesterday", OFF);
+        await as(null);
+        await client.query("delete from staff_abilities where staff_id = $1 and code = 'documents.issue_relieving'", [verma]);
+        const kind = await client.query(
+          "update staff_kinds k set codes = array_append(coalesce(k.codes, '{}'), 'documents.issue_relieving') from staff st where st.id = $1 and k.id = st.kind_id and k.school_id = st.school_id",
+          [verma],
+        );
+        expect(kind.rowCount).toBe(1);
+        await ask("office, by his kind", OFF);
+        await lastDay(as, verma, 0);
+        await ask("office, by his kind, last day today", OFF);
+        await lastDay(as, verma, 1);
+        await ask("office, by his kind, last day yesterday", OFF);
+        expect(asked).toEqual({
+          admin: { writer: true, own: true },
+          principal: { writer: false, own: false },
+          "office, no tick": { writer: false, own: false },
+          "office, given": { writer: true, own: true },
+          "office, taken away for the school": { writer: false, own: false },
+          "office, gift ended yesterday": { writer: false, own: false },
+          "office, by his kind": { writer: true, own: true },
+          "office, by his kind, last day today": { writer: true, own: true },
+          "office, by his kind, last day yesterday": { writer: false, own: false },
+        });
+      });
+    });
+
     it("once the admin gives Mr Verma (office) 'Issue relieving letters', he reads and downloads Mr Khan's relieving letter the admin issued, so he can correct it rather than issue a second; before, he could not", async () => {
       await inTx(async (as) => {
         await as(null);
