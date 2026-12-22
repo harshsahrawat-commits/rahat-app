@@ -17,34 +17,49 @@
 import { cache } from "react";
 import { todayInIndia } from "@/lib/attendance/register";
 import { requestNews, staffRequestHref, type RequestInfoItem, type RequestWaitingItem } from "@/lib/requests/news";
-import { isDepartmentRequest } from "@/lib/requests/messages";
-import { readMyDepartments, readRequests } from "@/lib/requests/read";
+import { isDepartmentRequest, onStaffLists } from "@/lib/requests/messages";
+import { readMyDepartments, readRequests, staffMe } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
-import type { LateWorkRow } from "@/lib/requests/late";
+import { lateWorkOnStaffSide, type LateWorkRow } from "@/lib/requests/late";
 
 export type StaffRequestNews = { waiting: RequestWaitingItem[]; information: RequestInfoItem[] };
 
-/** The person's conversations as items in their two lists, or null when they are not the school's staff. */
-export const staffRequestNews = cache(async (slug: string): Promise<StaffRequestNews | null> => {
+/**
+ * The person's conversations at the school, read once for their lists and their late work: each read on its side,
+ * so a question their own family wrote from the parent side is theirs, never one to answer (staffMe, #934).
+ */
+const staffConversations = cache(async (slug: string) => {
   const actor = await staffForPage(slug);
   if (!actor) return null;
-  const requests = await readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() });
+  return { actor, requests: await readRequests(actor.supabase, [actor.schoolId], await staffMe(actor.supabase, actor.staffId)) };
+});
+
+/** The person's conversations as items in their two lists, or null when they are not the school's staff. */
+export const staffRequestNews = cache(async (slug: string): Promise<StaffRequestNews | null> => {
+  const read = await staffConversations(slug);
+  if (!read) return null;
+  const { actor } = read;
+  // A question their own family wrote from the parent side waits for them there, never here as well (#934).
+  const requests = read.requests.filter((r) => onStaffLists(r, actor.staffId));
   const today = todayInIndia();
   const departments = requests.some(isDepartmentRequest)
     ? await readMyDepartments(actor.supabase, actor.schoolId, actor.staffId, today)
     : new Map<string, string>();
-  return requestNews(requests, { today, staffId: actor.staffId, departments, href: staffRequestHref(slug) });
+  return requestNews(requests, { today, staffId: actor.staffId, userId: actor.userId, departments, href: staffRequestHref(slug) });
 });
 
 /**
  * The person's late work at the school in the address (late_work_i_see(),
  * migration 20261128100000; lib/requests/late.ts): what they hold that Rahat
- * found late, and what moved up the line to them. Never a conversation's
- * words. Null when they are not the school's staff.
+ * found late, and what moved up the line to them, without their own family's
+ * questions (#934). Never a conversation's words. Null when they are not the
+ * school's staff.
  */
 export const staffLateWork = cache(async (slug: string): Promise<LateWorkRow[] | null> => {
-  const actor = await staffForPage(slug);
-  if (!actor) return null;
-  return readData(await actor.supabase.rpc("late_work_i_see", { s: actor.schoolId })) ?? [];
+  const read = await staffConversations(slug);
+  if (!read) return null;
+  const { actor } = read;
+  const rows: LateWorkRow[] = readData(await actor.supabase.rpc("late_work_i_see", { s: actor.schoolId })) ?? [];
+  return lateWorkOnStaffSide(rows, read.requests, actor.staffId);
 });

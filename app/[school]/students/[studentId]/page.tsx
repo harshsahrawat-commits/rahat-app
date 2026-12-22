@@ -35,7 +35,7 @@ import { readToldAboutChild } from "@/lib/memory/tellings";
 import { timelineLines } from "@/lib/memory/timeline";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { readChildDocuments } from "@/lib/documents/child-documents";
-import { readRequestsAbout } from "@/lib/requests/read";
+import { readRequestsAbout, staffMe } from "@/lib/requests/read";
 import { showsChildConversations } from "@/lib/requests/on-record";
 import { readNames } from "../../messages/names";
 import ChildConversations from "./ChildConversations";
@@ -229,7 +229,7 @@ export default async function StudentRecordPage({
     readChildDocuments(supabase, { schoolId, studentId, userId: user?.id ?? "" }),
     // The person's own conversations about the child (requests, R6): row-level
     // security keeps them to the two sides.
-    readRequestsAbout(supabase, schoolId, { staffId: actor.staffId, childIds: new Set() }, { studentId }),
+    staffMe(supabase, actor.staffId).then((me) => readRequestsAbout(supabase, schoolId, me, { studentId })),
     // The child's newest admission, as the person may read it: when and why they left.
     readLeaving(supabase, { schoolId, studentId }),
     // Whether that admission can still be taken back as entered in error, or was (#575).

@@ -21,7 +21,7 @@ import type { StepCode, StepDate } from "@/lib/admissions/entry-scheme-rules";
 import { todayInIndia } from "@/lib/attendance/register";
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { conversationsToPrepare, PREPARED_REPLY_TOOL } from "@/lib/requests/prepared";
-import { idBatches, readRequests } from "@/lib/requests/read";
+import { idBatches, readRequests, staffMe } from "@/lib/requests/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { queryWindowEnd, type QueryRound } from "@/lib/waiting/admissions-items";
 import type { PrepareDeps } from "./prepare";
@@ -43,7 +43,8 @@ export function realPrepareDeps(who: Who, mode: "on_arrival" | "while_away" = "o
     userId: asker.userId,
     async waiting() {
       if (!asker.staffId) return [];
-      const requests = await readRequests(db, [asker.schoolId], { staffId: asker.staffId, childIds: new Set() });
+      // Rahat prepares no reply to a question the person's own family wrote (#934).
+      const requests = await readRequests(db, [asker.schoolId], await staffMe(db, asker.staffId));
       return conversationsToPrepare(requests, asker.staffId, todayInIndia());
     },
     async replyCards(requestIds) {

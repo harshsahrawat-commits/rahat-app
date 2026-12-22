@@ -160,7 +160,6 @@ export type ListTallies = { staff: number | null; sections: number | null; child
 
 /** The kinds of reading applying the plan does not set up yet, as the Rahat team calls them, in the plan's order. */
 const BY_HAND: Readonly<Record<string, string>> = {
-  calendar: "the school calendar",
   timetable: "the timetable",
   report_card: "the report card",
   letterhead: "the letterhead",
