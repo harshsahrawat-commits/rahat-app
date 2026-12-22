@@ -25,6 +25,7 @@ import {
   signOutEverywhere,
   updateStaffMember,
 } from "@/app/actions/setup-staff";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { leavingEnds, leavingGivesBack } from "@/lib/school/still-running";
 import { NOTICE_WORDS, noticeShortWords, typedDayShortWords } from "@/lib/leaving/notice";
@@ -44,8 +45,10 @@ import { focusAfterDelete } from "@/components/app/focus-after-delete";
 export type StaffView = {
   id: string;
   name: string;
-  /** Whether they have a Rahat sign-in; a kind with no sign-in never does. */
+  /** Whether they have a Rahat sign-in, a driver's or marshal's to their own bus included; any other kind with no sign-in never does. */
   signIn: boolean;
+  /** The address a driver or a marshal signs in to their own bus with; null for anyone who holds no such sign-in. */
+  busEmail: string | null;
   kindId: string | null;
   kindName: string | null;
   designationId: string | null;
@@ -317,7 +320,7 @@ export function StaffRow({
             leftOnToSave={confirmDay}
             onDone={(saved, back) => {
               closeEdit();
-              // What a later or cleared last day gave back, said with the save (#921).
+              // What the save did to a driver's or marshal's sign-in, and what a later or cleared last day gave back (#921).
               onSaid(back ? `${copy.list.saved(saved)} ${back}` : copy.list.saved(saved));
             }}
             onCancel={closeEdit}
@@ -402,12 +405,14 @@ function StaffEditForm({
   const [designationId, setDesignationId] = useState(person.designationId ?? "");
   const [joinedOn, setJoinedOn] = useState(person.joinedOn ?? "");
   const [leftOn, setLeftOn] = useState(leftOnToSave ?? person.leftOn ?? "");
+  const [email, setEmail] = useState(person.busEmail ?? "");
   const [field, setField] = useState<StaffField | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const kindRef = useRef<HTMLSelectElement>(null);
   const designationRef = useRef<HTMLSelectElement>(null);
   const joinedRef = useRef<HTMLInputElement>(null);
   const leftRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const action = useSetupAction();
   const idBase = useId();
 
@@ -420,8 +425,12 @@ function StaffEditForm({
   // designation no longer used.
   const offeredKinds = kinds.filter((k) => k.active || k.id === person.kindId);
   const offeredDesignations = designations.filter((d) => !d.archived || d.id === person.designationId);
+  // A driver's or a marshal's own sign-in is given and taken away here. Someone who signs in to the school's
+  // pages has no such box: the save refuses them either kind, in words.
+  const asksEmail = isBusKind(kinds.find((k) => k.id === kindId)?.builtInKey) && (person.busEmail !== null || !person.signIn);
   const refs: FieldRefs = {
     name: nameRef,
+    email: emailRef,
     kind: kindRef,
     designation: designationRef,
     joinedOn: joinedRef,
@@ -441,6 +450,7 @@ function StaffEditForm({
           designationId: designationId || null,
           joinedOn: joinedOn || null,
           leftOn: leftOn || null,
+          ...(asksEmail ? { email } : {}),
         });
         if (!result.ok) {
           const at = staffField(result.field);
@@ -449,7 +459,12 @@ function StaffEditForm({
         }
         return result;
       },
-      { onDone: (result) => onDone(typed, result.backWords) },
+      {
+        onDone: (result) => {
+          const signIn = result.signIn ? copy.list.busSignIn(result.signIn, result.emailed ?? false) : null;
+          onDone(typed, [signIn, result.backWords].filter(Boolean).join(" ") || null);
+        },
+      },
     );
   }
 
@@ -492,6 +507,23 @@ function StaffEditForm({
             </option>
           ))}
         </SelectField>
+        {asksEmail ? (
+          <TextField
+            ref={emailRef}
+            id={`${idBase}-email`}
+            type="email"
+            inputMode="email"
+            label={copy.fields.email}
+            optional={copy.fields.optional}
+            hint={person.busEmail === null ? copy.fields.busEmailHint : copy.fields.busEmailHeldHint}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            readOnly={action.pending}
+            autoComplete="off"
+            error={errorFor("email")}
+            width={WIDTH.wide}
+          />
+        ) : null}
       </div>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-4">
         <SelectField

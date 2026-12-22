@@ -119,6 +119,10 @@ export async function confirmEmailChange(newEmail: string, code: string): Promis
   // The staff rows follow the sign-in address (the database allows exactly this).
   const rows = await supabase.from("staff").update({ email }).eq("user_id", user.id).select("id, school_id, full_name");
   if (rows.error) console.error("[my-details] staff email update failed:", rows.error);
+  // A driver's or a marshal's row holds its sign-in apart (staff.bus_user_id)
+  // and is closed to them: the database moves its address and names the admins.
+  const busRows = await supabase.rpc("bus_sign_in_address_moved");
+  if (busRows.error) console.error("[my-details] driver's or marshal's email update failed:", busRows.error);
 
   const day = dayInWords(todayInIndia()) ?? todayInIndia();
   // Whether the old address was told, so the page claims only what happened.
@@ -142,6 +146,10 @@ export async function confirmEmailChange(newEmail: string, code: string): Promis
       if (!admin.email || admin.user_id === user.id) continue;
       await sendEmail({ to: admin.email, subject: COPY.notice.adminSubject(name), text: COPY.notice.adminText(name, oldEmail, email, day) });
     }
+  }
+  for (const row of busRows.data ?? []) {
+    if (row.admin_email === email || row.admin_email === oldEmail) continue; // themselves, an admin elsewhere
+    await sendEmail({ to: row.admin_email, subject: COPY.notice.adminSubject(row.full_name), text: COPY.notice.adminText(row.full_name, oldEmail, email, day) });
   }
   revalidatePath("/", "layout");
   return { ok: true, told };

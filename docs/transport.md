@@ -336,12 +336,18 @@ One test signs Ramesh in and asks every table and every function a signed-in
 person may ask, and compares each answer with a stranger's: a new rule that
 opens something to him fails it.
 
+The admin gives the sign-in on the Staff page, by adding an email address for
+a Driver or a Marshal; the address is not needed to put them on record, and one
+added later gives the sign-in then. It is the emailed code every member of staff
+has, and nobody can tick a permission for them. `school:signin` does the same
+for a loaded school.
+
 ## Not built yet
 
 The late-bus notice to one bus's families; a family asking for a stop.
 Until those pages come, the list shown before a member of staff's last day is
 saved does not say that a bus is left without its driver or marshal. After
-those: giving a driver and a marshal their sign-in, their own page, the boarding
+those: the driver's and marshal's own page, the boarding
 record, handing a small child over at the stop, and late and early messages;
 and the best routes Rahat works out, which write through the functions above.
 Left for later: the bus's live position.

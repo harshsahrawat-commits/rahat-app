@@ -7,12 +7,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * come first, that nothing changes before the code, and who is told after.
  */
 
-const { auth, from, mockSendEmail } = vi.hoisted(() => ({
+const { auth, from, rpc, mockSendEmail } = vi.hoisted(() => ({
   auth: { getUser: vi.fn(), updateUser: vi.fn(), verifyOtp: vi.fn() },
   from: vi.fn(),
+  rpc: vi.fn(),
   mockSendEmail: vi.fn(),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth, from }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth, from, rpc }) }));
 vi.mock("@/lib/email/resend", () => ({ sendEmail: mockSendEmail }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -31,6 +32,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   auth.getUser.mockResolvedValue({ data: { user: { id: "u1", email: "old@school.test" } } });
+  rpc.mockResolvedValue({ data: [], error: null });
   mockSendEmail.mockResolvedValue({ ok: true });
 });
 
@@ -77,6 +79,7 @@ describe("changing the sign-in email", () => {
     auth.verifyOtp.mockResolvedValue({ error: { message: "Token has expired or is invalid" } });
     expect(await confirmEmailChange("new@school.test", "123456")).toMatchObject({ ok: false, field: "code" });
     expect(from).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
@@ -97,5 +100,17 @@ describe("changing the sign-in email", () => {
     const sentTo = mockSendEmail.mock.calls.map((c) => c[0].to);
     expect(sentTo).toEqual(["old@school.test", "admin@school.test"]);
     expect(mockSendEmail.mock.calls[1]![0].text).toMatch(/Ritu Verma changed the email they sign in to Rahat with, from old@school.test to new@school.test/);
+  });
+
+  it("a marshal who is also a parent changes their address on the parent side: their staff row follows and the school's admin is told", async () => {
+    auth.verifyOtp.mockResolvedValue({ error: null });
+    from.mockReturnValue(answering({ data: [], error: null })); // no row of the ordinary sign-in
+    rpc.mockResolvedValue({ data: [{ full_name: "Kavita", admin_email: "admin@school.test" }], error: null });
+    expect(await confirmEmailChange("new@school.test", "123456")).toEqual({ ok: true, told: true });
+    expect(rpc).toHaveBeenCalledWith("bus_sign_in_address_moved");
+    // Only once the address is theirs: the database brings the row up to the one they sign in with.
+    expect(rpc.mock.invocationCallOrder[0]!).toBeGreaterThan(auth.verifyOtp.mock.invocationCallOrder[0]!);
+    expect(mockSendEmail.mock.calls.map((c) => c[0].to)).toEqual(["old@school.test", "admin@school.test"]);
+    expect(mockSendEmail.mock.calls[1]![0].text).toMatch(/Kavita changed the email they sign in to Rahat with, from old@school.test to new@school.test/);
   });
 });

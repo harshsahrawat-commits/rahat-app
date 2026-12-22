@@ -15089,7 +15089,7 @@
      "kind": "link",
      "written": "/${found.slug}/feedback",
      "pattern": "/*/feedback",
-     "at": "app/[school]/admin/page.tsx:290",
+     "at": "app/[school]/admin/page.tsx:291",
      "from": "screen",
      "targets": [
       "/[school]/feedback",
@@ -15100,7 +15100,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:355",
+     "at": "app/[school]/admin/page.tsx:356",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -15123,7 +15123,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/page.tsx:318",
+     "at": "app/[school]/admin/page.tsx:319",
      "from": "screen"
     },
     {
@@ -18071,7 +18071,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:253",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:256",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -18086,7 +18086,7 @@
     {
      "kind": "push",
      "computed": "staffListAfterRemoval(school, note)",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:126",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:127",
      "from": "screen"
     },
     {
@@ -18123,7 +18123,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff/people",
      "pattern": "/*/admin/staff/people",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:190",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:191",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/people"
@@ -18133,7 +18133,7 @@
      "kind": "link",
      "written": "/${found.slug}/staff/${staffId}",
      "pattern": "/*/staff/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:237",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:238",
      "from": "screen",
      "targets": [
       "/[school]/staff/[staffId]"
@@ -18143,7 +18143,7 @@
      "kind": "link",
      "written": "/${found.slug}/handover/${staffId}",
      "pattern": "/*/handover/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:247",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:248",
      "from": "screen",
      "targets": [
       "/[school]/handover/[staffId]"
@@ -19060,7 +19060,7 @@
     },
     {
      "action": "leaving-notice.confirmLeavingNotice",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:31",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:32",
      "from": "screen"
     },
     {
@@ -19215,7 +19215,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${summary.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/AddPersonForm.tsx:465",
+     "at": "app/[school]/admin/staff/AddPersonForm.tsx:470",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -23406,7 +23406,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:253",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:256",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -24384,7 +24384,7 @@
     },
     {
      "action": "leaving-notice.confirmLeavingNotice",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:31",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:32",
      "from": "screen"
     },
     {
