@@ -488,6 +488,46 @@ describe("GET /api/parent/waiting", () => {
     );
   });
 
+  it("gives Riya's mother one notification for each piece of homework, and I know on the Hindi one leaves the Maths one (Harsh, 22 December 2026)", async () => {
+    const HINDI = "11111111-0000-4000-8000-000000000001";
+    const MATHS = "22222222-0000-4000-8000-000000000002";
+    const piece = (over: Record<string, unknown>) => ({
+      homework_id: HINDI,
+      teaching_group_id: "33333333-0000-4000-8000-000000000003",
+      subject: "Hindi",
+      body: "Write page 12 again",
+      due_on: "2026-11-02",
+      set_by_name: "Mrs Rao",
+      set_at: "2026-10-29T06:00:00Z",
+      changed_at: null,
+      files: [],
+      ...over,
+    });
+    const rows = { [RIYA]: [piece({}), piece({ homework_id: MATHS, subject: "Maths", body: "The sum sheet", set_by_name: "Mr Khan" })] };
+    const responses = { ...family, "rpc.parent_child_attendance": registers({}), "rpc.parent_child_homework": registers(rows) };
+    const supabase = signedIn(responses);
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_homework").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(body.waiting).toEqual([
+      expect.objectContaining({ key: `homework:${RIYA}:${HINDI}`, what: "Hindi homework for Riya Sharma", dueOn: "2026-11-02", studentId: RIYA, schoolId: SCHOOL_A }),
+      expect.objectContaining({ key: `homework:${RIYA}:${MATHS}`, what: "Maths homework for Riya Sharma", dueOn: "2026-11-02", studentId: RIYA, schoolId: SCHOOL_A }),
+    ]);
+    expect(bellCount(body.waiting, body.today)).toBe(2);
+    expect(body.information).toEqual([]);
+
+    // She presses "I know" on the Hindi one: it was asked for by its key, and stays away.
+    const later = signedIn({
+      ...responses,
+      "cleared_items.select": (chain: CallRecord[]) => {
+        const keys = chain.find((c) => c.method === "in")?.args[1] as string[];
+        return { data: keys.filter((k) => k === `homework:${RIYA}:${HINDI}`).map((item_key) => ({ item_key })) };
+      },
+    });
+    const next = await (await GET(req())).json();
+    expect(later.callsFor("cleared_items").length).toBeGreaterThan(0);
+    expect(next.waiting.map((i: { key: string }) => i.key)).toEqual([`homework:${RIYA}:${MATHS}`]);
+  });
+
   it("tells the family a document reached them or was corrected, through the gated function, never where its file is kept, and leaves out one they cleared", async () => {
     const doc = (over: Record<string, unknown>) => ({
       id: "ffffffff-0000-4000-8000-000000000001",
@@ -621,6 +661,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_changes",
       "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
+      "rpc.parent_child_homework",
       "fee_pay_claims.select",
       "cleared_items.select",
     ]) {

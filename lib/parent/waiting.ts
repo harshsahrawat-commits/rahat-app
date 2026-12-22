@@ -40,6 +40,10 @@
  * why Aarav is away" until the reason is given (lib/waiting/leave-reason-items.ts;
  * docs/children-leave.md); nothing to clear, giving the reason takes it away.
  *
+ * Each piece of homework waits for each child it was set for, from the day it
+ * was set until the parent presses "I know" or its due day has passed
+ * (lib/waiting/homework-items.ts; the owner, 22 December 2026).
+ *
  * An absence the family may still explain carries its day (`absence`), so
  * the page draws "Tell Ritu Sharma why" under it; once the family has told
  * the school about the day, today's absence leaves "Waiting for you"
@@ -64,6 +68,7 @@ import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes"
 import { documentItems } from "@/lib/waiting/document-items";
 import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
 import { toldItems } from "@/lib/waiting/told-items";
+import { homeworkWaiting } from "@/lib/waiting/homework-items";
 import { substitutionItems, type ChildSubstitution } from "@/lib/waiting/substitution-items";
 import type { ToldToFamily } from "@/lib/memory/tellings";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
@@ -76,6 +81,7 @@ import type { ChildLeave } from "@/lib/children-leave/leave";
 import { resultItems } from "@/lib/waiting/marks-items";
 import { remarkItems } from "@/lib/waiting/remarks-items";
 import type { DayAnswer } from "@/lib/calendar/days";
+import type { HomeworkRow } from "@/lib/parent/homework";
 import type { RemarkMeeting } from "@/lib/parent/remarks";
 import type { ResultRow } from "@/lib/parent/results";
 import type { ChildDocumentRow } from "@/lib/parent/documents";
@@ -132,9 +138,9 @@ const NO_CALENDAR: FamilyCalendarToday = { days: new Map(), news: [] };
 /**
  * The two lists from each child's register, the family's notices, each
  * child's shared results and remarks, the calendar changes the family was
- * told about, the changes in each child's class, each child's documents and
- * what the school told the family about a note on each child, leaving out
- * what the parent cleared (named by `clearedName`).
+ * told about, the changes in each child's class, each child's documents, what
+ * the school told the family about a note on each child and each child's
+ * homework, leaving out what the parent cleared (named by `clearedName`).
  */
 export function familyLists(
   children: readonly FamilyChild[],
@@ -154,6 +160,7 @@ export function familyLists(
   now: Date = new Date(),
   substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
   feeClaims: readonly NotReceivedClaim[] = [],
+  homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -176,6 +183,9 @@ export function familyLists(
     }
     // A leave's reason to give: nothing to clear, giving it takes the item away.
     for (const item of leaveReasonWaiting(child, leaves.get(child.id) ?? [])) waiting.push({ ...item, ...whose });
+    for (const item of homeworkWaiting(child, homework.get(child.id) ?? [], today)) {
+      if (!cleared.has(clearedName(child.schoolId, item.key))) waiting.push({ ...item, ...whose });
+    }
     for (const item of [
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
@@ -244,12 +254,14 @@ export function possibleKeys(
   notes: ReadonlyMap<string, readonly ToldToFamily[]> = new Map(),
   substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
   feeClaims: readonly NotReceivedClaim[] = [],
+  homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
     return [
       ...absenceWaiting(child, own, today),
       ...absenceInformation(child, own, today),
+      ...homeworkWaiting(child, homework.get(child.id) ?? [], today),
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
       ...childChangeItems(child, changes.get(child.id) ?? [], today),
