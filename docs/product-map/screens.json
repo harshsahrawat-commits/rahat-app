@@ -5686,7 +5686,7 @@
      "label": "Open / Page N (the year planner)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admin/calendar/Planner.tsx:50",
+     "at": "app/[school]/admin/calendar/Planner.tsx:51",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
