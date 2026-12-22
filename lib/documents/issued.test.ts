@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { replaceableOf } from "./corrections";
-import { readCorrecting, readIssuesOf, readIssueStart } from "./issued";
+import { readCorrecting, readIssuesOf, readIssueStart, readStandingRelievingLetter } from "./issued";
 
 /**
  * What a Workspace document's page reads of its issued copies, with Supabase
@@ -113,6 +113,66 @@ describe("readCorrecting", () => {
       }),
     ).toBeNull();
     expect(await ask({ "issued_documents.select": { data: null } })).toBeNull();
+  });
+});
+
+describe("the relieving letter that stands about Mr Khan, which a second letter's Issue replaces (audit F-062)", () => {
+  const KHAN = id(50);
+  const letter = (n: number, extra: Record<string, unknown> = {}) => ({
+    ...row(n, { kind: "letter", student_id: null, title: "Relieving letter", number: `DPS/LT/2026-27/000${n}` }),
+    source_document_id: id(60 + n),
+    ...extra,
+  });
+  /** The page's read: its printed letters about him, then which of them a printed correction replaced. */
+  const ask = (printed: unknown[], replaced: unknown[], documentId = DOC) => {
+    let reads = 0;
+    return readStandingRelievingLetter(
+      db({
+        "issued_documents.select": () => {
+          reads += 1;
+          return reads === 1 ? { data: printed } : { data: replaced };
+        },
+      }) as never,
+      { schoolId: SCHOOL, staffId: KHAN, documentId },
+    );
+  };
+
+  it("names the printed letter about him that no printed correction replaced, whoever issued it", async () => {
+    expect(await ask([letter(2), letter(1)], [{ replaces_id: id(101) }])).toEqual({
+      id: id(102),
+      number: "DPS/LT/2026-27/0002",
+      kind: "letter",
+      studentId: null,
+      issuedOn: "2026-11-03",
+      shownToFamily: false,
+    });
+  });
+
+  it("names nothing when none is printed, every one is replaced, or the one that stands was issued from this very letter, whose own copies its Issue offers already", async () => {
+    expect(await ask([], [])).toBeNull();
+    expect(await ask([letter(1)], [{ replaces_id: id(101) }])).toBeNull();
+    expect(await ask([letter(1)], [], id(61))).toBeNull();
+  });
+
+  it("asks only for printed letters about him, of this school, and then which of those a printed correction replaced", async () => {
+    let reads = 0;
+    const mock = db({
+      "issued_documents.select": () => {
+        reads += 1;
+        return reads === 1 ? { data: [letter(1)] } : { data: [] };
+      },
+    });
+    await readStandingRelievingLetter(mock as never, { schoolId: SCHOOL, staffId: KHAN, documentId: DOC });
+    const asked = mock.callsFor("issued_documents").map((c) => [c.method, ...c.args]);
+    expect(asked).toEqual(
+      expect.arrayContaining([
+        ["eq", "school_id", SCHOOL],
+        ["eq", "staff_id", KHAN],
+        ["eq", "kind", "letter"],
+        ["not", "pdf_file_id", "is", null],
+        ["in", "replaces_id", [id(101)]],
+      ]),
+    );
   });
 });
 

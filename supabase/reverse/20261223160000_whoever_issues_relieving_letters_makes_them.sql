@@ -1,11 +1,15 @@
 -- Reverse of 20261223160000_whoever_issues_relieving_letters_makes_them.sql:
 -- create_staff_letter() as 20261203090000 left it, the admin's alone;
 -- restore_document() as 20261101200000 left it; and no
--- staff_letters_being_written(), staff_letter_being_written() or
--- relieving_letter_issuer_today(). Letters a holder of "Issue relieving
--- letters" made meanwhile stay in her Workspace, and she still issues them.
+-- staff_letters_being_written(), staff_letter_being_written(),
+-- relieving_letter_issuer_today() or issued_documents_one_relieving_letter()
+-- and its trigger. Letters a holder of "Issue relieving letters" made
+-- meanwhile stay in her Workspace, and she still issues them.
 
 set lock_timeout = '10s';
+
+drop trigger if exists issued_documents_one_relieving_letter on public.issued_documents;
+drop function if exists public.issued_documents_one_relieving_letter();
 
 drop function if exists public.staff_letters_being_written(uuid);
 

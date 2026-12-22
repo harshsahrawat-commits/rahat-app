@@ -104982,7 +104982,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:139",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:143",
      "from": "screen"
     },
     {
