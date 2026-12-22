@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 0d5cfc7
+verified: 2026-12-22 at 4f3144e
 ---
 # When someone leaves the school
 
@@ -403,6 +403,18 @@ Rahat, in Documents on the child's page, and Rahat's emails to families stay
 plain text: files go by email only to a new school and to a member of staff
 whose access has closed.
 
+## When the admin account is handed on
+
+Built in the database (migration `20261223150000`) and on the staff page (`app/actions/admin-hand-on.ts`), and not shown to schools yet: "Hand on this account" stays off (`HAND_ON_OPEN` in `lib/staff-page/hand-on.ts`) until the leave balance also counts from the hand-over, a follow-up with migration `20261224100000` (the coordinator, 22 December 2026). A school's admin account is not a person's: decided by Harsh on 5 December 2026 (audit F-039), it stays when the person looking after it leaves, and the principal names who takes it on (16 December 2026). Anita looks after Greenfield School's admin account and is leaving; Mrs Kapoor, the principal, hands it to Kavita.
+
+- **Never a last day.** An admin account can be given a last day only while another admin account of the school is in use with no last day of its own, by School set-up or by any other path (`staff_role_write_guard()`, hint `admin_account_stays`), so a school is never left with none; the Staff page tells the admin to hand it on instead, and, while Hand on is not shown, to make the next person an admin first.
+- **Who hands it on.** On the account's page on People, Mrs Kapoor, or another admin of the school, but never Anita herself, sees "Hand on this account", types Kavita's name and an email address of hers, and presses Hand on twice (`admin_hand_on_offered()`, `hand_on_admin_account()`). The address must sign in to nothing else in Rahat, and an account whose sign-in also opens another school's staff or a family is not handed on. If the address turns out to sign in to Rahat already, the account carries Kavita's name but its sign-in has not moved, and the page asks for another address; pressing again still names Anita as the person before.
+- **What goes on with the account.** Its working files and drafts, the notices it sent, its conversations with families, the Office and departments, the school's settings and every record it made stay, under its own name in each record: the account is the same account.
+- **What does not pass.** What was Anita's own leaves the account at once, as it would leave with her (the coordinator, 22 December 2026, from audit F-026 and E8b, 8 December 2026, and the rule that a leaver's diary and chats never pass on): her diary and its copy in Supermemory, her chats with Rahat and their steps, her cards and scheduled tasks, her own skills and the skill offers Rahat made from her routines, her reminders, her habit records and the Part B lines Rahat learned about her work, which the nightly checks then read only from what the account does after the hand-over (`staff_patterns_to_check()`). Her saved signature stays kept, as every signature is, but Kavita does not see it (`staff.held_since`, `my_signature_image()`).
+- **Messages with colleagues.** Rahat cannot tell a work request from a private chat, so every open one-to-one conversation between the account and a colleague is closed at the hand-over, with a Rahat line naming Anita and Kavita that tells Tarun to write to Kavita if it still needs the admin; finished ones stay kept. Kavita sees none of the one-to-one messages from before (`in_my_time()`, `requests_i_see()`, `request_side_of_me()`; the coordinator, 22 December 2026). A question that came to the account through Finance or the Office, such as Mrs Sharma's question to Finance moved on to Anita by name, is not a one-to-one: it stays open with the account and Kavita answers it. In every conversation Kavita does see, what the account wrote before the hand-over reads as Anita's, never as "You" (`readConversation()`).
+- **Pay.** The salary questions the account asked before are closed the same way, with a line telling Finance to reach Anita directly; Finance and the admin still see them as the school's. Kavita's own pay starts with the first month that begins on or after the hand-over day: My pay shows no month before it (`my_own_pay_from()`, `lib/pay/reads.ts`), and Anita's payslips stay on Salaries as the school's records, under her name: Salaries and each payslip's PDF name the person of that month, though the account's staff record now carries Kavita's (`pay_names_in_month()`, `namesInMonth()` in `lib/pay/salaries-reads.ts`; the coordinator, 22 December 2026).
+- **The sign-in moves.** Rahat moves the account's sign-in to Kavita's address and clears anything pending on it (an email change, a link or code not yet used), so her emailed six-digit code opens it and Anita's no longer does, signs the account out on every device and emails both addresses (`lib/email/admin-hand-on.ts`). The event `staff.admin_account_handed_on` records who did it and what was erased or closed.
+
 ## Every link a person can have
 
 | Table | Column | Who | On a last day | What happens | Where |
@@ -602,7 +614,7 @@ whose access has closed.
 | rahat_reminders | student_id | child | open | A teacher's reminder about him stays open after he leaves; it is hers alone, so the list before Save leaves it out. | #1192 |
 | rahat_runs | user_id | account | kept | Numbers only (model, tokens, cost), kept when the chat goes. |  |
 | rahat_scheduled_tasks | user_id | account | erased | A member of staff's scheduled tasks stop the day after her last day and are erased seven days later; a family's stop the day after their last child's last day there and are erased seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |
-| rahat_skill_offers | user_id | staff | kept | Routines Rahat might offer her as a skill, kept. |  |
+| rahat_skill_offers | user_id | staff | kept | Routines Rahat might offer her as a skill, kept. When the admin account is handed on, its offers are erased at once (`hand_on_admin_account()`, 20261223150000). |  |
 | rahat_skill_versions | written_by | account | kept | A record of who did it, kept with their name. |  |
 | rahat_skills | owner_user_id | account | erased | A member of staff's own skills are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and erased seven days after their 90 days (`rahat_records_upkeep()`). School skills stay the school's. | 20261202210000 |
 | rahat_skills | proposed_by | staff | kept | A school skill she proposed stays the school's. |  |
@@ -632,7 +644,7 @@ whose access has closed.
 | request_recipients | claimed_by | staff | moves | A department's request she took is waiting for everyone in the department again. | `requests_upkeep()` |
 | request_recipients | accepted_by | account | kept | A record of who did it, kept with their name. |  |
 | request_standing_answers | author_staff_id | staff | open | Whether a typed answer she kept for parents is still given after her last day is not settled yet. | #1192 |
-| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody, except her own questions to the office, which she reads and answers in her last days (`leaver_office_requests()`, 20261202230000). | #1192 |
+| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody, except her own questions to the office, which she reads and answers in her last days (`leaver_office_requests()`, 20261202230000). When the admin account is handed on, its open one-to-one conversations with colleagues and its own salary questions are closed with a Rahat line instead, and the next holder sees none from before ("When the admin account is handed on"). | #1192 |
 | requests | asker_student_id | child | closes | A message from his family stays open after he leaves, and the list before Save shows it. For 90 days after his last day his family reads it and writes to the office and the principal only (`requests_i_see()`, `request_people()`); then their way in closes. | 20261202200000 |
 | requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
 | requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, #1192 |
@@ -644,11 +656,11 @@ whose access has closed.
 | school_rulebook | removed_by | staff | kept | The admin's taking a line out: a record of who did it, kept with their name. |  |
 | school_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
 | school_welcome_guides | updated_by | staff | kept | A record of who did it, kept with their name. |  |
-| signature_images | user_id | account | kept | Her signature's photo, never changed or deleted; it stays on what she signed. |  |
+| signature_images | user_id | account | kept | Her signature's photo, never changed or deleted; it stays on what she signed. When the admin account it belongs to is handed on, the next holder does not see it (`my_signature_image()`, 20261223150000). |  |
 | signed_copies | student_id | child | kept | Signed copies about him are kept. |  |
 | signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |
 | speech_uses | user_id | account | kept | Numbers only (seconds and cost). |  |
-| staff | user_id | staff | closes | From the day after her last day she reads nothing of the school but her own things on "Your time at the school" for the school's days after it ("A member of staff's last days"), and then sees only a page saying her time there has ended. | migration `20261026120000` |
+| staff | user_id | staff | closes | From the day after her last day she reads nothing of the school but her own things on "Your time at the school" for the school's days after it ("A member of staff's last days"), and then sees only a page saying her time there has ended. An admin account is given a last day only while another admin account of the school is in use with none: it is handed on ("When the admin account is handed on"). | migration `20261026120000` |
 | staff_abilities | staff_id | staff | kept | Abilities the admin gave her stay with their dates; they open nothing, since she reads nothing of the school after her last day but her own things in her last days. |  |
 | staff_abilities | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | staff_absences | staff_id | staff | kept | Her absences are kept. |  |
@@ -667,7 +679,7 @@ whose access has closed.
 | staff_leaving_notices | staff_id | staff | kept | Her notice is kept, with the day she named and the last day the admin saved. | `staff_leaving_notice_settles()` |
 | staff_leaving_notices | settled_by_staff_id | staff | kept | A record of who did it. |  |
 | staff_pattern_checks | staff_id | staff | stops | The nightly checks stop looking at her after her last day (`staff_patterns_to_check()`, 20261214040000). | `staff_patterns_to_check()` |
-| staff_patterns | staff_id | staff | kept | The Part B lines stay as they were on her last day, since the nightly checks stop; after it her page shows none of them (`lib/staff-page/read.ts`), and she can no longer delete one, as she reads nothing of the school. |  |
+| staff_patterns | staff_id | staff | kept | The Part B lines stay as they were on her last day, since the nightly checks stop; after it her page shows none of them (`lib/staff-page/read.ts`), and she can no longer delete one, as she reads nothing of the school. When the school's admin account is handed on, its lines are erased at once (`hand_on_admin_account()`, 20261223150000). |  |
 | student_admissions | student_id | child | ends | His admission ends on his last day, with the reason. | `withdraw_student()` |
 | student_admissions | entered_in_error_by | staff | kept | A record of who did it, kept with their name. |  |
 | student_claims | student_id | child | kept | Where each fact about him came from; kept. |  |

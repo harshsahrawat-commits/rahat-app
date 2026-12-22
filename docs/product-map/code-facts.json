@@ -96639,27 +96639,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:48",
+     "at": "app/[school]/staff/[staffId]/page.tsx:55",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:50",
+     "at": "app/[school]/staff/[staffId]/page.tsx:57",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:52",
+     "at": "app/[school]/staff/[staffId]/page.tsx:59",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/staff/[staffId]/page.tsx:40",
+     "at": "app/[school]/staff/[staffId]/page.tsx:47",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/staff/[staffId]/page.tsx:49",
+     "at": "app/[school]/staff/[staffId]/page.tsx:56",
      "from": "screen"
     },
     {
@@ -96942,6 +96942,11 @@
     {
      "action": "staff-page.deleteLearnedLine",
      "at": "app/[school]/staff/[staffId]/DeleteLine.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "admin-hand-on.handOnAdminAccount",
+     "at": "app/[school]/staff/[staffId]/HandOn.tsx:17",
      "from": "screen"
     },
     {

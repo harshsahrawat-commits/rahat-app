@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-21 at d221f3f
+verified: 2026-12-22 at 4f3144e
 ---
 # Salaries
 
@@ -179,7 +179,13 @@ staff row in this school, never the database's rule alone: that rule lets
 whoever looks after salaries read the whole school's payslips, and "My pay"
 must stay their own (`app/[school]/pay/pay-pages.test.ts` holds both reads
 to it). My pay reads every version a page at a time, so no month is left off
-however many corrections the months had.
+however many corrections the months had. On an admin account handed on to the next person, My pay
+and the paid-month line start with the first month that begins on or after
+the hand-over (`my_own_pay_from()`, migration `20261223150000`): Kavita never
+sees Anita's payslips as hers, and they stay on Salaries as the school's
+records, under Anita's name: Salaries and a payslip's PDF name the person of
+that month (`pay_names_in_month()`), though the account's staff record now
+carries Kavita's ([leaving](leaving.md), "When the admin account is handed on").
 
 **The PDF.** `GET /api/pay/<payslip id>/pdf` prints that version afresh as
 an A4 payslip with headless Chromium (`lib/pay/print.ts`,
