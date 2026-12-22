@@ -38,10 +38,15 @@
 -- only while somebody can still issue it:
 --
 -- - An issue made from it collects signatures and the signing can still
---   complete, even once the letter itself is in the Deleted list: it
---   completes with the last signature (completes = 'issuer_signs', whose
---   place passes on when the sender leaves, signing_place_holder()), or its
---   sender tapped already, or its sender is still on the staff to tap.
+--   complete, even once the letter itself is in the Deleted list: its
+--   sender is still on the staff, to tap or to finish it, or it completes
+--   with the last signature (completes = 'issuer_signs', whose place passes
+--   on when the sender leaves, signing_place_holder()) and a signature is
+--   still to come. Only its sender completes or withdraws it once every
+--   signature is in (tap_to_complete(), withdraw_signing()), so one tapped
+--   already, or signed by everyone, whose completing failed and whose
+--   sender then left, can never complete and stops nobody (part 46's third
+--   review of #1573).
 -- - It is not deleted, and its owner or a colleague it is shared with may
 --   issue relieving letters today: on the staff and the admin or holding
 --   the tick (relieving_letter_issuer_today(), which asks for them what
@@ -155,7 +160,11 @@ language sql stable security definer set search_path = '' as $$
              join public.document_signings g on g.issue_id = i.id and g.school_id = i.school_id
             where i.school_id = s and i.source_document_id = d.id
               and g.completed_at is null and g.withdrawn_at is null
-              and (g.completes = 'issuer_signs' or g.tapped_at is not null or public.signing_staff_today(s, g.sent_by))
+              and (public.signing_staff_today(s, g.sent_by)
+                   or (g.completes = 'issuer_signs' and exists (
+                         select 1 from public.document_signers x
+                          where x.signing_id = g.id
+                            and not exists (select 1 from public.document_signatures sg where sg.signer_id = x.id))))
          )
          or (d.deleted_at is null and (
                public.relieving_letter_issuer_today(s, d.owner_id)
@@ -170,7 +179,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.staff_letter_being_written(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.staff_letter_being_written(uuid, uuid) is
-  'Whether a letter about a member of staff is being written: not issued as a printed copy, and somebody can still issue it: a signing of it that can still complete (completed by the last signature, tapped already, or its sender on the staff to tap), deleted or not; or, not deleted, its owner or a colleague it is shared with who may issue relieving letters today (relieving_letter_issuer_today()). Called only by create_staff_letter(), staff_letters_being_written() and restore_document(). Audit F-062, 20261223160000.';
+  'Whether a letter about a member of staff is being written: not issued as a printed copy, and somebody can still issue it: a signing of it that can still complete (its sender on the staff, or completed by the last signature while one is still to come), deleted or not; or, not deleted, its owner or a colleague it is shared with who may issue relieving letters today (relieving_letter_issuer_today()). Called only by create_staff_letter(), staff_letters_being_written() and restore_document(). Audit F-062, 20261223160000.';
 
 create or replace function public.create_staff_letter(
   p_school_id uuid, p_staff uuid, p_title text, p_body jsonb
@@ -315,7 +324,11 @@ begin
                select 1 from public.document_signings g
                 where g.issue_id = i.id and g.school_id = i.school_id
                   and g.completed_at is null and g.withdrawn_at is null
-                  and (g.completes = 'issuer_signs' or g.tapped_at is not null or public.signing_staff_today(i.school_id, g.sent_by))))
+                  and (public.signing_staff_today(i.school_id, g.sent_by)
+                       or (g.completes = 'issuer_signs' and exists (
+                             select 1 from public.document_signers x
+                              where x.signing_id = g.id
+                                and not exists (select 1 from public.document_signatures sg where sg.signer_id = x.id))))))
        )
   ) then
     raise exception 'this member of staff already has a relieving letter issued or being signed; issue this one as its correction'
