@@ -138,13 +138,15 @@ export type FeeClass = { id: string; name: string; sections: FeeSection[]; total
 
 /** What every child of the school owes, month by month, as the database works it out (fee_school_months()). */
 async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string): Promise<ChildMonth[]> {
-  // One row a child a month: a school's session runs to many thousand, past
-  // the 1,000 one request returns, so read it page by page in a fixed order.
+  // One row a child, a month and a due day: a school's session runs to many
+  // thousand, past the 1,000 one request returns, so read it page by page in
+  // an order that leaves no two rows tied, or a page could repeat or skip one.
   const rows = await everyRow((from, to) =>
     actor.supabase
       .rpc("fee_school_months", { s: actor.schoolId, p_session: sessionId })
       .order("student_id", { ascending: true })
       .order("month", { ascending: true })
+      .order("due_on", { ascending: true })
       .range(from, to),
   );
   return rows.map((r) => ({ student_id: r.student_id, month: r.month, due: Number(r.due) }));

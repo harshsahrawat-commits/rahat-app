@@ -7337,7 +7337,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, fee payments, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, fee payments and a family's I've paid, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -7353,6 +7353,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // A family's notice that the child is leaving (20261130120000).
           "child_leaving_notices",
           "enrollments",
+          // A family's "I've paid" for the child (20261222120000).
+          "fee_pay_claims",
           // A fee payment recorded for the child (20261222100000).
           "fee_payments",
           "issued_documents",
@@ -53234,6 +53236,345 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("anon", fn), fn).toBe(false);
       }
       for (const fn of ["public.fees_issue_start(uuid, uuid, text, text, uuid, text)", "public.fees_paid_of(uuid, uuid, uuid)", "public.fee_payments_guard()"]) {
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+
+    // ─── Part 5: paying the school directly (20261222120000) ────────────────
+    /** Signed in as whoever keeps fees: the school's ways to pay, as Mr Arun sets them. */
+    const setWays = (w: { upi?: boolean; upiId?: string | null; upiName?: string | null; mc?: string | null; bank?: boolean; holder?: string | null; account?: string | null; ifsc?: string | null; bankName?: string | null }) =>
+      client.query("select fees_set_pay_ways($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", [
+        S1, w.upi ?? false, w.upiId ?? null, w.upiName ?? null, w.mc ?? null,
+        w.bank ?? false, w.holder ?? null, w.account ?? null, w.ifsc ?? null, w.bankName ?? null,
+      ]);
+    /** NextGen's own UPI QR, read: a personal-style QR carrying merchant code 0000. */
+    const NEXTGEN_UPI = { upi: true, upiId: "nextgen.school@okaxis", upiName: "NextGen Public School", mc: "0000" };
+    const NEXTGEN_BANK = { bank: true, holder: "NextGen Public School", account: "50100123456789", ifsc: "hdfc0001234", bankName: "HDFC Bank" };
+    const CLAIM = `select claim_id, note from fees_claim_payment($1, $2, $3, $4, $5, ${TODAY}, $6::jsonb)`;
+    /** Signed in as Kabir's family: "I've paid", by UPI unless said otherwise. */
+    const claim = async (lines: PayLine[], o: { way?: string; reference?: string } = {}) =>
+      one(await client.query<{ claim_id: string; note: string }>(CLAIM, [S1, s.stuPriA, session1, o.way ?? "upi", o.reference ?? "4123 4567 8901", JSON.stringify(lines)]));
+    const ways = async (student: string | null = s.stuPriA) =>
+      one(await client.query<{ upi_on: boolean; upi_id: string | null; upi_name: string | null; upi_merchant_code: string | null; bank_on: boolean; bank_account: string | null; bank_ifsc: string | null }>(
+        "select upi_on, upi_id, upi_name, upi_merchant_code, bank_on, bank_account, bank_ifsc from fees_pay_ways($1, $2)", [S1, student]));
+    const monthOf = async (month: string) => (await client.query<{ head: string; due: string; paid: string; waiting: string }>(
+      "select head, due::text, paid::text, waiting::text from fee_child_months($1, $2, $3) where month = $4 order by head desc", [S1, s.stuPriA, session1, month])).rows;
+    const receipts = async () => one(await client.query<{ n: number }>("select count(*)::int as n from issued_documents where kind = 'fee_receipt'")).n;
+    /** Inside inTx: Kabir owes as in part 3, his admission number is NG 4127, and NextGen takes UPI; left signed in as Sunita. */
+    async function kabirCanPay(as: (uid: string | null) => Promise<void>): Promise<Plan> {
+      const p = await kabirOwes(as);
+      await setWays(NEXTGEN_UPI);
+      await as(null);
+      await client.query("update students set admission_no = 'NG 4127' where id = $1", [s.stuPriA]);
+      await as(GPAR);
+      return p;
+    }
+
+    it("check 6: Sunita pays ₹7,000 by UPI to NextGen's own UPI ID with the note NG4127-DEC and taps I've paid with her UTR; December waits for the school to confirm and no receipt exists until Mr Arun confirms", async () => {
+      await inTx(async (as) => {
+        const p = await kabirCanPay(as);
+        // Her screen's QR carries the school's UPI ID and name; a merchant code of 0000 is none.
+        expect(await ways()).toEqual({ upi_on: true, upi_id: "nextgen.school@okaxis", upi_name: "NextGen Public School", upi_merchant_code: null, bank_on: false, bank_account: null, bank_ifsc: null });
+        // Her screen asks which session it is: she cannot read the schools table.
+        await as(null);
+        const named = await sessionName();
+        await as(GPAR);
+        expect(one(await client.query<{ session_id: string; name: string }>("select session_id, name from fees_child_session($1, $2)", [S1, s.stuPriA])))
+          .toEqual({ session_id: session1, name: named });
+        expect(one(await client.query<{ n: string }>("select fees_pay_note($1, $2, $3::date[]) as n", [S1, s.stuPriA, ["2026-12-01"]])).n).toBe("NG4127-DEC");
+        expect(one(await client.query<{ n: string }>("select fees_pay_note($1, $2, $3::date[]) as n", [S1, s.stuPriA, ["2026-12-01", "2026-10-01", "2026-11-01"]])).n).toBe("NG4127-OCT-DEC");
+        const made = await claim(octToDec(p).slice(4));
+        expect(made.note).toBe("NG4127-DEC");
+        expect(await monthOf("2026-12-01")).toEqual([
+          { head: "Tuition", due: "5000.00", paid: "0", waiting: "5000.00" },
+          { head: "Transport", due: "2000.00", paid: "0", waiting: "2000.00" },
+        ]);
+        expect(one(await client.query<{ way: string; reference: string; amount: string; status: string; note: string }>(
+          "select way, reference, amount::text, status, note from fee_pay_claims where id = $1", [made.claim_id]))).toEqual({ way: "upi", reference: "412345678901", amount: "7000.00", status: "waiting", note: "NG4127-DEC" });
+        // No receipt yet, and December cannot be claimed twice nor the UTR given again.
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "999999999999", JSON.stringify(octToDec(p).slice(4, 5))])).toBe("fees_pay_too_much");
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "412345678901", JSON.stringify(octToDec(p).slice(2, 3))])).toBe("fees_claim_used");
+        await as(FEEACC);
+        expect(await receipts()).toBe(0);
+        expect(one(await client.query<{ due: string; paid: string; waiting: string }>(
+          "select due::text, paid::text, waiting::text from fee_school_months($1, $2) where student_id = $3 and month = '2026-12-01'", [S1, session1, s.stuPriA]))).toEqual({ due: "7000.00", paid: "0", waiting: "7000.00" });
+
+        // Mr Arun finds it in the school's bank and confirms: the receipt is numbered and reaches the family.
+        const ok = one(await client.query<{ payment_id: string; receipt_id: string; number: string }>(
+          "select payment_id, receipt_id, number from fees_confirm_claim($1, null, $2)", [made.claim_id, sha("confirm-1")]));
+        expect(ok.number).toBe(`NGPS/FR/${await sessionName()}/0001`);
+        expect(await monthOf("2026-12-01")).toEqual([
+          { head: "Tuition", due: "5000.00", paid: "5000.00", waiting: "0" },
+          { head: "Transport", due: "2000.00", paid: "2000.00", waiting: "0" },
+        ]);
+        await as(null);
+        const sunita = one(await client.query<{ full_name: string }>("select full_name from guardians where user_id = $1 and school_id = $2", [GPAR, S1])).full_name;
+        expect(one(await client.query<{ way: string; reference: string; payer: string; amount: string; received_on: string }>(
+          `select way, reference, payer, amount::text, (received_on = ${TODAY}) as received_on from fee_payments where id = $1`, [ok.payment_id])))
+          .toEqual({ way: "upi", reference: "412345678901", payer: sunita, amount: "7000.00", received_on: true });
+        expect(one(await client.query<{ status: string; payment_id: string }>("select status, payment_id from fee_pay_claims where id = $1", [made.claim_id])))
+          .toEqual({ status: "confirmed", payment_id: ok.payment_id });
+        await asServer();
+        await printed(ok.receipt_id);
+        await as(GPAR);
+        expect((await client.query("select number, kind from parent_child_documents($1)", [s.stuPriA])).rows).toEqual([{ number: ok.number, kind: "fee_receipt" }]);
+        await as(FEEACC);
+        expect(await hintFrom("select * from fees_confirm_claim($1, null, $2)", [made.claim_id, sha("again")])).toBe("fees_claim_standing");
+        expect(await hintFrom("select fees_claim_not_received($1, null)", [made.claim_id])).toBe("fees_claim_standing");
+      });
+    });
+
+    it("check 7: Mr Arun marks Sunita's claim Not received; she reads it with his note, December is owed again, no receipt is ever made for it, and the claim never changes again", async () => {
+      await inTx(async (as) => {
+        const p = await kabirCanPay(as);
+        const made = await claim(octToDec(p).slice(4));
+        await as(FEEACC);
+        await client.query("select fees_claim_not_received($1, $2)", [made.claim_id, "  Not in our bank statement of 18 December  "]);
+        expect(await monthOf("2026-12-01")).toEqual([
+          { head: "Tuition", due: "5000.00", paid: "0", waiting: "0" },
+          { head: "Transport", due: "2000.00", paid: "0", waiting: "0" },
+        ]);
+        expect(await receipts()).toBe(0);
+        expect(await hintFrom("select * from fees_confirm_claim($1, null, $2)", [made.claim_id, sha("late")])).toBe("fees_claim_standing");
+        await as(GPAR);
+        expect(one(await client.query<{ status: string; status_note: string }>("select status, status_note from fee_pay_claims where id = $1", [made.claim_id])))
+          .toEqual({ status: "not_received", status_note: "Not in our bank statement of 18 December" });
+        // December can be paid again, even with the same UTR once she finds it was right.
+        const again = await claim(octToDec(p).slice(4));
+        expect(again.claim_id).not.toBe(made.claim_id);
+        // Never erased, never changed.
+        await as(null);
+        expect((await attempt("delete from fee_pay_claims where id = $1", [made.claim_id]))?.hint).toBe("fees_claim_standing");
+        expect((await attempt("update fee_pay_claims set status = 'waiting', status_at = null, status_by = null, status_note = null where id = $1", [made.claim_id]))?.hint).toBe("fees_claim_standing");
+        expect((await attempt("update fee_pay_claims set reference = 'X12345' where id = $1", [again.claim_id]))?.hint).toBe("fees_claim_standing");
+        expect((await attempt("update fee_pay_claim_lines set amount = 1 where claim_id = $1", [made.claim_id]))?.hint).toBe("fees_claim_standing");
+        // A head a family claimed against stays in the plan.
+        expect(await hintFrom("delete from fee_heads where id = $1", [p.transport])).toBe("fees_head_paid");
+      });
+    });
+
+    it("check 8: a school with neither UPI nor bank transfer switched on takes no I've paid; its families see their fees and pay at the window, and a way switched off shows nothing of it to a family", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await as(GPAR);
+        expect(await ways()).toEqual({ upi_on: false, upi_id: null, upi_name: null, upi_merchant_code: null, bank_on: false, bank_account: null, bank_ifsc: null });
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "412345678901", JSON.stringify(octToDec(p).slice(4))])).toBe("fees_pay_off");
+        expect((await monthOf("2026-12-01")).map((l) => l.due)).toEqual(["5000.00", "2000.00"]);
+        // UPI typed but switched off, and the bank on: the family sees the account alone, and pays by bank transfer only.
+        await as(FEEACC);
+        await setWays({ ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK });
+        expect(await ways(null)).toMatchObject({ upi_on: false, upi_id: "nextgen.school@okaxis", bank_on: true, bank_ifsc: "HDFC0001234" });
+        await as(GPAR);
+        expect(await ways()).toEqual({ upi_on: false, upi_id: null, upi_name: null, upi_merchant_code: null, bank_on: true, bank_account: "50100123456789", bank_ifsc: "HDFC0001234" });
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "412345678901", JSON.stringify(octToDec(p).slice(4))])).toBe("fees_pay_way");
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFCN52026122112345", JSON.stringify(octToDec(p).slice(4))])).toBe("no error");
+        // Both switched off again: a claim already waiting still waits for Mr Arun.
+        await as(FEEACC);
+        await setWays({ ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK, bank: false });
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from fee_pay_claims where status = 'waiting'")).n).toBe(1);
+      });
+    });
+
+    it("the ways to pay need what each way needs, a claim needs the bank's reference and a day in the last 30, and Mr Arun's day is not before the family's", async () => {
+      await inTx(async (as) => {
+        const p = await kabirCanPay(as);
+        await as(FEEACC);
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'not an id', 'NextGen', null, false, null, null, null, null)", [S1])).toBe("fees_upi_id");
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'nextgen@okaxis', '  ', null, false, null, null, null, null)", [S1])).toBe("fees_upi_name");
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'nextgen@okaxis', 'NextGen', '12', false, null, null, null, null)", [S1])).toBe("fees_upi_code");
+        expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, true, null, '50100123456789', 'HDFC0001234', null)", [S1])).toBe("fees_bank_holder");
+        expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, true, 'NextGen', '1234', 'HDFC0001234', null)", [S1])).toBe("fees_bank_account");
+        expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, true, 'NextGen', '50100123456789', 'HDFC1234', null)", [S1])).toBe("fees_bank_ifsc");
+        // A bank merchant QR keeps its merchant code; spaces in the account and a small-letter IFSC are tidied.
+        await setWays({ upi: true, upiId: "nextgen@hdfcbank", upiName: "NextGen Public School", mc: "8220", bank: true, holder: "NextGen  Public School", account: "5010 0123 4567 89", ifsc: " hdfc0001234 " });
+        expect(await ways(null)).toEqual({ upi_on: true, upi_id: "nextgen@hdfcbank", upi_name: "NextGen Public School", upi_merchant_code: "8220", bank_on: true, bank_account: "50100123456789", bank_ifsc: "HDFC0001234" });
+        await as(GPAR);
+        const dec = JSON.stringify(octToDec(p).slice(4));
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "AB12", dec])).toBe("fees_claim_reference");
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "4123-4567-8901", dec])).toBe("fees_claim_reference");
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "cash", "412345678901", dec])).toBe("fees_pay_way");
+        expect(await hintFrom(`select * from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY} + 1, $4::jsonb)`, [S1, s.stuPriA, session1, dec])).toBe("fees_pay_day");
+        expect(await hintFrom(`select * from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY} - 31, $4::jsonb)`, [S1, s.stuPriA, session1, dec])).toBe("fees_pay_day");
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "412345678901", JSON.stringify([])])).toBe("fees_pay_lines");
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "412345678901", JSON.stringify([{ head_id: p.transport, month: "2026-06-01", amount: 100 }])])).toBe("fees_pay_too_much");
+        const made = one(await client.query<{ claim_id: string }>(
+          `select claim_id from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY} - 2, $4::jsonb)`, [S1, s.stuPriA, session1, dec]));
+        await as(FEEACC);
+        expect(await hintFrom(`select * from fees_confirm_claim($1, ${TODAY} - 3, $2)`, [made.claim_id, sha("early")])).toBe("fees_pay_day");
+        expect(await hintFrom("select fees_claim_not_received($1, $2)", [made.claim_id, "x".repeat(301)])).toBe("fees_claim_note");
+        // Paid at the window meanwhile: the claim can no longer be confirmed, only marked not received.
+        await record(octToDec(p).slice(4), { way: "cash", reference: null });
+        expect(await hintFrom("select * from fees_confirm_claim($1, null, $2)", [made.claim_id, sha("twice")])).toBe("fees_pay_too_much");
+        expect(await hintFrom("select fees_claim_not_received($1, null)", [made.claim_id])).toBe("no error");
+      });
+    });
+
+    it("one bank reference is one payment: a UTR Mr Arun recorded at the window, or another family's waiting, is refused; Sunita gives one UTR for Kabir and his sister; a payment cancelled frees its UTR; a note with a gap names each run of months", async () => {
+      await inTx(async (as) => {
+        const p = await kabirCanPay(as);
+        // Kabir's sister is in Class III too, on no bus.
+        await as(null);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           select $1, $2, g.id, 'mother', now(), g.user_id from guardians g where g.user_id = $3 and g.school_id = $1`,
+          [S1, s.stuPriB, GPAR],
+        );
+        await as(GPAR);
+        expect(one(await client.query<{ n: string }>("select fees_pay_note($1, $2, $3::date[]) as n", [S1, s.stuPriA, ["2026-12-01", "2026-10-01"]])).n).toBe("NG4127-OCT+DEC");
+        expect(one(await client.query<{ n: string }>("select fees_pay_note($1, $2, $3::date[]) as n", [S1, s.stuPriA, ["2026-04-01", "2026-05-01", "2026-06-01", "2026-08-01", "2026-12-01", "2027-01-01"]])).n).toBe("NG4127-APR-JUN+AUG+DEC-JAN");
+        // One transfer of ₹12,000: Kabir's ₹7,000 and his sister's ₹5,000 tuition, one UTR, two claims.
+        const kabir = await claim(octToDec(p).slice(4), { reference: "412345678901" });
+        const sisterDec = JSON.stringify([{ head_id: p.tuition, month: "2026-12-01", amount: 5000 }]);
+        const sister = one(await client.query<{ claim_id: string }>(`select claim_id from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriB, session1, sisterDec]));
+        // Not again for Kabir, though, even for another month.
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "412345678901", JSON.stringify(octToDec(p).slice(2, 4))])).toBe("fees_claim_used");
+        // Another family cannot give it.
+        await as(GPAR2);
+        expect(await hintFrom(`select claim_id from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriB, session1, JSON.stringify([{ head_id: p.tuition, month: "2026-11-01", amount: 5000 }])])).toBe("fees_claim_used");
+        // Mr Arun confirms Kabir's; the sister's can still be confirmed, and Sunita can still give it for her.
+        await as(FEEACC);
+        const paid = one(await client.query<{ payment_id: string }>("select payment_id from fees_confirm_claim($1, null, $2)", [kabir.claim_id, sha("k")]));
+        await client.query("select fees_claim_not_received($1, 'Typed for the wrong month')", [sister.claim_id]);
+        await as(GPAR);
+        expect(await hintFrom(`select claim_id from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriB, session1, sisterDec])).toBe("no error");
+        // A UTR Mr Arun typed at the window, with its spaces, is refused too.
+        await as(FEEACC);
+        await record([{ head_id: p.tuition, month: "2026-11-01", amount: 5000 }], { way: "bank_transfer", reference: "hdfc 5202 6122 1999" });
+        await as(GPAR);
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFC520261221999", JSON.stringify(octToDec(p).slice(2, 3))])).toBe("fees_pay_way");
+        await as(FEEACC);
+        await setWays({ ...NEXTGEN_UPI, ...NEXTGEN_BANK });
+        await as(GPAR);
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFC520261221999", JSON.stringify(octToDec(p).slice(3, 4))])).toBe("fees_claim_used");
+        // Kabir's confirmed payment, cancelled as recorded in error, frees its UTR for him again.
+        await as(FEEACC);
+        await client.query(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY}, 'Confirmed for the wrong child', $2)`, [paid.payment_id, sha("c")]);
+        await as(GPAR);
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "412345678901", JSON.stringify(octToDec(p).slice(4))])).toBe("no error");
+        expect(one(await client.query<{ status: string }>("select status from fee_pay_claims where id = $1", [kabir.claim_id])).status).toBe("confirmed");
+      });
+    });
+
+    it("only Kabir's own family says it paid, only whoever keeps fees confirms or sets the ways to pay, and a claim is seen by whoever sees his fees and by no other member of staff", async () => {
+      await inTx(async (as) => {
+        const p = await kabirCanPay(as);
+        const made = await claim(octToDec(p).slice(4));
+        await as(null);
+        await makeClassTeacher(TPRI, s.secPriA);
+        for (const uid of [FEEACC, ADM, P1, TPRI, GPAR]) {
+          await as(uid);
+          expect((await client.query("select 1 from fee_pay_claims")).rowCount, uid).toBe(1);
+          expect((await client.query("select 1 from fee_pay_claim_lines")).rowCount, uid).toBe(2);
+          expect((await ways()).upi_on, uid).toBe(true);
+        }
+        for (const uid of [OFF, CNS, TSEC, GPAR2, P2]) {
+          await as(uid);
+          expect((await client.query("select 1 from fee_pay_claims")).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from fee_pay_claim_lines")).rowCount, uid).toBe(0);
+          expect(await hintFrom("select * from fees_pay_ways($1, $2)", [S1, s.stuPriA]), uid).toBe("fees_not_yours");
+          expect(await hintFrom("select * from fees_pay_ways($1, null)", [S1]), uid).toBe("fees_not_yours");
+          expect(await hintFrom("select fees_pay_note($1, $2, $3::date[])", [S1, s.stuPriA, ["2026-12-01"]]), uid).toBe("fees_not_yours");
+          expect(await hintFrom("select * from fees_child_session($1, $2)", [S1, s.stuPriA]), uid).toBe("fees_not_yours");
+        }
+        for (const uid of [FEEACC, ADM, P1, TPRI, OFF, GPAR2, P2]) {
+          await as(uid);
+          expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "777777777777", JSON.stringify(octToDec(p).slice(2, 4))]), uid).toBe("fees_not_yours");
+        }
+        for (const uid of [P1, TPRI, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom("select * from fees_confirm_claim($1, null, $2)", [made.claim_id, sha(uid)]), uid).toBe("fees_not_yours");
+          expect(await hintFrom("select fees_claim_not_received($1, null)", [made.claim_id]), uid).toBe("fees_not_yours");
+          expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, false, null, null, null, null)", [S1]), uid).toBe("fees_not_yours");
+        }
+        // Nobody writes the tables directly, nor reads the ways to pay but through their function, not even whoever keeps fees.
+        await as(FEEACC);
+        expect((await attempt("select * from fee_pay_settings"))?.code).toBe("42501");
+        expect((await attempt("update fee_pay_claims set status = 'not_received' where id = $1", [made.claim_id]))?.code).toBe("42501");
+        expect((await attempt("insert into fee_pay_claims (school_id, student_id, session_id, way, reference, note, paid_on, amount) values ($1, $2, $3, 'upi', 'ABCDEF', 'N', current_date, 1)", [S1, s.stuPriA, session1]))?.code).toBe("42501");
+        // Switched off, the module hides the claims from staff, and the family can claim no more.
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        await as(FEEACC);
+        expect((await client.query("select 1 from fee_pay_claims")).rowCount).toBe(0);
+        await as(GPAR);
+        expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "555555555555", JSON.stringify(octToDec(p).slice(2, 4))])).toBe("fees_not_yours");
+      });
+    });
+
+    it("check 9: Kabir and his sister share Sunita, so Accounts and the principal see them as one family, a link Sunita denied joins nobody, and no teacher, parent or other school reads the links", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await feesOn(S2);
+        await onAccounts();
+        await makeClassTeacher(TPRI, s.secPriA);
+        await as(null);
+        // Kabir's sister (stuPriB) is Sunita's child too; stuSec's link was denied by its parent.
+        await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'mother')", [S1, s.stuPriB, s.gdnS1]);
+        await client.query("update student_guardians set denied_at = now() where student_id = $1", [s.stuSec]);
+        const LINKS = "select student_id, guardian_id from fee_family_links($1)";
+        for (const uid of [FEEACC, ADM, P1]) {
+          await as(uid);
+          const rows = (await client.query<{ student_id: string; guardian_id: string }>(LINKS, [S1])).rows;
+          const sunitas = rows.filter((r) => r.guardian_id === s.gdnS1).map((r) => r.student_id);
+          expect(new Set(sunitas), uid).toEqual(new Set([s.stuPriA, s.stuPriB]));
+          expect(rows.some((r) => r.student_id === s.stuSec), uid).toBe(false);
+          expect(rows.some((r) => r.student_id === s.stuS2), uid).toBe(false);
+        }
+        for (const uid of [TPRI, GPAR, OFF, P2]) {
+          await as(uid);
+          expect((await attempt(LINKS, [S1]))?.hint, uid).toBe("fees_not_yours");
+        }
+        // Without the fees module the principal reads nothing either.
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        await as(P1);
+        expect((await attempt(LINKS, [S1]))?.hint).toBe("fees_not_yours");
+      });
+    });
+
+    it("check 9: with Tuition due on the 10th and Transport on the 20th, the school's view gives December as two lines, each with its own due day, so a family that paid December's tuition is not late for transport before the 20th", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await as(null);
+        await client.query("update fee_heads set due_day = 20 where id = $1", [p.transport]);
+        await as(FEEACC);
+        await record([{ head_id: p.tuition, month: "2026-12-01", amount: 5000 }]);
+        const december = async () => (await client.query<{ due: string; due_on: string; paid: string; waiting: string }>(
+          "select due::text, due_on::text, paid::text, waiting::text from fee_school_months($1, $2) where student_id = $3 and month = '2026-12-01' order by due_on",
+          [S1, session1, s.stuPriA])).rows;
+        expect(await december()).toEqual([
+          { due: "5000.00", due_on: "2026-12-10", paid: "5000.00", waiting: "0" },
+          { due: "2000.00", due_on: "2026-12-20", paid: "0", waiting: "0" },
+        ]);
+        // What Sunita says she paid for transport waits on the 20th's line.
+        await setWays(NEXTGEN_UPI);
+        await as(null);
+        await client.query("update students set admission_no = 'NG 4127' where id = $1", [s.stuPriA]);
+        await as(GPAR);
+        await claim([{ head_id: p.transport, month: "2026-12-01", amount: 2000 }]);
+        await as(FEEACC);
+        expect((await december()).map((l) => [l.due_on, l.waiting])).toEqual([["2026-12-10", "0"], ["2026-12-20", "2000.00"]]);
+      });
+    });
+
+    it("the paying functions are for signed-in people and the helpers are for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+      for (const fn of [
+        "public.fees_set_pay_ways(uuid, boolean, text, text, text, boolean, text, text, text, text)",
+        "public.fees_pay_ways(uuid, uuid)",
+        "public.fees_pay_note(uuid, uuid, date[])",
+        "public.fees_child_session(uuid, uuid)",
+        "public.fees_claim_payment(uuid, uuid, uuid, text, text, date, jsonb)",
+        "public.fees_confirm_claim(uuid, date, text)",
+        "public.fees_claim_not_received(uuid, text)",
+        "public.fee_family_links(uuid)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+      for (const fn of ["public.fees_waiting_of(uuid, uuid, uuid)", "public.fees_note_of(uuid, uuid, date[])", "public.fee_pay_claims_guard()", "public.fee_pay_claim_lines_guard()", "public.fee_heads_claimed_guard()"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
