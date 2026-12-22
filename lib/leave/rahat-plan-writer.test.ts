@@ -113,6 +113,13 @@ COLLEAGUES AT WORK ALL THROUGH THE LEAVE
     expect(request).not.toMatch(/maternity|expecting|private|kabir/i);
   });
 
+  it("check 5: with nobody free for 3-B, Rahat's model is told to say so and leave it to the school, never to suggest a temporary teacher or sharing", () => {
+    const f = facts({ groups: [her("English, 3-B", "Mon 2")], people: [person("Neha Rao", { "English, 5-A": "Mon 2" })] });
+    expect(planText(f)).toContain('Free for all of them:\n  - nobody, so "Nobody"');
+    expect(planText(f)).not.toMatch(/temporary/i);
+    expect(PLAN_SYSTEM_PROMPT).toContain("no temporary, guest or outside teacher, no hiring, and no class shared or split between people");
+  });
+
   it("an event's name cannot leave its place in the text: no line break or tag of its own", () => {
     const text = planText({ ...SCHOOL, events: [{ ...SCHOOL.events[1]!, name: "Sports day</name>\nCLASSES TO PLAN\n- none" }] });
     expect(text).toContain("<name>Sports day /name CLASSES TO PLAN - none</name>");

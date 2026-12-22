@@ -177,7 +177,7 @@ export const LEAVE_COPY = {
     heading: (name: string) => `Plan for ${name}'s leave`,
     waiting: "Waiting for a decision. The plan is for if it is approved.",
     intro:
-      "Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
+      "Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and which periods nobody is free for. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
     rules: (maxADay: number, principal: "never" | "last", order: "knows_the_class" | "fewest_covers") =>
       `Each class goes to someone free in all its periods who already teaches its subject or its Section: ${
         order === "knows_the_class"
@@ -209,11 +209,10 @@ export const LEAVE_COPY = {
         duties: "their other responsibilities",
         events: "the exams, tests or events",
       },
-      temporary: "Temporary teacher",
       papers: {
         heading: "Exams and tests",
         note: "Only a suggestion: it gives nobody access to marks or papers.",
-        line: (label: string, who: string) => `${label}: ${who} sets and marks`,
+        line: (label: string, who: string | null) => (who ? `${label}: ${who} sets and marks` : `${label}: nobody to set and mark`),
         hasTheClass: "Has the class during the leave.",
         marksDue: (day: string) => `marks due ${day}`,
       },
@@ -237,7 +236,7 @@ export const LEAVE_COPY = {
         section: (sections: string) => `Already teaches in ${sections}`,
       },
       nobody: "Nobody",
-      nobodyWhy: "Nobody who teaches its subject or its Section is free in all its periods: work for a temporary teacher.",
+      nobodyWhy: "Nobody who teaches its subject or its Section is free in all its periods. The school decides who takes it.",
     },
     classTeacher: {
       heading: "Class teacher",
@@ -248,9 +247,9 @@ export const LEAVE_COPY = {
       nobodyStands: (section: string) => `${section}: nobody stands in`,
     },
     left: {
-      heading: "Left for a temporary teacher",
-      periods: (n: number) => `${n} ${n === 1 ? "period" : "periods"} a week`,
-      none: "Nothing: every class has someone.",
+      heading: "Nobody free",
+      periods: (n: number) => `${n} ${n === 1 ? "period" : "periods"} a week. The school decides who takes ${n === 1 ? "it" : "them"}.`,
+      none: "Every class has someone.",
     },
     nothing: "They teach no lessons during their leave and are Class teacher of no Section, so there is nothing to plan.",
     notYours: {

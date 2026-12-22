@@ -5,8 +5,8 @@
  * days unless it chose another, School set-up › Leave), Rahat suggests to
  * whoever approves her leave and to whoever arranges cover for her classes
  * who takes each of her teaching groups for those weeks, who stands in as
- * Class teacher of her Section, and how many periods a week are left for a
- * temporary teacher. Rahat only suggests: nothing here changes anything.
+ * Class teacher of her Section, and how many periods a week nobody is free
+ * for, which the school decides (22 December 2026). Rahat only suggests: nothing here changes anything.
  *
  * The rules, the cover suggestion's (lib/timetable/suggest.ts) for a whole
  * group at a time, so a class keeps one teacher:
@@ -118,7 +118,7 @@ export type ClassTeacherPlan = {
 export type LongLeavePlan = {
   groups: GroupPlan[];
   classTeacher: ClassTeacherPlan[];
-  /** Her periods a week that nobody is suggested for: work for a temporary teacher. */
+  /** Her periods a week that nobody is suggested for: the school decides. */
   periodsLeft: number;
 };
 

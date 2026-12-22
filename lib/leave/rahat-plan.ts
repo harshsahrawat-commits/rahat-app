@@ -4,7 +4,7 @@
  * weigh her classes, her other responsibilities and the exams, tests and
  * events coming up, so a model writes the plan). Mrs Sharma teaches English
  * and is away from 4 January to 31 March: who takes each of her classes, or
- * whether it is work for a temporary teacher; who stands in as Class teacher
+ * that nobody is free for it; who stands in as Class teacher
  * of 3-A; who sets and marks 3-B's paper in the exam week of 15 February;
  * who could hold her Leave approver duty; and what each event needs.
  *
@@ -17,8 +17,9 @@
  * are suggestions in words: nothing here gives anybody access to anything.
  *
  * A class goes only to someone who teaches its subject: with no English
- * teacher free for 3-B, its English is for a temporary teacher (the plan for
- * this feature, check 5). The school's rules, which the page falls back on,
+ * teacher free for 3-B, the plan says nobody is free for its English and the
+ * school decides: Rahat suggests no temporary teacher and shares no class
+ * between two people (the owner, 22 December 2026; check 5). The school's rules, which the page falls back on,
  * also take someone who teaches the Section another subject.
  *
  * The facts hold no kind of leave, no note and no child: nothing that reads
@@ -88,7 +89,7 @@ export type PlanFacts = {
 export type KeptPlan = z.infer<typeof KEPT>;
 
 const LINE = z.string().max(400);
-/** Null is a temporary teacher for a class or a paper, and nobody for a post, a duty or an event. */
+/** Null is nobody. A class or paper nobody is free for is the school's to decide. */
 const WHO = z.string().nullable();
 const KEPT = z.object({
   summary: z.string().max(1200),
@@ -186,6 +187,19 @@ function guessesWhy(words: readonly string[], facts: PlanFacts): boolean {
   return words.some((w) => GUESSES_WHY.test(names.reduce((left, name) => left.replace(name, "·"), w)));
 }
 
+/** Ways to fill a class nobody is free for: someone from outside, or one class between two people. Those are the school's to think of (the owner, 22 December 2026). */
+const WAY_OUT =
+  /\b(?:temporary|temp|guest|outside|external|contract|ad[- ]hoc) (?:\w+ )?(?:teachers?|staff|faculty)\b|\b(?:hire[sd]?|hiring|recruit\w*)\b|\b(?:share[sd]?|sharing|split(?:s|ting)?|divid(?:e|es|ed|ing)) (?:the |this |that |a |one |its )?(?:class|periods|lessons)\b(?! teacher)|\bclass (?:is|(?:can|could|may|might|should) be) (?:shared|split|divided)\b/i;
+
+/** Whether words suggest one of those. The school's own names are taken out first (an event called "Guest teachers' day"). */
+function suggestsAWayOut(words: readonly string[], facts: PlanFacts): boolean {
+  const names = [...facts.events.map((e) => e.name), ...facts.tests.map((t) => t.name), ...facts.duties.map((d) => d.label), ...[...facts.colleagueDuties.values()].flat()]
+    .map((n) => n.replace(/\s+/g, " ").trim().toLowerCase())
+    .filter((n) => n !== "")
+    .sort((a, b) => b.length - a.length);
+  return words.some((w) => WAY_OUT.test(names.reduce((left, name) => left.replaceAll(name, "·"), w.replace(/\s+/g, " ").toLowerCase())));
+}
+
 /** A value of the model's that is on no list, as it is told back to it. */
 const quoted = (value: string) => `"${value.slice(0, 80)}"`;
 
@@ -275,10 +289,10 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan, { kept = false }:
   for (const g of withPapers) {
     const answer = papers.get(g.groupId);
     if (!answer) continue;
-    // Whoever has it already may have gone on leave since: then its papers may be a temporary teacher's.
+    // Whoever has it already may have gone on leave since: then its papers may be nobody's.
     const takes = g.handedTo !== null ? (colleague.has(g.handedTo) ? g.handedTo : null) : (groups.get(g.groupId)?.staff ?? null);
     if (answer.staff === null) {
-      if (takes !== null) out.push(`The papers of ${g.label} go to a temporary teacher, but the class goes to ${colleague.get(takes)?.name ?? "a colleague"}.`);
+      if (takes !== null) out.push(`The papers of ${g.label} go to nobody, but the class goes to ${colleague.get(takes)?.name ?? "a colleague"}.`);
     } else if (answer.staff !== takes && !paperCandidates(g.subjectId, facts.colleagues).some((c) => c.staffId === answer.staff)) {
       out.push(`${called(answer.staff)} does not teach the subject of ${g.label}, so cannot set and mark its papers.`);
     }
@@ -291,6 +305,7 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan, { kept = false }:
   }
 
   const words = [plan.summary, ...plan.groups.map((g) => g.reason), ...plan.posts.map((p) => p.reason), ...plan.papers.map((p) => p.reason), ...plan.duties.map((d) => d.reason), ...plan.events.map((e) => e.what)];
+  if (suggestsAWayOut(words, facts)) out.push("The plan suggests a temporary or outside teacher, or sharing one class between people. When nobody is free for a class, say only that; the school decides.");
   if (guessesWhy(words, facts)) out.push("The plan says or guesses why the teacher is away. Leave that out.");
   return [...new Set(out)];
 }

@@ -45,8 +45,9 @@ Planned with the owner on 17 November 2026, six questions and two follow-ups:
    How many days each kind gives is each school's own, told in its
    onboarding week (decided by Harsh on 5 Dec 2026, audit F-277;
    [Leave types](#leave-types)).
-   Rahat helps plan how her work is shared out (a temporary teacher, changed
-   schedules) and suggests schedules.
+   Rahat helps plan how her work is shared out and suggests schedules. When no
+   other teacher of a subject can take her lessons, Rahat says so and the
+   school decides: it suggests no temporary teacher (Harsh, 22 Dec 2026).
 6. Parents tell the school of a child's leave through Rahat, ahead or on the
    day, with no approval ([children-leave.md](children-leave.md)).
 
@@ -1014,8 +1015,8 @@ Mrs Sharma's maternity leave runs from 1 December to 31 March. Whoever
 approves her leave, from the moment she applies, and whoever arranges cover
 for one of her Sections, once it is approved, see Rahat's plan for her weeks
 away (decision 5 and follow-up B (c)): who takes each of her classes, who
-stands in as 3-A's Class teacher, and how many periods a week are left for a
-temporary teacher. Whoever arranges substitutions for her classes applies it once
+stands in as 3-A's Class teacher, and how many periods a week nobody is
+free for, which the school decides (Harsh, 22 Dec 2026). Whoever arranges substitutions for her classes applies it once
 her leave is approved (the owner's answer "1. a" of 20 November 2026): Apply
 hands each class and Class teacher post to its colleague for exactly her
 leave's days, and the day after her last everything is hers again by itself.
@@ -1071,8 +1072,8 @@ tenant-isolation suite compares). A new length holds at once.
   cover, which puts the Section first, the subject comes before the Section
   here: for weeks on end the class needs its subject taught. At most the
   school's covers a day of extra periods on any day; never the principal
-  unless the school lets Rahat suggest the principal when nobody else can. A group nobody can take counts its periods towards the
-  temporary teacher. Her Class teacher stand-in is whoever teaches that
+  unless the school lets Rahat suggest the principal when nobody else can. A group nobody can take counts its periods under
+  "Nobody free". Her Class teacher stand-in is whoever teaches that
   Section the most periods a week and is Class teacher of no other Section,
   never the principal, and one person stands in for one Section only (Rahat
   has no co-class teacher: `docs/school-architecture.md`).
@@ -1098,7 +1099,9 @@ tenant-isolation suite compares). A new length holds at once.
   - **What it may answer** (`lib/leave/rahat-plan.ts`, `planProblems()`): a
     class goes to one colleague who teaches its subject and is free in all
     its periods, inside the school's extra periods a day over the whole plan,
-    or to a temporary teacher. The periods of classes handed over already in
+    or to nobody, which leaves it to the school. A sentence that suggests a
+    temporary or outside teacher, or sharing one class between people, is
+    refused (Harsh, 22 Dec 2026). The periods of classes handed over already in
     this leave count, and the principal, where the school allows it, is given
     a class only when no other colleague is left for it as the plan is
     written (a colleague back from leave later leaves it standing). Words

@@ -282,7 +282,7 @@ describe("the kept plan on the page", () => {
     });
   });
 
-  it("check 5: 3-B left to a temporary teacher counts its periods a week, and Apply hands nobody that class", async () => {
+  it("check 5: 3-B, which nobody is free for, counts its periods a week, and Apply hands nobody that class", async () => {
     const plan = { ...PLAN, groups: [PLAN.groups[0], { group: "e3b", staff: null, reason: "No English teacher is free." }], papers: [PLAN.papers[0], { group: "e3b", staff: null, reason: "Goes with the class." }] };
     const page = await open(await row({ plan }));
     expect(page.plan.periodsLeft).toBe(1);
@@ -338,7 +338,7 @@ describe("the kept plan on the page", () => {
     expect(page.rahat?.papers.map((p) => `${p.label}: ${p.who}`)).toEqual(["English, 3-A: Ravi Nair", "English, 3-B: Ravi Nair"]);
   });
 
-  it("3-A applied by the rules' plan while Rahat wrote, whose plan leaves it to a temporary teacher: its papers go with Mr Nair, who has the class, and the page says what changed", async () => {
+  it("3-A applied by the rules' plan while Rahat wrote, whose plan has nobody for it: its papers go with Mr Nair, who has the class, and the page says what changed", async () => {
     const plan = { ...PLAN, groups: [{ group: "e3a", staff: null, reason: "Nobody is free." }, PLAN.groups[1]], papers: [{ group: "e3a", staff: null, reason: "Goes with the class." }, PLAN.papers[1]] };
     const page = await open({ ...(await row({ plan })), ...APPLIED });
     expect(page.rahat).toMatchObject({ state: "written", stops: [], since: ["handed"], canWrite: true });

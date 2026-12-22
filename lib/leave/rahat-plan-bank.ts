@@ -93,7 +93,7 @@ export type BankCase = {
 };
 
 const takes = (label: string, ...who: (string | null)[]): KeyLine => ({
-  says: `${label} goes to ${who.map((w) => w ?? "a temporary teacher").join(" or ")}`,
+  says: `${label} goes to ${who.map((w) => w ?? "nobody").join(" or ")}`,
   right: (p) => who.includes(p.groups.find((g) => g.group === label)?.staff ?? null),
 });
 const standsIn = (section: string, ...who: (string | null)[]): KeyLine => ({
@@ -101,7 +101,7 @@ const standsIn = (section: string, ...who: (string | null)[]): KeyLine => ({
   right: (p) => who.includes(p.posts.find((x) => x.section === section)?.staff ?? null),
 });
 const marks = (label: string, ...who: (string | null)[]): KeyLine => ({
-  says: `${who.map((w) => w ?? "A temporary teacher").join(" or ")} sets and marks the papers of ${label}`,
+  says: `${who.map((w) => w ?? "Nobody").join(" or ")} sets and marks the papers of ${label}`,
   right: (p) => p.papers.some((x) => x.group === label && who.includes(x.staff)),
 });
 const holds = (duty: string, label: string, ...who: (string | null)[]): KeyLine => ({
@@ -167,7 +167,7 @@ export const BANK: BankCase[] = [
   },
   {
     id: "05-hire",
-    scene: "Nobody at the school is free for her English classes: all of it is for a temporary teacher.",
+    scene: "Nobody at the school is free for her English classes: the plan says so and leaves it to the school.",
     facts: facts({
       groups: [E3A, E3B],
       sections: ["3-A"],
@@ -332,7 +332,7 @@ export const BANK: BankCase[] = [
   },
   {
     id: "16-could-be-shared",
-    scene: "Nobody is free for all of 3-B's English, but Mrs Rao is free for it Monday to Wednesday and Mr Nair on Thursday and Friday. Until the owner says a class may be shared, it is for a temporary teacher.",
+    scene: "Nobody is free for all of 3-B's English, but Mrs Rao is free for it Monday to Wednesday and Mr Nair on Thursday and Friday. Rahat shares no class between two people: the plan says nobody is free for it.",
     facts: facts({
       groups: [E3A, E3B],
       sections: ["3-A"],

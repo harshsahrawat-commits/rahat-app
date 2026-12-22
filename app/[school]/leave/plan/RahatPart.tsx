@@ -62,7 +62,7 @@ export default function RahatPart({ rahat }: { rahat: RahatPlanView }) {
           <ul className="mt-3 grid gap-3">
             {rahat.papers.map((p) => (
               <li key={p.groupId} className={CARD}>
-                <p className="text-[17px] font-semibold leading-[1.35] text-text">{R.papers.line(p.label, p.who ?? R.temporary)}</p>
+                <p className="text-[17px] font-semibold leading-[1.35] text-text">{R.papers.line(p.label, p.who)}</p>
                 <ul className="mt-1 text-[15px] leading-[1.45] text-text">
                   {p.what.map((w, i) => (
                     <li key={i}>{[w.name, w.startsOn ? when(w.startsOn, w.endsOn) : null, w.marksDueOn ? R.papers.marksDue(dayInWords(w.marksDueOn)) : null].filter(Boolean).join(" · ")}</li>

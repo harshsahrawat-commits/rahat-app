@@ -194,7 +194,7 @@ export type RahatPlanView = {
   /** When the kept plan was written, shown or not: a new one tells the page that the writing is over (RahatPart). */
   writtenAt: string | null;
   summary: string;
-  /** Who sets and marks each class's papers; `who` null is a temporary teacher, an empty `reason` that they have the class already. */
+  /** Who sets and marks each class's papers; `who` null is nobody, an empty `reason` that they have the class already. */
   papers: { groupId: string; label: string; what: { name: string; startsOn: string | null; endsOn: string | null; marksDueOn: string | null }[]; who: string | null; reason: string }[];
   /** Her other responsibilities; `who` null is nobody. */
   duties: { id: string; label: string; who: string | null; reason: string }[];

@@ -2,7 +2,7 @@
  * The plan for a long leave (docs/leave.md, "The plan for a long leave"):
  * for one long leave (the school's length), Rahat's suggestion by the school's
  * rules of who takes each of her classes, who stands in as Class teacher of
- * her Section, and how many periods a week are left for a temporary teacher
+ * her Section, and how many periods a week nobody is free for
  * (lib/leave/long-leave-plan.ts). Once LONG_LEAVE_PLAN is on, the plan is the
  * one Rahat's model wrote, with who sets each paper, what each event needs and
  * who could hold their other duties (./RahatPart.tsx); the rules' plan shows
@@ -184,7 +184,7 @@ export default async function LongLeavePlanPage({
                                 {g.label}
                               </th>
                               <td className={`${CELL} text-text`}>{g.periodsAWeek}</td>
-                              <td className={`${CELL} ${g.takenBy ? "text-text" : "text-muted"}`}>{g.takenBy ? g.takenBy.name : byRahat ? P.rahat.temporary : P.classes.nobody}</td>
+                              <td className={`${CELL} ${g.takenBy ? "text-text" : "text-muted"}`}>{g.takenBy ? g.takenBy.name : P.classes.nobody}</td>
                               <td className={`${CELL} text-[16px] leading-[1.45] text-muted`}>{why}</td>
                             </tr>
                           );
