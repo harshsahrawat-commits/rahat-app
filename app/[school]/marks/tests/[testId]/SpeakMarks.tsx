@@ -15,13 +15,15 @@
  * (or "no", "scratch that") takes the last spoken mark back. After "roll
  * order", a bare mark fills the next child without one, whose row is
  * highlighted; a name moves the place (the owner's answer 3c, 14 November).
+ * After a name Rahat could not settle the place is not known: no row is
+ * highlighted and a bare mark is asked about until she names a child or taps
+ * one (#1624).
  *
  * A name that fits no child, where HEARD_NAMES is on, is also asked of a
  * model, which can only point at children of this sheet (docs/voice.md, "A
  * name Rahat could not place"): a moment later the same line asks "Did you
  * mean Souvik Das?", and only her tap saves the mark. She can go on speaking
- * meanwhile; in roll order a bare mark then waits for a name, because the
- * place is not known (lib/speech/spoken-marks.ts, `Dictation.held`).
+ * meanwhile.
  *
  * Rahat never talks back (answer 2a): what it heard and did is written in
  * the list, newest first.
@@ -159,7 +161,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
     (words: string): boolean => {
       setHeard(words.trim());
       const children = childrenOf(currentRows());
-      const result = hearOnSheet(voice.current, words, children, maxMarks, asksAbout !== null);
+      const result = hearOnSheet(voice.current, words, children, maxMarks);
       voice.current = result.voice;
       for (const e of result.entries) {
         if (e.kind === "mark") {
@@ -206,7 +208,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
       showNext();
       return result.used;
     },
-    [add, askWho, asksAbout, change, currentRows, maxMarks, nameOf, outOf, save, saveSpoken, showNext],
+    [add, askWho, change, currentRows, maxMarks, nameOf, outOf, save, saveSpoken, showNext],
   );
 
   const speak = useSpeak({ schoolId, side: "staff", names, onWords });

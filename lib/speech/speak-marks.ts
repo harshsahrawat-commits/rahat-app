@@ -34,20 +34,17 @@ export type HeardOnSheet = {
   used: boolean;
 };
 
-/**
- * One piece's words read over the sheet's rows (in the sheet's order), from where the dictation stands. `asksWho`
- * where a name that fits no child is asked about: roll order then waits for the next name (`Dictation.held`).
- */
-export function hearOnSheet(voice: SheetVoice, words: string, children: SheetChild[], maxMarks: number, asksWho = false): HeardOnSheet {
+/** One piece's words read over the sheet's rows (in the sheet's order), from where the dictation stands. */
+export function hearOnSheet(voice: SheetVoice, words: string, children: SheetChild[], maxMarks: number): HeardOnSheet {
   const now = freshNext(voice, children);
-  let reading = readSpokenMarks(now.leftover ? `${now.leftover} ${words}` : words, children, maxMarks, now.dictation, asksWho);
+  let reading = readSpokenMarks(now.leftover ? `${now.leftover} ${words}` : words, children, maxMarks, now.dictation);
   if (now.leftover && namesNoChild(reading.entries[0]) && !now.leftover.split(" ").some((w) => matchChild({ words: [w], rollNo: null }, children).kind !== "none")) {
     // Only when the piece itself says a name that fits, and nothing left over
     // could be part of a name ("Harsh" | "Kumar thirty" must not become Rohit
     // Kumar's thirty): a mark against the wrong child is the one thing this
     // must never do. Nor a bare mark read on its own, which could land on the
     // roll-order child.
-    const alone = readSpokenMarks(words, children, maxMarks, now.dictation, asksWho);
+    const alone = readSpokenMarks(words, children, maxMarks, now.dictation);
     const first = alone.entries[0];
     if (first?.kind === "mark" && first.match.kind !== "none" && !first.byRollOrder) reading = alone;
   }

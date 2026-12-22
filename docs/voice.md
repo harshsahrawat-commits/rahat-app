@@ -193,7 +193,11 @@ teacher to tap. Two figures ("Roll 42 got 30") are never split, since they could
 child's. After "roll order", bare marks fill the next child in the sheet's order who has no mark yet; a name
 moves the place, and a correction of an earlier child leaves the place where it was. A word that is both a name
 and a number ("nil", with a Neel in the Section) is read from what is around it, and guessed neither way when
-it could be both. Where a dictation stands is carried from one stretch to the next (`Dictation`).
+it could be both. **After a mark whose child Rahat could not settle the place is not known** (#1624, 22 December
+2026: a doubtful name is asked, never guessed). "Swavik thirty six" with no Swavik, "Aarav eighteen" with two Aaravs,
+or "nil, fifteen" that reads two ways: a bare mark after it is asked about ("Didn't catch whose mark ...") and no row
+is highlighted, until she names a child from the place on, says "roll order" again, or answers the question with
+nothing said since (`Dictation.held`). Where a dictation stands is carried from one stretch to the next (`Dictation`).
 
 **Speak marks on the test sheet** (voice V3; `app/[school]/marks/tests/[testId]/SpeakMarks.tsx`, with the
 reading in `lib/speech/speak-marks.ts`). Above the rows of a test that is still unpublished, the group's teacher
@@ -324,11 +328,8 @@ longer fits: the child has been given a mark since (`stillOffered`), or she has 
 (`nameOffers`, both in `lib/speech/meant-offers.ts`). No answer, a slow one (8 seconds, `MEANT_WAIT_MS`) or one that
 cannot be read leaves the page as it was.
 
-**In roll order the place waits.** After "Swavik thirty six" nobody knows how far she has read, so a bare "forty" is
-asked about ("Didn't catch whose mark ...") and never put against Souvik, and no row is highlighted, until she names a
-child from the place on, says "roll order" again, or taps the offer with nothing said since (`Dictation.held` in
-`lib/speech/spoken-marks.ts`, only where `HEARD_NAMES` is on). Where it is off, the place stays on the child roll order
-had reached, as section 2 says.
+In roll order the place waits after such a name (section 2), so a bare mark said before she taps is asked about too; a
+tap with nothing said since moves the place on past that child.
 
 **When a model is asked.** Only about words the rules left in doubt. A name two children share asks "Which child
 is ...?" as before, with no model. On a sheet it is the name of a mark that fits no child (`nameHeard`). In a box it

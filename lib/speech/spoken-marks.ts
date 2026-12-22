@@ -85,10 +85,10 @@ export type Dictation = {
   /** The child a bare mark fills while roll order is on; null when it is off or every child has a mark. */
   next: string | null;
   /**
-   * True once a mark in roll order fitted no child, where the screen asks who
-   * was meant (`readSpokenMarks`, `holdPlace`): how far she has read is then
-   * not known, so a bare mark is asked about, never saved at the place, until
-   * she names a child from the place on, or taps one.
+   * True once a mark in roll order fitted no child, two children or two
+   * readings ("nil, fifteen" with a Neel in the Section): how far she has read
+   * is then not known, so a bare mark is asked about, never saved at the
+   * place, until she names a child from the place on, or taps one (#1624).
    */
   held: boolean;
   /** The marks this dictation saved and that still stand, newest last, with the place before each (for "undo"). */
@@ -689,10 +689,9 @@ function readMark(ws: string[], i: number, maxMarks: number, rollOrder: boolean)
 /**
  * The marks in a stretch of speech, each with the child it points to and
  * whether it would be saved, and where the dictation stands afterwards.
- * `children` are the sheet's rows in its order. `holdPlace` where the screen
- * asks who was meant by a name that fits no child (`Dictation.held`).
+ * `children` are the sheet's rows in its order.
  */
-export function readSpokenMarks(transcript: string, children: SheetChild[], maxMarks: number, dictation: Dictation = NEW_DICTATION, holdPlace = false): SpokenReading {
+export function readSpokenMarks(transcript: string, children: SheetChild[], maxMarks: number, dictation: Dictation = NEW_DICTATION): SpokenReading {
   const ws = words(transcript);
   // The words of the children's names, to tell a name from a number when a
   // word is both: Neel sounds like "nil".
@@ -717,7 +716,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
   };
   const unclear = (said: string) => {
     entries.push({ kind: "unclear", heard: said });
-    d = { ...d, open: true, openChild: null, redo: null };
+    d = { ...d, open: true, openChild: null, redo: null, held: d.rollOrder };
     afterAMark = true;
   };
 
@@ -850,7 +849,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
         entries.push(entry);
         if (wouldSave(entry)) d = markSaved(d, children, entry.match.studentId);
         else d = { ...d, open: true, openChild: entry.match.kind === "one" ? entry.match.studentId : null, redo: null };
-        if (holdPlace && d.rollOrder && entry.match.kind === "none") d = { ...d, held: true };
+        if (d.rollOrder && entry.match.kind !== "one") d = { ...d, held: true };
         afterAMark = true;
       }
       reset();

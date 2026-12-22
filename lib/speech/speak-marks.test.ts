@@ -62,52 +62,54 @@ describe("spoken pieces on the mark sheet", () => {
     expect(next.entries).toMatchObject([{ kind: "mark", match: { kind: "none" }, mark: "20" }]);
   });
 
-  describe("in roll order, after \"Rohit twenty\" fitted no child and Rahat asks who was meant", () => {
-    const rohit = hearOnSheet(NEW_SHEET_VOICE, "roll order. Rohit twenty", sheet, 50, true);
+  describe("in roll order, after \"Rohit twenty\" fitted no child (#1624)", () => {
+    const rohit = hearOnSheet(NEW_SHEET_VOICE, "roll order. Rohit twenty", sheet, 50);
     const marks = (h: ReturnType<typeof hearOnSheet>) => h.entries.filter((e) => e.kind === "mark");
 
-    it("asks whose a bare mark is instead of saving it for the child roll order had reached, in the same breath or later, however many follow", () => {
-      expect(marks(hearOnSheet(NEW_SHEET_VOICE, "roll order. Rohit twenty, thirty", sheet, 50, true))).toMatchObject([{ match: { kind: "none" }, mark: "20" }]);
-      const one = hearOnSheet(rohit.voice, "thirty", sheet, 50, true);
+    it("asks whose a bare mark is instead of saving it for the child roll order had reached, however many follow", () => {
+      const one = hearOnSheet(rohit.voice, "thirty", sheet, 50);
       expect(one.entries).toMatchObject([{ kind: "unclear", heard: "thirty" }]);
-      expect(hearOnSheet(one.voice, "thirty-one", sheet, 50, true).entries).toMatchObject([{ kind: "unclear", heard: "thirty one" }]);
+      expect(hearOnSheet(one.voice, "thirty-one", sheet, 50).entries).toMatchObject([{ kind: "unclear", heard: "thirty one" }]);
     });
 
     it("goes on from the next child she names", () => {
-      const diya = hearOnSheet(rohit.voice, "Diya thirty", sheet, 50, true);
-      expect(marks(hearOnSheet(diya.voice, "forty", sheet, 50, true))).toMatchObject([{ match: { kind: "one", studentId: "harsh" }, mark: "40", byRollOrder: true }]);
+      const diya = hearOnSheet(rohit.voice, "Diya thirty", sheet, 50);
+      expect(marks(hearOnSheet(diya.voice, "forty", sheet, 50))).toMatchObject([{ match: { kind: "one", studentId: "harsh" }, mark: "40", byRollOrder: true }]);
     });
 
     it("goes on from the child she taps, when nothing was said since", () => {
       const picked = pickedOnSheet(rohit.voice, sheet, "aarav-s", true);
-      expect(marks(hearOnSheet(picked, "thirty", sheet, 50, true))).toMatchObject([{ match: { kind: "one", studentId: "aarav-g" }, mark: "30" }]);
+      expect(marks(hearOnSheet(picked, "thirty", sheet, 50))).toMatchObject([{ match: { kind: "one", studentId: "aarav-g" }, mark: "30" }]);
     });
 
     it("still asks after the tap when a bare mark was said in between, for nobody knows how far she had read", () => {
-      const between = hearOnSheet(rohit.voice, "thirty", sheet, 50, true);
+      const between = hearOnSheet(rohit.voice, "thirty", sheet, 50);
       const picked = pickedOnSheet(between.voice, sheet, "aarav-s", false);
       expect(picked.dictation.saved.at(-1)?.studentId).toBe("aarav-s");
-      expect(hearOnSheet(picked, "forty", sheet, 50, true).entries).toMatchObject([{ kind: "unclear", heard: "forty" }]);
+      expect(hearOnSheet(picked, "forty", sheet, 50).entries).toMatchObject([{ kind: "unclear", heard: "forty" }]);
     });
 
     it("still asks when the child named next was taken back, was not saved, or comes earlier on the sheet", () => {
-      const diya = hearOnSheet(rohit.voice, "Diya thirty", sheet, 50, true);
-      expect(hearOnSheet(notSavedOnSheet(diya.voice, "diya"), "forty", sheet, 50, true).entries).toMatchObject([{ kind: "unclear" }]);
-      const later = hearOnSheet(NEW_SHEET_VOICE, "roll order twelve thirteen. Rohit twenty. Aarav Sharma fourteen, thirty", sheet, 50, true);
+      const diya = hearOnSheet(rohit.voice, "Diya thirty", sheet, 50);
+      expect(hearOnSheet(notSavedOnSheet(diya.voice, "diya"), "forty", sheet, 50).entries).toMatchObject([{ kind: "unclear" }]);
+      const later = hearOnSheet(NEW_SHEET_VOICE, "roll order twelve thirteen. Rohit twenty. Aarav Sharma fourteen, thirty", sheet, 50);
       expect(later.entries.at(-1)).toMatchObject({ kind: "unclear", heard: "thirty" });
-      const undone = hearOnSheet(diya.voice, "undo", sheet, 50, true);
+      const undone = hearOnSheet(diya.voice, "undo", sheet, 50);
       expect(undone.voice.dictation.held).toBe(true);
     });
 
     it("starts afresh at \"roll order\"", () => {
-      const again = hearOnSheet(rohit.voice, "roll order thirty", sheet, 50, true);
+      const again = hearOnSheet(rohit.voice, "roll order thirty", sheet, 50);
       expect(marks(again)).toMatchObject([{ match: { kind: "one", studentId: "aarav-s" }, mark: "30" }]);
     });
+  });
 
-    it("saves the bare mark as before where Rahat does not ask who was meant", () => {
-      const off = hearOnSheet(NEW_SHEET_VOICE, "roll order. Rohit twenty", sheet, 50);
-      expect(hearOnSheet(off.voice, "thirty", sheet, 50).entries).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "aarav-s" }, mark: "30" }]);
-    });
+  it("waits in the same way after \"Aarav eighteen\" with two Aaravs, until she taps one (#1624)", () => {
+    const asked = hearOnSheet(NEW_SHEET_VOICE, "roll order. Aarav eighteen", sheet, 50);
+    const bare = hearOnSheet(asked.voice, "forty", sheet, 50);
+    expect(bare.entries).toMatchObject([{ kind: "unclear", heard: "forty" }]);
+    expect(hearOnSheet(pickedOnSheet(asked.voice, sheet, "aarav-g", true), "forty", sheet, 50).entries).toMatchObject([{ match: { kind: "one", studentId: "diya" }, mark: "40" }]);
+    expect(hearOnSheet(pickedOnSheet(bare.voice, sheet, "aarav-g", false), "thirty", sheet, 50).entries).toMatchObject([{ kind: "unclear", heard: "thirty" }]);
   });
 
   it("asks which child when a name fits two, and the choice counts for undo and roll order", () => {
