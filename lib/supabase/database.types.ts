@@ -7671,8 +7671,6 @@ export type Database = {
       long_leave_plans: {
         Row: {
           leave_id: string
-          leave_staff_id: string
-          leave_starts_on: string
           made_at: string | null
           made_from: string | null
           model: string | null
@@ -7686,8 +7684,6 @@ export type Database = {
         }
         Insert: {
           leave_id: string
-          leave_staff_id: string
-          leave_starts_on: string
           made_at?: string | null
           made_from?: string | null
           model?: string | null
@@ -7701,8 +7697,6 @@ export type Database = {
         }
         Update: {
           leave_id?: string
-          leave_staff_id?: string
-          leave_starts_on?: string
           made_at?: string | null
           made_from?: string | null
           model?: string | null
@@ -7721,13 +7715,6 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "staff_leaves"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "long_leave_plans_leave_staff_id_school_id_fkey"
-            columns: ["leave_staff_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "staff"
-            referencedColumns: ["id", "school_id"]
           },
           {
             foreignKeyName: "long_leave_plans_school_id_fkey"
@@ -15631,6 +15618,7 @@ export type Database = {
       // Called only inside the admission's last-day trigger (no grant to anyone).
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
+      long_leave_i_plan_from: { Args: { p_staff: string; p_starts_on: string }; Returns: string }
       long_leave_last_day: {
         Args: { p_back_on: string; p_ends_on: string; p_school: string; p_starts_on: string }
         Returns: string

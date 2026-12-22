@@ -41096,10 +41096,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         await client.query("set local session_replication_role = origin");
         expect(await begin(her, "facts-4")).not.toBeNull();
-        // Kept by her first day too: the Substitution in Charge reads no leave, and finds the plan by it.
-        expect((await client.query("select leave_id, leave_staff_id, leave_starts_on::text from long_leave_plans")).rows).toEqual([
-          { leave_id: leave, leave_staff_id: p.tpri, leave_starts_on: from },
-        ]);
+        expect((await client.query("select leave_id from long_leave_plans")).rows).toEqual([{ leave_id: leave }]);
         expect(await seen(from)).toEqual({ plans: 1, tests: 1 });
       });
     });
@@ -41132,6 +41129,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(ARR7);
         expect(await plansSeen(leave)).toBe(1);
         expect((await client.query("select name from long_leave_tests($1, $2::date)", [p.tpri, from])).rows).toEqual([{ name: "Hers by then" }]);
+        // Handed over with Apply, the class is still hers only from the same day.
+        await as(null);
+        const absence = await insId("select absence_id as id from staff_leaves where id = $1", [leave]);
+        await client.query("savepoint before_apply");
+        await as(ARR7);
+        await applyPlan(absence, [{ group: s.grpSec, staff: p.rel }], []);
+        expect((await client.query("select name from long_leave_tests($1, $2::date)", [p.tpri, from])).rows).toEqual([{ name: "Hers by then" }]);
+        await client.query("rollback to savepoint before_apply");
         // Were that timetable's school year over before her leave, a lesson with no end day would have ended with it.
         await as(null);
         await client.query("set local session_replication_role = replica");
@@ -41141,6 +41146,118 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect(await plansSeen(leave), uid).toBe(0);
         }
+      });
+    });
+
+    /** A change by hand, as the owner, with the guards off. */
+    const byHand = async (sql: string, values: unknown[]) => {
+      await client.query("set local session_replication_role = replica");
+      await client.query(sql, values);
+      await client.query("set local session_replication_role = origin");
+    };
+    const testOn = (group: string, name: string, on: string) =>
+      client.query("insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, $3, 20, $4)", [S1, group, name, on]);
+    /** The plan the page finds by her and a first day, how many plans it reads there, and the tests' names. */
+    const opened = async (as: (uid: string | null) => Promise<void>, uid: string, staff: string, from: string) => {
+      await as(uid);
+      const id = one(await client.query<{ id: string | null }>("select long_leave_i_plan_from($1, $2::date) as id", [staff, from])).id;
+      const plans = id === null ? 0 : await plansSeen(id);
+      const tests = (await client.query<{ name: string }>("select name from long_leave_tests($1, $2::date)", [staff, from])).rows.map((r) => r.name);
+      await as(null);
+      return { leave: id, plans, tests };
+    };
+    const CLOSED = { leave: null, plans: 0, tests: [] as string[] };
+
+    it("a long sickness reported the same day opens its plan and tests to her Leave approver, and never to the Substitution in Charge, whose page does not list it", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from } = await waitingLeave(as);
+        await as(VP);
+        await client.query("select decide_leave($1, true, null)", [leave]);
+        await as(null);
+        await testOn(s.grpPriA, "Unit test 3", addDays(from, 3));
+        await keep(await begin({ staff: p.tpri, from }, "facts-1"), KEPT);
+        const open = { leave, plans: 1, tests: ["Unit test 3"] };
+        for (const uid of [ARR, VP]) expect(await opened(as, uid, p.tpri, from), uid).toEqual(open);
+        await byHand("update staff_leaves set source = 'emergency' where id = $1", [leave]);
+        expect(await opened(as, ARR, p.tpri, from)).toEqual(CLOSED);
+        expect(await opened(as, VP, p.tpri, from)).toEqual(open);
+      });
+    });
+
+    it("a long sickness that begins the same day as a long leave still waiting: the leave she applied for has the plan, and each test is listed once", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from } = await waitingLeave(as);
+        await testOn(s.grpPriA, "Unit test 3", addDays(from, 3));
+        // The sickness is the older of the two, so only what it is can put it second.
+        await byHand(
+          `insert into staff_leaves select (jsonb_populate_record(l, jsonb_build_object('id', gen_random_uuid(), 'request_key', gen_random_uuid(),
+               'source', 'emergency', 'state', 'approved', 'ends_on', l.starts_on + 15, 'applied_at', l.applied_at - interval '1 day', 'decided_at', now(), 'decided_by', $2::uuid))).*
+             from staff_leaves l where l.id = $1`,
+          [leave, p.vp],
+        );
+        expect(await keep(await begin({ staff: p.tpri, from }, "facts-1"), KEPT)).toBe(true);
+        expect((await client.query("select leave_id from long_leave_plans")).rows).toEqual([{ leave_id: leave }]);
+        expect(await opened(as, VP, p.tpri, from)).toEqual({ leave, plans: 1, tests: ["Unit test 3"] });
+        // Neither is the Substitution in Charge's to see: one waits, the other is a sickness.
+        expect(await opened(as, ARR, p.tpri, from)).toEqual(CLOSED);
+      });
+    });
+
+    it("a long leave whose first day moves keeps its plan, found by the new day and no longer by the old", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from } = await waitingLeave(as);
+        await keep(await begin({ staff: p.tpri, from }, "facts-1"), KEPT);
+        await byHand("update staff_leaves set starts_on = $2 where id = $1", [leave, addDays(from, 2)]);
+        expect(await opened(as, VP, p.tpri, from)).toEqual(CLOSED);
+        expect(await opened(as, VP, p.tpri, addDays(from, 2))).toEqual({ leave, plans: 1, tests: [] });
+        expect(await begin({ staff: p.tpri, from }, "facts-2")).toBeNull();
+        expect(await begin({ staff: p.tpri, from: addDays(from, 2) }, "facts-2")).not.toBeNull();
+      });
+    });
+
+    it("a long leave she comes back from after ten days, or one declined, has no plan: none is read, none is written, and her tests are closed again", async () => {
+      for (const how of ["back early", "declined"] as const) {
+        await inTx(async (as) => {
+          const { p, leave, from } = await waitingLeave(as);
+          const her = { staff: p.tpri, from };
+          await testOn(s.grpPriA, "Unit test 3", addDays(from, 3));
+          await keep(await begin(her, "facts-1"), KEPT);
+          expect(await opened(as, VP, p.tpri, from), how).toEqual({ leave, plans: 1, tests: ["Unit test 3"] });
+          await as(VP);
+          await client.query("select decide_leave($1, $2, $3)", how === "declined" ? [leave, false, "Exams that week"] : [leave, true, null]);
+          await as(null);
+          if (how === "back early") await byHand("update staff_leaves set back_on = $2, ended_at = now(), ended_by = staff_id where id = $1", [leave, addDays(from, 10)]);
+          for (const uid of [VP, ADM, ARR]) {
+            expect(await opened(as, uid, p.tpri, from), `${how} ${uid}`).toEqual(CLOSED);
+            await as(uid);
+            expect(await plansSeen(leave), `${how} ${uid}`).toBe(0);
+            await as(null);
+          }
+          expect(await begin(her, "facts-2"), how).toBeNull();
+        });
+      }
+    });
+
+    it("a class handed over for her long leave is hers only until it is given back, and a Class teacher post handed over keeps the plan open to its Substitution in Charge", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from } = await waitingLeave(as);
+        await as(VP);
+        await client.query("select decide_leave($1, true, null)", [leave]);
+        await as(null);
+        const absence = await insId("select absence_id as id from staff_leaves where id = $1", [leave]);
+        await testOn(s.grpPriA, "Day 4", addDays(from, 4));
+        await testOn(s.grpPriA, "Day 5", addDays(from, 5));
+        await keep(await begin({ staff: p.tpri, from }, "facts-1"), KEPT);
+        await as(ARR);
+        await applyPlan(absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        expect(await opened(as, ARR, p.tpri, from)).toEqual({ leave, plans: 1, tests: ["Day 4", "Day 5"] });
+        await byHand("update leave_plan_changes set ended_on = $2, ended_at = now(), ended_by = $3 where absence_id = $1 and kind = 'group'", [absence, addDays(from, 5), p.tpri]);
+        expect(await opened(as, ARR, p.tpri, from)).toEqual({ leave, plans: 1, tests: ["Day 4"] });
+        // With no class of 3-A's hers or handed over in those days, its Class teacher post alone keeps the plan open.
+        await byHand("delete from leave_plan_changes where absence_id = $1 and kind = 'group'", [absence]);
+        expect(await opened(as, ARR, p.tpri, from)).toEqual({ leave, plans: 1, tests: [] });
+        await byHand("delete from leave_plan_changes where absence_id = $1", [absence]);
+        expect(await opened(as, ARR, p.tpri, from)).toEqual(CLOSED);
       });
     });
 
@@ -41197,7 +41314,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("update long_leave_plans set plan = '{}'::jsonb"))?.code, uid).toBe("42501");
           expect((await attempt("delete from long_leave_plans"))?.code, uid).toBe("42501");
           expect(
-            (await attempt("insert into long_leave_plans (leave_id, school_id, leave_staff_id, leave_starts_on, tries_on) values ($1, $2, $3, current_date, current_date)", [leave, S1, p.tpri]))?.code,
+            (await attempt("insert into long_leave_plans (leave_id, school_id, tries_on) values ($1, $2, current_date)", [leave, S1]))?.code,
             uid,
           ).toBe("42501");
         }

@@ -17,7 +17,10 @@
 --   2 long_leaves_i_plan(): the leaves whose plan the signed-in person sees,
 --     as the page lists them: the admin and whoever approves her leave, from
 --     her application on; whoever arranges substitutions for one of her
---     classes, once it is approved; never herself.
+--     classes, once it is approved and was applied for (the page lists no
+--     sickness reported the same day to them); never herself.
+--     long_leave_i_plan_from(staff, first day) finds the one the page is on:
+--     whoever arranges substitutions reads no leave, so knows only its days.
 --   3 long_leave_tests(staff, first day): the names and dates of her classes'
 --     tests during that leave, for the same people. Never a mark. Most of
 --     them could not read a test before its marks are published, and a plan
@@ -42,10 +45,6 @@
 create table public.long_leave_plans (
   leave_id uuid primary key references public.staff_leaves (id) on delete cascade,
   school_id uuid not null references public.schools(id) on delete cascade,
-  leave_staff_id uuid not null,
-  -- Her first day away, which never changes: whoever arranges substitutions
-  -- reads no leave, so the page finds the plan by her and this day.
-  leave_starts_on date not null,
   -- The plan as lib/leave/rahat-plan.ts reads it, the model that wrote it, and
   -- the fingerprint of the facts it was made from. Null until the first one.
   plan jsonb,
@@ -59,7 +58,6 @@ create table public.long_leave_plans (
   -- How many writings began on that day (India).
   tries_on date not null,
   tries integer not null default 1,
-  foreign key (leave_staff_id, school_id) references public.staff (id, school_id),
   constraint long_leave_plans_whole_check check (
     (plan is null) = (made_at is null) and (plan is null) = (made_from is null) and (plan is null) = (model is null)
   ),
@@ -71,7 +69,6 @@ create table public.long_leave_plans (
 comment on table public.long_leave_plans is
   'Rahat''s plan for a long leave (docs/leave.md, "The plan for a long leave"), one for each leave: a suggestion, never a change. Read by those long_leaves_i_plan() names; written only by long_leave_plan_begin() and long_leave_plan_save(), for Rahat''s server.';
 create index long_leave_plans_school_idx on public.long_leave_plans (school_id);
-create index long_leave_plans_staff_idx on public.long_leave_plans (leave_staff_id, school_id);
 
 alter table public.long_leave_plans enable row level security;
 revoke all on public.long_leave_plans from anon, authenticated, service_role;
@@ -103,6 +100,7 @@ language sql stable security definer set search_path = '' as $$
       or public.is_admin(l.school_id)
       or (
         l.state = 'approved'
+        and l.source <> 'emergency'
         and l.school_id in (select public.schools_i_arrange())
         and (
           -- A lesson of hers in one of those classes during it. One with no
@@ -129,7 +127,24 @@ $$;
 revoke execute on function public.long_leaves_i_plan() from public, anon;
 grant execute on function public.long_leaves_i_plan() to authenticated;
 comment on function public.long_leaves_i_plan() is
-  'The long leaves not yet over, waiting or approved, whose plan the signed-in person may see: the admin and whoever approves her leave, and once it is approved whoever arranges substitutions for one of her classes. Never her own.';
+  'The long leaves not yet over, waiting or approved, whose plan the signed-in person may see: the admin and whoever approves her leave, and once it is approved whoever arranges substitutions for one of her classes, a sickness reported the same day left out. Never her own.';
+
+-- The leave of this person from this day whose plan the signed-in person sees.
+-- Two long ones can begin on one day, a sickness reported beside a leave still
+-- waiting: the one applied for has the plan, here and in long_leave_plan_begin().
+create function public.long_leave_i_plan_from(p_staff uuid, p_starts_on date) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select l.id
+  from public.staff_leaves l
+  where l.staff_id = p_staff and l.starts_on = p_starts_on
+    and l.id in (select public.long_leaves_i_plan())
+  order by l.source = 'emergency', l.applied_at, l.id
+  limit 1;
+$$;
+revoke execute on function public.long_leave_i_plan_from(uuid, date) from public, anon;
+grant execute on function public.long_leave_i_plan_from(uuid, date) to authenticated;
+comment on function public.long_leave_i_plan_from(uuid, date) is
+  'The long leave of one person from one first day whose plan the signed-in person sees (long_leaves_i_plan()), null when there is none; the one applied for when a sickness begins the same day.';
 
 create policy long_leave_plans_read on public.long_leave_plans for select to authenticated
   using (leave_id in (select public.long_leaves_i_plan()));
@@ -143,20 +158,24 @@ language sql stable security definer set search_path = '' as $$
     select l.school_id, l.staff_id, l.absence_id, l.starts_on,
            public.long_leave_last_day(l.school_id, l.starts_on, l.ends_on, l.back_on) as ends_on
     from public.staff_leaves l
-    where l.staff_id = p_staff and l.starts_on = p_starts_on
-      and l.id in (select public.long_leaves_i_plan())
+    where l.id = public.long_leave_i_plan_from(p_staff, p_starts_on)
   ), hers as (
     -- The days of the leave each class would be hers: by her own lessons, or
-    -- handed to a colleague for it by Apply.
+    -- handed to a colleague for it by Apply, from the first of those lessons
+    -- (the change itself begins with the leave) until she is back.
     select ls.teaching_group_id, greatest(ls.valid_from, leave.starts_on) as from_on,
            least(coalesce(ls.valid_to, ses.ends_on), leave.ends_on) as to_on
     from leave
     join public.lessons ls on ls.school_id = leave.school_id and ls.staff_id = leave.staff_id
     join public.academic_sessions ses on ses.id = ls.session_id and ses.school_id = ls.school_id
     union
-    select c.teaching_group_id, c.from_on, least(coalesce(c.ended_on - 1, c.to_on), leave.ends_on)
+    select c.teaching_group_id, greatest(c.from_on, first.lesson_on), least(coalesce(c.ended_on - 1, c.to_on), leave.ends_on)
     from leave
     join public.leave_plan_changes c on c.absence_id = leave.absence_id and c.school_id = leave.school_id
+    cross join lateral (
+      select min(ls.valid_from) as lesson_on from public.lessons ls
+      where ls.id = any (c.lesson_ids) and ls.school_id = c.school_id
+    ) first
     where c.teaching_group_id is not null
   )
   select a.teaching_group_id, a.name, a.conducted_on, a.marks_due_on
@@ -191,18 +210,19 @@ begin
   if coalesce(btrim(p_from), '') = '' then
     raise exception 'a plan is made from named facts' using errcode = 'check_violation', hint = 'leave_plan_facts';
   end if;
-  -- A sick day may begin on the same day as a long leave still waiting: only
-  -- the long one has a plan.
+  -- As long_leave_i_plan_from() chooses.
   select l.id into v_leave
   from public.staff_leaves l
   where l.school_id = p_school and l.staff_id = p_staff and l.starts_on = p_starts_on
     and l.state in ('applied', 'approved')
-    and public.long_leave_last_day(l.school_id, l.starts_on, l.ends_on, l.back_on) is not null;
+    and public.long_leave_last_day(l.school_id, l.starts_on, l.ends_on, l.back_on) is not null
+  order by l.source = 'emergency', l.applied_at, l.id
+  limit 1;
   if v_leave is null then
     return null;
   end if;
-  insert into public.long_leave_plans as p (leave_id, school_id, leave_staff_id, leave_starts_on, writing_id, writing_from, writing_since, tries_on, tries)
-  values (v_leave, p_school, p_staff, p_starts_on, v_writing, p_from, now(), v_today, 1)
+  insert into public.long_leave_plans as p (leave_id, school_id, writing_id, writing_from, writing_since, tries_on, tries)
+  values (v_leave, p_school, v_writing, p_from, now(), v_today, 1)
   on conflict (leave_id) do update
     set writing_id = excluded.writing_id,
         writing_from = excluded.writing_from,
