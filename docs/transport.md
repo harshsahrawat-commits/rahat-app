@@ -1,8 +1,8 @@
 ---
-purpose: Transport as built, part by part. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
-read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes or bus_ride_changes, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
+purpose: Transport as built, part by part. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, where each stop and the school gate are on the map, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
+read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes or bus_map_points, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-22 at 4f3144e
+verified: 2026-12-22 at ef75a6c
 ---
 # Transport
 
@@ -23,6 +23,7 @@ day. Aarav's family then sees his bus, his stop and his times.
 | 22 Dec 2026 | Routes seldom change, but they can, for some days or for good. The families and the school are made aware of each change, and the log records it. A school that joins gives Rahat its buses, drivers and present routes. |
 | 22 Dec 2026 | Drivers and marshals sign in the way the other staff do, with an emailed code. |
 | 22 Dec 2026 | When a child was in school but is not on the bus home, the family, the Transport in-charge and the Class teacher are all told at the same moment; what the Transport in-charge finds out follows to the family. |
+| 22 Dec 2026 | Rahat uses Google Maps for the map and for suggesting routes. Only the school decides where a stop is. |
 | 22 Dec 2026 | The live arrival time comes with the phone apps. Until then "Running late" does the job. |
 
 The two user types are not built yet. Until they are, the post titles Driver,
@@ -47,6 +48,12 @@ child's place.
 | 11 | The road to Sector 21 is dug up, so from Monday 11 to Friday 15 January the stop "Sector 21 market" is at 6:55 in place of 7:05. On Saturday 16 January it is 7:05 again and Mr Khan changes nothing. | Part 1 |
 | 12 | Aarav's mother, Mrs Sharma, the principal and Mr Khan read that change once, with the reason, the days, and the time before and after. A family whose bus, stop and time stay the same hears nothing. | Part 1 reads it; the screens show it later |
 | 13 | The log shows who made each change, when and why, from which day until which, what it was and what it became. Nobody can change a line of it. | Part 1 |
+
+The plan for the map and the best routes has checks of its own. The one built so far:
+
+| Check | Built in |
+|---|---|
+| Mr Khan puts the stop "Sector 21 market" on the map. Ramesh (driver of Bus 4) sees it on his route. Mahesh (driver of Bus 7) does not. | Part 2 reads it; the map shows it later |
 
 ## Part 1: buses, and which child boards where (20261223090000)
 
@@ -145,6 +152,35 @@ page, a later part.
 "Keep transport" (`transport.manage`) is given or taken for the whole school
 only, and a kind that reaches only its own children cannot hold it.
 
+## Part 2: where a stop is (20261224050000)
+
+`bus_map_points` holds a point on the map for each stop, and one for the school
+gate (the row with no stop). It holds no child, address or home, and nothing in
+this part asks an outside service for anything.
+
+| Function | Who | What it does |
+|---|---|---|
+| `put_bus_stop_on_map()` | whoever keeps transport; and the marshal of the bus that runs the stop today, while the stop has no point yet | Puts the stop on the map or moves it. With both numbers empty it takes it off. |
+| `put_school_gate_on_map()` | whoever keeps transport | The same for the gate the buses come to. |
+
+| Who reads | What |
+|---|---|
+| Whoever keeps transport, and the principal kind (not someone in charge of only some Classes) | Every stop's point, the gate, and the points taken off |
+| The driver and the marshal, if they sign in | The gate, and the stops of the bus they are on today |
+| Other staff | The gate |
+| A family, another school | Nothing |
+
+- **A marshal's tap never moves a point the school has.** Standing at the stop
+  she can save a place that is missing. Once the stop has one, the Transport
+  in-charge moves it.
+- **The table is its own log.** A point is never changed. The next one takes its
+  place, and the old one stays with who placed it, who took it off and when.
+- **Moving a point tells no family.** It puts right where the stop is drawn. A
+  stop that really moves is another stop: its children are placed there, and
+  their families are told.
+- **A stop has a point of its own on each route.** Two routes that stop at the
+  same corner have two stops, each placed once.
+
 ## Not built yet
 
 The Transport in-charge's pages and Transport in the side menu; the children
@@ -156,4 +192,5 @@ its driver or marshal. After those: Driver and Marshal as user types with a
 page of their own, the boarding record, handing a small child over at the
 stop, and late and early messages. A new school's present buses, drivers and
 routes loaded from its own sheet, and the best routes Rahat works out, which
-write through the functions above. Left for later: the bus's live position.
+write through the functions above. The map that shows the points of Part 2, and
+putting them there by dragging a pin. Left for later: the bus's live position.

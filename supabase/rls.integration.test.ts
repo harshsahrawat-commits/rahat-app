@@ -55390,6 +55390,349 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
+
+    describe("Where each stop and the school gate are on the map (Harsh, 22 December 2026; 20261224050000)", () => {
+      const RAMESH = "00000000-b050-b050-b050-000000000004"; // driver of Bus 4, given a sign-in here
+      const MAHESH = "00000000-b050-b050-b050-000000000005"; // driver of Bus 7, given a sign-in here
+      const STOP_AT = "select put_bus_stop_on_map($1, $2, $3)";
+      const GATE_AT = "select put_school_gate_on_map($1, $2, $3)";
+      // Made-up points in Rohini, Delhi.
+      const MARKET: [number, number] = [28.7281, 77.0689];
+      const ACROSS: [number, number] = [28.7283, 77.0694];
+      const GATE: [number, number] = [28.7212, 77.1015];
+      /** On the owner connection: Mr Khan's people with Ramesh and Mahesh (drivers) signing in, both buses written, and all four on their buses since day -10. */
+      async function mapPeople(as: (uid: string | null) => Promise<unknown>) {
+        await transportOn();
+        const p = await busPeople();
+        for (const [uid, name] of [[RAMESH, "Ramesh"], [MAHESH, "Mahesh"]]) {
+          await client.query("insert into auth.users (id, email) values ($1, $2)", [uid, `${name.toLowerCase()}@example.test`]);
+        }
+        const kind = "(select id from staff_kinds where school_id = $1 and name = 'Bus staff')";
+        await client.query(`update staff set user_id = $2, email = 'ramesh@example.test', kind_id = ${kind} where school_id = $1 and id = $3`, [S1, RAMESH, p.ramesh]);
+        const mahesh = await insId(
+          `insert into staff (school_id, user_id, role, kind_id, full_name, email) values ($1, $2, 'custom', ${kind}, 'Mahesh', 'mahesh@example.test') returning id`,
+          [S1, MAHESH],
+        );
+        await as(KHAN);
+        const four = await bus4();
+        const seven = await bus7();
+        await client.query(CREW, [four.bus, "driver", p.ramesh, day(-10)]);
+        await client.query(CREW, [four.bus, "marshal", p.kavita, day(-10)]);
+        await client.query(CREW, [seven.bus, "driver", mahesh, day(-10)]);
+        await client.query(CREW, [seven.bus, "marshal", p.lata, day(-10)]);
+        return { p, mahesh, four, seven };
+      }
+      /** The points in use the signed-in person reads: the stop's name, or the gate, and where it is. */
+      const pointsOf = async () =>
+        (
+          await client.query<{ what: string; at: string }>(
+            `select coalesce(st.name, 'the gate') as what, trim_scale(m.latitude) || ', ' || trim_scale(m.longitude) as at
+               from bus_map_points m left join bus_stops st on st.id = m.stop_id
+              where m.taken_off_at is null order by 1`,
+          )
+        ).rows.map((r) => `${r.what}: ${r.at}`);
+      const MARKET_READ = "Sector 21 market: 28.7281, 77.0689";
+      const GATE_READ = "the gate: 28.7212, 77.1015";
+
+      it("check 1: Mr Khan puts Sector 21 market on the map; Ramesh (driver of Bus 4) and Kavita (marshal of Bus 4) read where it is, and Mahesh (driver of Bus 7) and Lata (marshal of Bus 7) do not", async () => {
+        await inTx(async (as) => {
+          const { four } = await mapPeople(as);
+          await client.query(STOP_AT, [four.stops[0], ...MARKET]);
+          await client.query(GATE_AT, [S1, ...GATE]);
+          for (const uid of [KHAN, ADM, P1, RAMESH, KAVITA]) {
+            await as(uid);
+            expect(await pointsOf(), uid).toEqual([MARKET_READ, GATE_READ]);
+          }
+          // Every colleague reads where the gate is, and where no other bus's children wait.
+          for (const uid of [MAHESH, LATA, TPRI, OFF]) {
+            await as(uid);
+            expect(await pointsOf(), uid).toEqual([GATE_READ]);
+          }
+          for (const uid of [GPAR, GPAR2, P2]) {
+            await as(uid);
+            expect(await pointsOf(), uid).toEqual([]);
+          }
+        });
+      });
+
+      it("check 1: Ramesh (driver) reads where Bus 4's stops are until his last day on it, and Mahesh (driver) from the day Bus 7 runs that route", async () => {
+        await inTx(async (as) => {
+          const { four, seven } = await mapPeople(as);
+          await client.query(STOP_AT, [four.stops[0], ...MARKET]);
+          await client.query(CREW, [four.bus, "driver", null, day(1)]);
+          await client.query(RUNS, [four.route, seven.bus, day(1), null, null]);
+          await as(RAMESH);
+          expect(await pointsOf()).toEqual([MARKET_READ]);
+          await as(MAHESH);
+          expect(await pointsOf()).toEqual([]);
+          await as(KHAN);
+          await client.query(CREW, [four.bus, "driver", null, day(0)]);
+          await client.query(RUNS, [four.route, seven.bus, day(0), null, null]);
+          await as(RAMESH);
+          expect(await pointsOf()).toEqual([]);
+          await as(MAHESH);
+          expect(await pointsOf()).toEqual([MARKET_READ]);
+        });
+      });
+
+      it("Kavita (marshal of Bus 4) saves the place of her own stop while it has none; once it is on the map only Mr Khan moves it or takes it off", async () => {
+        await inTx(async (as) => {
+          const { four, seven } = await mapPeople(as);
+          await as(KAVITA);
+          expect(await hintFrom(STOP_AT, [seven.stops[0], ...MARKET])).toBe("transport_not_yours");
+          expect(await hintFrom(GATE_AT, [S1, ...GATE])).toBe("transport_not_yours");
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...MARKET])).toBe("no error");
+          expect(await pointsOf()).toEqual([MARKET_READ]);
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...ACROSS])).toBe("bus_stop_on_map");
+          expect(await hintFrom(STOP_AT, [four.stops[0], null, null])).toBe("bus_stop_on_map");
+          await as(KHAN);
+          await client.query(STOP_AT, [four.stops[0], ...ACROSS]);
+          expect(await pointsOf()).toEqual(["Sector 21 market: 28.7283, 77.0694"]);
+          await client.query(STOP_AT, [four.stops[0], null, null]);
+          expect(await pointsOf()).toEqual([]);
+          // Off the map, she can save it again; from the day her turn is over she cannot.
+          await as(KAVITA);
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...MARKET])).toBe("no error");
+          await as(KHAN);
+          await client.query(CREW, [four.bus, "marshal", null, day(0)]);
+          await as(KAVITA);
+          expect(await hintFrom(STOP_AT, [four.stops[1], ...MARKET])).toBe("transport_not_yours");
+        });
+      });
+
+      it("the admin, who has Bus 4 as its marshal on a day nobody else can, still moves a stop that is on the map", async () => {
+        await inTx(async (as) => {
+          const { four } = await mapPeople(as);
+          const admin = await insId("select id from staff where school_id = $1 and user_id = $2", [S1, ADM]);
+          await client.query(STOP_AT, [four.stops[0], ...MARKET]);
+          await client.query(CREW, [four.bus, "marshal", admin, day(0)]);
+          await as(ADM);
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...ACROSS])).toBe("no error");
+        });
+      });
+
+      it("only whoever keeps transport moves a stop or the gate; nobody writes a point past the functions, changes one or deletes one", async () => {
+        await inTx(async (as) => {
+          const { four } = await mapPeople(as);
+          await client.query(STOP_AT, [four.stops[0], ...MARKET]);
+          for (const uid of [P1, TPRI, OFF, RAMESH, MAHESH, LATA, GPAR, P2]) {
+            await as(uid);
+            expect(await hintFrom(STOP_AT, [four.stops[0], ...ACROSS]), uid).toBe("transport_not_yours");
+            expect(await hintFrom(STOP_AT, [four.stops[1], ...ACROSS]), uid).toBe("transport_not_yours");
+            expect(await hintFrom(GATE_AT, [S1, ...GATE]), uid).toBe("transport_not_yours");
+          }
+          for (const uid of [KHAN, ADM, KAVITA]) {
+            await as(uid);
+            expect((await attempt("insert into bus_map_points (school_id, stop_id, latitude, longitude) values ($1, $2, 28, 77)", [S1, four.stops[1]]))?.code, uid).toBe("42501");
+            expect((await attempt("update bus_map_points set latitude = 28"))?.code, uid).toBe("42501");
+            expect((await attempt("delete from bus_map_points"))?.code, uid).toBe("42501");
+          }
+          await as(ADM);
+          expect(await hintFrom(GATE_AT, [S1, ...GATE])).toBe("no error");
+          expect(await hintFrom(STOP_AT, [randomUUID(), ...MARKET])).toBe("transport_not_yours");
+        });
+      });
+
+      it("every point a stop has had stays on record with who placed it and who took it off, read by Mr Khan and the principal; the driver reads only the one in use", async () => {
+        await inTx(async (as) => {
+          const { four } = await mapPeople(as);
+          const history = async () =>
+            (
+              await client.query(
+                `select trim_scale(m.latitude)::text as latitude, trim_scale(m.longitude)::text as longitude, a.full_name as placed, b.full_name as "takenOff", m.taken_off_at is not null as gone
+                   from bus_map_points m left join staff a on a.id = m.placed_by left join staff b on b.id = m.taken_off_by
+                  where m.stop_id = $1 order by m.taken_off_at nulls last, m.latitude`,
+                [four.stops[0]],
+              )
+            ).rows;
+          await as(KAVITA);
+          await client.query(STOP_AT, [four.stops[0], ...MARKET]);
+          await as(KHAN);
+          // The same place again, to the last decimal Rahat keeps, is no change: Kavita stays the one who placed it.
+          await client.query(STOP_AT, [four.stops[0], 28.72810004, 77.06889996]);
+          expect(await history()).toEqual([{ latitude: "28.7281", longitude: "77.0689", placed: "Kavita", takenOff: null, gone: false }]);
+          await client.query(STOP_AT, [four.stops[0], ...ACROSS]);
+          const both = [
+            { latitude: "28.7281", longitude: "77.0689", placed: "Kavita", takenOff: "Mr Khan", gone: true },
+            { latitude: "28.7283", longitude: "77.0694", placed: "Mr Khan", takenOff: null, gone: false },
+          ];
+          expect(await history()).toEqual(both);
+          await as(P1);
+          expect((await history()).map((h) => h.gone)).toEqual([true, false]);
+          await as(RAMESH);
+          expect((await history()).map((h) => h.gone)).toEqual([false]);
+        });
+      });
+
+      it("a point needs both numbers and must be on the map, and a stop that was removed takes none", async () => {
+        await inTx(async (as) => {
+          const { four } = await mapPeople(as);
+          for (const [latitude, longitude] of [[28.7, null], [null, 77.1], [90.1, 77.1], [-91, 77.1], [28.7, 180.5], [28.7, -181], ["NaN", 77.1], [28.7, "NaN"], [1000000, 77.1]]) {
+            expect(await hintFrom(STOP_AT, [four.stops[0], latitude, longitude]), `${latitude}, ${longitude}`).toBe("bus_map_point");
+            expect(await hintFrom(GATE_AT, [S1, latitude, longitude]), `${latitude}, ${longitude}`).toBe("bus_map_point");
+          }
+          expect(await pointsOf()).toEqual([]);
+          // The ends of the map are on the map.
+          expect(await hintFrom(GATE_AT, [S1, -90, 180])).toBe("no error");
+          expect(await hintFrom(STOP_AT, [four.stops[1], ...MARKET])).toBe("no error");
+          await client.query("update bus_stops set removed_at = now() where id = $1", [four.stops[1]]);
+          expect(await hintFrom(STOP_AT, [four.stops[1], ...ACROSS])).toBe("transport_removed");
+          await as(RAMESH);
+          expect(await pointsOf()).toEqual(["the gate: -90, 180"]);
+        });
+      });
+
+      it("a stop has one point in use at most, and so has the school gate, whatever writes it", async () => {
+        await inTx(async (as) => {
+          const { four } = await mapPeople(as);
+          await as(null);
+          await client.query("insert into bus_map_points (school_id, stop_id, latitude, longitude) values ($1, $2, 28.7281, 77.0689)", [S1, four.stops[0]]);
+          expect((await attempt("insert into bus_map_points (school_id, stop_id, latitude, longitude) values ($1, $2, 28.7283, 77.0694)", [S1, four.stops[0]]))?.constraint).toBe("bus_map_points_one_for_a_stop");
+          await client.query("insert into bus_map_points (school_id, latitude, longitude) values ($1, 28.7212, 77.1015)", [S1]);
+          expect((await attempt("insert into bus_map_points (school_id, latitude, longitude) values ($1, 28.7213, 77.1015)", [S1]))?.constraint).toBe("bus_map_points_one_gate");
+        });
+      });
+
+      it("Mr Khan moves the school gate and takes it off; only he and the principal read where it was", async () => {
+        await inTx(async (as) => {
+          await mapPeople(as);
+          await client.query(GATE_AT, [S1, ...GATE]);
+          await client.query(GATE_AT, [S1, ...ACROSS]);
+          // The same place again changes nothing.
+          await client.query(GATE_AT, [S1, ...ACROSS]);
+          const gates = async () => one(await client.query<{ n: number }>("select count(*)::int as n from bus_map_points where stop_id is null")).n;
+          for (const [uid, n] of [[KHAN, 2], [P1, 2], [RAMESH, 1], [LATA, 1], [TPRI, 1], [GPAR, 0]] as const) {
+            await as(uid);
+            expect(await pointsOf(), uid).toEqual(n ? ["the gate: 28.7283, 77.0694"] : []);
+            expect(await gates(), uid).toBe(n);
+          }
+          await as(KHAN);
+          await client.query(GATE_AT, [S1, null, null]);
+          expect(await pointsOf()).toEqual([]);
+        });
+      });
+
+      it("Kavita, marshal of Bus 4 until yesterday and its driver from today, saves no place", async () => {
+        await inTx(async (as) => {
+          const { p, four } = await mapPeople(as);
+          await client.query(CREW, [four.bus, "marshal", null, day(0)]);
+          await client.query(CREW, [four.bus, "driver", p.kavita, day(0)]);
+          await as(KAVITA);
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...MARKET])).toBe("transport_not_yours");
+          // Its marshal again from tomorrow: still not today.
+          await as(KHAN);
+          await client.query(CREW, [four.bus, "driver", null, day(1)]);
+          await client.query(CREW, [four.bus, "marshal", p.kavita, day(1)]);
+          await as(KAVITA);
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...MARKET])).toBe("transport_not_yours");
+        });
+      });
+
+      it("Mr Khan's move of a stop, begun a moment before Kavita (marshal) saved its place, is saved after hers, and the record reads in that order", async () => {
+        // Committed for real, on two connections, then removed: in one transaction every moment is the same.
+        const other = new Client({ connectionString: DB_URL });
+        assertLocalDatabase(other);
+        await other.connect();
+        const signIn = async (c: Client, uid: string) => {
+          await c.query("begin");
+          await c.query("set local role authenticated");
+          await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+        };
+        const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+        try {
+          await transportOn();
+          const p = await busPeople();
+          await signIn(client, KHAN);
+          const four = await bus4();
+          await client.query(CREW, [four.bus, "marshal", p.kavita, day(-10)]);
+          await client.query("commit");
+          await signIn(client, KHAN);
+          await signIn(other, KAVITA);
+          await other.query(STOP_AT, [four.stops[0], ...MARKET]);
+          // He moves it while hers is not saved yet, so he waits for his turn.
+          const his = client.query(STOP_AT, [four.stops[0], ...ACROSS]);
+          await other.query("select pg_sleep(0.3)");
+          await other.query("commit");
+          await his;
+          await client.query("commit");
+          expect(
+            (
+              await client.query(
+                `select st.full_name as placed, m.taken_off_at is null as "inUse", m.taken_off_at >= m.placed_at as "offAfterOn"
+                   from bus_map_points m join staff st on st.id = m.placed_by order by m.placed_at`,
+              )
+            ).rows,
+          ).toEqual([
+            { placed: "Kavita", inUse: false, offAfterOn: true },
+            { placed: "Mr Khan", inUse: true, offAfterOn: null },
+          ]);
+          // The school gate the same way, first put on the map by the admin.
+          await signIn(client, KHAN);
+          await signIn(other, ADM);
+          await other.query(GATE_AT, [S1, ...GATE]);
+          const gate = client.query(GATE_AT, [S1, ...ACROSS]);
+          await other.query("select pg_sleep(0.3)");
+          await other.query("commit");
+          await gate;
+          expect(await pointsOf()).toContain("the gate: 28.7283, 77.0694");
+          await client.query("commit");
+        } finally {
+          await other.query("rollback").catch(() => undefined);
+          await client.query("rollback").catch(() => undefined);
+          await client.query("reset role");
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          for (const table of ["bus_map_points", "bus_changes", "bus_crew", "bus_stop_times", "bus_stops", "bus_route_buses", "bus_routes", "buses"]) {
+            await client.query(`delete from ${table}`);
+          }
+          await client.query("delete from school_modules where module_key = 'transport'");
+          await client.query("delete from events where id > $1", [lastEvent]);
+          await client.query("delete from staff where school_id = $1 and full_name in ('Mr Khan', 'Ramesh', 'Suresh', 'Kavita', 'Lata')", [S1]);
+          await client.query("delete from staff_kinds where school_id = $1 and name = 'Bus staff'", [S1]);
+          await client.query("delete from auth.users where id = any($1::uuid[])", [[KHAN, KAVITA, LATA]]);
+          await client.query("commit");
+          await other.end();
+        }
+      });
+
+      it("another school's Transport in-charge reads and moves none of this school's points, and a school that does not use Transport in Rahat has none to read", async () => {
+        await inTx(async (as) => {
+          const { four } = await mapPeople(as);
+          await client.query(STOP_AT, [four.stops[0], ...MARKET]);
+          await client.query(GATE_AT, [S1, ...GATE]);
+          await as(null);
+          await transportOn(S2);
+          await client.query("insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, (select id from staff where user_id = $2 and school_id = $1), 'transport.manage', true, 'school', '2026-04-01')", [S2, P2]);
+          expect((await attempt("insert into bus_map_points (school_id, stop_id, latitude, longitude) values ($1, $2, 28, 77)", [S2, four.stops[1]]))?.code).toBe("23503");
+          await as(P2);
+          expect(await pointsOf()).toEqual([]);
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...ACROSS])).toBe("transport_not_yours");
+          expect(await hintFrom(GATE_AT, [S1, ...GATE])).toBe("transport_not_yours");
+          expect(await hintFrom(GATE_AT, [S2, ...GATE])).toBe("no error");
+          expect(await pointsOf()).toEqual([GATE_READ]);
+          await as(null);
+          await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'transport'", [S1]);
+          for (const uid of [KHAN, ADM, P1, RAMESH, KAVITA, TPRI]) {
+            await as(uid);
+            expect(await pointsOf(), uid).toEqual([]);
+            expect(await hintFrom(STOP_AT, [four.stops[1], ...ACROSS]), uid).toBe("transport_not_yours");
+            expect(await hintFrom(GATE_AT, [S1, ...GATE]), uid).toBe("transport_not_yours");
+          }
+        });
+      });
+
+      it("the two that put a stop and the gate on the map are for signed-in people, and the one that checks no access is for nobody", async () => {
+        const can = async (role: string, fn: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+        for (const fn of ["public.put_bus_stop_on_map(uuid, numeric, numeric)", "public.put_school_gate_on_map(uuid, numeric, numeric)"]) {
+          expect(await can("authenticated", fn), fn).toBe(true);
+          for (const role of ["anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+        }
+        for (const role of ["authenticated", "anon", "service_role"]) {
+          expect(await can(role, "public.bus_map_point_put(uuid, uuid, numeric, numeric)"), role).toBe(false);
+        }
+      });
+    });
   });
 
   describe("Fees: the school's own fee plan, what each child owes, and who sees it (the owner, 30 November, 2 and 21 December 2026; 20261222010000)", () => {
