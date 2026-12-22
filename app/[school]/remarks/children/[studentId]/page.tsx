@@ -30,7 +30,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import AboutChild from "../../AboutChild";
 import { backTo } from "../../back";
 import { REMARKS_COPY as COPY } from "../../copy";
-import { readWritePage } from "../../read";
+import { readKnownNames, readWritePage } from "../../read";
 import NudgedLink from "../../NudgedLink";
 import RemarkWriter from "../../RemarkWriter";
 import WaitingWords from "../../WaitingWords";
@@ -97,12 +97,16 @@ export default async function ChildRemarkPage({
   }
 
   // The same signed-in teacher writePage read (cached for the request).
-  const actor = await staffForPage(school);
-  if (!actor) notFound();
-  // Speak above the box only where the server can hear (Sarvam's key is set).
-  const voice = speechIsOn() ? { schoolId: actor.schoolId } : null;
+  const teacher = await staffForPage(school);
+  if (!teacher) notFound();
   // Which box a teacher's unsaved words belong to (../../draft.ts).
-  const box = (remarkId: string | null) => ({ staffId: actor.staffId, studentId, subjectId: page.chosen.subjectId, remarkId });
+  const box = (remarkId: string | null) => ({ staffId: teacher.staffId, studentId, subjectId: page.chosen.subjectId, remarkId });
+  // Speak above the box only where the server can hear (Sarvam's key is set).
+  const actor = speechIsOn() ? teacher : null;
+  const voice = actor ? { schoolId: actor.schoolId } : null;
+  // The child and their Section, as far as the teacher may see it: a
+  // classmate's name spoken into the remark is written as the school writes it (#1550).
+  const known = actor ? await readKnownNames(actor, page) : [page.name];
 
   const choiceHref = (subjectId: string | null, remarkId?: string) =>
     `/${school}/remarks/children/${studentId}?subject=${subjectId ?? "whole"}${remarkId ? `&remark=${remarkId}` : ""}&back=${encodeURIComponent(back.href)}`;
@@ -194,7 +198,7 @@ export default async function ChildRemarkPage({
             // A fresh box for each remark: switching subject, or between a remark and a new one, starts from those words.
             key={`${page.chosen.subjectId ?? "whole"}:${page.remark?.id ?? "new"}`}
             slug={school}
-            staffId={actor.staffId}
+            staffId={teacher.staffId}
             studentId={studentId}
             subjectId={page.chosen.subjectId}
             label={COPY.writer.label(page.firstName, page.chosen.subjectId === null ? null : page.chosen.label)}
@@ -202,6 +206,7 @@ export default async function ChildRemarkPage({
             back={back.href}
             voice={voice}
             names={[page.name]}
+            known={known}
           />
         </div>
         <AboutChild firstName={page.firstName} about={page.about} />

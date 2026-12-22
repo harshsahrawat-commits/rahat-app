@@ -232,6 +232,41 @@ export async function readSectionRemarkCounts(actor: StaffActor, studentIds: rea
   return { mine: new Set(mine.map((r) => r.student_id)).size, others: remarks.length - mine.length };
 }
 
+/**
+ * The names of the children placed in a Section today that the person may
+ * see, for writing a child's name spoken into a remark as the school writes
+ * it (#1550, the owner, 22 December 2026: only what that teacher can already
+ * open). The table rules decide who comes back, never this read; a child who
+ * has left the Section, or joins it later, is not among them.
+ */
+export async function readSectionNames(actor: StaffActor, sectionId: string, today = todayInIndia()): Promise<string[]> {
+  const { supabase, schoolId } = actor;
+  const placed =
+    readData(
+      await supabase
+        .from("enrollments")
+        .select("student_id")
+        .eq("school_id", schoolId)
+        .eq("section_id", sectionId)
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`),
+    ) ?? [];
+  const ids = [...new Set(placed.map((p) => p.student_id))];
+  if (ids.length === 0) return [];
+  const students = readData(await supabase.from("students").select("full_name").eq("school_id", schoolId).in("id", ids)) ?? [];
+  return students.map((s) => s.full_name);
+}
+
+/**
+ * The names a name spoken into a child's remark is written against: the
+ * child's own, and the classmates of the child's Section today (`readSectionNames`),
+ * so "Savik helped Aadya" becomes "Souvik helped Aadhya" when they are in it.
+ */
+export async function readKnownNames(actor: StaffActor, child: { name: string; sectionId: string | null }, today = todayInIndia()): Promise<string[]> {
+  if (child.sectionId === null) return [child.name];
+  return [child.name, ...(await readSectionNames(actor, child.sectionId, today))];
+}
+
 /** A remark the writer may write about the child: a subject they teach them, or the child as a whole. */
 export type RemarkChoice = { subjectId: string | null; label: string };
 
@@ -272,6 +307,8 @@ export type WritePage =
       name: string;
       firstName: string;
       section: string | null;
+      /** The child's Section today, null when the child has none. */
+      sectionId: string | null;
       choices: RemarkChoice[];
       chosen: RemarkChoice;
       /** The person's open remarks about the child in the chosen subject, oldest first: several through the term (audit F-267). */
@@ -403,6 +440,7 @@ export async function readWritePage(
     name: student.full_name,
     firstName: firstName(student.full_name),
     section,
+    sectionId: place?.section_id ?? null,
     choices,
     chosen,
     mine,

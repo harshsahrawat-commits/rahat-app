@@ -39,7 +39,7 @@ import { addDays, isChangeable } from "@/lib/attendance/register";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { ABSENCE_WORDS, isAbsenceReason } from "./absence";
+import { ABSENCE_WORDS, isAbsenceNote, isAbsenceReason, receivesNote } from "./absence";
 import { DECLINE_WORDS } from "./compose";
 import type { RequestSummary } from "./read";
 
@@ -78,6 +78,11 @@ export type RequestNewsOptions = {
   /** The person's staff id at the school, for a department's request someone is handling; null for a family. */
   staffId: string | null;
   /**
+   * The person's sign-in, on the staff side: what they closed themselves is no news to them. Ms Rao reading her own
+   * family's correction as Kabir's Class teacher presses Done on the asking side, the father's, yet it was her (#934).
+   */
+  userId?: string | null;
+  /**
    * The departments the person is in today (lib/requests/read.ts,
    * readMyDepartments): a department's request nobody is handling waits only
    * for them. None for a family, who is never a department's side.
@@ -99,11 +104,19 @@ const dueOf = (r: RequestSummary) => r.neededBy ?? (r.kind === "task" ? r.aboutO
 /** Whether the recipient moved: it reached them after the request was sent. */
 const moved = (r: RequestSummary) => r.recipient !== null && Date.parse(r.recipient.reachedAt) > Date.parse(r.sentAt) + 1000;
 
+/**
+ * A family's absence note the person's own family sent them as the child's Class teacher: read with them as its
+ * asker, yet theirs to act on in the attendance register, so it waits and is told as for any Class teacher (#934).
+ * A family has no staff id, so on the parent side it is the family's own as always.
+ */
+const toOwnClassTeacher = (r: RequestSummary, opts: RequestNewsOptions) =>
+  r.side === "asker" && opts.staffId !== null && isAbsenceNote(r) && receivesNote(r, opts.staffId);
+
 function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitingItem | null {
   if (r.state !== "open") return null;
   const base = { requestId: r.id, schoolId: r.schoolId, studentId: childOf(r), lastMessageAt: r.lastMessageAt, key: `request:${r.id}`, urgent: false, href: opts.href(r.id) };
   const arrivedOn = istDayOf(r.lastMessageAt);
-  if (r.side === "asker") {
+  if (r.side === "asker" && !toOwnClassTeacher(r, opts)) {
     if (r.lastMessageSide !== "recipient") return null;
     return { ...base, what: words.replied(recipientName(r), r.title), detail: null, dueOn: dueOf(r), arrivedOn, arrived: "Sent", action: words.open };
   }
@@ -139,7 +152,9 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   const items: RequestInfoItem[] = [];
   const recent = (at: string | null): at is string => at !== null && istDayOf(at) >= first;
 
-  if (r.side === "asker" && moved(r) && recent(r.recipient!.reachedAt)) {
+  // The line about a move is the asker's; a note that moved to the person as their child's new Class teacher tells
+  // it on their parent side, where they sent it, and reaches their staff side only as the Class teacher's (#934).
+  if (r.side === "asker" && !toOwnClassTeacher(r, opts) && moved(r) && recent(r.recipient!.reachedAt)) {
     const to = r.recipient!;
     items.push({ ...base, key: `request:${r.id}:moved:${to.reachedAt}`, what: words.moved(to.name, r.title), detail: to.label, arrivedAt: to.reachedAt, fromRahat: true });
   }
@@ -156,7 +171,11 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   }
   const closedAt = r.closedAt;
   const key = `request:${r.id}:${r.state}`;
-  if (r.side === "asker") {
+  // What the person closed themselves is never told back to them, whichever side the database recorded it on (#934).
+  if (opts.userId != null && r.closedBy === opts.userId) return items;
+  // A note the person's own family sent them by name as the child's Class teacher, a reason or a correction, is told
+  // as any Class teacher is told it; its asker's lines reach them on their parent side, once (#934).
+  if (r.side === "asker" && !toOwnClassTeacher(r, opts)) {
     if (r.state === "declined") {
       const reason = r.declineReason ? DECLINE_WORDS[r.declineReason] : null;
       const detail = r.declineWords ? (reason && r.declineReason !== "other" ? `${reason}: ${r.declineWords}` : r.declineWords) : reason;

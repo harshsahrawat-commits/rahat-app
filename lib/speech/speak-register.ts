@@ -65,7 +65,7 @@ function namesNoChild(call: SpokenCall | undefined): boolean {
 /** True when no word left over could be part of a child's name or a roll number, so it was talk in the room. */
 function onlyTalk(leftover: string, children: readonly RegisterChild[]): boolean {
   const ws = wordsOf(leftover);
-  return ws.every((w, i) => w === "and" || (numberAt(ws, i) === null && matchChild({ words: [w], rollNo: null }, [...children]).kind === "none"));
+  return ws.every((w, i) => w === "and" || (numberAt(ws, i) === null && matchChild({ words: [w], rollNo: null }, [...children], "strict").kind === "none"));
 }
 
 /**

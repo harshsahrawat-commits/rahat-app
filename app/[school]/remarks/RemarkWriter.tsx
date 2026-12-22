@@ -58,9 +58,11 @@ type Props = {
   voice: { schoolId: string } | null;
   /** The child's name, for the speech service to spell. */
   names: readonly string[];
+  /** The child and the classmates the teacher may see: a heard name that fits only one of them is written as the school writes it. */
+  known?: readonly string[];
 };
 
-export default function RemarkWriter({ slug, staffId, studentId, subjectId, label, remark, back, voice, names }: Props) {
+export default function RemarkWriter({ slug, staffId, studentId, subjectId, label, remark, back, voice, names, known }: Props) {
   const id = useId();
   const router = useRouter();
   // The screen's own key for a new remark, so a repeated Save writes one.
@@ -93,7 +95,7 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     setAnswered(true);
     startTransition(() => router.push(boxHref(slug, next, back)));
   }
-  const spoken = useSpeakIntoBox({ voice, names, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
+  const spoken = useSpeakIntoBox({ voice, names, known, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
 
   function save() {
     if (pending) return;
