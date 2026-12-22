@@ -17897,6 +17897,10 @@ export type Database = {
       }
       // Called only inside the requests' functions (no grant to anyone).
       request_family_on_rahat: { Args: { p_student: string; s: string }; Returns: boolean }
+      request_is_from_family_of: {
+        Args: { p_request: string; p_staff: string; s: string }
+        Returns: boolean
+      }
       request_late_from: { Args: { p_request: string; s: string }; Returns: string }
       // Called only inside the requests' functions (no grant to anyone).
       request_office_today: { Args: { s: string }; Returns: string[] }
