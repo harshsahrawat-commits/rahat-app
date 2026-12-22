@@ -310,6 +310,8 @@ test("39. A child collected early reaches his Class teacher and his family: Anit
   const grandfather = "Ramesh Test";
   // "11:42 am": the time Omkar records it, whatever the run's.
   const time = String.raw`\d{1,2}:\d{2} [ap]m`;
+  // "22 Dec 2026": the staff list shows no day of its own, so the Class teacher's line names it (the review of #1696).
+  const day = String.raw`\d{1,2} [A-Z][a-z]{2} \d{4}`;
 
   // Anita (admin) names who may collect a child early; until she does, nobody can be recorded (audit F-100 c: off at the start).
   const anita = await cast.as("anita");
@@ -357,7 +359,7 @@ test("39. A child collected early reaches his Class teacher and his family: Anit
   const tarun = await cast.as("tarun");
   await step("Step 4: Tarun reads under For your information that Aarav left early, collected by Ramesh (grandfather)", async () => {
     await tarun.goto(SCHOOL);
-    await expect(tarun.getByRole("region", { name: "For your information" }).getByText(new RegExp(`Aarav left early at ${time}, collected by ${grandfather} \\(grandfather\\)`))).toBeVisible();
+    await expect(tarun.getByRole("region", { name: "For your information" }).getByText(new RegExp(`Aarav left early on ${day} at ${time}, collected by ${grandfather} \\(grandfather\\)`))).toBeVisible();
   });
   await step("Step 5: Tarun opens 4-A's class attendance page and reads Left early beside Aarav", async () => {
     await tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" }).click();

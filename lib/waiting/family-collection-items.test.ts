@@ -44,12 +44,29 @@ describe("a child collected early in the family's For your information (docs/ear
       {
         key: "early-collection:c1:wrong-entry",
         what: "The school's record that Aarav was collected at 11:42 am was a wrong entry",
-        detail: "Aarav was not collected then.",
+        detail: "The office marked it a wrong entry.",
         arrivedAt: "2026-12-22T06:30:00Z",
         href: "/parent/children/stu-aarav#early-collection",
         action: "Aarav's page",
       },
     ]);
+  });
+
+  it("when the office corrects who collected Aarav, his mother reads the grandfather at 11:45 and the wrong entry, and nothing says Aarav was not collected", () => {
+    // Recorded as his father at 11:42, marked a wrong entry at 11:44, recorded again as his grandfather at 11:45.
+    const items = familyCollectionItems(
+      AARAV,
+      [
+        collection({ id: "c1", collectorName: "Rajesh Mehta", collectorRelation: "Father", inErrorAt: "2026-12-22T06:14:00Z" }),
+        collection({ id: "c2", collectedAt: "2026-12-22T06:15:00Z", idChecked: "photo_id" }),
+      ],
+      TODAY,
+    );
+    expect(items.map((i) => [i.what, i.detail])).toEqual([
+      ["The school's record that Aarav was collected at 11:42 am was a wrong entry", "The office marked it a wrong entry."],
+      ["Ramesh Kumar (grandfather) collected Aarav at 11:45 am", "Another photo ID checked at reception by Mrs Kapoor."],
+    ]);
+    expect(JSON.stringify(items)).not.toContain("not collected");
   });
 
   it("keeps a collection 30 days, counting today, and leaves out an older one and another child's", () => {

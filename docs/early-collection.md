@@ -158,14 +158,17 @@ recorded it, and, if it was recorded in error, who said so and when.
 - **The class attendance page** (`app/[school]/sections/[sectionId]/attendance/`):
   "Left early at 11:42 am" under the child's name, from
   `section_children_collected_early()`.
-- **For your information:** the Class teacher reads "Aarav left early at
-  11:42 am, collected by Rajesh Kumar (father)" (`lib/waiting/early-collection-item.ts`,
+- **For your information:** the Class teacher reads "Aarav left early on
+  22 Dec 2026 at 11:42 am, collected by Rajesh Kumar (father)", with the day
+  because the staff list shows none of its own (`lib/waiting/early-collection-item.ts`,
   from `early_collections_to_tell_me()`); the family reads "Rajesh Kumar
   (father) collected Aarav at 11:42 am" with the ID checked and who recorded it
   (`lib/waiting/family-collection-items.ts`, from `early_collections` under its
   own rule, through `app/api/parent/waiting/route.ts`). Each stays 30 days; a
   wrong entry replaces it under a key of its own, so a person who cleared the
-  first still reads it. User journey 39 walks the whole flow
+  first still reads it, and says only "The office marked it a wrong entry.":
+  the office may have marked it to record the right person or ID next, so it
+  never says the child was not collected. User journey 39 walks the whole flow
   (`docs/user-journeys.md`).
 
 Not built: a photo of each person on the list.

@@ -33,7 +33,8 @@ export const FAMILY_COLLECTION_COPY = {
   collected: (who: string, child: string, time: string) => `${who} collected ${child} at ${time}`,
   checked: (id: IdCheck, by: string) => `${COLLECT_WORDS.idWords[id]} checked at reception by ${by}.`,
   wrongEntry: (child: string, time: string) => `The school's record that ${child} was collected at ${time} was a wrong entry`,
-  notCollected: (child: string) => `${child} was not collected then.`,
+  /** Only that the entry was wrong: the office may have marked it to record the right person or ID next (the review of #1696). */
+  markedWrong: "The office marked it a wrong entry.",
   open: (child: string) => `${firstNameOf(child)}'s page`,
 } as const;
 
@@ -50,7 +51,7 @@ export function familyCollectionItems(child: { id: string; fullName: string }, c
       const time = timeInIndia(new Date(c.collectedAt));
       if (c.inErrorAt !== null) {
         return recent(c.inErrorAt)
-          ? [{ ...base, key: `early-collection:${c.id}:wrong-entry`, what: COPY.wrongEntry(name, time), detail: COPY.notCollected(name), arrivedAt: c.inErrorAt }]
+          ? [{ ...base, key: `early-collection:${c.id}:wrong-entry`, what: COPY.wrongEntry(name, time), detail: COPY.markedWrong, arrivedAt: c.inErrorAt }]
           : [];
       }
       if (!recent(c.collectedAt)) return [];

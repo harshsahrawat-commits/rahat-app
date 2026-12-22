@@ -15,6 +15,8 @@
  */
 
 import { timeInIndia } from "@/lib/agent/cards";
+import { istDayOf } from "@/lib/admissions/status-view";
+import { formatDate } from "@/lib/dates";
 import { firstNameOf } from "@/lib/requests/absence";
 import type { InfoItem } from "./information";
 
@@ -29,11 +31,16 @@ export type CollectionNews = {
   inErrorAt: string | null;
 };
 
+/**
+ * Each line names its day as well as its time, because the staff list shows no day of its own and a line stays 30
+ * days. A wrong entry says only that: the office may have marked it to record the right person or ID next, so it
+ * never says the child was not collected (the review of #1696).
+ */
 export const EARLY_COLLECTION_NEWS = {
-  left: (child: string, time: string, who: string) => `${child} left early at ${time}, collected by ${who}`,
+  left: (child: string, day: string, time: string, who: string) => `${child} left early on ${day} at ${time}, collected by ${who}`,
   checked: "The office checked an ID at reception.",
-  wrongEntry: (child: string, time: string) => `${child}'s early collection at ${time} was a wrong entry`,
-  notCollected: (child: string) => `The office says ${child} was not collected.`,
+  wrongEntry: (child: string, day: string, time: string) => `${child}'s early collection on ${day} at ${time} was a wrong entry`,
+  markedWrong: "The office marked it a wrong entry.",
   action: "Open record",
 } as const;
 
@@ -44,15 +51,16 @@ export function earlyCollectionItems(slug: string, news: readonly CollectionNews
   return news.flatMap((c): InfoItem[] => {
     const child = firstNameOf(c.studentName) || "A child";
     const time = timeInIndia(new Date(c.collectedAt));
+    const day = formatDate(istDayOf(c.collectedAt));
     const base = { href: `/${slug}/students/${c.studentId}#early-collection`, action: N.action };
     const items: InfoItem[] = [];
     // A wrong entry takes the first item away, and says so under a key of its own, so a teacher who cleared the first still learns of it.
     if (c.inErrorAt === null && after(c.collectedAt, since)) {
       const who = c.collectorRelation ? `${c.collectorName} (${c.collectorRelation.toLowerCase()})` : c.collectorName;
-      items.push({ ...base, key: `early-collection:${c.id}`, what: N.left(child, time, who), detail: N.checked, arrivedAt: c.collectedAt });
+      items.push({ ...base, key: `early-collection:${c.id}`, what: N.left(child, day, time, who), detail: N.checked, arrivedAt: c.collectedAt });
     }
     if (after(c.inErrorAt, since)) {
-      items.push({ ...base, key: `early-collection:${c.id}:wrong-entry`, what: N.wrongEntry(child, time), detail: N.notCollected(child), arrivedAt: c.inErrorAt });
+      items.push({ ...base, key: `early-collection:${c.id}:wrong-entry`, what: N.wrongEntry(child, day, time), detail: N.markedWrong, arrivedAt: c.inErrorAt });
     }
     return items;
   });
