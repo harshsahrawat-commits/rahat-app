@@ -36,6 +36,8 @@ export type PdfReport = {
   scannerWords: number[];
   /** Pages with a few words typed over a picture of the whole page, kept both as words and as a picture. */
   overPicture: number[];
+  /** Pages like those whose picture could not be drawn or had no room: only their few words came. */
+  overPictureLost: number[];
   /** Pages where some words are not as they are printed: struck out, slanted, or a sign with no name. */
   partly: number[];
   /** Pages that should have come as a picture, which could not be drawn or had no room. */
@@ -190,16 +192,17 @@ export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Pr
       }
       body = { type: "doc", content: withoutEmptyPictures(read.blocks) };
     }
-    // A page whose words came across has lost only a picture.
-    const pageLost = (p: PictureToCut) => p.whole && !read.overPicture.includes(p.page);
+    // A page whose few words came across is not lost, but its picture may hold the rest of it, so it is named by itself.
+    const wholeLost = lost.filter((p) => p.whole).map((p) => p.page).sort((a, b) => a - b);
     const report: PdfReport = {
       scans: read.scans,
       scrambled: read.scrambled,
       scannerWords: read.scannerWords,
-      overPicture: read.overPicture.filter((n) => !lost.some((p) => p.whole && p.page === n)),
+      overPicture: read.overPicture.filter((n) => !wholeLost.includes(n)),
+      overPictureLost: read.overPicture.filter((n) => wholeLost.includes(n)),
       partly: read.partly,
-      pagesLeftOut: lost.filter(pageLost).map((p) => p.page).sort((a, b) => a - b),
-      picturesLeftOut: read.picturesLeftOut + lost.filter((p) => !pageLost(p)).length,
+      pagesLeftOut: wholeLost.filter((n) => !read.overPicture.includes(n)),
+      picturesLeftOut: read.picturesLeftOut + lost.filter((p) => !p.whole).length,
     };
     return sizeOf(body) <= BODY_MAX_BYTES ? { ok: true, body, report } : { ok: false, problem: "too_large" };
   } catch (e) {

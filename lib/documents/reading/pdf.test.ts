@@ -77,7 +77,7 @@ describe("Mrs Sharma (teacher; Class teacher of 3-A) makes a document from the S
       ["8:15 AM", "March past"],
       ["9:00 AM", "100 metres race"],
     ]);
-    expect(report).toEqual({ scans: [], scrambled: [], scannerWords: [], overPicture: [], partly: [], pagesLeftOut: [], picturesLeftOut: 0 });
+    expect(report).toEqual({ scans: [], scrambled: [], scannerWords: [], overPicture: [], overPictureLost: [], partly: [], pagesLeftOut: [], picturesLeftOut: 0 });
   });
 });
 
@@ -499,6 +499,22 @@ describe("stopping midway, scans with typed words over them, watermarks, page nu
     expect(blocks.map((b) => b.type)).toEqual(["paragraph", "paragraph", "image", "image"]);
     expect(text).toContain("near the metro station");
     expect(report).toMatchObject({ overPicture: [2], scans: [3], picturesLeftOut: 0, pagesLeftOut: [] });
+  });
+
+  it("never loses a scan with see-through edges or a see-through paper, when only an app's name is typed over it", async () => {
+    for (const faint of ["margins", "ink"] as const) {
+      const { blocks, report } = await made(pdfFile([letter(80), [{ ...scanned, faint } as OnPage, { text: "Scanned with CamScanner", x: 60, y: 400 }]]));
+      expect(blocks.map((b) => b.type), faint).toEqual(["paragraph", "paragraph", "image"]);
+      expect(report, faint).toMatchObject({ overPicture: [2], scans: [], picturesLeftOut: 0, pagesLeftOut: [] });
+    }
+  });
+
+  it("names the page when the words typed over a scanned form came across and the form had no room", async () => {
+    const answers = ["Aarav Test, born on 14 June 2018", "House 14, Pocket B, Sector 12, Dwarka", "Mr Rohan Test, father"].map((text, i): OnPage => ({ text, x: 200, y: 200 + i * 90 }));
+    const { text, report } = await made(pdfFile([...Array.from({ length: 6 }, speckled), [...speckled(), ...answers]]));
+    expect(text).toContain("Aarav Test, born on 14 June 2018");
+    expect(report.pagesLeftOut.length).toBeGreaterThan(0);
+    expect(report).toMatchObject({ overPicture: [], overPictureLost: [7], picturesLeftOut: 0 });
   });
 
   it("reads a notice of a few words under a watermark as words", async () => {

@@ -34,7 +34,7 @@ export type TextPiece = {
 };
 /** A straight line, level or upright. */
 export type Rule = { x1: number; y1: number; x2: number; y2: number };
-/** `faint` on a picture: drawn thinly, so the page shows through it (a watermark), or through a mask Rahat could not look into, which may hide much or nothing. */
+/** `faint` on a picture: drawn thinly, so the page shows through it (a watermark), or "masked", through a mask that leaves parts of it as strong as print or that Rahat could not look into, so it may hold the page's own words. */
 export type Spot = { x: number; y: number; w: number; h: number; faint?: "thin" | "masked" };
 export type PdfPage = {
   number: number;

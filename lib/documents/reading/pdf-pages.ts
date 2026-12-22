@@ -58,6 +58,8 @@ function outlines(path: ArrayLike<number>): { points: [number, number][]; curved
 
 type Drawn = { rules: Rule[]; pictures: Spot[]; dots: Spot[]; shapes: number; hiddenWords: "all" | "some" | "none"; fonts: Set<string> };
 
+type MaskLook = "thin" | "solid" | "masked";
+
 /** The picture drawn next, when it has a mask of its own: PDF.js puts any other mask aside right before it. */
 function maskedPicture(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSteps, i: number): string | null {
   const set = steps.argsArray[i] as [[string, unknown][]] | undefined;
@@ -66,8 +68,14 @@ function maskedPicture(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: 
   return steps.fnArray[at] === OPS.paintImageXObject ? ((steps.argsArray[at] as unknown[])[0] as string) : null;
 }
 
-/** Whether a masked picture lets the page show through it. Some scanners add a mask that hides nothing; null when it cannot be told. */
-async function throughMask(page: PDFPageProxy, id: string, canvas: MakeCanvas): Promise<"thin" | "solid" | null> {
+/**
+ * How a masked picture looks on the page: "solid" when its mask hides nothing,
+ * as some scanners add; "thin" when all of it is faint, as a watermark is;
+ * "masked" when parts of it are as strong as print, so it may hold the page's
+ * own words (a scan with see-through edges, or its ink alone). Null when it
+ * cannot be told.
+ */
+async function throughMask(page: PDFPageProxy, id: string, canvas: MakeCanvas): Promise<MaskLook | null> {
   const objs = id.startsWith("g_") ? page.commonObjs : page.objs;
   const image = await new Promise<{ bitmap?: ImageBitmap; data?: ArrayLike<number>; width: number; height: number } | null>((done) => {
     const late = setTimeout(done, 3000, null);
@@ -78,18 +86,25 @@ async function throughMask(page: PDFPageProxy, id: string, canvas: MakeCanvas): 
   });
   let data = image?.data;
   if (image?.bitmap) {
-    const small = canvas(32, 32).getContext("2d");
-    small?.drawImage(image.bitmap, 0, 0, 32, 32);
-    data = small?.getImageData(0, 0, 32, 32).data;
+    const small = canvas(256, 256).getContext("2d");
+    // Dots of the picture as they are, never blended: fine ink on a see-through paper would blend into nothing.
+    if (small) small.imageSmoothingEnabled = false;
+    small?.drawImage(image.bitmap, 0, 0, 256, 256);
+    data = small?.getImageData(0, 0, 256, 256).data;
   } else if (image && data?.length !== image.width * image.height * 4) return null;
   if (!data) return null;
   let hides = 0;
-  for (let k = 3; k < data.length; k += 4) if (data[k]! > 200) hides += 1;
-  return hides >= (data.length / 4) * 0.9 ? "solid" : "thin";
+  let strong = 0;
+  for (let k = 3; k < data.length; k += 4) {
+    if (data[k]! > 200) hides += 1;
+    if (data[k]! > 128) strong += 1;
+  }
+  const dots = data.length / 4;
+  return hides >= dots * 0.9 ? "solid" : strong > dots * 0.002 ? "masked" : "thin";
 }
 
 /** The lines and pictures of a page, from the steps PDF.js would draw it with. */
-function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSteps, start: Matrix, width: number, height: number, masks: Map<string, "thin" | "solid">): Drawn {
+function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSteps, start: Matrix, width: number, height: number, masks: Map<string, MaskLook>): Drawn {
   const rules: Rule[] = [];
   const pictures: Spot[] = [];
   const dots: Spot[] = [];
@@ -146,7 +161,7 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
         else if (key === "SMask") {
           const own = maskedPicture(steps, OPS, i);
           const seen = own === null ? undefined : masks.get(own);
-          look = { ...look, masked: value || (own !== null && !seen) ? "masked" : seen === "thin" ? "thin" : undefined };
+          look = { ...look, masked: value || (own !== null && !seen) ? "masked" : seen === "solid" ? undefined : seen };
         }
       }
     } else if (fn === OPS.showText || fn === OPS.showSpacedText || fn === OPS.nextLineShowText || fn === OPS.nextLineSetSpacingShowText) {
@@ -262,7 +277,7 @@ export async function piecesOf(page: PDFPageProxy, OPS: PdfSteps, canvas: MakeCa
   const view = page.getViewport({ scale: 1 });
   const turn = view.transform as Matrix;
   const [steps, content, notes] = await Promise.all([page.getOperatorList(), page.getTextContent(), page.getAnnotations({ intent: "display" })]);
-  const masks = new Map<string, "thin" | "solid">();
+  const masks = new Map<string, MaskLook>();
   for (const id of new Set(steps.fnArray.flatMap((_, i) => maskedPicture(steps, OPS, i) ?? []))) {
     const seen = await throughMask(page, id, canvas);
     if (seen) masks.set(id, seen);

@@ -16,8 +16,8 @@ export type OnPage =
   /** Words printed upright, reading up the page from here. */
   | { upright: string; x: number; y: number; size?: number }
   | { dot: [number, number, number] }
-  /** `faint` as a watermark is: through a mask of its own, or drawn thinly; "clear" is a mask that hides nothing, as some scanners add. `stencil` is an office copier's black and white scan, one bit a dot. */
-  | { picture: Uint8Array; pixels: [number, number]; x: number; y: number; w: number; h: number; faint?: "mask" | "clear" | "thin"; stencil?: boolean }
+  /** `faint` as a watermark is: through a mask of its own, or drawn thinly; "clear" is a mask that hides nothing, as some scanners add, "margins" one that leaves out the edge of the paper, and "ink" one that keeps only the writing. `stencil` is an office copier's black and white scan, one bit a dot. */
+  | { picture: Uint8Array; pixels: [number, number]; x: number; y: number; w: number; h: number; faint?: "mask" | "clear" | "margins" | "ink" | "thin"; stencil?: boolean }
   | { link: string; x: number; y: number; w: number; h: number }
   | { typed: string; x: number; y: number; w: number; h: number };
 
@@ -77,7 +77,8 @@ export function pdfFile(pages: OnPage[][], options: { script?: string; password?
         return `${x - r} ${y} m ${x - r} ${y + r} ${x + r} ${y + r} ${x + r} ${y} c ${x + r} ${y - r} ${x - r} ${y - r} ${x - r} ${y} c f`;
       }
       if ("picture" in o) {
-        const mask = o.faint === "mask" || o.faint === "clear" ? `/SMask ${stream("/Type/XObject/Subtype/Image/Width 1/Height 1/ColorSpace/DeviceGray/BitsPerComponent 8", Buffer.from([o.faint === "clear" ? 255 : 40]))} 0 R` : "";
+        const seen = o.faint === "mask" ? [40] : o.faint === "clear" ? [255] : o.faint === "margins" ? Array.from({ length: 20 }, (_, i) => (i < 3 ? 0 : 255)) : o.faint === "ink" ? Array.from({ length: 20 }, (_, i) => (i === 9 ? 255 : 0)) : [];
+        const mask = seen.length > 0 ? `/SMask ${stream(`/Type/XObject/Subtype/Image/Width ${seen.length}/Height 1/ColorSpace/DeviceGray/BitsPerComponent 8`, Buffer.from(seen))} 0 R` : "";
         const image = stream(o.stencil ? `/Type/XObject/Subtype/Image/Width ${o.pixels[0]}/Height ${o.pixels[1]}/ImageMask true/BitsPerComponent 1` : `/Type/XObject/Subtype/Image/Width ${o.pixels[0]}/Height ${o.pixels[1]}/ColorSpace/DeviceRGB/BitsPerComponent 8${mask}`, Buffer.from(o.picture));
         images.push(`/I${image} ${image} 0 R`);
         return `q ${o.faint === "thin" ? "/Thin gs " : ""}${o.w} 0 0 ${o.h} ${o.x} ${HEIGHT - o.y - o.h} cm /I${image} Do Q`;

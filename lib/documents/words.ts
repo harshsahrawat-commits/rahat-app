@@ -381,6 +381,10 @@ export const FILE_WORDS = {
     pages.length === 1
       ? `Page ${pages[0]} has a few words over a picture of the whole page. The document has both the words and the picture, so delete the one you don't need.`
       : `${pageList(pages)} have a few words over a picture of the whole page. The document has both the words and the pictures, so delete the ones you don't need.`,
+  overPictureLostPages: (pages: number[]) =>
+    pages.length === 1
+      ? `Page ${pages[0]} has a few words over a picture of the whole page. The document has the words, but the picture couldn't be kept. It is only in the PDF.`
+      : `${pageList(pages)} have a few words over a picture of the whole page. The document has the words, but the pictures couldn't be kept. They are only in the PDF.`,
   partlyPages: (pages: number[]) => `Some words or signs on ${pageList(pages).toLowerCase()} are not as they are printed, such as words struck out or set at a slant. Check them against the PDF.`,
   pagesLeftOut: (pages: number[]) =>
     pages.length === 1
