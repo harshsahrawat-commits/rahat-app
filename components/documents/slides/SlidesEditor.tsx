@@ -116,6 +116,7 @@ import {
 import { presentKey, showStart, type ShowAt } from "@/lib/slides/show";
 import { addColumn, addRow, deleteColumn, deleteRow, setCell, setHeader } from "@/lib/slides/table";
 import { slideTitle, textFromLines } from "@/lib/slides/text";
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import { SLIDES_WORDS as w } from "@/lib/slides/words";
 import SheetChart from "@/components/documents/sheet/SheetChart";
 import { drawnChart, filledChart, sameChartSource, type SheetChartChoice } from "@/lib/slides/chart";
@@ -241,6 +242,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   changed.current = onChange;
 
   const canChange = editable && !held && !broken;
+  const { askDelete, deleteDialog } = useDeleteConfirm(canChange);
   const at = Math.max(0, deck.slides.findIndex((s) => s.id === currentId));
   const slide = deck.slides[at]!;
   const current = useRef(slide.id);
@@ -488,7 +490,9 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
       requestAnimationFrame(() => thumbs.current.get(s.id)?.focus());
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
-      removeSlide(s.id);
+      // The key deletes a whole slide as the Delete slide button does, so it asks as that does. Cutting does not.
+      const d = deckNow.current;
+      if (d.slides.length > 1) askDelete({ what: w.deleteSlideWhat(d.slides.findIndex((x) => x.id === s.id) + 1), note: w.undoNote, onConfirm: () => removeSlide(s.id) });
     } else if (isMod(e) && (key(e) === "c" || key(e) === "x")) {
       e.preventDefault();
       clipboard = { slides: [structuredClone(s)] };
@@ -854,8 +858,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
       );
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
-      commit(deleteBox(deckNow.current, current.current, box.id));
-      setSelected(null);
+      askDelete({ what: w.deleteBoxWhat, note: w.undoNote, onConfirm: () => removeBoxById(box.id) });
     } else if (e.key === "Enter" && (box.kind === "text" || box.kind === "table")) {
       e.preventDefault();
       startTyping(box.id);
@@ -897,10 +900,13 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     commit(restackBox(deckNow.current, current.current, selected, to));
   };
 
-  const removeBox = () => {
-    if (!selected) return;
-    commit(deleteBox(deckNow.current, current.current, selected));
+  const removeBoxById = (boxId: string) => {
+    commit(deleteBox(deckNow.current, current.current, boxId));
     setSelected(null);
+  };
+
+  const removeBox = () => {
+    if (selected) removeBoxById(selected);
   };
 
   // A menu closes on a click outside it, or Escape.
@@ -1185,7 +1191,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
               disabled={!canChange || at === deck.slides.length - 1}
               onClick={() => move(slide.id, 1)}
             />
-            <ToolButton icon={<Trash {...ICON} />} label={w.deleteSlide} disabled={!canChange || deck.slides.length <= 1} onClick={() => removeSlide(slide.id)} />
+            <ToolButton icon={<Trash {...ICON} />} label={w.deleteSlide} disabled={!canChange || deck.slides.length <= 1} onClick={() => askDelete({ what: w.deleteSlideWhat(at + 1), note: w.undoNote, onConfirm: () => removeSlide(slide.id) })} />
             <Divider />
             <ToolButton icon={<Undo2 {...ICON} />} label={w.undo} disabled={!canChange || past.current.length === 0} onClick={undo} />
             <ToolButton icon={<Redo2 {...ICON} />} label={w.redo} disabled={!canChange || future.current.length === 0} onClick={redo} />
@@ -1259,7 +1265,11 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                   disabled={!tableCell || tableRows <= 1}
                   onClick={() => {
                     if (!tableCell) return;
-                    reshape(tableBox.id, (b) => deleteRow(b, tableCell.r), (b) => ({ r: Math.min(tableCell.r, b.cells.length - 1), c: tableCell.c }));
+                    askDelete({
+                      what: w.deleteRowWhat(tableCell.r + 1),
+                      note: w.undoNote,
+                      onConfirm: () => reshape(tableBox.id, (b) => deleteRow(b, tableCell.r), (b) => ({ r: Math.min(tableCell.r, b.cells.length - 1), c: tableCell.c })),
+                    });
                   }}
                 />
                 <ToolButton
@@ -1268,7 +1278,11 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                   disabled={!tableCell || tableCols <= 1}
                   onClick={() => {
                     if (!tableCell) return;
-                    reshape(tableBox.id, (b) => deleteColumn(b, tableCell.c), (b) => ({ r: tableCell.r, c: Math.min(tableCell.c, (b.cells[0]?.length ?? 1) - 1) }));
+                    askDelete({
+                      what: w.deleteColumnWhat(tableCell.c + 1),
+                      note: w.undoNote,
+                      onConfirm: () => reshape(tableBox.id, (b) => deleteColumn(b, tableCell.c), (b) => ({ r: tableCell.r, c: Math.min(tableCell.c, (b.cells[0]?.length ?? 1) - 1) })),
+                    });
                   }}
                 />
                 <ToolButton
@@ -1331,7 +1345,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
                 ) : null}
                 <ToolButton icon={<BringToFront {...ICON} />} label={w.front} onClick={() => restack("front")} />
                 <ToolButton icon={<SendToBack {...ICON} />} label={w.back} onClick={() => restack("back")} />
-                <ToolButton icon={<Trash {...ICON} />} label={w.deleteBox} onClick={removeBox} />
+                <ToolButton icon={<Trash {...ICON} />} label={w.deleteBox} onClick={() => askDelete({ what: w.deleteBoxWhat, note: w.undoNote, onConfirm: removeBox })} />
               </>
             ) : null}
             {pictureBusy ? (
@@ -1564,6 +1578,8 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
         </div>
       </div>
     </div>
+    {/* Not drawn once editing has ended, so nothing is deleted after it. */}
+    {deleteDialog}
     {showing ? (
       <SlideShow
         deck={deck}

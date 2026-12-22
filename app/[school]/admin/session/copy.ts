@@ -42,10 +42,8 @@ export function sessionCopy(t: Terms) {
       editHeading: (name: string) => `Change ${name}`,
       remove: "Remove",
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (name: string, hasSubjects: boolean) =>
-        hasSubjects
-          ? `This removes ${name}, its terms, and the subjects set for each ${t.Class} in it.`
-          : `This removes ${name} and its terms.`,
+      removeNote: (hasSubjects: boolean) =>
+        hasSubjects ? `Its terms and the subjects set for each ${t.Class} in it go with it.` : "Its terms go with it.",
       removed: (name: string) => `${name} removed.`,
       cannotRemoveCurrent: "It is the current session, so it cannot be removed.",
       cannotRemoveSections: `It has ${t.Sections}, so it cannot be removed. Remove them in ${t.Classes} and ${t.Sections} first.`,
@@ -61,7 +59,7 @@ export function sessionCopy(t: Terms) {
       added: (name: string) => `${name} added.`,
       editAria: (name: string) => `Edit ${name}`,
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (term: string, session: string) => `This removes ${term} from ${session}.`,
+      removeWhat: (term: string, session: string) => `${term} from ${session}`,
       removed: (name: string) => `${name} removed.`,
       fitsInside: (range: string) => `Inside the session: ${range}.`,
     },

@@ -174,6 +174,7 @@ function PersonItem({ slug, person }: { slug: string; person: PersonView }) {
         >
           {person.stopped ? words.unstop : words.stop}
         </TextButton>
+        {/* delete-confirm-allow: the person is kept on the page and put back with one press; it asks first. */}
         <ConfirmRemove
           label={words.remove}
           ariaLabel={words.removeAria(person.name)}

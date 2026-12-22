@@ -165,6 +165,7 @@ export const removeStaffChange: ChangeSpec<StaffRef> = {
     REMOVAL_LINE,
   ],
   fields: [],
+  deletes: (s) => ({ what: s.name, verb: "remove" }),
 };
 
 // ── Post titles ────────────────────────────────────────────────────────────
@@ -218,6 +219,7 @@ export const removeTitleChange: ChangeSpec<TitleRef> = {
   schema: TitleRef,
   lines: (t) => [t.name, "Nobody holds it, so it leaves the list.", REMOVAL_LINE],
   fields: [],
+  deletes: (t) => ({ what: `the post title ${t.name}` }),
 };
 
 // ── Titles and summaries ───────────────────────────────────────────────────

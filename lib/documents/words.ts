@@ -145,9 +145,7 @@ export const WORKSPACE_WORDS = {
   footnote: `Newest change first. A deleted document waits under Deleted for ${DELETED_DAYS} days, so it can be put back.`,
   share: "Share",
   delete: "Delete",
-  deleteSure: "Delete it?",
-  deleteYes: "Yes, delete",
-  keep: "Keep it",
+  deleteNote: `It waits under Deleted for ${DELETED_DAYS} days, so it can be put back.`,
   restore: "Restore",
   open: "Open",
   // The document page.

@@ -38,6 +38,7 @@ import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import { seesFullHealth } from "../lib/school/health-readers";
+import { oneClassNamed } from "../lib/school/presets";
 import {
   CLASS_WORDS,
   SECTION_WORDS,
@@ -35931,6 +35932,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           (await attempt("update leave_types set retired_at = now() where school_id = $1 and built_in_key = 'without_pay'", [S1]))?.code,
         ).toBe("23514");
         expect((await attempt("update leave_types set days = 2.3 where id = $1", [casual]))?.code).toBe("23514");
+      });
+    });
+
+    it("a Leave approver saved the old way, with one Class and an empty list, approves the whole school, and the Staff pages name no Class for it (#1578)", async () => {
+      await inTx(async () => {
+        const p = await people();
+        await addStaff(HM, S1, "teacher", "Mrs Head");
+        const hm = await staffOf(HM);
+        const give = async (code: string) =>
+          one(
+            await client.query<{ code: string; class_level_id: string | null; class_level_ids: string[] | null }>(
+              `insert into responsibility_assignments (school_id, staff_id, code, class_level_id, valid_from)
+               values ($1, $2, $3, $4, '2026-04-01') returning code, class_level_id, class_level_ids`,
+              [S1, hm, code, s.lvl3],
+            ),
+          );
+        const asSaved = await give("leave_approver");
+        // TSEC works in Class VII only, and Mrs Head, given "Class III" in that one column, still approves TSEC.
+        const approvers = (await client.query<{ id: string }>(`select leave_approvers($1, $2, ${TODAY}) as id`, [S1, p.tsec])).rows.map((r) => r.id);
+        expect(approvers).toContain(hm);
+        expect(oneClassNamed(asSaved)).toBeNull();
+        // In charge is the one job whose one Class the database copies into the list, which the pages then name.
+        expect((await give("in_charge")).class_level_ids).toEqual([s.lvl3]);
       });
     });
 

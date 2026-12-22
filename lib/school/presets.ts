@@ -124,6 +124,14 @@ export function presetResponsibility(code: string): PresetResponsibility | null 
 }
 
 /**
+ * The Class in a row's one-Class column that it may be named with: none for a
+ * job given for Classes, which the database reads from its list alone, so that
+ * column by itself reaches the whole school (#1578).
+ */
+export const oneClassNamed = (r: { code: string; class_level_id: string | null }) =>
+  presetResponsibility(r.code)?.scope === "classes" ? null : r.class_level_id;
+
+/**
  * Whether a Class of this level is one a title usually teaches. A title with
  * no usual levels (PET, a non-teaching title) suggests every Class, and a
  * Class with no level (one the admin answered "None of these" for) is never

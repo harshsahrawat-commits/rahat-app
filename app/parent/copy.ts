@@ -137,7 +137,8 @@ export const PARENT_COPY = {
     confirm: "Confirm",
     confirming: "Confirming",
     noContactEmail: "None: Rahat emails the address you sign in with.",
-    removeContactEmail: (email: string) => `Remove ${email}? Rahat will email the address you sign in with instead.`,
+    removedContactEmail: (email: string) => `the contact email ${email}`,
+    afterRemovingContactEmail: "Rahat will email the address you sign in with instead.",
   },
 
   /**

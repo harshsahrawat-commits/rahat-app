@@ -43,6 +43,7 @@ import type { FilesReceiverView } from "./leaving-read";
 import WorkingFiles from "./WorkingFiles";
 import { WORKING_FILES_WORDS, type WorkingFilesView } from "@/lib/leaving/working-files";
 import LeavingStands from "./LeavingStands";
+import { staffListAfterRemoval } from "../left";
 
 export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
 
@@ -122,7 +123,7 @@ export default function PersonManager({
           designations={designations}
           noticeRule={noticeRule}
           linked={false}
-          onLeft={() => router.push(`/${school}/admin/staff/people`)}
+          onLeft={(_message, note) => router.push(staffListAfterRemoval(school, note))}
           onSaid={setAnnounce}
         />
       </section>
