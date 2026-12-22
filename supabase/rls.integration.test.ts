@@ -54650,7 +54650,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const rows = await ruleFor(as, uid);
           expect(rows.map((r) => [r.may_record, r.may_mark_wrong]), uid).toEqual(rows.length ? [[false, false]] : []);
         }
-        // A parent whose link the school denied is not offered, as record_early_collection() refuses him.
+        // A parent whose sign-in answered that Aarav is not theirs is not offered, as record_early_collection()
+        // refuses him, until the office corrects the sign-in (only that sign-in sets denied_at).
         await as(null);
         await client.query("update student_guardians set denied_at = now() where student_id = $1 and guardian_id = $2", [s.stuPriA, s.gdnS1]);
         expect((await parents(OFF)).map((p) => p.guardian_id)).toEqual([mother]);
@@ -54671,6 +54672,140 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await client.query("select * from child_collect_rule($1)", [s.stuPriA])).rowCount).toBe(0);
         expect((await tryAdd(null))?.code).toBe("42501");
         expect((await tryRecord(s.gdnS1, null, "parent_card"))?.code).toBe("42501");
+      });
+    });
+
+    it("When the admin changes who keeps the list, everyone on it is taken off by her: Vikram, the driver Sunita listed, cannot collect Aarav once the office keeps the list, and old names do not come back through Parents only or Off; saving the same choice again and another school's lists change nothing", async () => {
+      await inTx(async (as) => {
+        const mother = await family();
+        await rule("family_list");
+        const elsewhere = await insId(
+          "insert into early_collection_people (school_id, student_id, full_name, relation, phone, added_by_name) values ($1, $2, 'Asha Verma', 'aunt', '9844455566', 'Office') returning id",
+          [S2, s.stuS2],
+        );
+        await as(GPAR);
+        const vikram = await add("Vikram Rao", "driver", "9822233344", mother);
+        const setTo = (value: string) =>
+          client.query("update school_settings set value = $2::jsonb where school_id = $1 and key = 'early_collection'", [S1, JSON.stringify(value)]);
+        const takenOffBy = async (person: string) =>
+          (await rowOf<{ removed_by_name: string | null }>("select removed_by_name from early_collection_people where id = $1", [person])).removed_by_name;
+        // Saving Family list again keeps the family's list as it is.
+        await as(ADM);
+        await setTo("family_list");
+        await as(null);
+        expect(await takenOffBy(vikram)).toBeNull();
+        // The admin hands the list to the office: Vikram, whom the office never saw, is taken off by her and cannot collect Aarav.
+        await as(ADM);
+        await setTo("office_list");
+        await as(null);
+        const admin = await nameOf(ADM);
+        expect(await takenOffBy(vikram)).toBe(admin);
+        await as(OFF);
+        expect((await tryRecord(null, vikram, "photo_id"))?.hint).toBe("not_listed");
+        // The office lists his uncle; going through Parents only back to the family's list takes the uncle off, and Vikram stays off.
+        const uncle = await add("Mohit Kumar", "uncle", "9833344455", null);
+        await as(ADM);
+        await setTo("parents_only");
+        await setTo("family_list");
+        await as(OFF);
+        for (const person of [vikram, uncle]) expect((await tryRecord(null, person, "photo_id"))?.hint, person).toBe("not_listed");
+        // Off (the setting's row removed) empties a list too, so a name the family added before does not return with the setting.
+        await as(GPAR);
+        const ramesh = await add("Ramesh Kumar", "grandfather", "9811122233", mother);
+        await as(ADM);
+        expect(await attempt("delete from school_settings where school_id = $1 and key = 'early_collection'", [S1])).toBeNull();
+        await as(null);
+        await client.query("insert into school_settings (school_id, key, value) values ($1, 'early_collection', '\"family_list\"')", [S1]);
+        await as(OFF);
+        expect((await tryRecord(null, ramesh, "photo_id"))?.hint).toBe("not_listed");
+        // Each row stays, with who took it off; the other school's list is untouched.
+        await as(null);
+        expect((await client.query("select full_name, removed_by_name from early_collection_people where student_id = $1 order by added_at", [s.stuPriA])).rows).toEqual([
+          { full_name: "Vikram Rao", removed_by_name: admin },
+          { full_name: "Mohit Kumar", removed_by_name: admin },
+          { full_name: "Ramesh Kumar", removed_by_name: admin },
+        ]);
+        expect(await takenOffBy(elsewhere)).toBeNull();
+      });
+    });
+
+    it("Once Aarav's last day has passed, as when the office records him leaving (withdraw_student(), which does not archive him), the office cannot record him collected early, and neither the office nor his family can change his list", async () => {
+      await inTx(async (as) => {
+        const mother = await family();
+        await rule("office_list");
+        await as(OFF);
+        const uncle = await add("Mohit Kumar", "uncle", "9833344455", null);
+        await as(null);
+        await client.query(`select public.withdraw_student($1, ${TODAY} - 1, 'Moved to Pune')`, [s.stuPriA]);
+        expect((await rowOf<{ archived_at: Date | null }>("select archived_at from students where id = $1", [s.stuPriA])).archived_at).toBeNull();
+        for (const uid of [OFF, ADM]) {
+          await as(uid);
+          expect((await tryRecord(s.gdnS1, null, "parent_card"))?.code, uid).toBe("42501");
+          expect((await tryRecord(null, uncle, "photo_id"))?.code, uid).toBe("42501");
+          expect((await tryAdd(null))?.code, uid).toBe("42501");
+          expect((await attempt("select remove_collect_person($1, null)", [uncle]))?.code, uid).toBe("42501");
+        }
+        // At a school where the family keeps the list, his family cannot change it either.
+        await as(null);
+        await rule("family_list");
+        const ramesh = await insId(
+          "insert into early_collection_people (school_id, student_id, full_name, relation, phone, added_by_guardian_id, added_by_name, added_by_relation) values ($1, $2, 'Ramesh Kumar', 'grandfather', '9811122233', $3, 'Sunita Kumar', 'mother') returning id",
+          [S1, s.stuPriA, mother],
+        );
+        await as(GPAR);
+        expect((await tryAdd(mother))?.code).toBe("42501");
+        expect((await attempt("select remove_collect_person($1, $2)", [ramesh, mother]))?.code).toBe("42501");
+      });
+    });
+
+    it("A person on his cousin Kabir's list cannot be recorded as collecting Aarav", async () => {
+      await inTx(async (as) => {
+        await family();
+        await rule("office_list");
+        await as(OFF);
+        const kabirsUncle = await add("Mohit Kumar", "uncle", "9833344455", null, s.stuPriB);
+        expect((await tryRecord(null, kabirsUncle, "photo_id"))?.hint).toBe("not_listed");
+        expect(await collections()).toEqual([]);
+      });
+    });
+
+    it("Once Aarav's mother has a sign-in of her own, the family's other sign-in cannot add a name or take one off as if she had", async () => {
+      await inTx(async (as) => {
+        const mother = await family();
+        await rule("family_list");
+        await as(GPAR);
+        const ramesh = await add("Ramesh Kumar", "grandfather", "9811122233", s.gdnS1);
+        await as(null);
+        await client.query("update guardians set user_id = $1 where id = $2", [GPAR4, mother]);
+        await as(GPAR);
+        expect((await tryAdd(mother))?.hint).toBe("who");
+        expect((await attempt("select remove_collect_person($1, $2)", [ramesh, mother]))?.hint).toBe("who");
+        // Speaking as himself still works.
+        await client.query("select remove_collect_person($1, $2)", [ramesh, s.gdnS1]);
+      });
+    });
+
+    it("After Aarav moves from 3-A to 3-B, Mrs Iyer (Class teacher of 3-A) neither reads who collected him that day nor is told of it, and 3-B's Class teacher is", async () => {
+      await inTx(async (as) => {
+        await family();
+        await rule("parents_only");
+        await as(null);
+        await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'section_changed' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, ${TODAY})`,
+          [S1, s.stuPriA, s.admPriA, s.secPriB, s.sess1],
+        );
+        await makeClassTeacher(TSEC, s.secPriB);
+        await as(OFF);
+        await record(s.gdnS1, null, "parent_card");
+        await as(TPRI);
+        expect(await collections()).toEqual([]);
+        expect(await told()).toEqual([]);
+        await as(TSEC);
+        expect((await collections()).map((c) => c.collector_name)).toEqual(["Rajesh Kumar"]);
+        expect(await told()).toEqual([
+          { student_id: s.stuPriA, student_name: "Aarav Kumar", section_id: s.secPriB, collector_name: "Rajesh Kumar", collector_relation: "father", in_error_at: null },
+        ]);
       });
     });
 
@@ -54704,7 +54839,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("anon", fn), fn).toBe(false);
         expect(await can("service_role", fn), fn).toBe(false);
       }
-      for (const fn of ["public.early_collection_rule(uuid)", "public.collect_list_keeper(uuid)", "public.collect_list_family_actor(uuid, uuid)"]) {
+      for (const fn of [
+        "public.early_collection_rule(uuid)",
+        "public.collect_list_keeper(uuid)",
+        "public.collect_list_family_actor(uuid, uuid)",
+        "public.early_collection_list_ends_with_its_keeper()",
+      ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });

@@ -2,7 +2,7 @@
 purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
 read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
 kind: living
-verified: 2026-12-22 at af9dd0c
+verified: 2026-12-22 at 0d5cfc7
 ---
 # Early collection
 
@@ -35,8 +35,10 @@ every other setting (`lib/settings/registry.ts`):
 | `family_list` | the parents and the people on the list | the family, from its own sign-in |
 | `office_list` | the parents and the people on the list | the office and the admin |
 
-"The parents" are the child's parents and guardians on his record whose link the
-school has not denied, with or without a sign-in of their own.
+"The parents" are the child's parents and guardians on his record, with or
+without a sign-in of their own, leaving out one whose sign-in answered "This
+isn't my child" (only that sign-in sets the link's `denied_at`). Such a parent
+is left out until the office corrects the sign-in, which clears the answer.
 
 ## The list
 
@@ -51,6 +53,12 @@ list holds at most ten people at once.
   the office and the admin (`pupils.admit` within reach). Nobody at a
   `parents_only` school or one with early collection off. Only while the child
   is at the school.
+- When the school changes who keeps the list (Family list to Office list or
+  back, or either to Parents only or off), everyone on it is taken off, by
+  whoever changed the setting (`early_collection_list_ends_with_its_keeper()`,
+  a trigger on `school_settings`). A name counts only while the side that added
+  it keeps the list: at an `office_list` school nobody the office never saw is
+  handed a child, and old names do not come back with an old setting.
 - Who reads the list: the admin, staff whose reach gives them the child's
   family or his admission (`pupils.family`, `pupils.admit`), and his family.
 
@@ -80,7 +88,8 @@ recorded it, and, if it was recorded in error, who said so and when.
   and whether the signed-in person may add names, record a collection or mark
   one recorded in error (`may_mark_wrong`, the reach of
   `early_collection_in_error()`). For the child's record and the family's page.
-- `child_collect_parents()`: his parents whose link the school has not denied
+- `child_collect_parents()`: his parents as `record_early_collection()` accepts
+  them, leaving out one whose sign-in answered that the child is not theirs
   (name and relation only), for whoever may record a collection for him now,
   who need not see his family's contacts.
 - `section_children_collected_early()`: the time each child of a Section left

@@ -35,7 +35,12 @@
 --      child may be collected by, at a school that keeps a list (name,
 --      relation, phone), with who added each and when, and who took them off
 --      the list and when (a name taken off stays, so the record keeps who
---      was on the list on any day). Read by the admin, the staff whose reach
+--      was on the list on any day). When the school changes who keeps the
+--      list (Family list and Office list, or either to Parents only or off),
+--      everyone on it is taken off, by whoever changed the setting: a name
+--      counts only while the side that added it keeps the list, so a person
+--      the office never saw is not handed a child at an "office_list" school,
+--      and old names do not come back with an old setting. Read by the admin, the staff whose reach
 --      gives them the child's family or his admission (pupils.family,
 --      pupils.admit), and his family. Written only through §4.
 --   §3 early_collections: each time a child was collected early: by whom
@@ -407,6 +412,53 @@ grant execute on function public.remove_collect_person(uuid, uuid) to authentica
 comment on function public.remove_collect_person(uuid, uuid) is
   'Takes a person off a child''s list of people who may collect him, by the same side that adds them (add_collect_person()). The row stays, with who took it off and when, so the record keeps who was on the list on any day; 20261222210000.';
 
+-- When the school changes who keeps the list, everyone on it is taken off
+-- (audit F-012 c): a name counts only while the side that added it keeps the
+-- list. Family list to Office list (or back), and either of them to Parents
+-- only or off (the setting's row removed), each empty the list; saving the
+-- same choice again changes nothing. The rows stay, taken off by whoever
+-- changed the setting, so the record keeps who was on the list on any day.
+-- A school being deleted takes its lists with it, so nothing is done then.
+create function public.early_collection_list_ends_with_its_keeper()
+returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_before text;
+  v_after text;
+  v_by_staff uuid;
+  v_by_name text;
+begin
+  v_before := case old.value #>> '{}' when 'family_list' then 'family' when 'office_list' then 'office' end;
+  if tg_op = 'UPDATE' and new.key = 'early_collection' then
+    v_after := case new.value #>> '{}' when 'family_list' then 'family' when 'office_list' then 'office' end;
+  end if;
+  if v_before is null or v_before is not distinct from v_after then
+    return null;
+  end if;
+  if not exists (select 1 from public.schools sc where sc.id = old.school_id) then
+    return null;
+  end if;
+
+  select st.id, st.full_name into v_by_staff, v_by_name
+  from public.staff st
+  where st.id = public.my_staff_id(old.school_id);
+
+  update public.early_collection_people p
+     set removed_at = clock_timestamp(),
+         removed_by_staff_id = v_by_staff,
+         removed_by_name = coalesce(v_by_name, 'the school')
+   where p.school_id = old.school_id and p.removed_at is null;
+  return null;
+end;
+$$;
+revoke execute on function public.early_collection_list_ends_with_its_keeper() from public, anon, authenticated, service_role;
+comment on function public.early_collection_list_ends_with_its_keeper() is
+  'Takes everyone off a school''s lists of people who may collect a child early when the school changes who keeps the list (family_list, office_list, or neither), taken off by whoever changed the setting (audit F-012 c). Trigger on school_settings; 20261222210000.';
+create trigger early_collection_list_ends_with_its_keeper
+  after update or delete on public.school_settings
+  for each row when (old.key = 'early_collection')
+  execute function public.early_collection_list_ends_with_its_keeper();
+
 create function public.record_early_collection(
   p_student uuid,
   p_parent uuid,
@@ -578,8 +630,10 @@ comment on function public.child_collect_rule(uuid) is
   'A child''s school''s rule for early collection (null: off, F-100 c), who keeps his list (''family'' or ''office'', F-012 c), whether the signed-in person may add or take off names now, whether they may record a collection, and whether they may mark one of today''s recorded in error; a row only for whoever reads his list; 20261222210000.';
 
 -- The parents the office may record as collecting a child, for "Collected
--- by": his parents and guardians whose link the school has not denied, as
--- record_early_collection() accepts them. Only for whoever may record a
+-- by": his parents and guardians, as record_early_collection() accepts them,
+-- leaving out one whose sign-in answered that the child is not theirs (only
+-- that sign-in sets denied_at; the office clears it by correcting the
+-- sign-in). Only for whoever may record a
 -- collection for him now (child_collect_rule()'s may_record), who need not
 -- read his family's contacts; names and relations only.
 create function public.child_collect_parents(p_student uuid)
@@ -596,7 +650,7 @@ $$;
 revoke execute on function public.child_collect_parents(uuid) from public, anon, service_role;
 grant execute on function public.child_collect_parents(uuid) to authenticated;
 comment on function public.child_collect_parents(uuid) is
-  'A child''s parents and guardians whose link is not denied (id, name, relation), for "Collected by" when the office records an early collection: only for whoever child_collect_rule() says may record one for him now; 20261222210000.';
+  'A child''s parents and guardians (id, name, relation), leaving out one whose sign-in answered that the child is not theirs until the office corrects the sign-in, for "Collected by" when the office records an early collection: only for whoever child_collect_rule() says may record one for him now; 20261222210000.';
 
 -- When each child of a Section was collected early on a day, for the class
 -- attendance page's "Left early at 11:42": to whoever reads that Section's

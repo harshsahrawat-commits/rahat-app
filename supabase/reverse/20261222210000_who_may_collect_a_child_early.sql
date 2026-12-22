@@ -1,11 +1,14 @@
 -- Reverse of 20261222210000_who_may_collect_a_child_early.sql: deletes every
 -- school's early_collection setting, puts school_setting_is_valid() back as
--- 20261209183000 left it, and drops the two tables and their functions. The
+-- 20261209183000 left it, and drops the two tables, their functions and the
+-- trigger that empties the lists when the setting changes. The
 -- lists of people who may collect and the record of every early collection
 -- are lost.
 
 set lock_timeout = '10s';
 
+drop trigger early_collection_list_ends_with_its_keeper on public.school_settings;
+drop function public.early_collection_list_ends_with_its_keeper();
 drop function public.early_collections_to_tell_me(timestamptz);
 drop function public.section_children_collected_early(uuid, date);
 drop function public.child_collect_parents(uuid);
