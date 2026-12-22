@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-12-13 at 46eed8dd
+verified: 2026-12-22 at 9aefec6
 ---
 # The board's circulars
 
@@ -103,8 +103,9 @@ with no row (#1110); the next day's check keeps the last 30 days' circulars agai
 ## The switch
 
 Both the watcher and the reader run only when `BOARD_CIRCULARS=on` (`lib/feature-flags.ts`,
-`.env.example`). It stays off on production until the bank's paid check below has been judged and
-the circulars reach a screen.
+`.env.example`). It is on in production since 22 December 2026 (08:42 UTC, 2:12 pm in India), at
+Harsh's word (his answer (a) to the should-have question on the circulars, b34), set in Vercel's
+Production variables; a copy that leaves it unset or says anything else keeps both off.
 
 ## The reader
 
@@ -214,5 +215,5 @@ Words in `lib/board-circulars/tile.ts` (pure), the read in `app/[school]/circula
 
 ## Still to build
 
-A walkthrough on the local stack with a circular of the bank, and turning the switch on once the
-bank's paid check has been judged.
+A walkthrough on the local stack with a circular of the bank. The switch is on in production
+(above).

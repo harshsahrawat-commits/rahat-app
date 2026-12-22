@@ -1,8 +1,9 @@
 /**
  * The reads behind the Students page (#445): the register's true count, this
  * session's Sections with how many children each has today, one opened
- * Section's children, a search by name or admission number, and the children
- * in no Section today, a page at a time.
+ * Section's children, a search by name or admission number (and, for Rahat,
+ * by how a name sounds), and the children in no Section today, a page at a
+ * time.
  *
  * The page used to send every child the school has ever had at once (4.8 MB
  * at NextGen's 3,500 children); now it sends the Sections and their counts,
@@ -21,6 +22,7 @@
 import { compareRoll } from "@/lib/attendance/register";
 import { fetchRegisterRows } from "@/lib/register";
 import { sectionLabel } from "@/lib/school/labels";
+import { soundPattern, soundsLike, soundWords } from "@/lib/speech/heard-names";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 import { OTHERS_PAGE, SEARCH_LIMIT } from "./copy";
@@ -226,6 +228,40 @@ export async function searchChildren(
   return {
     children: shown.map((c) => ({ id: c.id, name: c.full_name, admissionNo: c.admission_no, place: places.get(c.id)! })),
     more: all.length > SEARCH_LIMIT,
+  };
+}
+
+/**
+ * Children on the register whose name sounds like `q`, every word of it,
+ * however it is written: the speech service may spell a name it heard
+ * another way ("Kabeer" for Kabir; lib/speech/heard-names.ts). In name order,
+ * with where each is today. Rahat searches this way as well as by the
+ * letters (#1536); the Students page does not. A name with letters the
+ * smoothing cannot read, or an admission number, finds nobody here. At most
+ * SEARCH_LIMIT; `more` says there were others.
+ */
+export async function searchChildrenBySound(
+  actor: Reader,
+  q: string,
+  today: string,
+): Promise<{ children: ChildWithPlace[]; more: boolean }> {
+  const said = soundWords(q);
+  if (said === null) return { children: [], more: false };
+  const { supabase, schoolId } = actor;
+  let query = supabase.from("students").select("id, full_name, admission_no").eq("school_id", schoolId).is("archived_at", null);
+  // One pattern a word, so the database sends only names that may sound so; the smoothing then decides.
+  for (const key of said) query = query.regexIMatch("full_name", soundPattern(key));
+  const rows = readData(await query.order("full_name", { ascending: true }).order("id", { ascending: true }).limit(PAGE_SIZE)) ?? [];
+  const all = rows.filter((r) => soundsLike(q, r.full_name)).sort((a, b) => a.full_name.localeCompare(b.full_name, "en", { sensitivity: "base" }));
+  const shown = all.slice(0, SEARCH_LIMIT);
+  const places = await placesOf(
+    actor,
+    shown.map((c) => c.id),
+    today,
+  );
+  return {
+    children: shown.map((c) => ({ id: c.id, name: c.full_name, admissionNo: c.admission_no, place: places.get(c.id)! })),
+    more: all.length > SEARCH_LIMIT || rows.length >= PAGE_SIZE,
   };
 }
 
