@@ -4,8 +4,8 @@
  * cannot skip the box (components/app/ConfirmDelete.tsx):
  *
  *   - `findBareDeleteButtons`: a button, menu row or link whose words say
- *     delete, remove, discard, erase, forget or clear, and that neither is
- *     the box nor opens it.
+ *     delete, remove, discard, erase, forget or clear (written, or a copy
+ *     object's entry of that name), and that neither is the box nor opens it.
  *   - `findUnaskedDeletes`: a server action that deletes (by its name) used
  *     anywhere but behind the box's confirming button, whatever its button
  *     says, an icon included.
@@ -15,7 +15,8 @@
  *
  * Pure: it reads source text, never runs it. What it cannot see is an edit
  * made in the browser whose words come from data (the sheet's Rows & columns
- * menu) or a key press; those ask where they are written.
+ * menu) or a key press; those ask where they are written. A key that only
+ * empties cells, or cuts, is typing and does not ask.
  */
 
 import ts from "typescript";
@@ -25,6 +26,15 @@ export const DELETE_ALLOW = "delete-confirm-allow:";
 
 export type DeleteHit = { file: string; line: number; text: string };
 
+// A label read from a copy object by one of these names says as much as the word itself: `copy.list.remove`.
+const DELETE_KEYS: [RegExp, string][] = [
+  [/^(delete|deleting)$/i, "delete"],
+  [/^(remove|removing)$/i, "remove"],
+  [/^(discard|discarding)$/i, "discard"],
+  [/^(erase|erasing)$/i, "erase"],
+  [/^(forget|forgetting)$/i, "forget"],
+  [/^trash$/i, "trash"],
+];
 const DELETE_WORD = /\b(delete|remove|discard|erase|forget|trash)\b|^\W*(clear|drop)\b/i;
 
 /** The box itself, and the hook's two names for opening it. */
@@ -108,6 +118,27 @@ export function findBareDeleteButtons(file: string, source: string, read: Source
       return ts.isJsxExpression(init) && init.expression ? wordsOf(init.expression).map((w) => w.text) : [];
     });
 
+  /**
+   * The delete words a button reads from a copy object the check cannot open, by their names:
+   * `copy.list.remove`, `words.removing`, `c.delete.label`. Handlers are left out.
+   */
+  const namedWords = (node: ts.Node): string[] => {
+    const out: string[] = [];
+    const visit = (n: ts.Node) => {
+      if (ts.isJsxAttributes(n)) return;
+      if (ts.isPropertyAccessExpression(n) && !ts.isPropertyAccessExpression(n.parent) && wordsOf(n).length === 0) {
+        const last = n.name.text;
+        const before = ts.isPropertyAccessExpression(n.expression) ? n.expression.name.text : "";
+        const key = /^(label|button)$/.test(last) ? before : last;
+        const word = DELETE_KEYS.find(([names]) => names.test(key));
+        if (word) out.push(word[1]);
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(node);
+    return out;
+  };
+
   const report = (element: ts.JsxOpeningLikeElement, end: number, words: string[]) => {
     const said = words.map((w) => w.replace(/\s+/g, " ").trim()).find((w) => DELETE_WORD.test(w));
     if (said === undefined) return;
@@ -127,6 +158,13 @@ export function findBareDeleteButtons(file: string, source: string, read: Source
       ...attrWords(element, /^(label|submit|submitLabel|confirmLabel)$/),
       // What a button says on itself, or, for an icon alone, to a screen reader and on hover.
       ...(control ? [...own, ...(own.some((w) => /\p{L}/u.test(w)) ? [] : attrWords(element, /^(aria-label|ariaLabel|title)$/))] : []),
+      // The same, where the words are a copy object's and only their names can be read.
+      ...element.attributes.properties.flatMap((a) =>
+        ts.isJsxAttribute(a) && /^(label|submit|submitLabel|confirmLabel)$/.test(a.name.getText(sf)) && a.initializer && ts.isJsxExpression(a.initializer) && a.initializer.expression
+          ? namedWords(a.initializer.expression)
+          : [],
+      ),
+      ...(control ? (children ?? ([] as ts.JsxChild[])).flatMap((c) => namedWords(c)) : []),
     ];
     report(element, element.getEnd(), words);
   };

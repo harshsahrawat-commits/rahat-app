@@ -82,6 +82,8 @@ export default function WorkspaceList({
   const [format, setFormat] = useState<SchoolFormat | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Why a delete was refused, shown in its own box: never the list's message about an upload or a new document.
+  const [refused, setRefused] = useState<{ id: string; why: string } | null>(null);
   const [dropping, setDropping] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const uploads = useUploads(school);
@@ -148,6 +150,14 @@ export default function WorkspaceList({
     const done = await action(school, { documentId: id });
     setBusy(null);
     if (!done.ok) setError(done.error);
+  }
+
+  async function remove(id: string) {
+    setBusy(id);
+    setRefused(null);
+    const done = await deleteWorkspaceDocument(school, { documentId: id });
+    setBusy(null);
+    if (!done.ok) setRefused({ id, why: done.error });
   }
 
   const peopleColumn = tab === "mine" ? w.columns.sharedWith : w.columns.owner;
@@ -450,9 +460,9 @@ export default function WorkspaceList({
                           what={r.title}
                           note={w.deleteNote}
                           pending={busy === r.id}
-                          error={error}
-                          onConfirm={() => void act(r.id, deleteWorkspaceDocument)}
-                          onCancel={() => setError(null)}
+                          error={refused?.id === r.id ? refused.why : null}
+                          onConfirm={() => void remove(r.id)}
+                          onCancel={() => setRefused(null)}
                         />
                       ) : null}
                       {r.canRestore ? (

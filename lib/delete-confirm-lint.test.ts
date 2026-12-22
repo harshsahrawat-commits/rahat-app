@@ -26,6 +26,14 @@ describe("A button that deletes opens the box first", () => {
     expect(bare(`<ConfirmRemove label="Remove" onConfirm={go} />`)).toEqual(["Remove"]);
   });
 
+  it("a button whose words come from a copy object named remove or delete fails too", () => {
+    expect(bare(`<button onClick={go}>{copy.list.remove}</button>`)).toEqual(["remove"]);
+    expect(bare(`<SecondaryButton onClick={go}>{busy ? words.removing : words.remove}</SecondaryButton>`)).toEqual(["remove"]);
+    expect(bare(`<button onClick={go}>{c.delete.label}</button>`)).toEqual(["delete"]);
+    expect(bare(`<ToolButton label={w.discard} onClick={go} />`)).toEqual(["discard"]);
+    expect(bare(`<button onClick={() => set.delete(x)}>{words.done}</button>`)).toEqual([]);
+  });
+
   it("the shared box passes, and so does a button that opens it", () => {
     expect(bare(`<ConfirmDelete label="Delete" what="this note" onConfirm={go} />`)).toEqual([]);
     expect(bare(`<button onClick={() => askDelete({ what: "this note", onConfirm: go })}>Delete</button>`)).toEqual([]);

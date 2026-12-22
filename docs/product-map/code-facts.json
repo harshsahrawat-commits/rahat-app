@@ -105539,7 +105539,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${r.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:415",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:425",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105549,7 +105549,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${r.id}?share=1",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:441",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:451",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105559,7 +105559,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:119",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:121",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105569,7 +105569,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:138",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:140",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"

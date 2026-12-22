@@ -223,6 +223,7 @@ export default function ParentSignIn({
                 {open?.guardianId === p.guardianId && open.kind === "take" ? (
                   <DeleteDialog
                     what={words.takeWhat(p.name)}
+                    verb="remove"
                     note={notes(p).join(" ")}
                     busy={action.pending}
                     error={action.error}

@@ -172,9 +172,9 @@ export default function SheetGrid({
   const [editing, setEditing] = useState<Editing | null>(null);
   const [held, setHeld] = useState(false);
   const canEdit = editable && !held;
+  const { askDelete, deleteDialog } = useDeleteConfirm(canEdit);
   const [notice, setNotice] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const { askDelete, deleteDialog } = useDeleteConfirm();
   const [liveWidth, setLiveWidth] = useState<{ col: number; width: number } | null>(null);
   const liveWidthNow = useRef<{ col: number; width: number } | null>(null);
   const [view, setView] = useState({ top: 0, left: 0, height: 640, width: 960 });
@@ -1421,7 +1421,7 @@ export default function SheetGrid({
         />
       ) : null}
       {/* Not drawn once editing has ended, so nothing is deleted after it. */}
-      {canEdit ? deleteDialog : null}
+      {deleteDialog}
     </div>
   );
 }

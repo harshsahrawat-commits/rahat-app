@@ -835,6 +835,7 @@ function TakeBackJob({
   const action = useSetupAction();
   return (
     <span className="inline-flex flex-col">
+      {/* Takes a job back without asking: the same press gives it again. Whether it should ask is the owner's to say. */}
       <TextButton
         type="button"
         busy={action.pending}

@@ -119,11 +119,18 @@ export function DeleteDialog({
   );
 }
 
-/** A delete started from a control of the screen's own: the control calls `askDelete`, and the screen draws `deleteDialog`. */
-export function useDeleteConfirm() {
+/**
+ * A delete started from a control of the screen's own: the control calls `askDelete`, and the screen draws
+ * `deleteDialog`. `allowed` turns false when the screen may no longer delete (Rahat is writing, the page is
+ * someone else's to edit): the box is dropped then, not kept for later, when what it named may have moved.
+ */
+export function useDeleteConfirm(allowed = true) {
   const [asked, setAsked] = useState<(DeleteAsk & { onConfirm: () => void }) | null>(null);
   const askDelete = useCallback((ask: DeleteAsk & { onConfirm: () => void }) => setAsked(ask), []);
-  const deleteDialog = asked ? (
+  useEffect(() => {
+    if (!allowed) setAsked(null);
+  }, [allowed]);
+  const deleteDialog = asked && allowed ? (
     <DeleteDialog
       {...asked}
       onConfirm={() => {

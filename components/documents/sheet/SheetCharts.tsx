@@ -15,7 +15,7 @@
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ChartBar, ChartColumn, ChartLine, ChartPie, Trash2 } from "lucide-react";
-import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { ConfirmDelete, useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import { CHART_MAX_H, CHART_MAX_W, CHART_MIN_H, CHART_MIN_W, CHART_TYPES, MAX_CHART_TITLE, type Chart, type ChartData, type ChartType } from "@/lib/sheets/chart";
 import { SHEET_WORDS as sw } from "@/lib/sheets/words";
 import SheetChart from "./SheetChart";
@@ -71,6 +71,8 @@ export default function SheetCharts({
   const gesture = useRef<Gesture | null>(null);
   const [live, setLive] = useState<{ id: string; x: number; y: number; w: number; h: number } | null>(null);
 
+  const { askDelete, deleteDialog } = useDeleteConfirm(editable);
+
   function start(e: ReactPointerEvent<HTMLElement>, placed: PlacedChart, kind: Gesture["kind"]) {
     if (!editable || e.button !== 0) return;
     e.stopPropagation();
@@ -112,7 +114,8 @@ export default function SheetCharts({
       else onUndo();
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
-      onRemove(placed.chart.id);
+      // The key takes the whole chart away, so it asks as the chart's Delete button does.
+      askDelete({ what: sw.chartWhat, note: sw.undoNote, onConfirm: () => onRemove(placed.chart.id) });
     } else if (e.key === "Escape") {
       e.preventDefault();
       onDone();
@@ -180,6 +183,7 @@ export default function SheetCharts({
           />
         ) : null,
       )}
+      {deleteDialog}
     </>
   );
 }

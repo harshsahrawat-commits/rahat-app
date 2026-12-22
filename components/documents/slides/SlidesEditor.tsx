@@ -237,12 +237,12 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
   const [dropAt, setDropAt] = useState<number | null>(null);
   /** Where Present started the show, while it is on. */
   const [showing, setShowing] = useState<ShowAt | null>(null);
-  const { askDelete, deleteDialog } = useDeleteConfirm();
   const draggedSlide = useRef<string | null>(null);
   const changed = useRef(onChange);
   changed.current = onChange;
 
   const canChange = editable && !held && !broken;
+  const { askDelete, deleteDialog } = useDeleteConfirm(canChange);
   const at = Math.max(0, deck.slides.findIndex((s) => s.id === currentId));
   const slide = deck.slides[at]!;
   const current = useRef(slide.id);
@@ -490,7 +490,9 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
       requestAnimationFrame(() => thumbs.current.get(s.id)?.focus());
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
-      removeSlide(s.id);
+      // The key deletes a whole slide as the Delete slide button does, so it asks as that does. Cutting does not.
+      const d = deckNow.current;
+      if (d.slides.length > 1) askDelete({ what: w.deleteSlideWhat(d.slides.findIndex((x) => x.id === s.id) + 1), note: w.undoNote, onConfirm: () => removeSlide(s.id) });
     } else if (isMod(e) && (key(e) === "c" || key(e) === "x")) {
       e.preventDefault();
       clipboard = { slides: [structuredClone(s)] };
@@ -856,8 +858,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
       );
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
-      commit(deleteBox(deckNow.current, current.current, box.id));
-      setSelected(null);
+      askDelete({ what: w.deleteBoxWhat, note: w.undoNote, onConfirm: () => removeBoxById(box.id) });
     } else if (e.key === "Enter" && (box.kind === "text" || box.kind === "table")) {
       e.preventDefault();
       startTyping(box.id);
@@ -899,10 +900,13 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
     commit(restackBox(deckNow.current, current.current, selected, to));
   };
 
-  const removeBox = () => {
-    if (!selected) return;
-    commit(deleteBox(deckNow.current, current.current, selected));
+  const removeBoxById = (boxId: string) => {
+    commit(deleteBox(deckNow.current, current.current, boxId));
     setSelected(null);
+  };
+
+  const removeBox = () => {
+    if (selected) removeBoxById(selected);
   };
 
   // A menu closes on a click outside it, or Escape.
@@ -1575,7 +1579,7 @@ export default function SlidesEditor({ body, editable, label, font: schoolFont, 
       </div>
     </div>
     {/* Not drawn once editing has ended, so nothing is deleted after it. */}
-    {canChange ? deleteDialog : null}
+    {deleteDialog}
     {showing ? (
       <SlideShow
         deck={deck}

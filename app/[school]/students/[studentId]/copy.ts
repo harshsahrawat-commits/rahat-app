@@ -45,7 +45,7 @@ export const SIGN_IN_COPY = {
     cancel: "Cancel",
   },
   // What the box before taking a sign-in away names (components/app/ConfirmDelete.tsx).
-  takeWhat: (parent: string) => `the sign-in for ${parent}`,
+  takeWhat: (parent: string) => `${parent} from the parent sign-in`,
   // What a screen reader says for each button, since two parents on one child show the same visible words.
   actionsAria: {
     change: (parent: string) => `Change email for ${parent}`,

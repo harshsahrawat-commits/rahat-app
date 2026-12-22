@@ -39,7 +39,7 @@ export default function SheetTabs({
 }) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const { askDelete, deleteDialog } = useDeleteConfirm();
+  const { askDelete, deleteDialog } = useDeleteConfirm(canEdit);
   const [problem, setProblem] = useState<string | null>(null);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -193,7 +193,7 @@ export default function SheetTabs({
           </button>
         ) : null}
       </div>
-      {canEdit ? deleteDialog : null}
+      {deleteDialog}
       {problem ? (
         <p role="alert" className="text-[15px] text-error">
           {problem}

@@ -8994,19 +8994,19 @@
      "label": "Stop using, then Stop using",
      "does": "After asking, stops using one of the school's own named jobs, and whoever held it no longer does; never Rahat's own",
      "calls": "app/actions/setup-departments.retireDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:864"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:865"
     },
     {
      "label": "Add (a job of your own)",
      "does": "Adds a named job of the school's own to the department",
      "calls": "app/actions/setup-departments.addDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:893"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:894"
     },
     {
      "label": "Add (a department)",
      "does": "Adds a department of the school's own, switched off, last in the list",
      "calls": "app/actions/setup-departments.addDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:943"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:944"
     }
    ],
    "leadsTo": [
@@ -13872,8 +13872,8 @@
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:177"
     },
     {
-     "label": "Remove sign-in (then 'Remove sign-in')",
-     "does": "Takes the sign-in off the parent's record and clears the answers it gave; the record, and the sign-in itself, stay",
+     "label": "Remove sign-in (then 'Remove')",
+     "does": "Asks first ('You are about to remove Meera Sharma from the parent sign-in.', what goes with it, 'Do you still want to remove them?', with Cancel and Remove), then takes the sign-in off the parent's record and clears the answers it gave; the record, and the sign-in itself, stay",
      "calls": "guardians.unlinkParentAccount",
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:172"
     },
@@ -23273,25 +23273,25 @@
      "label": "New document",
      "does": "Makes an empty A4 document called 'Untitled document' in the person's own Workspace and opens it. When the person has templates, their own or shared with them, it first opens 'Start from': 'Blank page', or a template ('Your template', 'Meena Iyer's template')",
      "calls": "app/actions/documents.createWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:116"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:118"
     },
     {
      "label": "New document, then a template",
      "does": "Makes a new document in the person's own Workspace with the template's name and words, not a template itself, and opens it",
      "calls": "app/actions/documents.createWorkspaceDocumentFromTemplate",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:115"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:117"
     },
     {
      "label": "Delete, then Yes, delete",
      "does": "Moves the person's own document to Deleted, where it waits 30 days",
      "calls": "app/actions/documents.deleteWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:299"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:309"
     },
     {
      "label": "Restore",
      "does": "The owner brings a deleted document back to My documents",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:324"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:334"
     },
     {
      "label": "Sign out here",
@@ -23317,26 +23317,26 @@
      "label": "A document's name",
      "to": "/[school]/workspace/[documentId]",
      "when": "My documents and Shared with me",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:320"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:330"
     },
     {
      "label": "Share",
      "to": "/[school]/workspace/[documentId]",
      "when": "The person's own documents",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:358",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:368",
      "toNote": "/[school]/workspace/<id>?share=1, the document with its sharing box open"
     },
     {
      "label": "New document",
      "to": "/[school]/workspace/[documentId]",
      "when": "Once the new document is made",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:93"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:95"
     },
     {
      "label": "A tab",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/WorkspaceList.tsx:136",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:138",
      "toNote": "/[school]/workspace?tab=shared or ?tab=deleted"
     },
     {
