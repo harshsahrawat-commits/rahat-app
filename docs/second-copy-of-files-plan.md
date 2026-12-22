@@ -3,7 +3,7 @@ purpose: The plan for a second copy of every school's uploaded files, at Amazon 
 read_when: Building or changing the copy of uploaded files, or answering what happens to uploaded files if Supabase loses them
 kind: plan
 delete_when: The copy runs on hosted, a restore of a file from it has been tried, and "Backups and recovery" in docs/operations.md describes it as it is
-verified: 2026-12-22 at faaae8f
+verified: 2026-12-22 at 939df48
 ---
 # A second copy of uploaded files (checklist #135, from #42)
 

@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-22 at faaae8f
+verified: 2026-12-22 at 939df48
 ---
 
 # Operations
@@ -667,7 +667,9 @@ A ruleset needs a paid GitHub plan while the repository is private. Until the ow
 
 **When a check stays "Queued".** The Mac is asleep, off or signed out, or Docker Desktop is closed, or the repository is public and the Mac's runner has gone offline ("Public by day" below). GitHub waits up to 24 hours for a runner and then fails the job. Once the Mac and Docker Desktop are back, the containers restart by themselves; if they do not, `cd ~/rahat-ci-runner && docker compose up -d`. `gh api repos/harshsahrawat-commits/rahat-app/actions/runners --jq '.runners[] | {name, status, busy}'` shows whether GitHub sees the runner online. If the Mac will be away for long, delete the variable so that new runs go to GitHub's machines, which then need budget.
 
-**When a build does not fit beside the checks.** Docker Desktop holds about 5.7 GB of the Mac's 16 GB even when idle, and a Mac step never starts if it would leave less than 15% of the memory free (the owner's rule). When a build or a browser walk-through will not fit while Docker runs, the thread asks the owner, in plain words and with no decision card, to paste this line into Terminal. Only when no check is running does it stop the checks' two containers, quit Docker Desktop and print `stopped`; otherwise it prints `busy`, stops nothing, and the thread waits for the check to finish.
+**Memory before a heavy Mac job.** Mac jobs run one at a time, and a light one just runs. Only a heavy one looks at the Mac's free memory first: the full checks or a full build beside Docker, or a NextGen load. `sysctl -n kern.memorystatus_vm_pressure_level` prints 1 when memory is normal; at 2 (warning) or 4 (critical) the heavy job waits and looks again. No share of the memory has to stay free. The reason: nearly everything now runs in the cloud, so the Mac carries little (the owner, 22 December 2026, in place of keeping 15 to 20% free).
+
+**When a build does not fit beside the checks.** Docker Desktop holds about 5.7 GB of the Mac's 16 GB even when idle. When macOS keeps reporting memory pressure while Docker runs, so that a full build cannot start, the thread asks the owner (never for the full checks or a NextGen load, which need Docker and wait instead), in plain words and with no decision card, to paste this line into Terminal. Only when no check is running does it stop the checks' two containers, quit Docker Desktop and print `stopped`; otherwise it prints `busy`, stops nothing, and the thread waits for the check to finish.
 
     cd ~/rahat-ci-runner && if [ "$(docker compose top runner 2>/dev/null | grep -c Runner.Worker)" = 0 ]; then docker compose stop && docker desktop stop && echo stopped; else echo busy; fi
 
