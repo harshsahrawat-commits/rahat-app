@@ -466,16 +466,16 @@
     {
      "label": "Open record (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
-     "when": "On the home page, someone with a child new to their classes",
+     "when": "On the home page, someone with a child new to their classes, or someone told of a family's change to a child's details: his Class teacher and the medical room for his health, the office for his name or date of birth (family_changes_to_tell_me())",
      "at": "components/app/InformationCard.tsx:88",
-     "toNote": "each item leads where there is more to see: today, a new child's record"
+     "toNote": "each item leads where there is more to see: today, a new child's record, or the record of a child whose family changed a detail"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
-     "when": "Every page of the staff side, someone with a child new to their classes",
+     "when": "Every page of the staff side, someone with a child new to their classes, or someone told of a family's change to a child's details: his Class teacher and the medical room for his health, the office for his name or date of birth (family_changes_to_tell_me())",
      "at": "components/app/InformationCard.tsx:118",
-     "toNote": "each item leads where there is more to see: today, a new child's record"
+     "toNote": "each item leads where there is more to see: today, a new child's record, or the record of a child whose family changed a detail"
     },
     {
      "label": "Read note (the card's button, on the home page only)",
@@ -4256,7 +4256,7 @@
     "During the person's first month (fewer than 20 days on which they opened Rahat) with nothing noticed yet: only 'Rahat is learning how you use it; nothing changes for about a month.'",
     "'What Rahat changed for you': each change in force, oldest first, with why, such as '8-B register in your Quick links' and 'You open it most mornings', each with 'Undo'; 'Nothing yet.' when there are none",
     "'What Rahat has noticed': one line on what Rahat records (which page, when, and which class, child or application; never what you typed), then each habit in words, such as 'Most Tuesdays around 9 am, you open 7-C register', each with 'Forget this'",
-    "'Turn it off': 'Stop arranging' (puts everything back and keeps what was noticed) and 'Forget everything' (asks first: 'Forget everything Rahat noticed? This can't be undone.'), each with what it does",
+    "'Turn it off': 'Stop arranging' (puts everything back and keeps what was noticed) and 'Forget everything' (asks first: 'You are about to delete everything Rahat noticed. This can't be undone. Do you still want to delete it?' with Cancel and 'Forget everything'), each with what it does",
     "Once either is on, 'Turned off' with what it means, and 'Start arranging'"
    ],
    "actions": [
@@ -4268,7 +4268,7 @@
     },
     {
      "label": "Forget this",
-     "does": "Takes that habit out of every summary kept for the person and ends what rests on it; the visits stay for Recent",
+     "does": "Asks first ('You are about to delete one thing Rahat noticed.', the habit's words, 'This can't be undone. Do you still want to delete it?', with Cancel and 'Forget this'), then takes that habit out of every summary kept for the person and ends what rests on it; the visits stay for Recent",
      "calls": "app/api/habits/arrangement (forget_habit)",
      "at": "app/[school]/me/habits/HabitsControls.tsx:100"
     },
@@ -5283,7 +5283,7 @@
      "at": "app/[school]/admin/classes/ClassForm.tsx:118"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, removes a Class that has no Sections in any session, with the subjects set for it, then returns to the list",
      "calls": "app/actions/setup-classes.removeClass",
      "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:230"
@@ -5301,7 +5301,7 @@
      "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:529"
     },
     {
-     "label": "Remove, then Remove (a Section)",
+     "label": "Remove, then Delete (a Section)",
      "does": "After asking, removes a Section from the session; refused if it holds records",
      "calls": "app/actions/setup-classes.removeSection",
      "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:407"
@@ -5556,7 +5556,7 @@
      "at": "app/[school]/admin/session/SessionsManager.tsx:248"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, removes a session that is not current and has no Sections, with its terms (and, as the question says, the subjects set for its Classes)",
      "calls": "app/actions/setup-sessions.removeSession",
      "at": "app/[school]/admin/session/SessionsManager.tsx:276"
@@ -5574,7 +5574,7 @@
      "at": "app/[school]/admin/session/SessionsManager.tsx:376"
     },
     {
-     "label": "Remove, then Remove (a term)",
+     "label": "Remove, then Delete (a term)",
      "does": "After asking, removes a term from its session",
      "calls": "app/actions/setup-sessions.removeTerm",
      "at": "app/[school]/admin/session/SessionsManager.tsx:406"
@@ -5753,7 +5753,7 @@
     "'Set rule' (under Board's rule) or 'Add rule' (under School's own rule), or Change and Remove for a rule there, opens a form under the row: Least attendance (%), Counted to (optional, inside the school year), Close (school days, 5 to start) and Source (optional), with 'Save rule' and Cancel",
     "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters",
     "A line below its board's saves and is pointed out beside it: 'CBSE asks for 75% in Class 10, so this line is below the board's.' (Classes 10 and 12 at a CBSE school), or 'The Board's rule for this Class is 80%, so this line is below the board's.' (a school's own line under the Board's rule recorded beside it)",
-    "Remove asks first: 'Remove the Board's rule for Class X? Rahat keeps it on record as removed.' with 'Remove rule' and Cancel; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
+    "Remove asks first: 'You are about to delete the Board's rule for Class X. Rahat keeps it on record as removed. Do you still want to delete it?' with Cancel and Delete; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
    ],
    "actions": [
     {
@@ -5763,7 +5763,7 @@
      "at": "app/[school]/admin/attendance/RulesManager.tsx:251"
     },
     {
-     "label": "Remove, then Remove rule",
+     "label": "Remove, then Delete",
      "does": "After asking, takes the rule away; it is kept as removed, with every warning sent under it",
      "calls": "app/actions/setup-attendance-rules.removeAttendanceRule",
      "at": "app/[school]/admin/attendance/RulesManager.tsx:145"
@@ -6068,7 +6068,7 @@
      "at": "app/[school]/admin/calendar/CalendarManager.tsx:585"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, takes the day off the calendar; Rahat keeps a record that it was there",
      "calls": "app/actions/setup-calendar.removeCalendarDay",
      "at": "app/[school]/admin/calendar/CalendarManager.tsx:597"
@@ -8326,7 +8326,7 @@
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:253"
     },
     {
-     "label": "Remove, then Remove (a post title)",
+     "label": "Remove, then Delete (a post title)",
      "does": "After asking, removes a post title the school added that nobody holds",
      "calls": "app/actions/setup-staff.removeDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:270"
@@ -8338,7 +8338,7 @@
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:390"
     },
     {
-     "label": "Remove, then Remove (a post title no longer used)",
+     "label": "Remove, then Delete (a post title no longer used)",
      "does": "After asking, removes a post title the school added that nobody holds from the No longer used list",
      "calls": "app/actions/setup-staff.removeDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:407"
@@ -8732,7 +8732,7 @@
      "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:358"
     },
     {
-     "label": "Remove, then Remove (a responsibility)",
+     "label": "Remove, then Delete (a responsibility)",
      "does": "After asking, removes a responsibility the school added that nobody has ever held",
      "calls": "app/actions/setup-responsibilities.removeResponsibilityKind",
      "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:429"
@@ -9425,7 +9425,7 @@
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:350"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, removes a subject taught in no Class in any session",
      "calls": "app/actions/setup-subjects.removeSubject",
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:291"
@@ -10166,7 +10166,7 @@
      "at": "app/[school]/admin/timetable/TimetableManager.tsx:190"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, removes a period; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removePeriod",
      "at": "app/[school]/admin/timetable/TimetableManager.tsx:228"
@@ -10184,7 +10184,7 @@
      "at": "app/[school]/admin/timetable/TimetableManager.tsx:444"
     },
     {
-     "label": "Remove, then Remove (a room)",
+     "label": "Remove, then Delete (a room)",
      "does": "After asking, removes a room; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removeRoom",
      "at": "app/[school]/admin/timetable/TimetableManager.tsx:471"
@@ -10435,7 +10435,7 @@
      "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:307"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
      "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:347"
@@ -10942,7 +10942,7 @@
      "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:307"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
      "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:347"
@@ -11335,7 +11335,7 @@
     },
     {
      "label": "Remove",
-     "does": "Asks first, then takes away the name for that day; only that row reads Saving\u2026 while it works. The Class teacher can for any name while they are the Class teacher on that day; the admin only for one an admin gave",
+     "does": "Asks first ('You are about to remove Meera Nair as the named teacher for Monday 3 November. Do you still want to remove them?', with Cancel and Remove), then takes away the name for that day; only that row reads Saving\u2026 while it works. The Class teacher can for any name while they are the Class teacher on that day; the admin only for one an admin gave",
      "calls": "app/actions/attendance-naming.nameRegisterTeacher",
      "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:162"
     },
@@ -13403,7 +13403,7 @@
    "actions": [
     {
      "label": "Delete (under one of her Part B lines, on her own page only)",
-     "does": "Asks once, 'Delete this line for good? Rahat never adds it again.', with 'Keep' and 'Delete forever' (Escape keeps it); 'Delete forever' deletes the line for good through staff_pattern_delete(), which refuses anyone but her, and the page redraws without it. Says 'That line could not be deleted. Try again.' if it couldn't",
+     "does": "Asks once, 'You are about to delete this line. Rahat never adds it again. Do you still want to delete it?', with 'Cancel' and 'Delete forever' (Escape cancels); 'Delete forever' deletes the line for good through staff_pattern_delete(), which refuses anyone but her, and the page redraws without it. Says 'That line could not be deleted. Try again.' if it couldn't",
      "calls": "app/actions/staff-page.deleteLearnedLine",
      "at": "app/[school]/staff/[staffId]/DeleteLine.tsx:39"
     }
@@ -13843,7 +13843,7 @@
     "Arriving from 'Admit a child' (?signIn=), the part first says what admitting did: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.', 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', or 'Rahat couldn't give the sign-in when the child was admitted. Give it below.'",
     "Asked once more in place, under the parent: an email field ('Sign-in email', with 'Rahat sends it a welcome email saying how to sign in. There is no link in it.') and what it will change, brothers and sisters included: 'The old address then no longer sees Anika or Aarav Test (4-A). The new one confirms Anika first.', 'Pooja Parent Test then no longer signs in for Anika.', 'The sign-in also covers Aarav Test (4-A), once Vikram confirms them.' or 'Pooja Parent Test then no longer signs in for Anika. Their name, phone and email stay on the record.'",
     "After saving: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.' or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', with 'Pooja Parent Test no longer signs in.' after a move, or 'Done. Pooja Parent Test no longer signs in to Rahat.'; refusals such as 'That email address doesn't look right.', 'That is already the email this parent signs in with.', 'That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.'",
-    "'Health': Blood group, Conditions, Allergies and Notes, or 'Nothing recorded yet.', for those it reaches",
+    "'Health', for those it reaches: Blood group, Conditions, Allergies, Medicines and Notes, a dash for what is not recorded, 'The family and the medical room keep these up to date.', then 'Dated notes', newest first, each with who wrote it and when ('Ms Joseph, 3 Dec, 10:45 am'), or 'No dated notes yet.' (the families-own-details plan, P3; reading 1)",
     "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks, an attendance line's days open the child's attendance page) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send, for the child's Class teacher and the admin alone, 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
@@ -13882,6 +13882,18 @@
      "does": "Closes the question without changing anything",
      "calls": null,
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:219"
+    },
+    {
+     "label": "Change (on a fact under 'Health', then 'Save' or 'Cancel')",
+     "does": "For the medical room only (health.manage, not the admin), while the child is at the school: changes that one fact (a blood group from the list, or up to 500 letters), or takes it away when left empty. Every change of the blood group, conditions, allergies or medicines is kept with the nurse's name, '(medical room)', in the child's history, which the family sees",
+     "calls": "app/actions/child-health.recordHealthFact",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:76"
+    },
+    {
+     "label": "Add note (under 'Dated notes')",
+     "does": "For whoever reads the child's full health but the admin (the principal, teachers and counsellors with health.see, and the medical room), while the child is at the school: adds a dated note of up to 500 letters with the writer's name, which nobody can change or delete and the family never reads",
+     "calls": "app/actions/child-health.addHealthNote",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:198"
     },
     {
      "label": "Sign out here",
@@ -14117,7 +14129,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:178",
+     "at": "app/[school]/students/[studentId]/page.tsx:179",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -14131,7 +14143,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:191",
+     "at": "app/[school]/students/[studentId]/page.tsx:192",
      "text": "if (!student) notFound();"
     },
     {
@@ -14145,12 +14157,12 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:177",
+     "at": "app/[school]/students/[studentId]/page.tsx:178",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "Everyone on staff sees the name, admission number, Class and Section, and the 'In an emergency' box (Harsh, 14 December 2026). The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line and the 'In an emergency' box only. 'What colleagues know' and 'What the numbers show' follow the details rule like the notes, and a pattern line shows only to whoever reads every mark or attendance record behind it, so a teacher who reaches the page reads its attendance lines (every teacher reads every Section's attendance register) but a marks line only for a subject she teaches the child. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show family only to whoever may issue for the child (the principal and the admin).",
-   "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, Aadhaar, the family's address, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself; the family changes them from their own page, and the database refuses the office and the admin (20261222110000). Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
+   "differences": "Everyone on staff sees the name, admission number, Class and Section, and the 'In an emergency' box (Harsh, 14 December 2026). The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line and the 'In an emergency' box only. 'What colleagues know' and 'What the numbers show' follow the details rule like the notes, and a pattern line shows only to whoever reads every mark or attendance record behind it, so a teacher who reaches the page reads its attendance lines (every teacher reads every Section's attendance register) but a marks line only for a subject she teaches the child. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show family only to whoever may issue for the child (the principal and the admin). Under 'Health', 'Change' shows only to the medical room and 'Add note' to whoever reads the child's full health but the admin, both only while the child is at the school.",
+   "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a) and the health part: the medical room changes the standing health facts and its notes here, and whoever reads the child's full health but the admin adds dated notes (20261222130000); nothing else there can be changed. It shows no attendance. The date of birth, Aadhaar, the family's address, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself; the family changes them from their own page, and the database refuses the office and the admin (20261222110000). Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
    "route": "/[school]/students/[studentId]/attendance",
@@ -20131,7 +20143,7 @@
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
-    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
+    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
    ],
@@ -20227,26 +20239,26 @@
      "at": "components/app/SignOutButton.tsx:115"
     },
     {
-     "label": "Change (a detail under Details)",
-     "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day; a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
+     "label": "Change (a detail under Details, or a health fact under Health)",
+     "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day (a health fact the medical room changed shows 'Updated by Ms Joseph (medical room), 3 December'); a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:338"
+     "at": "app/parent/DetailsSection.tsx:378"
     },
     {
      "label": "Add, Change or Remove (an emergency contact)",
-     "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'Remove Ramesh Mehta?' with Save and Cancel. Each is saved as a change, in the visit's parent's name",
+     "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'You are about to remove Ramesh Mehta. Do you still want to remove them?' with Remove and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:593"
+     "at": "app/parent/DetailsSection.tsx:636"
     },
     {
      "label": "Switch",
      "does": "Forgets which parent this visit speaks as, so the next change asks 'Who is this?' again",
-     "at": "app/parent/DetailsSection.tsx:232"
+     "at": "app/parent/DetailsSection.tsx:263"
     },
     {
      "label": "Show all",
      "does": "Shows every change, not only the newest five",
-     "at": "app/parent/DetailsSection.tsx:294"
+     "at": "app/parent/DetailsSection.tsx:334"
     }
    ],
    "leadsTo": [
@@ -21949,7 +21961,7 @@
     }
    ],
    "differences": "Only a signed-in member of the Rahat team sees it, straight after the password.",
-   "asBuilt": "Supabase's own two-step sign-in (its TOTP factor, free on every plan): the code moves the sign-in to the second level, aal2, and check_sign_in() lets that step through only after the team's password (migration 20261221233000). Supabase refuses to add or remove an app from a sign-in that has not passed this step, so someone who learns only the password cannot put their own phone in place of the member's. A member who loses the phone is locked out until `npm run team:reset-app` takes the old app away; the next sign-in then shows a new QR code. The local stack's team@rahat.test has the app set up already, with the key in README.md. The team's pages under /team, their save buttons and their downloads open only once the code was typed (lib/supabase/team-code-step.ts): the pages' frame sends a member whose sign-in stopped after the password back here. Until the database step that follows, the team's own functions behind those pages still answer a sign-in that stopped after the password."
+   "asBuilt": "Supabase's own two-step sign-in (its TOTP factor, free on every plan): the code moves the sign-in to the second level, aal2, and check_sign_in() lets that step through only after the team's password (migration 20261221233000). Supabase refuses to add or remove an app from a sign-in that has not passed this step, so someone who learns only the password cannot put their own phone in place of the member's. A member who loses the phone is locked out until `npm run team:reset-app` takes the old app away; the next sign-in then shows a new QR code. The local stack's team@rahat.test has the app set up already, with the key in README.md. The team's pages under /team, their save buttons and their downloads open only once the code was typed (lib/supabase/team-code-step.ts): the pages' frame sends a member whose sign-in stopped after the password back here. The team's own functions behind those pages ask the same through is_rahat_team(), which answers yes only at aal2 (migration 20261222150000); this page decides who owes the code from the sign-in's own claims instead."
   },
   {
    "route": "/sign-in/team/password",
@@ -22634,7 +22646,7 @@
    "shows": [
     "'\u2190 List' (or '\u2190 Child', '\u2190 Your Class', '\u2190 Remarks', for where the teacher came from), the heading 'Remark about Aarav Sharma' and the child's Section, '4-A'",
     "For a teacher who writes more than one remark about the child: a choice of 'Overall' (the child's Class teacher) and each subject she teaches the child; the one open is marked and is not a link",
-    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters' and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', and 'Delete' for a remark already written, which asks 'Delete this remark? It hasn't been shared, so nobody else will see it again.' first",
+    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters' and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
     "On a server where voice is on (Sarvam's key is set), above the box: 'Speak', which listens ('Listening. What you say is added at the end of the box.') until 'Stop listening'; 'Writing down what you said\u2026' while the last words are on their way; Save then says 'Your last words are still being written down. Try again once they are in the box.' instead of saving; a full box stops it with 'The box is full, so Rahat stopped listening.'",
     "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".', 'You've already written this remark. Open it from the list to change it.' and the like",
     "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with its day, or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",

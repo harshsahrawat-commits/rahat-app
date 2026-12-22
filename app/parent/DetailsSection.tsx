@@ -8,6 +8,7 @@ import {
   BLOOD_GROUPS,
   DETAIL_REFUSALS,
   FIELD_LABELS,
+  HEALTH_LABELS,
   PARENT_FIELD_LABELS,
   aadhaarShown,
   changeLabel,
@@ -18,6 +19,7 @@ import {
   type ChildDetails,
   type ChildField,
   type FamilyParent,
+  type HealthField,
   type ParentField,
 } from "@/lib/parent/details";
 import { changeChildDetail, fetchChildDetails, type DetailChangeAsked, type DetailSaved } from "./parent-api";
@@ -43,7 +45,9 @@ const CHANGES_SHOWN = 5;
  * shared phone is asked again. With one such parent there is nothing to ask.
  *
  * The family's address is one for the family and shows on every child's page
- * (F-007). The admission number and the school are the school's and have no
+ * (F-007). The child's standing health facts are the family's and the
+ * medical room's to keep (audit F-002 b, F-003); the school's dated notes
+ * stay with the school. The admission number and the school are the school's and have no
  * "Change". A parent who signs in separately changes their own details from
  * their own sign-in, so their rows have none either.
  *
@@ -231,6 +235,33 @@ function Details({
     );
   };
 
+  const healthRow = (field: HealthField) => {
+    const key = `health:${field}`;
+    const value = details.health[field];
+    return (
+      <Row
+        key={key}
+        id={key}
+        label={HEALTH_LABELS[field]}
+        value={value ?? MISSING_VALUE}
+        mayChange={mayChange}
+        editing={editing === key}
+        onChange={() => setEditing(key)}
+      >
+        <DetailForm
+          id={key}
+          label={HEALTH_LABELS[field]}
+          kind={field === "blood_group" ? "blood" : "long"}
+          longest={500}
+          initial={value ?? ""}
+          max={today}
+          {...form}
+          onSave={(value, by) => save({ kind: "health", field, value, who: by })}
+        />
+      </Row>
+    );
+  };
+
   const changes = showAll ? details.changes : details.changes.slice(0, CHANGES_SHOWN);
   return (
     <div className="mt-5">
@@ -274,6 +305,15 @@ function Details({
       {details.parents.map((parent) => (
         <ParentBlock key={parent.id} parent={parent} mayChange={mayChange} editing={editing} setEditing={setEditing} form={form} save={save} />
       ))}
+
+      <Heading>{W.health}</Heading>
+      <p className="mt-1 text-muted text-[15px]">{W.healthHint}</p>
+      <dl className="mt-3 flex flex-col gap-5">
+        {healthRow("blood_group")}
+        {healthRow("conditions")}
+        {healthRow("allergies")}
+        {healthRow("medicines")}
+      </dl>
 
       <Heading>{W.emergency}</Heading>
       <p className="mt-1 text-muted text-[15px]">{W.emergencyHint}</p>
@@ -367,6 +407,7 @@ function DetailForm({
   kind,
   initial,
   max,
+  longest = 300,
   speakers,
   speaker,
   onCancel,
@@ -377,6 +418,8 @@ function DetailForm({
   kind: FieldKind;
   initial: string;
   max: string;
+  /** The most letters a long detail takes: 300 for the address, 500 for a health fact, as the database checks. */
+  longest?: number;
   onSave: (value: string | null, who: string) => Promise<DetailSaved>;
 }) {
   const [value, setValue] = useState(initial);
@@ -386,7 +429,7 @@ function DetailForm({
         const fieldId = `detail-${id}`.replace(/[^a-zA-Z0-9_-]/g, "-");
         // The detail's name is already over the form, so the field's own label is for screen readers only.
         const common = { id: fieldId, label: <span className="sr-only">{label}</span>, error: error(), readOnly: busy, value };
-        if (kind === "long") return <TextAreaField {...common} rows={3} maxLength={300} width={WIDTH.wide} onChange={(e) => setValue(e.target.value)} />;
+        if (kind === "long") return <TextAreaField {...common} rows={3} maxLength={longest} width={WIDTH.wide} onChange={(e) => setValue(e.target.value)} />;
         if (kind === "blood")
           return (
             <SelectField {...common} width={WIDTH.short} disabled={busy} onChange={(e) => setValue(e.target.value)}>
