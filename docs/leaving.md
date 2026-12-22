@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at e1f0637
+verified: 2026-12-22 at 91c5f62
 ---
 # When someone leaves the school
 
@@ -602,6 +602,7 @@ whose access has closed.
 | notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
 | notices | withdrawn_by_user_id | staff | kept | Who withdrew a notice, with their name that day (`withdrawn_by_name`): the sender, or the colleague holding it after the sender left, whom its page, the notice as it reached staff and families, and the Rahat bar name (#1149). Kept as it was written. |  |
+| notices | closed_by_user_id | staff | kept | Who closed an overdue notice to families, with their name that day (`closed_by_name`): the sender, or after the sender's last day the admin, whom its page, the family's page and the Rahat bar name (should-have a46). Kept as it was written. |  |
 | notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open; the list before Save shows it. | L7b, #1192 |
 | onboarding_cases | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | pattern_tellings | student_id | child | kept | Which pattern lines on his page his family was told, in what words, kept. After his last day no new line is put to them (`pattern_tellings_due()`, 20261214070000). | `pattern_tellings_due()` |

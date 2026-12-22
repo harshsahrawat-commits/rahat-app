@@ -902,7 +902,7 @@ export const FAMILY_SIGNING_WORDS = {
   },
   errors: {
     notHere: "That form wasn't sent to your family.",
-    notOpen: "This form is signed already, or the school withdrew the notice, so there is nothing to sign.",
+    notOpen: "This form is signed already, or the school withdrew or closed the notice, so there is nothing to sign.",
     answer: "Choose your answer: I give consent, or I do not give consent.",
     notSigned: "Rahat checked your code but couldn't add your signature just now. Ask for a new code and sign again.",
     notFinished: "Every signature is in, but Rahat couldn't finish your signed copy just now. Press Finish to try again.",

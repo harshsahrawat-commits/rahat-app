@@ -58,4 +58,13 @@ describe("signState", () => {
     expect(signState(sign(0), true)).toBe("closed");
     expect(signState({ sign: null }, false)).toBeNull();
   });
+
+  it("on a notice its sender closed after its deadline, a family still short of a signature is closed, and one whose signatures are all in still gets its copy finished (should-have a46)", () => {
+    expect(signState(sign(1), false, true)).toBe("closed");
+    expect(signState(sign(0), false, true)).toBe("closed");
+    expect(signState(sign(2), false, true)).toBe("finishing");
+    expect(signState(sign(2, "2026-12-16T05:00:00Z"), false, true)).toBe("complete");
+    // Withdrawn wins: a withdrawn notice takes nothing, even a finished signature.
+    expect(signState(sign(2), true, true)).toBe("closed");
+  });
 });

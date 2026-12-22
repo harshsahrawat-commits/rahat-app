@@ -9109,6 +9109,9 @@ export type Database = {
           audience_label: string
           body: string
           class_level_ids: string[] | null
+          closed_at: string | null
+          closed_by_name: string | null
+          closed_by_user_id: string | null
           department_id: string | null
           due_on: string | null
           id: string
@@ -9145,6 +9148,9 @@ export type Database = {
           audience_label: string
           body?: string
           class_level_ids?: string[] | null
+          closed_at?: string | null
+          closed_by_name?: string | null
+          closed_by_user_id?: string | null
           department_id?: string | null
           due_on?: string | null
           id?: string
@@ -9181,6 +9187,9 @@ export type Database = {
           audience_label?: string
           body?: string
           class_level_ids?: string[] | null
+          closed_at?: string | null
+          closed_by_name?: string | null
+          closed_by_user_id?: string | null
           department_id?: string | null
           due_on?: string | null
           id?: string
@@ -15211,6 +15220,7 @@ export type Database = {
         Returns: { last_ok_at: string | null; last_run_at: string | null }[]
       }
       close_issue_request: { Args: { p_request: string }; Returns: undefined }
+      close_notice: { Args: { p_notice_id: string }; Returns: undefined }
       close_memory: { Args: { p_entry: string; p_until: string }; Returns: undefined }
       close_record_note: { Args: { p_note: string; p_until: string }; Returns: undefined }
       codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
@@ -16930,6 +16940,7 @@ export type Database = {
       // the principal and the admin (migration 20261111210000).
       notice_done_count: { Args: { p_notice_id: string }; Returns: number | null }
       notice_held_by_me: { Args: { p_notice: string }; Returns: boolean }
+      notice_may_close: { Args: { p_notice: string }; Returns: boolean }
       choose_files_receiver: { Args: { p_school: string; p_staff: string; p_receiver: string | null }; Returns: undefined }
       // Rahat's server only (the service role).
       documents_pass_on_leavers: { Args: { p_limit: number }; Returns: number }
@@ -17284,8 +17295,9 @@ export type Database = {
         }[]
       }
       // Kept by hand: the text of a withdrawn notice, a deadline, the days it
-      // takes, when replies close, Done, the reply and the reminder can all be
-      // empty; Postgres records no nullability for a RETURNS TABLE column.
+      // takes, when replies close, Done, the reply, the reminder and the
+      // closing can all be empty; Postgres records no nullability for a
+      // RETURNS TABLE column.
       parent_notices: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -17308,6 +17320,8 @@ export type Database = {
           title: string
           withdrawn_at: string | null
           withdrawn_by_name: string | null
+          closed_at: string | null
+          closed_by_name: string | null
         }[]
       }
       // Kept by hand, for the same reason as parent_children_display.
