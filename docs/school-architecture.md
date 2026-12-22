@@ -1260,8 +1260,9 @@ children yet.
   and, while Hand on is not shown, to make the next person an admin first.
 - **Handing the account on** (migration `20261223150000`; Harsh, 16 December
   2026; `app/actions/admin-hand-on.ts`). Built, and not shown to schools until
-  the leave balance also counts from the hand-over (`HAND_ON_OPEN` in
-  `lib/staff-page/hand-on.ts`; follow-up migration `20261224100000`). On the
+  the next pull request switches it on with user journey 34 (`HAND_ON_OPEN`
+  in `lib/staff-page/hand-on.ts`); an admin account takes no leave, so there
+  is no leave balance to restart. On the
   admin account's page on People, the principal in force, or another admin
   but never the account's own holder, types the next person's name and an
   address of theirs that signs in to nothing else in Rahat, and presses Hand
@@ -1283,8 +1284,10 @@ children yet.
   with the first month that begins on or after the hand-over
   (`my_own_pay_from()`). Rahat then moves the sign-in to the new address,
   clears anything pending on it, signs the account out on every device and
-  emails both addresses. An account whose sign-in also opens another account
-  (staff at another school, or a family's) is not handed on.
+  emails both addresses; a hand-over its server did not finish is finished by
+  pressing Hand on again or by Rahat's clock (`admin_hand_ons_to_finish()`).
+  An account whose sign-in also opens another account (staff at another
+  school, or a family's) is not handed on.
 
 ### How a school gets its first admin
 

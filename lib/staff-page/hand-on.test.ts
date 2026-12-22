@@ -26,7 +26,7 @@ describe("handing the admin account on, before the database is asked", () => {
 
 describe("the database's refusals of a hand-over, in words", () => {
   it("has words for every refusal hand_on_admin_account() raises", () => {
-    const body = MIGRATION.slice(MIGRATION.indexOf("function public.hand_on_admin_account"), MIGRATION.indexOf("function public.admin_hand_on_offered"));
+    const body = MIGRATION.slice(MIGRATION.indexOf("function public.hand_on_admin_account"), MIGRATION.indexOf("function public.admin_hand_on_finished"));
     const hints = [...body.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]!);
     expect(new Set(hints)).toEqual(
       new Set([
@@ -53,14 +53,23 @@ describe("the database's refusals of a hand-over, in words", () => {
     expect(handOnRefusal({ code: "08006" })).toBeNull();
   });
 
-  it("reads the database's answer, and nothing else as one", () => {
-    expect(handedOn({ user_id: "u1", previous_name: "Anita Desai", previous_email: "anita@example.test", copies: [] })).toEqual({
+  it("reads the database's answer: the hand-over to finish, the sign-in to move, Anita before and Kavita next, and the diary copies to remove; nothing else counts as one", () => {
+    const answer = { hand_over: 41, user_id: "u1", previous_name: "Anita Desai", previous_email: "anita@example.test", next_name: "Kavita Rao", copies: ["doc-1", "doc-2"] };
+    expect(handedOn(answer)).toEqual({
+      handOver: 41,
       userId: "u1",
       previousName: "Anita Desai",
       previousEmail: "anita@example.test",
+      nextName: "Kavita Rao",
+      copies: ["doc-1", "doc-2"],
     });
-    expect(handedOn({ user_id: "u1", previous_name: null, previous_email: null })).toEqual({ userId: "u1", previousName: "", previousEmail: null });
+    // An account that had no name or address before, and no copies.
+    expect(handedOn({ ...answer, previous_name: null, previous_email: null, copies: null })).toMatchObject({ previousName: "", previousEmail: null, copies: [] });
     expect(handedOn(null)).toBeNull();
     expect(handedOn({ previous_name: "Anita" })).toBeNull();
+    // Without the hand-over it answers for, or the next person, nothing could be finished or told.
+    expect(handedOn({ ...answer, hand_over: undefined })).toBeNull();
+    expect(handedOn({ ...answer, hand_over: "41" })).toBeNull();
+    expect(handedOn({ ...answer, next_name: "" })).toBeNull();
   });
 });

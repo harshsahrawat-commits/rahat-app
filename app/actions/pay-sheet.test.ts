@@ -68,7 +68,7 @@ function setup(extra: MockResponses = {}, slips: unknown[] = [sunitaSlip]) {
       "rpc.schools_i_pay": { data: [SCHOOL] },
       "staff.select": { data: staff },
       "payslips.select": (chain) =>
-        isCodes(chain) ? { data: [{ id: id(90), staff_id: ASHA, sheet_code: "E-014" }] } : { data: slips },
+        isCodes(chain) ? { data: [{ id: id(90), staff_id: ASHA, month: "2026-10-01", sheet_code: "E-014" }] } : { data: slips },
       "pay_batches.select": { data: null },
       ...extra,
     },
@@ -502,6 +502,8 @@ describe("a sheet for a month before the admin account was handed on (2026122315
     setup({
       "staff.select": { data: [{ ...staff[0], full_name: "Kavita Rao", email: "kavita@school.in" }, ...staff.slice(1)] },
       "rpc.pay_names_in_month": { data: [{ staff_id: ASHA, name: "Anita Rao", email: "anita@school.in" }] },
+      // Kavita's months begin in December (admin_hand_over_months(), tested on a real database, check 20).
+      "rpc.admin_hand_over_months": { data: [{ staff_id: ASHA, first_month: "2026-12-01" }] },
     });
 
   it("matches October's row for Anita Rao at her own address to the account, and lists Anita, not Kavita, as not on a sheet without her", async () => {
@@ -524,6 +526,37 @@ describe("a sheet for a month before the admin account was handed on (2026122315
     book.getWorksheet(W.templateSheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1, 4)));
     expect(rows).toContainEqual(["Anita Rao", "E-014", "anita@school.in"]);
     expect(rows.flat()).not.toContain("Kavita Rao");
+  });
+});
+
+describe("a sheet for a month after the admin account was handed on (20261223150000; review of #1571, finding 4)", () => {
+  // December is Kavita Rao's own month: the database names nobody before her (pay_names_in_month() answers no row),
+  // and E-014 is the code Anita's October payslip carried, so in December it is nobody's.
+  const kavitasMonth = () =>
+    setup({
+      "staff.select": { data: [{ ...staff[0], full_name: "Kavita Rao", email: "kavita@school.in" }, ...staff.slice(1)] },
+      "rpc.pay_names_in_month": { data: [] },
+      "rpc.admin_hand_over_months": { data: [{ staff_id: ASHA, first_month: "2026-12-01" }] },
+    });
+
+  it("reads December's row for Anita Rao with her old code E-014 and her address as not found, never as Kavita's pay", async () => {
+    const supabase = kavitasMonth();
+    const check = await checkPaySheet("sunrise", "2026-12", sheet([HEADINGS, "1,Anita Rao,E-014,anita@school.in,30000,,,30000,,30000,"]));
+    expect(check.ok && check.ready).toBe(0);
+    expect(check.ok && check.problems).toContainEqual({ row: 2, words: W.problems.notFound("Anita Rao", "December 2026") });
+    expect(supabase.callsFor("rpc.admin_hand_over_months")).toEqual([expect.objectContaining({ args: [{ p_school: SCHOOL }] })]);
+  });
+
+  it("gives December's template with Kavita Rao's name and address on the account's row and no code: E-014 was Anita's", async () => {
+    kavitasMonth();
+    const made = await paySheetTemplate("sunrise", "2026-12");
+    const ExcelJS = (await import("exceljs")).default;
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(Buffer.from(made.ok ? made.base64 : "", "base64") as never);
+    const rows: unknown[][] = [];
+    book.getWorksheet(W.templateSheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1, 4)));
+    expect(rows).toContainEqual(["Kavita Rao", "", "kavita@school.in"]);
+    expect(rows.flat()).not.toContain("E-014");
   });
 });
 

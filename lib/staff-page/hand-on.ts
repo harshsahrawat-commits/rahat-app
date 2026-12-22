@@ -14,9 +14,10 @@ import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
 import { HAND_ON_WORDS as W } from "./hand-on-words";
 
 /**
- * Whether schools see "Hand on this account" yet. Off until the next holder's own leave also starts at the hand-over,
- * as their own pay already does (the coordinator, 22 December 2026: the button must not reach schools before that);
- * the pull request that brings the leave (migration 20261224100000) switches it on and walks it as a user journey.
+ * Whether schools see "Hand on this account" yet. Off in the pull request that brings the database's half (migration
+ * 20261223150000), so the button reaches schools only with the next one, which switches it on and walks it as user
+ * journey 34 (the coordinator, 22 December 2026). The next holder's pay and leave already start at the hand-over:
+ * an admin account takes no leave in Rahat.
  */
 export const HAND_ON_OPEN = false;
 
@@ -67,14 +68,32 @@ export function handOnRefusal(error: { code?: string | null; hint?: string | nul
   }
 }
 
-/** What hand_on_admin_account() answers, checked: the sign-in to move and who held the account before. */
-export function handedOn(data: unknown): { userId: string; previousName: string; previousEmail: string | null } | null {
+/** What hand_on_admin_account() answers, checked. */
+export type HandedOn = {
+  /** The hand-over's ledger line, which its finishing lines name (admin_hand_on_finished()). */
+  handOver: number;
+  /** The sign-in to move. */
+  userId: string;
+  previousName: string;
+  previousEmail: string | null;
+  /** The next person as the records carry them: on a press again, the name typed the first time. */
+  nextName: string;
+  /** The person before's diary copies to remove from Supermemory; none once removed. */
+  copies: string[];
+};
+
+export function handedOn(data: unknown): HandedOn | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
   if (typeof d.user_id !== "string" || !d.user_id) return null;
+  if (typeof d.hand_over !== "number" || !Number.isSafeInteger(d.hand_over) || d.hand_over <= 0) return null;
+  if (typeof d.next_name !== "string" || !d.next_name) return null;
   return {
+    handOver: d.hand_over,
     userId: d.user_id,
     previousName: typeof d.previous_name === "string" ? d.previous_name : "",
     previousEmail: typeof d.previous_email === "string" && d.previous_email ? d.previous_email : null,
+    nextName: d.next_name,
+    copies: Array.isArray(d.copies) ? d.copies.filter((c): c is string => typeof c === "string" && c.length > 0) : [],
   };
 }

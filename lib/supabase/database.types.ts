@@ -13838,7 +13838,31 @@ export type Database = {
         }
         Returns: string
       }
+      admin_hand_on_finished: { Args: { p_hand_over: number; p_step: string }; Returns: undefined }
       admin_hand_on_offered: { Args: { p_school: string; p_staff: string }; Returns: boolean }
+      // Kept by hand: the account's sign-in and the payload's words can be empty
+      // (an account no longer signed in, an address the account never had).
+      admin_hand_ons_to_finish: {
+        Args: { p_limit?: number; p_settled?: string }
+        Returns: {
+          by_name: string | null
+          copies: string[]
+          hand_over: number
+          next_email: string | null
+          next_name: string | null
+          previous_email: string | null
+          previous_name: string | null
+          school_id: string
+          school_name: string
+          sign_in: boolean
+          staff_id: string
+          user_id: string | null
+        }[]
+      }
+      admin_hand_over_months: {
+        Args: { p_school: string }
+        Returns: { first_month: string; staff_id: string }[]
+      }
       admin_holds: { Args: { p_code: string }; Returns: boolean }
       // Kept by hand: capacity, free, seats_offered, standard_level and streams
       // can be empty (see admission_seats). Called only by Rahat's own functions.

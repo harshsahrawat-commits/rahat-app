@@ -83,6 +83,18 @@ export async function namesInMonth(db: Actor["supabase"], schoolId: string, mont
   return new Map(rows.filter((r) => r.name).map((r) => [r.staff_id, { name: r.name, email: r.email ?? null }] as const));
 }
 
+/**
+ * Where each holder's months begin, for each admin account handed on at the school (admin_hand_over_months(),
+ * 20261223150000), oldest first: the pay sheet counts an employee code only from payslips of the same holder's months
+ * (holderOf()), so the code Anita's payslips carried never finds Kavita. Empty for most schools.
+ */
+export async function handOverMonths(db: Actor["supabase"], schoolId: string): Promise<Map<string, string[]>> {
+  const rows = readData(await db.rpc("admin_hand_over_months", { p_school: schoolId })) ?? [];
+  const months = new Map<string, string[]>();
+  for (const r of rows) months.set(r.staff_id, [...(months.get(r.staff_id) ?? []), r.first_month]);
+  return months;
+}
+
 /** The staff row as it was named in that month. */
 const namedThen = (row: StaffRow, then: Map<string, HeldThen>): StaffRow => ({ ...row, full_name: then.get(row.id)?.name ?? row.full_name });
 

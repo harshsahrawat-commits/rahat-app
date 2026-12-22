@@ -35,8 +35,8 @@ import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/she
 import { emailPayslipsNote, payKeyUsed } from "@/lib/leaving/after-days";
 import { codeKey, matchRows } from "@/lib/pay/match";
 import { monthFromSlug, monthWords, payLines, rupees, type PayLine } from "@/lib/pay/payslip";
-import { monthOf, onStaffIn, payDayProblem } from "@/lib/pay/salaries";
-import { allRows, namesInMonth } from "@/lib/pay/salaries-reads";
+import { holderOf, monthOf, onStaffIn, payDayProblem } from "@/lib/pay/salaries";
+import { allRows, handOverMonths, namesInMonth } from "@/lib/pay/salaries-reads";
 import { SALARIES_WORDS as S } from "@/lib/pay/salaries-words";
 import {
   addsUp,
@@ -198,15 +198,15 @@ type Slip = {
 
 /** What the school holds that the sheet is read against. Throws when a read fails. */
 async function schoolFor(actor: Actor, month: string) {
-  const [rows, codes, slips, layout, then] = await Promise.all([
+  const [rows, codes, slips, layout, then, handedOver] = await Promise.all([
     allRows<{ id: string; full_name: string | null; email: string | null; joined_on: string | null; left_on: string | null }>((from, to) =>
       actor.supabase.from("staff").select("id, full_name, email, joined_on, left_on").eq("school_id", actor.schoolId).order("id").range(from, to),
     ),
     // Oldest first, so the last code a person had is the one the template gives.
-    allRows<{ id: string; staff_id: string; sheet_code: string }>((from, to) =>
+    allRows<{ id: string; staff_id: string; month: string; sheet_code: string }>((from, to) =>
       actor.supabase
         .from("payslips")
-        .select("id, staff_id, sheet_code")
+        .select("id, staff_id, month, sheet_code")
         .eq("school_id", actor.schoolId)
         .not("sheet_code", "is", null)
         .order("created_at")
@@ -232,6 +232,7 @@ async function schoolFor(actor: Actor, month: string) {
       .limit(1)
       .maybeSingle(),
     namesInMonth(actor.supabase, actor.schoolId, month),
+    handOverMonths(actor.supabase, actor.schoolId),
   ]);
   if (layout.error) throw layout.error;
   // An admin account handed on since is the person before's in their own months (20261223150000): the sheet, its
@@ -241,15 +242,23 @@ async function schoolFor(actor: Actor, month: string) {
     return held ? { ...s, full_name: held.name, email: held.email } : s;
   });
 
+  // An admin account's code counts only from payslips of the same holder as the sheet's month (review of #1571,
+  // finding 4): the code on Anita's payslips is hers, so in Kavita's months it finds nobody, and her template has none.
+  const sameHolder = (c: { staff_id: string; month: string }) => {
+    const firsts = handedOver.get(c.staff_id);
+    return !firsts || holderOf(firsts, c.month) === holderOf(firsts, month);
+  };
+  const ownCodes = codes.filter(sameHolder);
+
   // A code an earlier payslip gave one person only; a code two people had names nobody.
   const owners = new Map<string, Set<string>>();
-  for (const c of codes) {
+  for (const c of ownCodes) {
     const key = codeKey(c.sheet_code);
     owners.set(key, (owners.get(key) ?? new Set()).add(c.staff_id));
   }
   const byCode = new Map([...owners].filter(([, ids]) => ids.size === 1).map(([key, ids]) => [key, [...ids][0]!] as const));
   const lastCode = new Map<string, string>();
-  for (const c of codes) lastCode.set(c.staff_id, c.sheet_code);
+  for (const c of ownCodes) lastCode.set(c.staff_id, c.sheet_code);
 
   const inForce = new Map<string, Slip>();
   for (const s of slips) if (!inForce.has(s.staff_id)) inForce.set(s.staff_id, s);

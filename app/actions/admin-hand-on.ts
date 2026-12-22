@@ -14,29 +14,29 @@
  * in one transaction it puts the next person's name and address on the
  * account, erases the person before's diary, chats with Rahat and the rest of
  * what is erased when someone leaves, and writes the ledger line. Only then
- * does Rahat's server move the sign-in, which the admin API alone can do:
- * it ends the account's sessions, changes the sign-in address to the next
- * person's (applied at once, with no confirmation email), and ends any session
- * again, so nobody who was signed in, or who signed in with a code to the old
- * address in between, stays in. Both addresses are then told, and the old
- * diary's Supermemory copies are removed, as the memory clock does for a
- * leaver.
+ * does Rahat's server finish it (lib/staff-page/hand-on-finish.ts): it moves
+ * the sign-in, which the admin API alone can do, ending every session before
+ * and after so nobody who was signed in, or who signed in with a code to the
+ * old address in between, stays in; it tells both addresses; and, after
+ * answering, it removes the old diary's Supermemory copies.
  *
- * NOT ONE TRANSACTION. If ending the sessions or moving the sign-in fails
- * after the database has changed, the person is told to press Hand on again:
- * the address still differs from the sign-in's, so the database lets the same
- * hand-over through a second time, and it finishes. The admin client is made
+ * NOT ONE TRANSACTION. Each finished step is a line in the ledger. If the
+ * sign-in could not move, the person is told to press Hand on again: the
+ * address still differs from the sign-in's, so the database lets the same
+ * hand-over through a second time. If it moved but the server stopped before
+ * the rest, a press again with the same address answers the unfinished
+ * hand-over once more and the rest runs; Rahat's clock finishes one nobody
+ * presses again (lib/staff-page/hand-on-clock.ts). The admin client is made
  * before anything changes, so a copy of Rahat without it refuses at once.
  */
 
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
-import { sendAdminHandOn } from "@/lib/email/admin-hand-on";
-import { diaryNamespace } from "@/lib/memory/copy.mjs";
 import { memoryCopy } from "@/lib/memory/operations";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import { checkHandOn, handedOn, handOnRefusal, type HandOnRefusal } from "@/lib/staff-page/hand-on";
+import { finishSignIn, removeCopies } from "@/lib/staff-page/hand-on-finish";
 import { HAND_ON_WORDS as W } from "@/lib/staff-page/hand-on-words";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COULDNT_REACH } from "@/lib/supabase/access";
@@ -86,43 +86,39 @@ export async function handOnAdminAccount(
   const account = handedOn(handed.data);
   if (!account) return failed("hand_on_admin_account answer", handed.data);
 
-  // The sign-in moves: sessions end, the address changes, and sessions end again.
-  const ended = await admin.rpc("auth_end_sessions", { target: account.userId });
-  if (ended.error) {
-    console.error("[admin-hand-on] auth_end_sessions failed:", ended.error);
-    return { ok: false, error: W.refusals.notMoved(name) };
-  }
-  const moved = await admin.auth.admin.updateUserById(account.userId, { email, email_confirm: true });
-  if (moved.error) {
-    // Another sign-in took the address since the database checked it. The records already carry the next
-    // person's name, so another address, pressed again, finishes the hand-over and still names the person before.
-    if (moved.error.code === "email_exists") return { ok: false, error: W.refusals.takenAfter(name), field: "email" };
-    console.error("[admin-hand-on] moving the sign-in failed:", moved.error);
-    return { ok: false, error: W.refusals.notMoved(name) };
-  }
-  const endedAgain = await admin.rpc("auth_end_sessions", { target: account.userId });
-  // Every session ended a moment ago, and the old address no longer signs in,
-  // so a failure here is only logged.
-  if (endedAgain.error) console.error("[admin-hand-on] ending sessions after the move failed:", endedAgain.error);
+  // On a press again, the records keep the name typed the first time.
+  const nextName = account.nextName;
 
-  // The person before's diary copies go, as for a leaver (lib/memory/clock.ts).
-  const namespace = diaryNamespace(actor.schoolId, "staff", account.userId);
+  // The person before's diary copies go after answering, as for a leaver,
+  // whether or not the sign-in moves now: what they held is already erased.
   after(async () => {
-    const copy = memoryCopy();
-    if (copy && !(await copy.removeNamespace(namespace))) {
-      console.error("[admin-hand-on] the diary's Supermemory copies were not removed; the re-index command removes them");
-    }
+    const copies = await removeCopies(admin, memoryCopy(), {
+      handOver: account.handOver,
+      schoolId: actor.schoolId,
+      userId: account.userId,
+      copies: account.copies,
+    });
+    if (copies === "left") console.error("[admin-hand-on] the diary's Supermemory copies were not removed yet; Rahat's clock removes them");
   });
 
-  const sent = await sendAdminHandOn({
+  // The sign-in moves: sessions end, the address changes, sessions end again, and both addresses are told.
+  const signIn = await finishSignIn(admin, {
+    handOver: account.handOver,
+    userId: account.userId,
     school: school.data.name,
     by: actor.fullName ?? "Your school",
     previousName: account.previousName,
     previousEmail: account.previousEmail,
-    nextName: name,
+    nextName,
     nextEmail: email,
   });
+  if (!signIn.ok) {
+    // Another sign-in took the address since the database checked it. The records already carry the next
+    // person's name, so another address, pressed again, finishes the hand-over and still names the person before.
+    if (signIn.reason === "taken") return { ok: false, error: W.refusals.takenAfter(nextName), field: "email" };
+    return { ok: false, error: W.refusals.notMoved(nextName) };
+  }
+
   revalidatePath("/[school]", "layout");
-  // An account with no address before had nobody to tell.
-  return { ok: true, name, email, told: { before: sent.before === null || sent.before.ok, next: sent.next.ok } };
+  return { ok: true, name: nextName, email, told: signIn.told };
 }
