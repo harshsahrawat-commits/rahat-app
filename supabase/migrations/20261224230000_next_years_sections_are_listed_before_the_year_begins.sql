@@ -36,11 +36,13 @@
 --      first Class after their own, in the school's own order, that has a
 --      Section next year (a Class added in between takes them); the school's
 --      last Class starts on its own list, as leaving, because they have
---      finished school. A child's line counts only on the list they start on,
---      or on their own Class's list when a person put it there (repeating, or
---      leaving by hand): a line Rahat filled, or a line left on a Class the
---      child is no longer in (their Class corrected during the year), stops
---      counting, and the child is back on the list they start on, not yet
+--      finished school. Each line keeps the Class the child was in this year
+--      when it was made, and counts only while that is still their Class: on
+--      the list they start on; on their own Class's list when a person marked
+--      them repeating; or on any list when a person marked them leaving. Any
+--      other line stops counting (a line Rahat filled on a list they no longer
+--      start on, or a line made before their Class was corrected during the
+--      year), and the child is back on the list they start on, not yet
 --      placed, for its holder to place. So the present top Class of a growing
 --      school, filled as leaving, moves onto the new top Class's list once it
 --      has a Section next year. A Class the school no longer runs (no Section
@@ -205,6 +207,10 @@ create table public.next_year_list_children (
   list_id uuid not null,
   student_id uuid not null,
   admission_id uuid not null,
+  -- The child's Class this year when the line was made: the line counts only
+  -- while it still is (next_year_children_lines()), so a Class corrected
+  -- during the year never carries an old line along.
+  from_class_level_id uuid not null,
   -- placed (in to_section_id, a Section of the list's Class next year), leaves, or null: not yet placed.
   outcome text,
   to_section_id uuid,
@@ -218,6 +224,7 @@ create table public.next_year_list_children (
   foreign key (list_id, session_id, school_id) references public.next_year_lists (id, session_id, school_id) on delete cascade,
   foreign key (student_id, school_id) references public.students (id, school_id) on delete restrict,
   foreign key (admission_id, student_id, school_id) references public.student_admissions (id, student_id, school_id) on delete restrict,
+  foreign key (from_class_level_id, school_id) references public.class_levels (id, school_id) on delete cascade,
   -- The Section is next year's: removing it leaves the child not yet placed (below).
   foreign key (to_section_id, session_id, school_id) references public.sections (id, session_id, school_id)
     on delete set null (to_section_id),
@@ -394,9 +401,11 @@ comment on function public.next_year_children_here(uuid) is
 
 -- Each of this year's children for a next school year: the Class whose list
 -- they start on, if it has a Section next year, or else the Class they wait
--- for; and their line, if it counts. A line counts on the list they start
--- on, or on their own Class's list when a person put it there, and only
--- while that list's Class has a Section next year.
+-- for; and their line, if it counts. A line counts only while the child is
+-- still in the Class it was made from, and that list's Class has a Section
+-- next year: on the list they start on, on their own Class's list when a
+-- person marked them repeating, or on any list when a person marked them
+-- leaving.
 create or replace function public.next_year_children_lines(p_session uuid)
 returns table (student_id uuid, admission_id uuid, place_id uuid, section_id uuid, class_level_id uuid,
                starts_on_class_level_id uuid, waits_for_class_level_id uuid, line_id uuid, line_list_id uuid)
@@ -404,7 +413,11 @@ language sql stable security definer set search_path = '' as $$
   with here as (
     select h.* from public.next_year_children_here(p_session) h
   ),
-  classes as (
+  -- "materialized" works each Class's start out once: left to Postgres, a
+  -- step used once is folded into the query below and worked out again for
+  -- every child (2,000 children took 5 to 10 seconds to read or open one
+  -- list, and Supabase stops a signed-in query at about 8; with it, 0.1).
+  classes as materialized (
     select c.class_level_id, st.start,
            st.start is not null and exists (
              select 1 from public.sections sec where sec.session_id = p_session and sec.class_level_id = st.start
@@ -424,15 +437,16 @@ language sql stable security definer set search_path = '' as $$
         from public.next_year_list_children line
         join public.next_year_lists l on l.id = line.list_id
        where line.session_id = p_session and line.student_id = h.student_id
+         and line.from_class_level_id = h.class_level_id
          and exists (select 1 from public.sections sec
                       where sec.session_id = p_session and sec.class_level_id = l.class_level_id)
          and ((c.start_runs and l.class_level_id = c.start)
-              or (l.class_level_id = h.class_level_id and line.filled_by = 'by_hand'))
+              or (line.filled_by = 'by_hand' and (l.class_level_id = h.class_level_id or line.outcome = 'leaves')))
     ) ln on true;
 $$;
 revoke execute on function public.next_year_children_lines(uuid) from public, anon, authenticated, service_role;
 comment on function public.next_year_children_lines(uuid) is
-  'Internal: each of this year''s children for a next school year (next_year_children_here()), with the Class whose list they start on when it has a Section next year (next_year_start_class()), else the Class they wait for, and their line when it counts: on the list they start on, or on their own Class''s list put there by hand, while that Class has a Section next year. Lane 2 (c46 + b52).';
+  'Internal: each of this year''s children for a next school year (next_year_children_here()), with the Class whose list they start on when it has a Section next year (next_year_start_class()), else the Class they wait for, and their line when it counts: while the child is still in the Class it was made from and its list''s Class has a Section next year, on the list they start on, on their own Class''s list when a person marked them repeating, or on any list when a person marked them leaving. Lane 2 (c46 + b52).';
 
 -- Every child on a list now: those whose line counts on it, and those who
 -- start on it with no line that counts; each with this year's place, and only
@@ -532,14 +546,16 @@ begin
   v_filled_by := case v_way when 'spread_by_results' then 'spread_by_results' else 'kept_together' end;
   -- The last Class's own children: they have finished school.
   insert into public.next_year_list_children
-    (school_id, session_id, list_id, student_id, admission_id, outcome, filled_by, set_by)
-  select v_session.school_id, v_session.id, v_list.id, m.student_id, m.admission_id, 'leaves', v_filled_by, v_staff
+    (school_id, session_id, list_id, student_id, admission_id, from_class_level_id, outcome, filled_by, set_by)
+  select v_session.school_id, v_session.id, v_list.id, m.student_id, m.admission_id, m.this_year_class_level_id,
+         'leaves', v_filled_by, v_staff
     from public.next_year_list_members(v_list.id) m
    where m.line_id is null and m.this_year_class_level_id = v_class.id
   -- A child on it with no line that counts may still have one that no longer
   -- does (on another Class's list): it is replaced.
   on conflict (session_id, student_id) do update
-     set list_id = excluded.list_id, admission_id = excluded.admission_id, outcome = excluded.outcome,
+     set list_id = excluded.list_id, admission_id = excluded.admission_id,
+         from_class_level_id = excluded.from_class_level_id, outcome = excluded.outcome,
          to_section_id = excluded.to_section_id, filled_by = excluded.filled_by, set_by = excluded.set_by,
          set_at = now();
   get diagnostics v_filled = row_count;
@@ -558,7 +574,7 @@ begin
     -- number of children, give or take one.
     for v_child in
       with coming as (
-        select m.student_id, m.admission_id
+        select m.student_id, m.admission_id, m.this_year_class_level_id
           from public.next_year_list_members(v_list.id) m
          where m.line_id is null and m.this_year_class_level_id <> v_class.id
       ),
@@ -573,7 +589,7 @@ begin
                                    and a.published_at is not null and a.archived_at is null
          group by c.student_id
       )
-      select c.student_id, c.admission_id,
+      select c.student_id, c.admission_id, c.this_year_class_level_id,
              case when r.score is null then 4
                   else ntile(3) over (partition by r.score is null order by r.score desc, c.student_id) end as band,
              r.score
@@ -592,11 +608,13 @@ begin
         end if;
       end loop;
       insert into public.next_year_list_children
-        (school_id, session_id, list_id, student_id, admission_id, outcome, to_section_id, filled_by, set_by)
-      values (v_session.school_id, v_session.id, v_list.id, v_child.student_id, v_child.admission_id, 'placed',
-              v_secs[v_pick], v_filled_by, v_staff)
+        (school_id, session_id, list_id, student_id, admission_id, from_class_level_id, outcome, to_section_id,
+         filled_by, set_by)
+      values (v_session.school_id, v_session.id, v_list.id, v_child.student_id, v_child.admission_id,
+              v_child.this_year_class_level_id, 'placed', v_secs[v_pick], v_filled_by, v_staff)
       on conflict (session_id, student_id) do update
-         set list_id = excluded.list_id, admission_id = excluded.admission_id, outcome = excluded.outcome,
+         set list_id = excluded.list_id, admission_id = excluded.admission_id,
+             from_class_level_id = excluded.from_class_level_id, outcome = excluded.outcome,
              to_section_id = excluded.to_section_id, filled_by = excluded.filled_by, set_by = excluded.set_by,
              set_at = now();
       v_band[v_pick] := v_band[v_pick] + 1;
@@ -607,8 +625,9 @@ begin
     -- Kept together: each child to the Section of next year with the name of
     -- theirs this year (3-A to 4-A); with none of that name, not yet placed.
     insert into public.next_year_list_children
-      (school_id, session_id, list_id, student_id, admission_id, outcome, to_section_id, filled_by, set_by)
-    select v_session.school_id, v_session.id, v_list.id, m.student_id, m.admission_id,
+      (school_id, session_id, list_id, student_id, admission_id, from_class_level_id, outcome, to_section_id,
+       filled_by, set_by)
+    select v_session.school_id, v_session.id, v_list.id, m.student_id, m.admission_id, m.this_year_class_level_id,
            case when nxt.id is null then null else 'placed' end, nxt.id, v_filled_by, v_staff
       from public.next_year_list_members(v_list.id) m
       join public.sections here on here.id = m.this_year_section_id
@@ -621,7 +640,8 @@ begin
       ) nxt on true
      where m.line_id is null and m.this_year_class_level_id <> v_class.id
     on conflict (session_id, student_id) do update
-       set list_id = excluded.list_id, admission_id = excluded.admission_id, outcome = excluded.outcome,
+       set list_id = excluded.list_id, admission_id = excluded.admission_id,
+           from_class_level_id = excluded.from_class_level_id, outcome = excluded.outcome,
            to_section_id = excluded.to_section_id, filled_by = excluded.filled_by, set_by = excluded.set_by,
            set_at = now();
     get diagnostics v_added = row_count;
@@ -742,14 +762,17 @@ begin
   end if;
 
   insert into public.next_year_list_children
-    (school_id, session_id, list_id, student_id, admission_id, outcome, to_section_id, filled_by, set_by, set_at)
+    (school_id, session_id, list_id, student_id, admission_id, from_class_level_id, outcome, to_section_id,
+     filled_by, set_by, set_at)
   values (v_list.school_id, v_list.session_id, v_target, p_student, v_member.admission_id,
+          v_member.this_year_class_level_id,
           case p_outcome when 'repeats' then null else p_outcome end,
           case p_outcome when 'placed' then p_to_section end,
           'by_hand', v_staff, now())
   on conflict (session_id, student_id) do update
      set list_id = excluded.list_id, outcome = excluded.outcome, to_section_id = excluded.to_section_id,
-         admission_id = excluded.admission_id, filled_by = 'by_hand', set_by = excluded.set_by, set_at = now();
+         admission_id = excluded.admission_id, from_class_level_id = excluded.from_class_level_id,
+         filled_by = 'by_hand', set_by = excluded.set_by, set_at = now();
 
   insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
   values (v_list.school_id, v_staff, 'student', p_student, 'student.next_year_place_set',

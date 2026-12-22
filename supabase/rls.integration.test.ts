@@ -27427,6 +27427,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]),
       );
     /** Inside inTx, on the owner connection: the ledger lines saying a list was opened again, for this reason and child. */
+    /** Inside inTx, on the owner connection: a Section of a Class this year, the one an earlier case left (step 3's
+     * Class IV has its 4-A) or a new A. */
+    const thisYearSection = async (level: string) =>
+      insId(
+        `with made as (
+           insert into sections (school_id, session_id, class_level_id, name, capacity)
+           select $1, $2, $3, 'A', 40
+            where not exists (select 1 from sections where session_id = $2 and class_level_id = $3)
+           returning id
+         )
+         select id from made
+         union all
+         select id from sections where session_id = $2 and class_level_id = $3
+         order by id
+         limit 1`,
+        [S1, s.sess1, level],
+      );
+    /** Inside inTx, on the owner connection: a child's Class this year corrected, as the office moves a child put
+     * in the wrong Section: the old place ends yesterday and the new one starts today. */
+    const correctThisYear = async (child: string, from: string, to: string) => {
+      await client.query(
+        `update enrollments set valid_to = (now() at time zone 'Asia/Kolkata')::date - 1, status = 'withdrawn'
+          where student_id = $1 and section_id = $2 and valid_to is null`,
+        [child, from],
+      );
+      await client.query(
+        `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+         select $1, e.student_id, e.admission_id, $2, $3, (now() at time zone 'Asia/Kolkata')::date
+           from enrollments e where e.student_id = $4 and e.section_id = $5`,
+        [S1, to, s.sess1, child, from],
+      );
+    };
     const reopened = async (list: string, reason: string, child: string) =>
       one(
         await client.query<{ n: number }>(
@@ -27987,6 +28019,100 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await lineOf(seven, s.stuPriB)).toMatchObject({ line_id: null, outcome: null });
         expect(await hintFrom(SET, [seven, s.stuPriB, "leaves", null])).toBe("no error");
         expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "leaves", filled_by: "by_hand" });
+      });
+    });
+
+    it("a child placed by hand whose Class is then corrected does not repeat a year nobody chose: Mrs Rao moves Kabir (3-B) to 4-A, his Class this year is corrected to Class IV, and he is no longer on Class IV's list but on Class VII's, kept together in 7-A", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        const n7A = await insSection(S1, fx.next, s.lvl7, "A");
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("no error");
+        await as(null);
+        await correctThisYear(s.stuPriB, s.secPriB, await thisYearSection(fx.four));
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: n7A, filled_by: "kept_together" });
+      });
+    });
+
+    it("a child Rahat listed as leaving school whose Class is then corrected is not left leaving: Arjun, filled as leaving on Class VII's list, is corrected to Class IV this year, and Class VII's list shows him not yet placed and does not save without him", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await insSection(S1, fx.next, s.lvl7, "A");
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuSec)).toMatchObject({ outcome: "leaves", filled_by: "kept_together" });
+        await as(null);
+        await correctThisYear(s.stuSec, s.secSec, await thisYearSection(fx.four));
+        await as(ADM);
+        expect(await lineOf(seven, s.stuSec)).toMatchObject({ line_id: null, outcome: null });
+        expect(await hintFrom(SAVE, [seven])).toBe("next_year_child_unplaced");
+      });
+    });
+
+    it("a leaving a person marked by hand stays when the school adds a Class between: Mrs Rao marks Meera (3-A) as leaving on Class IV's list, the admin adds a Bridge Class between Class III and Class IV and opens its list, and Meera is not on it but still leaves on Class IV's list", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "leaves", null])).toBe("no error");
+        await as(null);
+        await client.query("update class_levels set sort_order = 15 where id = $1", [fx.four]);
+        const bridge = await newClass(S1, "Bridge Class", "BR", 14, 4);
+        await insSection(S1, fx.next, bridge, "A");
+        await as(ADM);
+        const list = await open(bridge, fx.next);
+        expect(await lineOf(list, s.stuPriA)).toBeUndefined();
+        expect(await lineOf(list, s.stuPriB)).toBeDefined();
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriA)).toMatchObject({ outcome: "leaves", filled_by: "by_hand" });
+      });
+    });
+
+    it("a child marked as repeating is back on the list they come up to once their own Class has no Section next year: Mrs Rao marks Meera as repeating, the admin then removes next year's 3-A and 3-B, and Meera is on Class IV's list, not yet placed, and on Class III's no longer", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+        expect(await lineOf(four, s.stuPriA)).toBeUndefined();
+        await as(null);
+        const three = one(
+          await client.query<{ id: string }>("select id from next_year_lists where session_id = $1 and class_level_id = $2", [
+            fx.next,
+            s.lvl3,
+          ]),
+        ).id;
+        await client.query("delete from sections where id = any($1::uuid[])", [[fx.n3A, fx.n3B]]);
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriA)).toMatchObject({ line_id: null, outcome: null });
+        await as(ADM);
+        expect(await lineOf(three, s.stuPriA)).toBeUndefined();
+      });
+    });
+
+    it("changing a child on a saved list keeps it saved: Mrs Rao saves Class IV's list, then moves Kabir from 4-B to 4-A and marks Meera as leaving, and the list stays saved with no line saying it was opened again", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SAVE, [four])).toBe("no error");
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("no error");
+        expect(await hintFrom(SET, [four, s.stuPriA, "leaves", null])).toBe("no error");
+        await as(null);
+        expect(await statusOf(four)).toMatchObject({ status: "saved" });
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              "select count(*)::int as n from events where action = 'next_year_list.reopened' and entity_id = $1",
+              [four],
+            ),
+          ).n,
+        ).toBe(0);
       });
     });
 

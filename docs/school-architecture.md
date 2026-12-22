@@ -784,10 +784,13 @@ every list; next year's Class teachers, the office and families read none.
   new Class VIII next year), the leaving lines Rahat filled drop and those
   children start on Class VIII's list, while a leaving a person marked by hand
   stays.
-- **A line counts only on the child's start list**, or on their own Class's
-  list when a person marked them repeating there. A child whose Class is
-  corrected during the year leaves the old list and shows not yet placed on the
-  right one, for its holder to place.
+- **A line counts only while the child is still in the Class it was made
+  for**: on the list they start on, on their own Class's list when a person
+  marked them repeating there, or on any list when a person marked them leaving.
+  Each line keeps the child's Class this year, so a child whose Class is
+  corrected during the year leaves every old line behind and shows not yet
+  placed on the right list, for its holder to place, and a leaving a person
+  marked by hand stays when the school adds a Class between.
 - **The person changes any child**, with `set_next_year_place()`: to another
   Section of the Class, leaving, or repeating. Repeating hands the child to
   their own Class's list, not yet placed, for its holder to place, and is

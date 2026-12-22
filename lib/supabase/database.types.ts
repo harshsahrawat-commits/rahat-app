@@ -8428,6 +8428,7 @@ export type Database = {
         Row: {
           admission_id: string
           filled_by: string
+          from_class_level_id: string
           id: string
           list_id: string
           outcome: string | null
@@ -8442,6 +8443,7 @@ export type Database = {
         Insert: {
           admission_id: string
           filled_by: string
+          from_class_level_id: string
           id?: string
           list_id: string
           outcome?: string | null
@@ -8455,6 +8457,7 @@ export type Database = {
         Update: {
           admission_id?: string
           filled_by?: string
+          from_class_level_id?: string
           id?: string
           list_id?: string
           outcome?: string | null
@@ -8472,6 +8475,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "student_admissions"
             referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_from_class_level_id_school_id_fkey"
+            columns: ["from_class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
           },
           {
             foreignKeyName: "next_year_list_children_list_id_session_id_school_id_fkey"
