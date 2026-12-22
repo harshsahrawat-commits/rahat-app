@@ -33,6 +33,7 @@ import { FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { sessionCopy, type SessionCopy } from "./copy";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type TermView = { id: string; name: string; startsOn: string; endsOn: string };
 export type SessionView = {
@@ -97,7 +98,7 @@ export default function SessionsManager({
               copy={copy}
               focusMe={focusSession === s.id}
               onFocused={() => setFocusSession(null)}
-              onRemoved={() => listHeading.current?.focus()}
+              onRemoved={() => focusAfterDelete(listHeading.current)}
             />
           </li>
         ))}
@@ -309,7 +310,7 @@ function TermsBlock({ school, session, copy }: { school: string; session: Sessio
         <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-bg">
           {session.terms.map((t) => (
             <li key={t.id} className="px-4 py-2">
-              <TermRow school={school} session={session} term={t} copy={copy} onRemoved={() => heading.current?.focus()} />
+              <TermRow school={school} session={session} term={t} copy={copy} onRemoved={() => focusAfterDelete(heading.current)} />
             </li>
           ))}
         </ul>

@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { CHANGES } from "./agent/changes";
 import { findBareDeleteButtons, findUnaskedDeletes, type DeleteHit } from "./delete-confirm-lint";
@@ -86,6 +87,27 @@ const read = (repoPath: string) => {
   return existsSync(full) ? readFileSync(full, "utf8") : undefined;
 };
 
+/** The functions a screen runs once a row is gone, by the names Rahat gives them. */
+const AFTER_REMOVAL = /^(onRemoved|onLeft|left|said)$/;
+
+/** Where one of them moves the keyboard at once, while the box that asked may still be open. */
+function movesBehindTheBox(file: string, source: string): string[] {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    const fn =
+      ts.isJsxAttribute(node) && AFTER_REMOVAL.test(node.name.getText(sf))
+        ? node.initializer
+        : (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) && node.name && AFTER_REMOVAL.test(node.name.getText(sf))
+          ? node
+          : undefined;
+    if (fn && /\.focus\(/.test(fn.getText(sf))) found.push(`${file}:${sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1}`);
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return found;
+}
+
 const HOW =
   "Use ConfirmDelete, or useDeleteConfirm, from components/app/ConfirmDelete.tsx. " +
   "A control that deletes nothing carries `delete-confirm-allow: <reason>` on the line above.";
@@ -101,6 +123,13 @@ describe("Every screen of Rahat", () => {
 
   it("runs every deleting action only from the box", () => {
     expect(listed(files.flatMap((f) => findUnaskedDeletes(f, read(f)!))), HOW).toEqual([]);
+  }, testLimit(30_000));
+
+  it("moves the keyboard after a removal only once the box has closed", () => {
+    expect(movesBehindTheBox("app/x/Screen.tsx", `<Row onRemoved={() => heading.current?.focus()} />`)).toEqual(["app/x/Screen.tsx:1"]);
+    // Only a screen with the box can be caught behind it.
+    const hits = files.filter((f) => f.endsWith(".tsx") && read(f)!.includes("/ConfirmDelete\"")).flatMap((f) => movesBehindTheBox(f, read(f)!));
+    expect(hits, "Use focusAfterDelete from components/app/focus-after-delete.ts.").toEqual([]);
   }, testLimit(30_000));
 
   it("asks before Approve on every Rahat card that removes something", () => {

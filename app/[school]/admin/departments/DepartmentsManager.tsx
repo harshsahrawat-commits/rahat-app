@@ -52,6 +52,7 @@ import { useSetupAction } from "../ui/useSetupAction";
 import { departmentsCopy, type DepartmentsCopy } from "./copy";
 import type { DepartmentJobView, DepartmentMemberView, DepartmentView, StaffChoice } from "./read";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const H3 = "font-heading font-semibold text-text text-[22px] leading-[1.25]";
@@ -133,7 +134,7 @@ function DepartmentCard({
   const hasHead = d.members.some((m) => headAhead(m, today));
   const said = (message: string) => {
     setAnnounce(message);
-    heading.current?.focus();
+    focusAfterDelete(heading.current);
   };
 
   return (

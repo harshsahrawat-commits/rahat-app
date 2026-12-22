@@ -5294,25 +5294,25 @@
      "label": "Remove, then Delete",
      "does": "After asking, removes a Class that has no Sections in any session, with the subjects set for it, then returns to the list",
      "calls": "app/actions/setup-classes.removeClass",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:230"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:231"
     },
     {
      "label": "Add Section",
      "does": "Adds a Section to this Class in the shown session; when asked, first names the Class's only unnamed Section",
      "calls": "app/actions/setup-classes.addSection",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:530"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:531"
     },
     {
      "label": "Edit, then Save (a Section)",
      "does": "Changes a Section's name and capacity",
      "calls": "app/actions/setup-classes.updateSection",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:529"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:530"
     },
     {
      "label": "Remove, then Delete (a Section)",
      "does": "After asking, removes a Section from the session; refused if it holds records",
      "calls": "app/actions/setup-classes.removeSection",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:407"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:408"
     }
    ],
    "leadsTo": [
@@ -5326,7 +5326,7 @@
      "label": "Add your session first.",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:111"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:112"
     },
     {
      "label": "Session pill",
@@ -5339,7 +5339,7 @@
      "label": "automatic redirect",
      "to": "/[school]/admin/classes",
      "when": "after the Class is removed",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:232"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:233"
     },
     {
      "label": "Overview (side menu)",
@@ -5537,55 +5537,55 @@
      "label": "Add session",
      "does": "Adds the school's first academic session with its name and dates",
      "calls": "app/actions/setup-sessions.addSession",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:79"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:80"
     },
     {
      "label": "Add session",
      "does": "Opens the form for another session",
      "calls": null,
-     "at": "app/[school]/admin/session/SessionsManager.tsx:128"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:129"
     },
     {
      "label": "Add session",
      "does": "Adds another session; its dates may not overlap another session's",
      "calls": "app/actions/setup-sessions.addSession",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:119"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:120"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a session's name and dates; refused if a term, or children's places, attendance or tests, would fall outside the new dates",
      "calls": "app/actions/setup-sessions.updateSession",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:221"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:222"
     },
     {
      "label": "Make current",
      "does": "Makes this session the school's current one",
      "calls": "app/actions/setup-sessions.makeSessionCurrent",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:248"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:249"
     },
     {
      "label": "Remove, then Delete",
      "does": "After asking, removes a session that is not current and has no Sections, with its terms (and, as the question says, the subjects set for its Classes)",
      "calls": "app/actions/setup-sessions.removeSession",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:276"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:277"
     },
     {
      "label": "Add term",
      "does": "Adds a term inside the session's dates, not overlapping another term; the form empties so terms can be added in a run",
      "calls": "app/actions/setup-sessions.addTerm",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:331"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:332"
     },
     {
      "label": "Edit, then Save (a term)",
      "does": "Changes a term's name and dates",
      "calls": "app/actions/setup-sessions.updateTerm",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:376"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:377"
     },
     {
      "label": "Remove, then Delete (a term)",
      "does": "After asking, removes a term from its session",
      "calls": "app/actions/setup-sessions.removeTerm",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:406"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:407"
     }
    ],
    "leadsTo": [
@@ -6037,49 +6037,49 @@
      "label": "Start calendar",
      "does": "Saves the school's Saturdays for the session, which starts its calendar (save_calendar_week)",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:128"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:129"
     },
     {
      "label": "Change, then Save (the school's Saturdays)",
      "does": "Changes the school's Saturdays; the week before is kept as history",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:192"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:193"
     },
     {
      "label": "Set Saturdays, then Save",
      "does": "Gives one Class Saturdays of its own, such as none for pre-primary",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:297"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:298"
     },
     {
      "label": "Follow school, then Follow school",
      "does": "After asking, the Class follows the school's Saturdays again",
      "calls": "app/actions/setup-calendar.removeCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:266"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:267"
     },
     {
      "label": "Add day",
      "does": "Opens the form for a day",
      "calls": null,
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:441"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:442"
     },
     {
      "label": "Add day / Save",
      "does": "Adds a day, or saves a change to one as a new row that names the one it replaces (save_calendar_days)",
      "calls": "app/actions/setup-calendar.saveCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:469"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:470"
     },
     {
      "label": "Change",
      "does": "Opens the form for that day, filled in",
      "calls": null,
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:585"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:586"
     },
     {
      "label": "Remove, then Delete",
      "does": "After asking, takes the day off the calendar; Rahat keeps a record that it was there",
      "calls": "app/actions/setup-calendar.removeCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:597"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:598"
     },
     {
      "label": "Tell them",
@@ -7920,19 +7920,19 @@
      "label": "Edit, then Save",
      "does": "Changes a person's name, kind of account, post title, joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:410"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:411"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:323"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:324"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:343"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:344"
     }
    ],
    "leadsTo": [
@@ -7946,7 +7946,7 @@
      "label": "A person's name (the staff list)",
      "to": "/[school]/admin/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/StaffManager.tsx:249"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:250"
     },
     {
      "label": "Overview (side menu)",
@@ -8319,37 +8319,37 @@
      "label": "Add title",
      "does": "Adds a post title to the school's list",
      "calls": "app/actions/setup-staff.addDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:140"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:141"
     },
     {
      "label": "Rename, then Save",
      "does": "Renames a post title",
      "calls": "app/actions/setup-staff.renameDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:326"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:327"
     },
     {
      "label": "Stop using",
      "does": "Stops offering a post title for new staff; people who hold it keep it",
      "calls": "app/actions/setup-staff.archiveDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:253"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:254"
     },
     {
      "label": "Remove, then Delete (a post title)",
      "does": "After asking, removes a post title the school added that nobody holds",
      "calls": "app/actions/setup-staff.removeDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:270"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:271"
     },
     {
      "label": "Use again (a post title)",
      "does": "Offers a post title no longer used again",
      "calls": "app/actions/setup-staff.restoreDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:390"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:391"
     },
     {
      "label": "Remove, then Delete (a post title no longer used)",
      "does": "After asking, removes a post title the school added that nobody holds from the No longer used list",
      "calls": "app/actions/setup-staff.removeDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:407"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:408"
     }
    ],
    "leadsTo": [
@@ -8725,31 +8725,31 @@
      "label": "Assign (Other responsibilities)",
      "does": "Gives a person one of the school's responsibilities from a date, optionally for a Section, a Class or a subject",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:211"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:212"
     },
     {
      "label": "Ends on, then End it (Other responsibilities)",
      "does": "Ends a responsibility on a chosen date; the record stays under Earlier",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:124"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:125"
     },
     {
      "label": "Add responsibility",
      "does": "Adds a responsibility, such as Head of department, to the school's list",
      "calls": "app/actions/setup-responsibilities.addResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:358"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:359"
     },
     {
      "label": "Remove, then Delete (a responsibility)",
      "does": "After asking, removes a responsibility the school added that nobody has ever held",
      "calls": "app/actions/setup-responsibilities.removeResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:429"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:430"
     },
     {
      "label": "Stop using / Use again (a responsibility)",
      "does": "Stops giving one of Rahat's usual responsibilities, which stays on everyone who held it, or puts it back in use",
      "calls": "app/actions/setup-responsibilities.setResponsibilityKindInUse",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:443"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:444"
     }
    ],
    "leadsTo": [
@@ -8942,79 +8942,79 @@
      "label": "Put in",
      "does": "Puts a member of staff in the department from a day",
      "calls": "app/actions/setup-departments.addDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:382"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:383"
     },
     {
      "label": "Make head / Remove head",
      "does": "Names the department's head, one at a time, or takes it off",
      "calls": "app/actions/setup-departments.setDepartmentHead",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:304"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:305"
     },
     {
      "label": "Ends on, then End it",
      "does": "Ends a person's place on its last day; refused when that would leave a switched-on department with nobody",
      "calls": "app/actions/setup-departments.endDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:320"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:321"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes a place put in by mistake that has not yet begun",
      "calls": "app/actions/setup-departments.removeDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:334"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:335"
     },
     {
      "label": "Switch on",
      "does": "Switches the department on, once someone is in it for every day ahead",
      "calls": "app/actions/setup-departments.switchDepartmentOn",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:470"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:471"
     },
     {
      "label": "Switch off / Redirect work, then Switch off or Save",
      "does": "Switches the department off naming the department that is on to take its work, or changes where an off department's work goes; never the Office",
      "calls": "app/actions/setup-departments.switchDepartmentOff",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:521"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:522"
     },
     {
      "label": "Rename, then Save",
      "does": "Renames the department or changes what it is for; Rahat's own keep their key",
      "calls": "app/actions/setup-departments.changeDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:607"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:608"
     },
     {
      "label": "Give job",
      "does": "Gives a person a named job of their own department",
      "calls": "app/actions/setup-departments.giveDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:683"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:684"
     },
     {
      "label": "Take back",
      "does": "Takes a named job back from a person",
      "calls": "app/actions/setup-departments.takeBackDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:741"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:742"
     },
     {
      "label": "Rename (a named job), then Save",
      "does": "Renames a named job; Rahat's own keep their key",
      "calls": "app/actions/setup-departments.renameDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:812"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:813"
     },
     {
      "label": "Stop using, then Stop using",
      "does": "After asking, stops using one of the school's own named jobs, and whoever held it no longer does; never Rahat's own",
      "calls": "app/actions/setup-departments.retireDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:865"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:866"
     },
     {
      "label": "Add (a job of your own)",
      "does": "Adds a named job of the school's own to the department",
      "calls": "app/actions/setup-departments.addDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:894"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:895"
     },
     {
      "label": "Add (a department)",
      "does": "Adds a department of the school's own, switched off, last in the list",
      "calls": "app/actions/setup-departments.addDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:944"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:945"
     }
    ],
    "leadsTo": [
@@ -9210,19 +9210,19 @@
      "label": "Edit, then Save",
      "does": "Changes the person's name, kind of account, post title (this kind's or the school's own), joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:410"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:411"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "Ends every sign-in the person has",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:323"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:324"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes the person from the school's staff and goes back to Staff",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:343"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:344"
     },
     {
      "label": "Add teaching",
@@ -9315,7 +9315,7 @@
      "label": "The person's name",
      "to": "/[school]/admin/staff/[staffId]",
      "when": "Never here: the row shared with the Staff list makes the name a link only on the list; on this page it is plain text",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:249"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:250"
     },
     {
      "label": "Open handover",
@@ -9424,37 +9424,37 @@
      "label": "Add subjects",
      "does": "Adds several subjects at once; names already on the list, or under Not offered, are reported instead of added",
      "calls": "app/actions/setup-subjects.addSubjects",
-     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:146"
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:147"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a subject's name and short name",
      "calls": "app/actions/setup-subjects.updateSubject",
-     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:350"
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:351"
     },
     {
      "label": "Remove, then Delete",
      "does": "After asking, removes a subject taught in no Class in any session",
      "calls": "app/actions/setup-subjects.removeSubject",
-     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:291"
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:292"
     },
     {
      "label": "Stop offering, then Stop offering",
      "does": "After asking, stops offering a subject taught only in sessions that have ended; it stays there and is no longer listed for Classes",
      "calls": "app/actions/setup-subjects.archiveSubject",
-     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:307"
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:308"
     },
     {
      "label": "Not offered (N)",
      "does": "Opens or closes the list of subjects no longer offered",
      "calls": null,
-     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:427"
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:428"
     },
     {
      "label": "Offer again",
      "does": "Puts a subject back on the offered list",
      "calls": "app/actions/setup-subjects.restoreSubject",
-     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:470"
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:471"
     }
    ],
    "leadsTo": [
@@ -10165,37 +10165,37 @@
      "label": "Add period",
      "does": "Adds a period with its name and times to the shown session; one period may end as the next begins, but none may overlap",
      "calls": "app/actions/setup-timetable.addPeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:139"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:140"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a period's name and times in place, with the same overlap check",
      "calls": "app/actions/setup-timetable.updatePeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:190"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:191"
     },
     {
      "label": "Remove, then Delete",
      "does": "After asking, removes a period; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removePeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:228"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:229"
     },
     {
      "label": "Add room",
      "does": "Adds a room or lab the school's lessons can name",
      "calls": "app/actions/setup-timetable.addRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:405"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:406"
     },
     {
      "label": "Edit, then Save (a room)",
      "does": "Renames a room",
      "calls": "app/actions/setup-timetable.renameRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:444"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:445"
     },
     {
      "label": "Remove, then Delete (a room)",
      "does": "After asking, removes a room; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removeRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:471"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:472"
     },
     {
      "label": "Download template",
@@ -10434,19 +10434,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:237"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:238"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:307"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:308"
     },
     {
      "label": "Remove, then Delete",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:347"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:348"
     }
    ],
    "leadsTo": [
@@ -10468,7 +10468,7 @@
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "nothing is taught to the Section",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:221",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222",
      "toNote": "/[school]/admin/teaching?session=<id>"
     },
     {
@@ -10941,19 +10941,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:237"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:238"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:307"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:308"
     },
     {
      "label": "Remove, then Delete",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:347"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:348"
     }
    ],
    "leadsTo": [
@@ -10975,7 +10975,7 @@
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "Never here: the link is the admin's, and the Timetable in Charge's page leaves it out",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:221"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222"
     },
     {
      "label": "automatic redirect",
@@ -23288,25 +23288,25 @@
      "label": "New document",
      "does": "Makes an empty A4 document called 'Untitled document' in the person's own Workspace and opens it. When the person has templates, their own or shared with them, it first opens 'Start from': 'Blank page', or a template ('Your template', 'Meena Iyer's template')",
      "calls": "app/actions/documents.createWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:118"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:119"
     },
     {
      "label": "New document, then a template",
      "does": "Makes a new document in the person's own Workspace with the template's name and words, not a template itself, and opens it",
      "calls": "app/actions/documents.createWorkspaceDocumentFromTemplate",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:117"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:118"
     },
     {
      "label": "Delete, then Yes, delete",
      "does": "Moves the person's own document to Deleted, where it waits 30 days",
      "calls": "app/actions/documents.deleteWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:309"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:316"
     },
     {
      "label": "Restore",
      "does": "The owner brings a deleted document back to My documents",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:334"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:341"
     },
     {
      "label": "Sign out here",
@@ -23332,26 +23332,26 @@
      "label": "A document's name",
      "to": "/[school]/workspace/[documentId]",
      "when": "My documents and Shared with me",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:330"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:337"
     },
     {
      "label": "Share",
      "to": "/[school]/workspace/[documentId]",
      "when": "The person's own documents",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:368",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:375",
      "toNote": "/[school]/workspace/<id>?share=1, the document with its sharing box open"
     },
     {
      "label": "New document",
      "to": "/[school]/workspace/[documentId]",
      "when": "Once the new document is made",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:95"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:96"
     },
     {
      "label": "A tab",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/WorkspaceList.tsx:138",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:139",
      "toNote": "/[school]/workspace?tab=shared or ?tab=deleted"
     },
     {

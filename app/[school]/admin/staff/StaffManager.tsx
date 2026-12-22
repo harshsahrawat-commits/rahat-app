@@ -39,6 +39,7 @@ import { staffCopy, type StaffCopy } from "./copy";
 import LeavingPreview from "./LeavingPreview";
 import type { KindOption } from "./options";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type StaffView = {
   id: string;
@@ -135,7 +136,7 @@ export default function StaffManager({
 
   function left(message: string) {
     setAnnounce(message);
-    heading.current?.focus();
+    focusAfterDelete(heading.current);
   }
 
   return (

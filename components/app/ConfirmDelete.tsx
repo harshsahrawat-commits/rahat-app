@@ -18,10 +18,11 @@
  * answer is the easy one.
  */
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { DELETE_WORDS, type DeleteVerb } from "./delete-words";
+import { DELETE_BOX } from "./focus-after-delete";
 
 export type DeleteAsk = {
   /** What will be deleted, by name, as it reads after "You are about to delete". */
@@ -67,9 +68,13 @@ export function DeleteDialog({
     return () => dialog.close();
   }, []);
 
+  // The box can sit inside a row, a grid or a toolbar with keys, presses and clipboard of its own.
+  const keep = (e: SyntheticEvent) => e.stopPropagation();
+
   return (
     <dialog
       ref={box}
+      {...{ [DELETE_BOX]: true }}
       aria-labelledby={headingId}
       aria-describedby={askId}
       onCancel={(e) => {
@@ -85,9 +90,17 @@ export function DeleteDialog({
         if (busy) dialog.showModal();
         else onCancel();
       }}
-      // The box can sit inside a row, a grid or another box with keys and clicks of its own.
-      onKeyDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
+      onKeyDown={keep}
+      onClick={keep}
+      onDoubleClick={keep}
+      onContextMenu={keep}
+      onMouseDown={keep}
+      onMouseUp={keep}
+      onPointerDown={keep}
+      onPointerUp={keep}
+      onCopy={keep}
+      onCut={keep}
+      onPaste={keep}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto whitespace-normal rounded-lg border border-edge bg-bg p-6 text-left font-normal normal-case tracking-normal text-text shadow-lg backdrop:bg-text/40"
     >
       <h2 id={headingId} className="font-heading text-[22px] font-semibold leading-snug text-text [overflow-wrap:anywhere]">

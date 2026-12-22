@@ -32,6 +32,7 @@ import { FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { staffCopy, type StaffCopy } from "./copy";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type DesignationView = {
   id: string;
@@ -83,7 +84,7 @@ export default function DesignationsManager({
 
   function left(message: string) {
     setAnnounce(message);
-    heading.current?.focus();
+    focusAfterDelete(heading.current);
   }
 
   return (

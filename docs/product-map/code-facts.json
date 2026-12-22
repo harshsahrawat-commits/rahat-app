@@ -4655,7 +4655,7 @@
      "kind": "link",
      "written": "/${school}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:111",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:112",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -4665,7 +4665,7 @@
      "kind": "push",
      "written": "/${school}/admin/classes",
      "pattern": "/*/admin/classes",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:232",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:233",
      "from": "screen",
      "targets": [
       "/[school]/admin/classes"
@@ -15535,7 +15535,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:249",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:250",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -20699,7 +20699,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:249",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:250",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -27725,7 +27725,7 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:221",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222",
      "from": "screen"
     },
     {
@@ -103456,7 +103456,7 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:221",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222",
      "from": "screen"
     },
     {
@@ -105555,7 +105555,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${r.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:425",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:432",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105565,7 +105565,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${r.id}?share=1",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:451",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:458",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105575,7 +105575,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:121",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:122",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105585,7 +105585,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:140",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"

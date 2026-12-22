@@ -43,6 +43,7 @@ import { PlannerReview, PlannerUpload, type ReadPlanner } from "./Planner";
 import { TellPanel, type TellOffer } from "./TellPanel";
 import type { CalendarView, DayView } from "./view";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type { CalendarView, DayView } from "./view";
 
@@ -506,7 +507,7 @@ function DaysPanel({ school, view, copy }: { school: string; view: CalendarView;
                     copy={copy}
                     onChanged={(id, input) => changed(id, input, d)}
                     onRemoved={() => {
-                      heading.current?.focus();
+                      focusAfterDelete(heading.current);
                       changed(d.id, d, null, true);
                     }}
                   />

@@ -37,6 +37,7 @@ import { FormMessage, SelectField } from "../../../ui/fields";
 import { useSetupAction } from "../../../ui/useSetupAction";
 import { timetableCopy } from "../../copy";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type GroupOption = { id: string; label: string; teacherIds: string[] };
 export type LessonView = {
@@ -202,7 +203,7 @@ export default function SectionWeek({
                       onFocused={() => setFocusLesson(null)}
                       say={setSaid}
                       onChanged={(id) => setFocusLesson(id)}
-                      onRemoved={() => panelHeading.current?.focus()}
+                      onRemoved={() => focusAfterDelete(panelHeading.current)}
                     />
                   </li>
                 ))}

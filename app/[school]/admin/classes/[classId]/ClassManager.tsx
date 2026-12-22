@@ -38,6 +38,7 @@ import { classesCopy, type ClassesCopy } from "../copy";
 import { checkSectionFields, parseCapacity } from "../helpers";
 import SessionSwitcher, { type SessionPill } from "../../ui/SessionSwitcher";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type SectionView = { id: string; name: string | null; capacity: number | null };
 
@@ -295,7 +296,7 @@ function SectionsPanel({
                 onSaved={(message) => setStatus(message)}
                 onRemoved={(message) => {
                   setStatus(message);
-                  heading.current?.focus();
+                  focusAfterDelete(heading.current);
                 }}
               />
             </li>

@@ -37,6 +37,7 @@ import { useSetupAction } from "../ui/useSetupAction";
 import type { ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy, type StaffCopy } from "./copy";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type ResponsibilityKindView = {
   code: string;
@@ -348,7 +349,7 @@ function KindsList({ school, copy, kinds }: { school: string; copy: StaffCopy; k
                 kind={k}
                 onLeft={(message) => {
                   setAnnounce(message);
-                  heading.current?.focus();
+                  focusAfterDelete(heading.current);
                 }}
               />
             </li>

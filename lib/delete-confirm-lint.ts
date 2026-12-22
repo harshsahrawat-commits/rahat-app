@@ -15,7 +15,8 @@
  *
  * Pure: it reads source text, never runs it. What it cannot see is an edit
  * made in the browser whose words come from data (the sheet's Rows & columns
- * menu) or a key press; those ask where they are written. A key that only
+ * menu) or a key press; those ask where they are written, and are drawn and
+ * pressed in components/documents/delete-asks.test.ts. A key that only
  * empties cells, or cuts, is typing and does not ask.
  */
 

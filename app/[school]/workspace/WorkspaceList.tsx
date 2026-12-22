@@ -34,6 +34,7 @@ import {
   restoreWorkspaceDocument,
 } from "@/app/actions/documents";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { NO_ANSWER } from "@/app/[school]/admin/ui/useSetupAction";
 import Button from "@/components/ui/Button";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { SchoolFormat } from "@/lib/documents/layouts";
@@ -155,9 +156,15 @@ export default function WorkspaceList({
   async function remove(id: string) {
     setBusy(id);
     setRefused(null);
-    const done = await deleteWorkspaceDocument(school, { documentId: id });
-    setBusy(null);
-    if (!done.ok) setRefused({ id, why: done.error });
+    try {
+      const done = await deleteWorkspaceDocument(school, { documentId: id });
+      if (!done.ok) setRefused({ id, why: done.error });
+    } catch {
+      // The request itself never came back: said in the box, which stays usable.
+      setRefused({ id, why: NO_ANSWER });
+    } finally {
+      setBusy(null);
+    }
   }
 
   const peopleColumn = tab === "mine" ? w.columns.sharedWith : w.columns.owner;

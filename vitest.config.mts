@@ -16,6 +16,8 @@ const scale = Number(process.env.TEST_TIME_SCALE);
 const TIME_SCALE = Number.isFinite(scale) && scale >= 1 ? scale : 1;
 
 export default defineConfig({
+  // A test may render a screen's component (with `createElement`, in a happy-dom environment); the app's own build reads `jsx: "preserve"` from tsconfig.json.
+  oxc: { jsx: { runtime: "automatic" } },
   test: {
     testTimeout: 5_000 * TIME_SCALE,
     hookTimeout: 10_000 * TIME_SCALE,
