@@ -248,7 +248,25 @@ describe("a Class teacher part", () => {
 
 describe("a department part", () => {
   it("lists the requests open with Finance now, never one moved on to someone else or one answered", async () => {
-    const items = await readDepartmentPart(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "ngps", { part: "head", ref: DEPT, deptId: null });
+    const items = await readDepartmentPart(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "ngps", { part: "head", ref: DEPT, deptId: null }, "2026-12-22");
     expect(items.find((i) => i.key === "requests")?.lines).toEqual([{ text: "Fee waiver, from Ravi Rao, sent Sunday, 20 December 2026", href: "/ngps/messages/r1" }]);
+  });
+
+  it("names a substitution request that moved to Finance from a colleague who left by its day: Take 6-B's attendance on Monday, 21 December 2026 (#753)", async () => {
+    // Mrs Gupta (teacher; Class teacher of 6-B) asked a colleague on 21 December to take 6-B's attendance that day; the colleague left, and Rahat moved it on.
+    const moved = {
+      school_id: "school",
+      id: "r-sub",
+      title: "Take 6-B's attendance today",
+      asker_name: "Meena Gupta",
+      sent_on: "2026-12-21",
+      about_on: "2026-12-21",
+      closes_by: "register",
+      state: "open",
+      "request_recipients.current": true,
+      "request_recipients.department_id": DEPT,
+    };
+    const items = await readDepartmentPart(contentsViewer(partsActor("teacher", KAPOOR, [moved]), GUPTA), "ngps", { part: "head", ref: DEPT, deptId: null }, "2026-12-22");
+    expect(items.find((i) => i.key === "requests")?.lines?.map((l) => l.text)).toContain("Take 6-B's attendance on Monday, 21 December 2026, from Meena Gupta, sent Monday, 21 December 2026");
   });
 });

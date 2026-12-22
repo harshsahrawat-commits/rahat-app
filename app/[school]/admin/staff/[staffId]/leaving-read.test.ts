@@ -120,6 +120,25 @@ describe("a substitution request still open on a leaver, on their page (#753)", 
     vi.setSystemTime(new Date("2026-11-09T10:00:00Z"));
     expect((await stands()).map((i) => (i.kind === "request" ? i.title : i.kind))).toEqual(["Take 4-A's attendance today"]);
   });
+
+  it("names it by its day too when it moved to the office and Mrs Iyer, who is leaving, is handling it there", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T04:30:00Z"));
+    const handling = await readLeavingStands(
+      createMockSupabase({
+        responses: {
+          "rpc.staff_leaving_stands": {
+            data: [{ item: "handling", ref: "r1", on_day: "2026-11-09", until_day: null, title: "Take 4-A's attendance today", person_id: null, group_id: null, period_id: null, dept_id: "office", takers: [] }],
+            error: null,
+          },
+          "departments.select": { data: [{ id: "office", name: "Office", built_in_key: "office" }], error: null },
+        },
+      }) as never,
+      SCHOOL,
+      "iyer",
+    );
+    expect(handling.map((i) => (i.kind === "handling" ? i.title : i.kind))).toEqual(["Take 4-A's attendance on Monday, 9 November 2026"]);
+  });
 });
 
 describe("what still points at a leaver the day after their last day, on their page", () => {

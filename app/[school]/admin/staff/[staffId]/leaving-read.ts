@@ -106,7 +106,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         items.push({ kind: "request", title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request", takers: who(r.takers) });
         break;
       case "handling":
-        items.push({ kind: "handling", title: r.title ?? "A request", dept: dept(r.dept_id) });
+        items.push({ kind: "handling", title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request", dept: dept(r.dept_id) });
         break;
       case "job":
         items.push({ kind: "job", title: r.title ?? "A named job", dept: dept(r.dept_id), takers: who(r.takers) });

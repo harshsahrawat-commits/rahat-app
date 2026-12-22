@@ -383,8 +383,9 @@ message start as "Take 4-A's attendance today" and "Could you take 4-A's
 attendance today?", which the person may change. The title is kept as it was
 sent, but once its day has passed every screen reads it by its day instead,
 "Take 4-A's attendance on Monday, 9 November 2026", the colleague's Messages,
-Waiting for you, the bell, Rahat's bar, a handover's contents and the admin's
-list of what stands on a leaver alike, so one nobody took is never mistaken
+Waiting for you, the bell, Rahat's bar, a handover's contents (a Class's, a
+Class teacher's or a department's, which can hold one moved on from a colleague
+who left) and the admin's list of what stands on a leaver alike, so one nobody took is never mistaken
 for today's (#753, `coverTitleOn()`, read in `toSummary()`). Only a request
 sent for its own day changes: a "today" its sender wrote into a request for a
 later day means the day it was sent. The leaver's list, which may not open the
