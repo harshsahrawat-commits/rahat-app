@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
-import { cleanRollNo, moveDays, moveProblem, readSectionMove, type MoveOnRecord, type PlaceToday } from "./section-move";
+import { calledOffReason, cleanRollNo, moveDays, moveProblem, readSectionMove, type MoveOnRecord, type PlaceToday } from "./section-move";
 
 /**
  * Moving a child to another Section mid-year (docs/build-plan.md, 4.1): the
@@ -274,6 +274,37 @@ describe("what the child's record shows about a move", () => {
     expect(await read([off], PLACE)).not.toBeNull();
     expect(await read([waiting, off], PLACE)).toBeNull();
     expect(await read([off], { ...PLACE, valid_from: "2026-11-10" })).toBeNull();
+  });
+
+  it("drops the note when Rohan is moved the same day the plan is called off, and keeps it when a changed Section called it off", async () => {
+    const moved = { ...PLACE, section_id: SIX_A, valid_from: "2026-11-11" };
+    const read = async (reason: string) => {
+      const off = { ...waiting, status: "called_off", reason, settled_at: "2026-11-11T10:00:00+05:30" };
+      return (await readSectionMove(plansDb([SIX_A, SIX_B], [off]) as never, { schoolId: SCHOOL, studentId: STUDENT, place: moved, today: "2026-11-11", mayPlace: false }))
+        .calledOff;
+    };
+    expect(await read("cancelled")).toBeNull();
+    expect(await read("place_changed")).not.toBeNull();
+  });
+
+  it("says a child is leaving only to whoever may read the child's admission", () => {
+    expect(calledOffReason("left", true)).toBe("left");
+    expect(calledOffReason("left", false)).toBe("");
+    expect(calledOffReason("section_gone", false)).toBe("section_gone");
+  });
+
+  it("offers Call off only to whoever places children in both Sections", async () => {
+    for (const scope of [[SIX_A], [SIX_B]]) {
+      const got = await readSectionMove(plansDb(scope, [waiting]) as never, { schoolId: SCHOOL, studentId: STUDENT, place: PLACE, today: "2026-11-11", mayPlace: true });
+      expect(got.plan?.mayCallOff).toBe(false);
+    }
+  });
+
+  it("speaks for a seat and roll number only while the plan to join waits", async () => {
+    const db = plansDb([SIX_A, SIX_B], []);
+    await readSectionMove(db as never, { schoolId: SCHOOL, studentId: STUDENT, place: PLACE, today: "2026-11-11", mayPlace: true });
+    const reads = db.callsFor("section_move_plans");
+    expect(reads).toContainEqual(expect.objectContaining({ method: "eq", args: ["status", "waiting"] }));
   });
 
   it("counts a child planned to join 6-A in its seats and roll numbers, so the next roll number is not given twice", async () => {

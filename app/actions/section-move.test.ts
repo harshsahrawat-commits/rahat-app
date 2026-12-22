@@ -157,6 +157,13 @@ describe("moving a child to another Section from their record", () => {
     expect(plans(db)).toEqual([]);
   });
 
+  it("looks only for this child's own waiting plan, so another child's plan or an old one of Rohan's stops nothing", async () => {
+    const db = setup();
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-16", plan: true })).toEqual({ ok: true });
+    const checked = db.callsFor("section_move_plans").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(checked).toEqual(expect.arrayContaining([["school_id", SCHOOL], ["student_id", CHILD], ["status", "waiting"]]));
+  });
+
   it("says that a move was planned for the child while the form was open, and moves nothing", async () => {
     setup({ "rpc.move_student": { data: null, error: { code: "23514", hint: "move_is_planned" } } });
     expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.planned });

@@ -157,6 +157,14 @@ function labelOf(row: { name: string | null; class_levels: { name: string; short
   return row.class_levels ? sectionLabel({ name: row.class_levels.name, shortName: row.class_levels.short_name }, row.name) : (row.name ?? "");
 }
 
+/**
+ * The reason to say under a called-off plan. That the child is leaving is shown only to whoever may read the
+ * child's admission (student_admissions_read); everyone else is told only that the move was called off.
+ */
+export function calledOffReason(reason: string, readsLeaving: boolean): string {
+  return reason === "left" && !readsLeaving ? "" : reason;
+}
+
 const PAGE = 1000;
 
 /**
@@ -188,8 +196,15 @@ export async function readSectionMove(
     ) ?? [];
   const waiting = plans.find((p) => p.status === "waiting") ?? null;
   const off = plans.find((p) => p.status === "called_off") ?? null;
-  // A newer plan, or a place that began since (a later move), leaves the called-off one behind.
-  const outdated = waiting !== null || (place !== null && off !== null && Date.parse(off.settled_at ?? "") < Date.parse(`${place.valid_from}T00:00:00+05:30`));
+  // A newer plan, or a later move, leaves the called-off one behind. The child is then in another Section than the plan
+  // moved them from (even on the day of the call-off), or in a place that began after that day. A plan called off
+  // because of such a change, or because the year ended, is said from the new place.
+  const movedSince =
+    place !== null &&
+    off !== null &&
+    ((off.reason !== "place_changed" && off.reason !== "year_ended" && off.from_section_id !== place.section_id) ||
+      Date.parse(off.settled_at ?? "") < Date.parse(`${place.valid_from}T00:00:00+05:30`));
+  const outdated = waiting !== null || movedSince;
   const calledOff: CalledOffMove | null = off && !outdated ? { toLabel: off.to ? labelOf(off.to) : "", firstDay: off.first_day, reason: off.reason ?? "" } : null;
   // With no place today, or one with a last day (a leaving recorded), only what was called off is said.
   if (!place) return { ...none, calledOff };

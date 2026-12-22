@@ -48,7 +48,7 @@ import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
 import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines, moveCopy } from "./copy";
 import MoveSection from "./MoveSection";
 import PlannedMove from "./PlannedMove";
-import { readSectionMove } from "@/lib/school/section-move";
+import { calledOffReason, readSectionMove } from "@/lib/school/section-move";
 import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
@@ -580,7 +580,7 @@ export default async function StudentRecordPage({
             {movePlan?.refusal && section ? <dd className="mt-0.5 max-w-[40ch] text-muted text-[15px]">{moveCopy(terms).notYet(movePlan.refusal, section)}</dd> : null}
             {moveCalledOff ? (
               <dd className="mt-0.5 max-w-[40ch] text-muted text-[15px]">
-                {moveCopy(terms).calledOff(moveCalledOff.toLabel, dayWithWeekday(moveCalledOff.firstDay) ?? moveCalledOff.firstDay, moveCalledOff.reason)}
+                {moveCopy(terms).calledOff(moveCalledOff.toLabel, dayWithWeekday(moveCalledOff.firstDay) ?? moveCalledOff.firstDay, calledOffReason(moveCalledOff.reason, Boolean(leaving?.leftOn)))}
               </dd>
             ) : null}
           </div>
