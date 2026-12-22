@@ -99,7 +99,9 @@ export async function setNextYearPlaces(
     });
     if (error) {
       if (changed > 0) refresh(slug);
-      return { ok: false, error: [refusal(words, error), changed > 0 ? words.someChanged(changed) : null].filter(Boolean).join(" "), studentId };
+      // Refused here, "no Sections" is about the child's own Class, not this list's.
+      const why = error.hint === "next_year_no_sections" ? words.repeatNoSections : refusal(words, error);
+      return { ok: false, error: [why, changed > 0 ? words.someChanged(changed) : null].filter(Boolean).join(" "), studentId };
     }
     changed += 1;
   }

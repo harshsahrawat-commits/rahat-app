@@ -23,7 +23,8 @@ import {
   averages,
   balance,
   bandsOf,
-  classBefore,
+  classComingUp,
+  waitingClasses,
   yearBefore,
   yearsToArrange,
   type ListStatus,
@@ -159,6 +160,29 @@ export async function readClassStates(actor: Reader, yearId: string): Promise<Cl
     });
 }
 
+/** Children on no list yet: the Class they go into, by name, has no Section that year. */
+export type Waiting = { forClass: string; fromClass: string; children: number };
+
+/**
+ * The children who wait because the Class after theirs has no Section that
+ * year yet. The database answers only the admin and the principal, who are
+ * the ones to add it or ask for it (the coordinator, 22 December 2026).
+ */
+export async function readWaiting(actor: Reader & Pick<StaffActor, "role">, yearId: string): Promise<Waiting[]> {
+  if (!seesClasses(actor.role)) return [];
+  const { supabase, schoolId } = actor;
+  const [rows, classesRes] = await Promise.all([
+    allRows((from, to) => supabase.rpc("next_year_children_waiting", { p_session: yearId }).order("student_id").range(from, to)),
+    supabase.from("class_levels").select("id, name, sort_order").eq("school_id", schoolId),
+  ]);
+  const classes = readData(classesRes) ?? [];
+  const name = new Map(classes.map((c) => [c.id, c.name] as const));
+  return waitingClasses(
+    rows.map((r) => ({ waitsFor: r.waits_for_class_level_id, from: r.this_year_class_level_id })),
+    classes.map((c) => ({ id: c.id, sortOrder: c.sort_order })),
+  ).map((w) => ({ forClass: name.get(w.forClassId) ?? "", fromClass: name.get(w.fromClassId) ?? "", children: w.children }));
+}
+
 /** A child of the Class below marked as repeating, whom this list's holder may take back. */
 export type RepeatingChild = { studentId: string; name: string; fromLabel: string };
 
@@ -236,9 +260,10 @@ export async function readClassList(actor: Reader, year: YearRow, from: YearRow,
   const lines = list && status !== "not_started" ? await linesOf(actor, list.id) : [];
 
   // The Class below's children who sit on no line here: each was marked as repeating and is on their own Class's list.
-  const feeding = classBefore(
+  const feeding = classComingUp(
     classes.map((c) => ({ id: c.id, sortOrder: c.sort_order })),
     new Set(nowSections.map((s) => s.classLevelId)),
+    new Set(nextSections.map((s) => s.classLevelId)),
     classId,
   );
   const feedingSections = nowSections.filter((s) => s.classLevelId === feeding).map((s) => s.id);

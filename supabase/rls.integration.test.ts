@@ -63,7 +63,7 @@ import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } fro
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
 import { moveDays } from "../lib/school/section-move";
-import { averages, balance, bandsOf, classBefore, yearBefore, type NextYearChild } from "../lib/school/next-year";
+import { averages, balance, bandsOf, classComingUp, yearBefore, type NextYearChild } from "../lib/school/next-year";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
@@ -28165,7 +28165,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the page's year and Class for the children to come from are the database's own: an archived year and a Class with no Sections that year are passed over", async () => {
+    it("the page's year and Class for the children to come from are the database's own: an archived year and a Class with no Sections are passed over, a Class starting next year takes the children below it, and children wait for a Class with none", async () => {
       await inTx(async () => {
         const fx = await sunrise();
         // Class III and a half stands between Class III and Class IV with no Section; 2025-26 is long over, and a
@@ -28188,18 +28188,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ).rows;
         for (const y of years) expect(yearBefore(years, y.id)?.id ?? null, y.name).toBe(y.before);
         expect(yearBefore(years, fx.next)?.id).toBe(s.sess1);
-        for (const year of [s.sess1, fx.next]) {
+        // Class IV and a half starts only next year, so Class IV's children go up into it; then Class III has no Section
+        // next year, so Class II's wait. The page reads from the new Class down, the database from the child's Class up.
+        const agree = async () => {
           const classes = (
-            await client.query<{ id: string; name: string; sortOrder: number; runs: boolean; before: string | null }>(
-              `select cl.id, cl.name, cl.sort_order as "sortOrder", public.class_before(cl.id, $2) as before,
-                      exists (select 1 from sections x where x.class_level_id = cl.id and x.session_id = $2) as runs
+            await client.query<{ id: string; name: string; sortOrder: number; now: boolean; next: boolean; start: string | null }>(
+              `select cl.id, cl.name, cl.sort_order as "sortOrder", public.next_year_start_class(cl.id, $2) as start,
+                      exists (select 1 from sections x where x.class_level_id = cl.id and x.session_id = $3) as now,
+                      exists (select 1 from sections x where x.class_level_id = cl.id and x.session_id = $2) as next
                  from class_levels cl where cl.school_id = $1`,
-              [S1, year],
+              [S1, fx.next, s.sess1],
             )
           ).rows;
-          const withSections = new Set(classes.filter((c) => c.runs).map((c) => c.id));
-          for (const c of classes) expect(classBefore(classes, withSections, c.id), c.name).toBe(c.before);
-        }
+          const now = new Set(classes.filter((c) => c.now).map((c) => c.id));
+          const next = new Set(classes.filter((c) => c.next).map((c) => c.id));
+          for (const c of classes.filter((x) => x.next)) {
+            const up = classes.filter((x) => x.now && x.start === c.id && x.id !== c.id).map((x) => x.name);
+            const page = classes.find((x) => x.id === classComingUp(classes, now, next, c.id))?.name;
+            expect(page ? [page] : [], c.name).toEqual(up);
+          }
+          return classes.filter((x) => x.next && classComingUp(classes, now, next, x.id)).length;
+        };
+        expect(await agree()).toBeGreaterThan(0);
+        const half = await newClass(S1, "Class IV and a half", "4h", 14, 4);
+        await insSection(S1, fx.next, half, "A");
+        expect(await agree()).toBeGreaterThan(0);
+        await client.query("delete from sections where id = any($1::uuid[])", [[fx.n3A, fx.n3B]]);
+        await agree();
       });
     });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averages, balance, bandsOf, classBefore, inOrder, yearBefore, yearsToArrange, type NextYearChild, type YearRow } from "./next-year";
+import { averages, balance, bandsOf, classComingUp, inOrder, yearBefore, yearsToArrange, waitingClasses, type NextYearChild, type YearRow } from "./next-year";
 
 /**
  * What the Next year's Sections page works out for itself (the plan's checks 2, 7 and 8 of 22 December 2026). The
@@ -58,11 +58,43 @@ describe("which Class the children come up from", () => {
     { id: "old-prep", sortOrder: 6 },
     { id: "four", sortOrder: 7 },
   ];
-  it("Class IV's children come from Class III, passing over an old Prep Class with no Section this year, and Nursery has none before it", () => {
-    const run = new Set(["nursery", "three", "four"]);
-    expect(classBefore(classes, run, "four")).toBe("three");
-    expect(classBefore(classes, run, "nursery")).toBeNull();
-    expect(classBefore(classes, run, "unknown")).toBeNull();
+  const all = new Set(["nursery", "three", "four"]);
+
+  it("Class IV's children come from Class III, passing over an old Prep Class with no Section in either year, and Nursery has none before it", () => {
+    expect(classComingUp(classes, all, all, "four")).toBe("three");
+    expect(classComingUp(classes, all, all, "nursery")).toBeNull();
+    expect(classComingUp(classes, all, all, "unknown")).toBeNull();
+  });
+
+  it("when Prep starts next year between Class III and Class IV, Class III's children go up into Prep and none come up to Class IV", () => {
+    const next = new Set([...all, "old-prep"]);
+    expect(classComingUp(classes, all, next, "old-prep")).toBe("three");
+    expect(classComingUp(classes, all, next, "four")).toBeNull();
+  });
+
+  it("when Prep runs only this year, its children come up to Class IV, and Class III's wait for Prep", () => {
+    const now = new Set([...all, "old-prep"]);
+    expect(classComingUp(classes, now, all, "four")).toBe("old-prep");
+  });
+});
+
+describe("the children waiting for a Class with no Sections next year", () => {
+  it("Class III's two children waiting for Class IV and Nursery's one for Class III are counted by Class, in the school's order", () => {
+    const classes = [
+      { id: "four", sortOrder: 7 },
+      { id: "three", sortOrder: 5 },
+      { id: "nursery", sortOrder: 1 },
+    ];
+    const rows = [
+      { waitsFor: "four", from: "three" },
+      { waitsFor: "three", from: "nursery" },
+      { waitsFor: "four", from: "three" },
+    ];
+    expect(waitingClasses(rows, classes)).toEqual([
+      { forClassId: "three", fromClassId: "nursery", children: 1 },
+      { forClassId: "four", fromClassId: "three", children: 2 },
+    ]);
+    expect(waitingClasses([], classes)).toEqual([]);
   });
 });
 

@@ -17,7 +17,7 @@ import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { schoolWords } from "../admin/school-words";
 import { nextYearCopy } from "./copy";
-import { opensNextYear, readClassStates, readYears } from "./read";
+import { opensNextYear, readClassStates, readWaiting, readYears } from "./read";
 import YearPills from "./YearPills";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string }> }): Promise<Metadata> {
@@ -52,7 +52,7 @@ export default async function NextYearPage({
   }
 
   const { choices, shown } = await readYears(actor, query.session);
-  const classes = shown ? await readClassStates(actor, shown.id) : [];
+  const [classes, waiting] = shown ? await Promise.all([readClassStates(actor, shown.id), readWaiting(actor, shown.id)]) : [[], []];
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -63,6 +63,18 @@ export default async function NextYearPage({
         <>
           <p className="mt-3 max-w-[90ch] text-muted text-[16px] leading-[1.55]">{COPY.intro(shown.name)}</p>
           <YearPills choices={choices} shownId={shown.id} href={`/${school}/next-year`} label={COPY.years} />
+          {waiting.length > 0 ? (
+            <div className="mt-6 rounded-md border border-border px-5 py-4">
+              <h2 className="text-[16px] font-semibold text-text">{COPY.waiting}</h2>
+              <ul className="mt-1 grid gap-1">
+                {waiting.map((w) => (
+                  <li key={`${w.forClass} ${w.fromClass}`} className="text-[16px] leading-[1.5] text-text">
+                    {COPY.waitingFor(w, shown.name)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {classes.length === 0 ? (
             <p className={TEXT}>{COPY.noClasses(shown.name)}</p>
           ) : (

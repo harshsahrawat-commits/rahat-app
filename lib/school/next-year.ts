@@ -9,7 +9,7 @@
  * published marks, the third of the Class it falls in, and how each new
  * Section is balanced.
  *
- * SAID TWICE. next_year_year_before(), class_before() and the three thirds
+ * SAID TWICE. next_year_year_before(), next_year_start_class() and the three thirds
  * are the database's own rules, used when it fills a list, and are not
  * callable by a signed-in person. The tenant-isolation suite runs both over
  * the same school and fails if they disagree.
@@ -55,19 +55,43 @@ export function yearsToArrange(years: readonly YearRow[], currentId: string | nu
 export type ClassRow = { id: string; sortOrder: number };
 
 /**
- * The Class just before this one in the school's own order, among those with
- * a Section in the year the children come from (class_before()). A Class the
- * school no longer runs is passed over; none for the school's first Class.
+ * The Class whose children start on this Class's list: the nearest Class
+ * before it with a Section in the year the children come from, unless a
+ * Class with a Section next year stands between the two, because then they go
+ * up into that one (next_year_start_class(), read from the other end). A
+ * Class the school no longer runs is passed over; none for the first Class.
  */
-export function classBefore(classes: readonly ClassRow[], withSections: ReadonlySet<string>, classId: string): string | null {
-  const here = classes.find((c) => c.id === classId);
-  if (!here) return null;
-  const isBefore = (a: ClassRow, b: ClassRow) => a.sortOrder < b.sortOrder || (a.sortOrder === b.sortOrder && a.id < b.id);
-  let best: ClassRow | null = null;
-  for (const c of classes) {
-    if (withSections.has(c.id) && isBefore(c, here) && (!best || isBefore(best, c))) best = c;
+export function classComingUp(
+  classes: readonly ClassRow[],
+  runsNow: ReadonlySet<string>,
+  runsNext: ReadonlySet<string>,
+  classId: string,
+): string | null {
+  const inOrderOfClass = [...classes].sort((a, b) => a.sortOrder - b.sortOrder || (a.id < b.id ? -1 : 1));
+  const here = inOrderOfClass.findIndex((c) => c.id === classId);
+  if (here < 0 || !runsNext.has(classId)) return null;
+  for (let i = here - 1; i >= 0; i--) {
+    const { id } = inOrderOfClass[i]!;
+    if (runsNow.has(id)) return id;
+    if (runsNext.has(id)) return null;
   }
-  return best?.id ?? null;
+  return null;
+}
+
+/** One of this year's Classes whose children wait, because the Class they go into has no Section next year yet. */
+export type WaitingClass = { forClassId: string; fromClassId: string; children: number };
+
+/** The children on no list yet, counted by the Class they wait for and the Class they are in, in the school's own order. */
+export function waitingClasses(rows: readonly { waitsFor: string; from: string }[], classes: readonly ClassRow[]): WaitingClass[] {
+  const place = new Map([...classes].sort((a, b) => a.sortOrder - b.sortOrder || (a.id < b.id ? -1 : 1)).map((c, i) => [c.id, i] as const));
+  const out = new Map<string, WaitingClass>();
+  for (const r of rows) {
+    const key = `${r.waitsFor} ${r.from}`;
+    const w = out.get(key) ?? { forClassId: r.waitsFor, fromClassId: r.from, children: 0 };
+    out.set(key, { ...w, children: w.children + 1 });
+  }
+  const at = (id: string) => place.get(id) ?? classes.length;
+  return [...out.values()].sort((a, b) => at(a.forClassId) - at(b.forClassId) || at(a.fromClassId) - at(b.fromClassId));
 }
 
 /** One published mark: out of what, and how much. */

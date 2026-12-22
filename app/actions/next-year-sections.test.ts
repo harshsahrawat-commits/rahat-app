@@ -86,6 +86,11 @@ describe("Mrs Rao (teacher; Section allotment for Class IV) arranges Class IV's 
 });
 
 describe("what the actions refuse", () => {
+  it("Mrs Rao cannot have Kavya repeat Class III while it has no Sections next year, and is told it is Class III's, not Class IV's", async () => {
+    setup({ "rpc.set_next_year_place": { data: null, error: { code: "23514", hint: "next_year_no_sections" } } });
+    expect(await setNextYearPlaces("sunrise", { listId: LIST, studentIds: [KAVYA], outcome: "repeats" })).toEqual({ ok: false, error: w.repeatNoSections, studentId: KAVYA });
+  });
+
   it("Mr Khan (office), who places no one, starts, changes and saves nothing", async () => {
     const db = setup({}, ["pupils.admit", "pupils.details"]);
     expect(await startNextYearList("sunrise", { classId: FOUR, yearId: YEAR })).toEqual({ ok: false, error: w.notAllowed });

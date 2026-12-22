@@ -27,6 +27,11 @@ export function nextYearCopy(t: Terms) {
       `Which ${t.Section} each child sits in for ${year}. Rahat fills each ${t.Class}'s list first, then the person with Section allotment arranges and saves it. Children move on the first day of ${year}, and until then families and next year's Class teachers see nothing.`,
     years: "School year",
 
+    // Children on no list, for the principal and the admin.
+    waiting: "Waiting",
+    waitingFor: (w: { forClass: string; fromClass: string; children: number }, year: string) =>
+      `${w.forClass} has no ${t.Sections} in ${year}. ${kids(w.children)} from ${w.fromClass} ${isAre(w.children)} on no list, and ${w.children === 1 ? "joins" : "join"} ${w.forClass}'s once the admin adds its ${t.Sections}.`,
+
     // One Class on the first page.
     status: { not_started: "Not started", open: "Not saved", saved: "Saved", done: "Places made" },
     sections: (n: number) => (n === 1 ? `1 ${t.Section}` : `${n} ${t.Sections}`),
@@ -97,6 +102,7 @@ export function nextYearCopy(t: Terms) {
       signIn: "Your sign-in has ended. Sign in again, then try once more.",
       notAllowed: `Only the person with Section allotment for this ${t.Class}, or the admin, changes this list.`,
       noSections: `This ${t.Class} has no ${t.Sections} for next year yet. The admin adds them in School set-up.`,
+      repeatNoSections: `The child's own ${t.Class} has no ${t.Sections} for next year yet, so they can't repeat it. The admin adds them in School set-up.`,
       archived: "That school year is archived.",
       noYearBefore: "There is no school year before this one for the children to come from.",
       done: "The places on this list, or on the list the child would go to, are already made.",
