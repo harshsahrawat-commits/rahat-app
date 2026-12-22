@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import AskRahat from "@/components/app/AskRahat";
 import { speechIsOn } from "@/lib/speech/sarvam";
+import PageMatchesAddress from "@/components/app/PageMatchesAddress";
 import DueRunner from "@/components/app/DueRunner";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
@@ -304,6 +305,9 @@ export default async function SchoolLayout({
           (step 16b, lib/agent/due.ts). It draws nothing; the route checks
           again that the person is staff of this school. */}
       <DueRunner school={school} />
+      {/* A page left while it was loading is never drawn over the one
+          gone back to (#1657). It draws nothing. */}
+      <PageMatchesAddress />
     </div>
   );
 }
