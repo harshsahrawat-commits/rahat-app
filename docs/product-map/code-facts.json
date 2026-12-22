@@ -68192,7 +68192,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:401",
+     "at": "app/[school]/waiting.ts:400",
      "from": "layout"
     },
     {
