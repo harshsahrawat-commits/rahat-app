@@ -738,6 +738,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_changes",
       "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
+      "rpc.parent_child_certificate_requests",
       "fee_pay_claims.select",
       "early_collections.select",
       "cleared_items.select",
@@ -755,6 +756,24 @@ describe("GET /api/parent/waiting", () => {
       expect(res.status, broken).toBe(502);
       expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
     }
+  });
+
+  it("tells the family a certificate they asked for was declined, with the school's reason, until they clear it", async () => {
+    const row = {
+      id: "ffffffff-0000-4000-8000-0000000000c1", certificate: "Bonafide certificate", purpose: "her passport", asked_by_name: "Sunil Sharma", asked_at: "2026-10-27T06:00:00+00:00",
+      being_made: false, taken_back_at: null, closed_at: "2026-10-28T06:00:00+00:00", outcome: "declined", reply: "Please bring her birth certificate first.", issued_number: null,
+    };
+    const answers = {
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.parent_child_certificate_requests": (chain: CallRecord[]) => ({ data: (chain[0]?.args[0] as { stu: string }).stu === RIYA ? [row] : [] }),
+    };
+    signedIn(answers);
+    expect((await (await GET(req())).json()).information).toEqual([
+      expect.objectContaining({ key: `certificate-answer:${row.id}`, detail: "Reason: Please bring her birth certificate first.", href: `/parent/children/${RIYA}#certificates`, studentId: RIYA, schoolId: SCHOOL_A }),
+    ]);
+    signedIn({ ...answers, "cleared_items.select": { data: [{ item_key: `certificate-answer:${row.id}` }] } });
+    expect((await (await GET(req())).json()).information).toEqual([]);
   });
 
   it("never hands on the teacher's note, even if the function were widened", async () => {

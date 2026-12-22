@@ -11,6 +11,7 @@ import ScrollToHash from "@/components/app/ScrollToHash";
 import { todayWords } from "@/lib/waiting/child-attendance";
 import AskTheSchool from "./AskTheSchool";
 import AttendanceSection from "./AttendanceSection";
+import CertificatesSection from "./CertificatesSection";
 import LeaveSection from "./LeaveSection";
 import EarlyCollectionSection from "./EarlyCollectionSection";
 import DetailsSection from "./DetailsSection";
@@ -53,6 +54,8 @@ import { useReadAgain } from "./use-read-again";
  * them (RemarksSection.tsx, step 1's remarks flow). Then the documents the
  * school issued for the child and showed the family, each to download
  * (DocumentsSection.tsx, the documents' core, pull request 10, part c).
+ * Then "Ask for a certificate", where the parent asks the office for one and
+ * sees where it has got to (CertificatesSection.tsx; the office plan's A3).
  * Last, "Leaving the school", where the parent tells the school the child is
  * leaving (LeavingSection.tsx; docs/leaving-plan.md, Part 1).
  *
@@ -161,6 +164,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />
+                <CertificatesSection studentId={studentId} childName={firstName(record.value.fullName)} left={left !== null} />
                 {left ? null : <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} recordedLastDay={listRow?.lastDay ?? null} />}
               </div>
               <DetailsSection

@@ -1,7 +1,8 @@
-// User journeys the principal starts (docs/user-journeys.md, journeys 9, 10
-// and 18): a document the school issues can be checked by anyone who holds the
+// User journeys that end at the principal's desk (docs/user-journeys.md,
+// journeys 9, 10, 18 and 29): a document the school issues can be checked by anyone who holds the
 // paper, on the public "Check a school document" page; a term's report cards
-// reach the family; and the principal's switch stops Rahat telling families
+// reach the family; a family's request for a certificate goes through the
+// office to the principal and back; and the principal's switch stops Rahat telling families
 // anything on its own. What each expects comes from
 // decisions already recorded (docs/documents.md, "The check page"), never from
 // what the code happens to do.
@@ -227,5 +228,83 @@ test("18. Rahat stops telling families on its own: Priya turns Rahat to families
     await tile.getByRole("button", { name: "Turn on", exact: true }).click();
     await expect(tile.getByText("On", { exact: true })).toBeVisible();
     await expect(tile.getByText(/^On again since .+, by Anita Admin Test\.$/)).toBeVisible();
+  });
+});
+
+// The office plan of 30 November 2026, A3, check 1: Mr Khan asks for Zoya's bonafide certificate, it is in the office's
+// list with her details, and once the principal issues it he sees it in Zoya's Documents. Here Pooja asks for Aarav's.
+// The sample school keeps no certificate of its own in Rahat, so Pooja writes its name and Omkar starts from a blank page.
+test("29. A family asks the school for a certificate: Pooja asks for Aarav's bonafide certificate for his passport, Omkar in the office makes it and sends it to Priya, Priya issues it, and Pooja finds it under Aarav's Documents", async ({ cast }) => {
+  walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]", "/[school]/workspace/[documentId]");
+  const certificate = "Bonafide certificate";
+  const words = "This is to certify that Aarav Test is a bonafide student of Dev School.";
+
+  const anita = await cast.as("anita");
+  await step("Step 1: Anita sets the prefix of the school's document numbers to DEV", () => setPrefix(anita));
+
+  // Pooja (parent; mother of Aarav in 4-A).
+  const pooja = await cast.as("pooja");
+  const asks = pooja.getByRole("region", { name: "Ask for a certificate" });
+  await step("Step 2: Pooja asks for Aarav's bonafide certificate for his passport, and the page says the school office has her request", async () => {
+    await pooja.goto("/parent");
+    await asks.getByRole("button", { name: "Request certificate" }).click();
+    await asks.getByRole("textbox", { name: "Name" }).fill(certificate);
+    await asks.getByRole("textbox", { name: "Purpose" }).fill("his passport");
+    await asks.getByRole("button", { name: "Send request" }).click();
+    const request = asks.getByRole("listitem").filter({ hasText: certificate });
+    await expect(request.getByText("The school office has your request.")).toBeVisible();
+    await expect(request.getByText(/^Asked by Pooja Parent Test on /)).toBeVisible();
+  });
+
+  // Omkar (office; admits children).
+  const omkar = await cast.as("omkar");
+  await step("Step 3: Omkar finds it under Waiting for you and makes the certificate from Aarav's record", async () => {
+    await omkar.goto(SCHOOL);
+    const waiting = omkar.getByRole("region", { name: "Waiting for you" }).getByRole("listitem").filter({ hasText: `Certificate asked for: ${certificate}, Aarav Test` });
+    await expect(waiting.getByText("By Pooja Parent Test, for: his passport")).toBeVisible();
+    await waiting.getByRole("link", { name: /^Make certificate/ }).click();
+    const requests = omkar.getByRole("region", { name: "Certificates asked for" });
+    await expect(requests.getByText("For: his passport")).toBeVisible();
+    await requests.getByRole("button", { name: /^Make certificate/ }).click();
+    const page = omkar.getByRole("textbox", { name: `${certificate}, Aarav Test` });
+    await expect(page).toHaveAttribute("contenteditable", "true");
+    await page.click();
+    await page.pressSequentially(words);
+    await expect(omkar.getByRole("status").filter({ hasText: /^(Not saved yet|Saving…)$/ })).toHaveCount(0);
+    await expect(omkar.getByRole("status").filter({ hasText: /^Saved at / })).toBeVisible();
+  });
+
+  await step("Step 4: Omkar sends it to be issued, with a note that already says Pooja asked for it and what for", async () => {
+    await omkar.getByRole("button", { name: "Request issue" }).first().click();
+    const panel = omkar.getByRole("complementary", { name: "Request issue" });
+    await panel.getByRole("combobox", { name: "Kind" }).selectOption({ label: "Certificate" });
+    await expect(panel.getByRole("textbox", { name: "Note" })).toHaveValue("Pooja Parent Test asked for this for: his passport");
+    await panel.getByRole("button", { name: "Send it" }).click();
+    await expect(omkar.getByText(/^You sent this to be issued/)).toBeVisible();
+  });
+
+  // Priya (principal; issues certificates).
+  const priya = await cast.as("priya");
+  await step("Step 5: Priya issues it from her Waiting for you, shown to the family", async () => {
+    await priya.goto(SCHOOL);
+    await priya.getByRole("region", { name: "Waiting for you" }).getByRole("listitem").filter({ hasText: `Issue: ${certificate}, Aarav Test` }).getByRole("link", { name: /^Issue/ }).click();
+    const panel = priya.getByRole("complementary", { name: "Issue this document" });
+    await panel.getByRole("button", { name: "Issue", exact: true }).click();
+    await panel.getByRole("button", { name: "Issue", exact: true }).click();
+    // Issuing prints the PDF once with Chromium on the server (up to 25 seconds, lib/documents/print/pdf.ts).
+    const issued = priya.getByText(/^Issued as DEV\/CT\/\S+ on /);
+    await expect(issued.or(panel.getByRole("alert"))).toBeVisible({ timeout: testLimit(60_000) });
+    if (!(await issued.isVisible())) throw new Error(`Issue said: ${await panel.getByRole("alert").innerText()}`);
+  });
+
+  await step("Finish: Pooja finds the certificate under Aarav's Documents, her request says it is issued, and Omkar's list no longer asks for it", async () => {
+    await pooja.reload();
+    await expect(pooja.getByRole("region", { name: "Documents" }).getByText(`${certificate}, Aarav Test`)).toBeVisible();
+    await expect(asks.getByText(/^Issued on .+ as DEV\/CT\/\S+\. It is under Documents\.$/)).toBeVisible();
+    await expect(asks.getByRole("button", { name: /^Take back/ })).toHaveCount(0);
+    await omkar.goto(SCHOOL);
+    await expect(omkar.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(omkar.getByRole("region", { name: "Waiting for you" })).toBeVisible();
+    await expect(omkar.getByText(`Certificate asked for: ${certificate}, Aarav Test`)).toHaveCount(0);
   });
 });
