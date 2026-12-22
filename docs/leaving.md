@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 66a45b5
+verified: 2026-12-23 at 4b65d8f2
 ---
 # When someone leaves the school
 
@@ -223,7 +223,9 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   one or two of their own lessons, each of which can move to a period of the
   week where the colleague, that lesson's Sections and its room are free
   (the same day first); only a lesson that has begun by the handover day
-  moves, as Apply allows. Swaps follow the same order as the classes: never the
+  moves, as Apply allows. A swap never moves a lesson a long leave's plan gave
+  the colleague, told as the timetable upload tells it (`markTemporary()`): a
+  moved one would stay with them if the teacher came back early. Swaps follow the same order as the classes: never the
   principal unless the school allows it, and then only when nobody else's
   swap fits, then the fewest moves, then the school's substitution order. Each Section she is Class teacher of on
   her last day gets a proposed next Class teacher, by the long-leave plan's

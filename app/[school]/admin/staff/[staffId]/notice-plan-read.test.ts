@@ -138,3 +138,31 @@ describe("what the plan for Mrs Gupta's notice period is made from", () => {
     expect(page.kind === "plan" ? page.plan.groups.find((g) => g.groupId === "g3a")?.takenBy : undefined).toBeNull();
   });
 });
+
+// Mrs Sharma is on leave from 1 December to 31 March and Apply gave Mr Verma her 4-A lesson on Mondays in Period 1,
+// which is when Mrs Gupta's 3-A meets: only moving that lesson would let him take 3-A.
+describe("a swap never moves a lesson a long leave's plan gave a colleague (#1766)", () => {
+  const lent = (id: string, from = "2026-12-01") => ({ ...lesson(id, "verma", "g4a", 1, "p1"), valid_from: from, valid_to: "2027-03-31" });
+  const change = { staff_id: "verma", teaching_group_id: "g4a", from_on: "2026-12-01", to_on: "2027-03-31", ended_on: null, lesson_ids: ["l3"] };
+  const swapFor3A = async (running: unknown[], recorded: unknown[], changes: unknown[]) => {
+    const { page } = await read({
+      ...responses(),
+      "lessons.select": (chain) => (arg(chain, "in", "id") ? { data: recorded } : once([LESSONS[0], LESSONS[1], ...running, LESSONS[3]])(chain)),
+      "leave_plan_changes.select": once(changes),
+    });
+    return page.kind === "plan" ? (page.plan.groups.find((g) => g.groupId === "g3a")?.swap?.staffId ?? null) : "no plan";
+  };
+
+  it("offers the swap when the Period 1 lesson is Mr Verma's own", async () => {
+    expect(await swapFor3A([lent("l3")], [], [])).toBe("verma");
+  });
+
+  it("offers none when Apply on Mrs Sharma's plan gave him that lesson", async () => {
+    expect(await swapFor3A([lent("l3")], [lent("l3")], [change])).toBeNull();
+  });
+
+  it("offers none after that lesson's room changed, reading the recorded lesson that has ended by its id", async () => {
+    const ended = { ...lent("l3"), valid_to: "2026-12-15" };
+    expect(await swapFor3A([lent("l3b", "2026-12-16")], [ended], [change])).toBeNull();
+  });
+});
