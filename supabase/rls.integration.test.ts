@@ -31,8 +31,8 @@ import { normalizeAdmissionNo } from "../lib/admission-no";
 import { bookedFor } from "../lib/leave/long-leave-plan";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
-import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
-import { colleaguesToAsk } from "../lib/requests/cover";
+import { NAMED_ROLES, canTakeNameAway, colleaguesToName, nameStillCounts, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
+import { colleaguesToAsk, opensRegister } from "../lib/requests/cover";
 import { sideOf, staffMeFrom } from "../lib/requests/read";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
@@ -13115,7 +13115,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("3-A's attendance page lists a name under Named so far exactly while it still counts in the database: Mr Dev and the principal as they are, Mr Dev on his last day, but not Mr Dev moved to the office's kind of account or gone the day before (#1262)", async () => {
+      it("Mrs Sharma names Mr Dev, who joins in three days, for his joining day but not for the day before it (#1616)", async () => {
+        await inTx(async (as) => {
+          await makeClassTeacher(TPRI, s.secPriA);
+          await client.query(`update staff set joined_on = ${TODAY} + 3 where id = $1`, [await staffIdOf(TSEC)]);
+          const dev = await staffIdOf(TSEC);
+          await as(TPRI);
+          expect(await name(s.secPriA, `${TODAY} + 2`, dev)).toBe("register_name_staff");
+          expect(await name(s.secPriA, `${TODAY} + 3`, dev)).toBe("no error");
+        });
+      });
+
+      it("3-A's attendance page lists a name under Named so far exactly while it still counts in the database: Mr Dev and the principal as they are, Mr Dev on his last day or his joining day, but not Mr Dev moved to the office's kind of account, gone the day before or joining the day after (#1262, #1616)", async () => {
         const variants = [
           { label: "Mr Dev, a teacher", who: TSEC, sql: null },
           { label: "the principal", who: P1, sql: null },
@@ -13126,6 +13137,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           },
           { label: "Mr Dev, whose last day is the day before", who: TSEC, sql: `update staff set left_on = ${TODAY} + 1 where school_id = $1 and id = $2` },
           { label: "Mr Dev, whose last day is that day", who: TSEC, sql: `update staff set left_on = ${TODAY} + 2 where school_id = $1 and id = $2` },
+          { label: "Mr Dev, who joins the day after", who: TSEC, sql: `update staff set joined_on = ${TODAY} + 3 where school_id = $1 and id = $2` },
+          { label: "Mr Dev, who joins that day", who: TSEC, sql: `update staff set joined_on = ${TODAY} + 2 where school_id = $1 and id = $2` },
         ];
         for (const v of variants) {
           await inTx(async (as) => {
@@ -13137,7 +13150,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               await as(null);
               await client.query(v.sql, [S1, namedStaff]);
             }
-            // What the page reads, as Mrs Sharma: the names kept from today, and the kind and last day of each person
+            // What the page reads, as Mrs Sharma: the names kept from today, and the kind, joining day and last day of each person
             // they point at; then what it lists under "Named so far" (namesToList).
             await as(TPRI);
             const today = (await client.query<{ d: string }>(`select ${TODAY}::text as d`)).rows[0].d;
@@ -13148,8 +13161,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               )
             ).rows;
             const people = (
-              await client.query<{ id: string; full_name: string | null; role: string; left_on: string | null }>(
-                "select id, full_name, role, left_on::text as left_on from staff where school_id = $1 and id = any($2::uuid[])",
+              await client.query<{ id: string; full_name: string | null; role: string; joined_on: string | null; left_on: string | null }>(
+                "select id, full_name, role, joined_on::text as joined_on, left_on::text as left_on from staff where school_id = $1 and id = any($2::uuid[])",
                 [S1, kept.flatMap((k) => [k.staff_id, k.named_by])],
               )
             ).rows;
@@ -17962,6 +17975,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select remind_notice($1)", [w.notice])).toBe("no error");
           expect(one(await client.query<{ n: number | null }>("select notice_done_count($1) as n", [w.notice])).n).toBe(0);
           expect((await client.query("select 1 from notices where id = $1", [w.notice])).rowCount).toBe(1);
+        });
+      });
+
+      it("Mr Rao joins the school in five days: until then Mrs Sharma's notice is not among those he holds and he cannot remind about it, the admin can; from his joining day he holds it (#1616)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          const heldByRao = async () => {
+            await as(TSEC);
+            const n = (await client.query("select 1 from notices_held_for_me($1) where notice_id = $2", [S1, w.notice])).rowCount;
+            await as(null);
+            return n;
+          };
+          await client.query(`update staff set joined_on = ${TODAYD} + 5 where id = $1`, [w.rao]);
+          expect(await heldByRao()).toBe(0);
+          await as(TSEC);
+          expect(await hintFrom("select remind_notice($1)", [w.notice])).toBe("notice_not_yours");
+          await as(ADM);
+          expect(await hintFrom("select remind_notice($1)", [w.notice])).toBe("no error");
+          await as(null);
+          await client.query(`update staff set joined_on = ${TODAYD} where id = $1`, [w.rao]);
+          expect(await heldByRao()).toBe(1);
         });
       });
 
@@ -32108,6 +32142,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mr Rao, 3-A's next Class teacher, joins the school in five days: until then the admin signs in Mrs Sharma's place, and from his joining day he does (#1616)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query(`update staff set joined_on = ${TODAYD} + 5 where id = $1`, [w.rao]);
+          // The admin's own joining day is never asked for: the account is open from the day it is set up (#1580).
+          await client.query(`update staff set joined_on = ${TODAYD} + 5 where user_id = $1 and school_id = $2`, [ADM, S1]);
+          await asServer();
+          expect(await make(TSEC, w.first)).toBe("signing_turn");
+          expect(await make(ADM, w.first)).toBe("no error");
+        });
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query(`update staff set joined_on = ${TODAYD} where id = $1`, [w.rao]);
+          await asServer();
+          expect(await make(ADM, w.first)).toBe("signing_turn");
+          expect(await make(TSEC, w.first)).toBe("no error");
+        });
+      });
+
+      it("Mrs Sharma was the principal and the school's other principal joins in five days: until then the admin signs in her place (#1616)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, { role: "Principal", principal: true });
+          await client.query(`update staff set joined_on = ${TODAYD} + 5 where role = 'principal' and school_id = $1 and id <> $2`, [S1, w.sharma]);
+          await asServer();
+          expect(await make(P1, w.first)).toBe("signing_turn");
+          expect(await make(ADM, w.first)).toBe("no error");
+        });
+      });
+
       it("a place Mrs Sharma holds under another title, such as Vice Principal, goes to the admin after her last day, not to 3-A's next Class teacher", async () => {
         await inTx(async (as) => {
           const w = await setUp(as, { role: "Vice Principal" });
@@ -36522,6 +36585,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await openTo(as, T3, wk.d, "12:10")).toEqual([]);
           expect(await openTo(as, SUB, wk.d, "12:10")).toEqual([{ section_id: s.secPriB, why: "asked" }]);
         });
+      });
+
+      it("Mr Arun, named for 3-B's attendance register or asked by the admin to take it, joins the school the day after: he does not keep it, and its first teacher of the day does; on his joining day it is his (#1616)", async () => {
+        const ways = {
+          named: async (wk: Awaited<ReturnType<typeof setUp>>["wk"]) => {
+            await client.query(
+              "insert into register_named_teachers (school_id, section_id, day, staff_id, named_by) values ($1, $2, $3::date, $4, $5)",
+              [S1, s.secPriB, wk.d, wk.sub, await staffOf(ADM)],
+            );
+          },
+          asked: async (wk: Awaited<ReturnType<typeof setUp>>["wk"]) => {
+            const req = await insId(
+              `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, about_section_id, about_on,
+                                     closes_by, needed_by, sent_at, sent_on, last_message_at, expires_on)
+               values ($1, gen_random_uuid(), 'staff', $2, 'asker', 'task', 'Take 3-B''s attendance', $3, $4::date,
+                       'register', $4::date, now(), $4::date, now(), $4::date + 7) returning id`,
+              [S1, await staffOf(ADM), s.secPriB, wk.d],
+            );
+            await client.query(
+              `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, accepted_at, accepted_by)
+               values ($1, $2, 'staff', $3, 'person', 'sub', now(), $4)`,
+              [req, S1, wk.sub, SUB],
+            );
+          },
+        };
+        for (const why of ["named", "asked"] as const) {
+          await inTx(async (as) => {
+            const { wk } = await setUp();
+            await ways[why](wk);
+            // What the conversation works out for its "Attendance register" button is the database's answer on both days.
+            const pageSays = async () => {
+              const { rows } = await client.query("select role, joined_on::text as joined, left_on::text as left from staff where id = $1", [wk.sub]);
+              return opensRegister({ takesIt: false, accepted: true, day: wk.d, today: wk.d,
+                teacher: nameStillCounts({ role: rows[0].role, joinedOn: rows[0].joined, leftOn: rows[0].left }, wk.d) });
+            };
+            await client.query("update staff set joined_on = $2::date + 1 where id = $1", [wk.sub, wk.d]);
+            expect(await openTo(as, SUB, wk.d, "12:10"), why).toEqual([]);
+            expect(await pageSays(), why).toBe(false);
+            expect(await openTo(as, T3, wk.d, "12:10"), why).toEqual([{ section_id: s.secPriB, why: "first_lesson" }]);
+            await client.query("update staff set joined_on = $2::date where id = $1", [wk.sub, wk.d]);
+            expect(await pageSays(), why).toBe(true);
+            expect(await openTo(as, T3, wk.d, "12:10"), why).toEqual([]);
+            // The day asked about is a school day ahead, and until his joining day he opens nothing at all (#1580):
+            // so what he opens himself is read with him already at work.
+            await client.query(`update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date where id = $1`, [wk.sub]);
+            expect(await openTo(as, SUB, wk.d, "12:10"), why).toEqual([{ section_id: s.secPriB, why }]);
+          });
+        }
       });
 
       it("Mr Arun, named for 3-B's attendance register that day and then moved to the office's kind of account, no longer takes it, and its first teacher of the day does (Harsh, 8 December 2026: teachers only)", async () => {
@@ -59247,6 +59358,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mrs Sharma, 3-A's Class teacher, joins the school in five days: the line about Aarav's marks waits off the list until her joining day, then comes to her as a card (#1616)", async () => {
+      await inTx(async () => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await share();
+        await recordPatterns([{ ...marks, marks: [s.mrkPubPriA] }]);
+        await client.query(`update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        expect(await due()).not.toContain(await patternId(marks.key));
+        expect(await recordHint(marks.key, MATHS)).toBe("pattern_telling_no_class_teacher");
+        await client.query(`update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        expect(await due()).toContain(await patternId(marks.key));
+        expect(await telling((await record(marks.key, MATHS)).id)).toMatchObject({ state: "offered", class_teacher_user_id: TPRI });
+      });
+    });
+
     it("Once direct sending is closed, or the server does not ask to send, a plain fact goes to the Class teacher's card instead; with no Class teacher it waits", async () => {
       await inTx(async () => {
         await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [s.secPriA]);
@@ -66425,6 +66550,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await waiting(CNS)).toEqual([]);
           await as(TSEC);
           expect(await hintFrom("select remind_notice($1)", [sent.notice_id])).toBe("no error");
+        });
+      });
+
+      it("Mrs Sharma has left, and Mr Rao, now in charge of the Chess Club, joins the school in five days: until then the admin alone holds her notice to the club, and from his joining day he does too (#1616)", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess, "2099-01-10");
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 2 where student_group_id = $1`, [w.chess]);
+          await client.query(`update staff set left_on = ${TODAY} - 2 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          const rao = await staffOf(TSEC);
+          await client.query("insert into responsibility_assignments (school_id, staff_id, code, student_group_id, valid_from) values ($1, $2, 'club_in_charge', $3, $4)", [S1, rao, w.chess, await day(-1)]);
+          const heldBy = async (uid: string) => {
+            await as(uid);
+            const { held } = one(await client.query<{ held: boolean }>("select notice_held_by_me($1) as held", [sent.notice_id]));
+            await as(null);
+            return held;
+          };
+          for (const [joins, his] of [[5, false], [0, true]] as const) {
+            await client.query("update staff set joined_on = $2::date where id = $1", [rao, await day(joins)]);
+            expect([await heldBy(TSEC), await heldBy(ADM)], `joins in ${joins} days`).toEqual([his, true]);
+          }
         });
       });
 

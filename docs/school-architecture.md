@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 336cf02b
+verified: 2026-12-26 at a0588361
 ---
 
 # How Rahat understands a school
@@ -834,16 +834,17 @@ after its onboarding week. Not built yet.
     with `register.named` and `register.unnamed` in the ledger). Only a
     teacher is named, someone on the Teacher or the Principal kind of
     account, never the office, accounts or the counsellor, and a name holds
-    only while the one named is still a teacher who has not left before
-    the day (decided by Harsh on 8 Dec 2026; migration 20261208190000,
-    #1264). A name that stopped counting is no name: the class attendance
+    only while the one named is still a teacher who has joined by the day
+    and has not left before it (decided by Harsh on 8 Dec 2026; migrations
+    20261208190000, #1264, and 20261226010000, #1616). A name that stopped counting is no name: the class attendance
     page leaves it out of "Named so far", and the admin may name someone
     else for that day; the teacher who pressed
     "Accept" on the Class teacher's or the admin's **cover request**
     (#718; "Ask colleague" offers teachers only, and an
     "Accept" opens the register only while the one who said it is a teacher
-    who has not left before the day, never the office, accounts or the
-    counsellor, decided by Harsh on 8 Dec 2026; migration 20261208190000);
+    who has joined by the day and has not left before it, never the
+    office, accounts or the counsellor, decided by Harsh on 8 Dec 2026;
+    migrations 20261208190000 and 20261226010000);
     and, while nobody else has marked a child there today and
     nobody else is named or took it on, the
     **first teacher to teach the Section that day**, from the start of her
