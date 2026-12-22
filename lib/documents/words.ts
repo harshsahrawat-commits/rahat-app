@@ -658,7 +658,7 @@ export const SIGNING_WORDS = {
     typedName: "Name typed",
     account: "Signed in as",
     checked: "How they were checked",
-    checkedBy: { emailed_code: "A fresh six-digit code Rahat emailed to the address they sign in with" } as Record<string, string>,
+    checkedBy: { emailed_code: "A fresh six-digit code Rahat emailed them" } as Record<string, string>,
     words: "Words agreed",
     answer: "Answer",
     answers: { consent: "I give consent", no_consent: "I do not give consent" } as Record<string, string>,

@@ -1779,8 +1779,11 @@ The owner's decisions:
   family did it, and which goes when the office moves or takes away the
   sign-in that checked it (`guardians_contact_email_goes()`);
   `family_contact_email()` gives the address for everything else Rahat emails
-  the family (reading 5 of the families plan; no email uses it yet). Not
-  built yet: confirming again each session.
+  the family (reading 5 of the families plan): today the code to sign a form
+  a notice carries. The parent sets it under Parents on the child's page
+  (`app/api/parent/children/[studentId]/details/email`), and My details shows
+  a parent the email they sign in with and no "Change email". Not built yet:
+  confirming again each session.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),

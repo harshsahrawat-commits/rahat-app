@@ -116,6 +116,7 @@ beforeEach(async () => {
   mockSend.mockResolvedValue({ ok: true });
   adminAnswers = {
     signing_code_make: { data: 1, error: null },
+    family_contact_email: { data: null, error: null },
     signing_code_check: { data: [{ code_id: CODE_ID, outcome: "ok" }], error: null },
     record_server_file: { data: null, error: null },
     record_signature: { data: true, error: null },
@@ -142,7 +143,8 @@ const printed = () => mockPrintPdf.mock.calls.map((c) => String(c[0]));
 describe("asking for a code", () => {
   it("starts the family's copy, emails six digits to the parent and gives the database only their hash", async () => {
     const db = parentDb();
-    expect(await requestFamilyCode(db as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT, email: "priya@example.test" }, COULDNT)).toEqual({ ok: true });
+    // The answer names the address the code went to (the families plan, reading 5; 20261222175000).
+    expect(await requestFamilyCode(db as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT, email: "priya@example.test" }, COULDNT)).toEqual({ ok: true, email: "priya@example.test" });
     expect(db.callsFor("rpc.start_signed_copy").map((c) => c.args[0])).toEqual([{ p_notice: NOTICE, p_student: STUDENT }]);
     const made = adminCall("signing_code_make")!;
     expect(made).toMatchObject({ p_user: PARENT, p_signer: null, p_copy: COPY });
@@ -153,10 +155,20 @@ describe("asking for a code", () => {
     expect(JSON.stringify(made)).not.toContain(String(sent.code));
   });
 
+  it("Aarav's mother set a work email as her contact email: the code to sign goes there, not to the email she signs in with (the families plan, reading 5; 20261222175000)", async () => {
+    adminAnswers.family_contact_email = { data: "priya.work@mail.test", error: null };
+    expect(await requestFamilyCode(parentDb() as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT, email: "priya@example.test" }, COULDNT)).toEqual({
+      ok: true,
+      email: "priya.work@mail.test",
+    });
+    expect(adminCall("family_contact_email")).toEqual({ p_user: PARENT, p_school: SCHOOL });
+    expect((mockSend.mock.calls[0]![0] as Row).to).toBe("priya.work@mail.test");
+  });
+
   it("reuses the copy already started, for the second signature", async () => {
     itemRow = item({ families_sign: 2, copy_id: COPY, signatures_done: 1, copy_path: `${SCHOOL}/signing/${COPY}/one.pdf` });
     const db = parentDb();
-    expect(await requestFamilyCode(db as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT, email: "p@x.test" }, COULDNT)).toEqual({ ok: true });
+    expect(await requestFamilyCode(db as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT, email: "p@x.test" }, COULDNT)).toEqual({ ok: true, email: "p@x.test" });
     expect(db.callsFor("rpc.start_signed_copy")).toEqual([]);
     expect(adminCall("signing_code_make")).toMatchObject({ p_copy: COPY });
   });

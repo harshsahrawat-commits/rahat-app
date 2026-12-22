@@ -45,7 +45,7 @@ const responses = (over: MockResponses = {}): MockResponses => ({
   "rpc.child_family_contacts": {
     data: [
       { guardian_id: SUNITA, full_name: "Sunita Mehta", relation: "mother", phone: "9800000001", email: null, is_primary_contact: true, pan: "ABCDE1234F", blood_group: "B+", holds_sign_in: false },
-      { guardian_id: RAJESH, full_name: "Rajesh Mehta", relation: "father", phone: "9876543210", email: "mehta@example.com", is_primary_contact: false, pan: null, blood_group: null, holds_sign_in: true },
+      { guardian_id: RAJESH, full_name: "Rajesh Mehta", relation: "father", phone: "9876543210", email: "mehta@example.com", is_primary_contact: false, pan: null, blood_group: null, holds_sign_in: true, contact_email: "rajesh.office@mehta.test" },
       { guardian_id: OTHER, full_name: "Asha Rao", relation: "mother", phone: null, email: "asha@example.com", is_primary_contact: false, pan: null, blood_group: null, holds_sign_in: true },
     ],
   },
@@ -124,6 +124,12 @@ describe("GET /api/parent/children/[studentId]/details", () => {
       ["Sunita Mehta", true],
       ["Rajesh Mehta", true],
       ["Asha Rao", false],
+    ]);
+    // The father whose sign-in this is sees his contact email, which he alone sets here (reading 5; 20261222175000).
+    expect(body.details.parents.map((p: { name: string; you: boolean; contactEmail: string | null }) => [p.name, p.you, p.contactEmail])).toEqual([
+      ["Sunita Mehta", false, null],
+      ["Rajesh Mehta", true, "rajesh.office@mehta.test"],
+      ["Asha Rao", false, null],
     ]);
     // The family's page never carries a parent's sign-in email.
     expect(JSON.stringify(body)).not.toContain("example.com");

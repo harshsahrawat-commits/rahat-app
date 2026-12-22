@@ -20048,26 +20048,14 @@
    "route": "/parent/me",
    "name": "My details (parent side)",
    "area": "Parents",
-   "purpose": "The parent side's own details: the address they sign in with (changed with a code sent to the new address), and a photo of their handwritten signature for each school their children are at. A parent's name and phone are the school's record.",
+   "purpose": "The parent side's own details: the address they sign in with, which the school's office changes (audit F-011), and a photo of their handwritten signature for each school their children are at. A parent's name, phone and contact email are changed on their child's page, under Details.",
    "shows": [
     "'\u2190 Back home', the heading 'My details' and one line on what it holds",
-    "'Your school keeps your name and phone number. To change them, ask the school.'",
-    "'Your sign-in email', as on the staff side",
+    "'Your name, phone and contact email are on your child's page, under Details, where you can change them.'",
+    "'Your sign-in email': 'You sign in with \u2026' and 'Your school's office changes the email you sign in with. To change it, ask the office.', with no 'Change email' (audit F-011)",
     "'Your signature' (with more than one school, 'Your signature at Sunrise School' for each), 'A photo of your handwritten signature on plain white paper, cropped close. When you sign a form the school sends on a notice, you can choose to place it, with the time printed under it; without it, your typed name stands in.', then 'No photo of your signature yet.' or 'The photo Rahat places when you choose it:' with the photo, and 'Choose photo' or 'Replace photo' ('Saving\u2026'); once kept, 'Saved. Rahat places this photo when you sign and choose it.' Refusals in words, such as 'A signature photo is up to 5 MB.'"
    ],
    "actions": [
-    {
-     "label": "Send code (a new email)",
-     "does": "Sends a six-digit code to the new address only",
-     "calls": "app/actions/my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:112"
-    },
-    {
-     "label": "Change email",
-     "does": "Checks the code; the sign-in takes the new address; a notice goes to the old address",
-     "calls": "app/actions/my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:123"
-    },
     {
      "label": "(page opens, the signature)",
      "does": "Reads the parent's signature photo at each school their children are at, each shown through a ten-minute link",
@@ -20123,7 +20111,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Name and phone for parents wait for the parent side to be able to write them (the school keeps them today)."
+   "asBuilt": "A parent changes their name and phone, and keeps a contact email, on their child's page under Details (the families plan, P2 and P4). The email they sign in with is the school office's to change, on the child's record (audit F-011): the page shows it with no 'Change email', and requestEmailChange() sends no code to a person with no staff row."
   },
   {
    "route": "/parent/children/[studentId]",
@@ -20146,7 +20134,7 @@
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
-    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number, APAAR ID, PEN (as the school's office typed them) and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
+    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number, APAAR ID, PEN (as the school's office typed them) and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, the parent whose sign-in is in use also with 'Contact email' (the address, or 'None: Rahat emails the address you sign in with.', with Add or Change and Remove, and 'Rahat emails you here. The school's office keeps the email you sign in with.'; Change asks 'New email', then 'Rahat emailed a six-digit code to \u2026. It works for 10 minutes.' and 'Six-digit code'), and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
    ],
@@ -20245,13 +20233,25 @@
      "label": "Change (a detail under Details, or a health fact under Health)",
      "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day (a health fact the medical room changed shows 'Updated by Ms Joseph (medical room), 3 December'); a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:377"
+     "at": "app/parent/DetailsSection.tsx:404"
     },
     {
      "label": "Add, Change or Remove (an emergency contact)",
      "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'Remove Ramesh Mehta?' with Save and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:633"
+     "at": "app/parent/DetailsSection.tsx:806"
+    },
+    {
+     "label": "Send code, then Confirm (the contact email under Parents)",
+     "does": "Rahat emails a six-digit code to the new address; once it is typed back the address is the parent's contact email, where Rahat emails the family from then on, and Changes shows it. It is kept on the parent whose sign-in is in use, and Changes names who of the family did it ('Who is this?', as for any other detail); the office keeps the email they sign in with (the families plan, reading 5; audit F-011 b)",
+     "calls": "app/api/parent/children/[studentId]/details/email",
+     "at": "app/parent/DetailsSection.tsx:713"
+    },
+    {
+     "label": "Remove (the contact email)",
+     "does": "No contact email any more: Rahat emails the address they sign in with again. Asked once more first; needs no code",
+     "calls": "app/api/parent/children/[studentId]/details/email",
+     "at": "app/parent/DetailsSection.tsx:731"
     },
     {
      "label": "Switch",

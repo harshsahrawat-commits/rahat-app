@@ -1,9 +1,10 @@
 // User journeys between a teacher and families (docs/user-journeys.md,
-// journeys 5, 6, 19 and 20): a notice that reaches only the families it is for,
-// a parent's message with the teacher's reply, and a family keeping a
-// child's details and health right. What each expects comes from
-// decisions already recorded, never from what the code happens to do.
-import { PEOPLE, SCHOOL, expect, nextSchoolDay, step, test, walks } from "./kit";
+// journeys 5, 6, 19, 21 and 23): a notice that reaches only the families it
+// is for, a parent's message with the teacher's reply, a family keeping a
+// child's details and health right, and a family's own contact email. What
+// each expects comes from decisions already recorded, never from what the
+// code happens to do.
+import { PEOPLE, SCHOOL, codeFor, expect, nextSchoolDay, signIn, step, test, walks } from "./kit";
 
 /** 8-A, the Section whose families must not get 4-A's notice (supabase/seed.sql). */
 const SECTION_8A = "de000000-0000-4000-8000-000000000a81";
@@ -178,5 +179,54 @@ test("21. A family keeps a child's health right: Pooja adds Aarav's inhaler to h
     await health.getByRole("button", { name: "Add note" }).click();
     const notes = health.getByRole("list", { name: "Dated notes" }).getByRole("listitem").filter({ hasText: note });
     await expect(notes.first()).toContainText(PEOPLE.tarun.name);
+  });
+});
+
+test("23. A family keeps its own contact email: Pooja sets her work email on Aarav's page with a code sent to it, My details leaves her sign-in email to the office, and her sign-in code still goes to the email she signs in with", async ({ cast }) => {
+  walks("/parent", "/parent/children/[studentId]", "/parent/me", "/sign-in");
+  const work = "pooja.work@mail.test";
+
+  // The office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011 b, 5 December
+  // 2026). A new contact email gets a one-time code before it is used (the families-own-details plan, reading 5; check 5).
+  const pooja = await cast.as("pooja");
+  const details = pooja.getByRole("region", { name: "Details" });
+  const contact = details.getByRole("group", { name: "Contact email" });
+  await step("Step 1: Pooja adds her work email as her contact email under Parents on Aarav's page, and Rahat emails a code to it", async () => {
+    await pooja.goto("/parent");
+    await contact.getByRole("button", { name: "Add" }).click();
+    await contact.getByRole("textbox", { name: "New email" }).fill(work);
+    const since = Date.now() - 2_000;
+    await contact.getByRole("button", { name: "Send code" }).click();
+    await expect(contact.getByText(`Rahat emailed a six-digit code to ${work}. It works for 10 minutes.`)).toBeVisible();
+    await contact.getByRole("textbox", { name: "Six-digit code" }).fill(await codeFor(work, since));
+    await contact.getByRole("button", { name: "Confirm" }).click();
+    await expect(contact.getByText(work, { exact: true })).toBeVisible();
+  });
+
+  await step("Step 2: Changes shows it, updated by Pooja; a phone, address or email change tells nobody at the school", async () => {
+    const line = details.getByRole("list", { name: "Changes" }).getByRole("listitem").filter({ hasText: `${PEOPLE.pooja.name}'s contact email: ${work}` });
+    await expect(line.getByText(/^Updated by Pooja Parent Test \(mother\)/)).toBeVisible();
+  });
+
+  await step("Step 3: My details shows the email she signs in with and no Change email: the school's office changes it", async () => {
+    await pooja.goto("/parent/me");
+    await expect(pooja.getByText(`You sign in with ${PEOPLE.pooja.email}.`)).toBeVisible();
+    await expect(pooja.getByText("Your school's office changes the email you sign in with. To change it, ask the office.")).toBeVisible();
+    await expect(pooja.getByRole("button", { name: "Change email" })).toHaveCount(0);
+  });
+
+  await step("Step 4: Pooja signs in again, and the sign-in code still reaches the email she signs in with", async () => {
+    await pooja.context().clearCookies();
+    await signIn(pooja, "pooja");
+    await expect(pooja).toHaveURL(/\/parent/);
+  });
+
+  await step("Finish: she removes the contact email, is asked once more, and Rahat emails the address she signs in with again", async () => {
+    await pooja.goto("/parent");
+    await contact.getByRole("button", { name: "Remove" }).click();
+    // Every removal asks once more first (Harsh, 22 December 2026).
+    await expect(contact.getByText(`Remove ${work}? Rahat will email the address you sign in with instead.`)).toBeVisible();
+    await contact.getByRole("button", { name: "Remove" }).click();
+    await expect(contact.getByText("None: Rahat emails the address you sign in with.")).toBeVisible();
   });
 });
