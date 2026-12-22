@@ -59,7 +59,7 @@ test("8. Salaries reach each person's own payslip: Arun ticks Sunita's salary fo
   });
 });
 
-test("20. A family pays its fees by UPI: Pooja pays Aarav's fees due so far and says I've paid, Arun confirms it and Rahat makes the receipt, Fees not paid lists Kabir but not Aarav, Priya sees only the numbers on her Fees tile, and Tarun cannot open the list", async ({ cast }) => {
+test.skip("20. A family pays its fees by UPI: Pooja pays Aarav's fees due so far and says I've paid, Arun confirms it and Rahat makes the receipt, Fees not paid lists Kabir but not Aarav, Priya sees only the numbers on her Fees tile, and Tarun cannot open the list", async ({ cast }) => {
   walks("/parent/fees", "/[school]/fees/to-confirm", "/[school]/fees/not-paid", "/[school]");
   // Each run pays with a reference of its own, so the To confirm row is this run's.
   const reference = `J20${Date.now()}`;

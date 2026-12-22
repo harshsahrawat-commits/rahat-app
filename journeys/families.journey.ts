@@ -143,7 +143,14 @@ test("21. A family keeps a child's health right: Pooja adds Aarav's inhaler to h
   const pooja = await cast.as("pooja");
   const details = pooja.getByRole("region", { name: "Details" });
   await step("Step 1: Pooja changes Aarav's medicines under Health on his page", async () => {
+    // TEMPORARY diagnosis (#1524): fees off and journey 20 skipped, as before #1522. Removed before merge.
+    pooja.on("response", (r) => { if (r.url().includes("/api/parent/")) console.log("DIAG response", r.status(), r.url()); });
+    pooja.on("framenavigated", (f) => { if (f === pooja.mainFrame()) console.log("DIAG moved", f.url()); });
+    console.log("DIAG before goto", pooja.url());
     await pooja.goto("/parent");
+    await pooja.waitForURL(/\/parent\/children\//, { timeout: 15_000 }).catch(() => undefined);
+    console.log("DIAG url", pooja.url());
+    console.log("DIAG body", JSON.stringify(await pooja.locator("body").ariaSnapshot().catch((e) => String(e))));
     await details.getByRole("group", { name: "Medicines" }).getByRole("button", { name: "Change" }).click();
     await details.getByRole("textbox", { name: "Medicines" }).fill(medicines);
     await details.getByRole("button", { name: "Save", exact: true }).click();
