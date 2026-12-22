@@ -49,6 +49,7 @@ import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
 import { claimLines, linesPaise } from "../lib/parent/fees";
+import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
@@ -53673,6 +53674,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Nothing is left: the screen offers no line, and one more line is refused by the database too.
         expect(claimLines(await rows(), chosen)).toBeNull();
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "712345678901", JSON.stringify([{ head_id: p.tuition, month: "2026-12-01", amount: "0.01" }])])).toBe("fees_pay_too_much");
+      });
+    });
+
+    it("Online payments fills in from a school's QR only a UPI ID the database saves, and a pasted account number with spaces saves whole", async () => {
+      await inTx(async (as) => {
+        await kabirOwes(as);
+        const ids = ["nextgen.school@okaxis", "a@ybl", "NextGen.School@OKAXIS", "9876543210@paytm", "x_y-z@upi", ".school@okaxis", "-a@ybl", "a@ok.axis", "a@1bank", "a@b", "a@okaxis-1", "no-at-sign", "a@@ybl"];
+        for (const id of ids) {
+          const read = upiPayeeFrom(`upi://pay?pa=${encodeURIComponent(id)}&pn=NextGen%20Public%20School`);
+          // What Online payments would save from the QR, saved as Mr Arun saves it.
+          const saved = (await hintFrom("select fees_set_pay_ways($1, true, $2, 'NextGen Public School', null, false, null, null, null, null)", [S1, read?.upiId ?? id])) === "no error";
+          expect(read !== null, `the QR's ${id}`).toBe(saved);
+        }
+        expect(upiPayeeFrom("upi://pay?pa=a@ybl&pn=A")?.upiId).toBe("a@ybl");
+        await setWays({ bank: true, holder: "NextGen Public School", account: "5010 0123 4567 8901", ifsc: "HDFC0001234" });
+        expect(one(await client.query<{ bank_account: string }>("select bank_account from fees_pay_ways($1, null)", [S1])).bank_account).toBe("5010012345678901");
       });
     });
 

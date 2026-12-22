@@ -584,6 +584,30 @@ describe("GET /api/parent/waiting", () => {
     expect(cant.meetingsToday.slots).toEqual([]);
   });
 
+  it("check 7: tells the family the school didn't receive a payment it said it made, with the school's note, for that child only", async () => {
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "fee_pay_claims.select": {
+        data: [
+          { id: "c1", student_id: RIYA, amount: "7000.00", reference: "412345678901", status_note: "Not in our statement", status_at: `${TODAY}T06:00:00+00:00` },
+        ],
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("fee_pay_claims")).toContainEqual(expect.objectContaining({ method: "eq", args: ["status", "not_received"] }));
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: "fee-claim:c1:not-received",
+        what: "The school didn't receive your payment of ₹7,000 for Riya Sharma",
+        detail: "Reference 412345678901 · The school's note: Not in our statement",
+        href: "/parent/fees",
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -597,6 +621,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_changes",
       "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
+      "fee_pay_claims.select",
       "cleared_items.select",
     ]) {
       signedIn({
