@@ -7,7 +7,7 @@ import { SPEECH_SAMPLE_RATE, SpeechError } from "./door";
 import { loadKey } from "./live-env";
 import { pacer, playInPieces, playRecording, type Played } from "./play";
 import { SARVAM_RUPEES_PER_MINUTE, sarvamService, sarvamTranscriber } from "./sarvam";
-import { MARK_PARTS, SENT_PARTS, TRIAL, latestResults, rupees, summariseSetup, trialNames, trialReport, type TrialLine, type TrialResult } from "./trial";
+import { MARK_PARTS, SENT_PARTS, latestResults, rupees, summariseSetup, trialNames, trialReport, trialSheetNamed, type TrialLine, type TrialResult } from "./trial";
 import { decodeWav, wavSeconds } from "./wav";
 
 /**
@@ -36,14 +36,19 @@ import { decodeWav, wavSeconds } from "./wav";
  *
  * SKIPPED BY DEFAULT: paid calls with SARVAM_API_KEY (shell or `.env.local`,
  * the last line counts; only its length is printed). Environment:
- * SPEECH_TRIAL_DIR (default ~/Desktop/Rahat-voice-trial), SPEECH_TRIAL_SETUPS
+ * SPEECH_TRIAL_SHEET (1, the first sheet, or 2, the fresh test's second),
+ * SPEECH_TRIAL_DIR (default ~/Desktop/Rahat-voice-trial, or
+ * ~/Desktop/Rahat-voice-trial-2 for the second sheet), SPEECH_TRIAL_SETUPS
  * (a comma list of setups), SPEECH_TRIAL_CONCURRENCY (default 8, Sarvam
  * allows 20 live connections), SPEECH_TRIAL_REQUESTS_PER_MINUTE (default 50;
  * raise it only on a plan that allows more), SPEECH_TRIAL_MAX_RUPEES.
  */
 
 const SKIP = process.env.SKIP_SPEECH_TRIAL !== "0";
-const DIR = resolve(process.env.SPEECH_TRIAL_DIR ?? join(homedir(), "Desktop", "Rahat-voice-trial"));
+// A skipped run never reads the setting, so a wrong one stops only the run that uses it.
+const SHEET = trialSheetNamed(SKIP ? undefined : process.env.SPEECH_TRIAL_SHEET);
+const SCRIPT = SHEET.script;
+const DIR = resolve(process.env.SPEECH_TRIAL_DIR ?? join(homedir(), "Desktop", SHEET.folder));
 const RESULTS = join(DIR, "trial-results.jsonl");
 /** A whole number from the environment, or the default when it is unset or not a number. */
 function envNumber(name: string, fallback: number): number {
@@ -75,9 +80,9 @@ const live: Play = async (apiKey, names, pcm) => {
 };
 
 const SETUPS = [
-  { name: "pieces-names", play: inPieces, names: trialNames(), hears: (l: TrialLine) => SENT_PARTS.has(l.part) },
+  { name: "pieces-names", play: inPieces, names: trialNames(SCRIPT), hears: (l: TrialLine) => SENT_PARTS.has(l.part) },
   { name: "pieces-plain", play: inPieces, names: [] as string[], hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
-  { name: "live-names", play: live, names: trialNames(), hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
+  { name: "live-names", play: live, names: trialNames(SCRIPT), hears: (l: TrialLine) => MARK_PARTS.has(l.part) },
 ].filter((s) => !process.env.SPEECH_TRIAL_SETUPS || process.env.SPEECH_TRIAL_SETUPS.split(",").map((x) => x.trim()).includes(s.name));
 
 type Job = { setup: (typeof SETUPS)[number]; speaker: string; region: string; line: TrialLine; file: string; seconds: number };
@@ -113,7 +118,7 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
     const expected = new Map<string, string[]>(SETUPS.map((s) => [s.name, []]));
     const jobs: Job[] = [];
     for (const p of people) {
-      for (const line of TRIAL.lines) {
+      for (const line of SCRIPT.lines) {
         const file = join(DIR, p.id, `${line.id}.wav`);
         if (!existsSync(file)) continue;
         const wav = decodeWav(readFileSync(file));
@@ -159,7 +164,7 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
 
     const all = latestResults(earlier());
     const when = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
-    const report = trialReport(SETUPS.map((s) => summariseSetup(s.name, all, TRIAL, expected.get(s.name))), SARVAM_RUPEES_PER_MINUTE, when);
+    const report = trialReport(SETUPS.map((s) => summariseSetup(s.name, all, SCRIPT, expected.get(s.name))), SARVAM_RUPEES_PER_MINUTE, when);
     const file = join(DIR, `trial-report-${new Date().toISOString().slice(0, 10)}.md`);
     writeFileSync(file, report);
     console.log(report);

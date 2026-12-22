@@ -1,0 +1,498 @@
+{
+  "about": "The fresh voice test's second sheet (docs/voice.md, \"The fresh voice test\"): forty other made-up names, as hard as the first sheet's, read in the same sixteen lines (the mark list and the hard cases), so the test shows whether the name rules hold for any school and not only for the names they were tuned on. Chosen with SPEECH_TRIAL_SHEET=2. Written 22 December 2026.",
+  "sheet": {
+    "title": "8-B, Mathematics, Unit Test 2",
+    "maxMarks": 50,
+    "children": [
+      {
+        "roll": "1",
+        "name": "Abhirami Suresh"
+      },
+      {
+        "roll": "2",
+        "name": "Ahana Sengupta"
+      },
+      {
+        "roll": "3",
+        "name": "Ayaan Qureshi"
+      },
+      {
+        "roll": "4",
+        "name": "Ayaan Bhatt"
+      },
+      {
+        "roll": "5",
+        "name": "Bhavana Reddy"
+      },
+      {
+        "roll": "6",
+        "name": "Chirag Solanki"
+      },
+      {
+        "roll": "7",
+        "name": "Daksh Rawat"
+      },
+      {
+        "roll": "8",
+        "name": "Debjani Pal"
+      },
+      {
+        "roll": "9",
+        "name": "Elizabeth Mathew"
+      },
+      {
+        "roll": "10",
+        "name": "Farhan Ansari"
+      },
+      {
+        "roll": "11",
+        "name": "Gaurika Negi"
+      },
+      {
+        "roll": "12",
+        "name": "Hrithik Bora"
+      },
+      {
+        "roll": "13",
+        "name": "Inderjeet Gill"
+      },
+      {
+        "roll": "14",
+        "name": "Jahnavi Hegde"
+      },
+      {
+        "roll": "15",
+        "name": "Jyotiraditya Sinha"
+      },
+      {
+        "roll": "16",
+        "name": "Karma Lepcha"
+      },
+      {
+        "roll": "17",
+        "name": "Lalnunpuii Ralte"
+      },
+      {
+        "roll": "18",
+        "name": "Manjunath Gowda"
+      },
+      {
+        "roll": "19",
+        "name": "Mehak Arora"
+      },
+      {
+        "roll": "20",
+        "name": "Nandini Iyengar"
+      },
+      {
+        "roll": "21",
+        "name": "Ningthoujam Bembem"
+      },
+      {
+        "roll": "22",
+        "name": "Noel Fernandes"
+      },
+      {
+        "roll": "23",
+        "name": "Ojas Kale"
+      },
+      {
+        "roll": "24",
+        "name": "Parineeta Barua"
+      },
+      {
+        "roll": "25",
+        "name": "Pemba Sherpa"
+      },
+      {
+        "roll": "26",
+        "name": "Rashmita Panda"
+      },
+      {
+        "roll": "27",
+        "name": "Rizwan Siddiqui"
+      },
+      {
+        "roll": "28",
+        "name": "Sanjukta Dash"
+      },
+      {
+        "roll": "29",
+        "name": "Shreyas Nambiar"
+      },
+      {
+        "roll": "30",
+        "name": "Sukhmani Sandhu"
+      },
+      {
+        "roll": "31",
+        "name": "Tara Dutta"
+      },
+      {
+        "roll": "32",
+        "name": "Tejas Reddy"
+      },
+      {
+        "roll": "33",
+        "name": "Tsering Wangmo"
+      },
+      {
+        "roll": "34",
+        "name": "Urvashi Chauhan"
+      },
+      {
+        "roll": "35",
+        "name": "Vedant Joshi"
+      },
+      {
+        "roll": "36",
+        "name": "Vignesh Ramasamy"
+      },
+      {
+        "roll": "37",
+        "name": "Wanshai Lyngdoh"
+      },
+      {
+        "roll": "38",
+        "name": "Yashodhara Kamath"
+      },
+      {
+        "roll": "39",
+        "name": "Zaid Mirza"
+      },
+      {
+        "roll": "40",
+        "name": "Zara Sheikh"
+      }
+    ]
+  },
+  "parts": {
+    "marks": {
+      "title": "The mark list",
+      "intro": "Read each line the way you would read marks aloud to someone typing them in. Small umms are fine."
+    },
+    "hard": {
+      "title": "A few hard cases",
+      "intro": "Read these exactly as written, corrections and all."
+    }
+  },
+  "lines": [
+    {
+      "id": "marks-1",
+      "part": "marks",
+      "text": "Abhirami forty-four. Ahana thirty-seven. Ayaan Qureshi forty and a half. Ayaan Bhatt twenty-eight. Bhavana forty-six.",
+      "expect": [
+        {
+          "roll": "1",
+          "mark": "44"
+        },
+        {
+          "roll": "2",
+          "mark": "37"
+        },
+        {
+          "roll": "3",
+          "mark": "40.5"
+        },
+        {
+          "roll": "4",
+          "mark": "28"
+        },
+        {
+          "roll": "5",
+          "mark": "46"
+        }
+      ]
+    },
+    {
+      "id": "marks-2",
+      "part": "marks",
+      "text": "Chirag fifty, full marks. Daksh absent. Debjani thirty-two. Elizabeth forty-three. Farhan thirty-eight.",
+      "expect": [
+        {
+          "roll": "6",
+          "mark": "50"
+        },
+        {
+          "roll": "7",
+          "mark": "absent"
+        },
+        {
+          "roll": "8",
+          "mark": "32"
+        },
+        {
+          "roll": "9",
+          "mark": "43"
+        },
+        {
+          "roll": "10",
+          "mark": "38"
+        }
+      ]
+    },
+    {
+      "id": "marks-3",
+      "part": "marks",
+      "text": "Gaurika twenty-five. Hrithik forty-one. Inderjeet thirty-six point five. Jahnavi forty-seven. Jyotiraditya thirty-nine.",
+      "expect": [
+        {
+          "roll": "11",
+          "mark": "25"
+        },
+        {
+          "roll": "12",
+          "mark": "41"
+        },
+        {
+          "roll": "13",
+          "mark": "36.5"
+        },
+        {
+          "roll": "14",
+          "mark": "47"
+        },
+        {
+          "roll": "15",
+          "mark": "39"
+        }
+      ]
+    },
+    {
+      "id": "marks-4",
+      "part": "marks",
+      "text": "Karma thirty-four. Lalnunpuii forty-nine. Manjunath eighteen. Mehak forty-five. Nandini forty-two.",
+      "expect": [
+        {
+          "roll": "16",
+          "mark": "34"
+        },
+        {
+          "roll": "17",
+          "mark": "49"
+        },
+        {
+          "roll": "18",
+          "mark": "18"
+        },
+        {
+          "roll": "19",
+          "mark": "45"
+        },
+        {
+          "roll": "20",
+          "mark": "42"
+        }
+      ]
+    },
+    {
+      "id": "marks-5",
+      "part": "marks",
+      "text": "Bembem thirty-three. Noel twenty-nine. Ojas eleven. Parineeta zero. Pemba forty.",
+      "expect": [
+        {
+          "roll": "21",
+          "mark": "33"
+        },
+        {
+          "roll": "22",
+          "mark": "29"
+        },
+        {
+          "roll": "23",
+          "mark": "11"
+        },
+        {
+          "roll": "24",
+          "mark": "0"
+        },
+        {
+          "roll": "25",
+          "mark": "40"
+        }
+      ]
+    },
+    {
+      "id": "marks-6",
+      "part": "marks",
+      "text": "Rashmita thirty-one. Rizwan twenty-seven. Sanjukta forty-four. Shreyas thirty-five. Sukhmani forty-eight.",
+      "expect": [
+        {
+          "roll": "26",
+          "mark": "31"
+        },
+        {
+          "roll": "27",
+          "mark": "27"
+        },
+        {
+          "roll": "28",
+          "mark": "44"
+        },
+        {
+          "roll": "29",
+          "mark": "35"
+        },
+        {
+          "roll": "30",
+          "mark": "48"
+        }
+      ]
+    },
+    {
+      "id": "marks-7",
+      "part": "marks",
+      "text": "Tara twenty-three. Tejas forty-one. Tsering twenty-six. Urvashi fifty. Vedant sixteen.",
+      "expect": [
+        {
+          "roll": "31",
+          "mark": "23"
+        },
+        {
+          "roll": "32",
+          "mark": "41"
+        },
+        {
+          "roll": "33",
+          "mark": "26"
+        },
+        {
+          "roll": "34",
+          "mark": "50"
+        },
+        {
+          "roll": "35",
+          "mark": "16"
+        }
+      ]
+    },
+    {
+      "id": "marks-8",
+      "part": "marks",
+      "text": "Vignesh forty-three. Wanshai thirty-seven. Yashodhara twenty-one. Zaid thirty. Zara forty-two.",
+      "expect": [
+        {
+          "roll": "36",
+          "mark": "43"
+        },
+        {
+          "roll": "37",
+          "mark": "37"
+        },
+        {
+          "roll": "38",
+          "mark": "21"
+        },
+        {
+          "roll": "39",
+          "mark": "30"
+        },
+        {
+          "roll": "40",
+          "mark": "42"
+        }
+      ]
+    },
+    {
+      "id": "hard-1",
+      "part": "hard",
+      "text": "Ayaan forty-two.",
+      "expect": [],
+      "note": "Two Ayaans: Rahat must ask which."
+    },
+    {
+      "id": "hard-2",
+      "part": "hard",
+      "text": "Reddy thirty.",
+      "expect": [],
+      "note": "Two Reddys: Rahat must ask which."
+    },
+    {
+      "id": "hard-3",
+      "part": "hard",
+      "text": "Roll seventeen, forty-eight.",
+      "expect": [
+        {
+          "roll": "17",
+          "mark": "48"
+        }
+      ]
+    },
+    {
+      "id": "hard-4",
+      "part": "hard",
+      "text": "Mehak fifty-five.",
+      "expect": [],
+      "note": "Over the maximum of 50: refused."
+    },
+    {
+      "id": "hard-5",
+      "part": "hard",
+      "text": "Noel thirty-three, undo, Noel thirty-four.",
+      "expect": [
+        {
+          "roll": "22",
+          "mark": "34"
+        }
+      ]
+    },
+    {
+      "id": "hard-6",
+      "part": "hard",
+      "text": "Qureshi Ayaan forty-one.",
+      "expect": [
+        {
+          "roll": "3",
+          "mark": "41"
+        }
+      ]
+    },
+    {
+      "id": "hard-7",
+      "part": "hard",
+      "text": "Tara forty, no, Zara forty.",
+      "expect": [
+        {
+          "roll": "40",
+          "mark": "40"
+        }
+      ]
+    },
+    {
+      "id": "roll-order-1",
+      "part": "hard",
+      "text": "Roll order. Forty-four, thirty-seven, forty and a half, twenty-eight, absent. Daksh thirty-three, forty-one.",
+      "expect": [
+        {
+          "roll": "1",
+          "mark": "44"
+        },
+        {
+          "roll": "2",
+          "mark": "37"
+        },
+        {
+          "roll": "3",
+          "mark": "40.5"
+        },
+        {
+          "roll": "4",
+          "mark": "28"
+        },
+        {
+          "roll": "5",
+          "mark": "absent"
+        },
+        {
+          "roll": "7",
+          "mark": "33"
+        },
+        {
+          "roll": "8",
+          "mark": "41"
+        }
+      ],
+      "note": "Bare marks fill the children in roll order; a name moves the place."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MARK_PARTS,
+  SECOND_SHEET,
   TRIAL,
   normalWords,
   latestResults,
@@ -31,6 +32,32 @@ describe("the trial's scripts", () => {
     // The scripts and the reader agree: a perfect transcript scores perfectly, with nothing on the wrong child.
     for (const l of TRIAL.lines.filter((x) => MARK_PARTS.has(x.part))) {
       const score = scoreMarkLine(l, l.text);
+      expect({ id: l.id, right: score.right, missed: score.missed, wrongNumber: score.wrongNumber, wrongChild: score.wrongChild }).toEqual({
+        id: l.id,
+        right: l.expect!.length,
+        missed: [],
+        wrongNumber: [],
+        wrongChild: [],
+      });
+    }
+  });
+
+  it("has a second sheet of forty other made-up children, none of the first sheet's, read in the same sixteen lines, forty marks in its mark list", () => {
+    expect(SECOND_SHEET.sheet.children).toHaveLength(40);
+    expect(SECOND_SHEET.sheet.maxMarks).toBe(50);
+    expect(SECOND_SHEET.sheet.children.map((c) => c.roll)).toEqual(Array.from({ length: 40 }, (_, i) => String(i + 1)));
+    const first = new Set(TRIAL.sheet.children.map((c) => c.name));
+    expect(SECOND_SHEET.sheet.children.filter((c) => first.has(c.name))).toEqual([]);
+    expect(SECOND_SHEET.lines.map((l) => l.part)).toEqual([...Array(8).fill("marks"), ...Array(8).fill("hard")]);
+    expect(SECOND_SHEET.lines.filter((l) => l.part === "marks").reduce((n, l) => n + l.expect!.length, 0)).toBe(40);
+    // The same hard cases as the first sheet: two first names alike, two surnames alike, a roll, over the maximum, an undo,
+    // the surname first, a correction and roll order.
+    expect(SECOND_SHEET.lines.filter((l) => l.part === "hard").map((l) => l.id)).toEqual(TRIAL.lines.filter((l) => l.part === "hard").map((l) => l.id));
+  });
+
+  it("reads every line of the second sheet, as written, into exactly the marks it expects, nothing on the wrong child", () => {
+    for (const l of SECOND_SHEET.lines) {
+      const score = scoreMarkLine(l, l.text, SECOND_SHEET);
       expect({ id: l.id, right: score.right, missed: score.missed, wrongNumber: score.wrongNumber, wrongChild: score.wrongChild }).toEqual({
         id: l.id,
         right: l.expect!.length,

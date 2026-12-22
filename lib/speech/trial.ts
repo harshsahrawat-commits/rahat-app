@@ -14,6 +14,7 @@
  * spells it, and whether every "not" and "no" survived.
  */
 import scripts from "./trial/scripts.json";
+import second from "./trial/scripts-2.json";
 import { NEW_DICTATION, readSpokenMarks, type SheetChild, type SpokenEntry } from "./spoken-marks";
 
 export type TrialPart = "marks" | "hard" | "hinglish" | "remarks" | "requests" | "noisy";
@@ -29,11 +30,35 @@ export type TrialLine = {
 
 export type TrialScripts = {
   sheet: { title: string; maxMarks: number; children: { roll: string; name: string }[] };
-  parts: Record<TrialPart, { title: string; intro: string }>;
+  /** The parts this sheet has: the second sheet has only the mark list and the hard cases. */
+  parts: Partial<Record<TrialPart, { title: string; intro: string }>>;
   lines: TrialLine[];
 };
 
 export const TRIAL = scripts as TrialScripts;
+
+/**
+ * The fresh voice test's second sheet (docs/voice.md, "The fresh voice test"): forty other made-up names, read in the
+ * same sixteen mark lines, so the test shows whether the name rules hold for names they were not tuned on.
+ */
+export const SECOND_SHEET = second as TrialScripts;
+
+/**
+ * The trial's sheets by the number SPEECH_TRIAL_SHEET gives, and the folder on the Desktop each one's recordings go
+ * in, so a fresh test never mixes with Harsh's recordings. scripts/speech/record-page.mjs names the same two.
+ */
+export const TRIAL_SHEETS: Readonly<Record<string, { script: TrialScripts; folder: string }>> = {
+  "1": { script: TRIAL, folder: "Rahat-voice-trial" },
+  "2": { script: SECOND_SHEET, folder: "Rahat-voice-trial-2" },
+};
+
+/** The sheet SPEECH_TRIAL_SHEET names, the first when it is not set; any other value is refused, never guessed. */
+export function trialSheetNamed(value: string | undefined): { script: TrialScripts; folder: string } {
+  const key = value?.trim() || "1";
+  const found = TRIAL_SHEETS[key];
+  if (!found) throw new Error(`SPEECH_TRIAL_SHEET must be ${Object.keys(TRIAL_SHEETS).join(" or ")}, not "${value}".`);
+  return found;
+}
 
 /** The parts read as marks over the sheet. */
 export const MARK_PARTS: ReadonlySet<TrialPart> = new Set(["marks", "hard", "noisy"]);

@@ -10,8 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import microphone from "@/lib/speech/microphone.json";
 import { MICROPHONE } from "@/lib/speech/microphone";
-import { TRIAL } from "@/lib/speech/trial";
-import { encodeWav, isWav, pageHtml, REGIONS, speakerFolder } from "./record-page.mjs";
+import { SECOND_SHEET, TRIAL, TRIAL_SHEETS } from "@/lib/speech/trial";
+import { encodeWav, isWav, onlyParts, pageHtml, REGIONS, SHEETS, sheetChosen, speakerFolder } from "./record-page.mjs";
 
 describe("the recording page's pieces", () => {
   it("makes a safe folder name from the label and where the speaker grew up", () => {
@@ -35,6 +35,38 @@ describe("the recording page's pieces", () => {
     for (const l of TRIAL.lines) expect(html).toContain(JSON.stringify(l.text).slice(1, -1).replace(/</g, "\\u003c"));
     // The page names no capability Rahat does not have.
     expect(html).not.toMatch(/\bAI\b/);
+  });
+
+  it("says in one line what it records, that the recordings go to Sarvam to be written down, and that they can be deleted", () => {
+    const html = pageHtml({ scripts: TRIAL, microphone, folder: "/Users/x/Desktop/Rahat-voice-trial-2" });
+    const line = html.split("\n").find((l) => l.includes("records your voice"));
+    expect(line).toBeDefined();
+    expect(line).toMatch(/Sarvam/);
+    expect(line).toMatch(/written down/);
+    expect(line).toMatch(/deletes? them|be deleted/);
+    expect(line).toContain("/Users/x/Desktop/Rahat-voice-trial-2");
+  });
+
+  it("shows only the mark list and the hard cases, sixteen lines, when SPEECH_RECORD_PARTS is \"marks,hard\", and refuses a part the sheet has not", () => {
+    const chosen = onlyParts(TRIAL, "marks, hard");
+    expect(chosen.lines.map((l: { part: string }) => l.part)).toEqual([...Array(8).fill("marks"), ...Array(8).fill("hard")]);
+    expect(Object.keys(chosen.parts)).toEqual(["marks", "hard"]);
+    const html = pageHtml({ scripts: chosen, microphone, folder: "/tmp/x" });
+    expect(html).not.toContain(TRIAL.lines.find((l) => l.part === "requests")!.text);
+    expect(onlyParts(TRIAL, undefined)).toBe(TRIAL);
+    expect(() => onlyParts(SECOND_SHEET, "marks,requests")).toThrow('SPEECH_RECORD_PARTS names requests, which this sheet has not; it has marks, hard.');
+  });
+
+  it("records the second sheet into its own folder, Rahat-voice-trial-2, when SPEECH_TRIAL_SHEET is 2, and refuses any other sheet", () => {
+    expect(sheetChosen(undefined)).toEqual({ file: "lib/speech/trial/scripts.json", folder: "Rahat-voice-trial" });
+    expect(sheetChosen("2")).toEqual({ file: "lib/speech/trial/scripts-2.json", folder: "Rahat-voice-trial-2" });
+    expect(() => sheetChosen("3")).toThrow('SPEECH_TRIAL_SHEET must be 1 or 2, not "3".');
+    // The page and the trial name the same sheets and folders, so the trial plays what was recorded.
+    for (const [key, { file, folder }] of Object.entries(SHEETS) as [string, { file: string; folder: string }][]) {
+      expect(TRIAL_SHEETS[key].folder).toBe(folder);
+      expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(TRIAL_SHEETS[key].script);
+    }
+    expect(Object.keys(TRIAL_SHEETS)).toEqual(Object.keys(SHEETS));
   });
 });
 
