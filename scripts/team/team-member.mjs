@@ -25,6 +25,14 @@
 // password away with the place on the team. It is also the only way back in
 // for a member who forgets the password: no emailed code opens a team account.
 //
+// AN AUTHENTICATOR APP (#1003, Harsh, 21 December 2026): after the password a
+// member types the code from an authenticator app on their phone, set up by
+// scanning a QR code at their first sign-in (/sign-in/team/code). Supabase
+// will not let a sign-in that has not passed that step add or remove an app,
+// so a member who loses the phone asks Rahat: team:reset-app removes the app,
+// and the next sign-in after the password shows a new QR code. team:end
+// removes it with the place on the team.
+//
 // DATABASE_URL is the local stack's address (`supabase status` prints it).
 // Adding someone who is already on the team only updates their name; someone
 // who had left is brought back. An address that works at a school or signs
@@ -37,6 +45,7 @@ import { ensureAccount } from "../school-import/school-create.mjs";
 const USAGE = `Usage:
   npm run team:add -- --email <address> --name <full name>
   npm run team:password -- --email <address>
+  npm run team:reset-app -- --email <address>
   npm run team:end -- --email <address>
 
 Environment: DATABASE_URL, a database on this machine.`;
@@ -44,7 +53,7 @@ Environment: DATABASE_URL, a database on this machine.`;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /**
- * @typedef {{ action: "add", email: string, name: string } | { action: "password" | "end", email: string }} TeamCommand
+ * @typedef {{ action: "add", email: string, name: string } | { action: "password" | "reset-app" | "end", email: string }} TeamCommand
  */
 
 /** The shortest password team:password takes. */
@@ -60,7 +69,7 @@ const PASSWORD_MAX_BYTES = 72;
  */
 export function parseTeamArgs(argv) {
   const [action, ...rest] = argv;
-  if (action !== "add" && action !== "end" && action !== "password") throw new LoadRefusal(USAGE);
+  if (action !== "add" && action !== "end" && action !== "password" && action !== "reset-app") throw new LoadRefusal(USAGE);
   /** @type {Record<string, string>} */
   const flags = {};
   for (let i = 0; i < rest.length; i += 1) {
@@ -77,7 +86,7 @@ export function parseTeamArgs(argv) {
   }
   const email = flags.email?.trim().toLowerCase();
   if (!email || !EMAIL_RE.test(email)) throw new LoadRefusal(`--email must be an email address\n${USAGE}`);
-  if (action === "end" || action === "password") return { action, email };
+  if (action === "end" || action === "password" || action === "reset-app") return { action, email };
   const name = flags.name?.trim();
   if (!name || name.length > 200) throw new LoadRefusal(`--name is the person's name, up to 200 characters\n${USAGE}`);
   return { action, email, name };
@@ -183,9 +192,26 @@ export async function setTeamPassword(db, who) {
 }
 
 /**
+ * Remove a team member's authenticator app (a lost or changed phone), so the
+ * next sign-in after the password shows a new QR code to scan. Only for an
+ * account on the team today, like team:password.
+ * @param {import("pg").Client} db
+ * @param {{ email: string }} who
+ * @returns {Promise<{ removed: number }>}
+ */
+export async function resetTeamApp(db, who) {
+  return inTransaction(db, async () => {
+    const id = await teamAccount(db, who.email);
+    // Supabase's own table of a person's apps; its challenges go with them.
+    const out = await db.query("delete from auth.mfa_factors where user_id = $1", [id]);
+    return { removed: out.rowCount ?? 0 };
+  });
+}
+
+/**
  * Take the person off the team: from that moment they read no case. Their
- * row is kept, marked ended, and so is their account; the password they had
- * as a team member is taken away.
+ * row is kept, marked ended, and so is their account; the password and the
+ * authenticator app they had as a team member are taken away.
  * @param {import("pg").Client} db
  * @param {{ email: string }} who
  * @returns {Promise<{ ended: boolean }>}
@@ -203,6 +229,7 @@ export async function endTeamMember(db, who) {
         "update auth.users set encrypted_password = null, updated_at = now() where id = $1 and encrypted_password is not null",
         [found.rows[0].id],
       );
+      await db.query("delete from auth.mfa_factors where user_id = $1", [found.rows[0].id]);
     }
     return { ended };
   });
@@ -272,12 +299,19 @@ async function main() {
       const again = await askHidden("The same password again: ");
       if (again !== first) throw new LoadRefusal("The two passwords differ. Nothing changed.");
       await setTeamPassword(db, { email: command.email, password: first });
-      console.log(`${command.email} signs in with that password at /sign-in/team/password.`);
+      console.log(`${command.email} signs in with that password at /sign-in/team/password and then the code from their authenticator app.`);
+    } else if (command.action === "reset-app") {
+      const out = await resetTeamApp(db, command);
+      console.log(
+        out.removed
+          ? `${command.email}'s authenticator app is removed. Their next sign-in shows a new QR code to scan once the password is in.`
+          : `${command.email} had no authenticator app set up; their next sign-in after the password shows the QR code.`,
+      );
     } else {
       const out = await endTeamMember(db, command);
       console.log(
         out.ended
-          ? `${command.email} is off the Rahat team and reads no case file from now. Their account is kept; their password is gone.`
+          ? `${command.email} is off the Rahat team and reads no case file from now. Their account is kept; their password and authenticator app are gone.`
           : `${command.email} is not on the Rahat team; nothing changed.`,
       );
     }

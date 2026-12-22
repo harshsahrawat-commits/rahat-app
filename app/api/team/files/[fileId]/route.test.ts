@@ -28,9 +28,10 @@ const w = CASE_COPY;
 
 type Answer = { data?: unknown; error?: unknown };
 
-function signedIn(answers: { onTeam?: Answer; files?: Answer } = {}, userId = `u-${Math.random()}`) {
+function signedIn(answers: { onTeam?: Answer; files?: Answer; aal?: "aal1" | "aal2" } = {}, userId = `u-${Math.random()}`) {
   const supabase = createMockSupabase({
     user: { id: userId },
+    aal: answers.aal,
     responses: {
       "rpc.is_rahat_team": answers.onTeam ?? { data: true },
       "rpc.case_rows": answers.files ?? { data: [{ file_id: id(7), storage_path: `${SCHOOL}/case/${CASE}/${id(7)}.jpg` }, { file_id: FILE, storage_path: PATH }] },
@@ -87,6 +88,29 @@ describe("GET /api/team/files/[fileId]", () => {
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(supabase.calls.map((c) => c.table)).toEqual(["rpc.is_rahat_team"]);
     expect(mockAdmin).not.toHaveBeenCalled();
+  });
+
+  it("tells a Rahat team member who has not typed the authenticator app's code after the password that the page doesn't exist, and makes no link (#1003)", async () => {
+    const { supabase } = signedIn({ aal: "aal1" });
+    const res = await get();
+    expect(res.status).toBe(404);
+    expect(await body(res)).toBe(w.refusals.notFound);
+    expect(supabase.callsFor("rpc.case_rows")).toEqual([]);
+    expect(mockAdmin).not.toHaveBeenCalled();
+  });
+
+  it("lets a Rahat team member who typed the code in and calls with their sign-in token, not a cookie, have the link (#1003)", async () => {
+    const userId = `u-${Math.random()}`;
+    const supabase = createMockSupabase({
+      user: { id: userId },
+      responses: { "rpc.is_rahat_team": { data: true }, "rpc.case_rows": { data: [{ file_id: FILE, storage_path: PATH }] } },
+    });
+    // A client made for a token holds no stored sign-in: its claims are read from the token it was given.
+    supabase.auth.getClaims = vi.fn(async (jwt?: string) => (jwt === "the-token" ? { data: { claims: { aal: "aal2" } }, error: null } : { data: null, error: null })) as never;
+    mockResolveApiSession.mockResolvedValue({ supabase, user: { id: userId }, via: "bearer", token: "the-token" });
+    const res = await get();
+    expect(res.status).toBe(303);
+    expect(supabase.auth.getClaims).toHaveBeenCalledWith("the-token");
   });
 
   it("answers an address that names no file or no case the same way, reading nothing", async () => {

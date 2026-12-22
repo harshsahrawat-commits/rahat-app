@@ -24,9 +24,10 @@ const SCHOOL = "0000000B-0000-4000-8000-000000000002";
 const PIECE = "0000000C-0000-4000-8000-000000000003";
 const ISSUE = "https://github.com/harshsahrawat-commits/rahat-app/issues/12";
 
-function setup(responses: MockResponses = {}, opts: { user?: { id: string } | null; onTeam?: boolean } = {}) {
+function setup(responses: MockResponses = {}, opts: { user?: { id: string } | null; onTeam?: boolean; aal?: "aal1" | "aal2" } = {}) {
   const supabase = createMockSupabase({
     user: opts.user === undefined ? { id: "team-member" } : opts.user,
+    aal: opts.aal,
     responses: { "rpc.is_rahat_team": { data: opts.onTeam ?? true, error: null }, ...responses },
   });
   mockCreateClient.mockResolvedValue(supabase as never);
@@ -46,6 +47,13 @@ describe("the Rahat team answering a group", () => {
     expect(await answerFeedbackGroup({ groupId: GROUP, answer: "maybe" })).toEqual({ ok: false, error: r.gone, field: "answer" });
     expect(await answerFeedbackGroup({ groupId: GROUP, answer: "build_for_this_school", schoolId: "nope" })).toEqual({ ok: false, error: r.school, field: "school" });
     expect(mockCreateClient).not.toHaveBeenCalled();
+  });
+
+  it("tells a Rahat team member who has not typed the authenticator app's code after the password that the page doesn't exist, and answers nothing (#1003)", async () => {
+    const half = setup({}, { aal: "aal1" });
+    expect(await answerFeedbackGroup({ groupId: GROUP, answer: "setting" })).toEqual({ ok: false, error: r.notFound });
+    expect(sent(half, "team_feedback_answer")).toEqual([]);
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
   it("tells someone signed out to sign in, and anyone off the team that the page doesn't exist", async () => {
