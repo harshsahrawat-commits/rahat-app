@@ -7668,6 +7668,70 @@ export type Database = {
           },
         ]
       }
+      long_leave_plans: {
+        Row: {
+          leave_id: string
+          leave_staff_id: string
+          made_at: string | null
+          made_from: string | null
+          model: string | null
+          plan: Json | null
+          school_id: string
+          tries: number
+          tries_on: string
+          writing_from: string | null
+          writing_since: string | null
+        }
+        Insert: {
+          leave_id: string
+          leave_staff_id: string
+          made_at?: string | null
+          made_from?: string | null
+          model?: string | null
+          plan?: Json | null
+          school_id: string
+          tries?: number
+          tries_on: string
+          writing_from?: string | null
+          writing_since?: string | null
+        }
+        Update: {
+          leave_id?: string
+          leave_staff_id?: string
+          made_at?: string | null
+          made_from?: string | null
+          model?: string | null
+          plan?: Json | null
+          school_id?: string
+          tries?: number
+          tries_on?: string
+          writing_from?: string | null
+          writing_since?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "long_leave_plans_leave_id_fkey"
+            columns: ["leave_id"]
+            isOneToOne: true
+            referencedRelation: "staff_leaves"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "long_leave_plans_leave_staff_id_school_id_fkey"
+            columns: ["leave_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "long_leave_plans_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marks: {
         Row: {
           assessment_id: string
@@ -15561,7 +15625,20 @@ export type Database = {
       // Called only inside the admission's last-day trigger (no grant to anyone).
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
+      long_leave_plan_begin: {
+        Args: { p_from: string; p_school: string; p_staff: string; p_starts_on: string }
+        Returns: boolean
+      }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
+      long_leave_plan_save: {
+        Args: { p_from: string; p_model: string; p_plan: Json; p_school: string; p_staff: string; p_starts_on: string }
+        Returns: boolean
+      }
+      long_leave_tests: {
+        Args: { p_staff: string; p_starts_on: string }
+        Returns: { held_on: string; marks_due_on: string; name: string; teaching_group_id: string }[]
+      }
+      long_leaves_i_plan: { Args: Record<PropertyKey, never>; Returns: string[] }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_pay: {
         Args: { p_items: Json; p_key: string; p_month: string; p_school: string }

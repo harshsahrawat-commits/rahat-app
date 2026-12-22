@@ -40921,6 +40921,199 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
       });
     });
+
+    // Rahat keeps the plan its model wrote (20261224150000). The leave here starts
+    // in 60 days, so it can wait for a decision beside plan()'s approved one.
+    const KEPT = { groups: [{ group: "english-3a", to: "rel" }], summary: "Rel takes 3-A English." };
+    type Waiting = { p: Plan; leave: string; from: string; to: string };
+    async function waitingLeave(as: (uid: string | null) => Promise<void>): Promise<Waiting> {
+      const p = await plan(as);
+      const from = addDays(p.from, 57);
+      const to = addDays(from, 37);
+      await as(TPRI);
+      const leave = one(await client.query<{ id: string }>(APPLY_LEAVE, [S1, p.tpri, await leaveTypeAsOwner(as, "without_pay"), from, to])).id;
+      await as(null);
+      return { p, leave, from, to };
+    }
+    /** The leave type's id read on the owner connection, then signed in as TPRI again. */
+    const leaveTypeAsOwner = async (as: (uid: string | null) => Promise<void>, key: string) => {
+      await as(null);
+      const id = await leaveType(key);
+      await as(TPRI);
+      return id;
+    };
+    const asServer = () => client.query("set local role service_role");
+    const begin = async (w: { staff: string; from: string }, facts: string) => {
+      await asServer();
+      const ok = one(await client.query<{ ok: boolean }>("select long_leave_plan_begin($1, $2, $3::date, $4) as ok", [S1, w.staff, w.from, facts])).ok;
+      await client.query("reset role");
+      return ok;
+    };
+    const keep = async (w: { staff: string; from: string }, facts: string, planned: object | null) => {
+      await asServer();
+      const ok = one(
+        await client.query<{ ok: boolean }>("select long_leave_plan_save($1, $2, $3::date, $4, $5::jsonb, $6) as ok", [
+          S1,
+          w.staff,
+          w.from,
+          facts,
+          planned === null ? null : JSON.stringify(planned),
+          planned === null ? null : "a-model",
+        ]),
+      ).ok;
+      await client.query("reset role");
+      return ok;
+    };
+    const plansSeen = async (leave: string) => (await client.query("select plan from long_leave_plans where leave_id = $1", [leave])).rows.length;
+
+    it("Rahat's plan for a long leave: her Leave approver and the admin read it while they decide, the Substitution in Charge for her Classes only once it is approved, and never she herself, a colleague, another Class's in-charge, a parent or another school", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from } = await waitingLeave(as);
+        const her = { staff: p.tpri, from };
+        expect(await begin(her, "facts-1")).toBe(true);
+        expect(await keep(her, "facts-1", KEPT)).toBe(true);
+        const seenBy = async (uids: string[]) => {
+          const rows: Record<string, number> = {};
+          for (const uid of uids) {
+            await as(uid);
+            rows[uid] = await plansSeen(leave);
+          }
+          await as(null);
+          return rows;
+        };
+        const never = [TPRI, REL, SUB, TSEC, ARR7, OFF, GPAR, P2];
+        const none = Object.fromEntries(never.map((uid) => [uid, 0]));
+        expect(await seenBy([VP, ADM, ARR, ...never])).toEqual({ [VP]: 1, [ADM]: 1, [ARR]: 0, ...none });
+        await as(VP);
+        await client.query("select decide_leave($1, true, null)", [leave]);
+        expect(await seenBy([VP, ADM, ARR, ...never])).toEqual({ [VP]: 1, [ADM]: 1, [ARR]: 1, ...none });
+        // Handed over by Apply, no lesson in those days is hers: the in-charge still reads the plan.
+        const absence = await insId("select absence_id as id from staff_leaves where id = $1", [leave]);
+        await as(ARR);
+        await applyPlan(absence, [{ group: s.grpPriA, staff: p.rel }], []);
+        expect(await plansSeen(leave)).toBe(1);
+        // Even as an in-charge for that Class herself, she does not see the plan for her own leave.
+        await as(null);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, 'arrangement_in_charge', $3, '2026-04-01')`,
+          [S1, p.tpri, [s.lvl3]],
+        );
+        await as(TPRI);
+        expect(await plansSeen(leave)).toBe(0);
+      });
+    });
+
+    it("The tests in her long leave: whoever sees its plan reads the name and dates of her classes' tests in those days, never one outside them, another class's or a deleted one, and nobody else reads any", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from, to } = await waitingLeave(as);
+        const test = (group: string, name: string, held: string | null, due: string | null, archived = false) =>
+          client.query(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on, marks_due_on, archived_at)
+             values ($1, $2, $3, 20, $4, $5, case when $6 then now() end)`,
+            [S1, group, name, held, due, archived],
+          );
+        await test(s.grpPriA, "Unit test 3", addDays(from, 10), addDays(from, 17));
+        await test(s.grpPriA, "Marks due first day", addDays(from, -4), from);
+        await test(s.grpPriA, "Held on the last day", to, null);
+        await test(s.grpPriA, "The day after", addDays(to, 1), null);
+        await test(s.grpPriA, "The day before", addDays(from, -1), addDays(from, -1));
+        await test(s.grpPriA, "Deleted", addDays(from, 10), null, true);
+        await test(s.grpPriB, "A colleague's", addDays(from, 10), null);
+        const read = async () =>
+          (await client.query("select teaching_group_id, name, held_on::text, marks_due_on::text from long_leave_tests($1, $2::date)", [p.tpri, from])).rows;
+        const hers = [
+          { teaching_group_id: s.grpPriA, name: "Marks due first day", held_on: addDays(from, -4), marks_due_on: from },
+          { teaching_group_id: s.grpPriA, name: "Unit test 3", held_on: addDays(from, 10), marks_due_on: addDays(from, 17) },
+          { teaching_group_id: s.grpPriA, name: "Held on the last day", held_on: to, marks_due_on: null },
+        ];
+        for (const uid of [VP, ADM]) {
+          await as(uid);
+          expect(await read(), uid).toEqual(hers);
+        }
+        for (const uid of [ARR, TPRI, REL, ARR7, GPAR, P2]) {
+          await as(uid);
+          expect(await read(), uid).toEqual([]);
+        }
+        await as(VP);
+        await client.query("select decide_leave($1, true, null)", [leave]);
+        await as(ARR);
+        expect(await read()).toEqual(hers);
+        // The plan opens no test itself: neither its row nor a mark.
+        expect((await client.query("select id from assessments where name = 'Unit test 3'")).rowCount).toBe(0);
+        // After Apply the class is a colleague's in those days, and its tests still show.
+        await as(null);
+        const absence = await insId("select absence_id as id from staff_leaves where id = $1", [leave]);
+        await as(ARR);
+        await applyPlan(absence, [{ group: s.grpPriA, staff: p.rel }], []);
+        expect(await read()).toEqual(hers);
+      });
+    });
+
+    it("Rahat writes one plan at a time for a long leave, at most six a day, keeps only the one it is writing, and a failed one leaves the plan before it", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from } = await waitingLeave(as);
+        const her = { staff: p.tpri, from };
+        const row = async () =>
+          one(await client.query("select plan, model, made_from, writing_from, tries from long_leave_plans where leave_id = $1", [leave]));
+        expect(await begin(her, "facts-1")).toBe(true);
+        expect(await begin(her, "facts-1")).toBe(false);
+        // A plan from other facts than the ones being written is not kept.
+        expect(await keep(her, "facts-0", KEPT)).toBe(false);
+        expect(await keep(her, "facts-1", KEPT)).toBe(true);
+        expect(await row()).toEqual({ plan: KEPT, model: "a-model", made_from: "facts-1", writing_from: null, tries: 1 });
+        // The second fails: the first stays, and another may begin at once.
+        expect(await begin(her, "facts-2")).toBe(true);
+        expect(await keep(her, "facts-2", null)).toBe(true);
+        expect(await row()).toEqual({ plan: KEPT, model: "a-model", made_from: "facts-1", writing_from: null, tries: 2 });
+        // One that never came back frees the place after five minutes; its late answer is not kept.
+        expect(await begin(her, "facts-3")).toBe(true);
+        await client.query("update long_leave_plans set writing_since = now() - interval '4 minutes' where leave_id = $1", [leave]);
+        expect(await begin(her, "facts-4")).toBe(false);
+        await client.query("update long_leave_plans set writing_since = now() - interval '6 minutes' where leave_id = $1", [leave]);
+        expect(await begin(her, "facts-4")).toBe(true);
+        expect(await keep(her, "facts-3", KEPT)).toBe(false);
+        for (const facts of ["facts-5", "facts-6"]) {
+          await keep(her, facts === "facts-5" ? "facts-4" : "facts-5", null);
+          expect(await begin(her, facts), facts).toBe(true);
+        }
+        await keep(her, "facts-6", null);
+        expect(await begin(her, "facts-7")).toBe(false);
+        // The next day it may try again.
+        await client.query("update long_leave_plans set tries_on = tries_on - 1 where leave_id = $1", [leave]);
+        expect(await begin(her, "facts-7")).toBe(true);
+        // Taken back while Rahat was writing: nothing is kept, and no new one begins.
+        await as(TPRI);
+        await client.query("select withdraw_leave($1)", [leave]);
+        await as(null);
+        expect(await keep(her, "facts-7", KEPT)).toBe(false);
+        expect(await begin(her, "facts-8")).toBe(false);
+        expect(await begin({ staff: p.tpri, from: addDays(from, 1) }, "facts-9")).toBe(false);
+      });
+    });
+
+    it("nobody signed in can write a long leave's plan in Rahat's name, and Rahat's server cannot read the table itself", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from } = await waitingLeave(as);
+        const her = { staff: p.tpri, from };
+        await begin(her, "facts-1");
+        await keep(her, "facts-1", KEPT);
+        for (const uid of [VP, ADM, ARR, TPRI, P1]) {
+          await as(uid);
+          expect((await attempt("select long_leave_plan_begin($1, $2, $3::date, 'x')", [S1, p.tpri, from]))?.code, uid).toBe("42501");
+          expect((await attempt("select long_leave_plan_save($1, $2, $3::date, 'x', '{}'::jsonb, 'm')", [S1, p.tpri, from]))?.code, uid).toBe("42501");
+          expect((await attempt("update long_leave_plans set plan = '{}'::jsonb"))?.code, uid).toBe("42501");
+          expect((await attempt("delete from long_leave_plans"))?.code, uid).toBe("42501");
+          expect(
+            (await attempt("insert into long_leave_plans (leave_id, school_id, leave_staff_id, tries_on) values ($1, $2, $3, current_date)", [leave, S1, p.tpri]))?.code,
+            uid,
+          ).toBe("42501");
+        }
+        await as(null);
+        await asServer();
+        expect((await attempt("select 1 from long_leave_plans"))?.code).toBe("42501");
+      });
+    });
   });
 
   describe("children's leave (20261122060000)", () => {
