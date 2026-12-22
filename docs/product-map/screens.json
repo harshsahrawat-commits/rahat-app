@@ -3024,7 +3024,7 @@
      "label": "Open (another month)",
      "does": "Opens the chosen month's list; a month after this one stays on this page",
      "calls": null,
-     "at": "app/[school]/salaries/page.tsx:95"
+     "at": "app/[school]/salaries/page.tsx:96"
     }
    ],
    "leadsTo": [
@@ -3032,19 +3032,37 @@
      "label": "\u2190 Back home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/salaries/page.tsx:51"
+     "at": "app/[school]/salaries/page.tsx:52"
     },
     {
      "label": "Open October 2026 (on a month's card)",
      "to": "/[school]/salaries/[month]",
      "when": null,
-     "at": "app/[school]/salaries/page.tsx:70"
+     "at": "app/[school]/salaries/page.tsx:71"
     },
     {
      "label": "Open (another month)",
      "to": "/[school]/salaries/[month]",
      "when": "a month up to this one",
-     "at": "app/[school]/salaries/page.tsx:42"
+     "at": "app/[school]/salaries/page.tsx:43"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/salaries/[month]",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/salaries/[month]",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/salaries/[month]",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -3064,7 +3082,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/page.tsx:31",
+     "at": "app/[school]/salaries/page.tsx:32",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -3077,7 +3095,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/page.tsx:32",
+     "at": "app/[school]/salaries/page.tsx:33",
      "text": "if (!actor) notFound();"
     },
     {
@@ -11059,13 +11077,31 @@
      "label": "A Section's card",
      "to": "/[school]/timetable/sections/[sectionId]",
      "when": "the session has bell times and the person holds Timetable in Charge for that Section's Class",
-     "at": "app/[school]/timetable/page.tsx:123"
+     "at": "app/[school]/timetable/page.tsx:124"
     },
     {
-     "label": "automatic redirect",
+     "label": "(straight to School set-up's timetable)",
      "to": "/[school]/admin/timetable",
      "when": "for the school's admin, whose Timetable is in School set-up",
-     "at": "app/[school]/timetable/page.tsx:45"
+     "at": "app/[school]/timetable/page.tsx:46"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/admin/timetable",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/admin/timetable",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admin/timetable",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11084,7 +11120,7 @@
      ],
      "result": "redirect:/[school]/admin/timetable",
      "note": "The admin enters every week on School set-up's Timetable, so is sent there.",
-     "at": "app/[school]/timetable/page.tsx:43",
+     "at": "app/[school]/timetable/page.tsx:44",
      "text": "const place = await timetablePlace(school);"
     },
     {
@@ -11097,7 +11133,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds Timetable in Charge today sees the Sections of the Classes it names (sections_i_timetable(), migration 20261213100000). Anyone else on the staff sees 'Not one of your jobs'.",
-     "at": "app/[school]/timetable/page.tsx:51",
+     "at": "app/[school]/timetable/page.tsx:52",
      "text": "if (place.kind === \"neither\") {"
     },
     {
@@ -11175,10 +11211,28 @@
      "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222"
     },
     {
-     "label": "automatic redirect",
+     "label": "(straight to the same week in School set-up)",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "for the school's admin",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:28"
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/admin/timetable/sections/[sectionId]",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/admin/timetable/sections/[sectionId]",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admin/timetable/sections/[sectionId]",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11197,8 +11251,8 @@
      ],
      "result": "redirect:/[school]/admin/timetable/sections/[sectionId]",
      "note": "The admin is sent to the same Section's week in School set-up.",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:28",
-     "text": "if (place.kind === \"admin\") redirect(`/${place.actor.slug}/admin/timetable/sections/${encodeURIComponent(sectionId)}`);"
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29",
+     "text": "if (place.kind === \"admin\") return <MoveOn href={`/${place.actor.slug}/admin/timetable/sections/${encodeURIComponent(sectionId)}`} />;"
     },
     {
      "people": [
@@ -11210,7 +11264,7 @@
      ],
      "result": "opens",
      "note": "Opens for whoever holds Timetable in Charge today for this Section's Class. Anyone else, a Section of another Class, or a mistyped address is 'This page doesn't exist.'",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29",
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:30",
      "text": "if (place.kind !== \"holder\" || !isUuid(sectionId) || !place.sections.has(sectionId)) notFound();"
     },
     {
@@ -11769,33 +11823,33 @@
      "label": "Admissions settings",
      "to": "/[school]/admissions/settings",
      "when": null,
-     "at": "app/[school]/admissions/page.tsx:125"
+     "at": "app/[school]/admissions/page.tsx:126"
     },
     {
      "label": "QR poster",
      "to": "/[school]/admissions/poster",
      "when": null,
-     "at": "app/[school]/admissions/page.tsx:128"
+     "at": "app/[school]/admissions/page.tsx:129"
     },
     {
      "label": "All / New / Waiting list (status buttons)",
      "to": "/[school]/admissions",
      "when": "Every status button",
-     "at": "app/[school]/admissions/page.tsx:149",
+     "at": "app/[school]/admissions/page.tsx:150",
      "toNote": "/[school]/admissions?status=<status>, keeping the session and Class"
     },
     {
      "label": "Show all",
      "to": "/[school]/admissions",
      "when": "No application matches the filters",
-     "at": "app/[school]/admissions/page.tsx:168",
+     "at": "app/[school]/admissions/page.tsx:169",
      "toNote": "/[school]/admissions?all=1, the whole list"
     },
     {
      "label": "Clear filters",
      "to": "/[school]/admissions",
      "when": "Beside the count, while any filter is on",
-     "at": "app/[school]/admissions/page.tsx:159",
+     "at": "app/[school]/admissions/page.tsx:160",
      "toNote": "/[school]/admissions?all=1, the whole list, which is also what the list opens on next time"
     },
     {
@@ -11809,14 +11863,14 @@
      "label": "The person's last filters",
      "to": "/[school]/admissions",
      "when": "Opened with no filter in the address (from the side menu or a link) while the person's last filters still apply (never for the admin, whose screens stay as they are, audit F-254)",
-     "at": "app/[school]/admissions/page.tsx:95",
+     "at": "app/[school]/admissions/page.tsx:96",
      "toNote": "/[school]/admissions with the remembered ?session=, ?class= and ?status="
     },
     {
      "label": "A child's name",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Every application in the table",
-     "at": "app/[school]/admissions/page.tsx:192"
+     "at": "app/[school]/admissions/page.tsx:193"
     },
     {
      "label": "Home",
@@ -11835,6 +11889,24 @@
      "to": "/sign-in",
      "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
      "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/admissions",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/admissions",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admissions",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11872,7 +11944,7 @@
      ],
      "result": "opens",
      "note": "The admin and whoever holds 'admit children' (the Office kind by default), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/page.tsx:65",
+     "at": "app/[school]/admissions/page.tsx:66",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -11884,7 +11956,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Home', beside the side menu (#228)",
-     "at": "app/[school]/admissions/page.tsx:70",
+     "at": "app/[school]/admissions/page.tsx:71",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
@@ -17036,25 +17108,25 @@
      "label": "A group's card",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Each group the person keeps the marks of",
-     "at": "app/[school]/marks/page.tsx:97"
+     "at": "app/[school]/marks/page.tsx:98"
     },
     {
      "label": "A Section's card",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Each Section whose published results the person sees, but their own as Class teacher",
-     "at": "app/[school]/marks/page.tsx:113"
+     "at": "app/[school]/marks/page.tsx:114"
     },
     {
      "label": "(straight to the one group)",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Someone with exactly one group and no Section to see",
-     "at": "app/[school]/marks/page.tsx:56"
+     "at": "app/[school]/marks/page.tsx:57"
     },
     {
      "label": "(straight to the one Section)",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Someone with exactly one Section to see and no group",
-     "at": "app/[school]/marks/page.tsx:58"
+     "at": "app/[school]/marks/page.tsx:59"
     },
     {
      "label": "Home",
@@ -17072,7 +17144,28 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/teaching",
      "when": "The admin, who keeps no group's marks (#1386)",
-     "at": "app/[school]/marks/page.tsx:77"
+     "at": "app/[school]/marks/page.tsx:78"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": null,
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": null,
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": null,
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63",
+     "toNote": "the one group or Section the lines above name"
     }
    ],
    "access": [
@@ -17109,8 +17202,8 @@
      ],
      "result": "redirect:/[school]/marks/groups/[groupId]",
      "note": "The seeded teacher keeps the marks of one group (Mathematics for 4-A) and sees no Section's results but their own, which is in 'Your Class': a question with one answer only slows them down, so they go straight to the group. A teacher with more groups, or a head of department, gets the list",
-     "at": "app/[school]/marks/page.tsx:56",
-     "text": "if (onlyGroup) redirect(`/${school}/marks/groups/${onlyGroup.id}`);"
+     "at": "app/[school]/marks/page.tsx:57",
+     "text": "if (onlyGroup) return <MoveOn href={`/${school}/marks/groups/${onlyGroup.id}`} />;"
     },
     {
      "people": [
@@ -17121,7 +17214,7 @@
      ],
      "result": "opens",
      "note": "'Results you can see', a card per Section: the admin and the examination in-charge every Section, and by default the principal, the office and the counsellor every Section through 'See published marks' (groups_i_see_published; #64); an in-charge their Classes, a head of department or subject coordinator their subject's Sections",
-     "at": "app/[school]/marks/page.tsx:71",
+     "at": "app/[school]/marks/page.tsx:72",
      "text": "{groups.length === 0 && sections.length === 0 ? ("
     },
     {
@@ -17130,7 +17223,7 @@
      ],
      "result": "opens",
      "note": "A kind with no 'Enter marks' or 'See published marks' (the seeded Accounts kind) is told 'No class's marks are yours to see or edit.'; the side menu does not offer 'Marks' to them",
-     "at": "app/[school]/marks/page.tsx:71",
+     "at": "app/[school]/marks/page.tsx:72",
      "text": "{groups.length === 0 && sections.length === 0 ? ("
     }
    ],
@@ -21605,7 +21698,7 @@
    "area": "Parents",
    "purpose": "Shows one of the family's conversations with the school, every message in order, and lets a parent answer with one tap or in words, take on something to do, mark it done, say they can't, or take back what they asked, while it is open (requests, R5; the owner's answers 20 and 21 of 9 November 2026, and the default 'parents reply with buttons first').",
    "shows": [
-    "'Messages' (back); just after sending, 'Sent to Ritu Sharma, Class teacher of 3-A.' and, inside the quiet hours, 'It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.' (Rahat's own hours until a parent can read the school's, #707)",
+    "'Messages' (back); just after sending, 'Sent to Ritu Sharma, Class teacher of 3-A.' and, inside the quiet hours, 'It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.' (the school's own quiet hours; Rahat's 9 pm to 6 am where the school set none)",
     "The title, 'A question' or 'Something to do' \u00b7 with whom \u00b7 'About Aarav Mehta' \u00b7 'Needed by \u2026', and while it is open 'If nobody writes, Rahat closes it on 17 November 2026.'",
     "The messages: the family's on the right in the wine tint, this parent's under 'You' and the other parent's under their name; the school's on the left under its writer's name; Rahat's lines in grey between",
     "On the school's question, while it is the family's turn: 'Answer with one tap', with 'Yes', 'No' and 'Thank you', and 'Reply', which opens 'Your reply' with 'The school sees it in their Messages.' and 'Send'. Once the school has answered the family's own question: 'Thanks & close', and 'Write again'. Otherwise the box itself",
@@ -22673,13 +22766,13 @@
      "label": "Your Class's card",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher today who writes remarks",
-     "at": "app/[school]/remarks/page.tsx:83"
+     "at": "app/[school]/remarks/page.tsx:84"
     },
     {
      "label": "A group's card",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "Each group the person teaches today",
-     "at": "app/[school]/remarks/page.tsx:101"
+     "at": "app/[school]/remarks/page.tsx:102"
     },
     {
      "label": "A card (its link)",
@@ -22699,13 +22792,13 @@
      "label": "(straight to the one group)",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "Someone with exactly one group and no Class",
-     "at": "app/[school]/remarks/page.tsx:46"
+     "at": "app/[school]/remarks/page.tsx:47"
     },
     {
      "label": "(straight to their Class)",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who teaches no group",
-     "at": "app/[school]/remarks/page.tsx:48"
+     "at": "app/[school]/remarks/page.tsx:49"
     },
     {
      "label": "Home",
@@ -22718,6 +22811,27 @@
      "to": "/app",
      "when": "A parent, or staff of another school",
      "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": null,
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": null,
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": null,
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63",
+     "toNote": "the one group or Section the lines above name"
     }
    ],
    "access": [
@@ -22754,7 +22868,7 @@
      ],
      "result": "opens",
      "note": "The seeded teacher: Class teacher of 4-A and Mathematics teacher of 4-A, so both cards",
-     "at": "app/[school]/remarks/page.tsx:43",
+     "at": "app/[school]/remarks/page.tsx:44",
      "text": "const writes = writesRemarks(actor);"
     },
     {
@@ -22767,7 +22881,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff: 'You don't teach a class or look after one today.' The principal and the counsellor hold 'Write remarks about children' and write from a child's page; the side menu shows them no Remarks row",
-     "at": "app/[school]/remarks/page.tsx:68",
+     "at": "app/[school]/remarks/page.tsx:69",
      "text": "{groups.length === 0 && sections.length === 0 ? ("
     }
    ]
