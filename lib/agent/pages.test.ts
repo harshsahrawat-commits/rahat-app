@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
 import scripts from "@/lib/speech/trial/scripts.json";
-import { figureOf, matchPage, mayNamePage, PAGE_WORDS, pageWords, type OpensPage } from "./pages";
+import { figureOf, matchPage, mayNamePage, MOST_CHOICES, PAGE_WORDS, pageWords, type OpensPage } from "./pages";
+import { MAX_LINKS } from "./socket";
 
 const SECTIONS = [
   { id: "s-4a", label: "4-A" },
@@ -32,10 +33,17 @@ const ADMIN: QuickLinkReach = { ...NONE, isAdmin: true, seesClasses: true, runsA
 
 /** The pages' own check: a teacher takes any Section's attendance, and so do the admin and the principal; here `takes(false)` stands for whoever reads the register without taking it, such as the office or the counsellor. */
 const REGISTER = "/sections/[sectionId]/attendance";
-const takes = (yes: boolean): OpensPage => async (screen) => screen !== REGISTER || yes;
+const takes = (yes: boolean): OpensPage => async (screen, ids) => (screen !== REGISTER || yes ? ids : []);
+/** The same check for someone who takes the attendance registers of these Sections alone, such as a teacher of two Sections. */
+const takesOnly =
+  (...mine: string[]): OpensPage =>
+  async (screen, ids) =>
+    screen === REGISTER ? ids.filter((id) => mine.includes(id)) : ids;
 
 const match = (question: string, reach: QuickLinkReach, opens: OpensPage = takes(reach === TEACHER)) =>
   matchPage(question, { school: "dev-school", sections: SECTIONS, reach, opens });
+/** The title of the page a match opens; null for none, and for Rahat's "Which Section?", which opens nothing. */
+const opensTitle = (m: Awaited<ReturnType<typeof match>>) => (m && "title" in m ? m.title : null);
 
 describe("going to a page with no model", () => {
   it("opens a Section's read-only attendance page for the principal and the admin, and never for Mrs Das (office), who has it by a link only (audit F-035; Harsh, 5 December 2026)", async () => {
@@ -103,7 +111,7 @@ describe("going to a page with no model", () => {
   });
 
   it("leaves a Section's page that would turn the person away for the model to answer", async () => {
-    const notTheirs: OpensPage = async (screen) => screen !== "/remarks/sections/[sectionId]";
+    const notTheirs: OpensPage = async (screen, ids) => (screen !== "/remarks/sections/[sectionId]" ? ids : []);
     expect(await match("8-B remarks", TEACHER, notTheirs)).toBeNull();
     expect(await match("8-B remarks", TEACHER)).toMatchObject({ screen: "/remarks/sections/[sectionId]" });
   });
@@ -180,7 +188,7 @@ describe("going to a page with no model", () => {
     expect(requests).toHaveLength(30);
     const opened = async (reach: QuickLinkReach) =>
       Object.fromEntries(
-        (await Promise.all(requests.map(async (l) => [l.id, (await match(l.text, reach))?.title ?? null] as const))).filter(([, title]) => title !== null),
+        (await Promise.all(requests.map(async (l) => [l.id, opensTitle(await match(l.text, reach))] as const))).filter(([, title]) => title !== null),
       );
     expect(await opened(TEACHER)).toEqual({
       "request-2": "4-A register",
@@ -228,5 +236,50 @@ describe("going to a page with no model", () => {
       expect(title, p.screen).toBeTruthy();
       expect(hrefFor("dev-school", p.screen, p.aboutSection ? "s-4a" : null), p.screen).not.toBeNull();
     }
+  });
+});
+
+describe("a request for a Section's page that names no Section (#1583; the coordinator's answer, 22 December 2026)", () => {
+  it("opens 4-A's attendance register when Sunita (teacher), who takes only 4-A's, says \"Rahat, open the register\"", async () => {
+    const register = { screen: REGISTER, href: "/dev-school/sections/s-4a/attendance", title: "4-A register" };
+    expect(await match("Rahat, open the register.", TEACHER, takesOnly("s-4a"))).toEqual(register);
+    expect(await match("open the attendance register", TEACHER, takesOnly("s-4a"))).toEqual(register);
+    expect(await match("Okay, umm, show me the attendance", TEACHER, takesOnly("s-4a"))).toEqual(register);
+  });
+
+  it("asks Sunita (teacher) which Section, with a button for each, when Sunita takes 4-A's and 8-B's attendance registers and names neither", async () => {
+    expect(await match("Rahat, open the register.", TEACHER, takesOnly("s-4a", "s-8b"))).toEqual({
+      ask: "Which Section?",
+      links: [
+        { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
+        { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
+      ],
+    });
+  });
+
+  it("asks Mrs Rao (principal), who reads every Section's attendance, to name the Section when more open than an answer has buttons for", async () => {
+    expect(await match("open the register", PRINCIPAL, takes(false))).toEqual({ ask: 'Which Section? Ask again with its name, such as "Open 4-A register".', links: [] });
+    expect(await match("show me the attendance register", PRINCIPAL, takes(false))).toEqual({
+      ask: 'Which Section? Ask again with its name, such as "Open 4-A attendance register".',
+      links: [],
+    });
+    // As many buttons as an answer shows, and no more.
+    expect(MOST_CHOICES).toBe(MAX_LINKS);
+  });
+
+  it("takes Mrs Rao (principal), who also takes 8-B's attendance register, to it rather than asking among every register Mrs Rao only reads", async () => {
+    expect(await match("open the register", PRINCIPAL, takesOnly("s-8b"))).toEqual({ screen: REGISTER, href: "/dev-school/sections/s-8b/attendance", title: "8-B register" });
+  });
+
+  it("leaves a request that asks to go nowhere, names nothing, or reaches no Section's page to the model", async () => {
+    // A bare word may ask about attendance rather than for its page.
+    expect(await match("register", TEACHER, takesOnly("s-4a"))).toBeNull();
+    expect(await match("attendance", PRINCIPAL, takes(false))).toBeNull();
+    // "Open" alone is not a Section's page.
+    expect(await match("Rahat, open", PRINCIPAL, takes(false))).toBeNull();
+    // Mrs Das (office) reads attendance without taking it and has no Classes page (#619).
+    expect(await match("open the register", { ...NONE, writesNotices: true }, takes(false))).toBeNull();
+    // A page with no Section of that name still comes first.
+    expect(await match("open marks", TEACHER, takesOnly("s-4a"))).toMatchObject({ screen: "/marks" });
   });
 });

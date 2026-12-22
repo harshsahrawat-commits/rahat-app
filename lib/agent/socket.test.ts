@@ -322,6 +322,25 @@ describe("Rahat's socket", () => {
     expect(asked).toHaveLength(3);
   });
 
+  it("asks which Section, with a button to each, when a request for the register names none and Sunita (teacher) takes two, with no model and nothing recorded (#1583)", async () => {
+    const links = [
+      { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
+      { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
+    ];
+    const pages: SocketDeps["pages"] = async () => ({ ask: "Which Section?", links });
+    const { mem, model, run } = setup([{ text: "Not asked." }], { router: false, pages });
+    expect(await run({ words: "Rahat, open the register." })).toEqual([
+      { type: "text", text: "Which Section?" },
+      { type: "link", link: links[0] },
+      { type: "link", link: links[1] },
+      { type: "end", outcome: "done", notice: null },
+    ]);
+    expect(model.doStreamCalls).toHaveLength(0);
+    expect(mem.chats).toHaveLength(0);
+    expect(mem.runs).toHaveLength(0);
+    expect(mem.messages).toHaveLength(0);
+  });
+
   it("answers with the model when matching a page fails", async () => {
     const { mem, model, run } = setup([{ text: "Here." }], {
       read: "go",

@@ -136,8 +136,18 @@ const PAGE_CHECKS: Record<string, PageCheck> = {
  * bar asks it before going to a Section's page (lib/agent/pages.ts, #619).
  */
 export async function opensPage(actor: StaffActor, screen: string, id: string): Promise<boolean> {
-  if (!Object.hasOwn(PAGE_CHECKS, screen)) return true;
-  return (await PAGE_CHECKS[screen]!(actor, [id])).includes(id);
+  return (await opensPages(actor, screen, [id])).includes(id);
+}
+
+/**
+ * Of some records, those whose page the person may open, asked once for all
+ * of them: the Rahat bar asks it of every Section when a request names a
+ * Section's page but no Section ("open the register", #1583).
+ */
+export async function opensPages(actor: StaffActor, screen: string, ids: readonly string[]): Promise<readonly string[]> {
+  if (!Object.hasOwn(PAGE_CHECKS, screen)) return ids;
+  const allowed = new Set(await PAGE_CHECKS[screen]!(actor, ids));
+  return ids.filter((id) => allowed.has(id));
 }
 
 /**

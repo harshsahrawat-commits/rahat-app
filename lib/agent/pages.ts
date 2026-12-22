@@ -13,7 +13,7 @@
  * own side menu leads to (app/[school]/menu-reach.ts, the Quick links' rule
  * in lib/habits/quick-links.ts). A Section's page that asks more than that
  * (its register asks "Take attendance" for that Section) is asked it the way
- * the page asks it, as Quick links do (opensPage, app/[school]/quick-links.ts),
+ * the page asks it, as Quick links do (opensPages, app/[school]/quick-links.ts),
  * so Rahat never opens a page that turns the person away (#619). Two pages,
  * none, or one the person does not have: the model answers instead. The
  * pages' names and addresses are the Quick links' own (SCREEN_TITLES,
@@ -30,12 +30,24 @@
  * 8-B" or "eight B" answering Rahat's "Which Section?" is not a request to
  * open 8-B's page.
  *
+ * A request that asks to go to a Section's page but names no Section
+ * ("Rahat, open the register") opens that page for the one Section the
+ * person may open it for, as the page itself asks it; a Section whose page
+ * they act on (the register they take) comes before those they only read.
+ * When it opens for two or three Sections, Rahat asks "Which Section?" with
+ * a button to each; past that, it asks for the request again with a
+ * Section's name (#1583; the coordinator's answer, 22 December 2026). A
+ * page with no Section answering to the same words comes first ("open
+ * marks" is Marks), and words that do not ask to go anywhere ("register")
+ * are read as they are.
+ *
  * Pure: the Sections, the person's places and the pages' own check are
  * handed in.
  */
 
 import { reachesScreen, SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
+import { BAR_WORDS } from "./bar-words";
 import { findSection, type SectionRef } from "./tools/context";
 
 /**
@@ -111,6 +123,16 @@ const SPOKEN_OPENERS = new Set(["rahat", "hey", "okay", "ok", "so", "just", "kin
 const MOST_WORDS = 8;
 
 export type PageMatch = { screen: string; href: string; title: string };
+
+/**
+ * Rahat's question when a request names a Section's page but no Section and
+ * the page opens for more than one: `links` holds a button to each, or none
+ * when more open than an answer shows.
+ */
+export type PageChoice = { ask: string; links: { href: string; title: string }[] };
+
+/** The most Sections offered as buttons: as many as one answer shows (MAX_LINKS in socket.ts). */
+export const MOST_CHOICES = 3;
 
 /**
  * The question as words: lower case, possessives and punctuation gone, a
@@ -210,25 +232,77 @@ export function mayNamePage(question: string): boolean {
   return words.length > 0 && words.length <= MOST_WORDS;
 }
 
-/** Whether the person may open a Section's page, asked the way the page itself asks it. */
-export type OpensPage = (screen: string, sectionId: string) => Promise<boolean>;
+/** Of some Sections, those whose page the person may open, asked the way the page itself asks it. */
+export type OpensPage = (screen: string, sectionIds: readonly string[]) => Promise<readonly string[]>;
 
-/** The page a question asks to go to, when it is exactly one the person has; otherwise null. */
+/** Of the pages that open, those left once a page that stands in for another that also opens is set aside. */
+const actedOn = (open: readonly PageWords[]) => open.filter((p) => !p.insteadOf || !open.some((o) => o.screen === p.insteadOf));
+
+/**
+ * The page a question asks to go to, when it is exactly one the person has;
+ * Rahat's question when it names a Section's page that opens for several of
+ * their Sections and names none of them; otherwise null.
+ */
 export async function matchPage(
   question: string,
   { school, sections, reach, opens }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage },
-): Promise<PageMatch | null> {
+): Promise<PageMatch | PageChoice | null> {
   if (!mayNamePage(question)) return null;
   const { words, going } = saidWords(question);
   const { section, rest } = sectionIn(words, sections, going);
   if (section === "many") return null;
   const phrase = rest.filter((w) => !ONLY_GOING.has(w)).join(" ");
-  const named = PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === (section !== null) && p.words.includes(phrase) && reachesScreen(p.screen, reach));
-  const open = section ? (await Promise.all(named.map(async (p) => ((await opens(p.screen, section.id)) ? [p] : [])))).flat() : named;
-  const pages = open.filter((p) => !p.insteadOf || !open.some((o) => o.screen === p.insteadOf));
-  if (pages.length !== 1) return null;
-  const { screen } = pages[0];
-  const href = hrefFor(school, screen, section ? section.id : null);
-  const title = section ? titleAbout(screen, section.label) : screen === "/" ? "Home" : SCREEN_TITLES[screen];
+  const named = (aboutSection: boolean) => PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === aboutSection && p.words.includes(phrase) && reachesScreen(p.screen, reach));
+  if (section) {
+    const asked = named(true);
+    const open = (await Promise.all(asked.map(async (p) => ((await opens(p.screen, [section.id])).includes(section.id) ? [p] : [])))).flat();
+    const pages = actedOn(open);
+    return pages.length === 1 ? sectionPage(school, pages[0].screen, section) : null;
+  }
+  const pages = actedOn(named(false));
+  if (pages.length > 0) {
+    if (pages.length !== 1) return null;
+    const { screen } = pages[0];
+    const href = hrefFor(school, screen, null);
+    const title = screen === "/" ? "Home" : SCREEN_TITLES[screen];
+    return href && title ? { screen, href, title } : null;
+  }
+  // No page without a Section answers to these words: a request to go to a Section's page that names none.
+  if (!going || phrase === "") return null;
+  return sectionUnnamed(school, sections, named(true), opens, phrase);
+}
+
+/** A Section's page as the bar opens it, called as Quick links call it. */
+function sectionPage(school: string, screen: string, section: SectionRef): PageMatch | null {
+  const href = hrefFor(school, screen, section.id);
+  const title = titleAbout(screen, section.label);
   return href && title ? { screen, href, title } : null;
+}
+
+/**
+ * A request for one of these Section's pages that names no Section: the page
+ * for the one Section it opens for, Rahat's question when it opens for more,
+ * null when it opens for none. Each page is asked once for every Section.
+ */
+async function sectionUnnamed(
+  school: string,
+  sections: readonly SectionRef[],
+  asked: readonly PageWords[],
+  opens: OpensPage,
+  phrase: string,
+): Promise<PageMatch | PageChoice | null> {
+  if (asked.length === 0 || sections.length === 0) return null;
+  const ids = sections.map((s) => s.id);
+  const openFor = new Map(await Promise.all(asked.map(async (p) => [p.screen, new Set(await opens(p.screen, ids))] as const)));
+  const found = sections.flatMap((s) => {
+    const pages = actedOn(asked.filter((p) => openFor.get(p.screen)!.has(s.id)));
+    const page = pages.length === 1 ? sectionPage(school, pages[0].screen, s) : null;
+    return page ? [{ section: s, page, actsOn: !pages[0].insteadOf }] : [];
+  });
+  // The register a principal takes comes before the many they only read, as one Section's page does before its stand-in.
+  const theirs = found.some((f) => f.actsOn) ? found.filter((f) => f.actsOn) : found;
+  if (theirs.length === 0) return null;
+  if (theirs.length === 1) return theirs[0].page;
+  if (theirs.length <= MOST_CHOICES) return { ask: BAR_WORDS.whichSection, links: theirs.map(({ page }) => ({ href: page.href, title: page.title })) };
+  return { ask: BAR_WORDS.nameSection(`Open ${theirs[0].section.label} ${phrase}`), links: [] };
 }

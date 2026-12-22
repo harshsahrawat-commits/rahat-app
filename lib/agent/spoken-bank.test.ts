@@ -32,7 +32,7 @@ const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: t
  * the day, and the admin (decision card D-0001, 8 December 2026), so the dev school's teacher opens 4-A's and its
  * principal, who teaches no Section there, opens none.
  */
-const takes = (yes: boolean): OpensPage => async (screen) => screen !== "/sections/[sectionId]/attendance" || yes;
+const takes = (yes: boolean): OpensPage => async (screen, ids) => (screen !== "/sections/[sectionId]/attendance" || yes ? ids : []);
 
 /** What the bar opens for a spoken request with no model, as ask.ts tries it. */
 async function opened(t: SpokenTask) {
@@ -76,7 +76,11 @@ describe("the spoken request bank", () => {
   });
 
   it("opens each page it names with no model, however the Section and the sounds around it are written, and no page for the rest", async () => {
-    for (const t of SPOKEN_BANK) expect((await opened(t))?.title ?? null, `${t.id}: ${t.words}`).toBe(t.opens);
+    // Rahat's "Which Section?" opens nothing and leaves the model unasked, so no request here may meet it.
+    for (const t of SPOKEN_BANK) {
+      const m = await opened(t);
+      expect(m === null ? null : "title" in m ? m.title : m.ask, `${t.id}: ${t.words}`).toBe(t.opens);
+    }
   });
 });
 
