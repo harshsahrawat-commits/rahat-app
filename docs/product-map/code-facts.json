@@ -110043,7 +110043,7 @@
     {
      "kind": "redirect",
      "computed": "entry.goTo",
-     "at": "app/app/page.tsx:51",
+     "at": "app/app/page.tsx:55",
      "from": "screen"
     },
     {
@@ -110085,7 +110085,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/app/page.tsx:51",
+     "at": "app/app/page.tsx:55",
      "from": "screen"
     }
    ],
@@ -115578,14 +115578,34 @@
    "links": [
     {
      "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "screen",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "screen",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
      "computed": "teamSignInHref(TEAM_PASSWORD_SIGN_IN, next)",
-     "at": "app/sign-in/team/code/page.tsx:33",
+     "at": "app/sign-in/team/code/page.tsx:39",
      "from": "screen"
     },
     {
      "kind": "redirect",
      "computed": "viaEntry(next)",
-     "at": "app/sign-in/team/code/page.tsx:34",
+     "at": "app/sign-in/team/code/page.tsx:49",
      "from": "screen"
     },
     {
@@ -115604,16 +115624,32 @@
    "gates": [
     {
      "gate": "redirect",
-     "at": "app/sign-in/team/code/page.tsx:33",
+     "at": "app/actions/auth.ts:36",
      "from": "screen"
     },
     {
      "gate": "redirect",
-     "at": "app/sign-in/team/code/page.tsx:34",
+     "at": "app/actions/auth.ts:57",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/sign-in/team/code/page.tsx:39",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/sign-in/team/code/page.tsx:49",
      "from": "screen"
     }
    ],
-   "actions": [],
+   "actions": [
+    {
+     "action": "auth.signOut",
+     "at": "app/sign-in/team/code/page.tsx:14",
+     "from": "screen"
+    }
+   ],
    "api": []
   },
   {
@@ -115728,7 +115764,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:75",
+     "at": "app/team/layout.tsx:80",
      "from": "layout",
      "targets": [
       "/team"
@@ -115747,7 +115783,13 @@
     {
      "kind": "redirect",
      "computed": "TEAM_CODE_SIGN_IN",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     },
     {
@@ -115789,7 +115831,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     }
    ],
@@ -115897,7 +115944,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:75",
+     "at": "app/team/layout.tsx:80",
      "from": "layout",
      "targets": [
       "/team"
@@ -115916,7 +115963,13 @@
     {
      "kind": "redirect",
      "computed": "TEAM_CODE_SIGN_IN",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     },
     {
@@ -115958,7 +116011,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     }
    ],
@@ -116095,7 +116153,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:75",
+     "at": "app/team/layout.tsx:80",
      "from": "layout",
      "targets": [
       "/team"
@@ -116114,7 +116172,13 @@
     {
      "kind": "redirect",
      "computed": "TEAM_CODE_SIGN_IN",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     },
     {
@@ -116156,7 +116220,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     }
    ],
@@ -116280,7 +116349,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:75",
+     "at": "app/team/layout.tsx:80",
      "from": "layout",
      "targets": [
       "/team"
@@ -116299,7 +116368,13 @@
     {
      "kind": "redirect",
      "computed": "TEAM_CODE_SIGN_IN",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     },
     {
@@ -116341,7 +116416,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     }
    ],
@@ -116493,7 +116573,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:75",
+     "at": "app/team/layout.tsx:80",
      "from": "layout",
      "targets": [
       "/team"
@@ -116512,7 +116592,13 @@
     {
      "kind": "redirect",
      "computed": "TEAM_CODE_SIGN_IN",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "computed": "TEAM_CODE_SIGN_IN",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     },
     {
@@ -116554,7 +116640,12 @@
     },
     {
      "gate": "redirect",
-     "at": "app/team/layout.tsx:62",
+     "at": "app/team/layout.tsx:53",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:67",
      "from": "layout"
     }
    ],
