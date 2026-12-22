@@ -37,13 +37,13 @@ describe("a file whose type the browser does not know", () => {
 
 describe("every upload button that works out a file's kind sends the file under that kind", () => {
   it.each([
-    "app/[school]/workspace/useUploads.ts",
-    "app/[school]/admin/documents/SchoolDocuments.tsx",
-    "app/[school]/admin/documents/LetterheadRead.tsx",
-    "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx",
-    "app/[school]/me/SignaturePhoto.tsx",
-    "app/team/[school]/UploadFiles.tsx",
-  ])("%s", (path) => {
+    ["the Workspace's upload", "app/[school]/workspace/useUploads.ts"],
+    ["a school document's upload", "app/[school]/admin/documents/SchoolDocuments.tsx"],
+    ["the letterhead picture's upload", "app/[school]/admin/documents/LetterheadRead.tsx"],
+    ["a school's own report card upload", "app/[school]/admin/documents/report-cards/[stage]/SchoolCardUpload.tsx"],
+    ["a signature photo's upload", "app/[school]/me/SignaturePhoto.tsx"],
+    ["the Rahat team's upload", "app/team/[school]/UploadFiles.tsx"],
+  ])("%s", (_, path) => {
     const source = readFileSync(path, "utf8");
     expect(source).toMatch(/fileAs\((file|chosen|picture), type!?\)/);
   });
