@@ -5,20 +5,21 @@
  * her own words, sent with one press, then read by Rahat at once. Each Send
  * carries a key, new whenever the words change, so a double press writes one
  * request (send_fit_request()). Once it is sent the box empties and says Rahat
- * is reading it; when the reading has answered, the page is opened again as a
- * full page load, so the request shows where it stands (#252).
+ * is reading it; when the reading has answered, only what the server drew is
+ * drawn again (useRefreshPage, which nudges the redraw Next.js 15.5 can miss,
+ * #252), so the request shows where it stands.
  */
 
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { readFitRequest, sendFitRequest } from "@/app/actions/fit";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { checkFitWords } from "@/lib/fit/rules";
 import { FIT_MAX, FIT_WORDS as WORDS } from "@/lib/fit/words";
+import { useRefreshPage } from "@/components/app/use-refresh-page";
 
 export default function FitAsk({ school }: { school: string }) {
-  const router = useRouter();
+  const refresh = useRefreshPage();
   const id = useId();
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [words, setWords] = useState("");
@@ -55,7 +56,7 @@ export default function FitAsk({ school }: { school: string }) {
     setWords("");
     setKey(crypto.randomUUID());
     setStage("idle");
-    router.refresh();
+    refresh();
   }
 
   return (

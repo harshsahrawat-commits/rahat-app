@@ -54628,7 +54628,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a reading that kept nothing lets its cards go, so none waits for her Approve outside a request, and a request the Rahat team asked Rahat to prepare goes back to the team", async () => {
+    it("a reading that kept nothing lets its cards go, so none waits for her Approve outside a request, and a request the Rahat team asked Rahat to prepare goes back to the team, due the morning after it came back", async () => {
       await inTx(async (as) => {
         const FAILED = "select fit_reading_failed($1, $2) as state";
         const failed = async (id: string, run: string | null) => one(await client.query<{ state: string }>(FAILED, [id, run])).state;
@@ -54668,6 +54668,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const older = await runFor(ADM);
         await as(null);
         await client.query("update rahat_runs set started_at = now() - interval '1 hour' where id = $1", [older]);
+        // The team answered half an hour ago (now() stands still inside the test's transaction).
+        await client.query("update fit_requests set updated_at = now() - interval '30 minutes' where id = $1", [toPrepare]);
         const preparing = await runFor(ADM);
         const preparingCard = await cardFor(ADM, preparing);
         await as(ADM);
@@ -54675,6 +54677,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await failed(toPrepare, preparing)).toBe("sent");
         expect(await status(preparingCard)).toBe("cancelled");
         expect((await request(toPrepare)).state).toBe("sent");
+        // It came back to the team now, so its answer is due the morning after today, not after the team's answer.
+        await as(null);
+        expect(one(await client.query<{ moved: boolean }>("select updated_at = now() as moved from fit_requests where id = $1", [toPrepare])).moved).toBe(true);
+        await as(ADM);
 
         // A reading a request kept did not fail: its card stays for her Approve.
         const good = await runFor(ADM);

@@ -159,6 +159,8 @@ describe("Fit my school's page", () => {
             request({ id: "done", state: "done", card_ids: ["c-removed"], rahat_words: understood }),
             request({ id: "mine", state: "ready", card_ids: ["c1"], rahat_words: understood }),
             request({ id: "sent", state: "sent", rahat_words: "This goes to the Rahat team, who answer by the next morning." }),
+            request({ id: "team-said-no", state: "not_possible", rahat_words: "This goes to the Rahat team, who answer by the next morning." }),
+            request({ id: "rule", state: "not_possible", not_possible: "unpublished_marks", rahat_words: "You asked for 5-A's unpublished marks." }),
           ],
           error: null,
         },
@@ -166,27 +168,42 @@ describe("Fit my school's page", () => {
         "rahat_cards.select": { data: [card("c1")], error: null },
       },
     });
-    const [otherAdmin, done, mine, sent] = await readFitRequests(db as never, SCHOOL, NOW);
+    const [otherAdmin, done, mine, sent, teamSaidNo, rule] = await readFitRequests(db as never, SCHOOL, NOW);
     expect(otherAdmin).toMatchObject({ rahatWords: understood, cards: [], offersNotNow: false });
     expect(done).toMatchObject({ rahatWords: understood, cards: [], offersNotNow: false });
     expect(mine).toMatchObject({ rahatWords: understood, offersNotNow: true });
     // A request with the Rahat team shows the team's due line, not Rahat's words about passing it on.
     expect(sent).toMatchObject({ rahatWords: null, offersNotNow: false });
+    // The Rahat team answered Not possible: Rahat's earlier words about passing it on are not shown under it.
+    expect(teamSaidNo).toMatchObject({ rule: null, rahatWords: null });
+    // Rahat itself answered Not possible with a rule that protects people: its words stay.
+    expect(rule).toMatchObject({ rule: "unpublished_marks", rahatWords: "You asked for 5-A's unpublished marks." });
   });
 
-  it("reads the cards and answers of a hundred requests fifty ids at a time, so a school whose requests hold 210 cards still opens the page", async () => {
+  it("reads the cards, their changes and the answers of a hundred requests fifty ids at a time, so a school whose requests hold 210 approved cards still opens the page", async () => {
     const rows = Array.from({ length: 100 }, (_, i) =>
-      request({ id: `r${i}`, state: "ready", card_ids: Array.from({ length: i < 10 ? 3 : 2 }, (_, j) => `c${i}-${j}`) }),
+      request({ id: `r${i}`, state: "done", card_ids: Array.from({ length: i < 10 ? 3 : 2 }, (_, j) => `c${i}-${j}`) }),
     );
+    // Every card she asked for, approved, so each one's change is read too.
+    const approvedCards = (chain: { method: string; args: unknown[] }[]) => {
+      const ids = (chain.find((c) => c.method === "in")?.args[1] ?? []) as string[];
+      return { data: ids.map((id) => ({ ...card(id), status: "approved", outcome: "done" })), error: null };
+    };
     const db = createMockSupabase({
-      responses: { "fit_requests.select": { data: rows, error: null }, "fit_request_answers.select": { data: [], error: null }, "rahat_cards.select": { data: [card("c0-0")], error: null } },
+      responses: {
+        "fit_requests.select": { data: rows, error: null },
+        "fit_request_answers.select": { data: [], error: null },
+        "rahat_cards.select": approvedCards,
+        "rahat_steps.select": { data: [], error: null },
+      },
     });
     const shown = await readFitRequests(db as never, SCHOOL, NOW);
     expect(shown).toHaveLength(100);
     const ins = (table: string) => db.callsFor(table).filter((c) => c.method === "in").map((c) => (c.args[1] as string[]).length);
     expect(ins("rahat_cards")).toEqual([50, 50, 50, 50, 10]);
+    expect(ins("rahat_steps")).toEqual([50, 50, 50, 50, 10]);
     expect(ins("fit_request_answers")).toEqual([50, 50]);
-    expect(shown[0].cards.map((c) => c.id)).toEqual(["c0-0"]);
+    expect(shown[0].cards.map((c) => c.id)).toEqual(["c0-0", "c0-1", "c0-2"]);
   });
 
   it("reads no answers or cards when she has sent nothing, and shows an empty list", async () => {

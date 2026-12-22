@@ -48,8 +48,14 @@ export type FitRequestView = {
   canAnswer: boolean;
 };
 
-/** The states a request reaches through Rahat's reading, whose words on how it understood her stay with it. */
-const UNDERSTOOD: ReadonlySet<FitState> = new Set(["ready", "done", "not_now", "not_possible"]);
+/**
+ * The states a request reaches through Rahat's reading, whose words on how it
+ * understood her stay with it. Not possible counts only when Rahat answered it
+ * with a rule that protects people: when the Rahat team answered Not possible,
+ * Rahat's earlier words were about passing it on to the team, and the team's
+ * own words say why.
+ */
+const UNDERSTOOD: ReadonlySet<FitState> = new Set(["ready", "done", "not_now"]);
 
 type RequestRow = {
   id: string;
@@ -84,8 +90,10 @@ export async function readFitRequests(db: ServerSupabase, schoolId: string, now:
     Promise.all(idBatches(cardIds).map((batch) => db.from("rahat_cards").select(CARD_COLUMNS).in("id", batch))),
   ]);
   const answers = answerReads.flatMap((read) => readData(read) ?? []).sort((a, b) => a.written_at.localeCompare(b.written_at));
-  const cardRows = cardReads.flatMap((read) => (readData(read) ?? []) as CardRow[]);
-  const cards = cardRows.length > 0 ? await withChanges(db, cardRows, now) : [];
+  // Each read's cards, at most fifty, get their changes read on their own, since
+  // withChanges() names every approved card and every run in one read.
+  const cardBatches = cardReads.map((read) => (readData(read) ?? []) as CardRow[]).filter((batch) => batch.length > 0);
+  const cards = (await Promise.all(cardBatches.map((batch) => withChanges(db, batch, now)))).flat();
   const cardById = new Map(cards.map((c) => [c.id, c]));
   return rows.map((r) => {
     const state = r.state as FitState;
@@ -110,7 +118,7 @@ export async function readFitRequests(db: ServerSupabase, schoolId: string, now:
       shown: shownState(state),
       due: waitsForTeam ? (now.getTime() < due.getTime() ? FIT_WORDS.dueBy(dueWords(due)) : FIT_WORDS.late) : null,
       preparing: state === "to_prepare",
-      rahatWords: UNDERSTOOD.has(state) ? r.rahat_words : null,
+      rahatWords: UNDERSTOOD.has(state) || (state === "not_possible" && isFitRule(r.not_possible)) ? r.rahat_words : null,
       offersNotNow: shownCards.some((c) => c.state === "waiting"),
       rule: isFitRule(r.not_possible) ? r.not_possible : null,
       cards: shownCards,

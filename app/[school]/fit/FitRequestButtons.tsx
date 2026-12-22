@@ -3,19 +3,21 @@
 /**
  * A request's own buttons on Fit my school: Withdraw while it is still with
  * the Rahat team, and Answer when the team asked her something back. Each
- * goes through its server action (app/actions/fit.ts), then the page opens
- * again as a full page load, so the request shows where it now stands. Also
+ * goes through its server action (app/actions/fit.ts), then only what the
+ * server drew is drawn again (useRefreshPage, which nudges the redraw Next.js
+ * 15.5 can miss, #252), so the request shows where it now stands and words
+ * typed elsewhere on the page stay. Also
  * PrepareReading, which has Rahat read a request the team asked it to
  * prepare, since a reading runs under her own sign-in, never the team's.
  */
 
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { answerFitQuestion, readFitRequest, withdrawFitRequest } from "@/app/actions/fit";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { checkFitWords } from "@/lib/fit/rules";
 import { FIT_MAX, FIT_WORDS as WORDS } from "@/lib/fit/words";
+import { useRefreshPage } from "@/components/app/use-refresh-page";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -29,7 +31,7 @@ async function sent(run: () => Promise<Result>): Promise<Result> {
 }
 
 export function WithdrawButton({ school, id }: { school: string; id: string }) {
-  const router = useRouter();
+  const refresh = useRefreshPage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -43,7 +45,7 @@ export function WithdrawButton({ school, id }: { school: string; id: string }) {
             setError(null);
             const result = await sent(() => withdrawFitRequest({ school, id }));
             // Only what the server drew is drawn again, so words typed elsewhere on the page stay.
-            if (result.ok) return router.refresh();
+            if (result.ok) return refresh();
             setError(result.error);
             setBusy(false);
           }}
@@ -57,7 +59,7 @@ export function WithdrawButton({ school, id }: { school: string; id: string }) {
 }
 
 export function AnswerForm({ school, id }: { school: string; id: string }) {
-  const router = useRouter();
+  const refresh = useRefreshPage();
   const ids = useId();
   const [words, setWords] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,7 +75,7 @@ export function AnswerForm({ school, id }: { school: string; id: string }) {
         setBusy(true);
         setError(null);
         const result = await sent(() => answerFitQuestion({ school, id, words: checked.words }));
-        if (result.ok) return router.refresh();
+        if (result.ok) return refresh();
         setError(result.error);
         setBusy(false);
       }}
@@ -109,7 +111,7 @@ export function AnswerForm({ school, id }: { school: string; id: string }) {
  * back to the team.
  */
 export function PrepareReading({ school, id }: { school: string; id: string }) {
-  const router = useRouter();
+  const refresh = useRefreshPage();
   const started = useRef(false);
   const [reading, setReading] = useState(true);
   useEffect(() => {
@@ -117,14 +119,14 @@ export function PrepareReading({ school, id }: { school: string; id: string }) {
     started.current = true;
     void readFitRequest({ school, id })
       .then((result) => {
-        if (result.ok && result.read) router.refresh();
+        if (result.ok && result.read) refresh();
         setReading(false);
       })
       .catch((e: unknown) => {
         console.error("[fit] preparing the request failed:", e);
         setReading(false);
       });
-  }, [school, id, router]);
+  }, [school, id, refresh]);
   if (!reading) return null;
   return (
     <p role="status" className="text-[15px] text-muted">
