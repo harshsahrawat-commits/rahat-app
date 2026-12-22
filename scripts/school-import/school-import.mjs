@@ -1597,8 +1597,8 @@ async function loadDepartments(L) {
       const department = departments.get(r.department);
       if (!department) throw new LoadProblem(`the school has no ${r.department} department`);
       const staff = L.need("staff", r.staff, "staff");
-      // Rahat may already have put an office clerk in the Office by itself
-      // (staff_clerk_joins_office); that place is the one the package names.
+      // A clerk may already be in the Office: Rahat put clerks there by itself
+      // until 20261222050000 (audit F-167). That place is the one the package names.
       if (r.department === "office") {
         const there = (
           await L.db.query(
