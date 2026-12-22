@@ -7337,7 +7337,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, fee payments, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -7353,6 +7353,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // A family's notice that the child is leaving (20261130120000).
           "child_leaving_notices",
           "enrollments",
+          // A fee payment recorded for the child (20261222100000).
+          "fee_payments",
           "issued_documents",
           "marks",
           // What a family was told about a note on the child (20261111040000).
@@ -52954,6 +52956,284 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("anon", fn), fn).toBe(false);
       }
       for (const fn of ["public.fee_months_of(uuid, uuid, uuid)", "public.fee_rates_guard()", "public.fee_child_choices_guard()", "public.fee_choice_priced(uuid, text, uuid, date, date)"]) {
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+
+    // ─── Part 3: payments and receipts (20261222100000) ─────────────────────
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    /** On the owner connection inside inTx: the school's number prefix, as the admin sets it. */
+    const prefix = () =>
+      client.query(
+        "insert into document_settings (school_id, number_prefix) values ($1, 'NGPS') on conflict (school_id) do update set number_prefix = 'NGPS'",
+        [S1],
+      );
+    /** Inside inTx: act as Rahat's server (the service role, nobody signed in). */
+    const asServer = async () => {
+      await client.query("reset role");
+      await client.query("select set_config('request.jwt.claims', '', true)");
+      await client.query("set local role service_role");
+    };
+    /** As Rahat's server inside inTx: the PDF it printed, filed in the school's issued folder. */
+    async function printed(issue: string): Promise<void> {
+      const id = randomUUID();
+      await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'receipt.pdf', null)", [S1, id, `${S1}/issued/${id}.pdf`, sha(id)]);
+      await client.query("select finish_issue($1, $2)", [issue, id]);
+      await client.query("select fees_issue_shown($1)", [issue]);
+    }
+    type PayLine = { head_id: string; month: string; amount: number };
+    const RECORD = `select payment_id, receipt_id, number from fees_record_payment($1, $2, $3, ${TODAY}, $4, $5, $6, $7::jsonb, $8)`;
+    /** Signed in as whoever keeps fees: a payment for Kabir recorded, with the verification code given. */
+    const record = async (lines: PayLine[], o: { way?: string; reference?: string | null; payer?: string | null; code?: string; student?: string } = {}) =>
+      one(
+        await client.query<{ payment_id: string; receipt_id: string; number: string }>(RECORD, [
+          S1, o.student ?? s.stuPriA, session1, o.way ?? "cheque", o.reference === undefined ? "123456" : o.reference,
+          o.payer === undefined ? "Sunita Mehta" : o.payer, JSON.stringify(lines), sha(o.code ?? randomUUID()),
+        ]),
+      );
+    /** Kabir's October to December, tuition ₹5,000 and bus band 2 ₹2,000 each month: ₹21,000. */
+    const octToDec = (p: Plan): PayLine[] =>
+      ["2026-10-01", "2026-11-01", "2026-12-01"].flatMap((month) => [
+        { head_id: p.tuition, month, amount: 5000 },
+        { head_id: p.transport, month, amount: 2000 },
+      ]);
+    /** Inside inTx, as the owner: fees on, Mr Arun, the prefix, NextGen's plan and Kabir on bus band 2; left signed in as Mr Arun. */
+    async function kabirOwes(as: (uid: string | null) => Promise<void>): Promise<Plan> {
+      await feesOn();
+      await onAccounts();
+      await prefix();
+      await as(FEEACC);
+      const p = await typePlan("larger");
+      await client.query("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-04-01')", [S1, s.stuPriA, p.transport]);
+      return p;
+    }
+    const sessionName = async () => one(await client.query<{ name: string }>("select name from academic_sessions where id = $1", [session1])).name;
+
+    it("check 5: Mr Arun records Sunita's ₹21,000 cheque for Kabir's October to December; receipt NGPS/FR/…/0001 lists each head and reaches his family; when the cheque comes back the receipt reads replaced, is never erased, and the months are owed again", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        const pay = await record(octToDec(p), { code: "receipt-code-1" });
+        await as(null);
+        expect(pay.number).toBe(`NGPS/FR/${await sessionName()}/0001`);
+        await as(FEEACC);
+        const paidIn = async (month: string) => (await client.query<{ head: string; due: string; paid: string }>(
+          "select head, due::text, paid::text from fee_child_months($1, $2, $3) where month = $4 order by head desc", [S1, s.stuPriA, session1, month])).rows;
+        expect(await paidIn("2026-12-01")).toEqual([{ head: "Tuition", due: "5000.00", paid: "5000.00" }, { head: "Transport", due: "2000.00", paid: "2000.00" }]);
+        expect((await paidIn("2026-09-01")).map((l) => l.paid)).toEqual(["0", "0"]);
+        expect(one(await client.query<{ amount: string; way: string; reference: string; status: string }>(
+          "select amount::text, way, reference, status from fee_payments where id = $1", [pay.payment_id]))).toEqual({ amount: "21000.00", way: "cheque", reference: "123456", status: "received" });
+        // The school's month-by-month view says the same.
+        expect(one(await client.query<{ due: string; paid: string }>("select due::text, paid::text from fee_school_months($1, $2) where student_id = $3 and month = '2026-11-01'", [S1, session1, s.stuPriA]))).toEqual({ due: "7000.00", paid: "7000.00" });
+
+        await asServer();
+        await printed(pay.receipt_id);
+        const data = one(await client.query<{ d: { kind: string; number: string; amount: number; payer: string; lines: { month: string; head: string; amount: number }[] } }>(
+          "select fees_receipt_data($1) as d", [pay.receipt_id])).d;
+        expect(data).toMatchObject({ kind: "fee_receipt", number: pay.number, amount: 21000, payer: "Sunita Mehta" });
+        expect(data.lines.map((l) => [l.month, l.head, l.amount])).toEqual([
+          ["2026-10-01", "Tuition", 5000], ["2026-10-01", "Transport", 2000],
+          ["2026-11-01", "Tuition", 5000], ["2026-11-01", "Transport", 2000],
+          ["2026-12-01", "Tuition", 5000], ["2026-12-01", "Transport", 2000],
+        ]);
+        expect(one(await client.query<{ status: string }>("select status from verify_document('receipt-code-1')")).status).toBe("valid");
+        await as(GPAR);
+        expect((await client.query("select number, kind from parent_child_documents($1)", [s.stuPriA])).rows).toEqual([{ number: pay.number, kind: "fee_receipt" }]);
+
+        // The bank returns the cheque on the same day.
+        await as(FEEACC);
+        const back = one(await client.query<{ id: string; number: string }>(
+          `select id, number from fees_cancel_payment($1, 'returned', ${TODAY}, 'Returned by the bank: funds insufficient', $2)`, [pay.payment_id, sha("cancel-code-1")]));
+        expect(back.number).toBe(`NGPS/FC/${await sessionName()}/0001`);
+        expect((await paidIn("2026-12-01")).map((l) => l.paid)).toEqual(["0", "0"]);
+        // The school's view drops the returned cheque too: November is owed in full again.
+        expect(one(await client.query<{ due: string; paid: string }>("select due::text, paid::text from fee_school_months($1, $2) where student_id = $3 and month = '2026-11-01'", [S1, session1, s.stuPriA]))).toEqual({ due: "7000.00", paid: "0" });
+        await asServer();
+        await printed(back.id);
+        expect(one(await client.query<{ status: string; replaced_by: string }>("select status, replaced_by from verify_document('receipt-code-1')"))).toEqual({ status: "replaced", replaced_by: back.number });
+        expect(one(await client.query<{ d: { kind: string; status: string; receipt_number: string } }>("select fees_receipt_data($1) as d", [back.id])).d)
+          .toMatchObject({ kind: "fee_cancellation", status: "returned", receipt_number: pay.number });
+        await as(GPAR);
+        expect((await client.query("select number, replaced_by from parent_child_documents($1) order by number desc", [s.stuPriA])).rows).toEqual([
+          { number: pay.number, replaced_by: back.number },
+          { number: back.number, replaced_by: null },
+        ]);
+        // Never erased, never changed.
+        await as(null);
+        expect((await attempt("delete from issued_documents where id = $1", [pay.receipt_id]))?.hint).toBe("documents_issue");
+        expect((await attempt("delete from fee_payments where id = $1", [pay.payment_id]))?.hint).toBe("fees_pay_standing");
+        expect((await attempt("update fee_payment_lines set amount = 1 where payment_id = $1", [pay.payment_id]))?.hint).toBe("fees_pay_standing");
+        expect((await attempt("update fee_payments set status = 'received' where id = $1", [pay.payment_id]))?.hint).toBe("fees_pay_standing");
+        await as(FEEACC);
+        expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY}, 'Again', $2)`, [pay.payment_id, sha("again")])).toBe("fees_pay_standing");
+        // December is owed again, so it can be paid again, in cash.
+        const cash = await record(octToDec(p).slice(4), { way: "cash", reference: null });
+        expect(cash.number).toBe(`NGPS/FR/${await sessionName()}/0002`);
+      });
+    });
+
+    it("what was paid never drops out: Kabir's December bus fee, paid before his bus band ended in November, still shows as paid with nothing due", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await record(octToDec(p));
+        await client.query("update fee_child_choices set to_month = '2026-11-01' where student_id = $1", [s.stuPriA]);
+        const dec = (await client.query<{ head: string; due: string; paid: string }>(
+          "select head, due::text, paid::text from fee_child_months($1, $2, $3) where month = '2026-12-01'", [S1, s.stuPriA, session1])).rows;
+        expect(dec).toEqual([{ head: "Tuition", due: "5000.00", paid: "5000.00" }, { head: "Transport", due: "0", paid: "2000.00" }]);
+        expect(one(await client.query<{ due: string; paid: string }>("select due::text, paid::text from fee_school_months($1, $2) where student_id = $3 and month = '2026-12-01'", [S1, session1, s.stuPriA])))
+          .toEqual({ due: "5000.00", paid: "7000.00" });
+      });
+    });
+
+    it("a payment pays no more than is owed, each head and month once, with its reference, on a day not in the future; a cash payment cannot be returned and a cancellation says why", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        const dec = (head: string, amount: number, month = "2026-12-01") => ({ head_id: head, month, amount });
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "cheque", "1", null, JSON.stringify([dec(p.tuition, 5000.01)]), sha("a")])).toBe("fees_pay_too_much");
+        // June carries no transport.
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "cheque", "1", null, JSON.stringify([dec(p.transport, 100, "2026-06-01")]), sha("b")])).toBe("fees_pay_too_much");
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "cheque", "1", null, JSON.stringify([dec(p.tuition, 1), dec(p.tuition, 1)]), sha("c")])).toBe("fees_pay_lines");
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "cheque", "1", null, JSON.stringify([]), sha("d")])).toBe("fees_pay_lines");
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "cheque", "1", null, JSON.stringify([dec(p.tuition, -5)]), sha("e")])).toBe("fees_pay_lines");
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "upi", " ", null, JSON.stringify([dec(p.tuition, 5000)]), sha("f")])).toBe("fees_pay_way");
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "barter", null, null, JSON.stringify([dec(p.tuition, 5000)]), sha("g")])).toBe("fees_pay_way");
+        expect(await hintFrom(`select * from fees_record_payment($1, $2, $3, ${TODAY} + 1, 'cash', null, null, $4::jsonb, $5)`, [S1, s.stuPriA, session1, JSON.stringify([dec(p.tuition, 5000)]), sha("h")])).toBe("fees_pay_day");
+        // Nor more than a year ago: 366 days back is refused.
+        expect(await hintFrom(`select * from fees_record_payment($1, $2, $3, ${TODAY} - 366, 'cash', null, null, $4::jsonb, $5)`, [S1, s.stuPriA, session1, JSON.stringify([dec(p.tuition, 5000)]), sha("h2")])).toBe("fees_pay_day");
+        // Paid in two parts: ₹3,000 by card, then the ₹2,000 left by UPI, and not a rupee more.
+        const part = await record([dec(p.tuition, 3000)], { way: "card", reference: null, payer: null });
+        await record([dec(p.tuition, 2000)], { way: "upi", reference: "UTR 412345678901" });
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "cash", null, null, JSON.stringify([dec(p.tuition, 1)]), sha("i")])).toBe("fees_pay_too_much");
+        // A refused payment spends no number.
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from issued_documents where kind = 'fee_receipt'")).n).toBe(2);
+        // Cancelled in error needs the reason, and cash is never returned by a bank.
+        expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY}, '  ', $2)`, [part.payment_id, sha("j")])).toBe("fees_pay_way");
+        const cash = await record([dec(p.transport, 2000)], { way: "cash", reference: null });
+        expect(await hintFrom(`select * from fees_cancel_payment($1, 'returned', ${TODAY}, null, $2)`, [cash.payment_id, sha("k")])).toBe("fees_pay_way");
+        expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY} + 1, 'Typed for the wrong child', $2)`, [cash.payment_id, sha("l")])).toBe("fees_pay_day");
+        // Nor before the day it was received (today).
+        expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY} - 1, 'Typed for the wrong child', $2)`, [cash.payment_id, sha("l2")])).toBe("fees_pay_day");
+        expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY}, 'Typed for the wrong child', $2)`, [cash.payment_id, sha("m")])).toBe("no error");
+        // A head something was paid against stays in the plan, and so does the plan.
+        expect(await hintFrom("delete from fee_heads where id = $1", [p.tuition])).toBe("fees_head_paid");
+        expect(await hintFrom("delete from fee_plans where id = $1", [p.plan])).toBe("fees_head_paid");
+        // Without the school's number prefix no receipt can be numbered.
+        await as(null);
+        await client.query("update document_settings set number_prefix = null where school_id = $1", [S1]);
+        await as(FEEACC);
+        expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "cash", null, null, JSON.stringify([dec(p.transport, 1000, "2026-11-01")]), sha("n")])).toBe("documents_no_prefix");
+      });
+    });
+
+    it("a payment and its receipt are seen by whoever sees the child's fees and by no other member of staff, the office and Kabir's English teacher included; only whoever keeps fees records or cancels one", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        const pay = await record(octToDec(p).slice(0, 2));
+        await asServer();
+        await printed(pay.receipt_id);
+        await as(null);
+        await makeClassTeacher(TPRI, s.secPriA);
+        const pdf = one(await client.query<{ f: string }>("select pdf_file_id as f from issued_documents where id = $1", [pay.receipt_id])).f;
+        for (const uid of [FEEACC, ADM, P1, TPRI]) {
+          await as(uid);
+          expect((await client.query("select 1 from fee_payments")).rowCount, uid).toBe(1);
+          expect((await client.query("select 1 from fee_payment_lines")).rowCount, uid).toBe(2);
+          expect((await client.query("select 1 from issued_documents where kind = 'fee_receipt'")).rowCount, uid).toBe(1);
+          expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [pdf])).ok, uid).toBe(true);
+        }
+        await as(GPAR);
+        expect((await client.query("select 1 from fee_payments")).rowCount).toBe(1);
+        expect((await client.query("select 1 from fee_payment_lines")).rowCount).toBe(2);
+        // Kabir's English teacher, once no longer his Class teacher, reads his report cards but not his receipts; nor do the office, the counsellor, another teacher, another family or another school.
+        await as(null);
+        await client.query("update responsibility_assignments set valid_to = (now() at time zone 'Asia/Kolkata')::date - 1 where section_id = $1 and code = 'class_teacher'", [s.secPriA]);
+        // Its cancellation too, once the bank returns the cheque.
+        await as(FEEACC);
+        const back = one(await client.query<{ id: string }>(`select id from fees_cancel_payment($1, 'returned', ${TODAY}, null, $2)`, [pay.payment_id, sha("back")]));
+        await asServer();
+        await printed(back.id);
+        for (const uid of [FEEACC, P1]) {
+          await as(uid);
+          expect((await client.query("select 1 from issued_documents where kind = 'fee_cancellation'")).rowCount, uid).toBe(1);
+        }
+        for (const uid of [TPRI, OFF, CNS, TSEC, GPAR2, P2]) {
+          await as(uid);
+          expect((await client.query("select 1 from issued_documents where kind = 'fee_cancellation'")).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from fee_payments")).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from fee_payment_lines")).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from issued_documents where kind = 'fee_receipt'")).rowCount, uid).toBe(0);
+          expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [pdf])).ok, uid).toBe(false);
+        }
+        for (const uid of [P1, TPRI, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "cash", null, null, JSON.stringify([{ head_id: p.tuition, month: "2026-12-01", amount: 1 }]), sha(uid)]), uid).toBe("fees_not_yours");
+          expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY}, 'No', $2)`, [pay.payment_id, sha(uid)]), uid).toBe("fees_not_yours");
+          expect(await hintFrom("select * from fees_print_again($1, $2)", [pay.payment_id, sha(uid)]), uid).toBe("fees_not_yours");
+        }
+        // Nobody writes the tables directly, not even whoever keeps fees.
+        await as(FEEACC);
+        expect((await attempt("insert into fee_payments (school_id, student_id, session_id, received_on, way, amount, receipt_id) values ($1, $2, $3, current_date, 'cash', 1, $4)", [S1, s.stuPriA, session1, pay.receipt_id]))?.code).toBe("42501");
+        expect((await attempt("update fee_payments set payer = 'X' where id = $1", [pay.payment_id]))?.code).toBe("42501");
+        // Switched off, the module hides them from staff, Accounts included; the family keeps its receipt and its cancellation, as paper ones stay theirs.
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        for (const uid of [FEEACC, ADM, P1]) {
+          await as(uid);
+          expect((await client.query("select 1 from issued_documents where kind = 'fee_receipt'")).rowCount, uid).toBe(0);
+          expect((await client.query("select 1 from fee_payments")).rowCount, uid).toBe(0);
+        }
+        await as(GPAR);
+        expect((await client.query("select number from parent_child_documents($1) order by number desc", [s.stuPriA])).rows.map((r) => r.number)).toEqual([pay.number, pay.number.replace("/FR/", "/FC/")]);
+      });
+    });
+
+    it("a receipt whose printing failed gets a new number after ten minutes, and the failed one is never printed as this payment's", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        const pay = await record(octToDec(p).slice(0, 2));
+        expect(await hintFrom("select * from fees_print_again($1, $2)", [pay.payment_id, sha("too soon")])).toBe("fees_print_not_due");
+        await as(null);
+        await client.query("alter table issued_documents disable trigger issued_documents_guard");
+        await client.query("update issued_documents set issued_at = now() - interval '11 minutes' where id = $1", [pay.receipt_id]);
+        await client.query("alter table issued_documents enable trigger issued_documents_guard");
+        await as(FEEACC);
+        const again = one(await client.query<{ id: string; kind: string; number: string }>("select id, kind, number from fees_print_again($1, $2)", [pay.payment_id, sha("again")]));
+        expect(again.kind).toBe("fee_receipt");
+        expect(again.number).toBe(`NGPS/FR/${await sessionName()}/0002`);
+        expect(one(await client.query<{ r: string }>("select receipt_id as r from fee_payments where id = $1", [pay.payment_id])).r).toBe(again.id);
+        await asServer();
+        // The failed number has nothing left to print.
+        expect(one(await client.query<{ d: unknown }>("select fees_receipt_data($1) as d", [pay.receipt_id])).d).toBeNull();
+        await printed(again.id);
+        // A slow printing of the first number, finishing late, is refused: the family never holds two valid receipts for one payment.
+        const late = randomUUID();
+        await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'late.pdf', null)", [S1, late, `${S1}/issued/${late}.pdf`, sha(late)]);
+        expect(await hintFrom("select finish_issue($1, $2)", [pay.receipt_id, late])).toBe("fees_print_not_due");
+        await as(FEEACC);
+        // Printed, the receipt stays the payment's.
+        expect(await hintFrom("select * from fees_print_again($1, $2)", [pay.payment_id, sha("third")])).toBe("fees_print_not_due");
+        await as(null);
+        expect((await attempt("update fee_payments set receipt_id = $2 where id = $1", [pay.payment_id, pay.receipt_id]))?.hint).toBe("fees_pay_standing");
+      });
+    });
+
+    it("the payment functions are for signed-in people, Rahat's server prints and shows a receipt, and the helpers are for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+      for (const fn of [
+        "public.fees_record_payment(uuid, uuid, uuid, date, text, text, text, jsonb, text)",
+        "public.fees_cancel_payment(uuid, text, date, text, text)",
+        "public.fees_print_again(uuid, text)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+      for (const fn of ["public.fees_issue_shown(uuid)", "public.fees_receipt_data(uuid)"]) {
+        expect(await can("service_role", fn), fn).toBe(true);
+        expect(await can("authenticated", fn), fn).toBe(false);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["public.fees_issue_start(uuid, uuid, text, text, uuid, text)", "public.fees_paid_of(uuid, uuid, uuid)", "public.fee_payments_guard()"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });

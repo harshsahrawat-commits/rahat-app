@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-21 at 2596e14
+verified: 2026-12-22 at b5baeb8
 ---
 # When someone leaves the school
 
@@ -508,6 +508,9 @@ whose access has closed.
 | family_links_ended | user_id | account | kept | The day a parent's last counted link at a school ended (he said no, or the office removed his link or took his login off his parent record), counted as his last day there (never later than his children's own last day) so his diary and Rahat records go 97 days later (`family_last_day()`, 20261216140000, #1182); cleared when he is linked again and says yes. | 20261216140000 |
 | fee_child_choices | student_id | child | kept | His bus band and other fee choices are kept; he owes nothing after the month of his last day (`fee_months_of()`, 20261222010000). | `docs/fees.md` |
 | fee_child_concessions | student_id | child | kept | His concessions are kept; he owes nothing after the month of his last day. | `docs/fees.md` |
+| fee_payments | recorded_by | account | kept | A record of who did it, kept with their name; the receipt prints it. |  |
+| fee_payments | status_by | account | kept | A record of who did it, kept with their name. |  |
+| fee_payments | student_id | child | kept | His payments are write-once and kept with their receipts, which his family keeps in Documents (20261222100000). | `docs/fees.md` |
 | feedback_group_pieces | placed_by | account | kept | The Rahat team member who placed a piece of feedback in a group by hand, kept as a record; the Rahat team is not part of any school's staff, so a school's last day never reaches it. |  |
 | feedback_groups | answered_by | account | kept | The Rahat team member who answered a group in the fortnightly review, kept as a record; the Rahat team is not part of any school's staff, so a school's last day never reaches it. |  |
 | feedback_to_rahat | guardian_id | family | kept | A parent's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |
