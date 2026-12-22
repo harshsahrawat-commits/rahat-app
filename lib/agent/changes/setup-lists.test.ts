@@ -1,3 +1,4 @@
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { describe, expect, it, vi } from "vitest";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { changeRuntime } from "./carry-out";
@@ -18,7 +19,7 @@ import {
   type ClassSubjectsSet,
   type Way,
 } from "./setup-lists";
-import { setupListRuntimes, SETUP_LIST_WORDS, type SetupListActions, type SetupListNow, type TaughtNow } from "./setup-lists-run";
+import { REAL_LIST_NOW, setupListRuntimes, SETUP_LIST_WORDS, type SetupListActions, type SetupListNow, type TaughtNow } from "./setup-lists-run";
 import { SETUP_WORDS } from "./setup-run";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -416,5 +417,18 @@ describe("School set-up's cards, part 1's second half", () => {
     expect(await setupListRuntimes(actions(), changed).copy_class_subjects!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
     // The source changed since the card: refused.
     expect(await setupListRuntimes(actions(), now({ taught: vi.fn(async () => at.slice(1)) })).copy_class_subjects!.carryOut(COPY, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+  });
+});
+
+describe("a Section a child is planned to move to counts as holding something, so Undo leaves it (#1644)", () => {
+  it.each([
+    ["a move is waiting", [{ id: "p1" }], true],
+    ["nothing is in it", [], false],
+  ])("when %s", async (_, plans, held) => {
+    const db = createMockSupabase({ responses: { "section_move_plans.select": { data: plans } } });
+    expect(await REAL_LIST_NOW.sectionsHeld(db as never, ["sec-1"])).toBe(held);
+    const asked = db.callsFor("section_move_plans");
+    expect(asked.filter((c) => c.method === "in").map((c) => c.args)).toEqual([["to_section_id", ["sec-1"]]]);
+    expect(asked.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["status", "waiting"]]);
   });
 });

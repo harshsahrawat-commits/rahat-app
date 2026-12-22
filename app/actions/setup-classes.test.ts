@@ -487,6 +487,24 @@ describe("removeClass", () => {
     expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
   });
 
+  // A job or ability that names a removed Class can't be ended afterwards (#1589).
+  it.each([
+    ["a job", "responsibility_assignments", "Sunita Test has a job for Class IV. End it first."],
+    ["an ability", "staff_abilities", "Sunita Test has an ability for Class IV. End it first, on their Staff page."],
+  ])("will not remove a Class that %s without a last day is for", async (_, table, error) => {
+    const supabase = setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      [`${table}.select`]: { data: [{ staff_id: "st1" }] },
+      "staff.select": { data: { full_name: "Sunita Test", email: null } },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error });
+    expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
+    const asked = supabase.callsFor(table);
+    expect(asked.filter((c) => c.method === "or").map((c) => c.args[0])).toEqual([expect.stringMatching(/^valid_to\.is\.null,valid_to\.gt\.\d{4}-\d{2}-\d{2}$/)]);
+    expect(asked.filter((c) => c.method === "contains").map((c) => c.args)).toEqual([["class_level_ids", ["c4"]]]);
+  });
+
   it("says the same when the database's RESTRICT key refuses it", async () => {
     setup({
       "class_levels.select": { data: { id: "c4", name: "Class IV" } },
