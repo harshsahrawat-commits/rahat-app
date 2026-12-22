@@ -63,13 +63,14 @@ import { CBSE_BANDS } from "../lib/documents/card-marks";
 import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
-import { moveDays } from "../lib/school/section-move";
+import { MOVE_DAYS_AHEAD, moveDays } from "../lib/school/section-move";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { placeGives, type AccessPlace } from "../lib/school/departments";
 import { isLongLeave } from "../lib/leave/long-leave-plan";
 import { leaveTypeChoices } from "../lib/leave/view";
 import { refusalWords } from "../app/[school]/cover/refusals";
@@ -14845,7 +14846,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
             expect(await compare(as, "archived")).toEqual([]);
           });
-        });
+          // Nine people asked three times over: about 4 to 5 seconds on a cloud machine, nearly all of it the test
+          // Postgres compiling the two functions first (JIT, which Supabase switches off), so sometimes past 5 (#1599).
+        }, testLimit(20000));
 
         it("The child's page offers Change on Kabir's health to exactly those whose change is saved: the medical room, and nobody else on the staff (review of #1518)", async () => {
           // The page shows Change when codes_for_child holds health.manage and
@@ -16210,21 +16213,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await reach()).slice().sort()).toEqual([s.secSec, sevenB].sort());
         expect(await tryMove(s.secPriB, addDays(placeFrom, 1))).toMatch(/row-level security/i);
 
-        // A move starts today, for now (the coordinator's order of 22 December, after the review of #1541).
-        // On the day the place began no day is offered, and the database refuses that day too.
-        expect(moveDays({ placeFrom, sessionEnds: endsOn, today: placeFrom })).toBeNull();
+        // A move is made from today, or planned for a later day up to MOVE_DAYS_AHEAD days ahead (20261222215000).
+        // On the day the place began, only later days are offered, and the database refuses that day too.
+        expect(moveDays({ placeFrom, sessionEnds: endsOn, today: placeFrom })?.earliest).toBe(addDays(placeFrom, 1));
         expect(await tryMove(sevenB, placeFrom)).toBe("move_date");
-        // The day after, that day is offered, and the database takes it.
+        // The day after, that day is the first offered, and the database takes it.
         const nextDay = moveDays({ placeFrom, sessionEnds: endsOn, today: addDays(placeFrom, 1) })!;
-        expect([nextDay.earliest, nextDay.latest]).toEqual([addDays(placeFrom, 1), addDays(placeFrom, 1)]);
+        expect(nextDay.earliest).toBe(addDays(placeFrom, 1));
         expect(await tryMove(sevenB, nextDay.earliest)).toBe("moved");
-        // Today, today is offered and taken; the database moves a person's child from no later day, which is planned
-        // instead (20261222215000), and it takes the plan for the year's last day, the last day a move is offered.
+        // Today: today is offered and the move is made; the form starts on tomorrow, which the database refuses as a
+        // move from a person and takes as a plan, as it takes the plan for the last day offered.
         const today = one(await client.query<{ d: string }>("select ((now() at time zone 'Asia/Kolkata')::date)::text as d")).d;
         const offered = moveDays({ placeFrom, sessionEnds: endsOn, today })!;
-        expect([offered.earliest, offered.latest]).toEqual([today, today]);
+        const ahead = addDays(today, MOVE_DAYS_AHEAD);
+        expect([offered.earliest, offered.firstDay, offered.latest]).toEqual([today, addDays(today, 1), endsOn < ahead ? endsOn : ahead]);
         expect(await tryMove(sevenB, today)).toBe("moved");
-        expect(await tryMove(sevenB, addDays(today, 1))).toBe("move_ahead_is_planned");
+        expect(await tryMove(sevenB, offered.firstDay)).toBe("move_ahead_is_planned");
+        expect(await tryPlan(sevenB, offered.firstDay)).toBe("planned");
+        expect(await tryPlan(sevenB, offered.latest)).toBe("planned");
+        // A plan is for a later day: today is the database's to move, not to plan.
+        expect(await tryPlan(sevenB, today)).toBe("move_plan_day");
         const lastDay = moveDays({ placeFrom, sessionEnds: endsOn, today: endsOn })!;
         expect([lastDay.earliest, lastDay.latest]).toEqual([endsOn, endsOn]);
         expect(await tryPlan(sevenB, lastDay.latest)).toBe("planned");
@@ -26109,9 +26117,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                  values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.place', true, 'section', $3, '2026-04-01')`,
                 [S1, TSEC, s.secPriA],
               );
+              // The record offers "Call off" to whoever reaches both Sections (lib/school/section-move.ts, mayCallOff):
+              // the same people the database lets call it off.
+              const offersCallOff = async () => {
+                const ids = one(await client.query<{ ids: string[] }>("select public.sections_in_scope_list('pupils.place') as ids")).ids;
+                return ids.includes(s.secPriA) && ids.includes(s.secPriB);
+              };
               await as(TSEC);
+              expect(await offersCallOff()).toBe(false);
               expect((await attempt("select public.call_off_section_move($1)", [id]))?.code).toBe("42501");
               await as(ADM);
+              expect(await offersCallOff()).toBe(true);
               expect(await hintFrom("select public.call_off_section_move($1)", [id])).toBe("no error");
               expect(await planOf(id)).toMatchObject({ status: "called_off", reason: "cancelled" });
               expect(await hintFrom("select public.call_off_section_move($1)", [id])).toBe("move_plan_settled");
@@ -40746,6 +40762,62 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await codes()).not.toContain("health.manage");
         expect(await visibleIdsIn("student_health")).not.toContain(s.shPriA);
         expect((await client.query("update student_health set notes = 'changed' where id = $1", [s.shPriA])).rowCount).toBe(0);
+      });
+    });
+
+    it("the Rahat bar reads a place in Finance, Medical or the Office as giving salaries or health information exactly when department_gives() does (#967)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const fin = await dept("finance");
+        const med = await dept("medical");
+        const office = await dept("office");
+        const keyOf: Record<string, string> = { [fin]: "finance", [med]: "medical", [office]: "office" };
+        const tsec = await staffOf(TSEC);
+        const today = await day(0);
+        const dbGives = async (code: string) => one(await client.query<{ g: boolean }>("select department_gives($1, $2, $3) as g", [S1, tsec, code])).g;
+        type Case = { why: string; department: string; gives: "pay.manage" | "health.manage" | null; carries?: boolean; from?: number; to?: number; joined?: number; left?: number };
+        const check = async (c: Case) => {
+          await client.query("update staff set joined_on = null, left_on = null where id = $1", [tsec]);
+          await client.query("delete from department_members where school_id = $1 and staff_id = $2", [S1, tsec]);
+          const from = await day(c.from ?? 0);
+          const to = c.to === undefined ? null : await day(c.to);
+          const member = await putIn(c.department, TSEC, from, to);
+          await tick(member, c.carries ?? true);
+          const joinedOn = c.joined === undefined ? null : await day(c.joined);
+          const leftOn = c.left === undefined ? null : await day(c.left);
+          await client.query("update staff set joined_on = $2, left_on = $3 where id = $1", [tsec, joinedOn, leftOn]);
+          const isOn = one(await client.query<{ is_on: boolean }>("select is_on from departments where id = $1", [c.department])).is_on;
+          const place: AccessPlace = { key: keyOf[c.department] ?? null, isOn, carriesAccess: c.carries ?? true, from, to, joinedOn, leftOn };
+          for (const code of ["pay.manage", "health.manage"]) {
+            expect(await dbGives(code), `${c.why}: the database, ${code}`).toBe(c.gives === code);
+            expect(placeGives(place, code, today), `${c.why}: the bar, ${code}`).toBe(c.gives === code);
+          }
+        };
+
+        // Finance and Medical start switched off; the Office is always on and carries nothing.
+        for (const c of [
+          { why: "a place in Finance while it is switched off", department: fin, gives: null },
+          { why: "a place in Medical while it is switched off", department: med, gives: null },
+          { why: "a place in the Office", department: office, gives: null },
+        ] satisfies Case[]) await check(c);
+
+        // Tpri keeps both staffed, so they can be switched on.
+        await putIn(fin, TPRI);
+        await putIn(med, TPRI);
+        await switchOn(fin);
+        await switchOn(med);
+        for (const c of [
+          { why: "a place in Finance from today", department: fin, gives: "pay.manage" },
+          { why: "a place in Medical from today", department: med, gives: "health.manage" },
+          { why: "a place in Finance the admin unticked", department: fin, gives: null, carries: false },
+          { why: "a place in Finance from tomorrow", department: fin, gives: null, from: 1 },
+          { why: "a place in Finance that ended yesterday", department: fin, gives: null, from: -10, to: -1 },
+          { why: "a place in Finance whose last day is today", department: fin, gives: "pay.manage", from: -10, to: 0 },
+          { why: "a place in Medical of someone who joins the school tomorrow", department: med, gives: null, joined: 1 },
+          { why: "a place in Medical of someone who joined today", department: med, gives: "health.manage", joined: 0 },
+          { why: "a place in Finance of someone who left yesterday", department: fin, gives: null, from: -10, left: -1 },
+          { why: "a place in Finance of someone whose last day is today", department: fin, gives: "pay.manage", from: -10, left: 0 },
+        ] satisfies Case[]) await check(c);
       });
     });
   });
