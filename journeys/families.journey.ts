@@ -97,8 +97,21 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await pooja.goto("/parent");
     await details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" }).click();
     await details.getByRole("textbox", { name: "Address" }).fill(address);
+    // Her connection is slow: until the save is answered no other detail opens, because the answer would close it
+    // with what she had typed there (#1592). The typed address is in the box meanwhile, so only the row's own
+    // "Change", back once the form has closed, says it is saved.
+    let answered = () => {};
+    const slow = new Promise<void>((done) => (answered = done));
+    await pooja.route("**/api/parent/children/*/details", async (route) => {
+      if (route.request().method() === "POST") await slow;
+      await route.continue();
+    });
     await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByRole("group", { name: "Aadhaar" }).getByRole("button", { name: "Change" })).toBeDisabled();
+    answered();
+    await expect(details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" })).toBeVisible();
     await expect(details.getByRole("group", { name: "Address" }).getByText(address)).toBeVisible();
+    await pooja.unroute("**/api/parent/children/*/details");
   });
 
   await step("Step 2: she adds Aarav's Aadhaar, which she left blank at admission", async () => {
