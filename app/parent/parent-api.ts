@@ -9,6 +9,7 @@ import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
 import type { ChildLeave } from "@/lib/children-leave/leave";
 import type { ChildDetails } from "@/lib/parent/details";
+import type { Confirmation, DetailCheck } from "@/lib/parent/confirmation";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
 import type { ChildAttendance } from "./attendance-view";
@@ -16,7 +17,6 @@ import type { ChildDocuments } from "./documents-view";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildFees } from "@/lib/parent/fees";
-import type { ChildHomework } from "@/lib/parent/homework";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -170,46 +170,6 @@ export function fetchChildTests(studentId: string): Promise<Loaded<ChildTest[]>>
   });
 }
 
-/** One child's homework: what the teachers of his classes set, by due day, from 30 days back onwards. */
-export function fetchHomework(studentId: string): Promise<Loaded<ChildHomework>> {
-  return request(
-    `/api/parent/children/${encodeURIComponent(studentId)}/homework`,
-    (b) => b.homework as ChildHomework,
-  );
-}
-
-/** Where a worksheet or photo on a piece of the child's homework opens. */
-export function homeworkFileAt(studentId: string, fileId: string): string {
-  return `/api/parent/children/${encodeURIComponent(studentId)}/homework/files/${encodeURIComponent(fileId)}`;
-}
-
-/** Where a photo or PDF the family handed in for the child opens. */
-export function handedInFileAt(studentId: string, fileId: string): string {
-  return `/api/parent/children/${encodeURIComponent(studentId)}/homework/handed-in/${encodeURIComponent(fileId)}`;
-}
-
-const handInAt = (studentId: string, homeworkId: string) =>
-  `/api/parent/children/${encodeURIComponent(studentId)}/homework/${encodeURIComponent(homeworkId)}/hand-in`;
-
-/** A one-time link to upload one photo or PDF of finished homework; the bytes then go with sendFileBytes. */
-export function askHandInLink(studentId: string, homeworkId: string, input: { type: string; size: number }): Promise<Loaded<{ fileId: string; url: string }>> {
-  return request(`${handInAt(studentId, homeworkId)}/files/link`, (b) => ({ fileId: String(b.fileId), url: String(b.url) }), post(input));
-}
-
-/** Keeps the file just sent with that link as the parent's; the teacher gets it only with handInHomework. */
-export function keepHandInFile(
-  studentId: string,
-  homeworkId: string,
-  input: { fileId: string; type: string; name: string },
-): Promise<Loaded<{ fileId: string; name: string }>> {
-  return request(`${handInAt(studentId, homeworkId)}/files`, (b) => ({ fileId: String(b.fileId), name: String(b.name) }), post(input));
-}
-
-/** Hands the child's homework in with these files, in this order, in place of any handed in before. */
-export function handInHomework(studentId: string, homeworkId: string, files: readonly string[]): Promise<Loaded<null>> {
-  return request(handInAt(studentId, homeworkId), () => null, post({ files }));
-}
-
 /** One child's results: every test the school has shared, in every session, newest first. */
 export function fetchResults(studentId: string): Promise<Loaded<ChildResults>> {
   return request(
@@ -324,14 +284,9 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
   }));
 }
 
-/** Clear: the parent has seen an item, so it leaves their lists for good. */
+/** The parent cleared an item, so it leaves their lists for good. */
 export function clearListItem(schoolId: string, key: string): Promise<Loaded<null>> {
   return request("/api/parent/cleared", () => null, post({ schoolId, key }));
-}
-
-/** Clear all: every one of these leaves the parent's lists for good, or none does. */
-export function clearListItems(items: readonly { schoolId: string; key: string }[]): Promise<Loaded<null>> {
-  return request("/api/parent/cleared", () => null, post({ items: items.map(({ schoolId, key }) => ({ schoolId, key })) }));
 }
 
 /** The family's notices from the last year, newest first, for the Notices page (#448). */
@@ -452,7 +407,7 @@ export function keepSignaturePhoto(input: { schoolId: string; fileId: string; ty
   return request("/api/parent/signature", () => null, post(input));
 }
 
-/** Done, or the first opening of one that only gives news: it stops waiting for the family, for every child it reached. */
+/** Done: the notice leaves the family's lists, for every child it reached. */
 export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/done`, () => null, post({}));
 }
@@ -587,19 +542,25 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
 }
 
 /** The details the family holds the pen on for one child, with every change saved (lib/parent/details.ts). */
-export function fetchChildDetails(studentId: string): Promise<Loaded<{ today: string; signedIn: string; details: ChildDetails }>> {
+export function fetchChildDetails(studentId: string): Promise<Loaded<ChildDetailsRead>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, (b) => ({
     today: String(b.today ?? ""),
     signedIn: String(b.signedIn ?? ""),
     details: b.details as ChildDetails,
+    confirmation: (b.confirmation ?? null) as Confirmation | null,
+    checks: Array.isArray(b.checks) ? (b.checks as DetailCheck[]) : [],
   }));
 }
+
+/** A child's details as the family's page reads them, with whether they are confirmed and the school's open checks. */
+export type ChildDetailsRead = { today: string; signedIn: string; details: ChildDetails; confirmation: Confirmation | null; checks: DetailCheck[] };
 
 /** One change to a child's details: one of the child's or a parent's, an emergency contact, or a standing health fact. */
 export type DetailChangeAsked =
   | { kind: "detail"; field: string; value: string | null; who: string; parent?: string }
   | { kind: "emergency"; position: 1 | 2; name: string; relation: string | null; phone: string | null; who: string }
-  | { kind: "health"; field: string; value: string | null; who: string };
+  | { kind: "health"; field: string; value: string | null; who: string }
+  | { kind: "confirm"; who: string; seen: string | null };
 
 /** What a change answers: saved, or refused in words naming the detail it is about. */
 export type DetailSaved = { ok: true } | { ok: false; error: string; field: string | null };

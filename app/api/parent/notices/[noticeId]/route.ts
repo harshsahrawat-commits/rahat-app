@@ -17,8 +17,8 @@ const NOT_YOURS = "That notice wasn't sent to your family.";
  * GET /api/parent/notices/[noticeId] — one notice the school sent the family,
  * for its page (app/parent/(family)/notices/[noticeId]): its words, from whom,
  * to whom and when, its deadline, how urgent it is, which of the children it
- * reached, and when a parent pressed Done on it, or first opened one that
- * only gives news (lib/notices/parent-items.ts). A withdrawn notice answers that it was
+ * reached, and whether a parent has pressed Done on it
+ * (lib/notices/parent-items.ts); reading it stores nothing (audit F-076). A withdrawn notice answers that it was
  * withdrawn, without its text.
  *
  * Beside it, `carries`: for each of the children it reached, what it asks of

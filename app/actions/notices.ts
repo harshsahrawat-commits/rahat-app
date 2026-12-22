@@ -257,9 +257,8 @@ export type NoticeStepResult = { ok: true } | { ok: false; error: string };
 /**
  * Done on a notice that reached the signed-in member of staff: it leaves
  * their "Waiting for you" and their bell, and counts in the sender's report.
- * A notice with no deadline only gives news, so its page asks this by itself
- * as they open it (NoticeRead.tsx), and its sender is told nothing. Asking
- * again, or on a notice withdrawn meanwhile, changes nothing and is no error.
+ * Pressing it again, or on a notice withdrawn meanwhile, changes nothing and
+ * is no error.
  */
 export async function markNoticeDone(slug: string, noticeId: string): Promise<NoticeStepResult> {
   if (!isUuid(noticeId)) return { ok: false, error: words.couldntMark };

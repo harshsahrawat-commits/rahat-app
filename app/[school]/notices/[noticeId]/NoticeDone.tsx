@@ -1,12 +1,11 @@
 "use client";
 
 /**
- * Done, on a notice with a deadline that reached the signed-in member of
- * staff (docs/build-plan.md, decision 6; the communication plan's Done
- * button), once they have done what it asks. It takes the notice out of their
+ * Done on a notice with a deadline that reached the signed-in member of staff
+ * (docs/build-plan.md, decision 6; the communication plan's Done button),
+ * pressed once they have done what it asks. It takes the notice out of their
  * "Waiting for you" and their bell, and counts in the sender's report. The
- * page then redraws, saying when they pressed it. A notice without a deadline
- * has nothing to press (./NoticeRead.tsx).
+ * page then redraws, saying when they pressed it.
  *
  * It builds its own words from the school's terms: the page's words hold
  * functions, and a function can't travel from the server to the browser.

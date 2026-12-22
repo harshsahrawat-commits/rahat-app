@@ -7,11 +7,15 @@
  * loading line (app/[school]/admin/loading.tsx), so at that moment the part is
  * not there yet and the page stays at the top. Drawn inside the page, this
  * runs only once the page's content is in.
+ *
+ * A part that arrives after the rest of its page holds one of its own, naming
+ * itself in `only`: a link to another part has already landed by then, and the
+ * person may have moved on.
  */
 
 import { useEffect } from "react";
 
-export default function ScrollToHash() {
+export default function ScrollToHash({ only }: { only?: string } = {}) {
   useEffect(() => {
     let id = window.location.hash.slice(1);
     try {
@@ -21,7 +25,7 @@ export default function ScrollToHash() {
     }
     // At once rather than the page's smooth scroll: the person asked for
     // this part, and a long glide down the page reads as the page moving.
-    if (id) document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
-  }, []);
+    if (id && (only === undefined || id === only)) document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [only]);
   return null;
 }

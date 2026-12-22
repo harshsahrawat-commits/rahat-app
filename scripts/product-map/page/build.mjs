@@ -182,8 +182,6 @@ const SHORT = {
   "/parent/messages": "Messages (parent)",
   "/parent/messages/new": "New message, for a parent",
   "/parent/messages/[requestId]": "A conversation, for a parent",
-  "/[school]/homework": "Homework",
-  "/[school]/homework/[homeworkId]": "Change homework",
   "/[school]/remarks": "Remarks",
   "/[school]/remarks/groups/[groupId]": "A group's remarks",
   "/[school]/remarks/sections/[sectionId]": "Your Class's remarks",

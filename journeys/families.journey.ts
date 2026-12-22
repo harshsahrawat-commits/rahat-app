@@ -9,8 +9,8 @@ import { PEOPLE, SCHOOL, codeFor, expect, mailTo, nextSchoolDay, signIn, step, t
 /** 8-A, the Section whose families must not get 4-A's notice (supabase/seed.sql). */
 const SECTION_8A = "de000000-0000-4000-8000-000000000a81";
 
-test("5. A notice reaches the right families: Tarun asks 4-A's families to send colours, Pooja finds it waiting for her, 8-A's families never get it, and a notice that only gives news is read by opening it", async ({ cast }) => {
-  walks("/[school]/notices/new", "/[school]/notices/[noticeId]", "/parent/children/[studentId]", "/parent/notices/[noticeId]", "/[school]/classes/sections/[sectionId]/notices");
+test("5. A notice reaches the right families: Tarun asks 4-A's families to send colours, Pooja finds it waiting for her, 8-A's families never get it, and a notice that only gives news stays in Pooja's list until she clears it", async ({ cast }) => {
+  walks("/[school]/notices/new", "/[school]/notices/[noticeId]", "/parent/children/[studentId]", "/parent/notices/[noticeId]", "/parent/notices", "/[school]/classes/sections/[sectionId]/notices");
   const title = "Please send colours on the next school day";
   const news = "Gate 2 is closed today";
 
@@ -38,8 +38,8 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await expect(pooja.getByRole("main").getByText("Please send colours with your child for the art class.")).toBeVisible();
   });
 
-  // Harsh, 22 December 2026: nobody presses "I know" on a notice that only gives news. Opening it is reading it; it stays
-  // in the family's list, marked as read, until they clear it.
+  // Harsh, 22 December 2026: nobody presses "I know" on a notice that only gives news, and a parent can clear it. Opening it stores
+  // nothing ("Rahat records nothing about when a parent looks at things", audit F-076), so it is still there until she clears it.
   await step("Step 3: Tarun sends 4-A's families an urgent notice with no deadline", async () => {
     await tarun.goto(`${SCHOOL}/notices/new`);
     await tarun.getByRole("radio", { name: "Parents of a Section" }).check();
@@ -51,24 +51,26 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await tarun.getByRole("button", { name: "Send now" }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: news })).toBeVisible();
   });
-  await step("Step 4: Pooja opens it from Waiting for you; it has nothing to press and says her family read it today", async () => {
+  await step("Step 4: Pooja opens it from Waiting for you, and its page has nothing to press", async () => {
     await pooja.goto("/parent");
     await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${news}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: news })).toBeVisible();
     const asks = pooja.getByRole("complementary", { name: "What it asks of you" });
-    await expect(asks.getByText(/^Read by your family on /)).toBeVisible();
+    await expect(asks.getByText("Urgent", { exact: true })).toBeVisible();
     await expect(asks.getByRole("button")).toHaveCount(0);
   });
-  await step("Step 5: Back on her home it is under For your information, marked as read, until she clears it; the colours notice still waits", async () => {
+  await step("Step 5: Back on her home it is still there; she clears it, the colours notice still waits for Done, and both stay under Notices", async () => {
     await pooja.goto("/parent");
     const waiting = pooja.getByRole("region", { name: "Waiting for you" });
-    const information = pooja.getByRole("region", { name: "For your information" });
-    await expect(information.getByRole("link", { name: `Read notice: ${news}` })).toBeVisible();
-    await expect(information.getByText(/^Read by your family on .* From Tarun/)).toBeVisible();
+    await waiting.getByRole("button", { name: `Clear: ${news}` }).click();
     await expect(waiting.getByRole("link", { name: `Read notice: ${news}` })).toHaveCount(0);
     await expect(waiting.getByRole("link", { name: `Read notice: ${title}` })).toBeVisible();
-    await information.getByRole("button", { name: `Clear: ${news}` }).click();
-    await expect(information.getByRole("link", { name: `Read notice: ${news}` })).toHaveCount(0);
+    await expect(waiting.getByRole("button", { name: `Clear: ${title}` })).toHaveCount(0);
+    await pooja.goto("/parent/notices");
+    const notices = pooja.getByRole("main").getByRole("listitem");
+    await expect(notices.filter({ hasText: news })).toBeVisible();
+    await expect(notices.filter({ hasText: news }).getByText("Urgent", { exact: true })).toHaveCount(0);
+    await expect(notices.filter({ hasText: title }).getByText("Needs you", { exact: true })).toBeVisible();
   });
 
   // Priya (principal) reads each Section's notices under Classes.
@@ -119,7 +121,7 @@ test("6. A parent's message and the teacher's reply: Pooja asks Tarun for anothe
   });
 });
 
-test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
+test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, she confirms them, and Omkar in the office reads all three", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]/students", "/[school]/students/[studentId]");
   const address = "14 Civil Lines, Jaipur 302006";
 
@@ -163,11 +165,24 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(details.getByRole("group", { name: "Admission number" }).getByRole("button")).toHaveCount(0);
   });
 
+  // The families-own-details plan, check 6 and reading 4: a family confirms the details are right, which blocks nothing
+  // until then, and the record keeps who confirmed and when.
+  const confirmed = /^Confirmed by Pooja Parent Test \(mother\), \d{1,2} [A-Z][a-z]+ \d{4}$/;
+  await step("Step 4: Pooja confirms Aarav's details, and Confirmation says she confirmed them today", async () => {
+    const confirmation = details.getByRole("group", { name: "Confirmation" });
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(confirmation.getByText(confirmed)).toBeVisible();
+    await expect(confirmation.getByRole("button")).toHaveCount(0);
+  });
+
   // Omkar (office; admits children) reads every child's personal details and family, and changes none of the family's
   // details: the database refuses the office and the admin (audit F-001 c, 5 December 2026; the families-own-details plan, P2b).
   const omkar = await cast.as("omkar");
-  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, and Pooja's two changes under Changes by the family", async () => {
+  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, Pooja's two changes under Changes by the family, and her confirmation", async () => {
     await omkar.goto(`${SCHOOL}/students`);
+    const waitingFor = omkar.getByRole("region", { name: "Confirmation" });
+    await expect(waitingFor.getByRole("button", { name: "Ask families" })).toBeVisible();
     const find = omkar.getByRole("search").filter({ has: omkar.getByRole("searchbox", { name: "Find child" }) });
     await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
     await find.getByRole("button", { name: "Find", exact: true }).click();
@@ -179,6 +194,7 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(changes.getByRole("listitem").filter({ hasText: `Address: ${address}` }).getByText(/^Updated by Pooja Parent Test \(mother\)/)).toBeVisible();
     await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" }).first()).toBeVisible();
     await expect(changes.getByRole("button")).toHaveCount(0);
+    await expect(omkar.getByRole("region", { name: "Confirmation" }).getByText(confirmed)).toBeVisible();
   });
 });
 

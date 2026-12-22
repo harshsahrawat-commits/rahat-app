@@ -20,10 +20,6 @@ import ChildMarks from "../../marks/ChildMarks";
 import { readChildResults } from "../../marks/results";
 import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
-import HomeworkList from "@/components/homework/HomeworkList";
-import { HOMEWORK_COPY } from "../../homework/copy";
-import { readChildHomework, staffHomeworkFile } from "../../homework/read";
-import { staffHandedInFile } from "@/lib/homework/rules";
 import ChildDocuments from "./ChildDocuments";
 import TeacherToldNote from "../TeacherToldNote";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
@@ -55,6 +51,9 @@ import { readSectionMove } from "@/lib/school/section-move";
 import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
+import { confirmationBox } from "../confirmation";
+import FamilyConfirmation from "./FamilyConfirmation";
+import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
@@ -98,11 +97,6 @@ export const metadata = { title: "Student — Rahat" };
  * teachers, the principal, office and counsellor. The part is left out when
  * there is nothing the person may see, so it never says "none" to someone
  * who simply cannot see them.
- *
- * Homework: what the child's teachers set, as his family reads it, for whoever
- * may read that class's homework (child_homework(); the owner, 22 December
- * 2026), with "Change" for a teacher of the class and the admin. Left out when
- * there is none, as Marks is.
  *
  * Remarks: the remarks about the child the person may read (the table rule
  * on remarks: the writer's own and, for the child's Class teacher, every one
@@ -216,7 +210,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, homework, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -230,7 +224,6 @@ export default async function StudentRecordPage({
       .order("valid_from", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    readChildHomework(actor, studentId),
     readChildResults(actor, studentId),
     readChildRemarks(actor, studentId),
     readChildDocuments(supabase, { schoolId, studentId, userId: user?.id ?? "" }),
@@ -318,6 +311,25 @@ export default async function StudentRecordPage({
     atWords: at ? receivedAt(at) : null,
     others: otherChildren[p.guardianId] ?? [],
   }));
+  // Whether the family confirmed his details this session, and the office's open asks to check one (the families
+  // plan, P5): for whoever reads his details or family, and whoever admits children (family_confirm_reader()).
+  // Only while he is at the school, and "Ask family" only for whoever admits children for him, not for others only.
+  const box = confirmationBox({
+    archived: Boolean(student.archived_at),
+    leftOn: leaving?.leftOn ?? null,
+    readsLastDay: isAdmin || canChange || codes.includes("pupils.details"),
+    placedToday: placeNow !== null,
+    admits: isAdmin || codes.includes("pupils.admit"),
+    today,
+  });
+  const readsConfirmation = box.shown && (sees.details || sees.family || box.mayAsk);
+  const [confirmationRow, openChecks] = readsConfirmation
+    ? await Promise.all([
+        supabase.rpc("child_details_confirmation", { p_student: studentId }).then(readData),
+        supabase.rpc("child_detail_checks", { p_student: studentId }).then(readData),
+      ])
+    : [null, null];
+  const confirmation = toConfirmation((confirmationRow ?? [])[0] ?? null);
   const hidden = !sees.details || !sees.family || !sees.health;
   // Leaving: "Record leaving" for whoever admits children while the child is
   // admitted; once left, the transfer certificate for the office and for
@@ -678,6 +690,16 @@ export default async function StudentRecordPage({
             )}
           </section>
         ) : null}
+        {confirmation ? (
+          <FamilyConfirmation
+            school={school}
+            studentId={studentId}
+            line={confirmationLine(confirmation)}
+            reason={confirmation.confirmedAt ? null : confirmation.reason}
+            checks={toChecks(openChecks ?? []).map((c) => ({ id: c.id, label: checkLabel(c.field), by: c.askedBy, note: c.note }))}
+            mayAsk={box.mayAsk}
+          />
+        ) : null}
         {/* A taken-back record names a child who never joined: no welcome goes out from it, and its panel
             only takes a sign-in away (#894). It stays while the record has parents, also once nobody signs
             in, so "Done" is still there to read after the last sign-in is taken away. */}
@@ -705,21 +727,6 @@ export default async function StudentRecordPage({
             records={recordsHealth}
             mayNote={mayNoteHealth}
           />
-        ) : null}
-
-        {homework.length > 0 ? (
-          <section aria-label={HOMEWORK_COPY.child.heading} className="mt-10">
-            <h2 className={H2}>{HOMEWORK_COPY.child.heading}</h2>
-            <HomeworkList
-              items={homework}
-              today={today}
-              none={HOMEWORK_COPY.child.none}
-              fileAt={staffHomeworkFile}
-              handedInFileAt={staffHandedInFile}
-              open={(p) => (p.mayChange ? `/${school}/homework/${p.id}?child=${studentId}` : null)}
-              wide
-            />
-          </section>
         ) : null}
 
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}

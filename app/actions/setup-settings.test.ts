@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, saveCoverRules, saveHomeworkHandIn, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
+import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -560,33 +560,6 @@ describe("saveParentsMayMessage", () => {
     const supabase = setup();
     mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
     expect(await saveParentsMayMessage("sunrise", "all_staff")).toEqual({ ok: false, error: NOT_ADMIN });
-    expect(supabase.calls).toHaveLength(0);
-  });
-});
-
-describe("saveHomeworkHandIn", () => {
-  it("checks the choice before asking the database anything", async () => {
-    setup();
-    expect(await saveHomeworkHandIn("sunrise", "online")).toEqual({ ok: false, error: "Choose one of the words offered.", field: "value" });
-    expect(mockGateAdmin).not.toHaveBeenCalled();
-  });
-
-  it("Anita (admin) chooses \"Online too\" for her school: it is saved, recorded, and the school's pages are redrawn", async () => {
-    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-9" }] } });
-    expect(await saveHomeworkHandIn("sunrise", "online_too")).toEqual({ ok: true, id: "set-9" });
-    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
-      school_id: SCHOOL,
-      key: "homework_hand_in",
-      value: "online_too",
-    });
-    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "homework_hand_in", value: "online_too" } });
-    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
-  });
-
-  it("anyone but the admin is refused, and nothing is written", async () => {
-    const supabase = setup();
-    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
-    expect(await saveHomeworkHandIn("sunrise", "in_class")).toEqual({ ok: false, error: NOT_ADMIN });
     expect(supabase.calls).toHaveLength(0);
   });
 });

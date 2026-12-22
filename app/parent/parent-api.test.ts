@@ -7,7 +7,6 @@ import {
   takeBackChildLeave,
   tellChildLeave,
   clearListItem,
-  clearListItems,
   confirmChild,
   denyInvitation,
   fetchChild,
@@ -266,17 +265,6 @@ describe("the parent's two lists", () => {
     expect(lastInit().method).toBe("POST");
     expect(JSON.parse(String(lastInit().body))).toEqual({ schoolId: "s1", key: "absent:c1:2026-10-29" });
   });
-
-  it("posts each item's school and key, and nothing else about it, to clear them all", async () => {
-    respond({ ok: true });
-    const items = [
-      { schoolId: "s1", key: "homework:c1:h1", what: "Hindi homework for Aarav Mehta" },
-      { schoolId: "s2", key: "homework:c2:h2", what: "Maths homework for Diya Mehta" },
-    ];
-    expect(await clearListItems(items)).toEqual({ ok: true, value: null });
-    expect(calls[0]!.url).toBe("/api/parent/cleared");
-    expect(JSON.parse(String(lastInit().body))).toEqual({ items: [{ schoolId: "s1", key: "homework:c1:h1" }, { schoolId: "s2", key: "homework:c2:h2" }] });
-  });
 });
 
 describe("the family's notices (#448)", () => {
@@ -315,7 +303,7 @@ describe("a notice the school sent the family", () => {
     expect(JSON.parse(String(lastInit().body))).toEqual({ text: "We'll come." });
   });
 
-  it("posts Done, or the first opening, to the notice's own endpoint, naming no child", async () => {
+  it("posts Done to the notice's own endpoint, naming no child", async () => {
     respond({ ok: true });
     expect(await markNoticeDone("n1")).toEqual({ ok: true, value: null });
     expect(calls[0]!.url).toBe("/api/parent/notices/n1/done");

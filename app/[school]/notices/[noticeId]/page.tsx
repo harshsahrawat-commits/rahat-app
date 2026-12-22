@@ -15,7 +15,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor, type Terms } from "@/lib/terms";
-import { readByOpening, type StaffNoticeRow } from "@/lib/notices/staff-items";
+import type { StaffNoticeRow } from "@/lib/notices/staff-items";
 import { classesWords } from "../../classes/copy";
 import { seesClasses } from "../../classes/read";
 import { readSectionLabel } from "../../marks/results";
@@ -27,7 +27,6 @@ import NoticeFamilyFiles from "./NoticeFamilyFiles";
 import NoticeCopy from "./NoticeCopy";
 import NoticeSubmissions from "./NoticeSubmissions";
 import NoticeDone from "./NoticeDone";
-import NoticeRead from "./NoticeRead";
 import RemindNotice from "./RemindNotice";
 import WithdrawNotice from "./WithdrawNotice";
 
@@ -55,10 +54,9 @@ export const maxDuration = 300;
  * back there rather than to Notices.
  *
  * A member of staff it reached sees it too, from their home page or their
- * bell: its words, from whom, to whom and when, the deadline, and Done until
- * they press it, then when they did. One without a deadline only gives news:
- * opening it is reading it, with nothing to press (Harsh, 22 December 2026;
- * NoticeRead.tsx), and it says the day they read it.
+ * bell: its words, from whom, to whom and when, the deadline, and Done (with
+ * a deadline) until they press it, then when they did. One with no deadline has
+ * nothing to press here: they clear it from their own list.
  * A notice to the parents of the whole school opens for every member of
  * staff, from "What's happening in school", with nothing to press. A
  * withdrawn notice says so, and its text is no longer shown to them.
@@ -217,7 +215,7 @@ export default async function NoticePage({
           {remindable > 0 ? (
             <RemindNotice school={school} noticeId={n.id} left={remindable} toParents={n.toParents} offRahat={waiting.length - reachable} />
           ) : null}
-          {reached?.for_me ? <DoneOrRead school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
+          {reached?.for_me ? <DoneOrCopy school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
           {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
           {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} /> : null}
         </aside>
@@ -286,15 +284,14 @@ function TheirReply({ notice: n, copy }: { notice: { audienceLabel: string; sent
 const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
 
 /**
- * Done for a member of staff a notice with a deadline reached, until they
- * press it, then when they did; for one that only gives news, the day they
- * read it, which opening it here stores; nothing on a withdrawn notice, or
- * one for their information. The button builds its own words from `terms`
- * (NoticeDone.tsx).
+ * Done for a member of staff the notice reached, until they press it, then
+ * when they did; nothing on a withdrawn notice, one for their information, or
+ * one with no deadline, which they clear from their own list (Harsh, 22
+ * December 2026, in place of "I know"). The button builds its own words from `terms` (NoticeDone.tsx).
  * On a notice that carries a template, their copy and "Submit"
  * instead, whatever its level: submitting is their Done (NoticeCopy.tsx).
  */
-function DoneOrRead({
+function DoneOrCopy({
   school,
   schoolId,
   row,
@@ -322,14 +319,8 @@ function DoneOrRead({
       />
     );
   }
-  if (row.done_at) {
-    return (
-      <p className="text-[18px] leading-[1.5] text-text">
-        {row.due_on ? copy.received.doneOn(dayOf(row.done_at)) : copy.received.readOn(dayOf(row.done_at))}
-      </p>
-    );
-  }
-  if (readByOpening(row)) return <NoticeRead school={school} noticeId={row.notice_id} />;
+  if (row.due_on === null) return null;
+  if (row.done_at) return <p className="text-[18px] leading-[1.5] text-text">{copy.received.doneOn(dayOf(row.done_at))}</p>;
   if (row.level === "information") return null;
   return <NoticeDone school={school} noticeId={row.notice_id} terms={terms} />;
 }
@@ -423,7 +414,7 @@ function ReceivedNotice({
               {row.reminded_at && !row.done_at && !row.withdrawn_at ? (
                 <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.received(row.sender_name, dayOf(row.reminded_at))}</p>
               ) : null}
-              <DoneOrRead school={school} schoolId={schoolId} row={row} copy={copy} terms={terms} myCopy={myCopy} />
+              <DoneOrCopy school={school} schoolId={schoolId} row={row} copy={copy} terms={terms} myCopy={myCopy} />
             </div>
           ) : (
             <p className="text-[15px] leading-[1.5] text-muted">{copy.received.schoolWide}</p>

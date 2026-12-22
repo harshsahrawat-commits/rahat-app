@@ -392,7 +392,6 @@ export function noticesCopy(terms: Terms) {
       saving: "Saving…",
       doneHint: "Press Done once you've done what it asks. It then leaves your list.",
       doneOn: (day: string) => `You marked it done on ${day}.`,
-      readOn: (day: string) => `You read it on ${day}.`,
       schoolWide: "This went to the parents of the whole school. It's here so you know what families were told.",
       withdrawn: (name: string, day: string) => `Withdrawn by ${name} on ${day}.`,
       withdrawnText: "Its text is no longer shown.",

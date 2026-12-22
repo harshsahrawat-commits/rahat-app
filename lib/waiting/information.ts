@@ -42,13 +42,10 @@ export type InfoItem = {
   action: string;
   /** Rahat's own work for the person, such as a scheduled task's answer: tagged "From Rahat" (./rahat-task-items.ts). */
   fromRahat?: boolean;
-  /** A notice already opened, kept until it is cleared: never tagged "New" (lib/notices/parent-items.ts, lib/notices/staff-items.ts). */
-  read?: boolean;
 };
 
-/** Whether the item carries a "New" tag: it arrived after the person's previous visit ended, or there is none yet, and they have not read it. */
-export function isNewTo(item: Pick<InfoItem, "arrivedAt" | "read">, newSince: string | null): boolean {
-  if (item.read) return false;
+/** Whether the item carries a "New" tag: it arrived after the person's previous visit ended, or there is none yet. */
+export function isNewTo(item: Pick<InfoItem, "arrivedAt">, newSince: string | null): boolean {
   return newSince === null || Date.parse(item.arrivedAt) > Date.parse(newSince);
 }
 

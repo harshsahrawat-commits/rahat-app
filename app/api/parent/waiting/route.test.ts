@@ -488,52 +488,6 @@ describe("GET /api/parent/waiting", () => {
     );
   });
 
-  it("gives Riya's mother one notification for each piece of homework, and Clear on the Hindi one leaves the Maths one (Harsh, 22 December 2026)", async () => {
-    const HINDI = "11111111-0000-4000-8000-000000000001";
-    const MATHS = "22222222-0000-4000-8000-000000000002";
-    const piece = (over: Record<string, unknown>) => ({
-      homework_id: HINDI,
-      teaching_group_id: "33333333-0000-4000-8000-000000000003",
-      subject: "Hindi",
-      body: "Write page 12 again",
-      due_on: "2026-11-02",
-      set_by_name: "Mrs Rao",
-      set_at: "2026-10-29T06:00:00Z",
-      changed_at: null,
-      files: [],
-      ...over,
-    });
-    const rows = { [RIYA]: [piece({}), piece({ homework_id: MATHS, subject: "Maths", body: "The sum sheet", set_by_name: "Mr Khan" })] };
-    const responses = { ...family, "rpc.parent_child_attendance": registers({}), "rpc.parent_child_homework": registers(rows) };
-    const supabase = signedIn(responses);
-    const body = await (await GET(req())).json();
-    expect(supabase.callsFor("rpc.parent_child_homework").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
-    expect(body.waiting).toEqual([
-      expect.objectContaining({ key: `homework:${RIYA}:${HINDI}`, what: "Hindi homework for Riya Sharma", dueOn: "2026-11-02", studentId: RIYA, schoolId: SCHOOL_A }),
-      expect.objectContaining({ key: `homework:${RIYA}:${MATHS}`, what: "Maths homework for Riya Sharma", dueOn: "2026-11-02", studentId: RIYA, schoolId: SCHOOL_A }),
-    ]);
-    expect(bellCount(body.waiting, body.today)).toBe(2);
-    expect(body.information).toEqual([]);
-
-    // She clears the Hindi one: it was asked for by its key, and stays away.
-    const later = signedIn({
-      ...responses,
-      "cleared_items.select": (chain: CallRecord[]) => {
-        const keys = chain.find((c) => c.method === "in")?.args[1] as string[];
-        return { data: keys.filter((k) => k === `homework:${RIYA}:${HINDI}`).map((item_key) => ({ item_key })) };
-      },
-    });
-    const next = await (await GET(req())).json();
-    expect(later.callsFor("cleared_items").length).toBeGreaterThan(0);
-    expect(next.waiting.map((i: { key: string }) => i.key)).toEqual([`homework:${RIYA}:${MATHS}`]);
-
-    // Or she hands the Hindi one in through Rahat, and it leaves by itself.
-    const handedIn = (homework_id: string, at: string | null) => ({ homework_id, can_hand_in: true, handed_in_at: at, changed_at: null, files: [] });
-    signedIn({ ...responses, "rpc.parent_child_handed_in": registers({ [RIYA]: [handedIn(HINDI, "2026-10-30T09:00:00Z"), handedIn(MATHS, null)] }) });
-    const after = await (await GET(req())).json();
-    expect(after.waiting.map((i: { key: string }) => i.key)).toEqual([`homework:${RIYA}:${MATHS}`]);
-  });
-
   it("tells the family a document reached them or was corrected, through the gated function, never where its file is kept, and leaves out one they cleared", async () => {
     const doc = (over: Record<string, unknown>) => ({
       id: "ffffffff-0000-4000-8000-000000000001",
@@ -654,6 +608,39 @@ describe("GET /api/parent/waiting", () => {
     ]);
   });
 
+  it("Riya's mother finds 'Check Riya's details' in Waiting for you while they are Unconfirmed, with the school's ask to check the address; Arjun, who has left, is not asked (the families plan, P5; checks 6 and 7)", async () => {
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_children_display": {
+        data: [
+          { student_id: RIYA, school_id: SCHOOL_A, school_name: "Dev School", class_label: "4-A", at_school: true },
+          { student_id: ARJUN, school_id: SCHOOL_B, school_name: "Other School", class_label: "8-B", at_school: false },
+        ],
+      },
+      "rpc.child_details_confirmation": {
+        data: [{ needed_since: "2026-03-31T18:30:00Z", reason: null, confirmed_at: null, confirmed_by_name: null, confirmed_by_relation: null }],
+      },
+      "rpc.child_detail_checks": {
+        data: [{ id: "k1", field: "address", note: "The pin code looks wrong", asked_by_name: "Mrs Gupta", asked_at: "2026-10-27T05:00:00Z" }],
+      },
+    });
+    const body = await (await GET(req())).json();
+    const items = body.waiting.filter((w: { key: string }) => w.key.startsWith("child-details-check:"));
+    expect(items).toEqual([
+      expect.objectContaining({
+        key: `child-details-check:${RIYA}`,
+        what: "Check Riya's details",
+        detail: "To check: Address",
+        arrivedOn: "2026-10-27",
+        href: `/parent/children/${RIYA}#details`,
+        action: "Check",
+        studentId: RIYA,
+      }),
+    ]);
+    expect(supabase.callsFor("rpc.child_details_confirmation").map((c) => c.args[0])).toEqual([{ p_student: RIYA }]);
+    expect(supabase.callsFor("rpc.child_detail_checks").map((c) => c.args[0])).toEqual([{ p_student: RIYA }]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -667,13 +654,15 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_changes",
       "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
-      "rpc.parent_child_homework",
-      "rpc.parent_child_handed_in",
       "fee_pay_claims.select",
       "cleared_items.select",
+      "rpc.child_details_confirmation",
+      "rpc.child_detail_checks",
     ]) {
       signedIn({
         ...family,
+        // Riya is at the school, so her confirmation and open checks are read too.
+        "rpc.parent_children_display": { data: family["rpc.parent_children_display"].data.map((row) => ({ ...row, at_school: true })) },
         "rpc.parent_child_attendance": registers({ [RIYA]: [mark(TODAY, "absent")] }),
         [broken]: { error: { message: "boom" } },
       });

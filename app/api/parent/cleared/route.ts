@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
-import { CLEAR_ALL_MAX } from "@/lib/waiting/clear-all";
 
 export const runtime = "nodejs";
 
@@ -11,15 +10,13 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
  * POST /api/parent/cleared — the parent has seen an item, so it leaves their
- * lists for good: Clear on a child marked absent today, a piece of homework
- * or an item of "For your information" (lib/parent/waiting.ts), or Clear all
- * beside their heading. The parent side's twin of the staff side's clearItem
- * and clearItems (app/actions/cleared-items.ts).
+ * lists for good: Clear on a child marked absent today, on a notice with no
+ * deadline, or on an item of "For your information" (lib/parent/waiting.ts).
+ * The parent side's twin of the staff side's clearItem
+ * (app/actions/cleared-items.ts).
  *
  * Body: `{ schoolId, key }`, the item's school and key as GET
- * /api/parent/waiting gave them; or `{ items: [{ schoolId, key }, …] }` for
- * Clear all, at most CLEAR_ALL_MAX of them, kept together or not at all. The
- * write is a row of cleared_items for each, which
+ * /api/parent/waiting gave them. The write is a row of cleared_items, which
  * each person reads and writes alone, at a school they belong to (migration
  * 20261027120000): a parent with a confirmed link there. A key is only ever
  * the parent's own list, so nothing more is checked here. Clearing the same
@@ -40,18 +37,14 @@ export async function POST(req: Request) {
   }
 
   const body = await readJson(req);
-  const all = arrayField(body, "items");
-  const rows = (all ?? [body]).map((item) => ({ school_id: stringField(item, "schoolId"), item_key: stringField(item, "key") }));
-  if (rows.length < 1 || rows.length > CLEAR_ALL_MAX || rows.some((r) => !isUuid(r.school_id) || !validKey(r.item_key))) {
-    return json({ ok: false, error: all ? "Couldn't clear them. Reload the page and try again." : "Couldn't clear that item. Reload the page and try again." }, 400);
+  const schoolId = stringField(body, "schoolId");
+  const key = stringField(body, "key");
+  if (!isUuid(schoolId) || !validKey(key)) {
+    return json({ ok: false, error: "Couldn't clear that item. Reload the page and try again." }, 400);
   }
 
-  // The person is the row's owner by default (user_id = auth.uid()). Among
-  // several, one already cleared is passed over, so it never stops the rest.
-  const cleared = session.supabase.from("cleared_items");
-  const { error } = all
-    ? await cleared.upsert(rows, { onConflict: "user_id,school_id,item_key", ignoreDuplicates: true })
-    : await cleared.insert(rows[0]!);
+  // The person is the row's owner by default (user_id = auth.uid()).
+  const { error } = await session.supabase.from("cleared_items").insert({ school_id: schoolId, item_key: key });
   // 23505: already cleared, perhaps in another tab or on the phone.
   if (error && error.code !== "23505") {
     if (error.code === "42501") {
@@ -82,13 +75,6 @@ function stringField(body: unknown, key: string): string {
   if (typeof body !== "object" || body === null) return "";
   const value = (body as Record<string, unknown>)[key];
   return typeof value === "string" ? value : "";
-}
-
-/** The body's list under this name; null when it names no such list, so the body itself is the one item. */
-function arrayField(body: unknown, key: string): unknown[] | null {
-  if (typeof body !== "object" || body === null || !(key in body)) return null;
-  const value = (body as Record<string, unknown>)[key];
-  return Array.isArray(value) ? value : [];
 }
 
 const UUID_RE =

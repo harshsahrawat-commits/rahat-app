@@ -35,7 +35,7 @@ describe("the time a mark was made", () => {
 });
 
 describe("absent today: Urgent in Waiting for you", () => {
-  it("is one Urgent item, in the bell, with the time and the Section, with Clear beside it, on its own and never with Clear all", () => {
+  it("is one Urgent item, in the bell, with the time and the Section, cleared by Clear (Harsh, 22 December 2026, in place of 'I know')", () => {
     const items = absenceWaiting(RIYA, [mark(TODAY, "absent"), mark("2026-10-28", "present")], TODAY);
     expect(items).toEqual([
       {

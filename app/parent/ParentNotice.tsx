@@ -7,7 +7,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { REPLY_LIMIT, sentInWords } from "@/lib/notices/compose";
-import { noticeKey, PARENT_NOTICE_COPY, readByOpening, repliesOpen, type FamilyNotice } from "@/lib/notices/parent-items";
+import { noticeKey, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice } from "@/lib/notices/parent-items";
 import { REMINDER_WORDS } from "@/lib/notices/reminder";
 import type { FamilyCarry } from "@/lib/documents/signing/family-items";
 import { FAMILY_SIGNING_SCREEN_WORDS } from "@/lib/documents/words";
@@ -32,17 +32,17 @@ const PRESS =
  * owner's answers of 29 October 2026): its words, from whom, to whom and
  * when, which of the children it is for, its deadline, and how urgent it is.
  *
- * A notice with a deadline that needs the family carries Done until a parent
+ * A notice that needs the family by a deadline carries Done until a parent
  * presses it, then the day it was pressed. The first press counts for the
  * whole family: every child it reached, and their other parent too (POST
- * /api/parent/notices/[noticeId]/done). The item then leaves the lists and
- * the bell at once (ParentLists.tsx). One without a deadline only gives news:
- * opening it here is reading it, with nothing to press (Harsh, 22 December
- * 2026), and it says the day the family read it. A notice that asked the
+ * /api/parent/notices/[noticeId]/done). The item then leaves the lists and the
+ * bell at once (ParentLists.tsx). One with no deadline has nothing to press
+ * here (Harsh, 22 December 2026, who turned down "I know"): it leaves a
+ * parent's list when they clear it there. A notice that asked the
  * family for a reply carries a box to write it in instead, until a parent
  * sends one or replies close; then the reply, or that they closed. A
- * withdrawn notice says so, without its text. The school is never told who has
- * read it.
+ * withdrawn notice says so, without its text. Opening it stores nothing, so
+ * nobody is told who has read it (audit F-076).
  *
  * A notice can also carry an issued document, and ask each family to sign it
  * (the signing tail's S4; NoticeCarries.tsx): then the document and a signing
@@ -55,7 +55,6 @@ const PRESS =
  * the words on the left, what it asks on the right.
  */
 export default function ParentNotice({ noticeId }: { noticeId: string }) {
-  const { reread } = useParentLists();
   const [page, setPage] = useState<Loaded<NoticePage> | null>(null);
 
   useEffect(() => {
@@ -68,22 +67,6 @@ export default function ParentNotice({ noticeId }: { noticeId: string }) {
       live = false;
     };
   }, [noticeId]);
-
-  // Opening one that only gives news is reading it, so it is stored once the
-  // words are on the screen. If that fails, nothing is said: the notice still
-  // waits, and the next opening stores it.
-  const unread = page?.ok === true && page.value.notice.doneAt === null && readByOpening(page.value.notice);
-  useEffect(() => {
-    if (!unread) return;
-    void markNoticeDone(noticeId).then((stored) => {
-      if (!stored.ok) return;
-      const doneAt = new Date().toISOString();
-      setPage((now) =>
-        now?.ok && now.value.notice.id === noticeId ? { ok: true, value: { ...now.value, notice: { ...now.value.notice, doneAt } } } : now,
-      );
-      reread();
-    });
-  }, [unread, noticeId, reread]);
 
   return (
     <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
@@ -182,7 +165,7 @@ function Notice({
               {n.remindedAt && !n.doneAt && n.level !== "information" ? (
                 <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.families.received(n.senderName, dayOf(n.remindedAt))}</p>
               ) : null}
-              <DoneOrRead notice={n} waits={asksOfFamily(carries)} onChange={onChange} />
+              <Done notice={n} waits={asksOfFamily(carries)} onChange={onChange} />
             </div>
           </aside>
         )}
@@ -192,13 +175,12 @@ function Notice({
 }
 
 /**
- * Done, on a notice with a deadline, until a parent presses it, then the day
- * they did; the day the family read one that only gives news; nothing on a
- * notice for information, or on one that asks for a reply. A notice that waits
- * on the family's signature has no button: it says that signing is what makes
- * it done.
+ * Done until a parent presses it, then the day they did; nothing on a notice
+ * for information, on one with no deadline, or on one that asks for a reply. A
+ * notice that waits on the family's signature has no button: it says that
+ * signing is what makes it done.
  */
-function DoneOrRead({
+function Done({
   notice: n,
   waits,
   onChange,
@@ -211,16 +193,11 @@ function DoneOrRead({
   const { drop } = useParentLists();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   // A reply is its own answer: the reply box already says when the family replied.
-  if (n.asksReply) return null;
-  if (n.doneAt) {
-    return (
-      <p className="text-[18px] leading-[1.5] text-text">
-        {n.dueOn ? COPY.doneOn(dayOf(n.doneAt)) : COPY.readOn(dayOf(n.doneAt))}
-      </p>
-    );
-  }
-  if (n.level === "information" || readByOpening(n)) return null;
+  if (n.asksReply || n.dueOn === null) return null;
+  if (n.doneAt) return <p className="text-[18px] leading-[1.5] text-text">{COPY.doneOn(dayOf(n.doneAt))}</p>;
+  if (n.level === "information") return null;
   if (waits) return <p className="text-[15px] leading-[1.5] text-text">{FAMILY_SIGNING_SCREEN_WORDS.doneFollows(waits)}</p>;
 
   async function press() {

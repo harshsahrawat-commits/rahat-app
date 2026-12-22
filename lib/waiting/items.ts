@@ -94,11 +94,10 @@ export type WaitingItem = {
   /**
    * The button clears the item (Clear, or a board circular's Done) instead
    * of opening `href`: news that asks nothing more, such as a child marked
-   * absent today (./child-attendance.ts).
+   * absent today (./child-attendance.ts) or a notice with no deadline
+   * (lib/notices/parent-items.ts, staff-items.ts).
    */
   clears?: boolean;
-  /** With `clears`: Clear all beside the heading takes it too (./clear-all.ts), as it does a piece of homework. */
-  clearsWithAll?: boolean;
   /**
    * With `clears`: the words of a second, plainer link to `href`, so the card
    * that answers in place still opens the thing (a board circular's "Read it").

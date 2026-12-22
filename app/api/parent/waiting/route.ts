@@ -4,7 +4,6 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { childDay, childPlaces } from "@/lib/calendar/parent";
 import { familyNotices } from "@/lib/notices/parent-items";
-import { toChildHomework, type HomeworkRow } from "@/lib/parent/homework";
 import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
 import { toChildResults, type ResultRow } from "@/lib/parent/results";
 import type { NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
@@ -21,6 +20,7 @@ import { readRequests, type RequestSummary } from "@/lib/requests/read";
 import { readToldToFamily, type ToldToFamily } from "@/lib/memory/tellings";
 import { parentLeave } from "@/lib/children-leave/rows";
 import type { ChildLeave } from "@/lib/children-leave/leave";
+import { toChecks, toConfirmation, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
 
 export const runtime = "nodejs";
 
@@ -68,13 +68,14 @@ const KEYS_PER_READ = 50;
  * 20261214070000), read together (a failure of either fails the lists);
  * and each child's leaves from `parent_child_leaves()`,
  * gated by is_guardian_of() (migration 20261122060000), for a leave still
- * waiting for its reason; and each payment the family said it made that the
+ * waiting for its reason; each payment the family said it made that the
  * school marked not received in the last 30 days, from fee_pay_claims under
- * its own rule (docs/fees.md, part 7); and each child's homework from
- * `parent_child_homework()`, gated by is_guardian_of() (migration
- * 20261223110000), one item for each piece still to be done, which one the
- * family handed in through Rahat is not (`parent_child_handed_in()`, migration
- * 20261224180000).
+ * its own rule (docs/fees.md, part 7);
+ * and, for each child still at the school, whether
+ * the family has confirmed his details since they fell due and the school's
+ * open asks to check one, from `child_details_confirmation()` and
+ * `child_detail_checks()`, gated by is_guardian_of() (migration
+ * 20261222185000).
  *
  * READING IT RECORDS NOTHING ABOUT THE VISIT (audit F-076, the owner, 5
  * December 2026): Rahat keeps no record of when a parent looked, so a
@@ -104,6 +105,7 @@ export async function GET(req: Request) {
   const display = await supabase.rpc("parent_children_display");
   if (display.error) return failed(session.user.id, display.error);
   const ids = [...new Set((display.data ?? []).map((row) => row.student_id))];
+  const atSchool = new Set((display.data ?? []).filter((row) => row.at_school).map((row) => row.student_id));
   if (ids.length === 0) return json({ ok: true, today, children: [], waiting: [], information: [], meetingsToday: { readAt: now.toISOString(), slots: [] } });
 
   const students = await supabase
@@ -118,7 +120,8 @@ export async function GET(req: Request) {
 
   // Only the days the lists can hold: today and the 30 days of "For your information".
   const first = addDays(today, -(INFO_DAYS - 1));
-  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, set, handedIn] = await Promise.all([
+  const keeping = children.filter((c) => atSchool.has(c.id));
+  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     supabase.rpc("parent_notices"),
     Promise.all(children.map((c) => supabase.rpc("parent_child_results", { stu: c.id }))),
@@ -148,10 +151,10 @@ export async function GET(req: Request) {
       .gte("status_at", `${first}T00:00:00+05:30`)
       .order("status_at", { ascending: false })
       .limit(200),
-    Promise.all(children.map((c) => supabase.rpc("parent_child_homework", { stu: c.id }))),
-    Promise.all(children.map((c) => supabase.rpc("parent_child_handed_in", { stu: c.id }))),
+    Promise.all(keeping.map((c) => supabase.rpc("child_details_confirmation", { p_student: c.id }))),
+    Promise.all(keeping.map((c) => supabase.rpc("child_detail_checks", { p_student: c.id }))),
   ]);
-  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...set, ...handedIn].find((r) => r.error);
+  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -170,7 +173,6 @@ export async function GET(req: Request) {
   const documents = new Map<string, ChildDocumentRow[]>(children.map((c, i) => [c.id, toChildDocuments(issued[i]!.data ?? []).documents]));
   const toldOf = new Map<string, ToldToFamily[]>(children.map((c) => [c.id, noted.data.filter((t) => t.studentId === c.id)]));
   const leaves = new Map<string, ChildLeave[]>(children.map((c, i) => [c.id, (onLeave[i]!.data ?? []).map(parentLeave)]));
-  const homework = new Map<string, HomeworkRow[]>(children.map((c, i) => [c.id, toChildHomework(set[i]!.data ?? [], handedIn[i]!.data ?? [], today).homework]));
   const feeClaims: NotReceivedClaim[] = (unpaid.data ?? []).map((r) => ({
     id: r.id,
     studentId: r.student_id,
@@ -179,6 +181,9 @@ export async function GET(req: Request) {
     statusNote: r.status_note,
     statusAt: r.status_at ?? "",
   }));
+  const details = new Map<string, { confirmation: Confirmation | null; checks: DetailCheck[] }>(
+    keeping.map((c, i) => [c.id, { confirmation: toConfirmation(confirmations[i]!.data?.[0] ?? null), checks: toChecks(asked[i]!.data ?? []) }]),
+  );
 
   // One notice for the family, however many of the children it reached, named in the children's order.
   const notices = familyNotices(sent.data ?? [], new Map(children.map((c) => [c.id, c.fullName])));
@@ -201,7 +206,7 @@ export async function GET(req: Request) {
   // What the parent cleared, among these items only: cleared_items keeps
   // every clear for ever, and row-level security shows each person their own.
   const cleared = new Set<string>();
-  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data, toldOf, substitutions, feeClaims, homework);
+  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data, toldOf, substitutions, feeClaims);
   for (const school of schools) {
     const own = keys.filter((k) => k.schoolId === school).map((k) => k.key);
     for (let i = 0; i < own.length; i += KEYS_PER_READ) {
@@ -217,7 +222,7 @@ export async function GET(req: Request) {
 
   return json({
     ok: true,
-    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, toldOf, leaves, now, substitutions, feeClaims, homework),
+    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, toldOf, leaves, now, substitutions, feeClaims, details),
   });
 }
 

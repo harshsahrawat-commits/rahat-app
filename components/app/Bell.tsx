@@ -12,8 +12,7 @@
  * ./PromiseDoneButton.tsx, and a reminder whose time has come "In 1 hour"
  * and "Done", ./ReminderButtons.tsx), the number of the rest not due yet, then "For your
  * information" (lib/waiting/information.ts), which never adds to the count,
- * with its "New" tags and Clear, Clear all beside each heading
- * (lib/waiting/clear-all.ts), and the way to the home page, where the
+ * with its "New" tags and Clear, and the way to the home page, where the
  * whole list is. A disclosure, as Sign out's panel is
  * (components/app/SignOutButton.tsx): Escape closes it and puts the focus back
  * on the bell, and a press outside it closes it too.
@@ -23,8 +22,8 @@
  * when Rahat does not know.
  *
  * The same bell is on the parent side (app/parent/ParentSideMenu.tsx), which
- * hands in its own Clear (`clearFor`) and Clear all (`clearAllFor`), because a
- * parent clears through the parent endpoints, and shows the day each item arrived in place
+ * hands in its own Clear (`clearFor`), because a parent clears
+ * through the parent endpoints, and shows the day each item arrived in place
  * of a "New" tag (`showDay`), because Rahat records nothing about when a
  * parent looks at things (audit F-076).
  */
@@ -33,11 +32,9 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Bell as BellIcon } from "lucide-react";
 import { BELL_COPY, bellCount, inBell, type WaitingItem } from "@/lib/waiting/items";
-import { clearedByAll } from "@/lib/waiting/clear-all";
 import { INFO_COPY, isNewTo, type InfoItem } from "@/lib/waiting/information";
 import { WaitingRow } from "./WaitingCard";
 import { InformationRow } from "./InformationCard";
-import ClearAllButton from "./ClearAllButton";
 import ClearButton from "./ClearButton";
 import PromiseDoneButton from "./PromiseDoneButton";
 import ReminderButtons from "./ReminderButtons";
@@ -54,7 +51,6 @@ export default function Bell({
   home,
   school,
   clearFor,
-  clearAllFor,
   showDay,
 }: {
   /** What waits for the person, in its order; null when it could not be read. */
@@ -67,8 +63,6 @@ export default function Bell({
   school?: string;
   /** The parent side's Clear on an item. */
   clearFor?: (item: WaitingItem | InfoItem) => React.ReactNode;
-  /** The parent side's Clear all for the items under a heading. */
-  clearAllFor?: (items: readonly (WaitingItem | InfoItem)[], heading: string) => React.ReactNode;
   /** Show the day each item arrived and never a "New" tag: the parent side, where no visit is recorded. */
   showDay?: boolean;
 }) {
@@ -111,9 +105,6 @@ export default function Bell({
       <ClearButton school={school} itemKey={item.key} what={item.what} label={"clears" in item && item.clears ? item.action : undefined} />
     ) : null;
 
-  const clearAll = (items: readonly (WaitingItem | InfoItem)[], heading: string) =>
-    clearAllFor ? clearAllFor(items, heading) : school ? <ClearAllButton school={school} keys={items.map((i) => i.key)} heading={heading} /> : null;
-
   const count = list ? bellCount(list.items, list.today) : 0;
   const due = list ? list.items.filter((i) => inBell(i, list.today)) : [];
   const later = list ? list.items.length - due.length : 0;
@@ -151,12 +142,9 @@ export default function Bell({
         hidden={!open}
         className="absolute left-full top-0 z-50 ml-[31px] flex max-h-[calc(100dvh-36px)] w-[min(26rem,calc(100vw-2rem))] flex-col rounded-md border border-edge bg-bg shadow-[0_12px_32px_rgba(42,21,24,0.14)]"
       >
-        <div className="flex min-h-[44px] items-center justify-between gap-3 pl-5 pr-2 pt-2">
-          <h2 id={headingId} className="font-heading font-semibold text-text text-[18px]">
-            {BELL_COPY.heading}
-          </h2>
-          {clearAll(clearedByAll(due), BELL_COPY.heading)}
-        </div>
+        <h2 id={headingId} className="px-5 pt-4 pb-2 font-heading font-semibold text-text text-[18px]">
+          {BELL_COPY.heading}
+        </h2>
         <div className="min-h-0 overflow-y-auto px-2">
           {!list ? (
             <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{BELL_COPY.failed}</p>
@@ -171,10 +159,7 @@ export default function Bell({
           )}
           {later > 0 ? <p className="px-3 pb-3 text-muted text-[15px] leading-[1.5]">{BELL_COPY.later(later)}</p> : null}
           <div className="border-t border-border pt-2">
-            <div className="flex min-h-[44px] items-center justify-between gap-3 pl-3">
-              <h2 className="font-heading font-semibold text-text text-[18px]">{INFO_COPY.heading}</h2>
-              {information ? clearAll(information.items, INFO_COPY.heading) : null}
-            </div>
+            <h2 className="px-3 pt-1 pb-2 font-heading font-semibold text-text text-[18px]">{INFO_COPY.heading}</h2>
             {!information ? (
               <p className="px-3 pb-3 text-text text-[15px] leading-[1.5]">{INFO_COPY.failed}</p>
             ) : information.items.length > 0 ? (

@@ -348,7 +348,7 @@ describe("reminding about a notice, once (R10)", () => {
   });
 });
 
-describe("Done on a notice, or the first opening of one that only gives news", () => {
+describe("Done on a notice", () => {
   it("asks mark_notice_done() and redraws the pages", async () => {
     const supabase = asStaff({ "rpc.mark_notice_done": { data: 1 } });
     expect(await markNoticeDone("sunrise", NOTICE)).toEqual({ ok: true });

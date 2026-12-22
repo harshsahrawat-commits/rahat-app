@@ -3,16 +3,14 @@
  * and 6a; the owner's answers of 29 October 2026), as items of the home
  * page's lists and the bell:
  *   - a notice that needs them (Urgent, or "Needs you", which its sender
- *     reads as "Needs them") is in "Waiting for you" until they press Done
- *     on it, an urgent one pinned on top; it enters the bell its "about how
- *     many days" before the deadline, or the bell's usual window without
- *     them; one its sender reminded them about enters the bell from that day,
- *     if sooner (R10);
- *   - one of those with no deadline only gives news, so nothing is pressed
- *     on it (Harsh, 22 December 2026, who took its "I know" button away): it
- *     is in "Waiting for you" and the bell from the day it was sent until
- *     they open it, and then in "For your information", marked as read, for
- *     30 days or until they clear it;
+ *     reads as "Needs them") is in "Waiting for you", an urgent one pinned on
+ *     top. With a deadline it stays until they press Done on it, and enters
+ *     the bell its "about how many days" before the deadline, or the bell's
+ *     usual window without one; one its sender reminded them about enters the
+ *     bell from that day, if sooner (R10). With no deadline there is nothing
+ *     to press on it: it is in the bell from the day it was sent, with a quiet
+ *     Clear beside "Read notice", until they clear it (Harsh, 22 December
+ *     2026, in place of "I know");
  *   - a notice for information is in "For your information" for 30 days, or
  *     until they clear it;
  *   - a notice the person sent that asked one child's parents for a reply
@@ -34,7 +32,7 @@ import { istDayOf } from "@/lib/admissions/status-view";
 import { formatDate } from "@/lib/dates";
 import { repliesCloseOn } from "@/lib/notices/compose";
 import { REMINDER_WORDS, remindedStartsBefore } from "@/lib/notices/reminder";
-import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
+import { INFO_COPY, INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import { BELL_DAYS, type WaitingItem } from "@/lib/waiting/items";
 
 /** One row of staff_notices() (migrations 20261029180000 and 20261110190000). */
@@ -80,8 +78,6 @@ export const NOTICE_ITEM_COPY = {
   /** "From Ritu Sharma, to Teachers of Class VI". */
   from: (sender: string, to: string) => `From ${sender}, to ${to}`,
   lead: (days: number) => `About ${days} ${days === 1 ? "day" : "days"} of work`,
-  /** Before the detail of one that only gave news, once they have opened it. */
-  readOn: (day: string) => `Read on ${day}`,
   joins: (name: string, day: string, as: string | null) => `${name} joins on ${day}${as ? ` as ${as}` : ""}`,
   joined: (name: string, day: string, as: string | null) => `${name} joined on ${day}${as ? ` as ${as}` : ""}`,
   lastDayIs: (name: string, day: string) => `${name}'s last day is ${day}`,
@@ -120,21 +116,19 @@ const standsForMe = (row: StaffNoticeRow) => row.for_me && row.withdrawn_at === 
 /** Whether it asks something of them: anything but "for information". */
 export const needsThem = (row: Pick<StaffNoticeRow, "level">) => row.level === "urgent" || row.level === "waiting";
 
-/**
- * Whether opening the notice is all it asks of them: it needs them, with no
- * deadline, so there is nothing to press (Harsh, 22 December 2026). Its page
- * marks it read as it opens (app/[school]/notices/[noticeId]/NoticeRead.tsx).
- */
-export const readByOpening = (row: StaffNoticeRow) => standsForMe(row) && needsThem(row) && row.due_on === null;
+/** Whether it waits for them; one with no deadline also leaves their list when they clear it (cleared_items). */
+export const waitsForThem = (row: StaffNoticeRow) => standsForMe(row) && needsThem(row) && row.done_at === null;
 
 /**
  * The notices waiting for the person: those that need them, until they press
- * Done, or open one that only gives news. One its sender reminded them about (lib/notices/reminder.ts)
- * says so on its card, and is in the bell from the day of the reminder.
+ * Done. One its sender reminded them about (lib/notices/reminder.ts) says so
+ * on its card, and is in the bell from the day of the reminder. One with no
+ * deadline carries Clear instead (`clears`); the caller leaves out those the
+ * person cleared (app/[school]/notices/waiting-reads.ts).
  */
 export function noticeWaitingItems(slug: string, rows: readonly StaffNoticeRow[]): WaitingItem[] {
   return rows
-    .filter((r) => standsForMe(r) && needsThem(r) && r.done_at === null)
+    .filter(waitsForThem)
     .map((r) => {
       const lead = r.due_on && r.lead_days ? r.lead_days : undefined;
       const remindedOn = r.reminded_at && r.due_on ? istDayOf(r.reminded_at) : null;
@@ -150,7 +144,9 @@ export function noticeWaitingItems(slug: string, rows: readonly StaffNoticeRow[]
         urgent: r.level === "urgent",
         ...(startsBefore !== undefined ? { startsBefore } : {}),
         href: href(slug, r),
-        action: NOTICE_ITEM_COPY.action,
+        ...(r.due_on === null
+          ? { action: INFO_COPY.clear, clears: true, alsoOpens: NOTICE_ITEM_COPY.action }
+          : { action: NOTICE_ITEM_COPY.action }),
       };
     });
 }
@@ -158,28 +154,18 @@ export function noticeWaitingItems(slug: string, rows: readonly StaffNoticeRow[]
 /** Whether an ISO time falls within the 30 days "For your information" keeps an item. */
 const lately = (iso: string, today: string) => istDayOf(iso) > addDays(today, -INFO_DAYS);
 
-/**
- * The notices for the person's information: sent to them in the last 30 days,
- * asking nothing; and those that only gave news, once they have opened them,
- * for 30 days from that day.
- */
+/** The notices for the person's information: sent to them in the last 30 days, asking nothing. */
 export function noticeInfoItems(slug: string, rows: readonly StaffNoticeRow[], today: string): InfoItem[] {
-  return rows.flatMap((r) => {
-    const readAt = readByOpening(r) ? r.done_at : null;
-    if (readAt === null && (!standsForMe(r) || needsThem(r))) return [];
-    if (!lately(readAt ?? r.sent_at, today)) return [];
-    return [
-      {
-        key: `notice:${r.notice_id}`,
-        what: r.title,
-        detail: readAt ? `${NOTICE_ITEM_COPY.readOn(formatDate(istDayOf(readAt)))} · ${detailOf(r)}` : detailOf(r),
-        arrivedAt: r.sent_at,
-        ...(readAt ? { read: true } : {}),
-        href: href(slug, r),
-        action: NOTICE_ITEM_COPY.action,
-      },
-    ];
-  });
+  return rows
+    .filter((r) => standsForMe(r) && !needsThem(r) && lately(r.sent_at, today))
+    .map((r) => ({
+      key: `notice:${r.notice_id}`,
+      what: r.title,
+      detail: detailOf(r),
+      arrivedAt: r.sent_at,
+      href: href(slug, r),
+      action: NOTICE_ITEM_COPY.action,
+    }));
 }
 
 /**

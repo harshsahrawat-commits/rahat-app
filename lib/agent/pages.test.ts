@@ -18,7 +18,6 @@ const NONE: QuickLinkReach = {
   isClassTeacher: false,
   seesClasses: false,
   usesMarks: false,
-  setsHomework: false,
   writesRemarks: false,
   writesNotices: false,
   looksAfterSalaries: false,
@@ -27,7 +26,7 @@ const NONE: QuickLinkReach = {
   entersTimetable: false,
   followsBoard: false,
 };
-const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, setsHomework: true, writesRemarks: true };
+const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, writesRemarks: true };
 const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
 const ADMIN: QuickLinkReach = { ...NONE, isAdmin: true, seesClasses: true, runsAdmissions: true };
 

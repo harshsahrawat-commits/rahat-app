@@ -18,8 +18,6 @@
  *     choices, and how many hours a teacher's typed answer may be given again
  *     to the other parents of that Section or subject, where an empty box
  *     goes back to Rahat's 36.
- *   - Homework (docs/homework.md): whether finished homework comes back on
- *     paper only, or through Rahat too.
  *   - The notice period (docs/leaving-plan.md, Part 1): how many days'
  *     notice a member of staff and a family give, where an empty box goes
  *     back to Rahat's 30.
@@ -35,7 +33,6 @@ import { useId, useRef, useState } from "react";
 import {
   removePassMark,
   saveClassWord,
-  saveHomeworkHandIn,
   saveLateWorkStepDays,
   saveNoticePeriod,
   saveParentsMayMessage,
@@ -48,12 +45,10 @@ import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import {
   CLASS_WORDS,
   DEFAULT_SETTINGS,
-  HOMEWORK_HAND_IN,
   PARENTS_MAY_MESSAGE,
   SECTION_WORDS,
   parseSettingInput,
   type ClassWord,
-  type HomeworkHandIn,
   type ParentsMayMessage,
   type SchoolSettings,
   type SectionWord,
@@ -84,10 +79,6 @@ function isSectionWord(value: string): value is SectionWord {
 
 function isParentsMayMessage(value: string): value is ParentsMayMessage {
   return (PARENTS_MAY_MESSAGE as readonly string[]).includes(value);
-}
-
-function isHomeworkHandIn(value: string): value is HomeworkHandIn {
-  return (HOMEWORK_HAND_IN as readonly string[]).includes(value);
 }
 
 export default function SettingsManager({
@@ -124,7 +115,6 @@ export default function SettingsManager({
       />
       <PassMarkCard school={school} passMark={settings.passMarkPercent} copy={copy} />
       <ParentsMayMessageCard school={school} saved={settings.parentsMayMessage} copy={copy} />
-      <HomeworkCard school={school} saved={settings.homeworkHandIn} copy={copy} />
       <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
       <LateWorkCard school={school} days={settings.lateWorkStepDays} copy={copy} />
       <NoticePeriodCard school={school} staff={settings.staffNoticeDays} family={settings.familyNoticeDays} leaver={settings.leaverAccessDays} copy={copy} />
@@ -615,53 +605,6 @@ function ParentsMayMessageCard({ school, saved, copy }: { school: string; saved:
           value={choice}
           onChange={(v) => {
             if (isParentsMayMessage(v)) setChoice(v);
-          }}
-          readOnly={action.pending}
-          layout="column"
-        />
-
-        <p className={`mt-4 ${NOTE}`}>{words.note}</p>
-
-        <div className="mt-auto pt-6">
-          <PrimaryButton type="submit" busy={action.pending}>
-            {action.pending ? COMMON.saving : COMMON.save}
-          </PrimaryButton>
-          <div className="mt-2">
-            <FormMessage error={action.error} done={action.done} />
-          </div>
-        </div>
-      </form>
-    </section>
-  );
-}
-
-// ─── Homework: how finished work comes back ──────────────────────────────────
-
-function HomeworkCard({ school, saved, copy }: { school: string; saved: HomeworkHandIn; copy: SettingsCopy }) {
-  const [choice, setChoice] = useState<HomeworkHandIn>(saved);
-  const action = useSetupAction();
-  const headingId = useId();
-  const words = copy.homeworkHandIn;
-
-  function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (action.pending) return;
-    action.run(() => saveHomeworkHandIn(school, choice), { doneMessage: COMMON.saved });
-  }
-
-  return (
-    <section aria-labelledby={headingId} className={CARD}>
-      <h2 id={headingId} className={H2}>
-        {words.heading}
-      </h2>
-      <form noValidate onSubmit={submit} className="mt-4 flex flex-1 flex-col">
-        <ChoiceGroup
-          name="homework-hand-in"
-          legend={words.legend}
-          options={HOMEWORK_HAND_IN.map((v) => ({ value: v, label: words.options[v].label, description: words.options[v].description }))}
-          value={choice}
-          onChange={(v) => {
-            if (isHomeworkHandIn(v)) setChoice(v);
           }}
           readOnly={action.pending}
           layout="column"
