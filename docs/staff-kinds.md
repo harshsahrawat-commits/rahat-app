@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-23 at 4df4053
+verified: 2026-12-23 at a7c7664
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -138,7 +138,7 @@ whatever the admin's kind says.
 | `pay.manage` | Look after salaries: see every employee's pay and record each month's | the Accounts kind's by default (the owner, 15 November 2026; migration `20261115220000`, which taught the database the tick and gave it to every school's Accounts kind at once, as production held no school); about staff, not children, so reach does not apply, and given to one person or taken from one for the whole school only (the admin's form asks no "Where" for it, and the database refuses some Classes or one Section). Also anyone in Finance today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`), and the school's admin as the admin since #1051 (below). Without it, every employee reads only their own pay, and the principal a count with no amounts (`docs/pay.md`). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week; today the admin gives it to her alone with this tick or a place in Finance |
 | `circulars.receive` | Receive the board's circulars | the Principal kind's by default (so the principal, the vice principal and the in-charges), and the school's admin as the admin (migration `20261128120000`; the owner, 31 October 2026); only in a school whose board on Settings is CBSE (`school_board()`), and given to one person or taken from one for the whole school only, as salaries are. Each new CBSE circular reaches them in two plain lines ([board circulars](board-circulars.md)) |
 | `fees.manage` | Keep fees | the school's fee plan and every child's fees, where the school has the fees module ([fees](fees.md)); given or taken for the whole school only; opens Fees in the side menu (the Fee plan page), and records payments with their receipts on a child's fees page |
-| `transport.manage` | Planned feature | the school's buses and every child's place on one, where the school has the transport module ([transport](transport.md)): the database holds them since migration `20261223090000`, and its pages come next; given or taken for the whole school only |
+| `transport.manage` | Keep transport | the school's buses and every child's place on one, where the school has the transport module ([transport](transport.md)); given or taken for the whole school only; opens the Transport pages, where the buses, their drivers and marshals are kept |
 | `library.manage` | Planned feature | not in Rahat yet; a kind may hold the code before the feature exists |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
@@ -210,7 +210,7 @@ Class, Section, group or child (`notices.send`), report cards and certificates (
 which the admin already issued by being the admin, and since migration `20261221230000` each kind of
 document's own issue tick, the relieving letter's included), salaries (`pay.see` and `pay.manage`: every payslip, and
 recording a month, `pay.see` since migration `20261223070000`), the board's circulars (`circulars.receive`, since migration `20261128120000`), and the codes of the work Rahat had not built then (`documents.capture`,
-`tasks.review`, `fees.manage`, `transport.manage`, `library.manage`; fees are built since, [fees](fees.md)). So the admin holds every
+`tasks.review`, `fees.manage`, `transport.manage`, `library.manage`; fees and transport are built since, [fees](fees.md), [transport](transport.md)). So the admin holds every
 code but "enter marks". The Admin kind's card says this in words and shows no ticks; it cannot be changed, and its
 description says the admin can do any of the school's work.
 

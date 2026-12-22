@@ -20,6 +20,7 @@ const NONE: QuickLinkReach = {
   writesNotices: false,
   looksAfterSalaries: false,
   keepsFees: false,
+  keepsTransport: false,
   arrangesCover: false,
   entersTimetable: false,
   followsBoard: false,

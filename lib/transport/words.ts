@@ -1,0 +1,105 @@
+/**
+ * The words of the Transport pages (docs/transport.md, part 2), kept in one
+ * place so a test can read every one of them: vitest here cannot render a
+ * component. Buttons and labels are one or two words (CLAUDE.md).
+ */
+
+import { dayInWords } from "@/lib/school/dates";
+import type { CrewJob } from "./form";
+
+const day = (iso: string) => dayInWords(iso) ?? iso;
+
+export const TRANSPORT_WORDS = {
+  title: "Transport",
+  back: "Home",
+  intro: "The school's buses, who drives each one, and who its marshal is.",
+  noBuses: "No buses yet. Add the first one below.",
+
+  // One bus.
+  bus: "Bus",
+  busHint: "As the school calls it, such as Bus 4.",
+  plate: "Number plate",
+  seats: "Seats",
+  seatsHint: "How many children it takes. Rahat puts no more than that on it.",
+  seatsCount: (n: number) => (n === 1 ? "1 seat" : `${n} seats`),
+  addBus: "Add bus",
+  edit: "Edit",
+  save: "Save",
+  remove: "Remove",
+
+  // Its driver and marshal.
+  crewTitle: "Driver and marshal",
+  crewIntro: "The marshal sees that every child boards and gets down. A person has one job on one bus at a time.",
+  job: { driver: "Driver", marshal: "Marshal" } satisfies Record<CrewJob, string>,
+  nobodyToday: { driver: "No driver today", marshal: "No marshal today" } satisfies Record<CrewJob, string>,
+  since: (from: string) => `Since ${day(from)}`,
+  upTo: (to: string) => `Up to ${day(to)}`,
+  onwards: (from: string) => `From ${day(from)}`,
+  days: (from: string, to: string) => (from === to ? day(from) : `${day(from)} to ${day(to)}`),
+  nextOne: (name: string, from: string) => `${name} from ${day(from)}`,
+  choose: "Choose",
+  nobody: "Nobody",
+  busStaff: "Bus staff",
+  otherStaff: "Other staff",
+  /** In the list to choose from: "Ramesh Kumar, Driver (Bus 4)". */
+  person: (name: string, post: string | null, onBus: string | null) => `${name}${post ? `, ${post}` : ""}${onBus ? ` (${onBus})` : ""}`,
+  noStaff: "No one is on the school's staff list yet. The admin adds drivers and marshals in School set-up.",
+
+  // The days of a change, and why.
+  from: "From",
+  until: "Until",
+  reason: "Reason",
+  daysHint: "Leave Until empty when it is for good. With a last day, the job goes back by itself the day after.",
+  crewReasonHint: "the school's staff can read it, so leave out anything private.",
+
+  // Removing. What was past stays written down; nothing of it is erased.
+  removeBusNote: "For a new vehicle in its place, change its number plate and seats instead. What is past stays written down.",
+
+  // After a save, and refusals.
+  saved: "Saved.",
+  signIn: "Sign in again to change the buses.",
+  notYours: "Only whoever keeps transport at this school, and the admin, changes the buses.",
+  couldntSave: "Couldn't save just now. Try again.",
+  badBusName: "Type the bus's name, 1 to 40 letters.",
+  badPlate: "Type a number plate of up to 20 letters, or leave it empty.",
+  badSeats: "Type the seats as a whole number from 1 to 100.",
+  badPerson: "Choose who has the job, or Nobody.",
+  badDay: "Choose the first day.",
+  badUntil: "Choose a last day that is not before the first and not already past, or leave it empty.",
+  badReason: "Type a reason of up to 200 letters, or leave it empty.",
+  nameTaken: "That name is already used. Choose another.",
+  removed: "That was removed meanwhile. Reload the page.",
+  hasRoutes: "This bus still has a route, now or from a coming day. Give the route another bus first.",
+  seatsTaken: "More children ride this bus than that. Move some off it first.",
+  crewBegun: "Someone began this job after that day. Choose a later day.",
+  crewNotHere: "They don't work at the school on the first day. Choose another day or another person.",
+  crewElsewhere: "They have a job on another bus, or the other job on this one, on those days. Take them off it first.",
+} as const;
+
+/** The errors a save can come back with, by the short word the address carries. */
+export const TRANSPORT_ERRORS = {
+  sign_in: TRANSPORT_WORDS.signIn,
+  not_yours: TRANSPORT_WORDS.notYours,
+  try_again: TRANSPORT_WORDS.couldntSave,
+  bus_name: TRANSPORT_WORDS.badBusName,
+  plate: TRANSPORT_WORDS.badPlate,
+  seats: TRANSPORT_WORDS.badSeats,
+  person: TRANSPORT_WORDS.badPerson,
+  day: TRANSPORT_WORDS.badDay,
+  until: TRANSPORT_WORDS.badUntil,
+  reason: TRANSPORT_WORDS.badReason,
+  name_taken: TRANSPORT_WORDS.nameTaken,
+  removed: TRANSPORT_WORDS.removed,
+  has_routes: TRANSPORT_WORDS.hasRoutes,
+  seats_taken: TRANSPORT_WORDS.seatsTaken,
+  crew_begun: TRANSPORT_WORDS.crewBegun,
+  crew_not_here: TRANSPORT_WORDS.crewNotHere,
+  crew_elsewhere: TRANSPORT_WORDS.crewElsewhere,
+} as const;
+
+export type TransportError = keyof typeof TRANSPORT_ERRORS;
+
+/** The words for an error the address carries; null for none or one Rahat never sends. */
+export function transportError(raw: unknown): string | null {
+  return typeof raw === "string" && Object.hasOwn(TRANSPORT_ERRORS, raw) ? TRANSPORT_ERRORS[raw as TransportError] : null;
+}

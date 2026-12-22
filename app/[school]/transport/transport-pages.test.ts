@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { DELETE_WORDS } from "@/components/app/delete-words";
+import { TRANSPORT_ERRORS, TRANSPORT_WORDS as words, transportError } from "@/lib/transport/words";
+
+// The Transport pages (docs/transport.md, part 2) open only for whoever keeps
+// transport at the school and the admin, through transportForPage()
+// (lib/transport/reads.ts, tested beside it). vitest here cannot render a
+// page, so this reads the code, as app/[school]/fees/fee-pages.test.ts does.
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+function stripComments(src: string): string {
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+}
+
+const src = (file: string) => stripComments(readFileSync(path.join(here, file), "utf8"));
+const LIST = "page.tsx";
+const BUS = path.join("buses", "[busId]", "page.tsx");
+
+describe("the Transport pages", () => {
+  it("open only for whoever keeps transport, and are not found for anyone else", () => {
+    expect(src(LIST)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+    expect(src(BUS)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(busId\)\) notFound\(\);/);
+    for (const file of [LIST, BUS]) expect(src(file), file).not.toMatch(/createAdminClient|service_role/);
+  });
+
+  it("a bus of another school, or one that was removed, is not found", () => {
+    // readBuses() reads this school's buses in use only.
+    expect(src(BUS)).toMatch(/const bus = all\.buses\.find\(\(b\) => b\.id === busId\);\s*if \(!bus\) notFound\(\);/);
+  });
+
+  it("every save opens the saved page as a full page load, so it shows without a reload", () => {
+    const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", "transport.ts"), "utf8"));
+    expect(action).not.toMatch(/\bredirect\(/);
+    expect(action).toMatch(/&n=\$\{saveMark\(\)\}/);
+    for (const file of [LIST, BUS]) {
+      expect(src(file), file).not.toMatch(/<form\b/);
+      expect(src(file), file).toMatch(/<SaveForm\b/);
+    }
+  });
+
+  it("removing a bus asks first, in the owner's words, naming the bus", () => {
+    expect(`${DELETE_WORDS.delete.heading("Bus 4")} ${DELETE_WORDS.delete.ask}`).toBe("You are about to delete Bus 4. Do you still want to delete it?");
+    // Rahat's one box for every delete (components/app/ConfirmDeleteSave.tsx): the first tap only asks, the bus goes on the second.
+    expect(src(BUS)).toMatch(/<ConfirmDeleteSave[^>]*what=\{bus\.name\}[^>]*action=\{removeBus\.bind/);
+  });
+
+  it("how a save went is said at the part of the page it was made in, so a refusal is never out of sight", () => {
+    const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", "transport.ts"), "utf8"));
+    const parts = [...action.matchAll(/, "([a-z]+)"\);\n\}/g)].map((m) => m[1]);
+    expect(parts).toContain("crew");
+    for (const at of parts) {
+      expect(src(BUS), at).toMatch(new RegExp(`<section id="${at}"`));
+      expect(src(BUS), at).toContain(`<Notice asked={asked} at="${at}" />`);
+    }
+    for (const file of [LIST, BUS]) expect(src(file), file).toContain("<Notice asked={asked} />");
+  });
+
+  it("a mistake is said in words, and an address nobody sent says nothing", () => {
+    for (const [word, sentence] of Object.entries(TRANSPORT_ERRORS)) expect(transportError(word)).toBe(sentence);
+    expect(transportError("toString")).toBeNull();
+    expect(transportError(undefined)).toBeNull();
+  });
+});
