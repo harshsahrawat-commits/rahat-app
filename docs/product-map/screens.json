@@ -12,42 +12,42 @@
    "id": "admin",
    "name": "Admin",
    "plain": "The school's own control account: sets the school up, manages staff and can do any of the school's work (#1025, #1051).",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "principal",
    "name": "Principal",
    "plain": "Staff on the Principal kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "teacher",
    "name": "Teacher",
    "plain": "Staff on the Teacher kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "office",
    "name": "Office",
    "plain": "Staff on the Office kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "counselor",
    "name": "Counsellor",
    "plain": "Staff on the Counsellor kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "custom",
    "name": "Other staff kinds",
    "plain": "Accounts, Medical, Library and laboratory, Transport, and any kind the school adds.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
@@ -94,139 +94,151 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:147"
+     "at": "components/app/SideMenu.tsx:152"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:157"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:158"
+     "at": "components/app/SideMenu.tsx:163"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:162"
+     "at": "components/app/SideMenu.tsx:167"
     },
     {
      "label": "People",
      "to": "/[school]/staff",
      "when": "Every member of staff (Harsh's answer (a), 14 December 2026)",
-     "at": "components/app/SideMenu.tsx:166"
+     "at": "components/app/SideMenu.tsx:171"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:170"
+     "at": "components/app/SideMenu.tsx:175"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:175"
+     "at": "components/app/SideMenu.tsx:180"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:180"
+     "at": "components/app/SideMenu.tsx:185"
     },
     {
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:185"
+     "at": "components/app/SideMenu.tsx:190"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:189"
+     "at": "components/app/SideMenu.tsx:194"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:193"
+     "at": "components/app/SideMenu.tsx:198"
     },
     {
      "label": "Substitution",
      "to": "/[school]/cover",
      "when": "Whoever arranges substitutions for a Section of this school today: the Substitution in Charge of some Classes, the principal for any Class without one, or the admin for every Section (sections_i_arrange())",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Timetable",
      "to": "/[school]/timetable",
      "when": "Staff who are the Timetable in Charge of a Section, not the admin (sections_i_timetable(); audit F-250)",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:207"
     },
     {
      "label": "Leave",
      "to": "/[school]/leave",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:207"
+     "at": "components/app/SideMenu.tsx:212"
+    },
+    {
+     "label": "School rules",
+     "to": "/[school]/rules",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:216"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:211"
+     "at": "components/app/SideMenu.tsx:220"
     },
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
      "when": "Whoever looks after salaries at the school today, and the admin (schools_i_pay(); the Accounts kind by default; #1051)",
-     "at": "components/app/SideMenu.tsx:216"
+     "at": "components/app/SideMenu.tsx:225"
+    },
+    {
+     "label": "Fees",
+     "to": "/[school]/fees",
+     "when": "Whoever keeps fees at the school today, and the admin, while the school uses Rahat's fees (schools_i_keep_fees(); the Accounts kind by default; docs/fees.md)",
+     "at": "components/app/SideMenu.tsx:230"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:221"
+     "at": "components/app/SideMenu.tsx:235"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:230"
+     "at": "components/app/SideMenu.tsx:244"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:233"
+     "at": "components/app/SideMenu.tsx:247"
     },
     {
      "label": "My pay",
      "to": "/[school]/pay",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:237"
+     "at": "components/app/SideMenu.tsx:251"
     },
     {
      "label": "Feedback and ideas",
      "to": "/[school]/feedback",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:241"
+     "at": "components/app/SideMenu.tsx:255"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:244"
+     "at": "components/app/SideMenu.tsx:258"
     },
     {
      "label": "Parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:249"
+     "at": "components/app/SideMenu.tsx:263"
     }
    ]
   },
@@ -298,27 +310,27 @@
      "label": "Change date (a card from Rahat for a test with no school day within a month to propose, in the bell's panel)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Every page of the staff side, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "components/app/Bell.tsx:102",
+     "at": "components/app/Bell.tsx:103",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, in the bell's panel)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "components/app/Bell.tsx:102",
+     "at": "components/app/Bell.tsx:103",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Home (the foot of the bell's panel)",
      "to": "/[school]",
      "when": "Every member of staff, from the panel",
-     "at": "components/app/Bell.tsx:183"
+     "at": "components/app/Bell.tsx:185"
     },
     {
      "label": "Home (the foot of the bell's panel)",
      "to": "/parent",
      "when": "Every parent, from the panel",
-     "at": "components/app/Bell.tsx:183"
+     "at": "components/app/Bell.tsx:185"
     }
    ]
   },
@@ -455,103 +467,103 @@
      "label": "Open record (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
      "when": "On the home page, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "each item leads where there is more to see: today, a new child's record"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Every page of the staff side, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "each item leads where there is more to see: today, a new child's record"
     },
     {
      "label": "Read note (the card's button, on the home page only)",
      "to": "/[school]/students/[studentId]",
      "when": "On the home page, someone told of a colleague's new note about a child they are Class teacher of or teach",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the child's page, at its notes (#notes)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Every page of the staff side, someone told of a colleague's new note about a child they are Class teacher of or teach",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "the child's page, at its notes (#notes)"
     },
     {
      "label": "Attendance register (the card's button, on a parent's pages)",
      "to": "/parent/children/[studentId]",
      "when": "A parent whose child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
      "to": "/parent/children/[studentId]",
      "when": "Every page of the parent side, a parent whose child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read notice (the card's button, on a parent's pages)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent sent a notice for information in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[a notice] (a row of For your information in the bell's panel, on the parent side)",
      "to": "/parent/notices/[noticeId]",
      "when": "Every page of the parent side, a parent sent a notice for information in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See calendar (the card's button, on the home page only)",
      "to": "/[school]/calendar",
      "when": "On the home page, every member of staff, when the admin told everyone about a change to the school calendar in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/calendar",
      "when": "Every page of the staff side, when the admin told everyone about a change to the school calendar in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See calendar (the card's button, on a parent's pages)",
      "to": "/parent/calendar",
      "when": "A parent whose child's school told families about a change to the calendar of the child's Class in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
      "to": "/parent/calendar",
      "when": "Every page of the parent side, a parent whose child's school told families about a change to the calendar of the child's Class in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Welcome guide (the card's button, on a parent's pages)",
      "to": "/parent/guide",
      "when": "A parent whose child moved to another Section, or whose child's Section has a new Class teacher, in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
      "to": "/parent/guide",
      "when": "Every page of the parent side, a parent whose child moved Section or has a new Class teacher in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See list (the card's button, on the home page only)",
      "to": "/[school]/classes/attendance-rules/[ruleId]",
      "when": "On the home page, the admin and the principal of the whole school, for 30 days from the day after a Board rule's day",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/classes/attendance-rules/[ruleId]",
      "when": "Every page of the staff side, the admin and the principal of the whole school, for 30 days from the day after a Board rule's day",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     }
    ]
   },
@@ -1127,13 +1139,13 @@
      "label": "Open record (an item in For your information)",
      "does": "Opens the new child's record",
      "calls": null,
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "Read note (an item in For your information)",
      "does": "Opens the child's page at its notes, where the colleague's note is under 'For the record'",
      "calls": null,
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "Clear (an item in For your information, on the home page and in the bell's panel)",
@@ -1289,26 +1301,26 @@
      "label": "Open record (an item in For your information)",
      "to": "/[school]/students/[studentId]",
      "when": "a child who joined the school, or moved into the person's class or teaching groups, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Side menu, from the bell, someone with a child new to their classes",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Read note (an item in For your information)",
      "to": "/[school]/students/[studentId]",
      "when": "a colleague added a note for the record, in the last 30 days, about a child the person is Class teacher of or teaches, not cleared",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "opens at the child's notes (#notes)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/students/[studentId]",
      "when": "Side menu, from the bell, someone told of a colleague's new note about a child in their classes",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "opens at the child's notes (#notes)"
     },
     {
@@ -1444,13 +1456,13 @@
      "label": "Read notice (an item in For your information)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice sent to the person for their information, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Side menu, from the bell, a notice sent to the person for their information",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Read notice (What's happening in school)",
@@ -1511,13 +1523,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     },
     {
      "label": "Sign out",
@@ -1535,25 +1547,25 @@
      "label": "Read reply / Open notice (an item in For your information)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice the person sent that asked for a reply: the family replied, or replies closed with none, in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "Open document (an item in For your information)",
      "to": "/[school]/workspace/[documentId]",
      "when": "A document the person sent to be issued was issued, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "See calendar (an item in For your information)",
      "to": "/[school]/calendar",
      "when": "A change to the school calendar the admin told staff and families about, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/[school]/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the admin told everyone about",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "What changed (the one-time notice)",
@@ -1603,13 +1615,13 @@
      "label": "See payslip (a paid month in For your information)",
      "to": "/[school]/pay/[month]",
      "when": "a month of the person's own pay recorded as paid in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "Open Leave (leave news in For your information)",
      "to": "/[school]/leave",
      "when": "The person's own leave approved, declined or recorded, or a sick day of theirs counted by itself, in the last 30 days; for whoever approves leave, a sick day, a cancelled leave or an early return of someone whose leave they approve",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "See your days left on the Leave page (Can't come, from a day ahead)",
@@ -2900,6 +2912,376 @@
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school's last three months show, and accounts@dev-school.test looks after salaries (supabase/seed.sql, block 10)."
   },
   {
+   "route": "/[school]/fees",
+   "name": "Fees",
+   "area": "Staff",
+   "purpose": "Every Class's fees for the current session, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B2, approved 30 November 2026). From the side menu's Fees row, which only they see. Paid comes with fees part 3.",
+   "shows": [
+    "'\u2190 Home', the heading 'Fees' and 'Fee plan'; with no current session 'This school has no current session yet. The admin sets one in School set-up first.', with no plan 'No fee plan for this session yet. Start it on the Fee plan page.'",
+    "'What each Class owes for 2026-27, worked out from the fee plan. \u2026', then a table: each Class with what its children owe 'Due in December 2026', 'Due so far' and for the 'Whole session' (the database's fee_school_months()), and under it each Section with '32 children' and the same three amounts; with no Sections 'This session has no Sections yet.'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "\u2190 Home",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/fees/page.tsx:34"
+    },
+    {
+     "label": "Fee plan",
+     "to": "/[school]/fees/plan",
+     "when": null,
+     "at": "app/[school]/fees/page.tsx:41"
+    },
+    {
+     "label": "4-A (a Section)",
+     "to": "/[school]/fees/sections/[sectionId]",
+     "when": null,
+     "at": "app/[school]/fees/page.tsx:89"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
+     "at": "app/[school]/fees/page.tsx:23",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/page.tsx:24",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing on production, which holds no school. On the local stack the fees module is off for the seed school until the Rahat team switches it on."
+  },
+  {
+   "route": "/[school]/fees/children/[studentId]",
+   "name": "A child's fees",
+   "area": "Staff",
+   "purpose": "One child's fees for the current session, month by month and head by head, and their choices and concessions, for whoever keeps fees and the admin (docs/fees.md, part 2). From a child on a Section's fees.",
+   "shows": [
+    "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', or the refusal in red",
+    "'Choices': each choice the child holds ('Transport: Band 2 \u00b7 From April 2026') with 'Remove', and for each head charged by choice a form with its choices and amounts, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no head charged by choice.'",
+    "'Concessions': each concession the child holds with its months and 'Remove', and a form with the plan's concessions, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no concessions.'",
+    "'Month by month': each month with its total, and under it each head with its amount, the concession taken off, what is due and the due date (the database's fee_child_months()); with nothing, 'Nothing is charged for this child in this session yet.'"
+   ],
+   "actions": [
+    {
+     "label": "Add (a choice)",
+     "does": "Puts the child on a choice of a head from a month, until a month or open",
+     "calls": "addChildChoice",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:138"
+    },
+    {
+     "label": "Add (a concession)",
+     "does": "Gives the child a concession from a month, until a month or open",
+     "calls": "addChildConcession",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:191"
+    },
+    {
+     "label": "Remove",
+     "does": "Takes a choice or a concession away",
+     "calls": "removeChildChoice",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:123"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Fees",
+     "to": "/[school]/fees",
+     "when": null,
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:90"
+    },
+    {
+     "label": "Opens this page again after every save, with 'Saved.' or the refusal",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a save",
+     "at": "components/app/SaveForm.tsx:35"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:74",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing on production, which holds no school."
+  },
+  {
+   "route": "/[school]/fees/plan",
+   "name": "Fee plan",
+   "area": "Staff",
+   "purpose": "The school's own fee plan for the current session, head by head, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B1, approved 30 November 2026; the owner chose fees as a must-have on 21 December 2026). From 'Fee plan' on the Fees page. Rahat charges only what is typed here.",
+   "shows": [
+    "'\u2190 Fees', the heading 'Fee plan' and 'The school's own fees for 2026-27, head by head. Rahat charges only what is typed here, and works out what each child owes from it.'; after a save 'Saved.', or the save's refusal in red",
+    "With no current session: 'This school has no current session yet. The admin sets one in School set-up first.'",
+    "With no plan for the session yet: 'Start the plan', the choice 'Concessions' between 'Larger counts' and 'Add up', each with its example, and 'Start plan'",
+    "Once started: how two concessions for one child count, with 'Change'; 'Fee heads', a card for each head with how it is charged, its months ('Every month but Jun') and due day, and its amounts: a box for each Class for a head charged by Class, with 'Save amounts', or its choices with their amounts, 'Remove' beside each, and 'Choice', 'Amount' and 'Add choice' for a head charged by choice; then a form to add a head ('Head', 'Charged by' Class or Choice, 'Months', 'Due day', 'Add head')",
+    "'Concessions', each with its percentage and the heads it reduces ('10% off Tuition') and 'Remove', and a form to add one ('Concession', 'Percent', 'Reduces', 'Add concession')"
+   ],
+   "actions": [
+    {
+     "label": "Start plan",
+     "does": "Starts the current session's plan with how concessions count",
+     "calls": "startFeePlan",
+     "at": "app/[school]/fees/plan/page.tsx:114"
+    },
+    {
+     "label": "Add head",
+     "does": "Adds a fee head to the plan",
+     "calls": "addFeeHead",
+     "at": "app/[school]/fees/plan/page.tsx:255"
+    },
+    {
+     "label": "Save amounts",
+     "does": "Saves a head's amount for each Class; an empty box takes that Class's amount away",
+     "calls": "saveClassAmounts",
+     "at": "app/[school]/fees/plan/page.tsx:186"
+    },
+    {
+     "label": "Add concession",
+     "does": "Adds a concession with the heads it reduces",
+     "calls": "addFeeConcession",
+     "at": "app/[school]/fees/plan/page.tsx:338"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Fees",
+     "to": "/[school]/fees",
+     "when": null,
+     "at": "app/[school]/fees/plan/page.tsx:61"
+    },
+    {
+     "label": "Opens this page again after every save, with 'Saved.' or the refusal",
+     "to": "/[school]/fees/plan",
+     "when": "after a save",
+     "at": "components/app/SaveForm.tsx:35"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
+     "at": "app/[school]/fees/plan/page.tsx:50",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/plan/page.tsx:51",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing on production, which holds no school. On the local stack the fees module is off for the seed school until the Rahat team switches it on."
+  },
+  {
+   "route": "/[school]/fees/sections/[sectionId]",
+   "name": "A Section's fees",
+   "area": "Staff",
+   "purpose": "One Section's children today and what each owes, for whoever keeps fees and the admin (docs/fees.md, part 2). From a Section on the Fees page.",
+   "shows": [
+    "'\u2190 Fees', the heading '4-A fees', then each child in roll order with their admission number and what they owe 'Due in December 2026', 'Due so far' and for the 'Whole session'; with nobody, 'No child is in this Section today.'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "\u2190 Fees",
+     "to": "/[school]/fees",
+     "when": null,
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:33"
+    },
+    {
+     "label": "Kabir Mehta (a child)",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:63"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A Section of another session or school is not found.",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:21",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:22",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing on production, which holds no school."
+  },
+  {
    "route": "/[school]/circulars",
    "name": "Board circulars",
    "area": "Staff",
@@ -3600,13 +3982,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -3955,13 +4337,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -4136,13 +4518,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -4398,13 +4780,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -4628,13 +5010,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -4876,13 +5258,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -5096,13 +5478,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -5408,13 +5790,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -5638,13 +6020,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -5894,13 +6276,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -6151,13 +6533,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -6421,13 +6803,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -6643,13 +7025,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -6842,13 +7224,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -7029,13 +7411,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -7222,13 +7604,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -7428,13 +7810,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -7633,13 +8015,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -7833,13 +8215,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -8039,13 +8421,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -8310,13 +8692,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -8764,13 +9146,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -9004,13 +9386,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -9262,13 +9644,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -9536,13 +9918,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -9751,13 +10133,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -9948,13 +10330,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -10393,13 +10775,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     }
    ],
    "access": [
@@ -10418,7 +10800,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/leave/page.tsx:60",
+     "at": "app/[school]/admin/leave/page.tsx:61",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -10607,7 +10989,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     },
     {
      "label": "Home",
@@ -12768,7 +13150,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Home",
@@ -12938,13 +13320,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:154"
+     "at": "components/app/SideMenu.tsx:155"
     },
     {
      "label": "Home",
@@ -13099,7 +13481,7 @@
      "label": "Show family, then Show family to confirm (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:138"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:141"
     },
     {
      "label": "Record leaving (then 'Record it')",
@@ -13216,7 +13598,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:208"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "Home",
@@ -13234,21 +13616,21 @@
      "label": "Download PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:117",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:120",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:123",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:126",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
     },
     {
      "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:168",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:171",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -13268,7 +13650,7 @@
      "label": "Download (in 'From the family')",
      "to": null,
      "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:188",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:191",
      "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],
@@ -13311,7 +13693,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:176",
+     "at": "app/[school]/students/[studentId]/page.tsx:178",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -13325,7 +13707,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:189",
+     "at": "app/[school]/students/[studentId]/page.tsx:191",
      "text": "if (!student) notFound();"
     },
     {
@@ -13339,7 +13721,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:175",
+     "at": "app/[school]/students/[studentId]/page.tsx:177",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -17036,7 +17418,7 @@
     "A table across the page, one row for each school in order of name: 'School' (its name, a link to its case file), 'Web address' (/dev-school) and 'Case file' ('Open since 12 Nov 2026', by the date in India, or 'Not opened yet')",
     "Under the schools, heading 'Feedback and ideas, every two weeks' and a line saying nobody at a school reads any of it; a table, newest first: 'Review' ('Review of 30 Nov 2026', a link to that review), 'Where it stands' ('Rahat is reading it now', 'Ready to read' or 'Rahat could not read it: ' and why), 'Pieces read', 'Groups' and 'Waiting for an answer'; with none yet: 'No review yet. The first comes two weeks after the first piece of feedback arrives.'",
     "One review (/team?review=<id>): '\u2190 Schools', heading 'Feedback review of 30 Nov 2026', where it stands, what it cost ('Sent once at the batch price; \u2026 tokens read and \u2026 written.'), what Rahat's checks left out, and 'What stands out' ('Look at first' and 'Patterns')",
-    "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read the pieces (N)' with each piece's sender, school and day and 'Ungroup', and 'Answer' with 'Save'",
+    "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read pieces (N)' with each piece's sender, school and day and 'Ungroup', and 'Answer' with 'Save'",
     "A group the team chose to build: 'GitHub issue', 'New issue', 'Issue link' with 'Save link'; a group no longer built that kept an address shows it with 'Clear it'",
     "'Pieces in no group': each with its sender and words and 'Group' over the open groups, with 'Place it'; or 'Every piece this review read is in a group.'",
     "For a review Rahat could not read: why, and what follows it: the same pieces tomorrow, the older half of them, or for one piece that made the review fail on its own, 'Set aside' with that piece, 'Group' over every open group from any review with 'Place it', and 'Send back'; once placed or sent back, the page says so",
@@ -17054,7 +17436,7 @@
     },
     {
      "label": "Save",
-     "does": "Keeps the team's answer for a group (Already built, A setting, Build for one with the school, Build for all, School matter, Not planned), or takes it back with 'Not answered yet'.",
+     "does": "Keeps the team's answer for a group (Already built, A setting, Build for one with the school, Build all, School matter, Not planned), or takes it back with 'Unanswered'.",
      "calls": "app/actions/feedback-review.answerFeedbackGroup",
      "at": "app/team/ReviewForms.tsx:42"
     },
@@ -17170,11 +17552,11 @@
     "The team's bar, then '\u2190 Schools', the school's name as the heading and 'Case file, open since 12 Nov 2026' (just 'Case file' before one is opened)",
     "Before a case is opened: 'No case file is open for this school yet.', 'Opening one makes the private place where the people you chose, your notes and the school's documents are kept. Nothing at the school changes, and nobody there is told.' and the button 'Open case'",
     "Once open: 'Everything Rahat learns about this school while it is being set up: who you chose to ask, what was said on your visits, and what the school handed over. Only the Rahat team reads it; nobody at the school does.'",
-    "Once open, under the lead, the link 'The week-two plan' with ': Make the plan the heads read from this case, check it, and record their go-ahead.'",
+    "Once open, under the lead, the link 'Week-two plan' with ': Make the plan the heads read from this case, check it, and record their go-ahead.'",
     "Once open, above the two columns, 'Last night' ('Each night from 8 PM, Rahat reads what came into the case that day beside everything it already holds: it sorts what it learned, lists where the school says two things, and writes the questions it would ask next. Nothing is sent to anyone.'): before the first night 'Rahat has not read this case at night yet. It does so on the first evening after something comes in.'; while a night is read 'Rahat is reading what came in for the night of 26 Nov 2026.'; a night that did not finish says why ('The reading for the night of 26 Nov 2026 did not finish: Rahat's reader is not switched on here.'). The latest night saved in a box: 'What Rahat learned on the night of 25 Nov 2026', how the case's findings are sorted ('Of the case's 4 findings: 1 fits Rahat, 1 is written down, 1 is a gap, and 1 not sorted yet.'), then on the left 'What Rahat learned', 'Where the school says two things', 'Still open' and 'What Rahat cannot do yet' (each a list, or 'Nothing.') and 'To look at' (a finding with what Rahat was unsure of), and on the right 'Questions for this morning' ('What Rahat would ask next. You see each one before it goes.'), each with 'To Mrs Sharma, Class teacher, by email' (or 'in person' where the case has no address), the question, 'Why: \u2026' and 'Look closely: \u2026', or 'No questions this morning.', and 'Contradictions still open', each with the findings it sets against each other, or 'None open.'. Both lists hold every question still to ask and every contradiction nobody has chosen between yet, whichever night wrote it, since no later night writes them again. Read only: approving and sending the questions comes with the emailed questions",
     "Across a wide screen, two columns: 'Notes and documents' in the wider one and 'People chosen' beside it",
-    "'Add note' ('What you learned on a visit or a call, typed as you would tell it.'): 'Note', 'Heading' (optional), 'Told by' ('My own observation', each person chosen, or 'Someone else at the school'), 'On' (a day: today, which follows the real day on a page left open overnight, or an earlier one, up to five years back) and 'Save'. A note's words stay as saved: one saved by mistake is removed and written again",
-    "'Add files' ('What the school handed over: a staff list, the timetable sheet, the handbook, a photo of a notice board. Each file is kept as it is.'): 'Files' (PDF, pictures, Word, Excel, PowerPoint, text and CSV; up to 10 at a time, 25 MB each), with two or more photos chosen a tick for 'These photos are the pages of one document' (kept as one document, its pages in their files' name order, all or none), 'Given by' ('Nobody in particular' or a person chosen), 'Received on' and 'Upload'; 'Uploading 2 of 3\u2026', then 'Keeping them in the case file\u2026', then '3 files added.', with a line for each file that was not added and why",
+    "'Add note' ('What you learned on a visit or a call, typed as you would tell it.'): 'Note', 'Heading' (optional), 'Told by' ('My observation', each person chosen, or 'Someone else'), 'On' (a day: today, which follows the real day on a page left open overnight, or an earlier one, up to five years back) and 'Save'. A note's words stay as saved: one saved by mistake is removed and written again",
+    "'Add files' ('What the school handed over: a staff list, the timetable sheet, the handbook, a photo of a notice board. Each file is kept as it is.'): 'Files' (PDF, pictures, Word, Excel, PowerPoint, text and CSV; up to 10 at a time, 25 MB each), with two or more photos chosen a tick for 'These photos are the pages of one document' (kept as one document, its pages in their files' name order, all or none), 'Given by' ('Nobody' or a person chosen), 'Received on' and 'Upload'; 'Uploading 2 of 3\u2026', then 'Keeping them in the case file\u2026', then '3 files added.', with a line for each file that was not added and why",
     "The list, newest first by the day it was said or received: each with its kind ('Note', 'Document', 'Photo', 'Emailed answer'), its day and who it came from ('Mrs Kapoor told you', 'Your own observation', 'Handed over by Mr Verma', 'Handed over'), its title (a note with none is 'Note of 12 Nov 2026'; a document with none takes its file's name), a note's words whole, and a document's or photo's files by name and size ('340 KB'), each a link that opens the file in a new tab; 'Rename' and 'Remove' on each",
     "Under each document and photo, what Rahat has read in it so far, a line for each reading in use ('Year planner for 2026-27: 212 days, 5 to look at, not checked yet', 'Timetable: 480 lessons for 24 Sections, 41 teachers, checked'), and for one read into findings 'Findings: 12, 2 to look at' (or 'Findings: none', or 'Findings: the last reading did not finish' when nothing stands) or 'Rahat has not read this yet.', and the link 'Readings' to the page where the file is read and checked",
     "'Remove' asks 'Remove this from the case file? It is kept and marked removed, and any question it had answered is open again.' with an optional 'Why'; what was removed is listed under 'Removed' ('Removed on 12 Nov 2026', 'Why: \u2026') with 'Put back'",
@@ -17269,7 +17651,7 @@
      "at": "app/team/[school]/SourceList.tsx:71"
     },
     {
-     "label": "The week-two plan",
+     "label": "Week-two plan",
      "to": "/team/[school]/plan",
      "when": "once the case file is open",
      "at": "app/team/[school]/page.tsx:150"
@@ -17333,7 +17715,7 @@
     "Each reading in use in its own box: its name ('Year planner, 2026-27', 'Timetable', 'Report card', 'Transfer Certificate', 'Letterhead', 'Salary sheet', 'Staff list', 'Student list, 2026-27'), 'Read on 24 Nov 2026' and 'Not checked against the file yet' or 'Checked against the file on 24 Nov 2026', then what was read under plain headings: a year planner's session and its days in a table (the day, what it is, who it is for, what to look at); a timetable's periods, Sections, subjects, rooms, teachers and lessons, with the rows it left out and why; a report card's or a document's layout as words, how many places were given a record and the ones left for a person to settle; a letterhead's name, lines, layout, font and the logos cut from the picture, shown; a salary sheet's columns with what each holds, its pay lines and anything to fix; a staff list's columns by Excel's letters, each post title with its kind of account, the rows that don't fit and why, what to look at and the people ready to load in a table; a student list's session and answers, columns, Classes and Sections, the words Rahat could not read as a Class, the rows that don't fit, what to look at and how many records of each kind are ready, with no child's record shown. A long table shows its first 400 rows and says so ('The first 400 of 512 are shown.')",
     "Under each reading: 'Mark checked' (then 'Uncheck') and 'Set aside', which asks 'Set this reading aside? It is kept and marked, and you can put it back or read the file again.' with 'Cancel' and 'Set aside'",
     "Under a salary sheet's reading, 'Your columns' ('Change any column Rahat read wrongly and read the sheet again. Only headings are read: no person's name or pay is copied.'): a choice for each column by its letter and heading, and 'Read again'",
-    "Under a staff list's or a student list's reading with records ready: 'Download records' and 'In Rahat's import format: one .jsonl file for each kind of record, for the school's package.' (a student list's: 'Made again from the file, which the case keeps whole, in Rahat's import format: \u2026'). Then 'Read again' ('Change what Rahat read wrongly and read the list again. The new reading is kept and this one set aside.'): 'Heading row', a choice for each column by its letter and heading under 'What each column holds', and for a staff list each post title's kind of account ('As Rahat reads it', or one of Admin, Principal, Teacher and the rest); for a student list also 'Admission day', 'Whole sheet', 'Word for Class' and, under 'Words Rahat could not read as a Class', for each of them 'Is' a Class from I to XII, 'A Class of the school's own' (with 'Before Class I' and a short name), 'A Class with its Section' or 'Not a Class: a remark or a page's number'; and 'Read again'",
+    "Under a staff list's or a student list's reading with records ready: 'Download records' and 'In Rahat's import format: one .jsonl file for each kind of record, for the school's package.' (a student list's: 'Made again from the file, which the case keeps whole, in Rahat's import format: \u2026'). Then 'Read again' ('Change what Rahat read wrongly and read the list again. The new reading is kept and this one set aside.'): 'Heading row', a choice for each column by its letter and heading under 'What each column holds', and for a staff list each post title's kind of account ('As Rahat reads it', or one of Admin, Principal, Teacher and the rest); for a student list also 'Admission day', 'Whole sheet', 'Class word' and, under 'Words Rahat could not read as a Class', for each of them 'Is' a Class from I to XII, 'A Class of the school's own' (with 'Before Class I' and a short name), 'A Class with its Section' or 'Not a Class: a remark or a page's number'; and 'Read again'",
     "'Read file' ('Read again' once there is a reading): 'Choose what this file is. Rahat reads a set-up paper the way School set-up does, and anything else into findings, and keeps what it read here.', then 'File kind' with only the readers that take this kind of file, 'Read it' and, while it runs, 'Reading\u2026 this can take a minute or two.' A year planner also asks 'Session' ('As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.'), 'First day' and 'Last day'; a certificate, letter, circular or form asks 'Document kind'; a staff list asks 'Heading row' (optional), and a student list also the session ('The session the children are in now: each child's place in a Section starts on its first day.') and 'Admission day' (optional). When a reading of that kind is already in use: 'Reading it again keeps the new reading and sets the one above aside.'. 'Something else: a handbook, a circular, a notice, a rota or a register's page' is offered for a PDF, a Word file, a text file or photos, with 'Rahat reads it into findings: one plain sentence each about how the school works, with the page it is on and the document's own words. \u2026' and, when findings stand, 'Reading it again strikes out the findings below that you have not corrected, and keeps the ones you have.'; once read, 'Read. What Rahat found is above.', with '2 findings said again what you had corrected, so they were left out.' when some were.",
     "A file no reader takes says why in place of the choice: 'Rahat can't read this kind of file: a PowerPoint deck, or a Word or Excel file in the old format (.doc, .xls). Save it as a PDF, a Word file (.docx) or an Excel file (.xlsx) and upload that.'; for a file that is only too large, 'This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate, a letter, a staff list or a student list, and 2 MB for a timetable sheet or a salary sheet.'; and for several files that are not all photos, 'These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.'",
     "'Earlier readings' ('Kept, and no longer the reading in use.'): each reading set aside, by its line, the day it was read and 'Set aside on 24 Nov 2026', with 'Put back'",
@@ -17457,7 +17839,7 @@
     "In a box, 'The plan as the heads read it': 'The plan for Sunrise School', 'Made on 28 November 2026.', then 'What Rahat will set up' with a heading for each place in Rahat ('Staff', 'The timetable', 'The salary sheet', \u2026, 'Settings' last), 'Who handles finance' (the names, or 'Nobody yet.') and 'Who will be able to see what'; 'How this school does things'; 'Where the school said two things' ('For each, please choose the one Rahat should follow.') with each thing and what was said; and 'What Rahat does not do yet', each with 'Rahat would need: \u2026' and 'Rahat is building this for every school.' or 'This is not planned.'. A line backed by a role reads 'The leave form is not used (three Class teachers say so).' A rule for some of the staff only ends 'For: Office.'",
     "'Earlier versions': each folded away under its heading, with where it stood and its document",
     "'New version' ('Rahat makes the plan from the case as it stands now, with the lines below. A version never changes once made: a change is the next version.'), 'The case has changed since version 2 was made.' or 'Version 2 is still what the case makes.', then 'Finance people' ('Who will be in Finance and can sign in. One name a line. The plan does not go to the heads without at least one.'), 'Access' ('Who will be able to see what. One change a line, in plain words.'), both filled from the newest version, and 'Make version 3'",
-    "'Your answer on what Rahat does not do yet': each such finding with 'Rahat would need: \u2026' and 'Build here', 'Build for all' and 'Not planned', or the answer given ('Your answer: this is not planned.') with 'Edit answer'; unanswered first; or 'Nothing in the case needs this answer.'",
+    "'Your answer on what Rahat does not do yet': each such finding with 'Rahat would need: \u2026' and 'Build here', 'Build all' and 'Not planned', or the answer given ('Your answer: this is not planned.') with 'Edit answer'; unanswered first; or 'Nothing in the case needs this answer.'",
     "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'Heads chose' under each, or 'The heads chose this, recorded on 28 November 2026.' with 'Withdraw choice'; or 'The school has not said two things anywhere in the case.'",
     "'Who each rule is for' ('Each rule goes into the school's rulebook. Staff read only the rules that are for them: everyone, one kind of staff, or whoever holds a responsibility.'): each finding that becomes a rule, with 'For' and a list of 'Everyone', the school's kinds of staff account in use and the responsibilities, or 'Nothing in the case becomes a rule yet.'"
    ],
@@ -17481,7 +17863,7 @@
      "at": "app/team/[school]/plan/PlanForms.tsx:100"
     },
     {
-     "label": "Build here / Build for all / Not planned",
+     "label": "Build here / Build all / Not planned",
      "does": "Saves the owner's answer on something Rahat does not do yet, for the finding that speaks for its group.",
      "calls": "app/actions/case-plan.answerCaseGap",
      "at": "app/team/[school]/plan/PlanForms.tsx:130"
@@ -19102,52 +19484,52 @@
      "label": "Attendance register (an item in For your information)",
      "to": "/parent/children/[studentId]",
      "when": "a child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/children/[studentId]",
      "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read notice (an item in For your information)",
      "to": "/parent/notices/[noticeId]",
      "when": "a notice for information sent in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[a notice] (a row of For your information in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See calendar (an item in For your information)",
      "to": "/parent/calendar",
      "when": "the school told families about a change to the calendar of a child's Class in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the school told the family about",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Welcome guide (an item in For your information)",
      "to": "/parent/guide",
      "when": "a child moved to another Section, or their Section has a new Class teacher, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the guide names each child's Section and Class teacher today"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/guide",
      "when": "Side menu, from the bell, a child who moved Section or has a new Class teacher in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Open message (after telling the school about an absence)",
@@ -19497,52 +19879,52 @@
      "label": "Attendance register (an item in For your information)",
      "to": "/parent/children/[studentId]",
      "when": "this child was absent on an earlier day in the last 30 days (the page itself, scrolled to the register)",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/children/[studentId]",
      "when": "Side menu, from the bell, a parent whose child was absent on an earlier day in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111",
+     "at": "components/app/InformationCard.tsx:118",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read notice (an item in For your information)",
      "to": "/parent/notices/[noticeId]",
      "when": "a notice for information sent in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[a notice] (a row of For your information in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice for information in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "See calendar (an item in For your information)",
      "to": "/parent/calendar",
      "when": "the school told families about a change to the calendar of this child's Class in the last 30 days",
-     "at": "components/app/InformationCard.tsx:83"
+     "at": "components/app/InformationCard.tsx:88"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/calendar",
      "when": "Side menu, from the bell, a change to the school calendar the school told the family about",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Welcome guide (an item in For your information)",
      "to": "/parent/guide",
      "when": "a child moved to another Section, or their Section has a new Class teacher, in the last 30 days, not cleared",
-     "at": "components/app/InformationCard.tsx:83",
+     "at": "components/app/InformationCard.tsx:88",
      "toNote": "the guide names each child's Section and Class teacher today"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
      "to": "/parent/guide",
      "when": "Side menu, from the bell, a child who moved Section or has a new Class teacher in the last 30 days",
-     "at": "components/app/InformationCard.tsx:111"
+     "at": "components/app/InformationCard.tsx:118"
     },
     {
      "label": "Download PDF (in 'Documents')",
@@ -20981,8 +21363,8 @@
      "text": "if (isAuthPage && user) {"
     }
    ],
-   "differences": "Only signed-out people see it. For anyone not on the Rahat team it signs nobody in, unless they have set a password on their own account themselves (#1022).",
-   "asBuilt": "Always open, whatever SIGN_IN_OPEN says, like /sign-in/team. Knowing the address lets no one in: Rahat gives a password only to a team account (team:password refuses every other), and Supabase answers an unknown address and a wrong password alike. Supabase itself still lets a signed-in person set a password on their own account, which opens only that account (#1022). Supabase refuses a password sign-in without the robot check's token where its CAPTCHA protection is on, as it refuses a request for a code. A team member who forgets the password is locked out until `npm run team:password` sets a new one: no emailed code opens a team account (audit F-106). Without the remember tick, the sign-in ends after 12 hours. A stronger sign-in for the team before the first real school is #1003."
+   "differences": "Only signed-out people see it. For anyone not on the Rahat team it signs nobody in, even with a password they set on their own account themselves (#1022).",
+   "asBuilt": "Always open, whatever SIGN_IN_OPEN says, like /sign-in/team. Knowing the address lets no one in: Rahat gives a password only to a team account (team:password refuses every other), and Supabase answers an unknown address and a wrong password alike. Supabase itself still lets a signed-in person set a password on their own account, but it opens nothing: check_sign_in() refuses a password sign-in to anyone not on the team, answered as a wrong password (#1022, migration 20261221233000). Supabase refuses a password sign-in without the robot check's token where its CAPTCHA protection is on, as it refuses a request for a code. A team member who forgets the password is locked out until `npm run team:password` sets a new one: no emailed code opens a team account (audit F-106). Without the remember tick, the sign-in ends after 12 hours. A stronger sign-in for the team before the first real school is #1003."
   },
   {
    "route": "/sign-up",
@@ -22358,7 +22740,7 @@
     "For the principal (anyone given 'Prepare and issue report cards and certificates') and the school's admin, 'Issue' beside Download on a Rahat document (pull request 10, the owner's answers 1a and 2b of 3 November 2026): the panel beside the page becomes 'Issue this document', with Kind (Certificate, Letter, Circular, Form, Something else; already chosen for a document started from one of the school's documents), About (the child it was made for; or a child to find by name; or 'No child. It is the school's own.' for a circular), Title, 'Show it to <child>'s family on Rahat' (ticked, with 'They see it on the child's page. Once shown, it can't be hidden again.'), what happens, and 'Issue', which asks 'Issue it now? Once issued, it can't be changed.' with 'Issue'",
     "Each issued copy above the page: 'Issued as NGPS/CT/2026-27/0001 on 3 November 2026 by you.', 'Filed on Aarav Test's record.' (or 'Filed with the school's documents.') with 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Replaced by NGPS/CT/2026-27/0002.' on a copy a printed correction replaced, 'Download PDF', and for the issuer 'Correct it' on a copy not replaced yet, and 'Show family' (asking 'Show family on Rahat? Once shown, it can't be hidden again.') when it is about a child and not shown yet. Refusals in words: no number prefix ('You can issue once it is set in School set-up \u203a Documents, the school admin's page.'), no current session, newest changes that couldn't be saved, someone else editing, nothing on the page, or 'Rahat numbered it \u2026 but couldn't print it, so nothing was issued.'",
     "Correcting an issued copy (pull request 10, part c; the owner's answers of 3 November 2026, 'Yes, it replaces it' and 'Both, old one marked replaced'): after 'Correct it', here or on the child's page, a tinted line above the page says 'You're correcting NGPS/CT/2026-27/0001. Change what's wrong, then press Issue: the new copy replaces NGPS/CT/2026-27/0001.' with Issue and Cancel, and editing starts for whoever may edit; someone who may only read it gets 'You're correcting \u2026, but you can only read this document. Press Save copy, change it in your own Workspace and issue it from there: it will replace \u2026.' with 'Save copy', and the copy opens with the same line. In the Issue panel, when an issued copy of the same kind and child is still standing, 'This replaces NGPS/CT/2026-27/0001, issued 3 November 2026', already ticked, with 'NGPS/CT/2026-27/0001 then reads \"Replaced by\" the new number, for staff, for the family and on the check page. Untick to issue it as a separate document.'; when the family has the copy it replaces, the family box stays ticked with 'Aarav Test's family has NGPS/CT/2026-27/0001, so they get the correction too.' A copy corrected meanwhile is refused in words: '\u2026 can't be replaced by this: it was corrected already, or it is of another kind or child. \u2026'",
-    "Everyone else who may edit a Rahat document (pull request 10, part b; the owner's answer of 3 November 2026) has 'Request issue' in place of Issue: the same panel, headed 'Request issue', with Kind, About and Title, 'Note' ('What it is for, or by when it is needed. You can leave it empty.'), what happens ('It goes to the principal and the school's admin, under Waiting for you. While it waits, nobody can change it; take it back to change something. \u2026') and 'Send it', which saves the newest words and ends editing first. While it waits the document stays exactly as sent: no editing and no Rename, and a line above the page says 'You sent this to be issued, today, 10:42 am. It waits as sent until the principal or the school's admin issues it or sends it back.' (or 'Priya Sharma sent this to be issued, \u2026' for its owner and editors) with the note quoted and, for the sender and the owner, 'Take back' ('Take back? It leaves the principal's and the admin's Waiting for you, and it can be changed again.', 'Take back'), after which editing starts again. Whoever may issue it reads 'Priya Sharma sent this to be issued, today, 10:42 am.' with the note, Issue (already open when they came from 'Issue', with the sender's kind, child and title) and 'Send back', which asks 'Changes needed' ('The sender sees this note on the document and in their Waiting for you.') with 'Send back'. Once sent back, the page says 'Anita Rao sent this back, today, 11:05 am:' with the note quoted and 'Change it, then send it to be issued again.', until it is sent again or issued",
+    "Everyone else who may edit a Rahat document (pull request 10, part b; the owner's answer of 3 November 2026) has 'Request issue' in place of Issue (and beside it, for an issuer who may issue only some kinds, migration 20261221230000): the same panel, headed 'Request issue', with Kind, About and Title, 'Note' ('What it is for, or by when it is needed. You can leave it empty.'), what happens ('It goes to whoever issues this kind of document, and to the school's admin, under Waiting for you. While it waits, nobody can change it; take it back to change something. \u2026') and 'Send it', which saves the newest words and ends editing first. While it waits the document stays exactly as sent: no editing and no Rename, and a line above the page says 'You sent this to be issued, today, 10:42 am. It waits as sent until whoever issues this kind of document issues it or sends it back.' (or 'Priya Sharma sent this to be issued, \u2026' for its owner and editors) with the note quoted and, for the sender and the owner, 'Take back' ('Take back? It leaves the Waiting for you of whoever issues it, and it can be changed again.', 'Take back'), after which editing starts again. Whoever may issue it reads 'Priya Sharma sent this to be issued, today, 10:42 am.' with the note, Issue (already open when they came from 'Issue', with the sender's kind, child and title) and 'Send back', which asks 'Changes needed' ('The sender sees this note on the document and in their Waiting for you.') with 'Send back'. Once sent back, the page says 'Anita Rao sent this back, today, 11:05 am:' with the note quoted and 'Change it, then send it to be issued again.', until it is sent again or issued",
     "For whoever may issue, 'It needs signatures before it is issued' in the Issue panel (the signing tail's S2): ticked, 'Who signs, in order' with 'Signer 1', 'Signer 2'\u2026 (a person from the school's current staff and 'Signs as', such as Class teacher or Checked by), 'Add signer' up to ten and Remove, then 'How it is completed': 'I sign last' (with 'Sign as') or 'I tap Complete once everyone has signed', what happens, and 'Start signing', which asks 'Send it for signing now? Once sent, it can't be changed.' with 'Send'",
     "A relieving letter about a member of staff (L11b; made from their page in School set-up): the admin alone has Issue. The panel names the person under 'About', with 'A letter about Imran Khan. Only the admin and Imran Khan can read it once it is issued.', offers only 'Letter' as the kind, and opens with 'It needs signatures before it is issued' ticked and the principal as the one signer, the admin's tap issuing it ('Signer 1' left to choose when the principal is the one leaving). Nobody else is offered 'Request issue' for it",
     "While an issue made from it collects signatures: 'Sent for signing as NGPS/CT/2026-27/0004: 1 of 3 signed.' above the page with 'Open signing'; nobody edits it meanwhile, and Issue is not offered"
@@ -22368,7 +22750,7 @@
      "label": "Editing (on opening, Edit, Take over)",
      "does": "Takes the two-minute lock, renewed while the page is open; Take over takes it from a colleague after the question",
      "calls": "app/actions/documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:359"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:361"
     },
     {
      "label": "Typing",
@@ -22386,31 +22768,31 @@
      "label": "Following a colleague's saves",
      "does": "Every 20 seconds while a colleague edits, reads the newest version and who is editing",
      "calls": "app/actions/documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:334"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:336"
     },
     {
      "label": "Save copy",
      "does": "Keeps the words on the page as '<name> (copy)' in the person's own Workspace",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:431"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:433"
     },
     {
      "label": "Save template",
      "does": "Saves what the person typed if they are editing, then keeps a copy of the newest version in their own Workspace as a template, named as the document, which New document offers to start from",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:441"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:443"
     },
     {
      "label": "Rename",
      "does": "Renames the document",
      "calls": "app/actions/documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:645"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:647"
     },
     {
      "label": "Restore",
      "does": "The owner brings a deleted document back",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:493"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:495"
     },
     {
      "label": "Download, then PDF or Word (a sheet: Excel or CSV; a presentation has none yet)",
@@ -22440,7 +22822,7 @@
      "label": "Save original",
      "does": "On a document, sheet or presentation made from an upload whose own page the person may not open (a colleague's file), saves that file under its own name through a ten-minute link",
      "calls": "app/actions/documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:502"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:504"
     },
     {
      "label": "Comment, Send reply",
@@ -22458,13 +22840,13 @@
      "label": "Versions, Preview",
      "does": "Reads the list of versions, and one version's page",
      "calls": "app/actions/documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:476"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:478"
     },
     {
      "label": "Name version, Restore",
      "does": "Saves the page as a new version, named, or with the older version's words",
      "calls": "app/actions/documents.saveWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1112"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1115"
     },
     {
      "label": "Share, access, Remove",
@@ -22500,19 +22882,19 @@
      "label": "Show family, then Show family to confirm",
      "does": "Shows an issued document about a child, not a report card, to the child's family from now on, once",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:567"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:569"
     },
     {
      "label": "Correct it",
      "does": "For the issuer, on an issued copy no printed correction has replaced: names it, so the next Issue offers to replace it; editing starts when the person may edit, and Cancel forgets it",
      "calls": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:915"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:918"
     },
     {
      "label": "Save copy",
      "does": "For an issuer correcting a document they may only read: keeps the words as '<name> (copy)' in their own Workspace; Open copy opens it with the copy being corrected still named",
      "calls": "app/actions/documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:431"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:433"
     },
     {
      "label": "Request issue, then Send it",
@@ -22524,13 +22906,13 @@
      "label": "Take back, then Take back to confirm",
      "does": "The sender, or the document's owner, closes the request while it waits, and editing starts again",
      "calls": "app/actions/issue-requests.takeBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:534"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:536"
     },
     {
      "label": "Send back, then Send back to confirm",
      "does": "Whoever may issue it returns a waiting document to its sender with a note saying what to change; it can be changed again",
      "calls": "app/actions/issue-requests.sendBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:547"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:549"
     },
     {
      "label": "Start signing, then Send",
@@ -22544,27 +22926,27 @@
      "label": "Workspace (back)",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:580"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:582"
     },
     {
      "label": "Open copy",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save copy, or Save copy to correct",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:977",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:980",
      "toNote": "/[school]/workspace/<the copy's id>, with ?correct=<the issued copy> when it was saved to correct one"
     },
     {
      "label": "Open template",
      "to": "/[school]/workspace/[documentId]",
      "when": "After Save template",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:955",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:958",
      "toNote": "/[school]/workspace/<the template's id>"
     },
     {
      "label": "Open original",
      "to": "/[school]/workspace/[documentId]",
      "when": "On a document, sheet or presentation made from an upload the person may open",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:694",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:699",
      "toNote": "/[school]/workspace/<the upload's id>, its own page with Open file and Save copy"
     },
     {
@@ -22596,20 +22978,20 @@
      "label": "Download PDF",
      "to": null,
      "when": "On each issued copy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:981",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:988",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Open signing",
      "to": "/[school]/signing/[signingId]",
      "when": "While an issue made from the document collects signatures",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:962"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:969"
     },
     {
      "label": "Start signing, then Send",
      "to": "/[school]/signing/[signingId]",
      "when": "Once it is sent for signing",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1175"
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1178"
     }
    ],
    "access": [

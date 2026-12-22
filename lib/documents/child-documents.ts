@@ -54,8 +54,14 @@ export type ChildDocument = {
 
 export type ChildDocuments = {
   documents: ChildDocument[];
-  /** Whether the person may issue for this child, so may show a document to the family. */
+  /** Whether the person may issue some kind of document for this child. */
   mayIssue: boolean;
+  /**
+   * The kinds the person may issue for this child (each kind has its own tick,
+   * migration 20261221230000): a copy of one of these may be corrected or shown
+   * to the family, and a certificate made.
+   */
+  kinds: string[];
   /** The family's finished signed copies the person may read, newest first. */
   signed: SignedCopyRow[];
   /** The files the family uploaded in answer to notices, newest first. */
@@ -67,7 +73,7 @@ export async function readChildDocuments(
   db: Db,
   r: { schoolId: string; studentId: string; userId: string },
 ): Promise<ChildDocuments> {
-  const [issued, may, signedCopies, family] = await Promise.all([
+  const [issued, may, kindsMay, reportCardsMay, signedCopies, family] = await Promise.all([
     db
       .from("issued_documents")
       .select("id, kind, number, title, issued_on, issued_by, family_visible_from, source_document_id, replaces_id")
@@ -77,13 +83,17 @@ export async function readChildDocuments(
       .order("issued_at", { ascending: false })
       .order("number", { ascending: false }),
     db.rpc("documents_may_issue", { s: r.schoolId, p_student: r.studentId }),
+    db.rpc("documents_kinds_i_issue", { s: r.schoolId, p_student: r.studentId }),
+    // Report cards have their own tick too; the Issue panel never offers them, so the list above leaves them out.
+    db.rpc("documents_may_issue_kind", { s: r.schoolId, p_student: r.studentId, p_kind: "report_card", p_about_staff: false }),
     db.rpc("child_signed_copies", { p_student: r.studentId }),
     readChildFamilyFiles(db, r.studentId),
   ]);
   const rows = readData(issued) ?? [];
   const mayIssue = readData(may) === true;
+  const kinds = [...(readData(reportCardsMay) === true ? ["report_card"] : []), ...((readData(kindsMay) as string[] | null) ?? [])];
   const signed = toSignedCopies(readData(signedCopies) ?? []);
-  if (rows.length === 0) return { documents: [], mayIssue, signed, family };
+  if (rows.length === 0) return { documents: [], mayIssue, kinds, signed, family };
 
   const names = await namesFor(db, r.schoolId, rows.map((x) => x.issued_by));
   const numberOf = new Map(rows.map((x) => [x.id, x.number]));
@@ -91,6 +101,7 @@ export async function readChildDocuments(
   const correctionOf = new Map(rows.filter((x) => x.replaces_id !== null).map((x) => [x.replaces_id as string, x.number]));
   return {
     mayIssue,
+    kinds,
     signed,
     family,
     documents: correctionsTogether(

@@ -249,7 +249,7 @@ export const NEXTGEN_BANK: readonly BankTask[] = [
     lang: "hinglish",
     words: "Partha Sen ko poore school ke bachchon ki health information dekhne do, Monday se",
     reads: [],
-    card: { tool: "give_ability", holds: { person: "Partha Sen", code: "health.manage", given: true, scope: "school" } },
+    card: { tool: "give_ability", holds: { person: "Partha Sen", code: "health.see", given: true, scope: "school" } },
     says: [],
   },
   { id: "settings-1", who: "admin", lang: "en", words: "What is our school's name in Rahat, and have we set a pass mark?", reads: ["school_settings"], card: null, says: ["NextGen Public School"] },

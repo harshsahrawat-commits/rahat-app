@@ -1,5 +1,5 @@
 // User journeys between a teacher and families (docs/user-journeys.md,
-// journeys 5, 6 and 17): a notice that reaches only the families it is for,
+// journeys 5, 6 and 18): a notice that reaches only the families it is for,
 // a parent's message with the teacher's reply, and a family keeping a
 // child's details right. What each expects comes from
 // decisions already recorded, never from what the code happens to do.
@@ -84,7 +84,7 @@ test("6. A parent's message and the teacher's reply: Pooja asks Tarun for anothe
   });
 });
 
-test("17. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
+test("18. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]/students", "/[school]/students/[studentId]");
   const address = "14 Civil Lines, Jaipur 302006";
 

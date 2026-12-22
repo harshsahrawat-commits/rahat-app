@@ -17,7 +17,7 @@
 
 import { Fragment } from "react";
 import Link from "next/link";
-import { INFO_COPY, keepHyphenatedWhole, type InfoItem } from "@/lib/waiting/information";
+import { INFO_COPY, arrivedOn, keepHyphenatedWhole, type InfoItem } from "@/lib/waiting/information";
 import { BELL_COPY } from "@/lib/waiting/items";
 
 /** A line whose hyphenated words never break at the hyphen: "mid-session", "4-A". */
@@ -53,12 +53,16 @@ function FromRahatTag() {
 /** The card on the home page: what, the second line, its link and Clear, and `below` across the card when the side hands one in. */
 export default function InformationCard({
   item,
-  isNew,
+  isNew = false,
+  showDay = false,
   clear,
   below,
 }: {
   item: InfoItem;
-  isNew: boolean;
+  /** The "New" tag, for staff; a parent's item never has it. */
+  isNew?: boolean;
+  /** The day the item arrived, in place of "New" (a parent's; Rahat records no parent's visits). */
+  showDay?: boolean;
   clear: React.ReactNode;
   below?: React.ReactNode;
 }) {
@@ -77,6 +81,7 @@ export default function InformationCard({
             <Line text={item.detail} />
           </p>
         ) : null}
+        {showDay ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{arrivedOn(item.arrivedAt)}</p> : null}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <Link
@@ -96,12 +101,14 @@ export default function InformationCard({
 /** The same item in the bell's list: the row opens it, and Clear sits beside it. */
 export function InformationRow({
   item,
-  isNew,
+  isNew = false,
+  showDay = false,
   clear,
   onOpen,
 }: {
   item: InfoItem;
-  isNew: boolean;
+  isNew?: boolean;
+  showDay?: boolean;
   clear: React.ReactNode;
   onOpen?: () => void;
 }) {
@@ -124,6 +131,7 @@ export function InformationRow({
             <Line text={item.detail} />
           </span>
         ) : null}
+        {showDay ? <span className="block text-muted text-[15px] leading-[1.5]">{arrivedOn(item.arrivedAt)}</span> : null}
       </Link>
       {clear}
     </li>

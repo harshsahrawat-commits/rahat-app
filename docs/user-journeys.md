@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-21 at d221f3f
+verified: 2026-12-22 at e7d9d7d
 ---
 # The user journeys
 
@@ -47,15 +47,18 @@ the product map (`walks()` in `journeys/kit.ts`).
 | 14 | The doors stay shut: Omar (principal at Other School) on Dev School's Students page, Pooja on Diya's page, a visitor not signed in on Dev School's home | `journeys/doors.journey.ts` | Yes |
 | 15 | A staff member's page: Tarun opens his page from Your page on My details and sees Class teacher of 4-A in the school's records with his substitutions and leave, beside what Rahat has learned, still empty because no work records of his show a pattern; he asks the admin to change it with Request change; Anita (admin) finds "My page" under Messages; Sunita finds him under People in her side menu (Harsh's answer (a), 14 December 2026) and reads his Class and what Rahat has learned on his page, nothing of his pay, and no Request change or Delete, which are his alone (every employee reads it, Harsh, 14 December 2026; the memory page plan, P2, P5, P6 and P8). A Part B line and its Delete are not walked, because the test stack's sample school has no past work records and runs no nightly checks; `lib/staff-page/staff-page.integration.test.ts` and `app/actions/staff-page.test.ts` cover them | `journeys/teachers.journey.ts` | Yes |
 | 16 | A child's page: Sunita (teacher; Class teacher of 8-A), who is given none of Aarav's subjects (child in 4-A; the sample timetable has her teach 4-A's Hindi, but reading a child's details follows teaching assignments, not the timetable), finds him under Students and reads his "In an emergency" box (blood group, conditions, allergies, and Pooja, his mother, as main contact), but not his health notes or what Rahat has learned about him; Arun (Accounts; looks after salaries) reads the same box; Tarun (Class teacher of 4-A) reads the box, the health notes, "What colleagues know" and "What the numbers show"; Arun opens Aarav's attendance page and is told there are no days he can see, and Tarun reads Aarav's marked days there, month by month (the page an attendance line opens, Harsh, 16 December 2026; every employee sees the box, Harsh, 14 December 2026, in place of audit F-003's readers for these facts; the memory page plan, check 4, P1 and P8). A line in either part, its Wrong or Not useful, and what the family was told are not walked, because the test stack writes no note lines (`MEMORY_NOTE_LINES` is off) and runs no nightly checks; `supabase/rls.integration.test.ts`, `lib/memory/child-page-lines.test.ts` and `app/actions/memory-page.test.ts` cover them | `journeys/teachers.journey.ts` | Yes |
-| 17 | A family keeps a child's details right, and the office reads them: Pooja (parent; mother of Aarav in 4-A), who holds the family's only sign-in and so is not asked "Who is this?", changes the family's address under Details on Aarav's page and adds his Aadhaar, which she left blank at admission; each applies when she saves it, with nobody approving it, and Changes shows each with "Updated by Pooja Parent Test (mother)" and the day; the admission number, which the school keeps, has no Change (a change applies on save and the page keeps who changed what, Harsh, 23 September and 2 December 2026, audit F-004, F-007, F-008, F-010; the families-own-details plan, P2); then Omkar (office; admits children) opens Aarav's record and reads the address and Aadhaar under Personal details and Pooja's two changes under Changes by the family, with nothing there to change (the database refuses the office and the admin, audit F-001 c; P2b). "Who is this?" with two parents, a parent who signs in separately and the refusals are not walked, because the sample school has one parent per child; `app/api/parent/children/[studentId]/details/route.test.ts`, `lib/parent/details.test.ts` and `supabase/rls.integration.test.ts` cover them | `journeys/families.journey.ts` | Yes |
+| 17 | A leaver's notes reach whoever takes her work (#1337): Anita (admin) adds Neha Kapoor as a TGT teacher, saves today as the last day of Sunita (teacher; Class teacher of 8-A, teaches 8-A and 4-A's Hindi), and under "After Sunita leaves" gives everything nobody has taken to Neha from tomorrow; Sunita finds Handover notes under Before your last day and saves a note for Hindi, 4-A; Anita opens Sunita's handover from her page and reads that Hindi, 4-A is taken by Neha from tomorrow, with the note, and the PDF she downloads holds it too; Neha, signed in today, has no Handed over to you and reads "There is nothing here for you." on the handover, because each part opens to whoever took it only from the day after the last day (Harsh, 3 December 2026). A run cannot wait for tomorrow, so Neha's view from the day after is checked on a real database instead ("check 2: on Thursday 31 December Mr Verma sees nothing of her package; on Friday 1 January he sees two parts ...", `supabase/rls.integration.test.ts`) | `journeys/welcome.journey.ts` | Yes |
+| 18 | A family keeps a child's details right, and the office reads them: Pooja (parent; mother of Aarav in 4-A), who holds the family's only sign-in and so is not asked "Who is this?", changes the family's address under Details on Aarav's page and adds his Aadhaar, which she left blank at admission; each applies when she saves it, with nobody approving it, and Changes shows each with "Updated by Pooja Parent Test (mother)" and the day; the admission number, which the school keeps, has no Change (a change applies on save and the page keeps who changed what, Harsh, 23 September and 2 December 2026, audit F-004, F-007, F-008, F-010; the families-own-details plan, P2); then Omkar (office; admits children) opens Aarav's record and reads the address and Aadhaar under Personal details and Pooja's two changes under Changes by the family, with nothing there to change (the database refuses the office and the admin, audit F-001 c; P2b). "Who is this?" with two parents, a parent who signs in separately and the refusals are not walked, because the sample school has one parent per child; `app/api/parent/children/[studentId]/details/route.test.ts`, `lib/parent/details.test.ts` and `supabase/rls.integration.test.ts` cover them | `journeys/families.journey.ts` | Yes |
 
-The 14 journeys of the plan are in place; journey 15 joined with the staff page and journey 16 with the child's page (14 December 2026).
+The 14 journeys of the plan are in place; journey 15 joined with the staff page and journey 16 with the child's page (14 December 2026), journey 17 with the staff handover package (22 December 2026, #1337) and journey 18 with a family keeping its child's details (22 December 2026).
 
-Journeys that add people to the school (7 and 11) live in
+Journeys that add people to the school (7, 11 and 17) live in
 `journeys/welcome.journey.ts`, which runs last: Playwright takes the files in
 the order of their names, and the journeys before it count the children of
 4-A and the teachers free for a substitution as the sample school has them.
-A new journey that adds people goes there too.
+A new journey that adds people goes there too. Journey 17 also ends Sunita's
+work at the end of today, so it stays the last journey of that file, and of
+the run.
 
 ## The kit
 
@@ -75,6 +78,13 @@ or button it lands on. A page that arrives by a full load (an address, a
 reload, or a plain link) is drawn by the server first, and text typed before
 React takes over is wiped when it does; a person is slower than that, a
 script is not. The kit waits in one place, so no journey has to.
+
+Every address a journey opens starts from a quiet page: the kit first waits
+(at most 3 seconds) until the page before has no request in flight, because
+opening an address while that page is still working can make Chrome cancel
+it (`net::ERR_ABORTED`, #1359, journey 11's last step). If an address still
+fails to open, the error lists the requests still open and the page's last
+moves, so the cause is on the check's result.
 
 A failed journey is never run again to look for a pass (`retries: 0` in
 `journeys/playwright.config.ts`, the owner's rule of 8 December 2026): one
