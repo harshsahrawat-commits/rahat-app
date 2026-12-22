@@ -13840,6 +13840,8 @@ export type Database = {
       }
       admin_hand_on_finished: { Args: { p_hand_over: number; p_step: string }; Returns: undefined }
       admin_hand_on_offered: { Args: { p_school: string; p_staff: string }; Returns: boolean }
+      admin_hand_on_settle: { Args: { p_hand_over: number }; Returns: boolean }
+      admin_hand_on_sign_in: { Args: { p_email: string; p_user: string }; Returns: undefined }
       // Kept by hand: the account's sign-in and the payload's words can be empty
       // (an account no longer signed in, an address the account never had).
       admin_hand_ons_to_finish: {

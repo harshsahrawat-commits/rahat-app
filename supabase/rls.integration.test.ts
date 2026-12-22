@@ -47,6 +47,7 @@ import {
   isValidSettingValue,
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
+import { SIGN_IN_ADDRESS_CASES } from "../lib/test-utils/sign-in-address-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
@@ -55851,7 +55852,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 22: Rahat tells the next holder only on the account's latest hand-over, while its sign-in is still that address: handed from Anita to Kavita, to Ravi and back to Kavita with no note gone, only the last hand-over tells Kavita, each one still tells the person before, and once Kavita changes her address the note to her old one is no longer sent", async () => {
+    it("check 22: Rahat tells the next holder only on the account's latest hand-over, while its sign-in is still that address, and the person before only while their address no longer opens the account: handed from Anita to Kavita, to Ravi and back to Kavita with no note gone, only the last hand-over tells Kavita, Anita and Ravi are told, Kavita is never told the account left her, even once she changes her address, and the steps written for one hand-over never count for another (part 45's third review of #1571)", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         await as(P1);
@@ -55870,14 +55871,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           return rows.map((r) => ({ ...r, hand_over: Number(r.hand_over) }));
         };
+        // The hand-over to Ravi would tell Kavita's address that it no longer opens the account, and it does again:
+        // not listed (part 45's third review of #1571 found this expected as told, which was untrue).
+        expect(toRavi.previous_email).toBe(KAVITA);
         expect(await clock()).toEqual([
           { hand_over: Number(toKavita.hand_over), previous_email: "adm@example.test", tell_next: false, tell_before: true },
-          { hand_over: Number(toRavi.hand_over), previous_email: KAVITA, tell_next: false, tell_before: true },
           { hand_over: Number(back.hand_over), previous_email: "ravi.menon@example.test", tell_next: true, tell_before: true },
         ]);
-        // Kavita changes the address she signs in with (her account settings): a note to the old one would be untrue.
+        // Anita's note on the first hand-over goes and is written down: it is that hand-over's alone, and the last
+        // hand-over still has both its notes to send.
+        await client.query("set local role service_role");
+        await client.query("select admin_hand_on_finished($1, 'told_before')", [toKavita.hand_over]);
+        await client.query("select admin_hand_on_finished($1, 'told_next')", [toKavita.hand_over]);
+        await as(null);
+        expect(await clock()).toEqual([
+          { hand_over: Number(back.hand_over), previous_email: "ravi.menon@example.test", tell_next: true, tell_before: true },
+        ]);
+        // Kavita changes the address she signs in with (her account settings): a note to the old one would be untrue,
+        // and her old address is still not told that the account left her, for it was handed back to her.
         await client.query("update auth.users set email = 'kavita.home@example.test' where id = $1", [ADM]);
-        expect((await clock()).map((r) => r.tell_next)).toEqual([false, false, false]);
+        expect(await clock()).toEqual([
+          { hand_over: Number(back.hand_over), previous_email: "ravi.menon@example.test", tell_next: false, tell_before: true },
+        ]);
       });
     });
     it("check 23: a hand-over that stops at its very last step, writing its line in the ledger, changes nothing at all: Anita's account keeps her name and address, still signs in with her address on every device she was signed in on, and keeps her diary, so nothing is half done for Rahat's server or its clock to finish", async () => {
@@ -55927,6 +55942,147 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await handOn(adm)).toMatchObject({ previous_name: "adm", previous_email: "adm@example.test" });
         await as(null);
         expect(await state()).toMatchObject({ full_name: "Kavita Rao", signs_in: KAVITA, identity: KAVITA, sessions: 0, tokens: 0, diary: 0, lines: 1 });
+      });
+    });
+
+    it("check 24: a sign-in Anita finishes in the same second as Hand on still ends: when her code was read just before the hand-over and her session written just after it, or an address change of hers was confirmed just after it, Rahat's server, straight after the database answers, ends that session, clears her codes and puts the sign-in back on Kavita's address; it leaves alone a hand-over that is not the account's latest or is over a minute old, so Kavita's own sign-in later stays; and nobody signed in can ask for it (part 45's third review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query(
+          "insert into auth.identities (user_id, provider, provider_id, identity_data) values ($1::uuid, 'email', $1::text, jsonb_build_object('sub', $1::text, 'email', 'adm@example.test', 'email_verified', true))",
+          [ADM],
+        );
+        await as(P1);
+        const first = await handOn(adm);
+        await as(null);
+        const settle = async (hand: number): Promise<boolean | string> => {
+          await client.query("set local role service_role");
+          await client.query("savepoint settle");
+          try {
+            const ended = one(await client.query<{ e: boolean }>("select admin_hand_on_settle($1) as e", [hand])).e;
+            await client.query("release savepoint settle");
+            return ended;
+          } catch (e) {
+            await client.query("rollback to savepoint settle");
+            return (e as PgError).hint ?? "no hint";
+          } finally {
+            await as(null);
+          }
+        };
+        const signIn = async () =>
+          one(
+            await client.query(
+              `select u.email, i.email as identity, u.email_change as pending, u.recovery_token as code,
+                      (select count(*) from auth.sessions s where s.user_id = u.id)::int as sessions,
+                      (select count(*) from auth.refresh_tokens t where t.user_id = u.id::text)::int as tokens
+                 from auth.users u join auth.identities i on i.user_id = u.id and i.provider = 'email'
+                where u.id = $1`,
+              [ADM],
+            ),
+          );
+        const kavitas = { email: KAVITA, identity: KAVITA, pending: "", code: "", sessions: 0, tokens: 0 };
+        // Nothing left over: nothing to end.
+        expect(await settle(first.hand_over)).toBe(false);
+        expect(await signIn()).toEqual(kavitas);
+        // As GoTrue writes it when it read Anita's code just before the hand-over and waited for it to finish: her session,
+        // its refresh token, and a code she asked for in the same instant, all after the hand-over.
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        await client.query("insert into auth.refresh_tokens (user_id) values ($1::text)", [ADM]);
+        await client.query("update auth.users set recovery_token = 'anitas-code' where id = $1", [ADM]);
+        expect(await settle(first.hand_over)).toBe(true);
+        expect(await signIn()).toEqual(kavitas);
+        // An address change Anita confirmed in the same second writes her new address on the identity and the account.
+        await client.query("update auth.identities set identity_data = identity_data || '{\"email\": \"anita.home@example.test\"}'::jsonb where user_id = $1", [ADM]);
+        await client.query("update auth.users set email = 'anita.home@example.test', email_change = 'anita.work@example.test' where id = $1", [ADM]);
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        expect(await settle(first.hand_over)).toBe(true);
+        expect(await signIn()).toEqual(kavitas);
+        // Caught halfway, with only the identity written yet: that is left over too.
+        await client.query("update auth.identities set identity_data = identity_data || '{\"email\": \"anita.home@example.test\"}'::jsonb where user_id = $1", [ADM]);
+        expect(await settle(first.hand_over)).toBe(true);
+        expect(await signIn()).toEqual(kavitas);
+        expect(await settle(first.hand_over)).toBe(false);
+        // A minute on, Kavita signs in: asking again leaves her session alone, as it does for a hand-over that is not the latest.
+        const later = await insId(
+          "insert into events (school_id, entity_type, entity_id, action, payload, created_at) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('user_id', $3::text, 'next_email', $4::text), now() - interval '61 seconds') returning id::text",
+          [S1, adm, ADM, KAVITA],
+        );
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        expect(await settle(Number(later))).toBe(false);
+        expect(await settle(first.hand_over)).toBe(false);
+        expect(await signIn()).toMatchObject({ email: KAVITA, sessions: 1 });
+        expect(await settle(0)).toBe("admin_hand_on_step");
+        for (const uid of [ADM, P1, TPRI]) {
+          await as(uid);
+          expect((await attempt("select admin_hand_on_settle($1)", [first.hand_over]))?.code, uid).toBe("42501");
+        }
+        await as(null);
+      });
+    });
+
+    it("check 25: the database takes only an address Supabase's sign-in takes, the same as the Hand on form (lib/staff-page/hand-on.ts): \"kavita@example.com,\" with its comma, quotes, brackets, a colon, an empty part or a part that begins or ends with a hyphen are refused and change nothing, and every address the form takes is handed on (part 45's third review of #1571)", async () => {
+      const refused = SIGN_IN_ADDRESS_CASES.filter((c) => !c.signsIn);
+      const taken = SIGN_IN_ADDRESS_CASES.filter((c) => c.signsIn);
+      expect(refused.length).toBeGreaterThan(0);
+      expect(taken.length).toBeGreaterThan(0);
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        for (const { address, why } of refused) {
+          expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", address]), `${address}: ${why}`).toBe("admin_hand_on_email");
+        }
+        await as(null);
+        expect(await accountRow(adm)).toMatchObject({ full_name: "adm", email: "adm@example.test", handed: false });
+      });
+      for (const { address, why } of taken) {
+        await inTx(async (as) => {
+          const adm = await staffOf(ADM);
+          await as(P1);
+          expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", address]), `${address}: ${why}`).toBe("no error");
+          await as(null);
+          expect((await accountRow(adm)).email, why).toBe(address.toLowerCase());
+        });
+      }
+    });
+
+    it("check 26: Rahat's clock stops trying to tell either address 12 hours after a hand-over, so a note that can never go does not keep every hour's run unfinished, and it still removes the diary's copies; a hand-over 11 hours old is still told, but never to Anita's address while it opens the account again (part 45's third review of #1571)", async () => {
+      const clock = async (adm: string) => {
+        await client.query("set local role service_role");
+        const rows = (
+          await client.query<{ tell_next: boolean; tell_before: boolean; copies: string[] }>(
+            "select tell_next, tell_before, copies from admin_hand_ons_to_finish('15 minutes'::interval) where staff_id = $1",
+            [adm],
+          )
+        ).rows;
+        await client.query("reset role");
+        return rows;
+      };
+      const line = async (hours: number, copies: string[]) =>
+        client.query(
+          `insert into events (school_id, entity_type, entity_id, action, payload, created_at)
+           values ($1, 'staff', $2, 'staff.admin_account_handed_on',
+                   jsonb_build_object('user_id', $3::text, 'previous_name', 'Anita Rao', 'previous_email', 'anita.home@example.test',
+                                      'next_name', 'adm', 'next_email', 'adm@example.test', 'by_name', 'Mrs Kapoor', 'copies', $4::jsonb),
+                   now() - make_interval(hours => $5))`,
+          [S1, await staffOf(ADM), ADM, JSON.stringify(copies), hours],
+        );
+      await inTx(async () => {
+        await line(11, []);
+        expect(await clock(await staffOf(ADM))).toEqual([{ tell_next: true, tell_before: true, copies: [] }]);
+      });
+      await inTx(async () => {
+        await line(13, []);
+        expect(await clock(await staffOf(ADM))).toEqual([]);
+      });
+      await inTx(async () => {
+        await line(13, ["copy-anita"]);
+        expect(await clock(await staffOf(ADM))).toEqual([{ tell_next: false, tell_before: false, copies: ["copy-anita"] }]);
+      });
+      // The Rahat team put the account's sign-in back on Anita's address (Supabase's dashboard): neither note is true.
+      await inTx(async () => {
+        await line(11, []);
+        await client.query("update auth.users set email = 'anita.home@example.test' where id = $1", [ADM]);
+        expect(await clock(await staffOf(ADM))).toEqual([]);
       });
     });
   });

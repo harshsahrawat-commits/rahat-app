@@ -6,7 +6,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * mocked. Who may hand which account on, and what is erased, is the
  * database's, and so is moving the sign-in and ending its sessions, in the
  * same transaction (the RLS suite's "the admin account handed on", checks 1
- * to 22); here: the checks that come first, that nothing is asked of the
+ * to 24); here: the checks that come first, that nothing is asked of the
  * admin client before the database says yes, what each refusal says, who is
  * told and under which key, that only a note that went is written down, and
  * that the diary's copies go after answering.
@@ -91,13 +91,35 @@ describe("handOnAdminAccount", () => {
     });
     expect(mockTo).toHaveBeenCalledWith(NOTE, `rahat-admin-hand-on-${SCHOOL}-41-next`);
     expect(mockFrom).toHaveBeenCalledWith({ ...NOTE, previousEmail: "anita@example.test" }, `rahat-admin-hand-on-${SCHOOL}-41-before`);
-    // The sign-in moved inside the database's answer: the server only writes down the notes that went.
+    // The sign-in moved inside the database's answer: the server settles a sign-in finished in that same second
+    // (part 45's third review of #1571), then only writes down the notes that went, each after it went.
     expect(mockAdmin.rpc.mock.calls).toEqual([
+      ["admin_hand_on_settle", { p_hand_over: 41 }],
       ["admin_hand_on_finished", { p_hand_over: 41, p_step: "told_next" }],
       ["admin_hand_on_finished", { p_hand_over: 41, p_step: "told_before" }],
     ]);
-    expect(mockTo.mock.invocationCallOrder[0]!).toBeLessThan(mockAdmin.rpc.mock.invocationCallOrder[0]!);
+    expect(mockTo.mock.invocationCallOrder[0]!).toBeLessThan(mockAdmin.rpc.mock.invocationCallOrder[1]!);
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("ends a sign-in Anita finished in the same second as Hand on: straight after the database answers, before any note goes, Rahat's server asks the database to settle the account, says so in the log when one was ended, and still tells both addresses when the settle fails (part 45's third review of #1571)", async () => {
+    setup();
+    mockAdmin.rpc.mockImplementation(async (fn: string) => (fn === "admin_hand_on_settle" ? { data: true, error: null } : { data: null, error: null }));
+    expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: true, told: { before: true, next: true } });
+    expect(mockAdmin.rpc.mock.calls[0]).toEqual(["admin_hand_on_settle", { p_hand_over: 41 }]);
+    expect(mockAdmin.rpc.mock.invocationCallOrder[0]!).toBeLessThan(mockTo.mock.invocationCallOrder[0]!);
+    expect(mockAdmin.rpc.mock.invocationCallOrder[0]!).toBeLessThan(mockFrom.mock.invocationCallOrder[0]!);
+    expect(console.error).toHaveBeenCalledWith("[admin-hand-on] hand-over 41: a sign-in finished in the same second was ended");
+
+    vi.clearAllMocks();
+    setup();
+    mockAdmin.rpc.mockImplementation(async (fn: string) =>
+      fn === "admin_hand_on_settle" ? { data: null, error: { code: "08006", message: "connection lost" } } : { data: null, error: null },
+    );
+    expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: true, told: { before: true, next: true } });
+    expect(console.error).toHaveBeenCalledWith("[admin-hand-on] admin_hand_on_settle failed:", { code: "08006", message: "connection lost" });
+    expect(mockTo).toHaveBeenCalledTimes(1);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
   });
 
   it("removes the copies of Anita's diary from Supermemory by their ids after answering, never the whole space Kavita's own diary now shares, and leaves the step for Rahat's clock to write after it removes them again", async () => {
@@ -178,7 +200,10 @@ describe("handOnAdminAccount", () => {
     setup();
     mockFrom.mockResolvedValue({ ok: false, skipped: false, error: "bounced" });
     expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: true, told: { before: false, next: true } });
-    expect(mockAdmin.rpc.mock.calls).toEqual([["admin_hand_on_finished", { p_hand_over: 41, p_step: "told_next" }]]);
+    expect(mockAdmin.rpc.mock.calls).toEqual([
+      ["admin_hand_on_settle", { p_hand_over: 41 }],
+      ["admin_hand_on_finished", { p_hand_over: 41, p_step: "told_next" }],
+    ]);
     // An account with no address before had nobody to tell; a copy of Rahat that sends no email told nobody.
     vi.clearAllMocks();
     setup({ "rpc.hand_on_admin_account": { data: { ...HANDED, previous_email: null } } });
@@ -186,7 +211,7 @@ describe("handOnAdminAccount", () => {
     mockTo.mockResolvedValue({ ok: false, skipped: true });
     expect(await handOnAdminAccount("sunrise", ANITAS_ACCOUNT, KAVITA)).toMatchObject({ ok: true, told: { before: true, next: false } });
     expect(mockFrom).not.toHaveBeenCalled();
-    expect(mockAdmin.rpc).not.toHaveBeenCalled();
+    expect(mockAdmin.rpc.mock.calls).toEqual([["admin_hand_on_settle", { p_hand_over: 41 }]]);
   });
 
   it("a note that went but whose step could not be written still answers done; Rahat's clock sends it again under the same key, which Resend sends only once", async () => {

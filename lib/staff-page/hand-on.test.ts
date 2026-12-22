@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { SIGN_IN_ADDRESS_CASES } from "@/lib/test-utils/sign-in-address-cases";
 import { checkHandOn, handedOn, handOnRefusal } from "./hand-on";
 
 // The hand-over's own migration: every refusal it raises is put into words here.
@@ -21,6 +22,12 @@ describe("handing the admin account on, before the database is asked", () => {
     expect(checkHandOn({ name: "Kavita", email: "kavita at example.test" })).toMatchObject({ ok: false, field: "email" });
     expect(checkHandOn({ name: "Kavita", email: `${"k".repeat(250)}@e.in` })).toMatchObject({ ok: false, field: "email" });
     expect(checkHandOn(null)).toMatchObject({ ok: false, field: "name" });
+  });
+
+  it("takes only an address Supabase's sign-in service takes, so a comma pasted from a list is refused before anything changes (part 45's third review of #1571)", () => {
+    for (const { address, signsIn, why } of SIGN_IN_ADDRESS_CASES) {
+      expect(checkHandOn({ name: "Kavita Rao", email: address }).ok, `${address}: ${why}`).toBe(signsIn);
+    }
   });
 });
 

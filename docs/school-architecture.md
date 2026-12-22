@@ -1284,7 +1284,9 @@ children yet.
   with the first month that begins on or after the hand-over
   (`my_own_pay_from()`). In the same database step the sign-in moves to the
   new address, anything pending on it is cleared and the account is signed
-  out on every device, so nothing is left half done. Rahat then emails both
+  out on every device, so nothing is left half done; a sign-in the person
+  before finished in that same second is ended by Rahat's server straight
+  after (`admin_hand_on_settle()`). Rahat then emails both
   addresses and removes the old diary's Supermemory copies; a note or a
   removal its server did not finish is done by Rahat's clock
   (`admin_hand_ons_to_finish()`).

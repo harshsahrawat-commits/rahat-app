@@ -8,7 +8,6 @@
  * refuses anyone else (the RLS suite's check 10 compares the two).
  */
 
-import { EMAIL_REGEX } from "@/lib/contact";
 import { cleanName } from "@/lib/school/validate";
 import { FIELD_LIMITS, tooLong } from "@/lib/text-input";
 import { HAND_ON_WORDS as W } from "./hand-on-words";
@@ -27,6 +26,15 @@ export type HandOnRefusal = { ok: false; error: string; field?: HandOnField };
 /** The longest address the database takes (hand_on_admin_account()). */
 const EMAIL_LIMIT = 254;
 
+/**
+ * An address Supabase's sign-in takes, lowercased: the form the HTML standard calls a valid email address, which
+ * GoTrue checks before it sends a code, with a dot after the @ as Rahat has always asked. Stricter than the shared
+ * EMAIL_REGEX (lib/contact.ts), which takes "kavita@example.com," with its comma: moved to such an address, the
+ * account would open for nobody (part 45's third review of #1571). hand_on_admin_account() checks the same, and both
+ * are tried on lib/test-utils/sign-in-address-cases.ts.
+ */
+const SIGN_IN_ADDRESS = /^[a-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
 /** The next person's name and address as the database will store them, or what is wrong with them. */
 export function checkHandOn(input: { name?: string | null; email?: string | null } | null | undefined):
   | { ok: true; name: string; email: string }
@@ -35,7 +43,7 @@ export function checkHandOn(input: { name?: string | null; email?: string | null
   if (!name) return { ok: false, error: W.refusals.nameRequired, field: "name" };
   if (tooLong(name, FIELD_LIMITS.fullName)) return { ok: false, error: W.refusals.nameTooLong, field: "name" };
   const email = (input?.email ?? "").trim().toLowerCase();
-  if (!EMAIL_REGEX.test(email) || email.length > EMAIL_LIMIT) return { ok: false, error: W.refusals.emailInvalid, field: "email" };
+  if (!SIGN_IN_ADDRESS.test(email) || email.length > EMAIL_LIMIT) return { ok: false, error: W.refusals.emailInvalid, field: "email" };
   return { ok: true, name, email };
 }
 

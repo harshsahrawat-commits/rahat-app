@@ -15,7 +15,9 @@
  * account, moves its sign-in to that address and ends every session, erases
  * the person before's diary, chats with Rahat and the rest of what is erased
  * when someone leaves, and writes the ledger line. A stop before it commits
- * changes nothing; once it commits, nobody signed in before is still in.
+ * changes nothing; once it commits, nobody signed in before is still in,
+ * once the server has settled a sign-in Supabase finished in that same second
+ * (admin_hand_on_settle()), straight after the database answers.
  *
  * What is left is Rahat's server's (lib/staff-page/hand-on-finish.ts): it
  * tells both addresses before answering, and removes the old diary's
@@ -81,6 +83,13 @@ export async function handOnAdminAccount(
   if (handed.error) return handOnRefusal(handed.error) ?? failed("hand_on_admin_account", handed.error);
   const account = handedOn(handed.data);
   if (!account) return failed("hand_on_admin_account answer", handed.data);
+
+  // A sign-in the person before finished in the same second as the hand-over is written by Supabase just
+  // after it (admin_hand_on_settle(), migration 20261223150000): settled before any note says the address
+  // no longer opens the account. A settle that fails is logged; the hand-over itself is done.
+  const settled = await admin.rpc("admin_hand_on_settle", { p_hand_over: account.handOver });
+  if (settled.error) console.error("[admin-hand-on] admin_hand_on_settle failed:", settled.error);
+  else if (settled.data === true) console.error(`[admin-hand-on] hand-over ${account.handOver}: a sign-in finished in the same second was ended`);
 
   // The person before's diary copies go after answering, as for a leaver: what they held is already erased.
   // Not written as done here: the clock removes them again after fifteen minutes, in case a copy was on its way.

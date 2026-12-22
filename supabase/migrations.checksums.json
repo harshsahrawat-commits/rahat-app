@@ -262,6 +262,6 @@
     "20261222170000_office_types_a_childs_apaar_id_and_pen.sql": "sha256:61b4533553e46460f2b654337175d41f28d5a4fcc4348d0403a5da4472aa7398",
     "20261222175000_families_keep_a_contact_email.sql": "sha256:b69e6b772fe5a6675d7b6435da6aaaa237c621ce2e8bf1afe7c23efc27fca869",
     "20261222180000_a_leave_approver_for_departments.sql": "sha256:06b08aea75c715009829db469baa6da10b6222e7d9a8bdc87c1d92cc5de44524",
-    "20261223150000_the_admin_account_handed_on.sql": "sha256:8ac76f685432aa3b3badc625f0d9c15c2e1de67b5aae694c4549421766d10121"
+    "20261223150000_the_admin_account_handed_on.sql": "sha256:11de62767fe69c922bdb7533646bf244445ac373c7c96d5da03941b20ca09e3e"
   }
 }

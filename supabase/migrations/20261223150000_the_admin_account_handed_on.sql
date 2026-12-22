@@ -217,6 +217,41 @@ create trigger admin_handed_on_line_guard
 
 -- ─── §3 handing the account on ──────────────────────────────────────────────
 
+-- The account's sign-in moves to the next holder's address as GoTrue's admin
+-- update moves it: the address, confirmed, on the account and on its email
+-- identity (whose email column follows its identity_data), with every
+-- pending address change, code and token cleared and no phone left to sign
+-- in with, since GoTrue's own code check needs no session. Every session
+-- ends: GoTrue refuses a token whose session row is gone and the app asks
+-- GoTrue on every request (auth_end_sessions()), so the person before is
+-- signed out at once. Called only inside hand_on_admin_account() and
+-- admin_hand_on_settle(), which have checked the account and the address:
+-- nobody may call it.
+create function public.admin_hand_on_sign_in(p_user uuid, p_email text) returns void
+language plpgsql set search_path = '' as $$
+begin
+  update auth.users u
+     set email = p_email, email_confirmed_at = coalesce(u.email_confirmed_at, now()), updated_at = now(),
+         email_change = '', email_change_token_new = '', email_change_token_current = '',
+         email_change_confirm_status = 0, email_change_sent_at = null,
+         confirmation_token = '', recovery_token = '', reauthentication_token = '',
+         phone = null, phone_confirmed_at = null, phone_change = '', phone_change_token = '',
+         phone_change_sent_at = null
+   where u.id = p_user;
+  update auth.identities i
+     set identity_data = coalesce(i.identity_data, '{}'::jsonb)
+                         || jsonb_build_object('email', p_email, 'email_verified', true),
+         updated_at = now()
+   where i.user_id = p_user and i.provider = 'email';
+  if to_regclass('auth.one_time_tokens') is not null then
+    execute 'delete from auth.one_time_tokens where user_id = $1' using p_user;
+  end if;
+  delete from auth.refresh_tokens t where t.user_id = p_user::text;
+  delete from auth.sessions s where s.user_id = p_user;
+end;
+$$;
+revoke execute on function public.admin_hand_on_sign_in(uuid, text) from public, anon, authenticated, service_role;
+
 create or replace function public.hand_on_admin_account(p_school uuid, p_staff uuid, p_name text, p_email text)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -282,7 +317,14 @@ begin
     raise exception 'the next holder''s name is 1 to 80 characters'
       using errcode = 'check_violation', hint = 'admin_hand_on_name';
   end if;
-  if char_length(v_email) > 254 or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+  -- Only an address Supabase's sign-in takes: the form the HTML standard
+  -- calls a valid email address, which GoTrue checks before it sends a code
+  -- (and Rahat's own dot after the @). Anything looser, such as an address
+  -- with a comma pasted from a list, would move the sign-in to an address
+  -- nobody can sign in with (part 45's third review of #1571). The same
+  -- check is checkHandOn()'s, in lib/staff-page/hand-on.ts.
+  if char_length(v_email) > 254
+     or v_email !~ '^[a-z0-9.!#$%&''*+/=?^_`{|}~-]+@[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$' then
     raise exception 'that is not an email address'
       using errcode = 'check_violation', hint = 'admin_hand_on_email';
   end if;
@@ -302,34 +344,12 @@ begin
   v_before_name := v_target.full_name;
 
   -- The sign-in moves here, in the same transaction as everything else, so
-  -- nothing is left half done that the person before could still use. It
-  -- moves as GoTrue's admin update moves it: the address, confirmed, on the
-  -- account and on its email identity (whose email column follows its
-  -- identity_data), with every pending address change, code and token
-  -- cleared and no phone left to sign in with, since GoTrue's own code check
-  -- needs no session. Every session ends: GoTrue refuses a token whose
-  -- session row is gone and the app asks GoTrue on every request
-  -- (auth_end_sessions()), so the person before is signed out at once.
-  -- Another account taking the address in the same instant fails this
-  -- transaction on auth.users' own unique address, and nothing is changed.
-  update auth.users u
-     set email = v_email, email_confirmed_at = coalesce(u.email_confirmed_at, now()), updated_at = now(),
-         email_change = '', email_change_token_new = '', email_change_token_current = '',
-         email_change_confirm_status = 0, email_change_sent_at = null,
-         confirmation_token = '', recovery_token = '', reauthentication_token = '',
-         phone = null, phone_confirmed_at = null, phone_change = '', phone_change_token = '',
-         phone_change_sent_at = null
-   where u.id = v_target.user_id;
-  update auth.identities i
-     set identity_data = coalesce(i.identity_data, '{}'::jsonb)
-                         || jsonb_build_object('email', v_email, 'email_verified', true),
-         updated_at = now()
-   where i.user_id = v_target.user_id and i.provider = 'email';
-  if to_regclass('auth.one_time_tokens') is not null then
-    execute 'delete from auth.one_time_tokens where user_id = $1' using v_target.user_id;
-  end if;
-  delete from auth.refresh_tokens t where t.user_id = v_target.user_id::text;
-  delete from auth.sessions s where s.user_id = v_target.user_id;
+  -- nothing is left half done that the person before could still use
+  -- (admin_hand_on_sign_in(), above): every session ends, and Rahat's server
+  -- settles the account straight after (admin_hand_on_settle(), §3a). Another
+  -- account taking the address in the same instant fails this transaction on
+  -- auth.users' own unique address, and nothing is changed.
+  perform public.admin_hand_on_sign_in(v_target.user_id, v_email);
 
   -- The account's own row: the next holder's name and address, no phone of
   -- the person before, no last day the person before was given (the
@@ -543,13 +563,105 @@ grant execute on function public.admin_hand_on_finished(bigint, text) to service
 comment on function public.admin_hand_on_finished(bigint, text) is
   'For Rahat''s server and clock only: records that a step of a hand-over of an admin account is done, the next holder''s address told, the address before told, or the diary''s Supermemory copies removed, once each (audit F-039).';
 
+-- §3a. A sign-in finished in the same instant as the hand-over. GoTrue reads
+-- the account without a lock when it checks a code, so a code the person
+-- before typed in the same second, read just before the hand-over, is
+-- written just after it: GoTrue waits for the hand-over's lock on the
+-- account, then writes a session (and an address change confirmed that
+-- second writes the address before over the next holder's), and the person
+-- before is still in (part 45's third review of #1571). Rahat's server asks
+-- for this straight after the hand-over answers: it waits, in GoTrue's
+-- order, for any sign-in still writing to the account, and if anything is
+-- left (a session, a token, a code, another address) moves the sign-in
+-- again, as the hand-over did. Only on the account's latest hand-over and
+-- within a minute of it, so the next holder's own sign-in, which takes
+-- longer than that to arrive by email, is never ended. A GoTrue write that
+-- read the account before the hand-over and has not reached its lock by the
+-- time this runs, a far smaller window than a code typed, is not caught.
+create or replace function public.admin_hand_on_settle(p_hand_over bigint) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_line public.events%rowtype;
+  v_user uuid;
+  v_email text;
+  v_left boolean;
+  v_try integer := 0;
+begin
+  select * into v_line from public.events e
+   where e.id = p_hand_over and e.action = 'staff.admin_account_handed_on';
+  if v_line.id is null then
+    raise exception 'that is not a hand-over of an admin account'
+      using errcode = 'check_violation', hint = 'admin_hand_on_step';
+  end if;
+  v_user := (v_line.payload->>'user_id')::uuid;
+  v_email := lower(coalesce(v_line.payload->>'next_email', ''));
+  if v_user is null or v_email = '' or v_line.created_at < now() - interval '1 minute'
+     or exists (select 1 from public.events e
+                 where e.school_id = v_line.school_id and e.entity_type = 'staff' and e.entity_id = v_line.entity_id
+                   and e.action = 'staff.admin_account_handed_on' and e.id > v_line.id) then
+    return false;
+  end if;
+  -- A sign-in that was waiting behind the hand-over's lock takes the account
+  -- the moment the hand-over commits, but the account's new row goes to
+  -- whoever asks for it first: a quarter of a second lets that sign-in take
+  -- it before this looks. Then this waits for it to finish. GoTrue takes the
+  -- account and its identity in either order (a code checked: the account
+  -- first; an address change confirmed: the identity first), so waiting on
+  -- both can meet one of its sign-ins halfway: the database then stops one
+  -- of the two, and if it is this one, it waits again.
+  perform pg_sleep(0.25);
+  loop
+    begin
+      perform 1 from auth.users u where u.id = v_user for update;
+      perform 1 from auth.identities i where i.user_id = v_user for update;
+      exit;
+    exception when deadlock_detected then
+      v_try := v_try + 1;
+      if v_try >= 3 then raise; end if;
+    end;
+  end loop;
+  select exists (select 1 from auth.sessions s where s.user_id = v_user)
+      or exists (select 1 from auth.refresh_tokens t where t.user_id = v_user::text)
+      or exists (select 1 from auth.users u
+                  where u.id = v_user
+                    and (lower(coalesce(u.email, '')) <> v_email or u.email_confirmed_at is null
+                         or coalesce(u.email_change, '') <> '' or coalesce(u.email_change_token_new, '') <> ''
+                         or coalesce(u.email_change_token_current, '') <> '' or coalesce(u.confirmation_token, '') <> ''
+                         or coalesce(u.recovery_token, '') <> '' or coalesce(u.reauthentication_token, '') <> ''
+                         or u.phone is not null or coalesce(u.phone_change, '') <> ''))
+      or exists (select 1 from auth.identities i
+                  where i.user_id = v_user and i.provider = 'email'
+                    and lower(coalesce(i.identity_data->>'email', '')) <> v_email)
+    into v_left;
+  if not v_left and to_regclass('auth.one_time_tokens') is not null then
+    execute 'select exists (select 1 from auth.one_time_tokens where user_id = $1)' into v_left using v_user;
+  end if;
+  if not v_left then
+    return false;
+  end if;
+  perform public.admin_hand_on_sign_in(v_user, v_email);
+  return true;
+end;
+$$;
+revoke execute on function public.admin_hand_on_settle(bigint) from public, anon, authenticated;
+grant execute on function public.admin_hand_on_settle(bigint) to service_role;
+comment on function public.admin_hand_on_settle(bigint) is
+  'For Rahat''s server only, straight after a hand-over of an admin account answers: ends a sign-in the person before finished in the same instant (a session, a code or an address GoTrue wrote just after the hand-over) by moving the sign-in to the next holder''s address again; only on the account''s latest hand-over and within a minute of it. Answers whether anything was ended (audit F-039; part 45''s third review of #1571).';
+
 -- The hand-overs Rahat's clock finishes because nobody did, settled for a
 -- while (so it never races Rahat's server finishing a press of Hand on):
 -- the next holder still to tell, only for the account's latest hand-over
 -- while its sign-in is still that address (a later hand-over, or the
 -- holder changing their address, makes the note untrue); the address
--- before still to tell; and copies still to remove. A note that did not go
--- stays listed, so the next run tries it again. A few each hour.
+-- before still to tell, only while it no longer opens the account and the
+-- latest hand-over did not give the account back to it (handed from Kavita
+-- to Ravi and back, Kavita is never told it left her); and copies still to
+-- remove. Each hand-over counts only its own steps. A note that did not go
+-- stays listed, so the next run tries it again, for 12 hours: a note that
+-- can never go (an address that bounces at once) would otherwise leave
+-- every hour's run unfinished and the school's clock "Behind" for good
+-- (part 45's third review of #1571). Copies are removed until they are
+-- gone. A few each hour.
 create or replace function public.admin_hand_ons_to_finish(p_settled interval default interval '15 minutes', p_limit integer default 20)
 returns table (
   hand_over bigint, school_id uuid, school_name text, staff_id uuid, user_id uuid,
@@ -560,6 +672,7 @@ language sql stable security definer set search_path = '' as $$
   with lines as (
     select e.id, e.school_id, e.entity_id, e.payload, e.created_at,
            e.id = max(e.id) over (partition by e.school_id, e.entity_id) as latest,
+           first_value(e.payload->>'next_email') over (partition by e.school_id, e.entity_id order by e.id desc) as latest_next,
            array(select f.payload->>'step' from public.events f
                   where f.school_id = e.school_id and f.entity_type = 'staff' and f.entity_id = e.entity_id
                     and f.action = 'staff.admin_hand_on_finished'
@@ -571,10 +684,15 @@ language sql stable security definer set search_path = '' as $$
     select l.*,
            coalesce((l.payload->>'user_id')::uuid, st.user_id) as account_user,
            (l.latest and not ('told_next' = any (l.done))
+             and l.created_at > now() - interval '12 hours'
              and st.role = 'admin' and st.user_id is not null
              and lower(coalesce(au.email, '')) = lower(coalesce(l.payload->>'next_email', ''))
              and coalesce(l.payload->>'next_email', '') <> '') as tell_next,
-           (not ('told_before' = any (l.done)) and coalesce(l.payload->>'previous_email', '') <> '') as tell_before,
+           (not ('told_before' = any (l.done))
+             and l.created_at > now() - interval '12 hours'
+             and coalesce(l.payload->>'previous_email', '') <> ''
+             and lower(coalesce(au.email, '')) <> lower(l.payload->>'previous_email')
+             and lower(coalesce(l.latest_next, '')) <> lower(l.payload->>'previous_email')) as tell_before,
            case when 'copies' = any (l.done) then '{}'::text[]
                 else coalesce(array(select jsonb_array_elements_text(coalesce(l.payload->'copies', '[]'::jsonb))), '{}') end as copies
       from lines l
@@ -594,7 +712,7 @@ $$;
 revoke execute on function public.admin_hand_ons_to_finish(interval, integer) from public, anon, authenticated;
 grant execute on function public.admin_hand_ons_to_finish(interval, integer) to service_role;
 comment on function public.admin_hand_ons_to_finish(interval, integer) is
-  'For Rahat''s clock only: hand-overs of an admin account settled for p_settled with a step left: the next holder to tell (the account''s latest hand-over, while its sign-in is still that address), the address before to tell, or diary copies to remove, with what finishing needs (audit F-039).';
+  'For Rahat''s clock only: hand-overs of an admin account settled for p_settled with a step left: the next holder to tell (the account''s latest hand-over, while its sign-in is still that address), the address before to tell (while it no longer opens the account and was not given it back), each for 12 hours after the hand-over, or diary copies to remove, with what finishing needs (audit F-039).';
 
 -- Whether the person's page offers "Hand on" to the signed-in person: the
 -- first three refusals of hand_on_admin_account() above, asked as a question,
