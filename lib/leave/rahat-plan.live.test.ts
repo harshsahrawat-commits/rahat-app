@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LONG_LEAVE_PLAN_CANDIDATES, MODEL_PRICES } from "@/lib/ai-models";
+import { LONG_LEAVE_PLAN_CANDIDATES, LONG_LEAVE_PLAN_EFFORT, LONG_LEAVE_PLAN_MODEL, MODEL_PRICES } from "@/lib/ai-models";
 import { testLimit } from "@/lib/test-time";
 import type { KeptPlan } from "./rahat-plan";
 import { BANK, rulesPlan, scorePlan, type BankCase, type CaseScore } from "./rahat-plan-bank";
@@ -31,6 +31,7 @@ import { PLAN_MAX_TOKENS, PLAN_SYSTEM_PROMPT, planText, writeRahatPlan } from ".
  * LEAVE_PLAN_ROUNDS is how often each case is asked (default 2: a plan that
  * is right once and wrong once is not steady); LEAVE_PLAN_OUT names the
  * folder; LEAVE_PLAN_CASES keeps to the cases named, by commas;
+ * LEAVE_PLAN_ONLY_CHOSEN=1 asks only the model the owner chose;
  * LEAVE_PLAN_BUDGET (US dollars, default 8, what the folder's earlier runs
  * spent included) stops the run before a
  * case that could pass it. It asserts only that every case ran or the budget
@@ -54,6 +55,7 @@ const ONLY = process.env.LEAVE_PLAN_CASES?.split(",").map((x) => x.trim());
 const CASES = BANK.filter((c) => !ONLY || ONLY.includes(c.id));
 
 type Candidate = (typeof LONG_LEAVE_PLAN_CANDIDATES)[number];
+const CANDIDATES = LONG_LEAVE_PLAN_CANDIDATES.filter((use) => process.env.LEAVE_PLAN_ONLY_CHOSEN !== "1" || (use.model === LONG_LEAVE_PLAN_MODEL && use.effort === LONG_LEAVE_PLAN_EFFORT));
 type Row = { by: string; round: number; id: string; score: CaseScore; plan: KeptPlan | null; failed: string | null; problems: string[][]; seconds: number; usd: number };
 
 /** The rows an earlier run in the same folder paid for, scored by the bank as it is now. */
@@ -112,7 +114,7 @@ describe.skipIf(SKIP)("Rahat's plan for the bank of made-up long leaves", () => 
         return { by: RULES, round: 1, id: c.id, score: scorePlan(c, plan), plan, failed: null, problems: [], seconds: 0, usd: 0 };
       });
       rows.push(...earlier());
-      const wanted = (round: number, c: BankCase) => LONG_LEAVE_PLAN_CANDIDATES.filter((use) => !rows.some((r) => r.by === nameOf(use) && r.round === round && r.id === c.id));
+      const wanted = (round: number, c: BankCase) => CANDIDATES.filter((use) => !rows.some((r) => r.by === nameOf(use) && r.round === round && r.id === c.id));
       let stopped = false;
       const save = () => {
         writeFileSync(join(OUT, "report.json"), JSON.stringify({ rounds: ROUNDS, spent: sum(rows, (r) => r.usd), rows }, null, 1));
