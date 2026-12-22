@@ -144,6 +144,60 @@ describe("readChildDocuments", () => {
     expect(supabase.callsFor("rpc.child_signed_copies")[0]!.args[0]).toEqual({ p_student: CHILD });
   });
 
+  it("lists a slip the family signed in ink beside the copies signed on Rahat, newest first, with its answer (a80)", async () => {
+    const supabase = db({
+      "issued_documents.select": { data: [] },
+      "rpc.child_signed_copies": {
+        data: [
+          {
+            copy_id: id(201),
+            issue_id: id(300),
+            issue_number: "DPS/CF/2026-27/0004",
+            issue_title: "Trip consent",
+            notice_id: id(400),
+            notice_title: "Class 4 trip",
+            signatures_needed: 1,
+            signatures_done: 1,
+            answers: ["consent"],
+            completed_at: "2026-11-12T06:00:00Z",
+            storage_path: "s/signing/1.pdf",
+          },
+        ],
+      },
+      "rpc.child_forms_signed_on_paper": {
+        data: [
+          {
+            paper_id: id(501),
+            notice_id: id(401),
+            notice_title: "Sports day",
+            issue_id: id(301),
+            issue_number: "DPS/CF/2026-27/0005",
+            issue_title: "Sports day consent",
+            answer: "no_consent",
+            recorded_at: "2026-11-14T08:00:00Z",
+            storage_path: "s/uploads/u/slip.jpg",
+            content_type: "image/jpeg",
+          },
+        ],
+      },
+    });
+    const out = await readChildDocuments(supabase as never, where);
+    expect(out.signed).toEqual([
+      { id: id(501), number: "DPS/CF/2026-27/0005", title: "Sports day consent", completedAt: "2026-11-14T08:00:00Z", answers: ["no_consent"], paper: true },
+      { id: id(201), number: "DPS/CF/2026-27/0004", title: "Trip consent", completedAt: "2026-11-12T06:00:00Z", answers: ["consent"] },
+    ]);
+    expect(supabase.callsFor("rpc.child_forms_signed_on_paper")[0]!.args[0]).toEqual({ p_student: CHILD });
+  });
+
+  it("throws a failed read of the forms signed on paper rather than leaving them out", async () => {
+    const supabase = db({
+      "issued_documents.select": { data: [] },
+      "rpc.child_signed_copies": { data: [] },
+      "rpc.child_forms_signed_on_paper": { data: null, error: { code: "XX000", message: "boom" } },
+    });
+    await expect(readChildDocuments(supabase as never, where)).rejects.toThrow();
+  });
+
   it("throws a failed read of the signed copies too", async () => {
     const supabase = db({ "issued_documents.select": { data: [] }, "rpc.child_signed_copies": { data: null, error: { code: "XX000", message: "boom" } } });
     await expect(readChildDocuments(supabase as never, where)).rejects.toThrow();

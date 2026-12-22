@@ -56,6 +56,12 @@ export type SignedCopyRow = {
   completedAt: string;
   /** Each signature's answer, in order: "consent" or "no_consent". */
   answers: string[];
+  /**
+   * Set for a slip the family signed in ink that the school recorded (a80,
+   * migration 20261223060000): the id is the record's, the time is when it
+   * was recorded, and the download is the slip's photo.
+   */
+  paper?: true;
 };
 
 export type ChildDocuments = {

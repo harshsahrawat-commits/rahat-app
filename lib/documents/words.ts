@@ -1011,7 +1011,7 @@ export const NOTICE_CONSENTS_WORDS = {
   signedOn: (day: string) => `Signed ${day}`,
   /** A family's slip signed in ink, recorded by the school (20261223060000). */
   onPaper: (day: string) => `Signed on paper ${day}`,
-  photo: "Photo",
+  photo: "Download photo",
   downloadCopy: "Signed copy",
   /** Where the families still to sign are listed. */
   waitingHint: "The families still to sign are under \"Families who haven't done it\".",
@@ -1054,10 +1054,13 @@ export const PAPER_FORM_WORDS = {
 /** The staff child page: the forms the child's family signed (S4c). */
 export const CHILD_SIGNED_WORDS = {
   heading: "Signed forms",
-  hint: "Forms the school asked the family to sign, with their answers and the certificate Rahat adds.",
+  hint: "Forms the school asked the family to sign, with their answers: signed on Rahat with the certificate Rahat adds, or on paper with a photo of the slip.",
   line: (number: string, day: string) => `${number} · Signed ${day}`,
+  /** A slip signed in ink that the school recorded (a80). */
+  paperLine: (number: string, day: string) => `${number} · Signed on paper ${day}`,
   answer: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
   download: "Download copy",
+  photo: "Download photo",
 } as const;
 
 /** "Write a notice": the template a notice to staff carries (S5). */

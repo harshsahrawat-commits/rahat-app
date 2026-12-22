@@ -167,16 +167,25 @@ export default function ChildDocuments({
               <li key={copy.id} className="flex flex-wrap items-start gap-x-6 gap-y-2 py-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-[18px] leading-[1.4] text-text">{copy.title}</p>
-                  <p className="mt-1 text-[15px] text-muted tabular-nums">{CHILD_SIGNED_WORDS.line(copy.number, signedOn(copy.completedAt))}</p>
+                  <p className="mt-1 text-[15px] text-muted tabular-nums">
+                    {(copy.paper ? CHILD_SIGNED_WORDS.paperLine : CHILD_SIGNED_WORDS.line)(copy.number, signedOn(copy.completedAt))}
+                  </p>
                   {copy.answers.length > 0 ? (
                     <p className="mt-0.5 text-[15px] text-text">
                       {CHILD_SIGNED_WORDS.answer(copy.answers.map((a) => FAMILY_SIGNING_WORDS.answers[a] ?? a))}
                     </p>
                   ) : null}
                 </div>
-                <a href={`/api/signed/${copy.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
-                  {CHILD_SIGNED_WORDS.download}
-                </a>
+                {copy.paper ? (
+                  // The photo of the slip signed in ink (a80).
+                  <a href={`/api/paper/${copy.id}?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
+                    {CHILD_SIGNED_WORDS.photo}
+                  </a>
+                ) : (
+                  <a href={`/api/signed/${copy.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
+                    {CHILD_SIGNED_WORDS.download}
+                  </a>
+                )}
               </li>
             ))}
           </ul>

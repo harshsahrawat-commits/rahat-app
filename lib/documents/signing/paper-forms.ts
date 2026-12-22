@@ -11,6 +11,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
+import type { SignedCopyRow } from "@/lib/parent/documents";
+
+type PaperRpcRow = Database["public"]["Functions"]["child_forms_signed_on_paper"]["Returns"][number];
 
 /** The answers ticked on a slip, as the database keeps them. */
 export const PAPER_ANSWERS = ["consent", "no_consent"] as const;
@@ -22,4 +25,18 @@ export const isPaperAnswer = (a: unknown): a is PaperAnswer => a === "consent" |
 export async function paperFormNotices(db: SupabaseClient<Database>, noticeIds: readonly string[]): Promise<Set<string>> {
   if (noticeIds.length === 0) return new Set();
   return new Set(readData(await db.rpc("paper_form_notices", { p_notices: [...noticeIds] })) ?? []);
+}
+
+/**
+ * A child's forms signed on paper (child_forms_signed_on_paper(), the newest
+ * for each notice), as rows of "Signed forms": the slip's answer, and when
+ * the school recorded it.
+ */
+export function toPaperForms(rows: readonly PaperRpcRow[]): SignedCopyRow[] {
+  return rows.map((r) => ({ id: r.paper_id, number: r.issue_number, title: r.issue_title, completedAt: r.recorded_at, answers: [r.answer], paper: true }));
+}
+
+/** The forms signed on Rahat and on paper together, newest first. */
+export function withPaperForms(signed: readonly SignedCopyRow[], paper: readonly SignedCopyRow[]): SignedCopyRow[] {
+  return [...signed, ...paper].sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
 }
