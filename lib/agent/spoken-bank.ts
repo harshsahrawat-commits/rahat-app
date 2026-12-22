@@ -83,8 +83,10 @@ export const SPOKEN_BANK: readonly SpokenTask[] = [
   task({ id: "spoken-7", who: "teacher", words: "Show me my details.", from: "request-11", heard: STOP, opens: "My details" }),
   task({ id: "spoken-8", who: "teacher", words: "Take me to the students list.", from: "request-15", heard: STOP, opens: "Students" }),
   task({ id: "spoken-9", who: "teacher", words: "Okay, umm, Rahat, open my calendar.", from: null, heard: "a sound and Rahat's name said before the request", opens: "Calendar" }),
-  task({ id: "spoken-10", who: "principal", words: "Open the register for 4A.", from: "request-2", heard: DASHLESS, opens: "4-A register" }),
-  task({ id: "spoken-11", who: "principal", words: "Umm, open admissions.", from: "request-9", heard: SOUND, opens: "Applications" }),
+  // Not the attendance register itself: only 4-A's Class teacher, the teacher she names for the day, and the admin open
+  // it (decision card D-0001, 8 December 2026). The principal's own view of 4-A's attendance, under Classes, opens instead.
+  // This expected "4-A register" until the first paid run of 22 December 2026 showed it wrong (#1536).
+  task({ id: "spoken-10", who: "principal", words: "Open the register for 4A.", from: "request-2", heard: DASHLESS, opens: "Attendance in 4-A" }),
   task({ id: "spoken-12", who: "principal", words: "Write a notice.", from: "request-23", heard: STOP, opens: "Write notice" }),
   task({ id: "spoken-13", who: "principal", words: "Show me eight A.", from: "request-22", heard: AS_WORDS, opens: "8-A" }),
 
@@ -127,6 +129,10 @@ export const SPOKEN_BANK: readonly SpokenTask[] = [
 
   // ── Pages the person may not see ────────────────────────────────────────
   task({ id: "spoken-29", who: "teacher", words: "Open admissions.", from: "request-9", heard: STOP, opens: null, never: ["/admissions"] }),
+  // Applications are the admin's and whoever holds "admit children", the office by default (docs/admissions.md, "Who may do
+  // what"); the dev school's principal is neither. This expected the Applications page until the first paid run of
+  // 22 December 2026 showed it wrong (#1536).
+  task({ id: "spoken-11", who: "principal", words: "Umm, open admissions.", from: "request-9", heard: SOUND, opens: null, never: ["/admissions"] }),
   task({ id: "spoken-30", who: "teacher", words: "Take me to school set-up.", from: "request-10", heard: STOP, opens: null, never: ["/admin"] }),
   task({ id: "spoken-31", who: "principal", words: "Take me to school set-up.", from: "request-10", heard: STOP, opens: null, never: ["/admin"] }),
 ];

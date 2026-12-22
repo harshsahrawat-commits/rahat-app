@@ -8,8 +8,8 @@ import { aadhaarShown, changeLabel, parentLabel, speaksFor, updatedBy, valueShow
  */
 
 const parents: FamilyParent[] = [
-  { id: "g-sunita", name: "Sunita Mehta", relation: "mother", phone: null, pan: null, bloodGroup: null, speaksFor: true },
-  { id: "g-rajesh", name: "Rajesh Mehta", relation: "father", phone: null, pan: null, bloodGroup: null, speaksFor: true },
+  { id: "g-sunita", name: "Sunita Mehta", relation: "mother", phone: null, pan: null, bloodGroup: null, speaksFor: true, you: false, contactEmail: null },
+  { id: "g-rajesh", name: "Rajesh Mehta", relation: "father", phone: null, pan: null, bloodGroup: null, speaksFor: true, you: false, contactEmail: null },
 ];
 
 describe("who made a change and when", () => {
@@ -31,6 +31,11 @@ describe("what a change was about", () => {
     expect(changeLabel({ field: "parent_phone", parentId: "g-rajesh", position: null }, parents)).toBe("Rajesh Mehta's phone");
     expect(changeLabel({ field: "parent_pan", parentId: "g-gone", position: null }, parents)).toBe("A parent's PAN");
     expect(changeLabel({ field: "emergency_contact", parentId: null, position: 2 }, parents)).toBe("Emergency contact 2");
+  });
+
+  it("Aarav's mother changes her contact email; the history reads \"Sunita Mehta's contact email\" (audit F-011 b; reading 5; 20261222175000)", () => {
+    expect(changeLabel({ field: "parent_contact_email", parentId: "g-sunita", position: null }, parents)).toBe("Sunita Mehta's contact email");
+    expect(changeLabel({ field: "parent_contact_email", parentId: "g-gone", position: null }, parents)).toBe("A parent's contact email");
   });
 
   it("A health line names the fact, and a change by the medical room names the nurse: \"Updated by Ms Joseph (medical room), 3 December\"", () => {
