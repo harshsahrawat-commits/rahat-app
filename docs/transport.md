@@ -339,8 +339,9 @@ opens something to him fails it.
 The admin gives the sign-in on the Staff page, by adding an email address for
 a Driver or a Marshal; the address is not needed to put them on record, and one
 added later gives the sign-in then. It is the emailed code every member of staff
-has, and nobody can tick a permission for them. `school:signin` does the same
-for a loaded school.
+has. The Departments page and the Rahat bar say "own bus only" beside them, and
+nobody can tick a permission or a responsibility for them. `school:signin` does
+the same for a loaded school.
 
 ## Not built yet
 

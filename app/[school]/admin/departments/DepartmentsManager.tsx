@@ -271,7 +271,7 @@ function memberParts(copy: DepartmentsCopy, d: DepartmentView, m: DepartmentMemb
     dates,
     ...(m.joinedOn !== null && m.joinedOn > today ? [words.joins(day(m.joinedOn))] : []),
     ...(m.leftOn !== null && m.leftOn >= today ? [words.leaves(day(m.leftOn))] : []),
-    ...(m.signsIn ? [] : [words.noSignIn]),
+    ...(m.signsIn ? [] : [m.ownBus ? words.ownBus : words.noSignIn]),
     // What the place lets them see (D5): only said when it is not what the card says for everyone.
     ...(d.access !== null && m.signsIn && !m.carriesAccess ? [words.noAccess(d.name, d.access)] : []),
     ...(d.access !== null && m.signsIn && m.accessTaken ? [words.accessTaken(d.access)] : []),
@@ -488,7 +488,7 @@ function AddMemberForm({
         >
           {choices.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.signsIn ? s.name : `${s.name} (${copy.member.noSignIn})`}
+              {s.signsIn ? s.name : `${s.name} (${s.ownBus ? copy.member.ownBus : copy.member.noSignIn})`}
             </option>
           ))}
         </SelectField>
@@ -507,7 +507,7 @@ function AddMemberForm({
         />
       </div>
       {chosenPerson !== undefined && !chosenPerson.signsIn ? (
-        <p className="text-[15px] leading-[1.5] text-muted">{words.noSignInNote(chosenPerson.name, d.name)}</p>
+        <p className="text-[15px] leading-[1.5] text-muted">{words.noSignInNote(chosenPerson.name, d.name, chosenPerson.ownBus)}</p>
       ) : null}
       {chosenPerson !== undefined && chosenPerson.signsIn && d.access !== null ? (
         <p className="text-[15px] leading-[1.5] text-muted">

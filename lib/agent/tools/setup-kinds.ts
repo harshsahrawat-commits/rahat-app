@@ -32,6 +32,7 @@ import { z } from "zod";
 import { formatDate } from "@/lib/dates";
 import { DEFAULT_KIND_KEYS, defaultKind, permission, type KindReach } from "@/lib/permissions/catalogue";
 import { departmentAccess, placeGives, placeGivesOnOrAfter, type AccessPlace, type DepartmentAccessCode } from "@/lib/school/departments";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { readData } from "@/lib/supabase/read-guard";
 import {
   ABILITY_CODES,
@@ -111,8 +112,8 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
       .sort((a, b) => rank(a.builtInKey) - rank(b.builtInKey) || a.name.localeCompare(b.name));
   },
   async people(ctx) {
-    const rows = readData(await ctx.db.from("staff").select("id, full_name, email, user_id, kind_id, left_on").eq("school_id", ctx.schoolId)) ?? [];
-    return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null, left: p.left_on !== null && p.left_on < ctx.today }));
+    const rows = readData(await ctx.db.from("staff").select("id, full_name, email, user_id, bus_user_id, kind_id, left_on").eq("school_id", ctx.schoolId)) ?? [];
+    return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null || p.bus_user_id !== null, left: p.left_on !== null && p.left_on < ctx.today }));
   },
   async abilities(ctx) {
     const rows =
@@ -204,6 +205,9 @@ const catalogue = () =>
 const ADMIN_FIXED = "The Admin kind is fixed: it sets the school up, manages staff, admits children and sees every record, and cannot be changed or retired.";
 const NOT_FOR_ADMIN = "The Admin's account does what the Admin kind gives; abilities are for other staff.";
 const NO_SIGN_IN = "never signs in, so there is nothing to give or take away.";
+/** In its place for a driver or a marshal (docs/transport.md). */
+const OWN_BUS = "signs in to their own bus only, so there is nothing to give or take away.";
+const nothingToGive = (k: KindRow | null) => (isBusKind(k?.builtInKey) ? OWN_BUS : NO_SIGN_IN);
 
 export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = REAL_SETUP_KIND_READS): AnyRahatTool[] {
   async function load() {
@@ -258,7 +262,9 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       ...(k.builtInKey === ADMIN_KEY
         ? { fixed: ADMIN_FIXED }
         : k.noSignIn
-          ? { noSignIn: "On record only: its people never sign in, so it takes no ticks." }
+          ? isBusKind(k.builtInKey)
+            ? { ownBusOnly: "Its people sign in to their own bus only: its route, its stops and the children on it that day. It takes no ticks." }
+            : { noSignIn: "On record only: its people never sign in, so it takes no ticks." }
           : { canDo: inOrder(k.codes).map(sentenceOf), reach: REACH_WORDS[k.reach] }),
       people: r.onKind(k).length,
       ...(k.retired ? { retired: "Nobody new can be put on it." } : {}),
@@ -313,7 +319,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
             abilitiesNow: now.map((x) => `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`})`),
             ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
             ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
-            ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${NO_SIGN_IN}` } : {}),
+            ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${nothingToGive(k)}` } : {}),
             ...(p.left ? { left: "They have left the school." } : {}),
           },
           line: `${p.name}: ${now.length} abilit${now.length === 1 ? "y" : "ies"}`,
@@ -388,7 +394,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if (a.do === "change") {
         const had = inOrder(k.codes);
         const codes = a.can ? inOrder(a.can) : inOrder([...had.filter((c) => !(a.remove ?? []).includes(c)), ...(a.add ?? [])]);
-        if (k.noSignIn && codes.length > 0) return not(`${k.name}'s people never sign in, so it takes no codes.`, "No sign-in");
+        if (k.noSignIn && codes.length > 0) return not(`${k.name}'s people ${isBusKind(k.builtInKey) ? "sign in to their own bus only" : "never sign in"}, so it takes no codes.`, "No sign-in");
         const name = a.name ?? k.name;
         const description = a.description ?? k.description;
         if (!description) return not(`Ask the admin what a person of ${k.name} does: a kind needs a description.`, "What do they do?");
@@ -462,7 +468,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if ("output" in p) return p;
       const k = r.kinds.find((x) => x.id === p.kindId) ?? null;
       if (k?.builtInKey === ADMIN_KEY) return not(NOT_FOR_ADMIN, "Not for the Admin");
-      if (!p.signsIn || k?.noSignIn) return not(`${p.name} ${NO_SIGN_IN}`, "No sign-in");
+      if (!p.signsIn || k?.noSignIn) return not(`${p.name} ${nothingToGive(k)}`, "No sign-in");
       if (!a.ability) return { output: { notFound: "Ask the admin which ability.", abilities: ABILITY_CODES.map((c) => `${c}: ${sentenceOf(c)}`) }, line: "Which ability?" };
       const code = a.ability;
       const [all, at, inDepartments] = await Promise.all([reads.abilities(ctx), places(), reads.departmentPlaces(ctx)]);

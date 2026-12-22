@@ -146,8 +146,8 @@ Three things the count is careful about:
 
 - **Only someone who can sign in counts** (#901, the owner's answer "a" of
   21 November 2026; migration `20261121180000`). A member on a kind of
-  account with no sign-in (a driver) is in the department but keeps nobody's
-  work moving, so `department_first_empty_day()` leaves them out, as the
+  account with no sign-in, or with a sign-in to their own bus alone (a
+  driver), is in the department but keeps nobody's work moving, so `department_first_empty_day()` leaves them out, as the
   page's `staffsOn()` does. Someone not invited yet still counts: their kind
   signs in, and the admin can invite them. Moving someone to a kind with no
   sign-in, or making a kind one with no sign-in, is refused like a last day
