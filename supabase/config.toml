@@ -404,9 +404,14 @@ auth_token = "local-placeholder-not-a-secret"
 max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
+# Rahat: on, for the Rahat team's second step after its password, the code
+# from an authenticator app (#1003, Harsh, 21 December 2026; the page is
+# /sign-in/team/code). Free on every Supabase plan, and on by default on
+# hosted. Staff and parents are never asked for it. check_sign_in() lets the
+# code through only after the team's password (migration 20261221233000).
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]

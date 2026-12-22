@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { TEAM_FEEDBACK_WORDS as W } from "@/lib/feedback/words";
 import { PROSE } from "@/lib/page-frame";
-import { isRahatTeam } from "@/lib/supabase/access";
+import { hasTypedTeamCode, isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { dayInIndia } from "../../team-view";
@@ -25,6 +25,9 @@ import { CASE_COPY, caseSchool } from "../case-view";
  */
 export default async function TeamFeedbackPage({ params }: { params: Promise<{ school: string }> }) {
   if (!(await isRahatTeam())) return null;
+  // The password alone shows nothing: the authenticator app's code comes
+  // first (#1003); the layout sends the member to type it.
+  if (!(await hasTypedTeamCode())) return null;
 
   const { school: slug } = await params;
   const supabase = await createClient();

@@ -116,7 +116,7 @@ describe("updateSession — a signed-out visitor", () => {
   });
 
   it("passes straight through the public pages", async () => {
-    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/sign-in/team", "/sign-in/team/password", "/auth/callback", "/api/waitlist", "/apply/sunrise", "/check", "/check/K7P29QXM4DHT"]) {
+    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/sign-in/team", "/sign-in/team/password", "/sign-in/team/code", "/auth/callback", "/api/waitlist", "/apply/sunrise", "/check", "/check/K7P29QXM4DHT"]) {
       wire(null);
       const res = await updateSession(req(path));
       expect(location(res), path).toBeNull();
@@ -185,6 +185,12 @@ describe("updateSession — a signed-in person on the sign-in page", () => {
     wire({ id: "user-1" });
     const res = await updateSession(req("/sign-in/team/password?next=%2Fteam%2Fdev-school"));
     expect(location(res)).toBe("http://localhost/app?next=%2Fteam%2Fdev-school");
+  });
+
+  it("lets a signed-in Rahat team member reach the authenticator step, /sign-in/team/code, after the password (#1003)", async () => {
+    wire({ id: "user-1" });
+    const res = await updateSession(req("/sign-in/team/code?next=%2Fteam%2Fdev-school"));
+    expect(location(res)).toBeNull();
   });
 
   it("does the same from /sign-up, encoding a real address once", async () => {

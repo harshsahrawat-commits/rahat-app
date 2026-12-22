@@ -298,6 +298,14 @@ begin
   update auth.users
      set encrypted_password = extensions.crypt('rahat-team-local', extensions.gen_salt('bf', 10))
    where id = team_user_id;
+  -- And an authenticator app already set up, the team's second step after the
+  -- password (#1003, Harsh, 21 December 2026), with a made-up key that exists
+  -- nowhere else (README, "Local sign-in"): any authenticator app given the
+  -- key RAHATTEAMLOCALAPPSECRETONLYTEST2 shows the codes, and the user
+  -- journeys work them out from it (journeys/kit.ts). Written as Supabase's
+  -- sign-in service writes one once its first code is typed.
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+  values (gen_random_uuid(), team_user_id, 'Rahat', 'totp', 'verified', 'RAHATTEAMLOCALAPPSECRETONLYTEST2', now(), now());
   insert into public.onboarding_cases (school_id) values (dev_school_id);
 
   -- 4. The school's structure (step 3): the session, which the trigger

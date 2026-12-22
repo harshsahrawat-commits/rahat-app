@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PROSE } from "@/lib/page-frame";
-import { isRahatTeam } from "@/lib/supabase/access";
+import { hasTypedTeamCode, isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { FeedbackReview, FeedbackReviews } from "./FeedbackReview";
@@ -21,6 +21,9 @@ import { TEAM_COPY, teamSchools } from "./team-view";
  */
 export default async function TeamHome({ searchParams }: { searchParams: Promise<{ review?: string | string[] }> }) {
   if (!(await isRahatTeam())) return null;
+  // The password alone shows nothing: the authenticator app's code comes
+  // first (#1003); the layout sends the member to type it.
+  if (!(await hasTypedTeamCode())) return null;
   const { review } = await searchParams;
   if (isReviewId(review)) return <FeedbackReview id={review.toLowerCase()} />;
 

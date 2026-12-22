@@ -122,6 +122,8 @@ describe("resolveApiSession — bearer sessions (the native apps)", () => {
 
     expect(session?.user).toEqual(USER);
     expect(session?.via).toBe("bearer");
+    // Kept, so a check of the sign-in's claims reads this token (#1003).
+    expect(session?.token).toBe("tok-123");
     // The token is handed to getUser — the round trip that checks the signature.
     expect(getUser).toHaveBeenCalledWith("tok-123");
   });
