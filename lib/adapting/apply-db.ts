@@ -26,25 +26,30 @@
  * now sends its work to. A line applied again while an earlier time's line
  * of the same words still stands is not added twice.
  *
- * WHAT THIS PART WRITES: the school's rulebook, and Finance switched on with
+ * WHAT THIS WRITES: the people, Classes and Sections of the school's staff
+ * list and student list, through the loader's import code
+ * (./apply-lists-db.ts); the school's rulebook; and Finance switched on with
  * the people the owner named in it (decision 19), each matched by name to
- * exactly one member of the school's staff. The readings of the school's
- * lists go in through the loader's import code in the next step; the
- * settings a plan line names in words wait on the owner's answer on how a
- * line becomes an exact change. Until then a school's lists are loaded with
- * `npm run school:import` first, and the count measures them.
+ * exactly one member of the school's staff. A put back leaves the staff and
+ * children in Rahat, marked as loaded by the plan (the owner, 28 November
+ * 2026). The school's calendar and the settings a plan line names in words
+ * are not here yet; the other readings are named as still to set up by hand.
  *
  * NO MODEL. Plain code decides every row.
  */
 
 import type { PlanCase } from "@/app/team/[school]/plan/plan-view";
-import { batchForCase, countAfter, listTallies, type Application, type Batch, type CountInput, type Counted, type PlanVersion } from "./apply";
+import { batchForCase, countAfter, stillByHand, type Application, type Batch, type CountInput, type Counted, type ListTallies, type PlanVersion } from "./apply";
+import { LIST_WORDS } from "./apply-lists";
+import { loadLists, type FetchFile } from "./apply-lists-db";
 import { whoForOf } from "./who-for";
 
 /** The one thing this needs of a database connection: pg's Client has it. */
 export type Sql = { query: (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> };
 
-/** The school tables a batch writes, and so the only ones a put back touches; never the ledger, a document or a file. */
+/** Where the change line of a list the plan loaded points: the loader's own record of what came in, by the list's source. */
+const LISTS_TABLE = "import_records";
+/** The school tables a batch writes row by row, and so the only ones a put back touches; never the ledger, a document or a file. */
 export const APPLIED_TABLES = ["school_rulebook", "department_members", "departments"] as const;
 export type AppliedTable = (typeof APPLIED_TABLES)[number];
 
@@ -69,7 +74,8 @@ export const APPLY_DB_WORDS = {
 } as const;
 
 export type ApplyResult =
-  | { ok: true; applicationId: string; batch: Batch; changes: string[]; counted: Counted }
+  /** `notes` is what the Rahat team should know beside the changes: who was already there, who waits, what is still to do by hand. */
+  | { ok: true; applicationId: string; batch: Batch; changes: string[]; notes: string[]; counted: Counted }
   | { ok: false; why: string };
 
 /** A change put back leaves the school as it was; one left as it is says why, in plain words. */
@@ -160,9 +166,11 @@ async function rowOf(db: Sql, table: AppliedTable, id: string): Promise<Record<s
 /**
  * Applies the version of the plan carrying the heads' go-ahead to the school
  * at `slug`, as one batch, and counts the school after. `today` is the day in
- * India, from which new Finance members belong.
+ * India, from which new Finance members belong and up to which children who
+ * have joined go in. `fetchFile` fetches a file of the case, which a student
+ * list's children are read from again.
  */
-export async function applyPlan(db: Sql, slug: string, today: string): Promise<ApplyResult> {
+export async function applyPlan(db: Sql, slug: string, today: string, { fetchFile }: { fetchFile?: FetchFile } = {}): Promise<ApplyResult> {
   try {
     return await inTransaction(db, async () => {
       const read = await readSchoolCase(db, slug);
@@ -172,7 +180,29 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
       const batch = answer.batch;
       const { schoolId, caseId } = read;
 
-      // Finance's people first, so nothing is written for a plan that names someone the school does not have.
+      const applicationId = (
+        await db.query("insert into public.case_applications (case_id, school_id, plan_id) values ($1, $2, $3) returning id", [caseId, schoolId, batch.planId])
+      ).rows[0]!.id as string;
+      const changes: string[] = [];
+      const note = async (table: string, key: Record<string, string>, summary: string, before: unknown, after: unknown) => {
+        changes.push(summary);
+        await db.query(
+          `insert into public.case_applied_changes (case_id, school_id, application_id, position, table_name, row_key, summary, before, after)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [caseId, schoolId, applicationId, changes.length, table, JSON.stringify(key), cut(summary), before === null ? null : JSON.stringify(before), JSON.stringify(after)],
+        );
+      };
+      const record = (table: AppliedTable, id: string, summary: string, before: unknown, after: unknown) => note(table, { id }, summary, before, after);
+
+      // The school's own lists first: the people the owner named for Finance may come in with the staff list. Each list is one
+      // line here; the records it brought in are in import_records, under its own source.
+      const lists = await loadLists(db, { id: schoolId, slug, name: read.c.schoolName }, batch.readings, today, fetchFile);
+      if (!lists.ok) throw new Refused(lists.why);
+      for (const list of lists.changes) await note(LISTS_TABLE, { source: list.source }, list.summary, null, { source: list.source, added: list.added });
+      const byHand = stillByHand(batch.readings);
+      const notes = [...lists.notes, ...(byHand.length > 0 ? [LIST_WORDS.byHand(byHand)] : [])];
+
+      // Finance's people, by name: a plan that names someone the school does not have is refused whole.
       const finance = (await db.query("select id, is_on from public.departments where school_id = $1 and built_in_key = 'finance'", [schoolId])).rows[0];
       if (!finance) throw new Refused(APPLY_DB_WORDS.noFinance);
       const staffIds: { id: string; name: string }[] = [];
@@ -189,19 +219,6 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
         if (found.length > 1) throw new Refused(APPLY_DB_WORDS.financeTwice(name));
         staffIds.push({ id: found[0]!.id as string, name: found[0]!.full_name as string });
       }
-
-      const applicationId = (
-        await db.query("insert into public.case_applications (case_id, school_id, plan_id) values ($1, $2, $3) returning id", [caseId, schoolId, batch.planId])
-      ).rows[0]!.id as string;
-      const changes: string[] = [];
-      const record = async (table: AppliedTable, id: string, summary: string, before: unknown, after: unknown) => {
-        changes.push(summary);
-        await db.query(
-          `insert into public.case_applied_changes (case_id, school_id, application_id, position, table_name, row_key, summary, before, after)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [caseId, schoolId, applicationId, changes.length, table, JSON.stringify({ id }), cut(summary), before === null ? null : JSON.stringify(before), JSON.stringify(after)],
-        );
-      };
 
       // The rulebook: one line a row, with where it belongs, who it is for and no word of who backs it. A line already
       // standing from an earlier time, as applied, stays as the school has it: the admin may have corrected it.
@@ -263,9 +280,9 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
         await record("departments", finance.id as string, "Switched Finance on", before, after);
       }
 
-      const counted = countAfter(await countSchool(db, schoolId, today, listTallies(batch.readings)));
+      const counted = countAfter(await countSchool(db, schoolId, today, lists.inLists));
       await db.query("update public.case_applications set counted = $2 where id = $1", [applicationId, JSON.stringify(counted)]);
-      return { ok: true as const, applicationId, batch, changes, counted };
+      return { ok: true as const, applicationId, batch, changes, notes, counted };
     });
   } catch (e) {
     if (e instanceof Refused) return { ok: false, why: e.message };
@@ -278,14 +295,14 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
  * current session, the staff who have not left (the admin, whom school:create
  * makes and no staff list names, aside), the children with a place in a
  * Section of the current session, the Sections with no Class teacher today,
- * and whether Finance is on and who in it can sign in. `lists` is what the
- * school's own lists say (listTallies()).
+ * and whether Finance is on and who in it can sign in. `lists` is how many
+ * the school's own lists hold (loadLists()).
  */
 export async function countSchool(
   db: Sql,
   schoolId: string,
   today: string,
-  lists: { staff: number | null; sections: number | null; children: number | null },
+  lists: ListTallies,
 ): Promise<CountInput> {
   const n = (
     await db.query(
@@ -420,6 +437,11 @@ export async function putBackPlan(db: Sql, slug: string): Promise<PutBackResult>
       const putBack: string[] = [];
       const leftAsItIs: { summary: string; why: string }[] = [];
       for (const ch of changes) {
+        // The staff and children a plan loaded stay, marked as loaded by it (the owner, 28 November 2026).
+        if (ch.table_name === LISTS_TABLE) {
+          leftAsItIs.push({ summary: ch.summary, why: LIST_WORDS.stay });
+          continue;
+        }
         if (!isApplied(ch.table_name) || typeof ch.row_key.id !== "string") throw new Error(`a batch never writes ${ch.table_name}`);
         const table = ch.table_name;
         const id = ch.row_key.id;

@@ -95,8 +95,9 @@ class Load {
    * @param {string} upTo
    * @param {Record<string, any[]>} records
    * @param {Record<string, number>} files
+   * @param {boolean} [inside]  true when the caller has a transaction open, which alone decides whether anything stays
    */
-  constructor(db, schoolId, dir, source, upTo, records, files) {
+  constructor(db, schoolId, dir, source, upTo, records, files, inside = false) {
     this.db = db;
     this.schoolId = schoolId;
     this.dir = dir;
@@ -104,6 +105,7 @@ class Load {
     this.upTo = upTo;
     this.records = records;
     this.files = files;
+    this.inside = inside;
     /** @type {Map<string, Map<string, string>>} package kind → package id → Rahat id */
     this.ids = new Map();
     /** @type {Record<string, Tally>} */
@@ -113,6 +115,21 @@ class Load {
     this.more = 0;
     /** @type {Map<string, any>} */
     this.childById = new Map((records.children ?? []).map((c) => [c.id, c]));
+  }
+
+  /** A step written whole or not at all: a transaction of its own, or, inside the caller's, a savepoint. */
+  async begin() {
+    await this.db.query(this.inside ? "savepoint step" : "begin");
+  }
+
+  async commit() {
+    await this.db.query(this.inside ? "release savepoint step" : "commit");
+  }
+
+  async rollback() {
+    if (!this.inside) return void (await this.db.query("rollback"));
+    await this.db.query("rollback to savepoint step");
+    await this.db.query("release savepoint step");
   }
 
   /** @param {string} kind */
@@ -210,7 +227,7 @@ async function writeChunk(L, kind, chunk, write) {
     written = [];
     loaded = 0;
   };
-  await db.query("begin");
+  await L.begin();
   try {
     await db.query("savepoint chunk");
     try {
@@ -235,9 +252,9 @@ async function writeChunk(L, kind, chunk, write) {
     }
     await L.setMoment(null);
     await note(L, written);
-    await db.query("commit");
+    await L.commit();
   } catch (e) {
-    await db.query("rollback").catch(() => {});
+    await L.rollback().catch(() => {});
     forget();
     throw e;
   }
@@ -273,7 +290,7 @@ async function loadKind(L, kind, records, how) {
 async function eachLoaded(L, kind, items, step) {
   const { db } = L;
   for (let i = 0; i < items.length; i += CHUNK) {
-    await db.query("begin");
+    await L.begin();
     try {
       for (const { key, r } of items.slice(i, i + CHUNK)) {
         await db.query("savepoint one");
@@ -286,9 +303,9 @@ async function eachLoaded(L, kind, items, step) {
           L.leaveOut(kind, key, err);
         }
       }
-      await db.query("commit");
+      await L.commit();
     } catch (e) {
-      await db.query("rollback").catch(() => {});
+      await L.rollback().catch(() => {});
       throw e;
     }
   }
@@ -996,15 +1013,18 @@ async function writeBatch(L, kind, sql, batch, refused) {
   if (batch.length === 0) return;
   const t = L.tally(kind);
   const columns = (/** @type {Array<{ row: unknown[] }>} */ rows) => rows[0].row.map((_, i) => rows.map((b) => b.row[i]));
+  await L.begin();
   try {
     const res = await L.db.query(sql, [L.schoolId, ...columns(batch)]);
+    await L.commit();
     t.loaded += res.rowCount ?? 0;
     t.there += batch.length - (res.rowCount ?? 0);
     return;
   } catch (e) {
+    await L.rollback().catch(() => {});
     if (!isDbError(e)) throw e;
   }
-  await L.db.query("begin");
+  await L.begin();
   try {
     for (const b of batch) {
       await L.db.query("savepoint one");
@@ -1020,9 +1040,9 @@ async function writeBatch(L, kind, sql, batch, refused) {
         refused?.(b);
       }
     }
-    await L.db.query("commit");
+    await L.commit();
   } catch (e) {
-    await L.db.query("rollback").catch(() => {});
+    await L.rollback().catch(() => {});
     throw e;
   }
 }
@@ -1645,12 +1665,12 @@ async function loadDepartments(L) {
         ? "update public.departments set is_on = false, work_goes_to = $2 where id = $1"
         : null;
     if (!sql) continue;
-    await L.db.query("begin");
+    await L.begin();
     try {
       await L.db.query(sql, sql.includes("$2") ? [d.id, office] : [d.id]);
-      await L.db.query("commit");
+      await L.commit();
     } catch (e) {
-      await L.db.query("rollback");
+      await L.rollback();
       L.problems.push({ kind: "department_members", key: d.name, problem: e instanceof Error ? e.message : String(e) });
     }
   }
@@ -1731,7 +1751,22 @@ async function loadPay(L) {
   });
 }
 
-export async function importPackage(db, dir, { upTo }) {
+/**
+ * Load a package into its school.
+ *
+ * Applying a school's week-two plan (lib/adapting/apply-db.ts) loads the
+ * school's own lists with it in the plan's one transaction: `inside` says
+ * that one is open, so this opens and ends none of its own and nothing stays
+ * unless the caller commits. `known` names records the school already has
+ * from elsewhere, by package kind and id, as the Rahat rows they are: they
+ * are pointed at, never written again and never noted as this package's.
+ *
+ * @param {import("pg").Client} db
+ * @param {string} dir
+ * @param {{ upTo: string, inside?: boolean, known?: Record<string, ReadonlyMap<string, string>> }} options
+ * @returns {Promise<Report>}
+ */
+export async function importPackage(db, dir, { upTo, inside = false, known = {} }) {
   const { manifest, problems, more, records } = await checkPackage(dir);
   if (problems.length > 0) {
     const shown = problems.slice(0, 20).map((p) => `  ${p.kind} line ${p.line} (${p.key}): ${p.problem}`);
@@ -1746,12 +1781,13 @@ export async function importPackage(db, dir, { upTo }) {
   const ready = await db.query("select to_regclass('public.import_records') is not null as ok");
   if (!ready.rows[0]?.ok) throw new LoadRefusal("this database has no import_records: bring its migrations up to date first");
 
-  const L = new Load(db, school.rows[0].id, dir, manifest.source, upTo, records, manifest.files);
-  const known = await db.query(
+  const L = new Load(db, school.rows[0].id, dir, manifest.source, upTo, records, manifest.files, inside);
+  for (const [kind, ids] of Object.entries(known)) for (const [key, id] of ids) L.idsOf(kind).set(key, id);
+  const before = await db.query(
     "select kind, source_id, rahat_id from public.import_records where school_id = $1 and source = $2",
     [L.schoolId, L.source],
   );
-  for (const k of known.rows) L.idsOf(k.kind).set(k.source_id, k.rahat_id);
+  for (const k of before.rows) L.idsOf(k.kind).set(k.source_id, k.rahat_id);
 
   // A group this load closes on a past day takes out everyone it still held
   // then, ends already written included; the database does that only for a
