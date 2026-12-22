@@ -14781,6 +14781,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect((await attempt("select add_health_note($1, 'Seen')", [s.stuPriA]))?.code).toBe("42501");
           });
         });
+
+        it("The child's page offers Add note to exactly those whose note is saved: each member of staff while Kabir is at the school, after his last day and once he is archived (review of #1518; 20261222135000)", async () => {
+          // The page asks staff_may_add_health_note() before offering "Add note";
+          // add_health_note() saves the note. Compared here for each person, so the
+          // button never shows where the note is refused (CLAUDE.md, a rule the
+          // database decides).
+          const people = [TPRI, CT3, MED, ADM, OFF, TSEC, P1, CNS, GPAR];
+          const compare = async (as: (uid: string | null) => Promise<void>, when: string) => {
+            const offered: string[] = [];
+            for (const uid of people) {
+              await as(uid);
+              const may = (await rowOf<{ may: boolean }>("select staff_may_add_health_note($1) as may", [s.stuPriA])).may;
+              const saved = (await attempt("select add_health_note($1, 'Seen in the medical room')", [s.stuPriA])) === null;
+              expect(saved, `${when}: ${uid}`).toBe(may);
+              if (may) offered.push(uid);
+            }
+            return offered;
+          };
+          await inTx(async (as) => {
+            await family();
+            expect(await compare(as, "at the school")).toEqual([TPRI, CT3, MED, P1, CNS]);
+            await as(null);
+            await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+            await client.query(`update student_admissions set left_on = ${TODAY} - 1, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+            expect(await compare(as, "after his last day")).toEqual([]);
+          });
+          await inTx(async (as) => {
+            await as(null);
+            await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+            expect(await compare(as, "archived")).toEqual([]);
+          });
+        });
       });
     });
 
