@@ -5,8 +5,9 @@
 
 set lock_timeout = '10s';
 
-drop function if exists public.long_leave_plan_save(uuid, uuid, date, text, jsonb, text);
+drop function if exists public.long_leave_plan_save(uuid, jsonb, text);
 drop function if exists public.long_leave_plan_begin(uuid, uuid, date, text);
 drop function if exists public.long_leave_tests(uuid, date);
 drop table if exists public.long_leave_plans;
 drop function if exists public.long_leaves_i_plan();
+drop function if exists public.long_leave_last_day(uuid, date, date, date);

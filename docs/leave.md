@@ -1163,13 +1163,16 @@ tenant-isolation suite compares). A new length holds at once.
   made from, and whether one is being written now. `long_leaves_i_plan()`
   says who reads it: the admin and whoever approves her leave from her
   application on, whoever arranges substitutions for one of her classes once
-  it is approved, never she herself. `long_leave_tests(staff, first day)`
+  it is approved, never she herself, and only while the leave is long and not
+  over (`long_leave_last_day()`, counted as the page counts it). `long_leave_tests(staff, first day)`
   gives the same people the names and dates, never a mark, of her classes'
-  tests held or due to be marked during the leave. Only Rahat's server
+  tests held or due to be marked during the leave, on days the class would
+  be hers. Only Rahat's server
   writes: `long_leave_plan_begin()` lets one writing run at a time (another
   may begin after five minutes) and six a day for each leave, and
   `long_leave_plan_save()` keeps the plan of the writing that is running, or
-  records that it failed and leaves the plan before it.
+  records that it failed and leaves the plan before it; an answer from a
+  writing another has replaced is not kept.
 - **Coming back early** (migration 20261122010000, `leave_plan_end()`):
   whenever her leave ends before its last day, what Apply handed over comes
   back to her from her first day back, in the same moment and with nobody

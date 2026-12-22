@@ -24,8 +24,13 @@
 --     that cannot see the 3-B test on 15 February is no plan.
 --   4 long_leave_plan_begin() and long_leave_plan_save(), for Rahat's server
 --     alone, so nobody can write a plan in Rahat's name: one writing at a
---     time, at most six a day for a leave, and a plan written from facts that
---     have changed since is not kept.
+--     time, at most six a day for a leave, and only the writing that is
+--     running keeps its plan.
+--
+-- A leave has a plan while it is as long as the school's long leave and not
+-- over, her early return counted, as the page has it (isLongLeave(),
+-- readLongLeavesIApprove()): long_leave_last_day() decides it here for all
+-- four, so a one-day sick leave opens no test to anyone.
 --
 -- The kind of leave and her note are nowhere here (follow-up A, 17 November
 -- 2026).
@@ -44,7 +49,8 @@ create table public.long_leave_plans (
   model text,
   made_from text,
   made_at timestamptz,
-  -- Rahat is writing one now, from these facts.
+  -- Rahat is writing one now: which writing, from which facts, since when.
+  writing_id uuid,
   writing_from text,
   writing_since timestamptz,
   -- How many writings began on that day (India).
@@ -54,7 +60,9 @@ create table public.long_leave_plans (
   constraint long_leave_plans_whole_check check (
     (plan is null) = (made_at is null) and (plan is null) = (made_from is null) and (plan is null) = (model is null)
   ),
-  constraint long_leave_plans_writing_check check ((writing_from is null) = (writing_since is null)),
+  constraint long_leave_plans_writing_check check (
+    (writing_id is null) = (writing_since is null) and (writing_id is null) = (writing_from is null)
+  ),
   constraint long_leave_plans_plan_check check (plan is null or (jsonb_typeof(plan) = 'object' and octet_length(plan::text) <= 100000))
 );
 comment on table public.long_leave_plans is
@@ -68,11 +76,24 @@ grant select on public.long_leave_plans to authenticated;
 
 -- ─── §2 whose plan the person sees ──────────────────────────────────────────
 
+-- The last day of a leave that has a plan, null when it has none: shorter than
+-- the school's long leave, or over.
+create function public.long_leave_last_day(p_school uuid, p_starts_on date, p_ends_on date, p_back_on date) returns date
+language sql stable security definer set search_path = '' as $$
+  select e.last_day
+  from (select least(p_ends_on, p_back_on - 1) as last_day) e
+  where e.last_day >= (now() at time zone 'Asia/Kolkata')::date
+    and e.last_day - p_starts_on + 1 >= public.long_leave_plan_days(p_school);
+$$;
+revoke execute on function public.long_leave_last_day(uuid, date, date, date) from public, anon, authenticated, service_role;
+
 create function public.long_leaves_i_plan() returns setof uuid
 language sql stable security definer set search_path = '' as $$
   select l.id
   from public.staff_leaves l
+  cross join lateral (select public.long_leave_last_day(l.school_id, l.starts_on, l.ends_on, l.back_on) as last_day) d
   where l.state in ('applied', 'approved')
+    and d.last_day is not null
     and l.staff_id is distinct from public.my_staff_id(l.school_id)
     and (
       l.staff_id in (select public.staff_i_approve_leave())
@@ -81,7 +102,16 @@ language sql stable security definer set search_path = '' as $$
         l.state = 'approved'
         and l.school_id in (select public.schools_i_arrange())
         and (
-          public.arranges_for_staff(l.school_id, l.staff_id, l.starts_on, l.ends_on)
+          -- A lesson of hers in one of those classes during it. One with no
+          -- end day ends with its school year (#1454).
+          exists (
+            select 1 from public.lessons ls
+            join public.academic_sessions ses on ses.id = ls.session_id and ses.school_id = ls.school_id
+            join public.teaching_group_sections gs on gs.teaching_group_id = ls.teaching_group_id and gs.school_id = ls.school_id
+            where ls.school_id = l.school_id and ls.staff_id = l.staff_id
+              and ls.valid_from <= d.last_day and coalesce(ls.valid_to, ses.ends_on) >= l.starts_on
+              and gs.section_id in (select public.sections_i_arrange())
+          )
           -- Apply handed her classes over: none of her own lessons runs then.
           or exists (
             select 1 from public.leave_plan_changes c
@@ -96,7 +126,7 @@ $$;
 revoke execute on function public.long_leaves_i_plan() from public, anon;
 grant execute on function public.long_leaves_i_plan() to authenticated;
 comment on function public.long_leaves_i_plan() is
-  'The leaves, waiting or approved, whose plan the signed-in person may see: the admin and whoever approves her leave, and once it is approved whoever arranges substitutions for one of her classes. Never her own.';
+  'The long leaves not yet over, waiting or approved, whose plan the signed-in person may see: the admin and whoever approves her leave, and once it is approved whoever arranges substitutions for one of her classes. Never her own.';
 
 create policy long_leave_plans_read on public.long_leave_plans for select to authenticated
   using (leave_id in (select public.long_leaves_i_plan()));
@@ -107,18 +137,21 @@ create function public.long_leave_tests(p_staff uuid, p_starts_on date)
 returns table (teaching_group_id uuid, name text, held_on date, marks_due_on date)
 language sql stable security definer set search_path = '' as $$
   with leave as (
-    select l.id, l.school_id, l.staff_id, l.absence_id, l.starts_on,
-           least(l.ends_on, coalesce(l.back_on - 1, l.ends_on)) as ends_on
+    select l.school_id, l.staff_id, l.absence_id, l.starts_on,
+           public.long_leave_last_day(l.school_id, l.starts_on, l.ends_on, l.back_on) as ends_on
     from public.staff_leaves l
     where l.staff_id = p_staff and l.starts_on = p_starts_on
       and l.id in (select public.long_leaves_i_plan())
   ), hers as (
-    select ls.teaching_group_id
+    -- The days of the leave each class would be hers: by her own lessons, or
+    -- handed to a colleague for it by Apply.
+    select ls.teaching_group_id, greatest(ls.valid_from, leave.starts_on) as from_on,
+           least(coalesce(ls.valid_to, ses.ends_on), leave.ends_on) as to_on
     from leave
     join public.lessons ls on ls.school_id = leave.school_id and ls.staff_id = leave.staff_id
-      and ls.valid_from <= leave.ends_on and (ls.valid_to is null or ls.valid_to >= leave.starts_on)
+    join public.academic_sessions ses on ses.id = ls.session_id and ses.school_id = ls.school_id
     union
-    select c.teaching_group_id
+    select c.teaching_group_id, c.from_on, least(coalesce(c.ended_on - 1, c.to_on), leave.ends_on)
     from leave
     join public.leave_plan_changes c on c.absence_id = leave.absence_id and c.school_id = leave.school_id
     where c.teaching_group_id is not null
@@ -126,10 +159,12 @@ language sql stable security definer set search_path = '' as $$
   select a.teaching_group_id, a.name, a.conducted_on, a.marks_due_on
   from leave
   join public.assessments a on a.school_id = leave.school_id
-  where a.teaching_group_id in (select h.teaching_group_id from hers h)
-    and a.archived_at is null
-    and (a.conducted_on between leave.starts_on and leave.ends_on
-         or a.marks_due_on between leave.starts_on and leave.ends_on)
+  where a.archived_at is null
+    and exists (
+      select 1 from hers h
+      where h.teaching_group_id = a.teaching_group_id
+        and (a.conducted_on between h.from_on and h.to_on or a.marks_due_on between h.from_on and h.to_on)
+    )
   order by coalesce(a.conducted_on, a.marks_due_on), a.name, a.id;
 $$;
 revoke execute on function public.long_leave_tests(uuid, date) from public, anon;
@@ -139,61 +174,66 @@ comment on function public.long_leave_tests(uuid, date) is
 
 -- ─── §4 written by Rahat's server alone ─────────────────────────────────────
 
--- Says Rahat begins a plan from these facts. False when another writing began
--- in the last five minutes, when six began today, or when there is no such
--- leave waiting or approved: the caller then writes nothing.
+-- Says Rahat begins a plan from these facts, and names the writing. Null when
+-- another began in the last five minutes, when six began today, or when no
+-- such leave has a plan: the caller then writes nothing.
 create function public.long_leave_plan_begin(p_school uuid, p_staff uuid, p_starts_on date, p_from text)
-returns boolean
+returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_leave uuid;
+  v_writing uuid := gen_random_uuid();
 begin
   if coalesce(btrim(p_from), '') = '' then
     raise exception 'a plan is made from named facts' using errcode = 'check_violation', hint = 'leave_plan_facts';
   end if;
+  -- A sick day may begin on the same day as a long leave still waiting: only
+  -- the long one has a plan.
   select l.id into v_leave
   from public.staff_leaves l
   where l.school_id = p_school and l.staff_id = p_staff and l.starts_on = p_starts_on
-    and l.state in ('applied', 'approved');
+    and l.state in ('applied', 'approved')
+    and public.long_leave_last_day(l.school_id, l.starts_on, l.ends_on, l.back_on) is not null;
   if v_leave is null then
-    return false;
+    return null;
   end if;
-  insert into public.long_leave_plans as p (leave_id, school_id, leave_staff_id, writing_from, writing_since, tries_on, tries)
-  values (v_leave, p_school, p_staff, p_from, now(), v_today, 1)
+  insert into public.long_leave_plans as p (leave_id, school_id, leave_staff_id, writing_id, writing_from, writing_since, tries_on, tries)
+  values (v_leave, p_school, p_staff, v_writing, p_from, now(), v_today, 1)
   on conflict (leave_id) do update
-    set writing_from = excluded.writing_from,
+    set writing_id = excluded.writing_id,
+        writing_from = excluded.writing_from,
         writing_since = excluded.writing_since,
         tries = case when p.tries_on = v_today then p.tries + 1 else 1 end,
         tries_on = v_today
     where (p.writing_since is null or p.writing_since < now() - interval '5 minutes')
       and (p.tries_on <> v_today or p.tries < 6);
-  return found;
+  return case when found then v_writing end;
 end;
 $$;
 revoke execute on function public.long_leave_plan_begin(uuid, uuid, date, text) from public, anon, authenticated;
 grant execute on function public.long_leave_plan_begin(uuid, uuid, date, text) to service_role;
 
--- Keeps the plan the writing made, or with no plan says it failed, which
--- leaves the plan before it. False when that writing is no longer the one
--- running, or her leave was declined or taken back meanwhile.
-create function public.long_leave_plan_save(p_school uuid, p_staff uuid, p_starts_on date, p_from text, p_plan jsonb, p_model text)
+-- Keeps the plan this writing made, or with no plan says it failed, which
+-- leaves the plan before it. False when another writing has begun since, or
+-- her leave was declined or taken back meanwhile.
+create function public.long_leave_plan_save(p_writing uuid, p_plan jsonb, p_model text)
 returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.long_leave_plans p
      set plan = coalesce(p_plan, p.plan),
          model = case when p_plan is null then p.model else p_model end,
-         made_from = case when p_plan is null then p.made_from else p_from end,
+         made_from = case when p_plan is null then p.made_from else p.writing_from end,
          made_at = case when p_plan is null then p.made_at else now() end,
+         writing_id = null,
          writing_from = null,
          writing_since = null
     from public.staff_leaves l
-   where l.id = p.leave_id and l.school_id = p_school and l.staff_id = p_staff and l.starts_on = p_starts_on
-     and l.state in ('applied', 'approved')
-     and p.writing_from = p_from;
+   where p.writing_id = p_writing and l.id = p.leave_id
+     and l.state in ('applied', 'approved');
   return found;
 end;
 $$;
-revoke execute on function public.long_leave_plan_save(uuid, uuid, date, text, jsonb, text) from public, anon, authenticated;
-grant execute on function public.long_leave_plan_save(uuid, uuid, date, text, jsonb, text) to service_role;
+revoke execute on function public.long_leave_plan_save(uuid, jsonb, text) from public, anon, authenticated;
+grant execute on function public.long_leave_plan_save(uuid, jsonb, text) to service_role;

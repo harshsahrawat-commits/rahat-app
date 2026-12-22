@@ -7680,6 +7680,7 @@ export type Database = {
           tries: number
           tries_on: string
           writing_from: string | null
+          writing_id: string | null
           writing_since: string | null
         }
         Insert: {
@@ -7693,6 +7694,7 @@ export type Database = {
           tries?: number
           tries_on: string
           writing_from?: string | null
+          writing_id?: string | null
           writing_since?: string | null
         }
         Update: {
@@ -7706,6 +7708,7 @@ export type Database = {
           tries?: number
           tries_on?: string
           writing_from?: string | null
+          writing_id?: string | null
           writing_since?: string | null
         }
         Relationships: [
@@ -15625,15 +15628,16 @@ export type Database = {
       // Called only inside the admission's last-day trigger (no grant to anyone).
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
+      long_leave_last_day: {
+        Args: { p_back_on: string; p_ends_on: string; p_school: string; p_starts_on: string }
+        Returns: string
+      }
       long_leave_plan_begin: {
         Args: { p_from: string; p_school: string; p_staff: string; p_starts_on: string }
-        Returns: boolean
+        Returns: string
       }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
-      long_leave_plan_save: {
-        Args: { p_from: string; p_model: string; p_plan: Json; p_school: string; p_staff: string; p_starts_on: string }
-        Returns: boolean
-      }
+      long_leave_plan_save: { Args: { p_model: string; p_plan: Json; p_writing: string }; Returns: boolean }
       long_leave_tests: {
         Args: { p_staff: string; p_starts_on: string }
         Returns: { held_on: string; marks_due_on: string; name: string; teaching_group_id: string }[]
