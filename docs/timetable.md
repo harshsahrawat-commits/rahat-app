@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-16 at 34bab4ce
+verified: 2026-12-22 at 537f065
 ---
 # The timetable and cover
 
@@ -136,8 +136,8 @@ week on record: the admin ends the old lesson and adds the new one.
 
 ### School set-up › Timetable
 
-The admin's Timetable page (`app/[school]/admin/timetable/`, step 7 of School
-set-up, after Who teaches what) shows the bell times of one session, the
+The admin's Timetable page (`app/[school]/admin/timetable/`, step 9 of School
+set-up, in its Teaching group after Who teaches what) shows the bell times of one session, the
 current one unless the session pills choose another, and the school's rooms
 beside them. A period is added with its name and two times, changed in place,
 or removed; a room is added, renamed or removed. The actions

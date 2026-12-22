@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-12-22 at 9aefec6
+verified: 2026-12-22 at 537f065
 ---
 # Habits: screens that learn each person's usual work
 
@@ -412,7 +412,7 @@ it.
 | 15 | Default arrangement | Rahat's own home page, the same in every school, filled from what the person holds (26 October 2026); no admin-set default pins |
 | 16 | The page's name | "How Rahat arranges your screens" |
 | 17 | The way back from an exit | Yes: "Start arranging" turns either exit off; after "Stop" Rahat picks up where it left off, after "Forget everything" it starts a fresh month (the owner's "go", 1 November 2026, in the thread that built habits) |
-| 18 | The admin's screens | Fixed: nothing adapts for the school's admin, who can see everything, and Rahat arranges their School set-up so everything is easy to find (decided by Harsh on 5 Dec 2026, audit F-254). The fixed screens are built (section 2); the arranging of School set-up is not built yet |
+| 18 | The admin's screens | Fixed: nothing adapts for the school's admin, who can see everything, and Rahat arranges their School set-up so everything is easy to find (decided by Harsh on 5 Dec 2026, audit F-254). The fixed screens are built (section 2), and so is the arranging: School set-up's thirteen areas sit under five headings, School year, Classes, Your staff, Teaching and Your school, on its Overview and in its own menu (`app/[school]/admin/copy.ts`, `setUpGroups`; 22 December 2026) |
 
 Applied without asking, and changeable later: habits follow the person, not the device; a habit never names
 a record the person no longer reaches, and nothing about one passes to the

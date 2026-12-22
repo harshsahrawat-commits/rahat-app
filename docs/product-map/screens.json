@@ -665,73 +665,85 @@
      "label": "Overview",
      "to": "/[school]/admin",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Session and terms",
      "to": "/[school]/admin/session",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Calendar",
      "to": "/[school]/admin/calendar",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Subjects",
      "to": "/[school]/admin/subjects",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Staff",
      "to": "/[school]/admin/staff",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Departments",
      "to": "/[school]/admin/departments",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
+    },
+    {
+     "label": "Leave",
+     "to": "/[school]/admin/leave",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Timetable",
      "to": "/[school]/admin/timetable",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Attendance rules",
      "to": "/[school]/admin/attendance",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Settings",
      "to": "/[school]/admin/settings",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
+    },
+    {
+     "label": "Documents",
+     "to": "/[school]/admin/documents",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     },
     {
      "label": "Welcome guide",
      "to": "/[school]/admin/guide",
      "when": "Admin",
-     "at": "app/[school]/admin/AdminRail.tsx:59"
+     "at": "app/[school]/admin/AdminRail.tsx:74"
     }
    ]
   },
@@ -4467,7 +4479,7 @@
     "Under the introduction, one line on Rahat's clock (should-have a13), which only the admin sees: 'Rahat's clock: Running. Last ran today at 3:07 pm.' with a grey dot; or, in deep red with a red dot, 'Behind. It last ran today at 3:07 pm, but last finished all its work yesterday at 11:07 am.' (runs start but none has finished all its work in a day, or none ever has), 'Stopped. It last ran yesterday at 4:07 pm.' (no run in three hours) or 'Not started yet.', each with 'Every hour it does the work that waits for a time, such as the night's checks and clearing what Rahat keeps only for a while. That work waits until it runs again.' and 'Tell Rahat'. Never an item in 'Waiting for you', since the admin cannot restart the clock herself",
     "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words, never the admin's usual order: the admin's screens stay as they are (audit F-254).",
-    "'What to set up': thirteen cards, Step 1 to Step 13, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Departments, Who teaches what, Timetable, Leave, Attendance rules, Settings, Documents, Welcome guide",
+    "'What to set up': thirteen cards, Step 1 to Step 13, in the order a school is set up, under five headings (audit F-254; arranged 22 December 2026): 'School year' (Session and terms, Calendar), the school's word for Classes (Classes and Sections, Subjects), 'Your staff' (Staff, Departments, Leave), 'Teaching' (Who teaches what, Timetable, Attendance rules) and 'Your school' (Settings, Documents, Welcome guide)",
     "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
     "Session status: 'Current session: 2026-27 \u00b7 2 terms', or 'No session yet', or 'No current session chosen'",
     "Calendar status: 'No current session chosen', 'No calendar for 2026-27 yet', or 'Saturdays: second and fourth Saturdays off \u00b7 14 entries added' (or 'nothing added', '1 entry added')",
@@ -4513,7 +4525,7 @@
      "label": "Tell Rahat (under the line on Rahat's clock)",
      "to": "/[school]/feedback",
      "when": "Whenever the clock is not running well: behind, stopped or not started yet",
-     "at": "app/[school]/admin/page.tsx:283",
+     "at": "app/[school]/admin/page.tsx:285",
      "toNote": "Feedback and ideas, the box the Rahat team reads"
     },
     {
@@ -4540,93 +4552,93 @@
      "label": "Change date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Never here in practice since audit F-073: the admin keeps no test's marks, so only the teacher of a test on a day the calendar closed after it was added gets such a card, in their own Waiting for you",
-     "at": "app/[school]/admin/page.tsx:311",
+     "at": "app/[school]/admin/page.tsx:313",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/admin/page.tsx:311",
+     "at": "app/[school]/admin/page.tsx:313",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Departments (Step 6 card)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
-     "label": "Who teaches what (Step 7 card)",
+     "label": "Who teaches what (Step 8 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
-     "label": "Timetable (Step 8 card)",
+     "label": "Timetable (Step 9 card)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
-     "label": "Leave (Step 9 card)",
+     "label": "Leave (Step 7 card)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Attendance rules (Step 10 card)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Settings (Step 11 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Documents (Step 12 card)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Welcome guide (Step 13 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:333"
+     "at": "app/[school]/admin/page.tsx:350"
     },
     {
      "label": "Open, on the card about the session (a card in Waiting for you)",
@@ -4674,85 +4686,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -4789,7 +4801,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:55",
+     "at": "app/[school]/admin/page.tsx:57",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -4855,85 +4867,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -5117,85 +5129,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -5347,85 +5359,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, shown as the current item)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -5595,85 +5607,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -5815,85 +5827,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -6127,85 +6139,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -6357,85 +6369,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -6613,85 +6625,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -6877,85 +6889,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -7147,85 +7159,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -7369,85 +7381,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -7574,79 +7586,79 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -7761,79 +7773,79 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -7954,79 +7966,79 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -8160,79 +8172,79 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -8365,79 +8377,79 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -8565,79 +8577,79 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -8771,79 +8783,79 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -9036,85 +9048,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -9490,85 +9502,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -9730,85 +9742,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu, shown as the current item)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -9988,85 +10000,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -10262,85 +10274,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -10477,85 +10489,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -10674,85 +10686,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",
@@ -11119,85 +11131,85 @@
      "label": "Overview (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:37"
+     "at": "app/[school]/admin/AdminRail.tsx:39"
     },
     {
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Who teaches what (side menu)",
-     "to": "/[school]/admin/teaching",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
-    },
-    {
-     "label": "Timetable (side menu)",
-     "to": "/[school]/admin/timetable",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:42"
     },
     {
      "label": "Rahat (side menu)",

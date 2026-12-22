@@ -11,15 +11,17 @@ import { ADMIN_COPY } from "./copy";
  * settings pages (the owner, 26 October 2026), the current page raised on a
  * deeper wine tint (no coloured bar: the owner, 7 October 2026); on a phone it
  * becomes one row that scrolls sideways, like the class tabs, so the page
- * below keeps the full width.
+ * below keeps the full width. On a wide screen the areas sit under the five
+ * group headings of the Overview (copy.ts, setUpGroups; audit F-254); the
+ * sideways row on a phone leaves the headings out, so it stays one line.
  */
 export default function AdminRail({
   school,
-  areas,
+  groups,
 }: {
   school: string;
-  /** The set-up areas in order, titled in the school's own words. */
-  areas: readonly { slug: string; title: string }[];
+  /** The set-up groups in order, each with its areas, titled in the school's own words. */
+  groups: readonly { title: string; areas: readonly { slug: string; title: string }[] }[];
 }) {
   const pathname = usePathname();
   const listRef = useRef<HTMLUListElement>(null);
@@ -33,9 +35,12 @@ export default function AdminRail({
     if (!list || !current || list.scrollWidth <= list.clientWidth) return;
     list.scrollTo({ left: current.offsetLeft - (list.clientWidth - current.clientWidth) / 2 });
   }, [pathname]);
-  const items = [
+  const items: ({ heading: string } | { href: string; label: string })[] = [
     { href: base, label: ADMIN_COPY.overviewLink },
-    ...areas.map((a) => ({ href: `${base}/${a.slug}`, label: a.title })),
+    ...groups.flatMap((g) => [
+      { heading: g.title },
+      ...g.areas.map((a) => ({ href: `${base}/${a.slug}`, label: a.title })),
+    ]),
   ];
 
   return (
@@ -49,6 +54,16 @@ export default function AdminRail({
         className="relative flex gap-1 overflow-x-auto border-b border-border lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-b-0"
       >
         {items.map((item) => {
+          if ("heading" in item) {
+            return (
+              <li
+                key={`heading:${item.heading}`}
+                className="hidden lg:block px-3 pt-5 pb-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted"
+              >
+                {item.heading}
+              </li>
+            );
+          }
           const active =
             item.href === base
               ? pathname === base || pathname === `${base}/`

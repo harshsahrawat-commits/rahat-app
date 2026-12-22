@@ -7,7 +7,7 @@ import { signedInAs } from "@/lib/school/signed-in-as";
 import { schoolBySlug, staffRoleIn } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
 import AdminRail from "./AdminRail";
-import { ADMIN_COPY, setUpAreas } from "./copy";
+import { ADMIN_COPY, setUpGroups } from "./copy";
 import { isAdminOf } from "./guard";
 import { schoolWords } from "./school-words";
 
@@ -59,13 +59,16 @@ export default async function AdminLayout({
     return <RefusalView words={refusalWords({ why: "admin_only" }, who)} />;
   }
   const { terms } = await schoolWords(found.id);
-  const areas = setUpAreas(terms).map((a) => ({ slug: a.slug, title: a.title }));
+  const groups = setUpGroups(terms).map((g) => ({
+    title: g.title,
+    areas: g.areas.map((a) => ({ slug: a.slug, title: a.title })),
+  }));
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
       {/* One column while a page needs the whole screen and its list is set aside (components/app/wide-page.ts). */}
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 2xl:grid-cols-[280px_minmax(0,1fr)] 2xl:gap-20 lg:[html[data-wide-page]_&]:grid-cols-1">
-        <AdminRail school={found.slug} areas={areas} />
+        <AdminRail school={found.slug} groups={groups} />
         {/* A container: a page splits into columns by the room it has, not by the
             window's width, so it stays readable with the Rahat panel open (#649). */}
         <div className="@container mt-8 lg:mt-0 min-w-0 [html[data-wide-page]_&]:mt-0">{children}</div>
