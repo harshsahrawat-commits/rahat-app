@@ -6958,8 +6958,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   it("a group's teacher can add a test to it; the principal cannot (#64)", async () => {
     const res = await asUser(TSEC, (c) =>
       c.query(
-        `insert into assessments (school_id, teaching_group_id, name, max_marks)
-         values ($1, $2, 'New test', 20)`,
+        `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+         values ($1, $2, 'New test', 20, '2026-05-12')`,
         [S1, s.grpSec],
       ),
     );
@@ -6967,8 +6967,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     await expect(
       asUser(P1, (c) =>
         c.query(
-          `insert into assessments (school_id, teaching_group_id, name, max_marks)
-           values ($1, $2, 'New test', 20)`,
+          `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+           values ($1, $2, 'New test', 20, '2026-05-12')`,
           [S1, s.grpSec],
         ),
       ),
@@ -7458,7 +7458,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const add = (uid: string, group: string) =>
           asUser(uid, (c) =>
             c.query(
-              "insert into assessments (school_id, teaching_group_id, name, max_marks) values ($1, $2, 'Spelling', 20)",
+              "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Spelling', 20, '2026-05-12')",
               [S1, group],
             ),
           ).then(
@@ -7505,13 +7505,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           expect(
             await hintFrom(
-              "insert into assessments (school_id, teaching_group_id, name, max_marks, component) values ($1, $2, 'Viva', 10, 'viva')",
+              "insert into assessments (school_id, teaching_group_id, name, max_marks, component, conducted_on) values ($1, $2, 'Viva', 10, 'viva', '2026-05-12')",
               [S1, s.grpPriA],
             ),
           ).toBe("test_component_unknown");
           expect(
             await hintFrom(
-              "insert into assessments (school_id, teaching_group_id, name, max_marks, component) values ($1, $2, 'Practical', 10, 'practical')",
+              "insert into assessments (school_id, teaching_group_id, name, max_marks, component, conducted_on) values ($1, $2, 'Practical', 10, 'practical', '2026-05-12')",
               [S1, s.grpPriA],
             ),
           ).toBe("no error");
@@ -7533,7 +7533,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           // The session is the group's, whatever the caller sends.
           const made = await rowOf<{ session_id: string }>(
-            "insert into assessments (school_id, teaching_group_id, session_id, name, max_marks) values ($1, $2, $3, 'Quiz', 5) returning session_id",
+            "insert into assessments (school_id, teaching_group_id, session_id, name, max_marks, conducted_on) values ($1, $2, $3, 'Quiz', 5, '2026-05-12') returning session_id",
             [S1, s.grpPriA, fx.next],
           );
           expect(made.session_id).toBe(s.sess1);
@@ -18055,6 +18055,133 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("every test has the day it was held (Harsh, 5 December 2026, audit F-164; 20261222190000)", () => {
+    it("Mrs Rao (teacher; English for 3-A) cannot save Unit Test 1 without the day it was held, even by a way around the form, and nor can Rahat's own connection", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const add = "insert into assessments (school_id, teaching_group_id, name, max_marks) values ($1, $2, 'Unit Test 1', 25)";
+        expect((await attempt(add, [S1, s.grpPriA]))?.code).toBe("23502");
+        // With the day, the same test saves.
+        const made = one(
+          await client.query<{ id: string }>(
+            "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Unit Test 1', 25, '2026-07-14') returning id",
+            [S1, s.grpPriA],
+          ),
+        );
+        // Taking the day away afterwards is refused too.
+        expect((await attempt("update assessments set conducted_on = null where id = $1", [made.id]))?.code).toBe("23502");
+        await as(null);
+        expect((await attempt(add, [S1, s.grpPriA]))?.code).toBe("23502");
+      });
+    });
+
+    // §1 of the migration, run as it stands, on tests made undated the way they could be before it.
+    const fixOnce = (() => {
+      const sql = readFileSync("supabase/migrations/20261222190000_every_test_has_its_day.sql", "utf8");
+      return /-- ─── §1[^\n]*\n\n([\s\S]*?enable trigger assessments_guard;)/.exec(sql)?.[1] ?? "";
+    })();
+    /** On the owner connection inside inTx, with the day no longer required: an undated test of English 3-A. */
+    const undated = (name: string, made: string, due: string | null) =>
+      insId(
+        "insert into assessments (school_id, teaching_group_id, name, max_marks, created_at, marks_due_on) values ($1, $2, $3, 20, $4, $5) returning id",
+        [S1, s.grpPriA, name, made, due],
+      );
+    /** On the owner connection inside inTx: a mark as an undated test could hold one, past the rules a dated test keeps. */
+    const markAsBefore = async (test: string, child: string, mark: number) => {
+      await client.query("set local session_replication_role = replica");
+      await client.query("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, $4)", [S1, test, child, mark]);
+      await client.query("set local session_replication_role = origin");
+    };
+    const dayOf = async (id: string) =>
+      one(
+        await client.query<{ day: string; due: string | null; published: boolean }>(
+          "select conducted_on::text as day, marks_due_on::text as due, published_at is not null as published from assessments where id = $1",
+          [id],
+        ),
+      );
+
+    it("an old test with no day takes the day it was made in Rahat, in India time, once; inside its session, never after its marks were due; published or not, its marks stay", async () => {
+      expect(fixOnce).toContain("assessments_publish_complete");
+      await inTx(async (as) => {
+        await as(null);
+        await client.query("alter table assessments alter column conducted_on drop not null");
+        // Made at 8 PM on 14 July in UTC, which is already 15 July in India.
+        const evening = await undated("Unit Test 1", "2026-07-14T20:00:00Z", null);
+        // Made before the session began: the session's first day.
+        const early = await undated("Diagnostic", "2026-03-20T05:00:00Z", null);
+        // Made after its marks were due: the day they were due.
+        const late = await undated("Unit Test 2", "2026-09-10T05:00:00Z", "2026-09-01");
+        // Its marks were due before the session began, which no day of the session fits: the due day is cleared.
+        const dueEarly = await undated("Revision quiz", "2026-05-10T05:00:00Z", "2026-03-28");
+        // A published test with a mark keeps its mark and stays published.
+        await markAsBefore(evening, s.stuPriA, 17);
+        await client.query("update assessments set published_at = '2026-07-20T06:00:00Z' where id = $1", [evening]);
+
+        expect(await hintFrom(fixOnce)).toBe("no error");
+
+        expect(await dayOf(evening)).toEqual({ day: "2026-07-15", due: null, published: true });
+        expect(await dayOf(early)).toEqual({ day: "2026-04-01", due: null, published: false });
+        expect(await dayOf(late)).toEqual({ day: "2026-09-01", due: "2026-09-01", published: false });
+        expect(await dayOf(dueEarly)).toEqual({ day: "2026-05-10", due: null, published: false });
+        expect(
+          (await client.query("select obtained_marks::text as m from marks where assessment_id = $1 and student_id = $2", [evening, s.stuPriA])).rows,
+        ).toEqual([{ m: "17.00" }]);
+        // A test that already had its day keeps it (the fixture was held on 1 May 2026).
+        expect((await dayOf(s.asmPubPriA)).day).toBe("2026-05-01");
+        // Both triggers are back on: the published test's day and due day no longer change.
+        expect(await hintFrom("update assessments set conducted_on = '2026-07-16' where id = $1", [evening])).toBe("test_published");
+        expect(await hintFrom("update assessments set marks_due_on = '2026-07-30' where id = $1", [evening])).toBe("test_published");
+      });
+    });
+
+    it("an old test with no day, made before Meera joined English 3-A on 1 August and holding her mark, takes 1 August, the nearest day every child with a mark was in the group", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query("alter table assessments alter column conducted_on drop not null");
+        const meera = await insStudent(S1, "Meera");
+        await client.query("select public.admit_student($1, null, '2026-08-01', $2, '9')", [meera, s.secPriA]);
+        const test = await undated("Unit Test 3", "2026-07-14T05:00:00Z", null);
+        await markAsBefore(test, s.stuPriA, 15);
+        await markAsBefore(test, meera, 18);
+
+        expect(await hintFrom(fixOnce)).toBe("no error");
+
+        expect(await dayOf(test)).toEqual({ day: "2026-08-01", due: null, published: false });
+        expect(
+          (await client.query("select count(*)::int as n from marks where assessment_id = $1", [test])).rows,
+        ).toEqual([{ n: 2 }]);
+      });
+    });
+
+    it("an old published test with no day whose marked children were never in the group on one same day stops the fix, naming the test and a step that works: unpublished and rid of the mark of the child never in the group, it takes its day", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await client.query("alter table assessments alter column conducted_on drop not null");
+        const test = await undated("Unit Test 4", "2026-07-14T05:00:00Z", null);
+        await markAsBefore(test, s.stuPriA, 15);
+        // Pri B is in 3-B and was never in English 3-A.
+        await markAsBefore(test, s.stuPriB, 12);
+        await client.query("update assessments set published_at = '2026-07-20T06:00:00Z' where id = $1", [test]);
+        const err = await attempt(fixOnce);
+        expect(err).toMatchObject({
+          hint: "test_date_strands_marks",
+          message: expect.stringContaining("Unit Test 4"),
+        });
+        expect(err?.message).toContain("unpublish it if it is published and remove the mark of the child who was not in its group");
+        expect(await dayOf(test)).toEqual({ day: null, due: null, published: true });
+
+        // Giving it a day by hand cannot work: every day leaves Pri B's mark outside the group (#1535 review).
+        await client.query("update assessments set published_at = null where id = $1", [test]);
+        expect(await hintFrom("update assessments set conducted_on = '2026-07-14' where id = $1", [test])).toBe("test_date_strands_marks");
+
+        // The step the message names does.
+        await client.query("delete from marks where assessment_id = $1 and student_id = $2", [test, s.stuPriB]);
+        expect(await hintFrom(fixOnce)).toBe("no error");
+        expect(await dayOf(test)).toEqual({ day: "2026-07-14", due: null, published: false });
+      });
+    });
+  });
+
   describe("remarks (20261030130000, 20261030150000)", () => {
     const RCT = "00000000-7171-7171-7171-000000000001"; // Teacher, Class teacher of 3-B, teaches nothing
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
@@ -24722,25 +24849,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a mark in a test of that group with no date yet keeps a place ticked from the day of the move, and the move goes ahead", async () => {
-        await inYear(async (as) => {
-          const g = await club();
-          await client.query("delete from teaching_group_sections where teaching_group_id = $1 and section_id = $2", [g, s.secPriB]);
-          const ticked = await tickedFromMove(g);
-          const quiz = await insId(
-            `insert into assessments (school_id, teaching_group_id, name, max_marks)
-             values ($1, $2, 'Olympiad quiz', 100) returning id`,
-            [S1, g],
-          );
-          await insMark(S1, quiz, s.stuPriA);
-          await asPlacer(as);
-          await client.query("select public.move_student($1, $2, '2026-07-01')", [s.enrPriA, s.secPriB]);
-          await as(null);
-          const kept = await client.query("select 1 from subject_enrollments where id = $1", [ticked]);
-          expect(kept.rowCount).toBe(1);
-        });
-      });
-
       // #1001, Harsh's checks of 18 December 2026: "it basically leaves all the additional groups that it was a part
       // of in 9A and becomes a part of all the relevant groups in 9B", and a group taught across both keeps her.
       describe("Meera moves from 3-A to 3-B on 1 July (#1001, Harsh 18 December 2026)", () => {
@@ -25718,23 +25826,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a mark in a test with no date yet refuses the leaving of a child ticked in after that day", async () => {
-        await inYear(async (as) => {
-          const g = await club();
-          await as(ADM);
-          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
-          await as(null);
-          const undated = await insId(
-            "insert into assessments (school_id, teaching_group_id, name, max_marks) values ($1, $2, 'Club quiz', 100) returning id",
-            [S1, g],
-          );
-          await insMark(S1, undated, s.stuPriB);
-          await asPlacer(as);
-          // No test was held after that day: the quiz has no date yet, so it has its own refusal (#1063).
-          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_has_undated_marks");
-        });
-      });
-
       it("its functions are the triggers' alone", async () => {
         for (const role of ["anon", "authenticated", "service_role"]) {
           const can = one(
@@ -26154,7 +26245,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    describe("a group's closing takes out everyone it still held, and an undated test stops only the leaving it explains (20261127120000)", () => {
+    describe("a group's closing takes out everyone it still held, and a mark stops only the leaving it explains (20261127120000)", () => {
       const LEAVE = `select public.withdraw_student($1, ${TODAY} - 1, 'Moved to Pune')`;
       const CLOSE = `update teaching_groups set closed_on = ${TODAY} where id = $1`;
       const MOVE_AHEAD = `select public.move_student($1, $2, ${TODAY} + 3)`;
@@ -26165,11 +26256,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
            values ($1, $2, $3, $4, $5, 'chosen', ${from}, ${to ?? "null"}) returning id`,
           [S1, child, s.sess1, s.subjS1, g],
         );
-      /** Inside inTx, on the owner connection: a test of a group, on a day or with none. */
-      const quizOn = (g: string, day: string | null) =>
+      /** Inside inTx, on the owner connection: a test of a group, on a day (every test has one since audit F-164). */
+      const quizOn = (g: string, day: string) =>
         insId(
           `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
-           values ($1, $2, 'Club quiz', 100, ${day ?? "null"}) returning id`,
+           values ($1, $2, 'Club quiz', 100, ${day}) returning id`,
           [S1, g],
         );
       /** Inside inTx: each of a child's memberships of a group, first day and end in days from today. */
@@ -26211,17 +26302,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a membership a mark stands on keeps its one-day end, as before, so the closing refuses nothing it allowed; one an earlier spell explains is taken out", async () => {
-        for (const day of [`${TODAY} + 3`, null]) {
-          await inYear(async (as) => {
-            const g = await club();
-            await ticked(g, s.stuPriA, `${TODAY} + 3`);
-            await insMark(S1, await quizOn(g, day), s.stuPriA);
-            await as(ADM);
-            expect(await hintFrom(CLOSE, [g]), String(day)).toBe("no error");
-            await as(null);
-            expect((await spells(g, s.stuPriA)).map((m) => [m.from, m.to]), String(day)).toEqual([[3, 3]]);
-          });
-        }
+        // A test with no day stood on it too until every test had its day (Harsh, 5 December 2026, audit F-164).
+        await inYear(async (as) => {
+          const g = await club();
+          await ticked(g, s.stuPriA, `${TODAY} + 3`);
+          await insMark(S1, await quizOn(g, `${TODAY} + 3`), s.stuPriA);
+          await as(ADM);
+          expect(await hintFrom(CLOSE, [g])).toBe("no error");
+          await as(null);
+          expect((await spells(g, s.stuPriA)).map((m) => [m.from, m.to])).toEqual([[3, 3]]);
+        });
         // A mark on a test after that one day still refuses the closing, as it did.
         await inYear(async (as) => {
           const g = await club();
@@ -26230,11 +26320,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(ADM);
           expect(await hintFrom(CLOSE, [g])).toBe("membership_would_strand_marks");
         });
-        // In the club in June and July too, with a mark from then in a test nobody dated: the closing goes ahead.
+        // In the club in June and July too, with a mark from then: the closing goes ahead.
         await inYear(async (as) => {
           const g = await club();
           await ticked(g, s.stuPriA, "'2026-06-01'", "'2026-07-31'");
-          await insMark(S1, await quizOn(g, null), s.stuPriA);
+          await insMark(S1, await quizOn(g, "'2026-06-15'"), s.stuPriA);
           await ticked(g, s.stuPriA, `${TODAY} + 3`);
           await as(ADM);
           expect(await hintFrom(CLOSE, [g])).toBe("no error");
@@ -26331,10 +26421,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       it("a leaving recorded for a past day removes today's tick past a mark an earlier spell explains, and is refused by one only today's explains", async () => {
         await inYear(async (as) => {
-          // Aarav (stuPriB) was in the club in June and July and has a mark from then in a test nobody dated.
+          // Aarav (stuPriB) was in the club in June and July and has a mark from then.
           const g = await club();
           const june = await ticked(g, s.stuPriB, "'2026-06-01'", "'2026-07-31'");
-          await insMark(S1, await quizOn(g, null), s.stuPriB);
+          await insMark(S1, await quizOn(g, "'2026-06-15'"), s.stuPriB);
           // The admin ticks him in again today; the office then records that his last day was yesterday.
           await as(ADM);
           expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
@@ -26345,60 +26435,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await spells(g, s.stuPriB)).map((m) => m.id)).toEqual([june]);
         });
         await inYear(async (as) => {
-          // Only today's tick: a mark in an undated test came through it, and the leaving is refused.
+          // Only today's tick: a mark in a test held today came through it, and the leaving is refused. (Before every
+          // test had its day, audit F-164, a test with no day refused it in words of its own, #1063.)
           const g = await club();
           await as(ADM);
           expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
           await as(null);
-          await insMark(S1, await quizOn(g, null), s.stuPriB);
-          await asPlacer(as);
-          // It says the test has no date, not that a test was held after the day (#1063).
-          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_has_undated_marks");
-        });
-      });
-
-      it("a leaving refused by a mark in a dated test and one in an undated test names the dated test", async () => {
-        await inYear(async (as) => {
-          // The admin ticks Aarav into the club today; he has a mark in a quiz held today and one in a quiz with no date.
-          const g = await club();
-          await as(ADM);
-          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
-          await as(null);
-          await insMark(S1, await quizOn(g, null), s.stuPriB);
           await insMark(S1, await quizOn(g, TODAY), s.stuPriB);
           await asPlacer(as);
-          // A later day is the cure for the dated one, so that refusal is the one said.
           expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
         });
       });
 
-      it("a leaving refused by an undated test in one group and a dated test in another names the dated test", async () => {
-        for (const undatedFirst of [true, false]) {
-          await inYear(async (as) => {
-            // The admin ticks Aarav into two clubs today: one has a mark of his in a quiz with no date, the other in a quiz held today.
-            const clubs = [await club(), await club()];
-            await as(ADM);
-            for (const g of clubs) {
-              expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
-            }
-            await as(null);
-            // Rahat looks at a child's ticks in the order of their ids, so the order is read, not assumed.
-            const inOrder = (
-              await client.query<{ g: string }>(
-                "select teaching_group_id as g from subject_enrollments where student_id = $1 and source = 'chosen' and teaching_group_id = any($2) order by id",
-                [s.stuPriB, clubs],
-              )
-            ).rows.map((r) => r.g);
-            expect(inOrder.length).toBe(2);
-            const [undatedClub, datedClub] = undatedFirst ? inOrder : [inOrder[1], inOrder[0]];
-            await insMark(S1, await quizOn(undatedClub, null), s.stuPriB);
-            await insMark(S1, await quizOn(datedClub, TODAY), s.stuPriB);
-            await asPlacer(as);
-            // Whether Rahat reaches the undated club first or second, the dated quiz is the one named.
-            expect([undatedFirst, await hintFrom(LEAVE, [s.stuPriB])]).toEqual([undatedFirst, "membership_would_strand_marks"]);
-          });
-        }
-      });
     });
   });
 
@@ -51588,8 +51636,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
     describe("whoever holds the Class teacher part of 6-B reads how many tests each of its classes has, unpublished and planned counted, never named (Harsh, 13 December 2026; 20261213150000)", () => {
       // Hindi 6-B, which Mrs Gupta teaches and is Class teacher of: Unit Test 1 held and published, Unit Test 2 held
-      // today and not published, the Half-yearly planned tomorrow, a quiz with no day yet and a spelling test published
-      // ahead of its day; an archived test is not counted.
+      // today and not published, the Half-yearly planned tomorrow, a quiz planned two months ahead (a quiz with no day
+      // yet until every test had its day, audit F-164) and a spelling test published ahead of its day; an archived
+      // test is not counted.
       async function sixB(as: (uid: string | null) => Promise<void>) {
         const w = await world(as);
         await giveTheRest(w, as);
@@ -51602,7 +51651,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await test(w.g6b, "Unit Test 1", addDays(w.today, -30), true);
         await test(w.g6b, "Unit Test 2", w.today, false);
         await test(w.g6b, "Half-yearly", addDays(w.today, 1), false);
-        await test(w.g6b, "Quiz", null, false);
+        await test(w.g6b, "Quiz", addDays(w.today, 60), false);
         // Published ahead of its day: still to come, not counted as held or published.
         await test(w.g6b, "Spelling test", addDays(w.today, 5), true);
         await test(w.g6b, "Old quiz", addDays(w.today, -60), false);
