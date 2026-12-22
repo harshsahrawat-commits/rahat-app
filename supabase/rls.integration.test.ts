@@ -15017,6 +15017,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        it("A school that has chosen other numbers in its settings, 1 substitution a day and a pass mark of 33, and no age for private visits: Ms Joseph cannot keep a visit from Kabir's family", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await client.query("insert into school_settings (school_id, key, value) values ($1, 'cover_max_a_day', '1'), ($1, 'pass_mark_percent', '33')", [S1]);
+            await bornOn(s.stuPriA, `${TODAY} - interval '8 years'`);
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(false);
+            expect(await refusedVisit(s.stuPriA, { tell: false })).toMatchObject({ code: "22023", hint: "tell_family" });
+          });
+        });
+
         it("A school that allows private visits from 13: Kabir may keep one from his 13th birthday itself; the day before it, and with no date of birth in Rahat, his family is always told; and so at 10 and at 18 (Harsh, 22 December 2026)", async () => {
           await inTx(async (as) => {
             await ready();
