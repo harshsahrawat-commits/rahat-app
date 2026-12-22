@@ -99,6 +99,7 @@ describe("screenNeeds", () => {
   it("names the menu's place a page belongs to, and none for what every member of staff has", () => {
     expect(screenNeeds("/admin/staff/[staffId]")).toBe("isAdmin");
     expect(screenNeeds("/admin")).toBe("isAdmin");
+    expect(screenNeeds("/fit")).toBe("isAdmin");
     expect(screenNeeds("/admissions/entry-level/claims")).toBe("runsAdmissions");
     expect(screenNeeds("/students/admit")).toBe("runsAdmissions");
     expect(screenNeeds("/your-class")).toBe("isClassTeacher");
