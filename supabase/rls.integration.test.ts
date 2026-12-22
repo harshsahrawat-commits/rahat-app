@@ -53437,9 +53437,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select fees_claim_not_received($1, 'Typed for the wrong month')", [sister.claim_id]);
         await as(GPAR);
         expect(await hintFrom(`select claim_id from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriB, session1, sisterDec])).toBe("no error");
-        // A UTR Mr Arun typed at the window, with its spaces, is refused too.
+        // A UTR Mr Arun typed at the window, with spaces and dashes as the bank's slip shows it, is refused too.
         await as(FEEACC);
-        await record([{ head_id: p.tuition, month: "2026-11-01", amount: 5000 }], { way: "bank_transfer", reference: "hdfc 5202 6122 1999" });
+        await record([{ head_id: p.tuition, month: "2026-11-01", amount: 5000 }], { way: "bank_transfer", reference: "hdfc 5202-6122-1999" });
         await as(GPAR);
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFC520261221999", JSON.stringify(octToDec(p).slice(2, 3))])).toBe("fees_pay_way");
         await as(FEEACC);

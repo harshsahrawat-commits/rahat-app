@@ -527,7 +527,9 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('fees.child:' || p_school::text || ':' || p_student::text, 0));
   perform pg_advisory_xact_lock(hashtextextended('fees.utr:' || p_school::text || ':' || v_reference, 0));
   -- One bank reference is one payment. It is refused while a claim with it
-  -- waits, or a payment with it stands (recorded at the window or confirmed),
+  -- waits, or a payment with it stands (recorded at the window or confirmed,
+  -- its reference compared on its letters and digits alone, as Mr Arun may
+  -- have typed 4123-4567-8901 or 4123 4567 8901),
   -- unless both are this same person's, for another of their children: one
   -- transfer for Kabir and his sister is two claims with one UTR. A claim
   -- marked not received, or a payment since returned or cancelled, frees it.
@@ -536,7 +538,7 @@ begin
                 and (c.claimed_by is distinct from (select auth.uid()) or c.student_id = p_student))
      or exists (select 1 from public.fee_payments p
                  where p.school_id = p_school and p.status = 'received'
-                   and upper(regexp_replace(coalesce(p.reference, ''), '\s+', '', 'g')) = v_reference
+                   and upper(regexp_replace(coalesce(p.reference, ''), '[^A-Za-z0-9]', '', 'g')) = v_reference
                    and not exists (select 1 from public.fee_pay_claims c
                                     where c.payment_id = p.id and c.school_id = p.school_id
                                       and c.claimed_by = (select auth.uid()) and c.student_id <> p_student)) then
