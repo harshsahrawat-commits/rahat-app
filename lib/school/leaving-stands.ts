@@ -19,7 +19,8 @@ export type StandItem =
   | { kind: "substitution"; on: string; lesson: string; takers: readonly string[] }
   | { kind: "meeting"; next: string; until: string | null; title: string }
   | { kind: "leave"; person: string; from: string; to: string; takers: readonly string[] }
-  | { kind: "request"; title: string; takers: readonly string[] }
+  /** `dept`: where it goes when no person takes it on, "the office" unless a salary question goes to Finance (#1561). */
+  | { kind: "request"; title: string; takers: readonly string[]; dept?: string }
   | { kind: "handling"; title: string; dept: string }
   | { kind: "job"; title: string; dept: string; takers: readonly string[] }
   | { kind: "head"; dept: string; takers: readonly string[] }
@@ -128,7 +129,8 @@ export function standLine(item: StandItem): { what: string; then: string } {
     case "request":
       return {
         what: `“${item.title}”, a request to them`,
-        then: item.takers.length > 0 ? `Rahat moves it to ${andNames(item.takers)} after their last day.` : "Rahat moves it to the office after their last day.",
+        then:
+          item.takers.length > 0 ? `Rahat moves it to ${andNames(item.takers)} after their last day.` : `Rahat moves it to ${item.dept ?? "the office"} after their last day.`,
       };
     case "handling":
       return {

@@ -139,6 +139,35 @@ describe("a substitution request still open on a leaver, on their page (#753)", 
     );
     expect(handling.map((i) => (i.kind === "handling" ? i.title : i.kind))).toEqual(["Take 4-A's attendance on Monday, 9 November 2026"]);
   });
+
+  it("says Mrs Sharma's salary question to Mr Arun goes to Finance after his last day, and one with nobody to take it to the office (#1561)", async () => {
+    const read = await readLeavingStands(
+      createMockSupabase({
+        responses: {
+          "rpc.staff_leaving_stands": {
+            data: [
+              { item: "request", ref: "r1", on_day: "2026-12-23", until_day: null, title: "October 2026 salary not received", person_id: null, group_id: null, period_id: null, dept_id: "fin", takers: [] },
+              { item: "request", ref: "r2", on_day: null, until_day: null, title: "Fee receipt", person_id: null, group_id: null, period_id: null, dept_id: "off", takers: [] },
+            ],
+            error: null,
+          },
+          "departments.select": {
+            data: [
+              { id: "fin", name: "Finance", built_in_key: "finance" },
+              { id: "off", name: "Office", built_in_key: "office" },
+            ],
+            error: null,
+          },
+        },
+      }) as never,
+      SCHOOL,
+      "arun",
+    );
+    expect(read).toEqual([
+      { kind: "request", title: "October 2026 salary not received", takers: [], dept: "Finance" },
+      { kind: "request", title: "Fee receipt", takers: [], dept: "the office" },
+    ]);
+  });
 });
 
 describe("what still points at a leaver the day after their last day, on their page", () => {
