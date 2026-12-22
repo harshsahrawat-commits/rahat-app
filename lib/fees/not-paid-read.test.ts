@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readFeesTile, readNotPaid } from "./not-paid-read";
+import { readEarlierYearsOwed, readFeesTile, readNotPaid } from "./not-paid-read";
 
 /**
  * The principal's fees tile (docs/fees.md, part 8; the fees plan's check 9):
@@ -154,5 +154,47 @@ describe("readNotPaid", () => {
     await expect(
       readNotPaid(actor("principal", { ...SCHOOL_FEES, "enrollments.select": { data: null, error: { message: "down" } } }), SESSION, TODAY),
     ).rejects.toBeTruthy();
+  });
+});
+
+// ─── Last year's unpaid fees after Make current (#1606, docs/fees.md, part 10) ───
+
+const LAST_YEAR = "00000000-0000-4000-8000-0000000000d1";
+const lastYear = (student_id: string, m: string, due: number, paid = 0) => ({
+  student_id,
+  month: `2026-${m}-01`,
+  due,
+  due_on: `2026-${m}-10`,
+  paid,
+  waiting: 0,
+});
+// In 2025-26 Kabir's family left February and March unpaid; Rohan paid everything.
+const EARLIER: MockResponses = {
+  ...SCHOOL_FEES,
+  "rpc.schools_i_keep_fees": { data: [SCHOOL] },
+  "rpc.fees_earlier_sessions": { data: [{ session_id: LAST_YEAR, name: "2025-26", starts_on: "2025-04-01" }] },
+  "rpc.fee_school_months": ((chain: Call[]) => {
+    const asked = (chain[0].args[0] as { p_session: string }).p_session;
+    return asked === LAST_YEAR
+      ? { data: [lastYear("kabir", "02", 7000), lastYear("kabir", "03", 7000), lastYear("rohan", "03", 5000, 5000)], error: null }
+      : SCHOOL_FEES["rpc.fee_school_months"];
+  }) as never,
+};
+
+describe("last year's unpaid fees after Make current", () => {
+  it("Mr Arun's Fees page reads ₹14,000 still owed from 2025-26 by 1 family, apart from this year's", async () => {
+    const owed = await readEarlierYearsOwed(actor("teacher", EARLIER), TODAY);
+    expect(owed).toEqual([{ id: LAST_YEAR, name: "2025-26", owed: 14000, families: 1 }]);
+  });
+
+  it("a year with nothing left to pay is left out", async () => {
+    const paid = { ...EARLIER, "rpc.fee_school_months": { data: [lastYear("kabir", "03", 7000, 7000)] } };
+    expect(await readEarlierYearsOwed(actor("teacher", paid), TODAY)).toEqual([]);
+  });
+
+  it("the principal's tile stays this year only: ₹7,000 of ₹29,000 and 2 families, and it never asks for earlier years", async () => {
+    const a = actor("principal", { ...EARLIER, "rpc.fees_on": { data: true }, "rpc.schools_i_principal": { data: [SCHOOL] } });
+    expect(await readFeesTile(a, TODAY)).toEqual({ paid: 7000, due: 29000, late: 2 });
+    expect((a.supabase as unknown as { callsFor: (t: string) => Call[] }).callsFor("rpc.fees_earlier_sessions")).toHaveLength(0);
   });
 });

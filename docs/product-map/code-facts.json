@@ -71117,7 +71117,7 @@
      "kind": "link",
      "written": "/api/issued/${issue.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:82",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:95",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -71127,7 +71127,7 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:180",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:200",
      "from": "screen",
      "targets": [
       "/[school]/fees",
@@ -71136,9 +71136,29 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/fees/children/${studentId}",
+     "pattern": "/*/fees/children/*",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:213",
+     "from": "screen",
+     "targets": [
+      "/[school]/fees/children/[studentId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/fees/children/${studentId}?year=${y.id}",
+     "pattern": "/*/fees/children/*",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:230",
+     "from": "screen",
+     "targets": [
+      "/[school]/fees/children/[studentId]"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/fees/plan#tax",
      "pattern": "/*/fees/plan",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:511",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:569",
      "from": "screen",
      "targets": [
       "/[school]/fees/plan"
@@ -71148,7 +71168,7 @@
      "kind": "link",
      "written": "/api/issued/${y.certificate.id}/pdf?school=${actor.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:526",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:584",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -71685,22 +71705,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:130",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:143",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:132",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:145",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:134",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:147",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:136",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:151",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:153",
      "from": "screen"
     },
     {
@@ -72144,9 +72169,9 @@
    "links": [
     {
      "kind": "link",
-     "written": "/${school}/fees/children/${c.id}",
-     "pattern": "/*/fees/children/*",
-     "at": "app/[school]/fees/not-paid/LateChildren.tsx:16",
+     "written": "/${school}/fees/children/${c.id}${year ?",
+     "pattern": "/*/fees/children/*${year ",
+     "at": "app/[school]/fees/not-paid/LateChildren.tsx:17",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -72156,7 +72181,7 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/not-paid/page.tsx:38",
+     "at": "app/[school]/fees/not-paid/page.tsx:93",
      "from": "screen",
      "targets": [
       "/[school]/fees",
@@ -72167,7 +72192,7 @@
      "kind": "link",
      "written": "/${school}/fees/to-confirm",
      "pattern": "/*/fees/to-confirm",
-     "at": "app/[school]/fees/not-paid/page.tsx:98",
+     "at": "app/[school]/fees/not-paid/page.tsx:116",
      "from": "screen",
      "targets": [
       "/[school]/fees/to-confirm"
@@ -72692,17 +72717,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/not-paid/page.tsx:30",
+     "at": "app/[school]/fees/not-paid/page.tsx:79",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:101",
+     "at": "lib/fees/not-paid-read.ts:125",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:105",
+     "at": "lib/fees/not-paid-read.ts:129",
      "from": "screen"
     },
     {
@@ -73103,7 +73128,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/fees/page.tsx:39",
+     "at": "app/[school]/fees/page.tsx:47",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -73124,7 +73149,7 @@
      "kind": "link",
      "written": "/${school}/fees/not-paid",
      "pattern": "/*/fees/not-paid",
-     "at": "app/[school]/fees/page.tsx:47",
+     "at": "app/[school]/fees/page.tsx:55",
      "from": "screen",
      "targets": [
       "/[school]/fees/not-paid"
@@ -73134,7 +73159,7 @@
      "kind": "link",
      "written": "/${school}/fees/to-confirm",
      "pattern": "/*/fees/to-confirm",
-     "at": "app/[school]/fees/page.tsx:53",
+     "at": "app/[school]/fees/page.tsx:61",
      "from": "screen",
      "targets": [
       "/[school]/fees/to-confirm"
@@ -73144,7 +73169,7 @@
      "kind": "link",
      "written": "/${school}/fees/ways",
      "pattern": "/*/fees/ways",
-     "at": "app/[school]/fees/page.tsx:60",
+     "at": "app/[school]/fees/page.tsx:68",
      "from": "screen",
      "targets": [
       "/[school]/fees/ways"
@@ -73154,7 +73179,7 @@
      "kind": "link",
      "written": "/${school}/fees/plan",
      "pattern": "/*/fees/plan",
-     "at": "app/[school]/fees/page.tsx:66",
+     "at": "app/[school]/fees/page.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/fees/plan"
@@ -73162,9 +73187,19 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/fees/not-paid#year-${y.id}",
+     "pattern": "/*/fees/not-paid",
+     "at": "app/[school]/fees/page.tsx:87",
+     "from": "screen",
+     "targets": [
+      "/[school]/fees/not-paid"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/fees/sections/${s.id}",
      "pattern": "/*/fees/sections/*",
-     "at": "app/[school]/fees/page.tsx:120",
+     "at": "app/[school]/fees/page.tsx:143",
      "from": "screen",
      "targets": [
       "/[school]/fees/sections/[sectionId]"
@@ -73689,7 +73724,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/page.tsx:25",
+     "at": "app/[school]/fees/page.tsx:30",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/fees/not-paid-read.ts:125",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/fees/not-paid-read.ts:129",
      "from": "screen"
     },
     {
@@ -75079,7 +75124,7 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:33",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:44",
      "from": "screen",
      "targets": [
       "/[school]/fees",
@@ -75090,7 +75135,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${c.id}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:66",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:82",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -75615,22 +75660,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:20",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:26",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:22",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:28",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:24",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:30",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:27",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:33",
      "from": "screen"
     },
     {
@@ -98952,12 +98997,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:101",
+     "at": "lib/fees/not-paid-read.ts:125",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:105",
+     "at": "lib/fees/not-paid-read.ts:129",
      "from": "screen"
     },
     {

@@ -3213,7 +3213,8 @@
    "purpose": "Every Class's fees for the current session, for whoever keeps fees and the admin (docs/fees.md; the office and Accounts plan's B2, approved 30 November 2026). From the side menu's Fees row, which only they see. What stands paid so far comes with fees part 8.",
    "shows": [
     "'\u2190 Home', the heading 'Fees', 'Not paid', 'To confirm', 'Online payments' and 'Fee plan'; with no current session 'This school has no current session yet. The admin sets one in School set-up first.', with no plan 'No fee plan for this session yet. Start it on the Fee plan page.'",
-    "'What each Class owes for 2026-27, worked out from the fee plan. \u2026', then a table: each Class with what its children owe 'Due in December 2026', 'Due so far', 'Paid so far' and for the 'Whole session' (the database's fee_school_months()), and under it each Section with '32 children' and the same four amounts; with no Sections 'This session has no Sections yet.'"
+    "'What each Class owes for 2026-27, worked out from the fee plan. \u2026', then a table: each Class with what its children owe 'Due in December 2026', 'Due so far', 'Paid so far' and for the 'Whole session' (the database's fee_school_months()), and under it each Section with '32 children' and the same four amounts; with no Sections 'This session has no Sections yet.'",
+    "After the school made a new year current, above the table, a line for each earlier year with families late, 'Still owed from 2025-26: \u20b914,000, 1 family.', apart from this year's figures (docs/fees.md, part 10)"
    ],
    "actions": [],
    "leadsTo": [
@@ -3221,37 +3222,43 @@
      "label": "\u2190 Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:39"
+     "at": "app/[school]/fees/page.tsx:47"
     },
     {
      "label": "Fee plan",
      "to": "/[school]/fees/plan",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:66"
+     "at": "app/[school]/fees/page.tsx:74"
     },
     {
      "label": "Not paid",
      "to": "/[school]/fees/not-paid",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:47"
+     "at": "app/[school]/fees/page.tsx:55"
+    },
+    {
+     "label": "Still owed from 2025-26: \u2026 (an earlier year's line)",
+     "to": "/[school]/fees/not-paid",
+     "when": "An earlier year has families late",
+     "at": "app/[school]/fees/page.tsx:87"
     },
     {
      "label": "To confirm (with how many wait)",
      "to": "/[school]/fees/to-confirm",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:53"
+     "at": "app/[school]/fees/page.tsx:61"
     },
     {
      "label": "Online payments",
      "to": "/[school]/fees/ways",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:60"
+     "at": "app/[school]/fees/page.tsx:68"
     },
     {
      "label": "4-A (a Section)",
      "to": "/[school]/fees/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:120"
+     "at": "app/[school]/fees/page.tsx:143"
     }
    ],
    "access": [
@@ -3271,7 +3278,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
-     "at": "app/[school]/fees/page.tsx:24",
+     "at": "app/[school]/fees/page.tsx:29",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3284,7 +3291,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/page.tsx:25",
+     "at": "app/[school]/fees/page.tsx:30",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3530,10 +3537,11 @@
    "route": "/[school]/fees/children/[studentId]",
    "name": "A child's fees",
    "area": "Staff",
-   "purpose": "One child's fees for the current session, month by month and head by head with what stands paid, their choices and concessions, recording a payment with its printed receipt, the session's payments, and the yearly fee certificate for income tax, for whoever keeps fees and the admin (docs/fees.md, parts 2, 4 and 9). From a child on a Section's fees, or from the child's record under Students, the way to a child who left.",
+   "purpose": "One child's fees for the current session, month by month and head by head with what stands paid, their choices and concessions, recording a payment with its printed receipt, the session's payments, and the yearly fee certificate for income tax, for whoever keeps fees and the admin (docs/fees.md, parts 2, 4 and 9). From a child on a Section's fees, or from the child's record under Students, the way to a child who left. With ?year=<session>, one of the child's earlier years with fees, to record a payment for its months after the school made a new year current (part 10, #1606).",
    "shows": [
     "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', after a payment 'Payment recorded. Receipt NGPS/FR/2026-27/0001 is in the child's documents, and the family sees it.' (or that its printing or showing failed), after 'Make certificate' 'Certificate NGPS/FT/2026-27/0001 is ready to download below.', each said at the top of the page, or the refusal in red",
     "For a leaving child, under the admission number: 'Last day at school: 15 January 2027.' with 'Still owed up to then: \u20b97,000 for Dec 2026.' or 'Nothing is owed up to then.' (never why the child leaves or who told it)",
+    "'Earlier years' on this year's page, once the child held a place in an earlier year with fees: each year ('2025-26') with '\u20b94,000 still owed' or 'Paid in full' and 'Open'; on an earlier year's page instead 'Session 2025-26, an earlier year', a line that payments recorded there are for that year's months, and 'This year', with no Choices or Concessions (docs/fees.md, part 10)",
     "'Record payment': each month still owed with a tick that ticks its heads, each head with 'Owed \u20b9\u2026', a tick and an amount starting at what is still owed, 'Total ticked: \u20b9\u2026' as boxes are ticked, then 'Received on', 'Paid by', 'Reference', 'Received from' and 'Record'; with nothing owed 'Nothing is owed for this session just now.'",
     "'Choices': each choice the child holds ('Transport: Band 2 \u00b7 From April 2026') with 'Remove', and for each head charged by choice a form with its choices and amounts, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no head charged by choice.'",
     "'Concessions': each concession the child holds with its months and 'Remove', and a form with the plan's concessions, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no concessions.'",
@@ -3546,55 +3554,55 @@
      "label": "Record",
      "does": "Records the payment for the lines ticked, numbers its receipt and prints it into the child's documents, shown to the family",
      "calls": "recordFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/RecordPayment.tsx:73"
+     "at": "app/[school]/fees/children/[studentId]/RecordPayment.tsx:77"
     },
     {
      "label": "Returned, then Confirm",
      "does": "Marks a cheque, draft, UPI, bank or card payment returned by the bank on a day, and prints the cancellation that replaces its receipt; those months are owed again",
      "calls": "cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:444"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:500"
     },
     {
      "label": "Cancel, then Confirm",
      "does": "Cancels a payment recorded in error, with the reason, and prints the cancellation that replaces its receipt",
      "calls": "cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:463"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:520"
     },
     {
      "label": "Print again",
      "does": "Prints a receipt or cancellation whose printing failed, ten minutes on, under a new number",
      "calls": "printFeeReceiptAgain",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:418"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:472"
     },
     {
      "label": "Show family",
      "does": "Shows a printed receipt or cancellation to the family when showing it failed after printing, so it reaches their Documents",
      "calls": "showFeeIssueToFamily",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:429"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:484"
     },
     {
      "label": "Add (a choice)",
      "does": "Puts the child on a choice of a head from a month, until a month or open",
      "calls": "addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:252"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:305"
     },
     {
      "label": "Add (a concession)",
      "does": "Gives the child a concession from a month, until a month or open",
      "calls": "addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:306"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:359"
     },
     {
      "label": "Remove",
      "does": "Takes a choice or a concession away",
      "calls": "removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:236"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:289"
     },
     {
      "label": "Make certificate",
      "does": "Makes the child's fee certificate for income tax for that year, numbered and printed into the child's documents and shown to the family; the one that is still right is never made twice",
      "calls": "makeChildTaxCertificate",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:520"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:578"
     }
    ],
    "leadsTo": [
@@ -3602,26 +3610,38 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:180"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:200"
+    },
+    {
+     "label": "Open (a year under 'Earlier years')",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "The child held a place in an earlier year with fees",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:230"
+    },
+    {
+     "label": "This year (on an earlier year's page)",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "On an earlier year's page",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:213"
     },
     {
      "label": "A receipt's or cancellation's number (in 'Payments')",
      "to": null,
      "when": "Once it is printed",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:82",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:95",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Fee plan",
      "to": "/[school]/fees/plan",
      "when": "Under a year with a fee that isn't marked for income tax yet",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:511"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:569"
     },
     {
      "label": "Download (a tax certificate)",
      "to": null,
      "when": "Once a certificate is made and still right",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:526",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:584",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
@@ -3672,7 +3692,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:131",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:144",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3685,7 +3705,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:132",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:145",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3719,7 +3739,8 @@
     "'\u2190 Fees', the heading 'Fees not paid' and what it lists, as of today",
     "A table: each late family's children (each opening the child's fees page) with Section and admission number, and for a leaving child 'Last day 15 January 2027' (never why or who told it), 'Months' such as 'Oct to Dec 2026', 'Late since' such as '10 October 2026' with '62 days', and 'Still owed', with any amount also waiting to confirm",
     "With none: 'No family is late. Every month that has fallen due is paid or waiting for you to confirm.'",
-    "'Waiting for you to confirm': families whose late months are all covered by an I've paid, with the amount waiting, and 'To confirm'"
+    "'Waiting for you to confirm': families whose late months are all covered by an I've paid, with the amount waiting, and 'To confirm'",
+    "After the school made a new year current, 'Still owed from 2025-26' for each earlier year with families late or waiting, the same table for that year, each child opening that year's fees page (docs/fees.md, part 10)"
    ],
    "actions": [],
    "leadsTo": [
@@ -3727,19 +3748,19 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/not-paid/page.tsx:38"
+     "at": "app/[school]/fees/not-paid/page.tsx:93"
     },
     {
      "label": "A child's name",
      "to": "/[school]/fees/children/[studentId]",
      "when": null,
-     "at": "app/[school]/fees/not-paid/LateChildren.tsx:16"
+     "at": "app/[school]/fees/not-paid/LateChildren.tsx:17"
     },
     {
      "label": "To confirm",
      "to": "/[school]/fees/to-confirm",
      "when": "some families wait for you to confirm",
-     "at": "app/[school]/fees/not-paid/page.tsx:98"
+     "at": "app/[school]/fees/not-paid/page.tsx:116"
     }
    ],
    "access": [
@@ -3759,7 +3780,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
-     "at": "app/[school]/fees/not-paid/page.tsx:29",
+     "at": "app/[school]/fees/not-paid/page.tsx:78",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3772,7 +3793,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/not-paid/page.tsx:30",
+     "at": "app/[school]/fees/not-paid/page.tsx:79",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3921,7 +3942,7 @@
    "area": "Staff",
    "purpose": "One Section's children today and what each owes, for whoever keeps fees and the admin (docs/fees.md, part 2). From a Section on the Fees page.",
    "shows": [
-    "'\u2190 Fees', the heading '4-A fees', then each child in roll order with their admission number and what they owe 'Due in December 2026', 'Due so far' and for the 'Whole session'; with nobody, 'No child is in this Section today.'"
+    "'\u2190 Fees', the heading '4-A fees', then each child in roll order with their admission number and what they owe 'Due in December 2026', 'Due so far' and for the 'Whole session'; once the school has an earlier year with fees, an 'Earlier years' column with what each child still owes from them (docs/fees.md, part 10); with nobody, 'No child is in this Section today.'"
    ],
    "actions": [],
    "leadsTo": [
@@ -3929,13 +3950,13 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:33"
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:44"
     },
     {
      "label": "Kabir Mehta (a child)",
      "to": "/[school]/fees/children/[studentId]",
      "when": null,
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:66"
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:82"
     }
    ],
    "access": [
@@ -3955,7 +3976,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A Section of another session or school is not found.",
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:21",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:27",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3968,7 +3989,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:22",
+     "at": "app/[school]/fees/sections/[sectionId]/page.tsx:28",
      "text": "if (!actor) notFound();"
     },
     {

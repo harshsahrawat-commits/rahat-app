@@ -17,6 +17,8 @@ const KABIR = "33333333-3333-4333-8333-333333333333";
 const PAYMENT = "44444444-4444-4444-8444-444444444444";
 const ISSUE = "55555555-5555-4555-8555-555555555555";
 const TUITION = "11111111-1111-4111-8111-111111111111";
+/** 2026-27, the school's current session. */
+const THIS_YEAR = "77777777-7777-4777-8777-777777777777";
 
 const { mockStaffForAction, mockPrint, mockKeeps, mockAdminRpc } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
@@ -28,7 +30,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => TODAY }));
 vi.mock("@/lib/fees/receipts", () => ({ printFeeIssue: mockPrint }));
-vi.mock("@/lib/fees/reads", () => ({ readCurrentSession: async () => ({ id: "session-1", name: "2026-27" }), keepsFeesAt: mockKeeps }));
+vi.mock("@/lib/fees/reads", () => ({ readCurrentSession: async () => ({ id: "77777777-7777-4777-8777-777777777777", name: "2026-27" }), keepsFeesAt: mockKeeps }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: mockAdminRpc }) }));
 vi.mock("@/lib/documents/issuing", () => ({ fileServerPdf: vi.fn(), printIssue: vi.fn() }));
 vi.mock("@/lib/documents/look-read", () => ({ readDocumentLook: vi.fn() }));
@@ -83,7 +85,7 @@ describe("Mr Arun records Sunita's cheque for Kabir", () => {
       expect.objectContaining({
         p_school: SCHOOL,
         p_student: KABIR,
-        p_session: "session-1",
+        p_session: THIS_YEAR,
         p_received_on: "2026-12-18",
         p_way: "cheque",
         p_reference: "004512",
@@ -161,5 +163,64 @@ describe("Show family, when showing a printed receipt to the family failed", () 
     mockAdminRpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "down" } });
     const to = await showFeeIssueToFamily("dev-school", form([["student", KABIR], ["issue", ISSUE]]));
     expect(to).toContain("pay_error=not_shown");
+  });
+});
+
+// ─── Last year's unpaid fees after Make current (#1606, docs/fees.md, part 10) ───
+
+const LAST_YEAR = "66666666-6666-4666-8666-666666666666";
+const kabirsYears = { data: [{ session_id: LAST_YEAR, name: "2025-26", starts_on: "2025-04-01" }], error: null };
+
+describe("Mr Arun records Sunita's payment for Kabir's March 2026, from last year, 2025-26", () => {
+  const paying = (year: string) =>
+    form([
+      ["student", KABIR],
+      ["year", year],
+      ["line", lineKey("2026-03-01", TUITION)],
+      [amountBox("2026-03-01", TUITION), "4000"],
+      ["way", "cash"],
+      ["received_on", "2026-12-18"],
+    ]);
+
+  it("the payment is for 2025-26, not this year, and the page opens on 2025-26 again with its receipt number", async () => {
+    const { rpc } = arun({ fees_child_earlier_sessions: kabirsYears, fees_record_payment: numbered("receipt-1", "DEV/FR/2026-27/0007") });
+    const to = await recordFeePayment("dev-school", paying(LAST_YEAR));
+    expect(rpc).toHaveBeenCalledWith("fees_child_earlier_sessions", { s: SCHOOL, stu: KABIR });
+    expect(rpc).toHaveBeenCalledWith("fees_record_payment", expect.objectContaining({ p_session: LAST_YEAR, p_lines: [{ head_id: TUITION, month: "2026-03-01", amount: "4000" }] }));
+    expect(to).toMatch(new RegExp(`^/dev-school/fees/children/${KABIR}\\?year=${LAST_YEAR}&recorded=DEV%2FFR%2F2026-27%2F0007&n=`));
+  });
+
+  it("a year that is not one of Kabir's earlier years is refused in words, and nothing is recorded", async () => {
+    const { rpc } = arun({ fees_child_earlier_sessions: { data: [], error: null }, fees_record_payment: numbered("receipt-1", "DEV/FR/2026-27/0007") });
+    const to = await recordFeePayment("dev-school", paying(LAST_YEAR));
+    expect(rpc).not.toHaveBeenCalledWith("fees_record_payment", expect.anything());
+    expect(to).toContain("pay_error=year");
+    // That year's page would not open (it is not one of his years), so this year's page says why.
+    expect(to).toMatch(new RegExp(`^/dev-school/fees/children/${KABIR}\\?pay_error=year&n=`));
+  });
+
+  it("a year the school has made current again meanwhile is recorded for this year, not refused", async () => {
+    const { rpc } = arun({ fees_child_earlier_sessions: { data: [], error: null }, fees_record_payment: numbered("receipt-1", "DEV/FR/2026-27/0007") });
+    await recordFeePayment("dev-school", paying(THIS_YEAR));
+    expect(rpc).toHaveBeenCalledWith("fees_record_payment", expect.objectContaining({ p_session: THIS_YEAR }));
+  });
+
+  it("when the earlier years cannot be read, nothing is recorded and the page asks him to try again", async () => {
+    const { rpc } = arun({ fees_child_earlier_sessions: { data: null, error: { code: "XX000", message: "down" } } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const to = await recordFeePayment("dev-school", paying(LAST_YEAR));
+    expect(rpc).not.toHaveBeenCalledWith("fees_record_payment", expect.anything());
+    expect(to).toContain("pay_error=try_again");
+  });
+
+  it("Cancel, Print again and Show family on 2025-26's page open 2025-26 again", async () => {
+    arun({ fees_cancel_payment: numbered("cancel-1", "DEV/FC/2026-27/0001"), fees_print_again: numbered("receipt-2", "DEV/FR/2026-27/0008") }, {
+      data: { id: ISSUE, number: "DEV/FR/2026-27/0007", kind: "fee_receipt", student_id: KABIR, pdf_file_id: "file-1" },
+      error: null,
+    });
+    const back = new RegExp(`^/dev-school/fees/children/${KABIR}\\?year=${LAST_YEAR}&`);
+    expect(await cancelFeePayment("dev-school", form([["student", KABIR], ["year", LAST_YEAR], ["payment", PAYMENT], ["status", "cancelled"], ["on", "2026-12-19"], ["note", "Wrong month"]]))).toMatch(back);
+    expect(await printFeeReceiptAgain("dev-school", form([["student", KABIR], ["year", LAST_YEAR], ["payment", PAYMENT]]))).toMatch(back);
+    expect(await showFeeIssueToFamily("dev-school", form([["student", KABIR], ["year", LAST_YEAR], ["issue", ISSUE]]))).toMatch(back);
   });
 });

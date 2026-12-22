@@ -66,9 +66,10 @@ describe("the fee pages", () => {
     expect(page).toMatch(/<LeavingLine lastDay=\{lastDay\} owed=\{leaverOwed\} \/>/);
   });
 
-  it("Fees not paid: both its lists, late and waiting, draw each family's children with LateChildren, which puts a leaving child's last day beside the name (audit d55)", () => {
+  it("Fees not paid: every list, late, waiting and each earlier year's, draws each family's children with LateChildren, which puts a leaving child's last day beside the name (audit d55)", () => {
     const page = stripComments(readFileSync(path.join(here, "not-paid", "page.tsx"), "utf8"));
-    expect(page.match(/<LateChildren family=\{f\} school=\{school\} \/>/g)?.length).toBe(2);
+    // The late table is drawn once and used for this year and for each earlier year (#1606), so three in all.
+    expect(page.match(/<LateChildren family=\{f\} school=\{school\}( year=\{[\w.]+\})? \/>/g)?.length).toBe(3);
     expect(page).not.toMatch(/function Children\b/);
   });
 
@@ -107,5 +108,45 @@ describe("the fee pages", () => {
     expect(box, "the account box").not.toBeNull();
     // "5010 0123 4567 8901 23" is 22 characters; the database drops the spaces and checks 9 to 18 digits.
     expect(Number(box![1])).toBeGreaterThanOrEqual("5010 0123 4567 8901 23".length);
+  });
+
+  // ─── Last year's unpaid fees after Make current (#1606, docs/fees.md, part 10) ───
+
+  it("a child's fees: Kabir's page opens an earlier year only when it is one of his earlier years, and is not found for any other", () => {
+    const page = src(pages["a child's fees"]);
+    expect(page).toMatch(/readChildEarlierYears\(actor, studentId\)/);
+    expect(page).toMatch(/const year = pickYear\(current, earlier, asked\.year\);\s*if \(!year\) notFound\(\);/);
+    // Every read of the page is for the year it shows, never for the current session behind its back.
+    expect(page).toMatch(/readChildFees\(actor, year\.id, studentId\)/);
+    expect(page).toMatch(/readFeePlan\(actor, year\.id\)/);
+    expect(page).toMatch(/readChildPayments\(actor, year\.id, studentId\)/);
+  });
+
+  it("a child's fees: on 2025-26's page every payment form carries the year, so the save is for 2025-26 and opens it again", () => {
+    const page = src(pages["a child's fees"]);
+    const forms = page.match(/<SaveForm\b[^>]*?action=\{(?:printFeeReceiptAgain|showFeeIssueToFamily|cancelFeePayment)\.bind[\s\S]*?<\/SaveForm>/g) ?? [];
+    expect(forms.length).toBeGreaterThanOrEqual(4);
+    for (const f of forms) expect(f).toMatch(/<YearField year=\{year\} \/>/);
+    expect(page).toMatch(/<RecordPayment[\s\S]*?year=\{year\.earlier \? year\.id : null\}/);
+    const record = src(path.join("children", "[studentId]", "RecordPayment.tsx"));
+    expect(record).toMatch(/\{year \? <input type="hidden" name="year" value=\{year\} \/> : null\}/);
+  });
+
+  it("a child's fees: an earlier year is marked with its year at the top, and its choices and concessions are changed on this year's page only", () => {
+    const page = src(pages["a child's fees"]);
+    expect(page).toMatch(/year\.earlier \?[\s\S]*?earlierWords\.banner\(year\.name\)/);
+    expect(page).toMatch(/\{!year\.earlier \? \(\s*<div className="mt-8 grid gap-6 xl:grid-cols-2">/);
+  });
+
+  it("Fees by Class, a Section's fees and Fees not paid keep earlier years apart from this year's figures", () => {
+    const byClass = src(pages["Fees by Class"]);
+    expect(byClass).toMatch(/readEarlierYearsOwed\(actor, today\)/);
+    expect(byClass).toMatch(/readFeesByClass\(actor, session\.id, today\)/);
+    const section = src(pages["a Section's fees"]);
+    expect(section).toMatch(/readSectionFees\(actor, session\.id, sectionId, today\)/);
+    expect(section).toMatch(/owedByChild\(/);
+    const notPaid = src(path.join("not-paid", "page.tsx"));
+    expect(notPaid).toMatch(/readNotPaid\(actor, session\.id, today\)/);
+    expect(notPaid).toMatch(/readNotPaid\(actor, y\.id, today\)/);
   });
 });

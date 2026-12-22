@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 4db6dd3
+verified: 2026-12-26 at 1e68354
 ---
 # Fees
 
@@ -349,8 +349,22 @@ like any other, marked with its year, and never counts in 2027-28's totals
 | `fees_earlier_sessions(s)` | The school's sessions before the current one that have a fee plan, oldest first, for whoever keeps fees and the principal (with fees on): the school-wide pages ask it, so no screen works out which years count again. |
 | Already true | `fee_child_months()`, `fees_record_payment()` and `fees_claim_payment()` take any session with a fee plan, and a receipt prints the session it pays ("Session 2026-27"). Its number follows the series of the year it is given (NGPS/FR/2027-28/0007), as every receipt's does. |
 
-Not built yet: the screens that ask for it (a child's earlier years on Accounts'
-pages and on the family's Fees page).
+Accounts' and the admin's screens (`lib/fees/earlier-years.ts`):
+
+| Screen | What it shows |
+|---|---|
+| A child's fees | This year's page lists **Earlier years**, each with what is still owed and Open. `?year=<session>` opens that year's page, only for one of the child's earlier years (else not found), marked "Session 2025-26, an earlier year" with a link back to This year. Record payment, Cancel, Print again and Show family carry the year, so the payment is for that year's months and the page opens on that year again; the server checks the year against `fees_child_earlier_sessions()` before recording (else "year"). Choices and concessions stay on this year's page. |
+| Fees by Class | A line for each earlier year with families late, "Still owed from 2025-26: ₹14,000, 1 family.", opening its list on Fees not paid. The table stays this year's. |
+| A Section's fees | An **Earlier years** column, once the school has one: what each child still owes from earlier years (due less paid). |
+| Fees not paid | Below this year's lists, "Still owed from 2025-26" for each earlier year with families late or waiting, each child opening that year's page. |
+| The principal's tile | Unchanged: this year only. |
+
+Three choices were made by the builder, not the owner, and can be changed: an
+earlier year's dues are shown first and marked but not required before this
+year's; the receipt is numbered in the new year's series and prints the old
+year as its session; the principal's tile counts this year only.
+
+Not built yet: the family's Fees page (the next pull request).
 
 ## Not built yet
 

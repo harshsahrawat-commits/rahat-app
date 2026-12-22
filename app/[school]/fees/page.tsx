@@ -5,7 +5,8 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { formatRupees, monthWords } from "@/lib/pay/payslip";
 import { feesForPage, readCurrentSession, readFeePlan, readFeesByClass } from "@/lib/fees/reads";
 import { firstOfMonth } from "@/lib/fees/totals";
-import { FEES_NOT_PAID_WORDS, FEES_WAYS_WORDS, FEES_WORDS as words } from "@/lib/fees/words";
+import { FEES_EARLIER_WORDS, FEES_NOT_PAID_WORDS, FEES_WAYS_WORDS, FEES_WORDS as words } from "@/lib/fees/words";
+import { readEarlierYearsOwed } from "@/lib/fees/not-paid-read";
 import { readCount } from "@/lib/supabase/read-guard";
 
 // Fees by Class (docs/fees.md, part 2; the office and Accounts plan's B2,
@@ -17,6 +18,10 @@ import { readCount } from "@/lib/supabase/read-guard";
 // Only for whoever keeps fees at this school today with the fees module on,
 // and the admin (feesForPage(), schools_i_keep_fees()); the rest find it not
 // there. The side menu's Fees row opens it.
+//
+// After the school makes a new year current, what earlier years still owe
+// shows as a line of its own under the table, never added into this year's
+// figures (#1606, docs/fees.md, part 10), opening its list on Fees not paid.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
 
 export default async function FeesPage({ params }: { params: Promise<{ school: string }> }) {
@@ -26,7 +31,10 @@ export default async function FeesPage({ params }: { params: Promise<{ school: s
   const today = todayInIndia();
   const session = await readCurrentSession(actor);
   const plan = session ? await readFeePlan(actor, session.id) : null;
-  const classes = session && plan ? await readFeesByClass(actor, session.id, today) : [];
+  const [classes, earlier] = await Promise.all([
+    session && plan ? readFeesByClass(actor, session.id, today) : [],
+    readEarlierYearsOwed(actor, today),
+  ]);
   const month = monthWords(firstOfMonth(today));
   // The families' "I've paid" still waiting (docs/fees.md, part 7).
   const waiting = readCount(
@@ -70,6 +78,21 @@ export default async function FeesPage({ params }: { params: Promise<{ school: s
           </a>
         </div>
       </div>
+
+      {earlier.length > 0 ? (
+        <ul className="mt-6 flex flex-col gap-2">
+          {earlier.map((y) => (
+            <li key={y.id}>
+              <a
+                href={`/${school}/fees/not-paid#year-${y.id}`}
+                className="inline-flex min-h-[44px] items-center rounded-md border border-primary bg-surface px-5 py-3 text-[16px] text-text hover:border-primary-hover"
+              >
+                {FEES_EARLIER_WORDS.stillOwed(y.name, formatRupees(y.owed), y.families)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {!session ? (
         <p className={`mt-6 text-[18px] text-text ${PROSE}`}>{words.noSession}</p>

@@ -19,7 +19,7 @@ import {
   type FeePayment,
 } from "@/lib/fees/reads";
 import { paidBy } from "@/lib/fees/receipt-page";
-import { FEES_PAY_WORDS as pay, FEES_TAX_WORDS as tax, FEES_WORDS as words, feesChildError, feesPayError, feesTaxError } from "@/lib/fees/words";
+import { FEES_EARLIER_WORDS as earlierWords, FEES_PAY_WORDS as pay, FEES_TAX_WORDS as tax, FEES_WORDS as words, feesChildError, feesPayError, feesTaxError } from "@/lib/fees/words";
 import { taxYearView, taxYearWords } from "@/lib/fees/tax";
 import { todayInIndia } from "@/lib/attendance/register";
 import { dayInWords } from "@/lib/school/dates";
@@ -33,6 +33,7 @@ import Outcome from "./Outcome";
 import RecordPayment from "./RecordPayment";
 import LeavingLine from "./LeavingLine";
 import { byMonth, owedMonths } from "@/lib/fees/owed";
+import { owedOf, pickYear, readChildEarlierYears, type ShownYear } from "@/lib/fees/earlier-years";
 
 // One child's fees (docs/fees.md, parts 2 and 4; the office and Accounts
 // plan's B2): what Kabir owes month by month and head by head and what stands
@@ -54,6 +55,13 @@ import { byMonth, owedMonths } from "@/lib/fees/owed";
 // (fee_leavers() and readLeaverOwed(), audit d55), the same sum the child's
 // record shows the office; never why the child leaves or who told it.
 //
+// After the school makes a new year current, an earlier year's unpaid fees
+// stay in reach (#1606, docs/fees.md, part 10): this year's page names each
+// earlier year Kabir held a place in with fees (fees_child_earlier_sessions())
+// under Earlier years, and ?year=<session> opens that year's page, marked with
+// its year, to record a payment for its months. Choices and concessions stay
+// on this year's page.
+//
 // For whoever keeps fees and the admin only (feesForPage()); a child of
 // another school is not found. The family, the Class teacher and the
 // principal read a child's fees elsewhere (parts 6 and 8).
@@ -67,6 +75,11 @@ const LABEL = "text-[15px] font-medium text-text";
 const REMOVE = "min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error";
 
 const day = (iso: string | null) => (iso ? (dayInWords(iso) ?? iso) : "");
+
+/** The year an earlier year's form is for, so the save is for that year and opens it again (#1606). */
+function YearField({ year }: { year: ShownYear }) {
+  return year.earlier ? <input type="hidden" name="year" value={year.id} /> : null;
+}
 
 /** A receipt or cancellation: its number, to download once printed, or not printed yet. */
 function Issue({ issue, schoolId }: { issue: FeeIssue | null; schoolId: string }) {
@@ -124,26 +137,33 @@ export default async function ChildFeesPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ saved?: string; error?: string; pay_error?: string; recorded?: string; cancelled?: string; printed?: string; shown?: string; shown_now?: string; tax_made?: string; tax_error?: string }>;
+  searchParams: Promise<{ year?: string; saved?: string; error?: string; pay_error?: string; recorded?: string; cancelled?: string; printed?: string; shown?: string; shown_now?: string; tax_made?: string; tax_error?: string }>;
 }) {
   const { school, studentId } = await params;
   if (!isUuid(studentId)) notFound();
   const actor = await feesForPage(school);
   if (!actor) notFound();
-  const session = await readCurrentSession(actor);
-  if (!session) notFound();
-  const [found, plan] = await Promise.all([readChildFees(actor, session.id, studentId), readFeePlan(actor, session.id)]);
+  const current = await readCurrentSession(actor);
+  if (!current) notFound();
+  const asked = await searchParams;
+  const earlier = await readChildEarlierYears(actor, studentId);
+  const year = pickYear(current, earlier, asked.year);
+  if (!year) notFound();
+  const [found, plan] = await Promise.all([readChildFees(actor, year.id, studentId), readFeePlan(actor, year.id)]);
   if (!found) notFound();
   const child = onlyThisPlan(found, plan);
   const [payments, years, settings, leavers] = await Promise.all([
-    readChildPayments(actor, session.id, studentId),
+    readChildPayments(actor, year.id, studentId),
     readChildTaxYears(actor, studentId),
     readSchoolSettings(actor.supabase, actor.schoolId),
     readFeeLeavers(actor),
   ]);
   const lastDay = leavers.get(studentId) ?? null;
   const leaverOwed = lastDay ? await readLeaverOwed(actor, studentId, lastDay) : null;
-  const asked = await searchParams;
+  // On this year's page, what each earlier year still owes (#1606); the database works out each line.
+  const earlierOwed = year.earlier
+    ? []
+    : await Promise.all(earlier.map(async (y) => ({ ...y, owed: owedOf((await readChildFees(actor, y.id, studentId))?.lines ?? []) })));
   const error = feesChildError(asked.error);
   const payError = feesPayError(asked.pay_error) ?? feesTaxError(asked.tax_error);
   const notShown = asked.shown === "no";
@@ -184,6 +204,37 @@ export default async function ChildFeesPage({
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.childTitle(child.name)}</h1>
       {child.admissionNo ? <p className="mt-1 text-[16px] text-muted">{words.admissionNo(child.admissionNo)}</p> : null}
       <LeavingLine lastDay={lastDay} owed={leaverOwed} />
+      {year.earlier ? (
+        <div role="note" className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary bg-surface px-5 py-4">
+          <div>
+            <p className="text-[18px] font-semibold text-text">{earlierWords.banner(year.name)}</p>
+            <p className={`mt-1 text-[14px] text-muted ${PROSE}`}>{earlierWords.bannerHint(year.name)}</p>
+          </div>
+          <a href={`/${school}/fees/children/${studentId}`} className={BUTTON}>
+            {earlierWords.thisYear}
+          </a>
+        </div>
+      ) : earlierOwed.length > 0 ? (
+        <section aria-labelledby="earlier-years" className="mt-6 rounded-xl border border-border bg-surface p-5">
+          <h2 id="earlier-years" className="text-[22px] font-semibold text-text">
+            {earlierWords.title}
+          </h2>
+          <p className={`mt-1 text-[14px] text-muted ${PROSE}`}>{earlierWords.hint}</p>
+          <ul className="mt-3 divide-y divide-border">
+            {earlierOwed.map((y) => (
+              <li key={y.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span className="text-[16px] text-text">
+                  <span className="font-semibold">{y.name}</span>
+                  <span className={y.owed > 0 ? "ml-3 text-text" : "ml-3 text-muted"}>{y.owed > 0 ? earlierWords.owed(formatRupees(y.owed)) : earlierWords.paid}</span>
+                </span>
+                <a href={`/${school}/fees/children/${studentId}?year=${y.id}`} aria-label={earlierWords.openYear(y.name)} className={BUTTON}>
+                  {earlierWords.open}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {error ? (
         <p role="alert" className="mt-4 text-[16px] text-error">
           {error}
@@ -212,11 +263,13 @@ export default async function ChildFeesPage({
               studentId={studentId}
               months={owed}
               today={today}
+              year={year.earlier ? year.id : null}
             />
           </>
         )}
       </section>
 
+      {!year.earlier ? (
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
         <section className="rounded-xl border border-border bg-surface p-5">
           <h2 className="text-[22px] font-semibold text-text">{words.choicesTitle}</h2>
@@ -328,6 +381,7 @@ export default async function ChildFeesPage({
           )}
         </section>
       </div>
+      ) : null}
 
       <section className="mt-10">
         <h2 className="font-heading text-[26px] font-semibold text-text">{words.linesTitle}</h2>
@@ -419,6 +473,7 @@ export default async function ChildFeesPage({
                     <SaveForm action={printFeeReceiptAgain.bind(null, school)} className="mt-3 flex flex-wrap items-center gap-3">
                       <input type="hidden" name="student" value={studentId} />
                       <input type="hidden" name="payment" value={p.id} />
+                      <YearField year={year} />
                       <button type="submit" className={BUTTON}>
                         {pay.printAgain}
                       </button>
@@ -429,6 +484,7 @@ export default async function ChildFeesPage({
                     <SaveForm key={issue.id} action={showFeeIssueToFamily.bind(null, school)} className="mt-3 flex flex-wrap items-center gap-3">
                       <input type="hidden" name="student" value={studentId} />
                       <input type="hidden" name="issue" value={issue.id} />
+                      <YearField year={year} />
                       <button type="submit" className={BUTTON}>
                         {pay.showFamily}
                       </button>
@@ -446,6 +502,7 @@ export default async function ChildFeesPage({
                             <input type="hidden" name="student" value={studentId} />
                             <input type="hidden" name="payment" value={p.id} />
                             <input type="hidden" name="status" value="returned" />
+                            <YearField year={year} />
                             <p className="w-full text-[14px] text-muted">{pay.returnedHint}</p>
                             <label className="flex flex-col gap-1">
                               <span className={LABEL}>{pay.on}</span>
@@ -465,6 +522,7 @@ export default async function ChildFeesPage({
                           <input type="hidden" name="student" value={studentId} />
                           <input type="hidden" name="payment" value={p.id} />
                           <input type="hidden" name="status" value="cancelled" />
+                          <YearField year={year} />
                           <p className="w-full text-[14px] text-muted">{pay.cancelHint}</p>
                           <label className="flex flex-col gap-1">
                             <span className={LABEL}>{pay.on}</span>

@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { formatRupees, monthWords } from "@/lib/pay/payslip";
-import { feesForPage, readCurrentSession, readSectionFees } from "@/lib/fees/reads";
+import { feesForPage, readCurrentSession, readSectionFees, schoolMonths } from "@/lib/fees/reads";
+import { owedByChild, readEarlierYears } from "@/lib/fees/earlier-years";
 import { firstOfMonth } from "@/lib/fees/totals";
-import { FEES_WORDS as words } from "@/lib/fees/words";
+import { FEES_EARLIER_WORDS, FEES_WORDS as words } from "@/lib/fees/words";
 import { isUuid } from "@/lib/school/sessions";
 
 // A Section's fees (docs/fees.md, part 2): its children today, in roll order,
@@ -13,6 +14,11 @@ import { isUuid } from "@/lib/school/sessions";
 // out (fee_school_months()), each opening that child's fees. For whoever
 // keeps fees and the admin only (feesForPage()); a Section of another
 // session or school is not found.
+//
+// Once the school has an earlier year with fees, a column of its own shows
+// what each child still owes from earlier years (#1606, docs/fees.md, part
+// 10), apart from this year's figures, each opening the child's page, where
+// Earlier years names the year.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
 
 export default async function SectionFeesPage({ params }: { params: Promise<{ school: string; sectionId: string }> }) {
@@ -26,6 +32,11 @@ export default async function SectionFeesPage({ params }: { params: Promise<{ sc
   const section = await readSectionFees(actor, session.id, sectionId, today);
   if (!section) notFound();
   const month = monthWords(firstOfMonth(today));
+  const years = await readEarlierYears(actor);
+  const earlier = new Map<string, number>();
+  for (const rows of await Promise.all(years.map((y) => schoolMonths(actor, y.id)))) {
+    for (const [id, owed] of owedByChild(rows)) earlier.set(id, Math.round(((earlier.get(id) ?? 0) + owed) * 100) / 100);
+  }
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
@@ -57,6 +68,11 @@ export default async function SectionFeesPage({ params }: { params: Promise<{ sc
                 <th scope="col" className="px-4 py-3 text-right font-medium">
                   {words.session}
                 </th>
+                {years.length > 0 ? (
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {FEES_EARLIER_WORDS.column}
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -72,6 +88,9 @@ export default async function SectionFeesPage({ params }: { params: Promise<{ sc
                   <td className="px-4 py-3 text-right tabular-nums text-text">{formatRupees(c.totals.soFar)}</td>
                   <td className="px-4 py-3 text-right tabular-nums text-text">{formatRupees(c.totals.paidSoFar)}</td>
                   <td className="px-4 py-3 text-right tabular-nums text-text">{formatRupees(c.totals.session)}</td>
+                  {years.length > 0 ? (
+                    <td className="px-4 py-3 text-right tabular-nums text-text">{earlier.has(c.id) ? formatRupees(earlier.get(c.id)!) : ""}</td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

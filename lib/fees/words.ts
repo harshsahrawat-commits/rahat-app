@@ -326,6 +326,7 @@ export const FEES_PAY_ERRORS = {
   cancel_not_printed: FEES_PAY_WORDS.cancelledNotPrinted,
   print_failed: FEES_PAY_WORDS.printFailed,
   not_shown: FEES_PAY_WORDS.notShown,
+  year: "That year's fees can't be recorded from here. Open the child's fees again and choose the year under Earlier years.",
 } as const;
 
 export type FeesPayError = keyof typeof FEES_PAY_ERRORS;
@@ -505,6 +506,30 @@ export const FEES_NOT_PAID_WORDS = {
   toConfirm: "To confirm",
   alsoWaiting: (amount: string) => `${amount} more waiting for you to confirm.`,
 };
+
+// ─── Last year's unpaid fees after Make current (#1606, docs/fees.md, part 10) ───
+
+export const FEES_EARLIER_WORDS = {
+  /** The box on a child's fees page for this year, naming each earlier year. */
+  title: "Earlier years",
+  hint: "Fees from an earlier session stay owed until paid. Open a year to record a payment for it; its receipt names that year.",
+  owed: (amount: string) => `${amount} still owed`,
+  paid: "Paid in full",
+  open: "Open",
+  openYear: (year: string) => `Open ${year}'s fees`,
+  /** The marking at the top of an earlier year's page. */
+  banner: (year: string) => `Session ${year}, an earlier year`,
+  bannerHint: (year: string) =>
+    `Payments recorded here are for ${year}'s months, and their receipts name ${year}. Choices and concessions are changed on this year's page.`,
+  thisYear: "This year",
+  /** The Fees page's line and the Section page's column. */
+  stillOwed: (year: string, amount: string, families: number) =>
+    `Still owed from ${year}: ${amount}, ${families === 1 ? "1 family" : `${families} families`}.`,
+  column: "Earlier years",
+  /** Fees not paid, a list for each earlier year. */
+  notPaidTitle: (year: string) => `Still owed from ${year}`,
+  notPaidIntro: (year: string) => `Families who still owe for ${year}. These are not part of this year's figures.`,
+} as const;
 
 /** The principal's and the admin's tile on the home page: numbers only, never a family. */
 export const FEES_TILE_WORDS = {
