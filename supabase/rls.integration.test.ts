@@ -2467,6 +2467,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "office_list",
         "anyone",
         "Parents only",
+        // The progress card's reach: up to Class 2, never Class 3 (20261224080000).
+        3,
       ];
       for (const key of [...SETTING_KEYS, "colour"]) {
         for (const value of candidates) {
@@ -7366,7 +7368,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, forms signed on paper, fee payments and a family's I've paid, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, progress cards, issued documents, forms signed on paper, fee payments and a family's I've paid, requests and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -7398,6 +7400,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "notices",
           // A pattern line on the child put to the family (20261214070000).
           "pattern_tellings",
+          // The child's progress card in the youngest Classes, kept like a remark (Harsh, 22 December 2026, audit F-162; 20261224080000).
+          "progress_cards",
           "record_notes",
           "remarks",
           // A request a family sent or one about the child, and the family it reached (20261110150000).
@@ -19509,6 +19513,259 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const fn of ["remarks_guard()", "remark_checks(uuid,uuid,uuid,text)", "remark_open_for_writer(uuid)"]) {
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+  });
+
+  describe("the progress card for the youngest Classes (Harsh, 22 December 2026, audit F-162; 20261224080000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    type Ukg = { level: string; section: string; group: string; aarav: string; term1: string; term2: string; later: string; oldTest: string };
+    /**
+     * On the owner connection, inside inTx: UKG-A in the current session, with
+     * English taught to the whole Section by Mrs Sharma (TPRI), who is also its
+     * Class teacher; Aarav placed in it from 1 April, his father the confirmed
+     * parent GPAR; a test of English kept before the card was switched on, with
+     * Aarav's mark; and three terms, the first two begun (the second today) and
+     * the third not yet. The module stays off.
+     */
+    async function ukgA(): Promise<Ukg> {
+      const level = await insClassLevel(S1, "UKG", "UKG", 0);
+      const section = await insSection(S1, s.sess1, level, "A");
+      await client.query(
+        "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+        [S1, s.sess1, level, s.subjS1],
+      );
+      const group = await groupOf(section, s.subjS1);
+      await client.query(
+        `insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from)
+         values ($1, (select id from staff where user_id = $2 and school_id = $1), $3, '2026-04-01')`,
+        [S1, TPRI, group],
+      );
+      const aarav = await insStudent(S1, "Aarav");
+      await admitAndPlace(aarav, section);
+      await client.query(
+        "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'father', now(), $4)",
+        [S1, aarav, s.gdnS1, GPAR],
+      );
+      await makeClassTeacher(TPRI, section);
+      // Terms of their own, past the guard against overlapping terms, since
+      // other blocks leave the session terms of theirs.
+      await client.query("alter table session_terms disable trigger session_terms_guard");
+      const term = (name: string, from: string, to: string) =>
+        insId(
+          `insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, $3, ${from}, ${to}) returning id`,
+          [S1, s.sess1, name],
+        );
+      const term1 = await term("Card term 1", "'2026-04-01'", `${TODAY} - 1`);
+      const term2 = await term("Card term 2", TODAY, `${TODAY} + 10`);
+      const later = await term("Card term 3", `${TODAY} + 11`, `${TODAY} + 40`);
+      await client.query("alter table session_terms enable trigger session_terms_guard");
+      const oldTest = await insId(
+        "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Rhymes', 100, '2026-05-12') returning id",
+        [S1, group],
+      );
+      await insMark(S1, oldTest, aarav);
+      return { level, section, group, aarav, term1, term2, later, oldTest };
+    }
+    const switchOn = () => client.query("insert into school_modules (school_id, module_key) values ($1, 'progress_card')", [S1]);
+    const AREAS = {
+      physical: { level: "progressing", remark: "Hops on one foot and catches a big ball." },
+      language: { level: "beginner" },
+      learning_habits: { level: "proficient", remark: "Puts the blocks away without being asked." },
+    };
+    const writeSql = "select write_progress_card($1, $2, $3::jsonb) as id";
+    const write = async (child: string, term: string, areas: unknown = AREAS) =>
+      one(await client.query<{ id: string }>(writeSql, [child, term, JSON.stringify(areas)])).id;
+    const writeHint = (child: string, term: string, areas: unknown = AREAS) => hintFrom(writeSql, [child, term, JSON.stringify(areas)]);
+
+    it("Mrs Sharma, UKG-A's Class teacher, marks Aarav's level in each area with a remark and changes it before sharing; nobody else writes his card, the principal and the admin included", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        await as(TPRI);
+        const card = await write(u.aarav, u.term2);
+        // Saved again, the same card holds the areas as they now stand.
+        const changed = { ...AREAS, language: { level: "progressing", remark: "Names the letters of his name." } };
+        expect(await write(u.aarav, u.term2, changed)).toBe(card);
+        const row = one(
+          await client.query<{ areas: unknown; writer_name: string; section_id: string; shared_at: string | null; changed: boolean }>(
+            "select areas, writer_name, section_id, shared_at, changed_at is not null as changed from progress_cards where id = $1",
+            [card],
+          ),
+        );
+        expect(row).toEqual({ areas: changed, writer_name: "tpri", section_id: u.section, shared_at: null, changed: true });
+        // Nobody writes the table directly, Mrs Sharma included.
+        expect((await attempt("update progress_cards set areas = '{}' where id = $1", [card]))?.code).toBe("42501");
+        // Another Section's teacher, the principal, the admin, a parent and another school are not his Class teacher.
+        for (const uid of [TSEC, P1, ADM, GPAR, P2]) {
+          await as(uid);
+          expect(await writeHint(u.aarav, u.term2), uid).toBe("progress_card_not_class_teacher");
+        }
+      });
+    });
+
+    it("Aarav's card is read only by his Class teacher until she shares it; then the principal, the admin and his father read it, never another Section's teacher, another family or another school, and it is kept as it was", async () => {
+      await inTx(async (as) => {
+        const cardsSeen = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select id from progress_cards")).rows.map((r) => r.id);
+        };
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        await as(TPRI);
+        const card = await write(u.aarav, u.term2);
+        const parentRows = async (uid: string) => {
+          await as(uid);
+          return (
+            await client.query<{ card_id: string; term: string; areas: unknown; written_by: string }>(
+              "select card_id, term, areas, written_by from parent_child_progress_cards($1)",
+              [u.aarav],
+            )
+          ).rows;
+        };
+        // Open: his Class teacher alone.
+        expect(await cardsSeen(TPRI)).toEqual([card]);
+        for (const uid of [P1, ADM, TSEC, GPAR, P2]) expect(await cardsSeen(uid), uid).toEqual([]);
+        expect(await parentRows(GPAR)).toEqual([]);
+        // Shared at the end of term.
+        await as(TPRI);
+        expect(one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [u.section, u.term2])).n).toBe(1);
+        expect(await cardsSeen(TPRI)).toEqual([card]);
+        expect(await cardsSeen(P1)).toEqual([card]);
+        expect(await cardsSeen(ADM)).toEqual([card]);
+        for (const uid of [TSEC, GPAR, GPAR2, P2]) expect(await cardsSeen(uid), uid).toEqual([]);
+        expect(await parentRows(GPAR)).toEqual([{ card_id: card, term: "Card term 2", areas: AREAS, written_by: "tpri" }]);
+        for (const uid of [GPAR2, GPAR3, TPRI, P1]) expect(await parentRows(uid), uid).toEqual([]);
+        // Kept as it was: not saved again, not changed or deleted on the owner connection.
+        await as(TPRI);
+        expect(await writeHint(u.aarav, u.term2, { language: { level: "proficient" } })).toBe("progress_card_shared");
+        await as(null);
+        expect((await attempt("update progress_cards set areas = '{}' where id = $1", [card]))?.hint).toBe("progress_card_shared");
+        expect((await attempt("delete from progress_cards where id = $1", [card]))?.hint).toBe("progress_card_shared");
+        expect((await attempt("update progress_cards set term_id = $2 where id = $1", [card, u.term1]))?.hint).toBe("progress_card_fixed");
+      });
+    });
+
+    it("the progress card is off until the Rahat team switches it on: only then does UKG-A keep cards and refuse a new test, while a test kept before stays readable, Class III keeps its tests, and Class 1 joins only when the school takes the card up to Class 1; the groups kept on cards are exactly UKG-A's, the ones that refuse a new test", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        const classOne = await insClassLevel(S1, "Class I", "I", 1);
+        const classes = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select progress_card_classes($1) as id", [S1])).rows.map((r) => r.id).sort();
+        };
+        const groups = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select progress_card_groups($1) as id", [S1])).rows.map((r) => r.id).sort();
+        };
+        const newTest = (group: string) =>
+          hintFrom(
+            "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Unit test', 20, '2026-05-12')",
+            [S1, group],
+          );
+        // Off: no Class keeps a card, and UKG-A still takes a test.
+        expect(await classes(TPRI)).toEqual([]);
+        expect(await writeHint(u.aarav, u.term2)).toBe("progress_card_off");
+        expect(await newTest(u.group)).toBe("no error");
+        expect(await groups(TPRI)).toEqual([]);
+        // On: UKG and below, for the school's own staff only.
+        await as(null);
+        await switchOn();
+        expect(await classes(TPRI)).toEqual([u.level]);
+        expect(await classes(ADM)).toEqual([u.level]);
+        for (const uid of [GPAR, P2]) expect(await classes(uid), uid).toEqual([]);
+        // The groups kept on cards, which the side menu asks, are the ones refused a new test.
+        expect(await groups(TPRI)).toEqual([u.group]);
+        expect(await groups(ADM)).toEqual([u.group]);
+        for (const uid of [GPAR, P2]) expect(await groups(uid), uid).toEqual([]);
+        await as(TPRI);
+        expect(await newTest(u.group)).toBe("test_progress_card");
+        expect(await newTest(s.grpPriA)).toBe("no error");
+        // The test kept before, and Aarav's mark in it, are still there for Mrs Sharma.
+        expect((await client.query("select id from assessments where id = $1", [u.oldTest])).rows).toHaveLength(1);
+        expect((await client.query("select id from marks where assessment_id = $1 and student_id = $2", [u.oldTest, u.aarav])).rows).toHaveLength(1);
+        expect(await writeHint(u.aarav, u.term2)).toBe("no error");
+        // Up to Class 1, as the school chooses.
+        await as(null);
+        await client.query("insert into school_settings (school_id, key, value) values ($1, 'progress_card_up_to', '1')", [S1]);
+        expect(await classes(TPRI)).toEqual([u.level, classOne].sort());
+        // Switched off again: nothing is covered, and the card written stays.
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'progress_card'", [S1]);
+        expect(await classes(TPRI)).toEqual([]);
+        expect((await client.query("select id from progress_cards where student_id = $1", [u.aarav])).rows).toHaveLength(1);
+      });
+    });
+
+    it("a card takes only the six areas, each on Beginner, Progressing or Proficient with a short remark, for a term of the child's session that has begun", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        await client.query("alter table session_terms disable trigger session_terms_guard");
+        const otherSchoolTerm = await insId(
+          "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Card term 1', '2026-04-01', '2026-09-30') returning id",
+          [S2, s.sess2],
+        );
+        await client.query("alter table session_terms enable trigger session_terms_guard");
+        await as(TPRI);
+        for (const areas of [
+          { maths: { level: "beginner" } },
+          { physical: { level: "sky" } },
+          { physical: {} },
+          { physical: "progressing" },
+          { physical: { level: "beginner", note: "x" } },
+          { physical: { level: "beginner", remark: "" } },
+          { physical: { level: "beginner", remark: " Runs fast" } },
+          { physical: { level: "beginner", remark: "x".repeat(1001) } },
+          { physical: { level: "beginner", remark: 5 } },
+          ["physical"],
+          "physical",
+          null,
+        ]) {
+          expect(await writeHint(u.aarav, u.term2, areas), JSON.stringify(areas)).toBe("progress_card_areas");
+        }
+        expect(await writeHint(u.aarav, u.term2, { aesthetic: { level: "beginner", remark: "x".repeat(1000) } })).toBe("no error");
+        expect(await writeHint(u.aarav, u.term1, {})).toBe("no error");
+        expect(await writeHint(u.aarav, u.later)).toBe("progress_card_term");
+        expect(await writeHint(u.aarav, otherSchoolTerm)).toBe("progress_card_term");
+      });
+    });
+
+    it("Share shares the term's marked cards of the children in UKG-A today, and only the Section's Class teacher shares", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        const meera = await insStudent(S1, "Meera");
+        await admitAndPlace(meera, u.section);
+        const kabir = await insStudent(S1, "Kabir");
+        await admitAndPlace(kabir, u.section);
+        await as(TPRI);
+        const aaravCard = await write(u.aarav, u.term2);
+        // Meera's card has no area marked yet; Kabir's is for the first term.
+        const meeraCard = await write(meera, u.term2, {});
+        const kabirCard = await write(kabir, u.term1);
+        for (const uid of [TSEC, P1, ADM]) {
+          await as(uid);
+          expect(await hintFrom("select share_progress_cards($1, $2)", [u.section, u.term2]), uid).toBe("progress_card_not_class_teacher");
+        }
+        await as(TPRI);
+        expect(await hintFrom("select share_progress_cards($1, $2)", [u.section, u.later])).toBe("progress_card_term");
+        expect(one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [u.section, u.term2])).n).toBe(1);
+        const shared = (await client.query<{ id: string }>("select id from progress_cards where shared_at is not null order by id")).rows.map((r) => r.id);
+        expect(shared).toEqual([aaravCard]);
+        expect(shared).not.toContain(meeraCard);
+        expect(shared).not.toContain(kabirCard);
+        // Sharing again shares nothing more.
+        expect(one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [u.section, u.term2])).n).toBe(0);
+        await as(null);
+        expect(
+          (await client.query("select payload from events where action = 'progress_cards.shared' and entity_id = $1", [u.section])).rows,
+        ).toEqual([{ payload: { term_id: u.term2, count: 1 } }]);
+      });
     });
   });
 
@@ -49637,14 +49894,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const theirs = await on(S2, "bus_tracking");
           await client.query("analyze school_modules");
           const seen = async () => (await client.query<{ id: string }>("select id from school_modules order by switched_on_at, id")).rows.map((r) => r.id);
-          // The library also holds the fees module, which its migration adds (20261222010000; Harsh, 21 December 2026).
+          // The library also holds the fees module, which its migration adds (20261222010000; Harsh, 21 December 2026),
+          // and the progress card for the youngest Classes (Harsh, 22 December 2026, audit F-162; 20261224080000).
           const library = async () => (await client.query<{ key: string }>("select key from rahat_modules order by key")).rows.map((r) => r.key);
 
           // Every member of staff reads the school's own switches, and only those.
           for (const uid of [ADM, P1, TPRI, TSEC, OFF, CNS]) {
             await as(uid);
             expect(await seen(), uid).toEqual([ours]);
-            expect(await library(), uid).toEqual(["bus_tracking", "fees", "period_attendance"]);
+            expect(await library(), uid).toEqual(["bus_tracking", "fees", "period_attendance", "progress_card"]);
           }
           await as(P2);
           expect(await seen()).toEqual([theirs]);
@@ -49654,7 +49912,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           for (const uid of [PAR, GPAR, GPAR2, TEAM]) {
             await as(uid);
             expect(await seen(), uid).toEqual([]);
-            expect(await library(), uid).toEqual(["bus_tracking", "fees", "period_attendance"]);
+            expect(await library(), uid).toEqual(["bus_tracking", "fees", "period_attendance", "progress_card"]);
           }
           await client.query("reset role");
           await client.query("set local role anon");
@@ -52291,6 +52549,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(f.modules).toEqual([
           { key: "fees", name: "Fees", what: "The school's fee plan by head, what each child owes month by month, payments with receipts, and paying the school directly by UPI or bank transfer." },
           { key: "period_attendance", name: "Attendance by period", what: "Attendance taken in each lesson." },
+          // The progress card for the youngest Classes joins the library from its migration on (Harsh, 22 December 2026, audit F-162; 20261224080000).
+          {
+            key: "progress_card",
+            name: "Progress card",
+            what: "A progress card in place of tests and marks for the youngest Classes, Nursery to UKG or up to Class 2: each term the Class teacher marks each child Beginner (Stream), Progressing (Mountain) or Proficient (Sky) in six areas of growth, with a remark, and shares the cards with the families.",
+          },
         ]);
 
         // One review in flight at a time, and one a day.

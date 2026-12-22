@@ -972,6 +972,43 @@ after its onboarding week. Not built yet.
   borderline pass wording as a test case instead of deciding it (#157). The
   older universal 33% demo example is superseded.
 
+### The progress card for the youngest Classes
+
+A school does not test a child in Nursery, LKG or UKG, so those Classes can
+keep a **progress card** in place of tests and marks (audit F-162; Harsh, 22
+December 2026: "Mrs Das (UKG-A) opens Aarav's progress card, marks a level in
+each area, writes a remark, and the parents read it at the end of term. She
+never sees a marks screen."). The database part is migration
+`20261224080000`; the screens follow it.
+
+- **Off until onboarding switches it on.** The card is a module, "Progress
+  card", which only the Rahat team switches on for a school
+  ([one Rahat, many loadouts](rahat-product-architecture.md)). While it is on
+  it covers every Class up to UKG on the usual list, or up to Class 1 or
+  Class 2 when the school chooses (the setting `progress_card_up_to`: 0, 1 or
+  2); a Class with no place on the usual list is never covered
+  (`progress_card_classes`).
+- **Six areas on three levels.** The areas are NCERT's for the foundational
+  stage: physical; socio-emotional and ethical; cognitive; language and
+  literacy; aesthetic and cultural; positive learning habits. Each takes
+  Beginner (Stream), Progressing (Mountain) or Proficient (Sky): CBSE's words
+  for NCERT's three levels, shown together. Each area may carry a remark.
+- **The Class teacher writes it, a term at a time.** The child's Class teacher
+  today saves the card for a term of the child's session that has begun
+  (`write_progress_card`), and changes it as often as she likes until she
+  shares the term's cards for her Section (`share_progress_cards`, which
+  shares every card with at least one area marked). Once shared a card is kept
+  as it was, as a shared remark is.
+- **Who reads it.** The child's Class teacher reads her children's cards,
+  open or shared. Once shared, whoever sees the child's published marks reads
+  it: the principal, and the admin, who sees no card before it is shared and
+  writes none, as with marks (audit F-028, F-073). A confirmed parent reads
+  the shared cards through `parent_child_progress_cards`.
+- **No new test in a covered Class.** The database refuses a new test for a
+  teaching group in a covered Class (`progress_card_groups`); tests kept there
+  before the card was switched on, and their marks, stay as they are and stay
+  readable.
+
 ### Records are never lost when the structure changes
 
 A Class, Section or teaching group that has attendance or tests recorded under

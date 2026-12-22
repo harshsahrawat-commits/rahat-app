@@ -28,6 +28,7 @@ describe("the settings registry", () => {
       "leaver_access_days",
       "long_leave_plan_days",
       "early_collection",
+      "progress_card_up_to",
     ]);
   });
 
@@ -36,7 +37,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, and to a plan for a leave of 15 days or more, and to early collection off until the school names who may collect", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, and to a progress card, once switched on, from Nursery to UKG", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -53,6 +54,7 @@ describe("the settings registry", () => {
       leaverAccessDays: 2,
       longLeavePlanDays: 15,
       earlyCollection: null,
+      progressCardUpTo: 0,
     });
   });
 });
@@ -192,6 +194,15 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("long_leave_plan_days", "two weeks")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
+  it("takes the progress card up to UKG, Class 1 or Class 2 only, and an empty box is UKG again (audit F-162)", () => {
+    for (const v of [0, 1, 2]) expect(isValidSettingValue("progress_card_up_to", v), String(v)).toBe(true);
+    for (const v of [-1, 3, 1.5, "1", null]) expect(isValidSettingValue("progress_card_up_to", v), String(v)).toBe(false);
+    expect(parseSettingInput("progress_card_up_to", " 2 ")).toEqual({ ok: true, value: 2 });
+    expect(parseSettingInput("progress_card_up_to", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("progress_card_up_to", "3")).toEqual({ ok: false, reason: "out_of_range" });
+    expect(parseSettingInput("progress_card_up_to", "UKG")).toEqual({ ok: false, reason: "not_a_whole_number" });
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -220,6 +231,7 @@ describe("settingsFromRows", () => {
         { key: "leaver_access_days", value: 0 },
         { key: "long_leave_plan_days", value: 10 },
         { key: "early_collection", value: "parents_only" },
+        { key: "progress_card_up_to", value: 2 },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -237,6 +249,7 @@ describe("settingsFromRows", () => {
       leaverAccessDays: 0,
       longLeavePlanDays: 10,
       earlyCollection: "parents_only",
+      progressCardUpTo: 2,
     });
   });
 

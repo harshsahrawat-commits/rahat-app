@@ -67,6 +67,7 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   leaver_access_days: "how many days after their last day a member of staff still signs in to their own payslips, files and messages",
   long_leave_plan_days: "from how many days a leave gets a plan for who takes the absent teacher's classes, 15 unless the school chooses 2 to 90",
   early_collection: "who may collect a child early at reception: only the parents, or also the people on a list that the family keeps or that the office keeps; off until the school names who may",
+  progress_card_up_to: "the highest Class that keeps a progress card in place of tests, once the Rahat team switches the card on: UKG unless the school takes Class 1 or Class 2 too",
 };
 
 /**
