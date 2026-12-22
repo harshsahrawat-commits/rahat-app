@@ -338,6 +338,12 @@ export const PARENT_COPY = {
     },
   },
 
+  /** A child's homework (HomeworkSection.tsx); the lines under each piece are lib/homework/by-day.ts. */
+  homework: {
+    heading: "Homework",
+    none: (first: string) => `Nothing is due. What ${first}'s teachers set shows here with the day it is due.`,
+  },
+
   /** A child's remarks (RemarksSection.tsx, remarks-view.ts). */
   remarks: {
     heading: "Remarks",

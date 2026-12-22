@@ -1,7 +1,7 @@
 /**
  * The reads behind Homework (the owner, 22 December 2026): the classes the
  * signed-in person sets homework for, what is due in them, and one piece to
- * change.
+ * change; and the same homework as a child's page and Your Class show it.
  *
  * Who sees what is the database's answer: groups_i_set_homework() names the
  * classes (those the person teaches, and one whose lesson they take today as
@@ -13,6 +13,7 @@
  */
 
 import { addDays, type DatedCalendar } from "@/lib/calendar/days";
+import type { HomeworkItem } from "@/lib/homework/by-day";
 import { dueDays, type DueDays } from "@/lib/homework/due-days";
 import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
 import { isAdminRole } from "@/lib/roles";
@@ -23,17 +24,11 @@ import { describeGroups, type MarkGroup } from "../marks/read";
 /** A class to set homework for: "Hindi, 4-A", with the days it can be due on; no days once its year is over. */
 export type HomeworkClass = { id: string; label: string; days: DueDays };
 
-export type HomeworkPiece = {
-  id: string;
-  groupId: string;
-  label: string;
-  body: string;
-  dueOn: string;
-  /** Null when the signed-in person set it. */
-  setBy: string | null;
-  setAt: string;
-  changedAt: string | null;
-};
+/** A piece under its class's label, "Hindi, 4-A". */
+export type HomeworkPiece = HomeworkItem & { groupId: string };
+
+/** The setter's name, where the database has none to give. */
+const SOMEONE = "a teacher";
 
 const COLUMNS = "id, teaching_group_id, body, due_on, set_by, created_at, changed_at, setter:staff!homework_set_by_school_id_fkey(full_name)";
 
@@ -52,10 +47,10 @@ function piece(row: Row, label: string, staffId: string): HomeworkPiece {
   return {
     id: row.id,
     groupId: row.teaching_group_id,
-    label,
+    title: label,
     body: row.body,
     dueOn: row.due_on,
-    setBy: row.set_by === staffId ? null : (row.setter?.full_name ?? "a teacher"),
+    setBy: row.set_by === staffId ? null : (row.setter?.full_name ?? SOMEONE),
     setAt: row.created_at,
     changedAt: row.changed_at,
   };
@@ -90,13 +85,13 @@ export async function readHomeworkClasses(actor: StaffActor, calendars: readonly
   return withDays(actor, await describeGroups(actor, ids), calendars, today);
 }
 
-/** What those classes have been set: due today or later, soonest first, then the last 30 days, newest first. */
+/** What those classes have been set, from 30 days back onwards: by due day, and within a day in the classes' order. */
 export async function readHomework(
   actor: StaffActor,
-  classes: readonly HomeworkClass[],
+  classes: readonly { id: string; label: string }[],
   today: string,
-): Promise<{ ahead: HomeworkPiece[]; past: HomeworkPiece[] }> {
-  if (classes.length === 0) return { ahead: [], past: [] };
+): Promise<HomeworkPiece[]> {
+  if (classes.length === 0) return [];
   const label = new Map(classes.map((c) => [c.id, c.label] as const));
   const place = new Map(classes.map((c, i) => [c.id, i] as const));
   const rows =
@@ -110,16 +105,60 @@ export async function readHomework(
         .order("due_on")
         .order("created_at"),
     ) ?? [];
-  const pieces = rows
+  return rows
     .map((r) => piece(r, label.get(r.teaching_group_id) ?? "", actor.staffId))
     .sort(
       (a, b) =>
         a.dueOn.localeCompare(b.dueOn) || (place.get(a.groupId) ?? 0) - (place.get(b.groupId) ?? 0) || a.setAt.localeCompare(b.setAt),
     );
-  return {
-    ahead: pieces.filter((p) => p.dueOn >= today),
-    past: pieces.filter((p) => p.dueOn < today).sort((a, b) => b.dueOn.localeCompare(a.dueOn)),
-  };
+}
+
+/** Everything the teachers of one Section set for it, for its Class teacher in Your Class: every class that draws on the Section. */
+export async function readSectionHomework(actor: StaffActor, sectionId: string, today: string): Promise<HomeworkPiece[]> {
+  const links =
+    readData(
+      await actor.supabase
+        .from("teaching_group_sections")
+        .select("teaching_group_id")
+        .eq("school_id", actor.schoolId)
+        .eq("section_id", sectionId),
+    ) ?? [];
+  // A class closed since keeps its homework, so it is named too.
+  return readHomework(actor, await describeGroups(actor, links.map((l) => l.teaching_group_id), { closedToo: true }), today);
+}
+
+/**
+ * One child's homework, as his family reads it, for his page on the staff
+ * side: only of the classes whose homework the person may read
+ * (child_homework()), and whether the person may change each piece, as
+ * change_homework() asks again.
+ */
+export async function readChildHomework(actor: StaffActor, studentId: string): Promise<(HomeworkItem & { mayChange: boolean })[]> {
+  const rows = readData(await actor.supabase.rpc("child_homework", { stu: studentId })) ?? [];
+  if (rows.length === 0) return [];
+  const [own, mine] = await Promise.all([
+    actor.supabase
+      .from("homework")
+      .select("id, teaching_group_id, set_by")
+      .eq("school_id", actor.schoolId)
+      .in("id", rows.map((r) => r.homework_id))
+      .then(readData),
+    actor.supabase.rpc("groups_i_set_homework").then(readData),
+  ]);
+  const of = new Map((own ?? []).map((h) => [h.id, h] as const));
+  return rows.map((r) => {
+    const h = of.get(r.homework_id);
+    return {
+      id: r.homework_id,
+      title: r.subject,
+      body: r.body,
+      dueOn: r.due_on,
+      setBy: h?.set_by === actor.staffId ? null : (r.set_by_name ?? SOMEONE),
+      setAt: r.set_at,
+      changedAt: r.changed_at,
+      mayChange: isAdminRole(actor.role) || (h !== undefined && (mine ?? []).includes(h.teaching_group_id)),
+    };
+  });
 }
 
 /**

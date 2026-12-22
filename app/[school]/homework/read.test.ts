@@ -1,0 +1,83 @@
+/**
+ * What a child's page and Your Class show of homework: who gets "Change" on a
+ * piece, and whose name stands under it. Who may read which piece is the
+ * database's rule, tested on a real one (supabase/rls.integration.test.ts).
+ */
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { readChildHomework, readSectionHomework } from "./read";
+
+const HINDI = "g-hindi-4a";
+const MATHS = "g-maths-4a";
+const ROWS = [
+  { homework_id: "h1", subject: "Hindi", body: "Write page 12 again.", due_on: "2027-01-07", set_by_name: "Mrs Rao", set_at: "2027-01-04T05:30:00Z", changed_at: null, files: [] },
+  { homework_id: "m1", subject: "Mathematics", body: "Sums 1 to 5.", due_on: "2027-01-08", set_by_name: "Ravi Iyer", set_at: "2027-01-04T06:00:00Z", changed_at: null, files: [] },
+];
+const OWN = [
+  { id: "h1", teaching_group_id: HINDI, set_by: "staff-rao" },
+  { id: "m1", teaching_group_id: MATHS, set_by: "staff-iyer" },
+];
+
+function as(role: string, staffId: string, sets: string[], responses: MockResponses = {}) {
+  const supabase = createMockSupabase({
+    user: { id: "u" },
+    responses: { "rpc.child_homework": { data: ROWS }, "rpc.groups_i_set_homework": { data: sets }, "homework.select": { data: OWN }, ...responses },
+  });
+  return { supabase, actor: { supabase, schoolId: "sch", staffId, role } as never };
+}
+
+describe("a child's homework on the staff side", () => {
+  it("lets Mrs Rao change the Hindi she set and only read the Maths", async () => {
+    const read = await readChildHomework(as("teacher", "staff-rao", [HINDI]).actor, "aarav");
+    expect(read.map((p) => [p.title, p.setBy, p.mayChange])).toEqual([
+      ["Hindi", null, true],
+      ["Mathematics", "Ravi Iyer", false],
+    ]);
+  });
+
+  it("lets the admin change every piece", async () => {
+    const read = await readChildHomework(as("admin", "staff-admin", []).actor, "aarav");
+    expect(read.map((p) => [p.title, p.setBy, p.mayChange])).toEqual([
+      ["Hindi", "Mrs Rao", true],
+      ["Mathematics", "Ravi Iyer", true],
+    ]);
+  });
+
+  it("lets the principal read and change nothing", async () => {
+    const read = await readChildHomework(as("principal", "staff-principal", []).actor, "aarav");
+    expect(read.map((p) => p.mayChange)).toEqual([false, false]);
+  });
+
+  it("says a failed read is a failure, never an empty list", async () => {
+    const { actor } = as("teacher", "staff-rao", [HINDI], { "rpc.child_homework": { data: null, error: { message: "boom" } } });
+    await expect(readChildHomework(actor, "aarav")).rejects.toThrow();
+  });
+});
+
+describe("a Section's homework in Your Class", () => {
+  it("names each piece's class and its teacher, by due day", async () => {
+    const { actor } = as("teacher", "staff-rao", [HINDI], {
+      "teaching_group_sections.select": { data: [{ teaching_group_id: HINDI, section_id: "s-4a" }, { teaching_group_id: MATHS, section_id: "s-4a" }] },
+      "teaching_groups.select": {
+        data: [
+          { id: HINDI, name: null, kind: "subject", subject_id: "hi", session_id: "ses", closed_on: null },
+          { id: MATHS, name: null, kind: "subject", subject_id: "ma", session_id: "ses", closed_on: null },
+        ],
+      },
+      "class_levels.select": { data: [{ id: "c4", name: "Class 4", short_name: "4", sort_order: 4 }] },
+      "subjects.select": { data: [{ id: "hi", name: "Hindi" }, { id: "ma", name: "Mathematics" }] },
+      "sections.select": { data: [{ id: "s-4a", name: "A", class_level_id: "c4" }] },
+      "homework.select": {
+        data: [
+          { id: "m1", teaching_group_id: MATHS, body: "Sums 1 to 5.", due_on: "2027-01-08", set_by: "staff-iyer", created_at: "2027-01-04T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" } },
+          { id: "h1", teaching_group_id: HINDI, body: "Write page 12 again.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:30:00Z", changed_at: null, setter: { full_name: "Mrs Rao" } },
+        ],
+      },
+    });
+    const read = await readSectionHomework(actor, "s-4a", "2027-01-05");
+    expect(read.map((p) => [p.title, p.dueOn, p.setBy])).toEqual([
+      ["Hindi, 4-A", "2027-01-07", null],
+      ["Mathematics, 4-A", "2027-01-08", "Ravi Iyer"],
+    ]);
+  });
+});

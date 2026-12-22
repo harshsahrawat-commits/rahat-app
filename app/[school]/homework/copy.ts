@@ -8,14 +8,9 @@
  * apostrophes, sentence case, no exclamation marks, English only.
  */
 
-import { todayInIndia } from "@/lib/attendance/register";
 import type { DueDayProblem } from "@/lib/homework/due-days";
 import { HOMEWORK_MAX } from "@/lib/homework/rules";
 import { dayNamed } from "@/lib/recheck/copy";
-import { dayNoYearInWords } from "@/lib/school/dates";
-
-/** The day in India of a moment: "4 January". */
-const onDay = (at: string) => dayNoYearInWords(todayInIndia(new Date(at))) ?? "";
 
 export const HOMEWORK_COPY = {
   title: "Homework",
@@ -39,18 +34,20 @@ export const HOMEWORK_COPY = {
     saving: "Saving…",
   },
 
+  /** The lists; the lines under each piece are lib/homework/by-day.ts. */
   list: {
     ahead: "Due next",
     none: "Nothing is due. What you set shows here until its day.",
-    past: "Past",
-    pastHint: "The last 30 days.",
-    dueToday: "today",
-    dueTomorrow: "tomorrow",
-    setBy: (who: string, at: string) => `Set by ${who} on ${onDay(at)}`,
-    you: "you",
-    changed: (at: string) => `Changed on ${onDay(at)}`,
-    change: "Change",
-    changeAria: (label: string, dueOn: string) => `Change ${label} homework due ${dayNamed(dueOn)}`,
+  },
+  /** The Homework part of a child's page and of Your Class, where it is read. */
+  child: {
+    heading: "Homework",
+    none: "Nothing is due.",
+  },
+  yourClass: {
+    heading: "Homework",
+    hint: "What each subject's teacher set for the class, as families read it.",
+    none: "Nothing is due.",
   },
 
   one: {

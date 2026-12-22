@@ -16,6 +16,7 @@ import type { ChildDocuments } from "./documents-view";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildFees } from "@/lib/parent/fees";
+import type { ChildHomework } from "@/lib/parent/homework";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -167,6 +168,14 @@ export function fetchChildTests(studentId: string): Promise<Loaded<ChildTest[]>>
     const tests = (b.tests as { tests?: unknown } | undefined)?.tests;
     return Array.isArray(tests) ? (tests as ChildTest[]) : [];
   });
+}
+
+/** One child's homework: what the teachers of his classes set, by due day, from 30 days back onwards. */
+export function fetchHomework(studentId: string): Promise<Loaded<ChildHomework>> {
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/homework`,
+    (b) => b.homework as ChildHomework,
+  );
 }
 
 /** One child's results: every test the school has shared, in every session, newest first. */

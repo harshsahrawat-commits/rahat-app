@@ -18,16 +18,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addDays } from "@/lib/calendar/days";
+import HomeworkList from "@/components/homework/HomeworkList";
 import { todayInIndia } from "@/lib/attendance/register";
 import { isAdminRole } from "@/lib/roles";
-import { dayNamed } from "@/lib/recheck/copy";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { schoolCalendars } from "../calendar-reads";
 import HomeworkForm from "./HomeworkForm";
 import { HOMEWORK_COPY as COPY } from "./copy";
-import { readHomework, readHomeworkClasses, type HomeworkPiece } from "./read";
+import { readHomework, readHomeworkClasses } from "./read";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -39,7 +38,7 @@ export default async function HomeworkPage({ params }: { params: Promise<{ schoo
   if (!actor) notFound();
   const today = todayInIndia();
   const classes = await readHomeworkClasses(actor, await schoolCalendars(actor.schoolId), today);
-  const { ahead, past } = await readHomework(actor, classes, today);
+  const pieces = await readHomework(actor, classes, today);
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -67,64 +66,10 @@ export default async function HomeworkPage({ params }: { params: Promise<{ schoo
           </div>
           <div>
             <h2 className="font-heading font-semibold text-text text-[24px]">{COPY.list.ahead}</h2>
-            {ahead.length === 0 ? (
-              <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{COPY.list.none}</p>
-            ) : (
-              <ByDay school={school} pieces={ahead} today={today} />
-            )}
-            {past.length > 0 ? (
-              <details className="mt-10">
-                <summary className="min-h-[44px] cursor-pointer font-heading font-semibold text-text text-[24px]">{COPY.list.past}</summary>
-                <p className="mt-1 text-muted text-[15px]">{COPY.list.pastHint}</p>
-                <ByDay school={school} pieces={past} today={today} />
-              </details>
-            ) : null}
+            <HomeworkList items={pieces} today={today} none={COPY.list.none} change={(p) => `/${school}/homework/${p.id}`} />
           </div>
         </div>
       )}
     </section>
-  );
-}
-
-/** The pieces under the day each is due, in the order given. */
-function ByDay({ school, pieces, today }: { school: string; pieces: readonly HomeworkPiece[]; today: string }) {
-  const days = [...new Set(pieces.map((p) => p.dueOn))];
-  return (
-    <ul className="mt-4 flex flex-col gap-8">
-      {days.map((day) => {
-        const soon = day === today ? COPY.list.dueToday : day === addDays(today, 1) ? COPY.list.dueTomorrow : null;
-        return (
-          <li key={day}>
-            <h3 className="text-[18px] font-medium text-text">
-              {dayNamed(day)}
-              {soon ? <span className="ml-2 font-normal text-muted">{soon}</span> : null}
-            </h3>
-            <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-bg">
-              {pieces
-                .filter((p) => p.dueOn === day)
-                .map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-start gap-x-6 gap-y-1 px-4 py-3">
-                    <div className="min-w-0 flex-1 basis-[16rem]">
-                      <p className="text-[18px] font-medium text-text">{p.label}</p>
-                      <p className={`mt-1 whitespace-pre-line break-words text-[18px] leading-[1.55] text-text ${PROSE}`}>{p.body}</p>
-                      <p className="mt-1 text-[15px] text-muted">
-                        {COPY.list.setBy(p.setBy ?? COPY.list.you, p.setAt)}
-                        {p.changedAt ? ` · ${COPY.list.changed(p.changedAt)}` : null}
-                      </p>
-                    </div>
-                    <a
-                      href={`/${school}/homework/${p.id}`}
-                      aria-label={COPY.list.changeAria(p.label, p.dueOn)}
-                      className={`inline-flex min-h-[44px] items-center rounded text-[15px] text-muted hover:text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${LINK}`}
-                    >
-                      {COPY.list.change}
-                    </a>
-                  </li>
-                ))}
-            </ul>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

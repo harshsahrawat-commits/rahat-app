@@ -12,6 +12,7 @@ import ScrollToHash from "@/components/app/ScrollToHash";
 import { todayWords } from "@/lib/waiting/child-attendance";
 import AskTheSchool from "./AskTheSchool";
 import AttendanceSection from "./AttendanceSection";
+import HomeworkSection from "./HomeworkSection";
 import LeaveSection from "./LeaveSection";
 import DetailsSection from "./DetailsSection";
 import DocumentsSection from "./DocumentsSection";
@@ -40,7 +41,9 @@ import { useParentLists } from "./ParentLists";
  * ON TOP, what concerns the parent today (the owner, 29 October 2026): one
  * quiet line with today's mark ("Today: Present, marked at 9:10 am in 4-A's
  * register"), then "Waiting for you" and "For your information" for this
- * child alone (FamilyLists.tsx), then "Leave", where the parent tells the
+ * child alone (FamilyLists.tsx), then "Homework", what the child's teachers set
+ * and the day it is due, which a family opens the page for on a school evening
+ * (HomeworkSection.tsx; the owner, 22 December 2026), then "Leave", where the parent tells the
  * school ahead that the child will be away (LeaveSection.tsx;
  * docs/children-leave.md), then the register. An item about the
  * register opens it here (#register), once the page and the lists are in.
@@ -172,6 +175,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
             <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-24">
               <div className="min-w-0 space-y-14">
                 <FamilyLists studentId={studentId} />
+                <HomeworkSection studentId={studentId} childName={firstName(record.value.fullName)} left={left !== null} />
                 <LeaveSection
                   studentId={studentId}
                   childName={firstName(record.value.fullName)}

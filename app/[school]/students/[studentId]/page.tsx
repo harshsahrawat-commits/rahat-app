@@ -20,6 +20,9 @@ import ChildMarks from "../../marks/ChildMarks";
 import { readChildResults } from "../../marks/results";
 import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
+import HomeworkList from "@/components/homework/HomeworkList";
+import { HOMEWORK_COPY } from "../../homework/copy";
+import { readChildHomework } from "../../homework/read";
 import ChildDocuments from "./ChildDocuments";
 import TeacherToldNote from "../TeacherToldNote";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
@@ -88,6 +91,11 @@ export const metadata = { title: "Student — Rahat" };
  * teachers, the principal, office and counsellor. The part is left out when
  * there is nothing the person may see, so it never says "none" to someone
  * who simply cannot see them.
+ *
+ * Homework: what the child's teachers set, as his family reads it, for whoever
+ * may read that class's homework (child_homework(); the owner, 22 December
+ * 2026), with "Change" for a teacher of the class and the admin. Left out when
+ * there is none, as Marks is.
  *
  * Remarks: the remarks about the child the person may read (the table rule
  * on remarks: the writer's own and, for the child's Class teacher, every one
@@ -195,7 +203,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild] = await Promise.all([
+  const [settings, codes, record, place, homework, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -209,6 +217,7 @@ export default async function StudentRecordPage({
       .order("valid_from", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    readChildHomework(actor, studentId),
     readChildResults(actor, studentId),
     readChildRemarks(actor, studentId),
     readChildDocuments(supabase, { schoolId, studentId, userId: user?.id ?? "" }),
@@ -632,6 +641,19 @@ export default async function StudentRecordPage({
               <p className="mt-3 text-[15px] text-muted">Nothing recorded yet.</p>
             </section>
           )
+        ) : null}
+
+        {homework.length > 0 ? (
+          <section aria-label={HOMEWORK_COPY.child.heading} className="mt-10">
+            <h2 className={H2}>{HOMEWORK_COPY.child.heading}</h2>
+            <HomeworkList
+              items={homework}
+              today={today}
+              none={HOMEWORK_COPY.child.none}
+              change={(p) => (p.mayChange ? `/${school}/homework/${p.id}?child=${studentId}` : null)}
+              wide
+            />
+          </section>
         ) : null}
 
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}
