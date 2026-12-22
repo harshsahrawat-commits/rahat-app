@@ -41135,7 +41135,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("savepoint before_apply");
         await as(ARR7);
         await applyPlan(absence, [{ group: s.grpSec, staff: p.rel }], []);
-        expect((await client.query("select name from long_leave_tests($1, $2::date)", [p.tpri, from])).rows).toEqual([{ name: "Hers by then" }]);
+        const listed = async () => (await client.query<{ name: string }>("select name from long_leave_tests($1, $2::date)", [p.tpri, from])).rows.map((r) => r.name);
+        expect(await listed()).toEqual(["Hers by then"]);
+        // The admin takes the colleague's one lesson of it away and gives it again on Tuesday: a new lesson, whose id Apply never knew.
+        await as(null);
+        const [was] = (await client.query<{ valid_from: string; valid_to: string }>("delete from lessons where teaching_group_id = $1 and staff_id = $2 returning valid_from::text, valid_to::text", [s.grpSec, p.rel])).rows;
+        const again = (staff: string, starts: string, ends: string | null) =>
+          byHand(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to) values ($1, $2, $3, 2, $4, $5, $6, $7)`,
+            [S1, s.sess1, period, s.grpSec, staff, starts, ends],
+          );
+        for (const ends of [was!.valid_to, null]) {
+          await client.query("savepoint moved");
+          await again(p.rel, was!.valid_from, ends);
+          await as(ARR7);
+          expect(await listed(), `ends ${ends}`).toEqual(["Hers by then"]);
+          await client.query("rollback to savepoint moved");
+        }
+        // With no lesson of it left with the colleague, or only one from before or after the leave, or someone else's, no day of it is hers.
+        for (const [staff, starts, ends] of [[null, "", ""], [p.rel, addDays(from, -10), addDays(from, 30)], [p.rel, addDays(from, 38), addDays(from, 60)], [p.sub, was!.valid_from, was!.valid_to]] as const) {
+          await client.query("savepoint moved");
+          if (staff) await again(staff, starts, ends);
+          await as(ARR7);
+          expect(await listed(), `${staff} ${starts}`).toEqual([]);
+          await client.query("rollback to savepoint moved");
+        }
         await client.query("rollback to savepoint before_apply");
         // Were that timetable's school year over before her leave, a lesson with no end day would have ended with it.
         await as(null);
@@ -41167,6 +41191,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       return { leave: id, plans, tests };
     };
     const CLOSED = { leave: null, plans: 0, tests: [] as string[] };
+    const plansSeenBy = async (as: (uid: string | null) => Promise<void>, uid: string, leave: string) => {
+      await as(uid);
+      const n = await plansSeen(leave);
+      await as(null);
+      return n;
+    };
 
     it("a long sickness reported the same day opens its plan and tests to her Leave approver, and never to the Substitution in Charge, whose page does not list it", async () => {
       await inTx(async (as) => {
@@ -41181,6 +41211,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await byHand("update staff_leaves set source = 'emergency' where id = $1", [leave]);
         expect(await opened(as, ARR, p.tpri, from)).toEqual(CLOSED);
         expect(await opened(as, VP, p.tpri, from)).toEqual(open);
+      });
+    });
+
+    it("the Substitution in Charge, whose page drops a long leave once her lessons there are over or she is back, no longer opens its plan then; her Leave approver still does", async () => {
+      await inTx(async (as) => {
+        const { p, leave, from } = await waitingLeave(as);
+        await as(VP);
+        await client.query("select decide_leave($1, true, null)", [leave]);
+        await as(null);
+        const today = one(await client.query<{ d: string }>("select (now() at time zone 'Asia/Kolkata')::date::text as d")).d;
+        // Her leave began twenty days ago and runs on: long already, were today its last day.
+        const began = addDays(today, -20);
+        await byHand("update staff_leaves set starts_on = $2 where id = $1", [leave, began]);
+        await byHand("update staff_absences set starts_on = $2 where id = (select absence_id from staff_leaves where id = $1)", [leave, began]);
+        await testOn(s.grpPriA, "Unit test 3", addDays(today, 3));
+        await keep(await begin({ staff: p.tpri, from: began }, "facts-1"), KEPT);
+        const seen = async (uid: string) => (await opened(as, uid, p.tpri, began)).leave;
+        const inPriA = "staff_id = $1 and teaching_group_id in (select teaching_group_id from teaching_group_sections where section_id = $2)";
+        for (const [lastLesson, open] of [[addDays(today, -2), null], [addDays(today, -1), null], [today, leave]] as const) {
+          await client.query("savepoint lessons_over");
+          await byHand(`update lessons set valid_from = least(valid_from, $3::date), valid_to = $3 where ${inPriA}`, [p.tpri, s.secPriA, lastLesson]);
+          expect(await seen(ARR), lastLesson).toBe(open);
+          expect(await seen(VP), lastLesson).toBe(leave);
+          await client.query("rollback to savepoint lessons_over");
+        }
+        // "Back today", pressed once school has begun: her absence is withdrawn at once, and her first day back is tomorrow.
+        expect(await seen(ARR)).toBe(leave);
+        await byHand("update staff_absences set withdrawn_at = now(), withdrawn_by = $2 where id = (select absence_id from staff_leaves where id = $1)", [leave, p.tpri]);
+        await byHand("update staff_leaves set back_on = $2, ended_at = now(), ended_by = staff_id where id = $1", [leave, addDays(today, 1)]);
+        expect(await opened(as, ARR, p.tpri, began)).toEqual(CLOSED);
+        expect(await plansSeenBy(as, ARR, leave)).toBe(0);
+        expect(await seen(VP)).toBe(leave);
       });
     });
 

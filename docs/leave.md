@@ -1205,8 +1205,9 @@ tenant-isolation suite compares). A new length holds at once.
   made from, and whether one is being written now. `long_leaves_i_plan()`
   says who reads it: the admin and whoever approves her leave from her
   application on, whoever arranges substitutions for one of her classes once
-  it is approved (never a sickness reported the same day, which their page
-  does not list), never she herself, and only while the leave is long and not
+  it is approved, while a lesson of hers there runs today or later or the
+  class is handed over, and until she presses "Back today" (never a sickness
+  reported the same day), as their page lists it, never she herself, and only while the leave is long and not
   over (`long_leave_last_day()`, counted as the page counts it). `long_leave_i_plan_from(staff, first day)`
   finds the one the page is on, the leave applied for when a sickness begins
   the same day; `long_leave_tests(staff, first day)`
