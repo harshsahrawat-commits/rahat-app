@@ -126,6 +126,7 @@ export const HABITS_PAGE_COPY = {
     none: "Nothing yet.",
     forget: "Forget this",
     forgetLabel: (words: string) => `Forget this: ${words}`,
+    forgetWhat: "one thing Rahat noticed",
     forgotten: "Forgotten.",
   },
   exits: {
@@ -135,7 +136,8 @@ export const HABITS_PAGE_COPY = {
     stopHint: "Puts back everything Rahat changed and changes nothing more. Rahat keeps what it noticed, so you can turn it on again.",
     forget: "Forget everything",
     forgetHint: "Removes everything Rahat recorded about how you use it, and stops recording. The pages you pinned yourself stay.",
-    forgetConfirm: "Forget everything Rahat noticed? This can't be undone.",
+    forgetWhat: "everything Rahat noticed",
+    forgetConfirm: "This can't be undone.",
     cancel: "Cancel",
     stopped: "Rahat changes nothing on your screens. It still notices how you use it, so it can start again where it left off.",
     forgotAll: "Rahat has forgotten how you use it and records nothing. The pages you pinned yourself are still in your Quick links.",

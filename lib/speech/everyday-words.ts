@@ -40,6 +40,9 @@ export const EVERYDAY_WORDS: ReadonlySet<string> = new Set([
   "bible", "nation", "root", "santa", "remain", "bath", "moon", "tea", "seeing", "thin", "mutual", "summit", "sing",
   "motel", "bubble", "relate", "bat", "fool", "notion", "dash", "nil", "karma", "latest", "protest", "arena", "bikes",
   "san", "wed",
+  // The app's own name, which a teacher may say in a remark ("Rahat" is no Rohit). A child called Rahat keeps it
+  // anyway, because a name the page knows is never changed.
+  "rahat",
 ]);
 
 /** Whether a word, as heard, is an everyday word listed here. */

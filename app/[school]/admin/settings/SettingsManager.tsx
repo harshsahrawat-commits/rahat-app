@@ -41,6 +41,7 @@ import {
   saveSectionWord,
   saveStandingAnswerHours,
 } from "@/app/actions/setup-settings";
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import {
   CLASS_WORDS,
   DEFAULT_SETTINGS,
@@ -488,6 +489,7 @@ function PassMarkCard({ school, passMark, copy }: { school: string; passMark: nu
   const action = useSetupAction();
   const headingId = useId();
   const words = copy.passMark;
+  const { askDelete, deleteDialog } = useDeleteConfirm();
 
   function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -561,7 +563,7 @@ function PassMarkCard({ school, passMark, copy }: { school: string; passMark: nu
               {action.pending && !removing ? COMMON.saving : COMMON.save}
             </PrimaryButton>
             {passMark === null ? null : (
-              <SecondaryButton type="button" busy={action.pending} onClick={remove}>
+              <SecondaryButton type="button" busy={action.pending} aria-haspopup="dialog" onClick={() => askDelete({ what: words.removeWhat(passMark), onConfirm: remove })}>
                 {action.pending && removing ? words.removing : words.remove}
               </SecondaryButton>
             )}
@@ -571,6 +573,7 @@ function PassMarkCard({ school, passMark, copy }: { school: string; passMark: nu
           </div>
         </div>
       </form>
+      {deleteDialog}
     </section>
   );
 }

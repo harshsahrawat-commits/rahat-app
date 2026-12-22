@@ -19,10 +19,11 @@ import { type BoardGap, EMPTY_DRAFT, type RuleDraft } from "@/lib/attendance-rul
 import { dayInWords } from "@/lib/school/dates";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
-import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
+import { PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
 import { FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { attendanceRulesCopy } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 type Kind = "board" | "school";
 
@@ -136,13 +137,11 @@ export default function RulesManager({
                             >
                               {c.change}
                             </TextButton>
-                            <ConfirmRemove
+                            <ConfirmDelete
                               label={c.remove.label}
                               ariaLabel={c.remove.ariaLabel(kind, row.name)}
-                              question={c.remove.question(kind, row.name)}
-                              confirmLabel={c.remove.confirm}
-                              pendingLabel={c.remove.removing}
-                              cancelLabel={c.remove.cancel}
+                              what={c.remove.what(kind, row.name)}
+                              note={c.remove.note}
                               pending={removal.pending && removing === rule.id}
                               error={removing === rule.id ? removal.error : null}
                               onConfirm={() => {

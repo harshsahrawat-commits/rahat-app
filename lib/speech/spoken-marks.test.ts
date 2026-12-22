@@ -498,6 +498,10 @@ describe("a name the speech service spelt a little differently (#1550)", () => {
     ]);
   });
 
+  it("asks only about the split roll number: 'Roll 1748, Riya 40' asks about roll 17 and gives Riya her 40", () => {
+    expect(on(TRIAL_SHEET)("Roll 1748, Riya 40")).toEqual(["several 48", "roll-27 40"]);
+  });
+
   it("never splits a two-figure roll number, or one followed by got or has, into a roll and a mark", () => {
     // Forty children, out of 50: "42" could be roll 4 and a 2, but it is a roll number by itself.
     const read = on(TRIAL_SHEET);

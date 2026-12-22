@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), or the voice trial
 kind: living
-verified: 2026-12-22 at 19cd5e6
+verified: 2026-12-22 at cbf203e
 ---
 # Rahat's voice
 
@@ -122,9 +122,10 @@ school writes only by vowels and h's ("Kabeer" for Kabir, "Savik" for Souvik) is
 when that is the only name near it, and a line under Speak says so ("Names written as the school writes them: Kabir (heard "Kabeer")."), so she can change it back
 (`lib/speech/name-spelling.ts`, #1550). A word one whole letter away ("Rohit" with only Mohit) is left as heard,
 and so are everyday capitalised words (days, months, languages, subjects, places, festivals, and English words a
-slip away from a common name: `lib/speech/everyday-words.ts`), so "Sunday" never becomes Sundar. The school's names
-are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written (the review of
-#1586). The names it checks against are only ones the teacher's page already shows
+slip away from a common name, and "Rahat" itself: `lib/speech/everyday-words.ts`), so "Sunday" never becomes Sundar. The school's names
+are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written, and two heard
+words are joined into one name ("Lal Remruata") only when neither fits a child by itself, so "8-A Aadya" keeps its
+"A" (the review of #1586). The names it checks against are only ones the teacher's page already shows
 her: the child and the classmates in the child's Section today for a remark (`readKnownNames`, which reads
 through her own access), the sheet's children for a note. What is sent to Sarvam is unchanged.
 Saving while words are still on their way stops listening and does not save yet ("Your last words are still being

@@ -24,11 +24,12 @@
 
 import { useId, useState, useTransition } from "react";
 import { deleteRemark, saveRemark } from "@/app/actions/remarks";
-import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { TextAreaField } from "@/app/[school]/admin/ui/fields";
 import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
 import { findRankPhrase } from "@/lib/remarks/place-in-class";
 import { REMARK_MAX, REMARKS_COPY } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 const COPY = REMARKS_COPY.writer;
 
@@ -125,13 +126,11 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
           {pending ? COPY.saving : COPY.save}
         </PrimaryButton>
         {remark ? (
-          <ConfirmRemove
+          <ConfirmDelete
             label={COPY.remove}
             ariaLabel={COPY.removeAria}
-            question={COPY.removeQuestion}
-            confirmLabel={COPY.removeConfirm}
-            pendingLabel={COPY.removing}
-            cancelLabel={COPY.cancel}
+            what={COPY.removeWhat}
+            note={COPY.removeNote}
             pending={pending}
             onConfirm={remove}
           />
