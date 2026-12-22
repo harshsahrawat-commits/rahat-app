@@ -1,8 +1,8 @@
 import type { HomeworkItem } from "@/lib/homework/by-day";
-import type { ChildHomework, HomeworkFile } from "@/lib/parent/homework";
+import type { ChildHomework } from "@/lib/parent/homework";
 
 /** A family's pieces as the shared list draws them: each under its subject, always with the teacher's name. */
-export function homeworkItems(h: ChildHomework): (HomeworkItem & { files: HomeworkFile[] })[] {
+export function homeworkItems(h: ChildHomework): HomeworkItem[] {
   return h.homework.map((p) => ({
     id: p.homeworkId,
     title: p.subject,
@@ -11,6 +11,6 @@ export function homeworkItems(h: ChildHomework): (HomeworkItem & { files: Homewo
     setBy: p.setBy,
     setAt: p.setAt,
     changedAt: p.changedAt,
-    files: p.files,
+    files: p.files.map((f) => ({ id: f.fileId, name: f.name })),
   }));
 }

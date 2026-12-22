@@ -2,8 +2,8 @@
 
 /**
  * The form a teacher sets homework with, and the same one to change a piece
- * (the owner, 22 December 2026): the classes, the words, and the day it is
- * due. It starts with her only class ticked, when she has one, and the first
+ * (the owner, 22 December 2026): the classes, the words, any worksheets and
+ * photos (HomeworkFiles.tsx), and the day it is due. It starts with her only class ticked, when she has one, and the first
  * school day after today.
  *
  * A day that will not do (a Sunday, a day the calendar closes for that
@@ -26,6 +26,7 @@ import { FormMessage, TextAreaField, TextField, WIDTH } from "@/app/[school]/adm
 import { dueDayProblem, firstDueDay } from "@/lib/homework/due-days";
 import { HOMEWORK_MAX } from "@/lib/homework/rules";
 import { dayNamed } from "@/lib/recheck/copy";
+import HomeworkFiles, { type FormFile } from "./HomeworkFiles";
 import { HOMEWORK_COPY } from "./copy";
 import type { HomeworkClass } from "./read";
 
@@ -39,7 +40,7 @@ type Props = {
 } & (
   | { mode: "set"; classes: HomeworkClass[] }
   /** One piece, in the class it was set for. */
-  | { mode: "change"; of: HomeworkClass; piece: { id: string; body: string; dueOn: string } }
+  | { mode: "change"; of: HomeworkClass; piece: { id: string; body: string; dueOn: string; files: FormFile[] } }
 );
 
 export default function HomeworkForm(props: Props) {
@@ -49,6 +50,8 @@ export default function HomeworkForm(props: Props) {
   const classes = props.mode === "set" ? props.classes : [props.of];
   const [chosen, setChosen] = useState<string[]>(classes.length === 1 ? [classes[0]!.id] : []);
   const [body, setBody] = useState(props.mode === "change" ? props.piece.body : "");
+  const [files, setFiles] = useState<FormFile[]>(props.mode === "change" ? props.piece.files.map((f) => ({ fileId: f.fileId, name: f.name })) : []);
+  const [adding, setAdding] = useState(false);
   const [dueOn, setDueOn] = useState(props.mode === "change" ? props.piece.dueOn : (firstDueDay(classes.map((c) => c.days)) ?? ""));
   const [pending, startTransition] = useTransition();
   const [leaving, setLeaving] = useState(false);
@@ -82,14 +85,13 @@ export default function HomeworkForm(props: Props) {
   }
 
   function submit() {
-    if (busy || dueError) return;
+    if (busy || adding || dueError) return;
     if (chosen.length === 0) return setError(HOMEWORK_COPY.refusals.noClasses);
     if (body.trim() === "") return setError(HOMEWORK_COPY.refusals.empty);
     if (dueOn === "") return setError(HOMEWORK_COPY.refusals.noDueDay);
+    const piece = { body, dueOn, fileIds: files.map((f) => f.fileId) };
     run(() =>
-      props.mode === "set"
-        ? setHomework(slug, { key, classIds: chosen, body, dueOn })
-        : changeHomework(slug, { homeworkId: props.piece.id, body, dueOn }),
+      props.mode === "set" ? setHomework(slug, { key, classIds: chosen, ...piece }) : changeHomework(slug, { homeworkId: props.piece.id, ...piece }),
     );
   }
 
@@ -135,6 +137,15 @@ export default function HomeworkForm(props: Props) {
         />
         <p className="mt-1.5 text-[15px] text-muted tabular-nums">{COPY.characters(body.length)}</p>
       </div>
+      <HomeworkFiles
+        slug={slug}
+        files={files}
+        onChange={setFiles}
+        adding={adding}
+        onAdding={setAdding}
+        saved={props.mode === "change" ? props.piece.files.map((f) => f.fileId) : []}
+        readOnly={busy}
+      />
       <TextField
         id={`${id}-due`}
         type="date"
@@ -150,7 +161,7 @@ export default function HomeworkForm(props: Props) {
       />
       {props.mode === "change" ? <p className="text-[15px] leading-[1.5] text-muted">{ONE.keep}</p> : null}
       <div className="flex flex-wrap items-center gap-4">
-        <PrimaryButton type="submit" busy={busy}>
+        <PrimaryButton type="submit" busy={busy || adding}>
           {props.mode === "set" ? (busy ? COPY.setting : COPY.set) : busy ? COPY.saving : COPY.save}
         </PrimaryButton>
         {props.mode === "change" ? (

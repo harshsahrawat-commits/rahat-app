@@ -23,6 +23,8 @@ export type HomeworkItem = {
   setBy: string | null;
   setAt: string;
   changedAt: string | null;
+  /** Its worksheets and photos, in the teacher's order; `id` is what each is opened by. */
+  files: readonly { id: string; name: string }[];
 };
 
 export type HomeworkDay<T extends HomeworkItem = HomeworkItem> = { day: string; heading: string; items: T[] };

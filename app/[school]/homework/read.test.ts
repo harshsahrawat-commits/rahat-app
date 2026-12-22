@@ -10,7 +10,7 @@ import { readChildHomework, readSectionHomework } from "./read";
 const HINDI = "g-hindi-4a";
 const MATHS = "g-maths-4a";
 const ROWS = [
-  { homework_id: "h1", subject: "Hindi", body: "Write page 12 again.", due_on: "2027-01-07", set_by_name: "Mrs Rao", set_at: "2027-01-04T05:30:00Z", changed_at: null, files: [] },
+  { homework_id: "h1", subject: "Hindi", body: "Write page 12 again.", due_on: "2027-01-07", set_by_name: "Mrs Rao", set_at: "2027-01-04T05:30:00Z", changed_at: null, files: [{ id: "w1", name: "Page 12.pdf", type: "application/pdf" }] },
   { homework_id: "m1", subject: "Mathematics", body: "Sums 1 to 5.", due_on: "2027-01-08", set_by_name: "Ravi Iyer", set_at: "2027-01-04T06:00:00Z", changed_at: null, files: [] },
 ];
 const OWN = [
@@ -43,6 +43,11 @@ describe("a child's homework on the staff side", () => {
     ]);
   });
 
+  it("hands on each piece's worksheets to open", async () => {
+    const read = await readChildHomework(as("teacher", "staff-rao", [HINDI]).actor, "aarav");
+    expect(read.map((p) => p.files)).toEqual([[{ id: "w1", name: "Page 12.pdf" }], []]);
+  });
+
   it("lets the principal read and change nothing", async () => {
     const read = await readChildHomework(as("principal", "staff-principal", []).actor, "aarav");
     expect(read.map((p) => p.mayChange)).toEqual([false, false]);
@@ -69,8 +74,11 @@ describe("a Section's homework in Your Class", () => {
       "sections.select": { data: [{ id: "s-4a", name: "A", class_level_id: "c4" }] },
       "homework.select": {
         data: [
-          { id: "m1", teaching_group_id: MATHS, body: "Sums 1 to 5.", due_on: "2027-01-08", set_by: "staff-iyer", created_at: "2027-01-04T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" } },
-          { id: "h1", teaching_group_id: HINDI, body: "Write page 12 again.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:30:00Z", changed_at: null, setter: { full_name: "Mrs Rao" } },
+          { id: "m1", teaching_group_id: MATHS, body: "Sums 1 to 5.", due_on: "2027-01-08", set_by: "staff-iyer", created_at: "2027-01-04T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" }, files: [] },
+          { id: "h1", teaching_group_id: HINDI, body: "Write page 12 again.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:30:00Z", changed_at: null, setter: { full_name: "Mrs Rao" }, files: [
+            { id: "w2", file_id: "f2", name: "photo.jpg", position: 2 },
+            { id: "w1", file_id: "f1", name: "Page 12.pdf", position: 1 },
+          ] },
         ],
       },
     });
@@ -79,5 +87,7 @@ describe("a Section's homework in Your Class", () => {
       ["Hindi, 4-A", "2027-01-07", null],
       ["Mathematics, 4-A", "2027-01-08", "Ravi Iyer"],
     ]);
+    // In the order the teacher put them, whatever order the rows came in.
+    expect(read[0]!.files.map((f) => f.name)).toEqual(["Page 12.pdf", "photo.jpg"]);
   });
 });

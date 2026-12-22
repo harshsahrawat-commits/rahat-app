@@ -8,31 +8,39 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * first, which function is called with what, and the refusals in words.
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockUploadUrl, mockDownload } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
+  mockUploadUrl: vi.fn(),
+  mockDownload: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload }) } }),
+}));
 
-import { changeHomework, deleteHomework, setHomework } from "./homework";
+import { changeHomework, deleteHomework, homeworkFileLink, keepHomeworkFile, setHomework } from "./homework";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const KEY = id(1);
 const HINDI_4A = id(2);
 const HINDI_4B = id(3);
 const PIECE = id(4);
+const WORKSHEET = id(6);
+const PHOTO = id(7);
+const SCHOOL = id(9);
 
-function setup(responses: MockResponses = {}) {
+function setup(responses: MockResponses = {}, role = "teacher") {
   const supabase = createMockSupabase({ user: { id: "user-1" }, responses });
   mockStaffForAction.mockResolvedValue({
     ok: true,
-    actor: { supabase, schoolId: id(9), slug: "sunrise", staffId: id(8), role: "teacher", fullName: "Mrs Rao", codes: [] },
+    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: id(8), role, fullName: "Mrs Rao", codes: [] },
   });
   return supabase;
 }
 
-const fresh = { key: KEY, classIds: [HINDI_4A, HINDI_4B], body: "  Write page 12 again ", dueOn: "2027-01-07" };
+const fresh = { key: KEY, classIds: [HINDI_4A, HINDI_4B], body: "  Write page 12 again ", dueOn: "2027-01-07", fileIds: [] as string[] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,8 +56,15 @@ describe("Setting homework", () => {
       p_groups: [HINDI_4A, HINDI_4B],
       p_body: "Write page 12 again",
       p_due_on: "2027-01-07",
+      p_files: [],
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("her worksheet and the photo go on it in the order she added them", async () => {
+    const supabase = setup({ "rpc.set_homework": { data: [PIECE] } });
+    expect(await setHomework("sunrise", { ...fresh, fileIds: [WORKSHEET, PHOTO] })).toEqual({ ok: true });
+    expect((supabase.callsFor("rpc.set_homework")[0]!.args[0] as { p_files: string[] }).p_files).toEqual([WORKSHEET, PHOTO]);
   });
 
   it("a class ticked twice is sent once", async () => {
@@ -66,6 +81,7 @@ describe("Setting homework", () => {
       [{ body: "a".repeat(2001) }, "Homework is up to 2,000 characters. Shorten it a little."],
       [{ dueOn: "" }, "Pick the day it is due."],
       [{ dueOn: "2027-02-30" }, "Pick a school day after today, in this school year."],
+      [{ fileIds: [10, 11, 12, 13, 14, 15].map(id) }, "Homework takes up to 5 worksheets or photos."],
     ];
     for (const [change, error] of refused) expect(await setHomework("sunrise", { ...fresh, ...change }), error).toEqual({ ok: false, error });
     expect(supabase.callsFor("rpc.set_homework")).toHaveLength(0);
@@ -79,6 +95,7 @@ describe("Setting homework", () => {
       ["homework_due_day", "Pick a school day after today, in this school year."],
       ["homework_no_children", "One of those classes has no children yet, so no family would read it."],
       ["homework_classes", "Pick at least one class."],
+      ["homework_file", "One of the worksheets is no longer there. Remove it, then add it again."],
     ];
     for (const [hint, error] of hints) {
       setup({ "rpc.set_homework": { error: { message: "refused", hint } } });
@@ -98,15 +115,20 @@ describe("Setting homework", () => {
 });
 
 describe("Changing and deleting homework", () => {
-  it("Mrs Rao corrects \"page 12\" to \"page 21\" for one class", async () => {
+  it("Mrs Rao corrects \"page 12\" to \"page 21\" for one class, and the worksheet on it stays", async () => {
     const supabase = setup({ "rpc.change_homework": { data: true } });
-    expect(await changeHomework("sunrise", { homeworkId: PIECE, body: "Write page 21 again", dueOn: "2027-01-07" })).toEqual({ ok: true });
-    expect(supabase.callsFor("rpc.change_homework")[0]!.args[0]).toEqual({ p_homework: PIECE, p_body: "Write page 21 again", p_due_on: "2027-01-07" });
+    expect(await changeHomework("sunrise", { homeworkId: PIECE, body: "Write page 21 again", dueOn: "2027-01-07", fileIds: [WORKSHEET] })).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.change_homework")[0]!.args[0]).toEqual({
+      p_homework: PIECE,
+      p_body: "Write page 21 again",
+      p_due_on: "2027-01-07",
+      p_files: [WORKSHEET],
+    });
   });
 
   it("Mr Khan, who does not teach that class, is told so, and a piece deleted meanwhile says it is gone", async () => {
     setup({ "rpc.change_homework": { error: { message: "refused", hint: "homework_not_yours" } }, "rpc.delete_homework": { error: { message: "gone", hint: "homework_gone" } } });
-    expect(await changeHomework("sunrise", { homeworkId: PIECE, body: "x", dueOn: "2027-01-07" })).toEqual({
+    expect(await changeHomework("sunrise", { homeworkId: PIECE, body: "x", dueOn: "2027-01-07", fileIds: [] })).toEqual({
       ok: false,
       error: "Only a teacher of that class sets or changes its homework.",
     });
@@ -119,5 +141,77 @@ describe("Changing and deleting homework", () => {
     expect(supabase.callsFor("rpc.delete_homework")).toHaveLength(0);
     expect(await deleteHomework("sunrise", PIECE)).toEqual({ ok: true });
     expect(supabase.callsFor("rpc.delete_homework")[0]!.args[0]).toEqual({ p_homework: PIECE });
+  });
+});
+
+describe("Adding a worksheet or photo", () => {
+  const PDF = new TextEncoder().encode("%PDF-1.7 page 12");
+  const teaches: MockResponses = { "rpc.groups_i_set_homework": { data: [HINDI_4A] }, "rpc.record_upload": { data: WORKSHEET } };
+
+  beforeEach(() => {
+    mockUploadUrl.mockResolvedValue({ data: { token: "t0k" }, error: null });
+    mockDownload.mockResolvedValue({ data: new Blob([PDF]), error: null });
+  });
+
+  it("Mrs Rao's PDF gets a one-time link into her own upload folder", async () => {
+    setup(teaches);
+    const link = await homeworkFileLink("sunrise", { type: "application/pdf", size: 120_000 });
+    if (!link.ok) throw new Error(link.error);
+    expect(link).toMatchObject({ token: "t0k", path: `${SCHOOL}/uploads/user-1/${link.fileId}.pdf` });
+    expect(mockUploadUrl).toHaveBeenCalledWith(link.path);
+  });
+
+  it("a Word file, or one over 10 MB, is refused in plain words before anything is sent", async () => {
+    setup(teaches);
+    expect(await homeworkFileLink("sunrise", { type: "application/msword", size: 100 })).toEqual({ ok: false, error: "Choose a PDF or a photo (JPEG or PNG)." });
+    expect(await homeworkFileLink("sunrise", { type: "image/jpeg", size: 10 * 1024 * 1024 + 1 })).toEqual({
+      ok: false,
+      error: "That file is larger than 10 MB. Choose a smaller one.",
+    });
+    expect(mockUploadUrl).not.toHaveBeenCalled();
+  });
+
+  it("a clerk who sets no class's homework gets no link; the admin, who may change any piece, does", async () => {
+    setup({ "rpc.groups_i_set_homework": { data: [] } }, "clerk");
+    expect(await homeworkFileLink("sunrise", { type: "image/png", size: 100 })).toEqual({
+      ok: false,
+      error: "Only a teacher of that class sets or changes its homework.",
+    });
+    expect(await keepHomeworkFile("sunrise", { fileId: WORKSHEET, type: "application/pdf", name: "x.pdf" })).toMatchObject({ ok: false });
+    expect(mockUploadUrl).not.toHaveBeenCalled();
+    expect(mockDownload).not.toHaveBeenCalled();
+    setup({ "rpc.groups_i_set_homework": { data: [] } }, "admin");
+    expect(await homeworkFileLink("sunrise", { type: "image/png", size: 100 })).toMatchObject({ ok: true });
+  });
+
+  it("the PDF that arrived is fingerprinted and recorded as hers, under the name she gave it", async () => {
+    const supabase = setup(teaches);
+    expect(await keepHomeworkFile("sunrise", { fileId: WORKSHEET, type: "application/pdf", name: "Page 12.pdf" })).toEqual({
+      ok: true,
+      fileId: WORKSHEET,
+      name: "Page 12.pdf",
+    });
+    expect(mockDownload).toHaveBeenCalledWith(`${SCHOOL}/uploads/user-1/${WORKSHEET}.pdf`);
+    expect(supabase.callsFor("rpc.record_upload")[0]!.args[0]).toEqual({
+      p_school_id: SCHOOL,
+      p_file_id: WORKSHEET,
+      p_original_name: "Page 12.pdf",
+      p_sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+  });
+
+  it("a web page renamed to page12.pdf is refused and never recorded, and one that did not arrive says so", async () => {
+    const supabase = setup(teaches);
+    mockDownload.mockResolvedValueOnce({ data: new Blob(["<html><script>"]), error: null });
+    expect(await keepHomeworkFile("sunrise", { fileId: WORKSHEET, type: "application/pdf", name: "page12.pdf" })).toEqual({
+      ok: false,
+      error: "That file isn't the PDF or photo it says it is. Choose it again.",
+    });
+    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "not found" } });
+    expect(await keepHomeworkFile("sunrise", { fileId: WORKSHEET, type: "application/pdf", name: "page12.pdf" })).toEqual({
+      ok: false,
+      error: "Couldn't add that file. Try again.",
+    });
+    expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
   });
 });

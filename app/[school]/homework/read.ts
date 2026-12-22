@@ -16,6 +16,7 @@ import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import type { HomeworkItem } from "@/lib/homework/by-day";
 import { dueDays, type DueDays } from "@/lib/homework/due-days";
 import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
+import { homeworkFilesOf } from "@/lib/parent/homework";
 import { isAdminRole } from "@/lib/roles";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -24,13 +25,16 @@ import { describeGroups, type MarkGroup } from "../marks/read";
 /** A class to set homework for: "Hindi, 4-A", with the days it can be due on; no days once its year is over. */
 export type HomeworkClass = { id: string; label: string; days: DueDays };
 
-/** A piece under its class's label, "Hindi, 4-A". */
-export type HomeworkPiece = HomeworkItem & { groupId: string };
+/** A piece under its class's label, "Hindi, 4-A"; `fileId` is the upload behind each worksheet, which a change names to keep it. */
+export type HomeworkPiece = HomeworkItem & { groupId: string; files: { id: string; name: string; fileId: string }[] };
+
+/** Where a member of staff opens a worksheet. */
+export const staffHomeworkFile = (fileId: string) => `/api/homework/files/${fileId}`;
 
 /** The setter's name, where the database has none to give. */
 const SOMEONE = "a teacher";
 
-const COLUMNS = "id, teaching_group_id, body, due_on, set_by, created_at, changed_at, setter:staff!homework_set_by_school_id_fkey(full_name)";
+const COLUMNS = "id, teaching_group_id, body, due_on, set_by, created_at, changed_at, setter:staff!homework_set_by_school_id_fkey(full_name), files:homework_files(id, file_id, name, position)";
 
 type Row = {
   id: string;
@@ -41,6 +45,8 @@ type Row = {
   created_at: string;
   changed_at: string | null;
   setter: { full_name: string | null } | null;
+  /** Those on it now: the read rule leaves out what was taken off. */
+  files: { id: string; file_id: string; name: string; position: number }[];
 };
 
 function piece(row: Row, label: string, staffId: string): HomeworkPiece {
@@ -53,6 +59,7 @@ function piece(row: Row, label: string, staffId: string): HomeworkPiece {
     setBy: row.set_by === staffId ? null : (row.setter?.full_name ?? SOMEONE),
     setAt: row.created_at,
     changedAt: row.changed_at,
+    files: [...row.files].sort((a, b) => a.position - b.position).map((f) => ({ id: f.id, name: f.name, fileId: f.file_id })),
   };
 }
 
@@ -156,6 +163,7 @@ export async function readChildHomework(actor: StaffActor, studentId: string): P
       setBy: h?.set_by === actor.staffId ? null : (r.set_by_name ?? SOMEONE),
       setAt: r.set_at,
       changedAt: r.changed_at,
+      files: homeworkFilesOf(r.files).map((f) => ({ id: f.fileId, name: f.name })),
       mayChange: isAdminRole(actor.role) || (h !== undefined && (mine ?? []).includes(h.teaching_group_id)),
     };
   });

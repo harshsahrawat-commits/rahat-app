@@ -9,7 +9,7 @@
  */
 
 import type { DueDayProblem } from "@/lib/homework/due-days";
-import { HOMEWORK_MAX } from "@/lib/homework/rules";
+import { HOMEWORK_FILES_MAX, HOMEWORK_MAX } from "@/lib/homework/rules";
 import { dayNamed } from "@/lib/recheck/copy";
 
 export const HOMEWORK_COPY = {
@@ -26,6 +26,15 @@ export const HOMEWORK_COPY = {
     classesHint: "Each class gets its own copy, so you can change one class's day later.",
     body: "Homework",
     bodyHint: "What to do, in your own words. Every family of the class reads it on their child's page.",
+    files: "Worksheets",
+    filesHint: `PDFs or photos, up to ${HOMEWORK_FILES_MAX}, each up to 10 MB.`,
+    addFile: "Add",
+    addFileAria: "Add a worksheet or photo",
+    addingFile: "Adding…",
+    removeFile: "Remove",
+    removeFileAria: (name: string) => `Remove ${name}`,
+    /** Once a worksheet families already see is taken off the form. */
+    removedFile: "Families stop seeing a removed worksheet once you save.",
     due: "Due day",
     characters: (n: number) => `${n.toLocaleString("en-IN")} of ${HOMEWORK_MAX.toLocaleString("en-IN")} characters`,
     set: "Set homework",
@@ -91,5 +100,11 @@ export const HOMEWORK_COPY = {
     dueDay: "Pick a school day after today, in this school year.",
     noChildren: "One of those classes has no children yet, so no family would read it.",
     gone: "That homework was already deleted.",
+    fileType: "Choose a PDF or a photo (JPEG or PNG).",
+    fileSize: "That file is larger than 10 MB. Choose a smaller one.",
+    fileNotThat: "That file isn't the PDF or photo it says it is. Choose it again.",
+    fileFailed: "Couldn't add that file. Try again.",
+    fileNotKept: "One of the worksheets is no longer there. Remove it, then add it again.",
+    tooManyFiles: `Homework takes up to ${HOMEWORK_FILES_MAX} worksheets or photos.`,
   },
 } as const;

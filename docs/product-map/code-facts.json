@@ -68674,7 +68674,7 @@
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/homework/HomeworkForm.tsx:80",
+     "at": "app/[school]/homework/HomeworkForm.tsx:83",
      "from": "screen"
     },
     {
@@ -69176,7 +69176,17 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:141",
+     "at": "app/[school]/homework/read.ts:167",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/homework/read.ts:188",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/actions/homework.ts:150",
      "from": "screen"
     },
     {
@@ -69457,6 +69467,16 @@
    ],
    "actions": [
     {
+     "action": "homework.homeworkFileLink",
+     "at": "app/[school]/homework/HomeworkFiles.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "homework.keepHomeworkFile",
+     "at": "app/[school]/homework/HomeworkFiles.tsx:15",
+     "from": "screen"
+    },
+    {
      "action": "homework.changeHomework",
      "at": "app/[school]/homework/HomeworkForm.tsx:22",
      "from": "screen"
@@ -69561,14 +69581,14 @@
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/homework/HomeworkForm.tsx:80",
+     "at": "app/[school]/homework/HomeworkForm.tsx:83",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/homework/page.tsx:53",
+     "at": "app/[school]/homework/page.tsx:52",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -69576,13 +69596,9 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/homework/${p.id}",
-     "pattern": "/*/homework/*",
-     "at": "app/[school]/homework/page.tsx:116",
-     "from": "screen",
-     "targets": [
-      "/[school]/homework/[homeworkId]"
-     ]
+     "computed": "href",
+     "at": "components/homework/HomeworkList.tsx:85",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -70067,22 +70083,32 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/homework/page.tsx:39",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
      "at": "app/[school]/homework/page.tsx:38",
      "from": "screen"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/homework/page.tsx:50",
+     "gate": "staffForPage",
+     "at": "app/[school]/homework/page.tsx:37",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:141",
+     "at": "app/[school]/homework/page.tsx:49",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/homework/read.ts:167",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/homework/read.ts:188",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/actions/homework.ts:150",
      "from": "screen"
     },
     {
@@ -70362,6 +70388,16 @@
     }
    ],
    "actions": [
+    {
+     "action": "homework.homeworkFileLink",
+     "at": "app/[school]/homework/HomeworkFiles.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "homework.keepHomeworkFile",
+     "at": "app/[school]/homework/HomeworkFiles.tsx:15",
+     "from": "screen"
+    },
     {
      "action": "homework.changeHomework",
      "at": "app/[school]/homework/HomeworkForm.tsx:22",
@@ -102621,6 +102657,12 @@
     {
      "kind": "link",
      "computed": "href",
+     "at": "components/homework/HomeworkList.tsx:85",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
      "at": "components/memory/RahatLines.tsx:118",
      "from": "screen"
     },
@@ -103118,32 +103160,42 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/homework/read.ts:167",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/homework/read.ts:188",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/leave/read.ts:490",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:177",
+     "at": "app/[school]/students/[studentId]/page.tsx:185",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:179",
+     "at": "app/[school]/students/[studentId]/page.tsx:187",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:191",
+     "at": "app/[school]/students/[studentId]/page.tsx:199",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:178",
+     "at": "app/[school]/students/[studentId]/page.tsx:186",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:193",
+     "at": "app/[school]/students/[studentId]/page.tsx:201",
      "from": "screen"
     },
     {
@@ -109432,7 +109484,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/class-teachers",
      "pattern": "/*/admin/staff/class-teachers",
-     "at": "app/[school]/your-class/page.tsx:85",
+     "at": "app/[school]/your-class/page.tsx:89",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/class-teachers"
@@ -109442,7 +109494,7 @@
      "kind": "link",
      "written": "/${school}/your-class?section=${s.id}",
      "pattern": "/*/your-class",
-     "at": "app/[school]/your-class/page.tsx:108",
+     "at": "app/[school]/your-class/page.tsx:112",
      "from": "screen",
      "targets": [
       "/[school]/your-class"
@@ -109452,7 +109504,7 @@
      "kind": "link",
      "written": "/${school}/students/${a.studentId}#leave",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:177",
+     "at": "app/[school]/your-class/page.tsx:182",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -109463,7 +109515,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:202",
+     "at": "app/[school]/your-class/page.tsx:207",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -109474,7 +109526,7 @@
      "kind": "link",
      "written": "/${school}/remarks/sections/${chosen.id}",
      "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/your-class/page.tsx:223",
+     "at": "app/[school]/your-class/page.tsx:234",
      "from": "screen",
      "targets": [
       "/[school]/remarks/sections/[sectionId]"
@@ -109484,7 +109536,7 @@
      "kind": "link",
      "written": "/${school}/your-class/report-cards${sections.length > 1 ?",
      "pattern": "/*/your-class/report-cards${sections.length > 1 ",
-     "at": "app/[school]/your-class/page.tsx:235",
+     "at": "app/[school]/your-class/page.tsx:246",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -109494,7 +109546,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:294",
+     "at": "app/[school]/your-class/page.tsx:305",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -109506,11 +109558,17 @@
      "written": "/${school}/sections/${chosen.id}/attendance",
      "via": "register",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/your-class/page.tsx:187",
+     "at": "app/[school]/your-class/page.tsx:192",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/homework/HomeworkList.tsx:85",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -109994,23 +110052,33 @@
    ],
    "gates": [
     {
-     "gate": "notFound",
-     "at": "app/[school]/your-class/page.tsx:73",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/your-class/page.tsx:72",
-     "from": "screen"
-    },
-    {
-     "gate": "registersIKeep",
-     "at": "app/[school]/your-class/page.tsx:138",
+     "gate": "isAdminRole",
+     "at": "app/[school]/homework/read.ts:167",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/your-class/page.tsx:82",
+     "at": "app/[school]/homework/read.ts:188",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/your-class/page.tsx:77",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/your-class/page.tsx:76",
+     "from": "screen"
+    },
+    {
+     "gate": "registersIKeep",
+     "at": "app/[school]/your-class/page.tsx:143",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/your-class/page.tsx:86",
      "from": "screen"
     },
     {
@@ -114553,7 +114621,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -114946,7 +115014,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -114974,7 +115042,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:135",
+     "at": "app/parent/ChildDashboard.tsx:138",
      "from": "screen",
      "targets": [
       "/parent"
@@ -115014,6 +115082,12 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/WaitingCard.tsx:141",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/homework/HomeworkList.tsx:85",
      "from": "screen"
     },
     {
@@ -115324,7 +115398,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -115693,7 +115767,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -116062,7 +116136,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -116431,7 +116505,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -116800,7 +116874,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -117169,7 +117243,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -117550,7 +117624,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -117913,7 +117987,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -118286,7 +118360,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -118655,7 +118729,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -119041,7 +119115,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {
@@ -119424,7 +119498,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:581",
      "from": "screen"
     },
     {

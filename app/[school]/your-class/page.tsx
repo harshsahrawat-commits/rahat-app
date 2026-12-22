@@ -47,7 +47,7 @@ import WaitingFamilies from "../notices/WaitingFamilies";
 import { readSectionResults } from "../marks/results";
 import HomeworkList from "@/components/homework/HomeworkList";
 import { HOMEWORK_COPY } from "../homework/copy";
-import { readSectionHomework } from "../homework/read";
+import { readSectionHomework, staffHomeworkFile } from "../homework/read";
 import { REMARKS_COPY } from "../remarks/copy";
 import { readSectionRemarkCounts, writesRemarks } from "../remarks/read";
 import { YOUR_CLASS_COPY as COPY } from "./copy";
@@ -219,7 +219,7 @@ export default async function YourClassPage({
       <section aria-label={HOMEWORK_COPY.yourClass.heading} className="mt-12">
         <h2 className={H2}>{HOMEWORK_COPY.yourClass.heading}</h2>
         <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{HOMEWORK_COPY.yourClass.hint}</p>
-        <HomeworkList items={homework} today={today} none={HOMEWORK_COPY.yourClass.none} wide />
+        <HomeworkList items={homework} today={today} none={HOMEWORK_COPY.yourClass.none} fileAt={staffHomeworkFile} wide />
       </section>
 
       <FamilyNotices school={school} label={chosen.label} notices={familyNotices} today={today} />

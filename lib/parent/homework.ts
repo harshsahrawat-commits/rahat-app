@@ -37,7 +37,8 @@ export type ChildHomework = {
   homework: HomeworkRow[];
 };
 
-function filesOf(files: Json): HomeworkFile[] {
+/** The worksheets the database's two child reads hand back as one value (parent_child_homework(), child_homework()). */
+export function homeworkFilesOf(files: Json): HomeworkFile[] {
   if (!Array.isArray(files)) return [];
   return files.flatMap((f) => {
     if (typeof f !== "object" || f === null || Array.isArray(f)) return [];
@@ -57,7 +58,7 @@ export function toChildHomework(rows: readonly HomeworkRpcRow[], today: string):
       setBy: r.set_by_name,
       setAt: r.set_at,
       changedAt: r.changed_at,
-      files: filesOf(r.files),
+      files: homeworkFilesOf(r.files),
     })),
   };
 }
