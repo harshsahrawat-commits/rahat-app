@@ -37,7 +37,10 @@ export async function readAskedReplies(actor: StaffActor): Promise<AskedReply[]>
   const asked = (readData(await actor.supabase.rpc("sent_notices", { s: actor.schoolId })) ?? []).filter(
     (n) => n.asks_reply && n.withdrawn_at === null,
   );
-  const closed = asked.some((n) => n.reply_count === 0) ? await readClosedAt(actor) : new Map<string, string>();
+  const closed = await readClosedAt(
+    actor,
+    asked.filter((n) => n.reply_count === 0).map((n) => n.notice_id),
+  );
   const sent = asked.filter((n) => n.reply_count > 0 || !closed.has(n.notice_id));
   const answered = sent.filter((n) => n.reply_count > 0).map((n) => n.notice_id);
   const replies =

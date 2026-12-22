@@ -17089,6 +17089,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(gpar2.map((r) => r.notice_id)).not.toContain(child.notice_id);
         // Not yet said yes to the invitation, or staff: nothing.
         for (const uid of [GPAR3, TPRI, P1]) expect(await rows(uid), uid).toEqual([]);
+        // Aarav's parent confirmed him, then says he is not their child: they read nothing again.
+        await as(GPAR);
+        await client.query("select parent_deny_links($1)", [S1]);
+        expect(await rows(GPAR)).toEqual([]);
       });
     });
 

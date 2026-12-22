@@ -38,6 +38,8 @@ describe("Close on the sender's page of an overdue family deadline item", () => 
     const asked = { asksReply: true, replies: 0, reply: null, sentAt: "2026-12-14T05:00:00Z", dueOn: "2026-12-15", withdrawnAt: null, closedAt: null };
     expect(showsTheirReply(asked)).toBe(true);
     expect(replyState(asked, "2026-12-16")).toBe("noReplyYet");
+    // The last day to reply, as reply_to_notice() takes it, is still open.
+    expect(replyState(asked, "2026-12-21")).toBe("noReplyYet");
     expect(replyState(asked, "2026-12-22")).toBe("noReply");
 
     const closed = { ...asked, closedAt: "2026-12-16T05:00:00Z" };

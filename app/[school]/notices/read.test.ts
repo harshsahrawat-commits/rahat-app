@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readHeldNotices, readNotice, readSentNotices } from "./read";
+import { CLOSED_READ_IDS, readHeldNotices, readNotice, readSentNotices } from "./read";
 
 /**
  * readHeldNotices() with Supabase mocked: the notices still collecting answers
@@ -188,7 +188,7 @@ describe("the notices you sent, once one is closed past its deadline (should-hav
     done_count: 0,
   };
 
-  it("Mrs Sharma's list knows her notice asking Aarav's parents to reply was closed on 16 December, and her Trip money notice was not, reading when from the notices she may read", async () => {
+  it("Mrs Sharma's list knows her notice asking Aarav's parents to reply was closed on 16 December, asking only about that notice, the one still waiting on a reply", async () => {
     const supabase = createMockSupabase({
       user: { id: "sharma" },
       responses: {
@@ -203,7 +203,24 @@ describe("the notices you sent, once one is closed past its deadline (should-hav
       ["n2", "2026-12-16T05:00:00+00:00"],
     ]);
     const read = supabase.callsFor("notices").map((c) => [c.method, ...c.args]);
-    expect(read).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["not", "closed_at", "is", null]]));
+    expect(read).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["in", "id", ["n2"]], ["not", "closed_at", "is", null]]));
+  });
+
+  it("Mrs Iyer, the principal, who may read the whole school's notices, is asked only about her own 150 still waiting on a reply, a hundred at a time, so none is left out", async () => {
+    const waiting = Array.from({ length: 150 }, (_, i) => ({ ...askAarav, notice_id: `w${i}` }));
+    const supabase = createMockSupabase({
+      user: { id: "iyer" },
+      responses: {
+        "rpc.sent_notices": { data: [tripMoney, ...waiting, { ...askAarav, notice_id: "answered", reply_count: 1 }] },
+        "notices.select": { data: [{ id: "w149", closed_at: "2026-12-16T05:00:00+00:00" }] },
+      },
+    });
+    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-iyer", userId: "iyer", role: "principal", fullName: "Kavita Iyer", codes: [] } as unknown as StaffActor;
+    const sent = await readSentNotices(me);
+    const asked = supabase.callsFor("notices").filter((c) => c.method === "in").map((c) => c.args[1] as string[]);
+    expect(asked.map((ids) => ids.length)).toEqual([CLOSED_READ_IDS, 50]);
+    expect(asked.flat()).toEqual(waiting.map((n) => n.notice_id));
+    expect(sent.find((n) => n.id === "w149")?.closedAt).toBe("2026-12-16T05:00:00+00:00");
   });
 
   it("a failed read of which notices were closed is an error, not a list that still waits for replies", async () => {

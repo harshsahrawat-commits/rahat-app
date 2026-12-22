@@ -35,7 +35,12 @@ export type SentNotice = {
   dueOn: string | null;
   level: NoticeLevel;
   withdrawnAt: string | null;
-  /** When it was closed past its deadline without being withdrawn (should-have a46), or null. */
+  /**
+   * When it was closed past its deadline without being withdrawn (should-have
+   * a46), or null. In the Notices list it is read only for a notice still
+   * waiting on a family's reply, the one place its row says so; one notice's
+   * page reads it always.
+   */
   closedAt: string | null;
   recipients: number;
   noSignIn: number;
@@ -47,31 +52,42 @@ export type SentNotice = {
   replies: number;
 };
 
+/** How many notices one read asks about by id, so its address stays short. */
+export const CLOSED_READ_IDS = 100;
+
 /**
- * When each notice the person may read here was closed in the last year
- * (should-have a46), by its id. sent_notices() does not say, and a closed
- * notice takes no more replies, so its row and "For your information" stop
- * waiting for one. Closed notices are few: they are read all at once, by the
- * table's own rule (their sender, or the school's admin and principal).
+ * When each of these notices was closed past its deadline (should-have a46),
+ * for those that were. sent_notices() does not say, and a closed notice
+ * takes no more replies, so the Notices list and "For your information" stop
+ * waiting for one. Asked by id, of the notices the caller holds that still
+ * wait on a reply, a hundred at a time: never every closed notice the person
+ * may read, which for the principal and the admin is the whole school's, past
+ * the 1,000 rows one answer carries.
  */
-export async function readClosedAt(actor: StaffActor): Promise<Map<string, string>> {
-  const yearAgo = new Date(Date.now() - 366 * 24 * 60 * 60 * 1000).toISOString();
-  const rows =
-    readData(
-      await actor.supabase
-        .from("notices")
-        .select("id, closed_at")
-        .eq("school_id", actor.schoolId)
-        .not("closed_at", "is", null)
-        .gte("closed_at", yearAgo),
-    ) ?? [];
-  return new Map(rows.flatMap((r) => (r.closed_at ? [[r.id, r.closed_at] as const] : [])));
+export async function readClosedAt(actor: StaffActor, ids: readonly string[]): Promise<Map<string, string>> {
+  const closed = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += CLOSED_READ_IDS) {
+    const rows =
+      readData(
+        await actor.supabase
+          .from("notices")
+          .select("id, closed_at")
+          .eq("school_id", actor.schoolId)
+          .in("id", ids.slice(i, i + CLOSED_READ_IDS))
+          .not("closed_at", "is", null),
+      ) ?? [];
+    for (const r of rows) if (r.closed_at) closed.set(r.id, r.closed_at);
+  }
+  return closed;
 }
 
 /** The notices the person sent here in the last year, the newest first, with their counts. */
 export async function readSentNotices(actor: StaffActor): Promise<SentNotice[]> {
-  const [sent, closed] = await Promise.all([actor.supabase.rpc("sent_notices", { s: actor.schoolId }), readClosedAt(actor)]);
-  const rows = readData(sent) ?? [];
+  const rows = readData(await actor.supabase.rpc("sent_notices", { s: actor.schoolId })) ?? [];
+  const closed = await readClosedAt(
+    actor,
+    rows.filter((r) => r.asks_reply && r.reply_count === 0).map((r) => r.notice_id),
+  );
   return rows.map((r) => ({
     id: r.notice_id,
     audience: r.audience as NoticeAudience,

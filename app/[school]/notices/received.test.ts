@@ -34,7 +34,7 @@ function sharma(responses: MockResponses) {
 
 describe("the replies Mrs Sharma asked for, in her For your information", () => {
   it("leaves out the trip consent she closed on 16 December with no reply from Aarav's parents, and keeps the one they replied to before she closed it", async () => {
-    const { me } = sharma({
+    const { me, supabase } = sharma({
       "rpc.sent_notices": {
         data: [
           asked({ notice_id: "trip", title: "Trip consent", reply_count: 0 }),
@@ -55,6 +55,8 @@ describe("the replies Mrs Sharma asked for, in her For your information", () => 
       ["fair", "2026-12-15T06:00:00+00:00"],
       ["bus", null],
     ]);
+    // Only the notices still waiting on a reply are asked about, by id.
+    expect(supabase.callsFor("notices").filter((c) => c.method === "in").map((c) => c.args)).toEqual([["id", ["trip", "bus"]]]);
   });
 
   it("does not read which notices were closed when every notice asking for a reply already has one", async () => {
