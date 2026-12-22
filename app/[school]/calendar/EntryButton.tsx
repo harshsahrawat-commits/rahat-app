@@ -6,7 +6,7 @@
  * page"). The item is a button that shows its first line ("8 am,
  * reminder") and its words; in a day of the month it is one line. The card
  * says what it is and when, and carries what can be done with it there:
- *   - a reminder showing now: "In an hour" and Done, as in the bar
+ *   - a reminder showing now: "In 1 hour" and Done, as in the bar
  *     (components/app/ReminderButtons.tsx); one still to come links to the
  *     Reminders list, since Done before its time changes nothing;
  *   - a promise: Done, as in "Waiting for you" (PromiseDoneButton);

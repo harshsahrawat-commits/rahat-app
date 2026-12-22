@@ -22,7 +22,7 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
 
     approvers: {
       heading: "Who approves leave",
-      intro: `Approving leave is a responsibility you give on the Staff page: "Leave approver", for some ${t.Classes} or the whole school. It approves the leave of everyone who teaches in those ${t.Classes} or is Class teacher there; someone who works in no ${t.Class}, such as the office, reaches whoever holds it for the whole school. Anyone nobody holds it for has their leave approved by the principal.`,
+      intro: `Approving leave is a responsibility you give on the Staff page: "Leave approver", for some ${t.Classes}, some departments or the whole school. It approves the leave of everyone who teaches in those ${t.Classes} or is Class teacher there, and of everyone in those departments while they are switched on; several people can hold it, one for the teachers and one for Finance. Anyone nobody holds it for has their leave approved by the principal.`,
       none: "Nobody holds it yet, so the principal approves everyone's leave.",
       listLabel: "Leave approvers today",
       wholeSchool: "the whole school",

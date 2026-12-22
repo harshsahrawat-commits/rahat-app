@@ -693,8 +693,8 @@ Rahat's presets (#225, migration `20261003120000`): In charge of a part of the
 school, Examination in-charge, Admissions in-charge, Discipline in-charge and
 Substitution in Charge (who arranges cover for absent teachers, since
 `20261115060000`; `docs/timetable.md`), Leave approver (who approves the
-leave of the staff working in its Classes, since `20261117060000`;
-`docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
+leave of the staff working in its Classes, since `20261117060000`, or in its
+departments, since `20261222180000`; `docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
 since `20261213100000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
 or mistress, Club or activity in-charge, Examination duty and Section allotment
 for teachers (Section allotment, the start-of-year reshuffle of children into
@@ -707,8 +707,8 @@ in-charge, and a head of department or subject coordinator for their subject,
 see published marks; Section allotment brings putting children into Sections;
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
-leave of the staff who work in those Classes, which the principal does for
-anyone nobody holds it for; Timetable in Charge brings entering the week of
+leave of the staff who work in those Classes, or are in the departments it
+also holds (audit F-059), which the principal does for anyone nobody holds it for; Timetable in Charge brings entering the week of
 those Classes, which the admin does for every Class. Rahat only builds in the responsibility it needs to understand
 itself: Class teacher (the co-class teacher went with #198).
 
@@ -1770,14 +1770,23 @@ The owner's decisions:
   staff sees his medicines and the emergency contacts in "In an emergency",
   and "Changes by the family" lists the same changes, each to whoever reads
   that detail; nothing there can be changed. Who hears of a family's change
-  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a line
-  in "For your information" for the child's Class teacher and the medical
-  room, a change of name or date of birth one in the office's, and a phone,
-  address or email change tells nobody; since migration `20261222130000`
-  `family_changes_to_tell_me()` gives each member of staff those lines (the
-  list does not show them yet). Not built yet: confirming again each
-  session, and the office's screen for the APAAR ID and PEN after
-  admission.
+  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a
+  line in "For your information" for the child's Class teacher and the
+  medical room, a change of name or date of birth one in the office's, and a
+  phone, address or email change tells nobody; since migration
+  `20261222130000` `family_changes_to_tell_me()` gives each member of staff
+  those lines, shown under "For your information" on their home page. The
+  office keeps the email a parent signs in with, and the parent keeps her own
+  contact email (audit F-011): since migration `20261222175000` the record
+  holding the family's sign-in has a contact email beside it, which only the
+  family sets, after Rahat's server emails a one-time code to the new address
+  (`family_email_code_make()`, `family_email_code_check()`; ten minutes, five
+  tries), or removes (`family_clear_contact_email()`), each naming who of the
+  family did it, and which goes when the office moves or takes away the
+  sign-in that checked it (`guardians_contact_email_goes()`);
+  `family_contact_email()` gives the address for everything else Rahat emails
+  the family (reading 5 of the families plan; no email uses it yet). Not
+  built yet: confirming again each session.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
