@@ -334,17 +334,21 @@ a late tap leaves it there (`pickedOnSheet`); it steps past the child she taps o
 
 **When a model is asked.** Only about words the rules left in doubt. A name two children share asks "Which child
 is ...?" as before, with no model. On a sheet it is the name of a mark that fits no child (`nameHeard`). In a box it
-is a capitalised word of the new words that no name on the page holds and that is neither an everyday word
-(`everyday-words.ts`) nor one sentences commonly begin with (`common-words.ts`); a sentence's first word counts only
-when it is written something like a name on the page, and at most four words are asked about at once
+is a capitalised word of the new words that no name on the page holds and that is neither a number nor an everyday
+word (`everyday-words.ts`, and `common-words.ts` for the words of remarks and school events); a sentence's first word
+counts only when it is written something like a name on the page, and at most four words are asked about at once
 (`doubtfulNames`, all in `lib/speech/doubtful-names.ts`). **The class attendance page never asks:** it saves at once,
 with no step where the teacher sees the name first (section 5). Nor does a notice, whose words are to families the
 teacher may not have named, nor the bar.
 
 **What the tap changes in a box** (`nameChange`). The word, and the words beside it when together they are nearer to
 the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. An everyday word, a Class
-number and a verb after the name stay, and where half of a name would be left standing there is no offer: a hyphen to
-another name word, or a surname that is not the child's ("Raj Kumar" when Rajan Verma was meant). Each place the word
+number and a verb after the name stay, and where half of a name would be left standing there is no offer: another
+capitalised word or an initial beside it that is not the child's ("Raj Kumar" when Rajan Verma was meant, "S Kumar"
+when Kunal Verma was). It counts as a name unless it is known for an everyday word: one on those two lists that nobody
+is called ("Annual Day", "Watching", but not "Bharat"), one with an English ending ("Shifted", "Musically"), or one
+after "the" ("the Gurudwara"). A word Rahat does not know costs the offer there, never a wrong name; it is then added
+to `common-words.ts`, with its sentence in `everyday-sentences.test.ts`. Each place the word
 stands in the box is worked out by itself, and one tap changes the places where the change is the same (`putName`): in
 "Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and Rahat then asks about the
 second.
@@ -352,9 +356,10 @@ second.
 **What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
 name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
 list, which of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet
-the name alone. Every number in those sentences, written or spoken, and "full marks" go as "…" (`withoutNumbers`), so
-"Rohaan got 36 in the test." is sent as "Rohaan got … in the test."; her other words about the child go as she said
-them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers of
+the name alone. Every number in those sentences, in figures or English words, "full marks" and a grade letter go as "…"
+(`withoutMarks`), so "Rohaan got 36 in the test." is sent as "Rohaan got … in the test." and "Nine out of ten for
+Rohaan." as "… out of … for Rohaan."; her other words about the child go as she said them, a place in class ("came
+first") and a number in Hindi words among them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers of
 that list only,** so it can name nobody else and write no words of its own; a number that is not on the list, or
 three children for one word, counts as nobody (`readMeant`).
 
@@ -369,16 +374,16 @@ the marks being saved.
 **The test** (`npm run heard-names:bank`; `lib/speech/meant-bank.ts`, `meant.live.test.ts`). 112 names said on a
 made-up sheet or in a remark: the ones left over from the owner's own recordings of 22 December 2026, Indian names
 as an English word ("Swavik"), as another name or cut in two, two children who fit alike, and 34 where she meant
-nobody on the page (a child of another Class, a teacher, a place, a thing). Twelve of them the rules place by
-themselves and cost nothing; `npm test` checks that the other hundred are really left in doubt. The three models of
+nobody on the page (a child of another Class, a teacher, a place, a thing). Thirteen of them the rules settle by
+themselves and cost nothing; `npm test` checks that the other 99 are really left in doubt. The three models of
 `HEARD_NAME_CANDIDATES` are asked the same cases at low effort, with the key in the shell or `.env.local`. It counts
 right offers, the right child beside another, a wrong child, no offer, and, on a line of its own, **a child offered
 when she meant nobody**; it gives the wait and the cost, costs about US$1.05 and stops at US$1.80.
 
-**What it showed** (22 December 2026, commit b528b5b, US$1.05, no call failed), over the hundred the rules leave in
+**What it showed** (22 December 2026, commit b528b5b, US$1.05, no call failed), over the hundred the rules then left in
 doubt, 66 of them about a child and 34 about nobody. Two of the hundred hold a number, which this run still sent as
-said ("Mohammed Faz scored 18 out of 25 ...", "Her partner Shivani is from 8-C.") and which now goes as "…"; the other 98
-are asked word for word as they were:
+said ("Mohammed Faz scored 18 out of 25 ...", "Her partner Shivani is from 8-C.") and which now goes as "…", and one is
+no longer asked ("Olympiad", now known for an everyday word); the other 97 are asked word for word as they were:
 
 | Model, low effort | Right | Two offered, one meant | No offer | Wrong child | Nobody meant, a child offered | Middle wait | US$ a question |
 |---|---|---|---|---|---|---|---|

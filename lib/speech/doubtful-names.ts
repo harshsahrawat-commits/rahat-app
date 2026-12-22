@@ -14,7 +14,7 @@
  * Pure: no Supabase, no React, no model.
  */
 
-import { COMMON_WORDS } from "./common-words";
+import { ALSO_NAMES, COMMON_WORDS } from "./common-words";
 import { everydayWord } from "./everyday-words";
 import { FILLER, nameKey, numberAt, words } from "./spoken-marks";
 
@@ -38,10 +38,17 @@ function tokens(text: string): Token[] {
 const capitalised = (word: string) => /^\p{Lu}/u.test(word);
 /** "VI", "PTM", "UT": a Class number or a short form, never a name as the speech service writes one. */
 const allCapitals = (word: string) => word.length > 1 && word === word.toUpperCase();
-const ordinary = (word: string) => everydayWord(word) || COMMON_WORDS.has(word.toLowerCase());
+/** "Nine", "thirty", and "thirtysix" run together. */
+const isNumber = (word: string) => numberAt([word], 0) !== null || Array.from(word).some((_, i) => i > 0 && numberAt([word.slice(0, i), word.slice(i)], 0)?.end === 2);
+/** An everyday word is never a name in doubt, nor is a number: "Nine out of ten for Rohaan" asks about no Neel. */
+const ordinary = (word: string) => everydayWord(word) || COMMON_WORDS.has(word.toLowerCase()) || isNumber(word.toLowerCase());
+/** "Shifted", "Pushing", "Musically": English by the ending, and no Indian name's ("Ahmed", "Javed" and "Ganguly" end otherwise). */
+const ENGLISH = /^\p{L}{2,}(?:[cdgkpst]ed|\p{L}ing|(?:al|ent|ant|ate|ab|ib|ed|ing|ful|ive|ous|ic)ly)$/iu;
+/** Beside a name such a word is one of its own ("Watching Swavik", "Annual Day Swavik"), but not one people are called too ("Bharat Kumar"). */
+const noName = (word: string) => (ordinary(word) || ENGLISH.test(word)) && !ALSO_NAMES.has(word.toLowerCase());
 
 export type Doubt = {
-  /** The sentences the doubtful words stand in, and no others: all that is sent of what she said, less its numbers (`withoutNumbers`). */
+  /** The sentences the doubtful words stand in, and no others: all that is sent of what she said, less the marks in them (`withoutMarks`). */
   said: string;
   /** The words, as heard, in order. */
   words: string[];
@@ -123,20 +130,35 @@ export function nameHeard(heard: string): string | null {
 const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}[\p{L}\p{M}'’]*/gu;
 
 /**
- * What she said with every number as "…", so that a mark said beside a name in a note or a remark ("Rohaan got 36",
- * "thirty-six and a half", "full marks") goes to no model. Every number, because nothing here can tell a mark from
- * another one. `keep` are the doubtful words: "Nil", heard for Neel, is a name there.
+ * What she said with every number and grade letter as "…", so that a mark said beside a name in a note or a remark
+ * ("Rohaan got 36", "Thirty-six and a half for Rohaan", "full marks", "an A") goes to no model. Every number, because
+ * nothing here can tell a mark from another one, and with no exception for a word in doubt: a number is never in doubt
+ * (`ordinary`). Numbers are known in figures and in English words, as on the mark sheet.
  */
-export function withoutNumbers(said: string, keep: readonly string[]): string {
+export function withoutMarks(said: string): string {
   const ts = [...said.matchAll(SAID)].map((m) => ({ start: m.index, end: m.index + m[0].length, word: m[0] }));
-  const names = new Set(keep.flatMap((k) => tokens(k).map((t) => t.base)));
-  const ws = ts.map((t) => (tokens(t.word).some((n) => names.has(n.base)) ? "" : t.word.toLowerCase()));
+  const ws = ts.map((t) => t.word.toLowerCase());
+  // A capital letter by itself is a grade, but for "I" and the "A" a sentence begins with ("A quiet child").
+  const grade = (i: number) => {
+    if (!/^\p{Lu}$/u.test(ts[i]!.word) || ts[i]!.word === "I") return false;
+    const article = ts[i]!.word === "A" && /(?:^|[.!?।:\n])\s*$/.test(said.slice(0, ts[i]!.start)) && /^ \p{L}/u.test(said.slice(ts[i]!.end));
+    return !article || ["grade", "plus", "minus", "star"].includes(ws[i + 1]!);
+  };
+  const endAt = (i: number) => {
+    const number = numberAt(ws, i);
+    if (number) return number.end;
+    if (/^(?:full|half)$/.test(ws[i]!) && /^(?:mark|score|point)s?$/.test(ws[i + 1] ?? "")) return i + 2;
+    if (ws[i] === "cent" && ws[i + 1] === "percent") return i + 2;
+    if (ws[i] === "cent" && ws[i + 1] === "per" && ws[i + 2] === "cent") return i + 3;
+    return /\p{N}/u.test(ws[i]!) || isNumber(ws[i]!) || grade(i) ? i + 1 : i;
+  };
   let left = "";
   let at = 0;
   for (let i = 0; i < ws.length; ) {
-    const end = numberAt(ws, i)?.end ?? (ws[i] === "full" && ws[i + 1] === "marks" ? i + 2 : /\p{N}/u.test(ws[i]!) ? i + 1 : i);
+    const end = endAt(i);
     if (end > i) {
-      left += `${said.slice(at, ts[i]!.start)}…`;
+      const between = said.slice(at, ts[i]!.start);
+      left += between === "" && left !== "" ? "" : `${between}…`;
       at = ts[end - 1]!.end;
     }
     i = Math.max(end, i + 1);
@@ -155,12 +177,27 @@ const CLOSE_TOGETHER = 0.25;
 
 type Place = { heard: string; written: string; from: number; to: number };
 
+/** What a Section's letter or a grade is said after: "Section B", "Group C", "got a B". */
+const LETTER_AFTER = new Set(["section", "sec", "class", "std", "standard", "grade", "group", "team", "set", "batch", "house", "block", "wing", "part", "option", "level", "a", "an", "got", "get", "gets"]);
+
+/**
+ * Whether a capital letter by itself is somebody's initial ("S Kumar", "Raj K. Kumar", "Swavik B"), and not a Section or
+ * a grade ("8-B", "Class VI B", "Section B", "got a B"). "A" and "I" are words.
+ */
+function initialAt(text: string, ts: Token[], k: number): boolean {
+  if (!/^\p{Lu}$/u.test(ts[k]!.base) || /^[AI]$/.test(ts[k]!.base)) return false;
+  const before = ts[k - 1];
+  const gap = text.slice(before?.end ?? 0, ts[k]!.start);
+  if (/\p{N}/u.test(gap)) return false;
+  return !before || !/^[^\S\n]+$/.test(gap) || !(allCapitals(before.base) || LETTER_AFTER.has(before.base.toLowerCase()));
+}
+
 /** The change where the doubtful word stands at `at`; null when half of a name would be left standing there. */
 function changeAt(text: string, ts: Token[], at: number, child: string): Place | null {
   const word = ts[at]!.base;
   const runs = partsOf(child);
   const between = (k: number) => (ts[k] && ts[k + 1] ? text.slice(ts[k]!.start + ts[k]!.base.length, ts[k + 1]!.start) : null);
-  const maybeName = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !ordinary(t.base);
+  const maybeName = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !noName(t.base);
   const alone = Math.min(...runs.map((r) => apart(nameKey(word), nameKey(r))));
   let best: (Place & { apart: number }) | null = null;
   // The word alone first, so that more words go only when they are nearer.
@@ -180,14 +217,19 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
     }
   }
   if (!best || best.heard === best.written) return null;
-  // Another capitalised name word beside it that is not the child's own: half of this name, or somebody else's ("Raj
-  // Kumar" when Rajan Verma was meant). The first word of a sentence has its capital from there ("Watching Swavik").
+  // Another name word beside it that is not the child's own: half of this name, or somebody else's ("Raj Kumar" and "S
+  // Kumar" when Kunal Verma was meant). A capital is enough, also at the start of a sentence, where only an everyday
+  // word ("Watching Swavik", "Annual Day") is known to be no name.
   const own = new Set(tokens(child).map((t) => t.base));
-  const starts = (k: number) => k === 0 || /[.!?।]\s*$/.test(text.slice(ts[k - 1]!.end, ts[k]!.start));
   const half = (gap: number, k: number) => {
     const t = ts[k];
-    if (!t || !capitalised(t.base) || !maybeName(t)) return false;
-    return between(gap) === "-" || (between(gap) === " " && !own.has(t.base) && !(k < best.from && starts(k)));
+    if (!t || !capitalised(t.base)) return false;
+    const initial = initialAt(text, ts, k);
+    if (between(gap) === "-") return initial || maybeName(t);
+    if (own.has(t.base)) return false;
+    // "At the Zoo Swavik": what "the" stands before is no person.
+    if (k < gap + 1 && text.slice(ts[k - 1]?.start ?? t.start, t.start).toLowerCase() === "the ") return false;
+    return initial ? /^\.?[^\S\n]*$/.test(between(gap)!) : maybeName(t) && /^[^\S\n]+$/.test(between(gap)!);
   };
   return half(best.from - 1, best.from - 1) || half(best.to, best.to + 1) ? null : best;
 }

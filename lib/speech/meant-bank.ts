@@ -10,7 +10,8 @@
  *
  * Every case is one Rahat's own rules leave in doubt, as they do for the
  * teacher (./meant-bank.test.ts holds it to that), except those marked `rule`,
- * which the rules already place: they show how the model does on real slips.
+ * which the rules already place: they show how the model does on real slips
+ * (and "Olympiad", known for an everyday word since the paid run).
  */
 
 import { doubtfulNames, nameHeard } from "./doubtful-names";
@@ -52,7 +53,7 @@ export type BankName = {
   want: readonly string[];
   /** On a mark sheet, the children who have a mark already. */
   done?: readonly string[];
-  /** Rahat's rules already place this one. */
+  /** Rahat's rules already settle this one, so the model would not be asked. */
   rule?: true;
 };
 
@@ -182,7 +183,7 @@ export const MEANT_BANK: BankName[] = [
   remark("nobody", "3-A", "Divya Nambiar", "Her cousin Rahul from another school helped her.", "Rahul", []),
   remark("nobody", "5-C", "Umar Farooq", "He enjoys the Panchatantra stories in the library.", "Panchatantra", []),
   remark("nobody", "5-C", "Saraswati Hembram", "She spoke well about the Ganga and its towns.", "Ganga", []),
-  remark("nobody", "5-C", "Jeevan Prakash", "His Olympiad result was the best in the group.", "Olympiad", []),
+  remark("nobody", "5-C", "Jeevan Prakash", "His Olympiad result was the best in the group.", "Olympiad", [], { rule: true }),
   remark("nobody", "8-B", "Dhruv Shah", "He should thank Coach Dhananjay for the extra practice.", "Dhananjay", []),
   remark("nobody", "8-B", "Lakshmi Venkataraman", "She read the Ramayana aloud with feeling.", "Ramayana", []),
   remark("nobody", "8-B", "Neel Joshi", "He was sick after the trip to Nainital.", "Nainital", []),

@@ -12,7 +12,7 @@
  * (`readMeant`). What it picks is offered for one tap, never saved or changed
  * by itself, and never on the class attendance page, which saves at once.
  *
- * What is sent: her words around the name with every number taken out, her
+ * What is sent: her words around the name with every number and grade taken out, her
  * work and the page in a few words, the children's names, and which of them
  * have no mark yet. Never a recording, one of Rahat's ids, a mark or the
  * teacher's name.
@@ -22,14 +22,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { HEARD_NAME_EFFORT, HEARD_NAME_MODEL, MODEL_PRICES } from "@/lib/ai-models";
-import { withoutNumbers } from "./doubtful-names";
+import { withoutMarks } from "./doubtful-names";
 
 export type MeantQuestion = {
   /** Who is speaking, by her work and never by name: "the Class teacher of 3-A". */
   speaker: string;
   /** What she is doing: "entering marks for Unit Test 2, Mathematics, 3-A". */
   page: string;
-  /** Her words, as the speech service wrote them; the numbers in them are taken out before they are sent (`meantPrompt`). */
+  /** Her words, as the speech service wrote them; the marks in them are taken out before they are sent (`meantPrompt`). */
   said: string;
   /** The words in them that no rule could place. */
   doubtful: readonly string[];
@@ -68,8 +68,8 @@ export function meantPrompt(q: MeantQuestion): string {
     tag("page", line(q.page)),
     tag("children", numbered(q.children)),
     ...(q.noMarkYet ? [tag("without_a_mark_yet", q.noMarkYet.length === q.children.length ? "all of them" : q.noMarkYet.map((i) => i + 1).join(", ") || "none")] : []),
-    tag("said", line(withoutNumbers(q.said, q.doubtful))),
-    tag("words_that_match_nobody", numbered(q.doubtful)),
+    tag("said", line(withoutMarks(q.said))),
+    tag("words_that_match_nobody", numbered(q.doubtful.map(withoutMarks))),
   ].join("\n");
 }
 

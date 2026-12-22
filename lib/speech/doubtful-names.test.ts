@@ -110,8 +110,16 @@ describe("what one tap on the child changes in the remark", () => {
     ["Swavik Das led.", "Swavik", "Souvik Das", "Souvik Das led."],
     ["Our House Captain Swavik led.", "Swavik", "Souvik Das", "Our House Captain Souvik led."],
     ["Swavik Das led.", "Swavik", "Souvik Kumar Das", "Souvik Das led."],
-  ])("\"%s\": the first word of a sentence, a common word and the child's own surname are no half of a wrong name", (box, word, child, after) => {
+  ])("\"%s\": an everyday word, also first in a sentence, and the child's own surname are no half of a wrong name", (box, word, child, after) => {
     expect(putName(box, nameChange(box, word, child)!)).toBe(after);
+  });
+
+  it.each([
+    "Raj Kumar sang.", "Today Raj Kumar sang.", "On Annual Day Raj Kumar sang.", "Strengths:\nRaj Kumar sings well.",
+    "S Kumar sang.", "S. Kumar sang.", "Today S Kumar sang.", "Raj K. Kumar sang.", "Kumar B sang.", "Kumar B. Rao sang.", "S-Kumar sang.",
+    "Bharat Kumar sang.", "Meet Kumar sang.", "Kumar Dash sang.",
+  ])("\"%s\" is somebody else's name, so no \"Kunal\" is offered for its \"Kumar\" when Kunal Verma was meant", (box) => {
+    expect(nameChange(box, "Kumar", "Kunal Verma")).toBeNull();
   });
 
   it.each([
