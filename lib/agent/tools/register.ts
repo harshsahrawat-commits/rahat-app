@@ -263,6 +263,10 @@ export function matchChild(
   // about, as on the marks sheet: the person may mean a child who is not here (#1550).
   if (near.length === 1) return nameFit(asked, near[0]!.name) === "another" ? { several: near } : { found: near[0]!, slip: true };
   if (near.length > 1) return { several: near };
+  // A name that only begins a child's name and is itself another name ("Harsh" with only a Harshvardhan Singh) is not
+  // taken for that child, but asked about: "Did you mean Harshvardhan Singh?" (the second reading of #1636).
+  const begins = roster.filter((c) => squash(c.name).startsWith(key));
+  if (begins.length > 0) return { several: begins };
   return { none: true };
 }
 
@@ -283,6 +287,12 @@ const tokens = (s: string) => s.normalize("NFC").toLowerCase().split(/[^\p{L}\p{
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 
+/**
+ * The numbers the person said as numbers of their own: the 4 of "roll 4" or "4 is absent", never the Class of a
+ * Section written with it ("4-A", "4A", "4-A's"), so "4-A" said is not roll 4 (the second reading of #1636).
+ */
+const numbersSaid = (words: string) => tokens(words.normalize("NFC").replace(/\p{N}+\s*[-‐‑–—]\s*\p{L}+|\p{N}+\p{L}+/gu, " ")).filter((w) => /^\p{N}+$/u.test(w));
+
 /** The words that can name a child: a lone letter says nothing, since the "a" of "A-101" is also the "A" of "4-A". */
 const namingWords = (s: string) => tokens(s).filter((w) => w.length > 1 || /\p{N}/u.test(w));
 
@@ -297,7 +307,7 @@ const namingWords = (s: string) => tokens(s).filter((w) => w.length > 1 || /\p{N
 export function saidBy(heard: string, asked: string, child: RosterChild, roster: readonly RosterChild[], typed: string | null = null): boolean {
   const said = new Set(tokens(heard));
   const roll = /^(?:roll\s*(?:no\.?|number)?\s*)?(\d+)$/i.exec(asked.trim())?.[1];
-  if (roll !== undefined) return said.has(roll);
+  if (roll !== undefined) return numbersSaid(heard).includes(roll);
   if (child.admissionNo !== null && squash(child.admissionNo) === squash(asked)) {
     const words = namingWords(child.admissionNo);
     return words.length > 0 && words.every((w) => said.has(w));
@@ -395,10 +405,11 @@ const HEARD_BY_SOUND_FROM = 5;
  * children and proposed them all present, though a teacher calls each
  * child's name (the owner, 1 October 2026). Names typed in Devanagari reach
  * the card in the roster's own spelling, which cannot be found in the
- * person's words, so then only a card for the whole Section is refused,
- * unless the person's last message (`last`) says as many different names
- * in Devanagari as the card has children: "आरव 18, दीया 22, कबीर 20" for a
- * sheet of three (the review of #1636).
+ * person's words, so then only a card for the whole Section or sheet is
+ * refused, unless it is a marks card each of whose marks the person's last
+ * message (`last`) says right after words in Devanagari, each mark once:
+ * "आरव 18, दीया 22, कबीर 20" for a sheet of three, but not "यूनिट टेस्ट 2:
+ * आरव 18, दीया 22" with a mark for Kabir too (the review of #1636).
  */
 export function namedByNobody(
   heard: string,
@@ -411,14 +422,30 @@ export function namedByNobody(
   const unsaid = [
     ...new Set(picked.filter((p) => !p.answered && !saidBy(heard, p.asked, p.child, p.among ?? roster, p.typed !== undefined ? p.typed : typed)).map((p) => p.child.name)),
   ];
-  if (DEVANAGARI.test(heard)) return wholeSection && namesInDevanagari(last) !== new Set(picked.map((p) => p.child.id)).size ? unsaid : [];
+  if (DEVANAGARI.test(heard)) return wholeSection && !eachMarkSaid(last, picked) ? unsaid : [];
   return unsaid;
 }
 
-/** How many different names a message says in Devanagari: its runs of Devanagari words, each ended by a mark, a comma or other words ("आरव 18, दीया 22" says two). */
-function namesInDevanagari(words: string): number {
-  const runs = words.normalize("NFC").match(/[\u0900-\u0963\u0971-\u097F]+(?:[^\S\n]+[\u0900-\u0963\u0971-\u097F]+)*/g) ?? [];
-  return new Set(runs.map((r) => r.replace(/\s+/g, " "))).size;
+/** Words in Devanagari after which a number names a test, a Class or a roll, not a child's mark ("यूनिट टेस्ट 2"). */
+const NOT_BEFORE_A_MARK = new Set(["टेस्ट", "परीक्षा", "यूनिट", "पेपर", "टर्म", "कक्षा", "क्लास", "सेक्शन", "रोल"]);
+
+/**
+ * Whether every child picked has a mark, and the person's message says each mark right after a word in Devanagari,
+ * each mark said once for one child ("आरव 18, दीया 22, कबीर 20"; "आरव १८"). An attendance card has no marks, so
+ * this never holds for it.
+ */
+function eachMarkSaid(words: string, picked: readonly PickedChild[]): boolean {
+  const figures = words.normalize("NFC").replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+  const said = [...figures.matchAll(/([\u0900-\u0963\u0971-\u097F]+)[^\S\n]*([0-9]+(?:\.[0-9]+)?)/g)]
+    .filter((m) => !NOT_BEFORE_A_MARK.has(m[1]!))
+    .map((m) => Number(m[2]));
+  return picked.every((p) => {
+    if (p.mark === undefined || !/^[0-9]+(?:\.[0-9]+)?$/.test(p.mark)) return false;
+    const at = said.indexOf(Number(p.mark));
+    if (at < 0) return false;
+    said.splice(at, 1);
+    return true;
+  });
 }
 
 /** The person's last message in the chat, where a name said in Devanagari is counted (namedByNobody). */
@@ -429,9 +456,10 @@ export function lastMessage(turn: ToolTurn): string {
 /**
  * A child a card would hold, by the name Rahat asked for: with the children that name was judged over (`among`, the
  * card's own when absent), the words it was typed in (null when spoken; `namedByNobody`'s `typed` when absent), and
- * whether the person's answer to Rahat's own offer picked the child ("yes" to "Did you mean Vinay Kumar?").
+ * whether the person's answer to Rahat's own offer picked the child ("yes" to "Did you mean Vinay Kumar?"), and, on a
+ * marks card, the child's mark.
  */
-export type PickedChild = { asked: string; child: RosterChild; among?: readonly RosterChild[]; typed?: string | null; answered?: boolean };
+export type PickedChild = { asked: string; child: RosterChild; among?: readonly RosterChild[]; typed?: string | null; answered?: boolean; mark?: string };
 
 /** The person's messages in this chat, oldest first: `said`, or for a caller that sends only `heard`, one a line, the last typed when `typed` holds it. */
 function messagesOf(turn: ToolTurn): readonly SaidMessage[] {
@@ -464,9 +492,12 @@ export type NameInChat = { how: HowNamed; sectionNamed: (label: string) => boole
  * "yes"). It counts as typed when that message was typed: "Mark Mohammad absent" typed, then "4-A" typed to Rahat's
  * question, is a typed Mohammad. A Section settles which child it is when that message or one after it, the person's
  * answers to Rahat about it, names the Section; "Who was absent in 4-A yesterday?" before "Mark Sweta absent today"
- * says nothing of which Sweta.
+ * says nothing of which Sweta. It settles it too when the name came in the last message, the person named the
+ * Section earlier, and the question Rahat ended its last message with, which that message answers, names that
+ * Section and none other of `labels`: "Mark 4-A's attendance today", "Who is absent in 4-A?", "Sweta is absent"
+ * (the second reading of #1636).
  */
-export function nameInChat(turn: ToolTurn, asked: string): NameInChat {
+export function nameInChat(turn: ToolTurn, asked: string, labels: readonly string[] = []): NameInChat {
   const messages = messagesOf(turn);
   let at = messages.length - 1;
   while (at > 0 && !hasWordOf(messages[at]!.words, asked)) at -= 1;
@@ -474,18 +505,55 @@ export function nameInChat(turn: ToolTurn, asked: string): NameInChat {
   const from = messages[at]!;
   return {
     how: { typed: from.typed ? from.words : null },
-    sectionNamed: (label) => messages.slice(at).some((m) => sectionNamedIn(m.words, label)),
+    sectionNamed: (label) =>
+      messages.slice(at).some((m) => sectionNamedIn(m.words, label)) ||
+      (at === messages.length - 1 && at > 0 && askedAboutAlone(turn.rahatAsked, label, labels) && messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))),
   };
 }
 
-/** Words that only say yes, and those that may stand beside them ("yes please", "haan ji", "yes, that one"). */
-const YES = new Set(["yes", "yeah", "yep", "yup", "ya", "haan", "han", "haa", "ha", "ji", "hanji", "correct", "right", "exactly", "sure", "ok", "okay", "हाँ", "हां", "हा", "जी"]);
-const BESIDE_YES = new Set(["please", "sir", "maam", "madam", "that", "one", "him", "her", "it", "is", "the", "same", "thanks", "thank", "you", "rahat"]);
+/**
+ * What Rahat's message asks, in order: its sentences ending with "?", and the items of a list straight after one
+ * ("Which Sweta do you mean?" then "- Sweta Rao (roll 4) in 4-B"). A sentence that asks nothing ("Vinay Kumar was
+ * absent yesterday.") is not one, nor a list before the question.
+ */
+function questionsIn(rahatAsked: string): string[] {
+  const asks: string[] = [];
+  let underQuestion = false;
+  for (const line of rahatAsked.split("\n")) {
+    if (line.trim() === "") continue;
+    if (/^\s*(?:[-*•]|\d+[.)])\s+/.test(line)) {
+      if (underQuestion) asks.push(line.trim());
+      continue;
+    }
+    const sentences = line.split(/(?<=[.!?\u0964])\s+/).map((q) => q.trim()).filter(Boolean);
+    asks.push(...sentences.filter((q) => q.endsWith("?")));
+    underQuestion = sentences.at(-1)?.endsWith("?") ?? false;
+  }
+  return asks;
+}
 
-/** The children Rahat's last message offered by their whole name, as it writes them ("Did you mean Vinay Kumar (roll 8)?"). */
+/** Whether the question Rahat ended its last message with names this Section and none other of `labels`. */
+function askedAboutAlone(rahatAsked: string | null | undefined, label: string, labels: readonly string[]): boolean {
+  const last = (rahatAsked ?? "").trim().split(/(?<=[.!?\u0964])\s+|\n+/).at(-1)?.trim() ?? "";
+  if (!last.endsWith("?") || !sectionNamedIn(last, label)) return false;
+  return labels.every((other) => squash(other) === squash(label) || !sectionNamedIn(last, other));
+}
+
+/**
+ * Words that only say yes, and those that may stand beside them ("yes please", "haan ji", "yes, that one", "Yes,
+ * that's right", "Yes ma'am"), written without their apostrophes.
+ */
+const YES = new Set(["yes", "yeah", "yep", "yup", "ya", "haan", "han", "haa", "ha", "ji", "hanji", "correct", "right", "exactly", "sure", "ok", "okay", "हाँ", "हां", "हा", "जी"]);
+const BESIDE_YES = new Set(["please", "sir", "maam", "madam", "that", "thats", "one", "him", "her", "he", "she", "it", "its", "is", "the", "same", "do", "thanks", "thank", "you", "rahat"]);
+
+/**
+ * The children a question of Rahat's last message offered by their whole name, as it writes them ("Did you mean
+ * Vinay Kumar (roll 8)?"): a name in a sentence that asks nothing ("Vinay Kumar (roll 8) was absent yesterday.") is
+ * not offered, so a "yes" to the question after it never picks that child (the second reading of #1636).
+ */
 export function offeredBy(rahatAsked: string | null | undefined, children: readonly RosterChild[]): RosterChild[] {
   if (!rahatAsked) return [];
-  const said = ` ${tokens(rahatAsked).join(" ")} `;
+  const said = ` ${questionsIn(rahatAsked).map((q) => tokens(q).join(" ")).join(" | ")} `;
   return children.filter((c) => {
     const name = tokens(c.name).join(" ");
     return name.length > 0 && said.includes(` ${name} `);
@@ -494,17 +562,21 @@ export function offeredBy(rahatAsked: string | null | undefined, children: reado
 
 /**
  * The child the person's last message picks out of those Rahat just offered (the review of #1636): the one offered,
- * when they only said yes to it; or, when Rahat asks by a roll number, the one offered with that roll ("roll 4"
- * after "Shweta Mehta (roll 1) of 4-A or Sweta Rao (roll 4) of 4-B?"), though another Section has a roll 4 too.
+ * when they only said yes to it, maybe with words of the child's own name ("yes, Vinay"); or, when Rahat asks by a
+ * roll number the person said in that message, the one offered with that roll ("roll 4" after "Shweta Mehta (roll 1)
+ * of 4-A or Sweta Rao (roll 4) of 4-B?"), though another Section has a roll 4 too. A roll they did not say picks
+ * nobody, though Rahat's question listed it (the second reading of #1636).
  */
 export function answerTo(turn: ToolTurn, asked: string, offered: readonly RosterChild[]): RosterChild | null {
   if (offered.length === 0) return null;
   const last = messagesOf(turn).at(-1)!;
   if (offered.length === 1) {
-    const said = tokens(last.words);
-    if (said.some((w) => YES.has(w)) && said.every((w) => YES.has(w) || BESIDE_YES.has(w))) return offered[0]!;
+    const said = tokens(last.words.replace(/['\u2018\u2019`]/g, ""));
+    const own = new Set(namingWords(offered[0]!.name));
+    if (said.some((w) => YES.has(w)) && said.every((w) => YES.has(w) || BESIDE_YES.has(w) || own.has(w))) return offered[0]!;
   }
-  if (ROLL_ASKED.test(asked.trim())) {
+  const roll = ROLL_ASKED.exec(asked.trim())?.[1];
+  if (roll !== undefined && numbersSaid(last.words).includes(roll)) {
     const hit = matchChild(offered, asked);
     if ("found" in hit) return hit.found;
   }
@@ -734,7 +806,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       const asked = new Map<string, { child: RosterChild; status: AttendanceStatus }>();
       const picked: PickedChild[] = [];
       for (const m of children) {
-        const inChat = turn ? nameInChat(turn, m.child) : null;
+        const inChat = turn ? nameInChat(turn, m.child, sections.map((s) => s.label)) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !inChat.sectionNamed(found.label) ? pool : null;
         const among = wide?.children ?? roster;

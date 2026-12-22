@@ -261,12 +261,13 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       // unless they named one of its Sections with it; and by the message it came in, typed or spoken (the review of #1636).
       const pool = turn ? await childrenTheyMayMean(page, roster) : null;
       const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : [];
+      const labels = turn ? (await ctx.sections()).map((s) => s.label) : [];
       const onSheet = new Set(roster.map((c) => c.id));
       const unclear: { asked: string; children?: string[] }[] = [];
       const wrong: { child: string; mark: string; why: string }[] = [];
       const asked = new Map<string, { child: RosterChild; mark: string; pick: PickedChild }>();
       for (const m of marks) {
-        const inChat = turn ? nameInChat(turn, m.child) : null;
+        const inChat = turn ? nameInChat(turn, m.child, labels) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !page.group.sections.some((s) => inChat.sectionNamed(s.label)) ? pool : null;
         const among = wide?.children ?? roster;
@@ -291,7 +292,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         }
         const why = markProblem(m.mark, t.maxMarks);
         if (why) wrong.push({ child: child.name, mark: m.mark, why });
-        else asked.set(child.id, { child, mark: asCard(m.mark), pick: { asked: m.child, child, among, typed: how.typed ?? null, answered: answer?.id === child.id } });
+        else asked.set(child.id, { child, mark: asCard(m.mark), pick: { asked: m.child, child, among, typed: how.typed ?? null, answered: answer?.id === child.id, mark: asCard(m.mark) } });
       }
       if (unclear.length > 0 || wrong.length > 0) {
         return {

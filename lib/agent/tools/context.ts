@@ -169,7 +169,8 @@ function sectionNamedAt(said: readonly SaidWord[], at: number, classPart: readon
   if (section === undefined || !together(section.before) || !sameWord(section.text, sectionPart)) return false;
   const following = said[next + 1];
   if (following !== undefined && section.after === "") return false;
-  const loneA = section.text.toLowerCase() === "a" && /^\s+$/.test(section.before) && !introduced;
+  // Only a small "a", the word: "4 A today" with a capital is the Section, as "4 B today" is (the second reading of #1636).
+  const loneA = section.text === "a" && /^\s+$/.test(section.before) && !introduced;
   if (loneA && following !== undefined && (/^[^\S\n]+$/.test(section.after) || !/\s/.test(section.after))) return false;
   return true;
 }
