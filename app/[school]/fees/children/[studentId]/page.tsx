@@ -26,8 +26,8 @@ import { addChildChoice, addChildConcession, removeChildChoice, removeChildConce
 import { cancelFeePayment, printFeeReceiptAgain, recordFeePayment, showFeeIssueToFamily } from "@/app/actions/fees-payment";
 import Outcome from "./Outcome";
 import RecordPayment from "./RecordPayment";
+import LeavingLine from "./LeavingLine";
 import { byMonth, owedMonths } from "@/lib/fees/owed";
-import { lateMonthsWords } from "@/lib/fees/not-paid";
 
 // One child's fees (docs/fees.md, parts 2 and 4; the office and Accounts
 // plan's B2): what Kabir owes month by month and head by head and what stands
@@ -164,17 +164,7 @@ export default async function ChildFeesPage({
       </p>
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.childTitle(child.name)}</h1>
       {child.admissionNo ? <p className="mt-1 text-[16px] text-muted">{words.admissionNo(child.admissionNo)}</p> : null}
-      {lastDay ? (
-        <p className={`mt-3 text-[16px] text-text ${PROSE}`}>
-          <span className="font-medium">{words.lastDay(day(lastDay))}</span>
-          {leaverOwed ? (
-            <>
-              {" "}
-              {leaverOwed.amount > 0 ? words.owedByLastDay(formatRupees(leaverOwed.amount), lateMonthsWords(leaverOwed.months)) : words.nothingByLastDay}
-            </>
-          ) : null}
-        </p>
-      ) : null}
+      <LeavingLine lastDay={lastDay} owed={leaverOwed} />
       {error ? (
         <p role="alert" className="mt-4 text-[16px] text-error">
           {error}

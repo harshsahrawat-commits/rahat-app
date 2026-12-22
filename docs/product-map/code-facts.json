@@ -61777,7 +61777,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${c.id}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/fees/not-paid/page.tsx:32",
+     "at": "app/[school]/fees/not-paid/LateChildren.tsx:16",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -61787,7 +61787,7 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/not-paid/page.tsx:58",
+     "at": "app/[school]/fees/not-paid/page.tsx:38",
      "from": "screen",
      "targets": [
       "/[school]/fees",
@@ -61798,7 +61798,7 @@
      "kind": "link",
      "written": "/${school}/fees/to-confirm",
      "pattern": "/*/fees/to-confirm",
-     "at": "app/[school]/fees/not-paid/page.tsx:118",
+     "at": "app/[school]/fees/not-paid/page.tsx:98",
      "from": "screen",
      "targets": [
       "/[school]/fees/to-confirm"
@@ -62277,7 +62277,7 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/not-paid/page.tsx:50",
+     "at": "app/[school]/fees/not-paid/page.tsx:30",
      "from": "screen"
     },
     {

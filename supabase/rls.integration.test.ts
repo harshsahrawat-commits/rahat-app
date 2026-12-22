@@ -56432,7 +56432,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a notice the family took back, an admission entered in error, a child who came back, a child who left before this session and a notice whose day passed before it are not listed", async () => {
+      it("a notice the family took back, an admission entered in error (also one whose family had told a last day first), a child who came back, a child who left before this session and a notice whose day passed before it are not listed, while a child whose last day is the session's first day is", async () => {
         await inTx(async (as) => {
           await feesOn();
           await onAccounts();
@@ -56446,6 +56446,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             as,
             `insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason, entered_in_error_at)
              values ($1, $2, ${TODAY} - 10, ${TODAY} - 10, 'Entered in error', now())`,
+            [S1, riya],
+          );
+          // Riya's family had told the school a last day before the office took her admission back, and nothing
+          // closes that notice; she was never at the school, so Mr Arun is not told she is leaving (#1603, first review).
+          await asRecorded(
+            as,
+            `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, request_key)
+             values ($1, $2, ${TODAY} + 20, 'Moving to Pune', 'Riya''s mother', gen_random_uuid())`,
             [S1, riya],
           );
           // The Class VII child left a month ago and came back twenty days ago.
@@ -56476,6 +56484,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const leftDay = await dayFrom(-5);
           await asRecorded(as, "update student_admissions set left_on = $2::date, leaving_reason = 'Moving to Pune' where id = $1", [s.admPriB, leftDay]);
           expect(await leaversAs(as, FEEACC)).toEqual([{ student_id: s.stuPriB, last_day: leftDay }]);
+          // So is Anaya, whose last day was the session's first day itself: the fees pages show that session.
+          await as(null);
+          const firstDay = one(await client.query<{ d: string }>(
+            "select ses.starts_on::text as d from schools sc join academic_sessions ses on ses.id = sc.current_session_id where sc.id = $1",
+            [S1],
+          )).d;
+          const anaya = await insStudent(S1, "Anaya Gupta");
+          await asRecorded(
+            as,
+            "insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason) values ($1, $2, '2025-06-01', $3::date, 'Moving to Delhi')",
+            [S1, anaya, firstDay],
+          );
+          expect(await leaversAs(as, FEEACC)).toEqual(
+            [{ student_id: s.stuPriB, last_day: leftDay }, { student_id: anaya, last_day: firstDay }].sort((a, b) => a.student_id.localeCompare(b.student_id)),
+          );
         });
       });
 

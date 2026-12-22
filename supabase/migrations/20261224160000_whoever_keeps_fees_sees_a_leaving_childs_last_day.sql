@@ -3,11 +3,13 @@
 -- go on 22 December 2026, to open only after Harsh's answer, because it
 -- widens who sees a leaving date).
 --
--- Harsh's words behind it (/mnt/project-files/planning/later-items-22-dec/
--- d55-tc-held-for-fees-law.md): on 2 December, "always issue, Accounts follows
--- up"; on 5 December (F-021, b), each school chooses whether the certificate
--- waits for the fees. Either way Accounts must know a child is leaving, and
--- the day, before the certificate is asked for. Until now Mr Arun (Accounts)
+-- Harsh's words behind it: on 22 December 2026, "both certificates always go
+-- out at once. Accounts still see what each family owes and follows it up",
+-- in place of his audit pick F-021 (b) of 5 December, under which each school
+-- chose whether the certificate waited for the fees (docs/leaving.md, "Unpaid
+-- fees and the transfer certificate"). So Accounts must know a child is
+-- leaving, and the day, to follow the fees up before the family goes, since
+-- the certificate no longer waits for them. Until now Mr Arun (Accounts)
 -- could not: the leaving lives on the child's admission (student_admissions,
 -- read by the admin and whoever admits, places or reads a child's details)
 -- and on the family's notice (child_leaving_notices, read through
@@ -22,7 +24,10 @@
 -- the child's newest admission while no admission is open, else the day an
 -- open family notice names. Only last days from the first day of the school's
 -- current session on: the fees pages show that session, and a child who left
--- before it is not on them.
+-- before it is not on them. Only a child who is at the school at all
+-- (transfer_last_day()'s since, the day this stay began, is empty once every
+-- admission was entered in error): a family's notice for a child whose only
+-- admission the office took back stays open, and that child was never there.
 --
 -- The screens: "Fees not paid" puts the last day beside the child's name, and
 -- the child's fees page says it, with what is still owed up to it.
@@ -63,10 +68,12 @@ begin
                       where n.school_id = st.school_id and n.student_id = st.id
                         and n.taken_back_at is null and n.settled_at is null))
      and d.last_day >= v_from
+     -- A child whose every admission was entered in error was never at the school.
+     and d.since is not null
    order by st.id;
 end;
 $$;
 revoke execute on function public.fee_leavers(uuid) from public, anon, service_role;
 grant execute on function public.fee_leavers(uuid) to authenticated;
 comment on function public.fee_leavers(uuid) is
-  'For whoever keeps fees at the school (schools_i_keep_fees()): each leaving child and their last day, as transfer_last_day() decides it (recorded on the newest admission, else an open family notice), from the first day of the current session on. Nothing else about the leaving: no reason, notice or admission (audit d55, 20261224160000).';
+  'For whoever keeps fees at the school (schools_i_keep_fees()): each leaving child and their last day, as transfer_last_day() decides it (recorded on the newest admission, else an open family notice), from the first day of the current session on, for a child with an admission not entered in error. Nothing else about the leaving: no reason, notice or admission (audit d55, 20261224160000).';

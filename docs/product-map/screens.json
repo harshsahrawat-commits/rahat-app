@@ -3298,43 +3298,43 @@
      "label": "Returned, then Confirm",
      "does": "Marks a cheque, draft, UPI, bank or card payment returned by the bank on a day, and prints the cancellation that replaces its receipt; those months are owed again",
      "calls": "cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:433"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:423"
     },
     {
      "label": "Cancel, then Confirm",
      "does": "Cancels a payment recorded in error, with the reason, and prints the cancellation that replaces its receipt",
      "calls": "cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:452"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:442"
     },
     {
      "label": "Print again",
      "does": "Prints a receipt or cancellation whose printing failed, ten minutes on, under a new number",
      "calls": "printFeeReceiptAgain",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:407"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:397"
     },
     {
      "label": "Show family",
      "does": "Shows a printed receipt or cancellation to the family when showing it failed after printing, so it reaches their Documents",
      "calls": "showFeeIssueToFamily",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:418"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:408"
     },
     {
      "label": "Add (a choice)",
      "does": "Puts the child on a choice of a head from a month, until a month or open",
      "calls": "addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:242"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:232"
     },
     {
      "label": "Add (a concession)",
      "does": "Gives the child a concession from a month, until a month or open",
      "calls": "addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:295"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:285"
     },
     {
      "label": "Remove",
      "does": "Takes a choice or a concession away",
      "calls": "removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:227"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:217"
     }
    ],
    "leadsTo": [
@@ -3448,19 +3448,19 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/not-paid/page.tsx:58"
+     "at": "app/[school]/fees/not-paid/page.tsx:38"
     },
     {
      "label": "A child's name",
      "to": "/[school]/fees/children/[studentId]",
      "when": null,
-     "at": "app/[school]/fees/not-paid/page.tsx:32"
+     "at": "app/[school]/fees/not-paid/LateChildren.tsx:16"
     },
     {
      "label": "To confirm",
      "to": "/[school]/fees/to-confirm",
      "when": "some families wait for you to confirm",
-     "at": "app/[school]/fees/not-paid/page.tsx:118"
+     "at": "app/[school]/fees/not-paid/page.tsx:98"
     }
    ],
    "access": [
@@ -3480,7 +3480,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
-     "at": "app/[school]/fees/not-paid/page.tsx:49",
+     "at": "app/[school]/fees/not-paid/page.tsx:29",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3493,7 +3493,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/not-paid/page.tsx:50",
+     "at": "app/[school]/fees/not-paid/page.tsx:30",
      "text": "if (!actor) notFound();"
     },
     {
