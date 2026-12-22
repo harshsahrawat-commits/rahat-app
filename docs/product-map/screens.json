@@ -6319,68 +6319,68 @@
     "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
     "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'",
-    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only, Family list and Office list, each with a line on what it means, a note that the office checks an ID and records each collection, the Class teacher is told and the Section's attendance register shows when the child left, and that changing who keeps the list takes everyone off it, and 'Save'"
+    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only and Office list, each with a line on what it means, a note that the office checks an ID and records each collection and that changing who keeps the list takes everyone off it, and 'Save'"
    ],
    "actions": [
     {
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:241"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:242"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:175"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:176"
     },
     {
      "label": "Also rename \u2026 (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:368"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:369"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:320"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:321"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:419"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:420"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:485"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:486"
     },
     {
      "label": "Remove",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:507"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:508"
     },
     {
      "label": "Save (Who parents can write to)",
      "does": "Saves whom parents may start a message to, which their New message's address book follows",
      "calls": "app/actions/setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:573"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:574"
     },
     {
      "label": "Save (Teachers' answers given again)",
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:713"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:723"
     },
     {
      "label": "Save (Early collection)",
-     "does": "Saves who may collect a child early; a change of who keeps the list first asks ('You are about to remove everyone the families have listed to collect a child early.', Cancel or 'Save & remove'), as it takes everyone off every child's list; Off takes the setting away, so nobody can be recorded as collecting a child early",
+     "does": "Saves who may collect a child early; a change of who keeps the list first asks ('You are about to remove everyone the families have listed to collect a child early.', Cancel or 'Save & remove'), as it takes everyone off every child's list; when the school's choice changed since the page opened, saves nothing and says the present one; Off takes the setting away, so nobody can be recorded as collecting a child early",
      "calls": "app/actions/setup-settings.saveEarlyCollection",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:654"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:659"
     }
    ],
    "leadsTo": [
@@ -14053,25 +14053,25 @@
      "label": "Collect early (then 'Collected by', 'ID checked' and 'Record')",
      "does": "For the office and the admin while the school has a rule: records the child collected early now, by one of his parents (child_collect_parents()) or a person on his list, once the ID is checked; once a day. A refusal says why in words (early collection off, parents only, not on the list, no ID checked, already collected today)",
      "calls": "app/actions/early-collection.recordEarlyCollection",
-     "at": "components/early-collection/CollectPanel.tsx:191"
+     "at": "components/early-collection/CollectPanel.tsx:207"
     },
     {
      "label": "Wrong entry",
      "does": "On the day only, for the office and the admin (child_collect_rule()'s may_mark_wrong): marks the collection recorded in error; it stays, struck through, and the child can be recorded again",
      "calls": "app/actions/early-collection.markCollectionWrong",
-     "at": "components/early-collection/CollectPanel.tsx:150"
+     "at": "components/early-collection/CollectPanel.tsx:165"
     },
     {
      "label": "Add (Name, Relation, Mobile)",
      "does": "At a school where the office keeps the list, for the office and the admin: adds a person who may collect the child (at most ten)",
      "calls": "app/actions/early-collection.addCollectPersonAsOffice",
-     "at": "components/early-collection/CollectPanel.tsx:264"
+     "at": "components/early-collection/CollectPanel.tsx:288"
     },
     {
      "label": "Remove",
      "does": "At a school where the office keeps the list: asks first ('You are about to remove Ramesh Kumar from the people who may collect Aarav early.', 'Do you still want to remove them?', Cancel or Remove), then takes the person off; the record keeps that they were on it",
      "calls": "app/actions/early-collection.removeCollectPersonAsOffice",
-     "at": "components/early-collection/CollectPanel.tsx:118"
+     "at": "components/early-collection/CollectPanel.tsx:129"
     }
    ],
    "leadsTo": [

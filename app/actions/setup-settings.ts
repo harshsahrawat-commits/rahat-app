@@ -48,8 +48,10 @@ import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { readSchoolSettings } from "@/lib/settings/read";
 import {
+  EARLY_COLLECTION,
   parseSettingInput,
   type ClassWord,
+  type EarlyCollection,
   type SchoolSettings,
   type SettingInput,
   type SettingKey,
@@ -384,6 +386,9 @@ export async function saveParentsMayMessage(slug: string, choice: string): Promi
 
 // ─── Early collection: who may collect a child at reception ──────────────────
 
+/** What saveEarlyCollection returns: SetupResult, or nothing saved because the school's choice is another by now. */
+export type EarlyCollectionSave = SetupResult | { ok: false; error: string; present: EarlyCollection | null };
+
 /**
  * Saves who may collect a child early at reception (docs/early-collection.md;
  * audit F-012 c, F-100 c): "parents_only", "family_list" (the parents and
@@ -393,12 +398,25 @@ export async function saveParentsMayMessage(slug: string, choice: string): Promi
  * lists already saved stay on record either way. The database reads the
  * setting itself (early_collection_rule(), migration 20261222210000).
  */
-export async function saveEarlyCollection(slug: string, choice: string): Promise<SetupResult> {
+export async function saveEarlyCollection(slug: string, choice: string, believed: string): Promise<EarlyCollectionSave> {
   const parsed = parseSettingInput("early_collection", String(choice ?? ""));
   if (!parsed.ok) return inputRefusal(parsed.reason, "early_collection");
+  const was = parseSettingInput("early_collection", String(believed ?? ""));
+  if (!was.ok) return inputRefusal(was.reason, "early_collection");
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
+
+  // The page asked first, or did not, by the choice it believed saved (emptiesTheLists): a choice changed since it
+  // opened (another admin, another tab) would let the database take everyone off the lists unasked. So nothing is
+  // saved, and the page is told the present choice, so the next Save asks as it should.
+  const now = await actor.supabase.from("school_settings").select("value").eq("school_id", actor.schoolId).eq("key", "early_collection").maybeSingle();
+  if (now.error) return failed("early_collection read", now.error);
+  const present = (EARLY_COLLECTION as readonly unknown[]).includes(now.data?.value) ? (now.data!.value as EarlyCollection) : null;
+  if (present !== was.value) {
+    const words = copy.earlyCollection;
+    return { ok: false, error: words.changedElsewhere(words.options[present ?? "off"].label), present };
+  }
 
   if (parsed.value === null) return clearSetting(actor, "early_collection");
   const value = parsed.value as string;

@@ -52,6 +52,7 @@ import {
   SECTION_WORDS,
   parseSettingInput,
   type ClassWord,
+  type EarlyCollection,
   type ParentsMayMessage,
   type SchoolSettings,
   type SectionWord,
@@ -635,6 +636,8 @@ function ParentsMayMessageCard({ school, saved, copy }: { school: string; saved:
 
 const EARLY_COLLECTION_CHOICES = ["off", ...EARLY_COLLECTION] as const;
 type EarlyCollectionChoice = (typeof EARLY_COLLECTION_CHOICES)[number];
+// Family list is offered once families can keep their list on their own page: until then nobody could add to it.
+const EARLY_COLLECTION_OFFERED: readonly EarlyCollectionChoice[] = ["off", "parents_only", "office_list"];
 
 function isEarlyCollectionChoice(value: string): value is EarlyCollectionChoice {
   return (EARLY_COLLECTION_CHOICES as readonly string[]).includes(value);
@@ -649,9 +652,18 @@ function EarlyCollectionCard({ school, saved, copy }: { school: string; saved: S
   const words = copy.earlyCollection;
   const { askDelete, deleteDialog } = useDeleteConfirm();
 
-  function save(next: EarlyCollectionChoice) {
+  function save(next: EarlyCollectionChoice, believed: EarlyCollection | null) {
     const value = next === "off" ? null : next;
-    action.run(() => saveEarlyCollection(school, value ?? ""), { doneMessage: COMMON.saved, onDone: () => setCurrent(value) });
+    action.run(
+      async () => {
+        // Sent with the choice the box was asked about: when the school's is another by now, nothing is saved and the
+        // card learns the present one, so the next Save asks as it should.
+        const result = await saveEarlyCollection(school, value ?? "", believed ?? "");
+        if (!result.ok && "present" in result) setCurrent(result.present);
+        return result;
+      },
+      { doneMessage: COMMON.saved, onDone: () => setCurrent(value) },
+    );
   }
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -661,10 +673,10 @@ function EarlyCollectionCard({ school, saved, copy }: { school: string; saved: S
     // A change of who keeps the list takes everyone off every child's list (the database decides it; emptiesTheLists
     // says when): nothing is deleted on one press (the owner, 22 December 2026), so the box asks first.
     if (current && emptiesTheLists(current, next)) {
-      askDelete({ what: words.emptyWhat(current), note: words.emptyNote, verb: "remove", confirmLabel: words.emptyConfirm, onConfirm: () => save(choice) });
+      askDelete({ what: words.emptyWhat(current), note: words.emptyNote, verb: "remove", confirmLabel: words.emptyConfirm, onConfirm: () => save(choice, current) });
       return;
     }
-    save(choice);
+    save(choice, current);
   }
 
   return (
@@ -676,7 +688,7 @@ function EarlyCollectionCard({ school, saved, copy }: { school: string; saved: S
         <ChoiceGroup
           name="early-collection"
           legend={words.legend}
-          options={EARLY_COLLECTION_CHOICES.map((v) => ({ value: v, label: words.options[v].label, description: words.options[v].description }))}
+          options={EARLY_COLLECTION_OFFERED.map((v) => ({ value: v, label: words.options[v].label, description: words.options[v].description }))}
           value={choice}
           onChange={(v) => {
             if (isEarlyCollectionChoice(v)) setChoice(v);

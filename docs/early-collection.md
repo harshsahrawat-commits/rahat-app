@@ -110,14 +110,19 @@ recorded it, and, if it was recorded in error, who said so and when.
 
 - **The admin's choice:** the "Early collection" card in School set-up
   (`app/[school]/admin/settings/SettingsManager.tsx`, `saveEarlyCollection()`
-  in `app/actions/setup-settings.ts`) offers Off, Parents only, Family list and
-  Office list. Off removes the setting's row, so early collection is off again.
+  in `app/actions/setup-settings.ts`) offers Off, Parents only and Office
+  list; Family list joins it with the family's own page, as until then nobody
+  could add to that list. Off removes the setting's row, so early collection
+  is off again.
   A Save that changes who keeps the list first opens the box every delete in
   Rahat opens ("You are about to remove everyone the families have listed to
   collect a child early.", Cancel or "Save & remove"), because it takes
   everyone off every child's list; `emptiesTheLists()` in
   `lib/early-collection/collect.ts` says when, and
-  `supabase/rls.integration.test.ts` compares it with the trigger.
+  `supabase/rls.integration.test.ts` compares it with the trigger. The card
+  sends the choice it believed saved: when the school's choice changed since
+  the page opened (another admin, another tab), nothing is saved and the card
+  says the present one, so the next Save asks as it should.
 - **The child's record** (`app/[school]/students/[studentId]/`,
   `ChildEarlyCollection.tsx`, drawn by `components/early-collection/CollectPanel.tsx`):
   the school's rule for the child; for the office and the admin, "Collect
@@ -130,7 +135,10 @@ recorded it, and, if it was recorded in error, who said so and when.
   each with "Wrong entry" on the day for those `may_mark_wrong` names. The server
   actions (`app/actions/early-collection.ts`) hold no rule of their own: they
   call the database functions above and turn each refusal's hint into words
-  (`collectRefusal()` in `lib/early-collection/collect.ts`).
+  (`collectRefusal()` in `lib/early-collection/collect.ts`). Two refusals come
+  without a hint (a collection already marked or from another day, a person
+  already taken off), so the actions read that row first and say the true
+  reason ("Mrs Kapoor already marked it a wrong entry.").
 
 Not built yet: the family's list on the family's page, the attendance
 register's line and the two "For your information" items come in the next pull

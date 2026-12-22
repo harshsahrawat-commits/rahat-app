@@ -17,7 +17,8 @@
 
 import { useState } from "react";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
-import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
+import { NO_ANSWER } from "@/components/app/save-form";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { COLLECT_WORDS, ID_CHECKS, isIdCheck, type CollectParent, type IdCheck } from "@/lib/early-collection/collect";
 import type { ChildCollect } from "@/lib/early-collection/read";
@@ -59,16 +60,25 @@ export default function CollectPanel({
   className?: string;
 }) {
   const [collect, setCollect] = useState(read);
+  // A new reading from the page (another part of the record saved, and the page read itself again) replaces the one
+  // kept here, so the parents and the list "Collected by" offers are never older than the page.
+  const [given, setGiven] = useState(read);
+  if (read !== given) {
+    setGiven(read);
+    setCollect(read);
+  }
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { askDelete, deleteDialog } = useDeleteConfirm(!busy);
 
   async function run(act: () => Promise<CollectAnswer>, after?: () => void) {
     if (busy) return;
     setBusy(true);
     setError(null);
     setDone(null);
-    const answer = await act().catch(() => ({ ok: false as const, error: words.tryAgain }));
+    // No answer at all: the change may have been saved, so the words say to look before trying again (as School set-up does).
+    const answer = await act().catch(() => ({ ok: false as const, error: NO_ANSWER }));
     setBusy(false);
     if (!answer.ok) {
       setError(answer.error);
@@ -113,15 +123,20 @@ export default function CollectPanel({
                 </span>
                 {collect.mayAdd && onRemove ? (
                   // Nothing is deleted on one press (the owner, 22 December 2026): the box asks first, then closes
-                  // and the panel takes them off, showing a refusal in its own line as for every other step.
-                  <ConfirmDelete
-                    label={words.remove}
-                    ariaLabel={words.removeWho(p.name)}
-                    verb="remove"
-                    what={words.removeWhat(p.name, child)}
-                    note={words.removeNote}
-                    onConfirm={() => void run(() => onRemove(p.id))}
-                  />
+                  // and the panel takes them off, showing a refusal in its own line as for every other step. While
+                  // another step is saving, Remove cannot be pressed and an open box is dropped, so a confirmed
+                  // removal is never lost behind it.
+                  <TextButton
+                    type="button"
+                    busy={busy}
+                    aria-haspopup="dialog"
+                    aria-label={words.removeWho(p.name)}
+                    onClick={() =>
+                      askDelete({ what: words.removeWhat(p.name, child), note: words.removeNote, verb: "remove", onConfirm: () => void run(() => onRemove(p.id)) })
+                    }
+                  >
+                    {words.remove}
+                  </TextButton>
                 ) : null}
               </li>
             ))}
@@ -164,6 +179,7 @@ export default function CollectPanel({
       <div className="mt-3">
         <FormMessage error={error} done={done} />
       </div>
+      {deleteDialog}
     </section>
   );
 }
@@ -231,7 +247,15 @@ function RecordForm({
         <PrimaryButton type="submit" busy={busy}>
           {busy ? words.recording : words.record}
         </PrimaryButton>
-        <TextButton type="button" onClick={() => setOpen(false)}>
+        <TextButton
+          type="button"
+          onClick={() => {
+            // Cancel forgets who came and which ID was checked, as a save does: the next collection starts empty.
+            setOpen(false);
+            setWho("");
+            setId("");
+          }}
+        >
           {words.cancel}
         </TextButton>
       </div>

@@ -132,6 +132,12 @@ export const COLLECT_WORDS = {
   phoneLabel: "Mobile",
   notAllowed: "Only the office records a child collected early.",
   notYourList: "You can't change this list: the school chose who keeps it.",
+  /** A wrong entry someone marked since the page was read: "Mrs Kapoor already marked it a wrong entry." */
+  alreadyWrong: (by: string | null) => (by ? `${by} already marked it a wrong entry.` : "It was already marked a wrong entry."),
+  /** A wrong entry is marked on the day of the collection only, as the database allows. */
+  wrongDayOver: "A wrong entry can be marked only on the day of the collection.",
+  /** A person someone took off since the page was read. */
+  alreadyOff: (name: string) => `${name} is already off the list.`,
   signIn: "Your sign-in has ended. Sign in again, then try once more.",
   tryAgain: "Rahat couldn't save that just now. Try again in a moment.",
   noneToday: "No early collections recorded.",

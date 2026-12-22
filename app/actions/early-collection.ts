@@ -16,6 +16,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { todayInIndia } from "@/lib/attendance/register";
 import { COLLECT_WORDS, collectRefusal, isCollectHint, isIdCheck } from "@/lib/early-collection/collect";
 import { readChildCollect, type ChildCollect } from "@/lib/early-collection/read";
 import { firstNameOf } from "@/lib/requests/absence";
@@ -92,9 +93,19 @@ export async function markCollectionWrong(slug: string, input: { studentId: stri
   if (!isUuid(input.collectionId)) return { ok: false, error: words.tryAgain };
   const collectionId = input.collectionId.toLowerCase();
   // The collection must be this child's, at the school in the address: the function finds it by its id alone.
-  const row = await actor.supabase.from("early_collections").select("id").eq("id", collectionId).eq("school_id", actor.schoolId).eq("student_id", studentId).maybeSingle();
+  const row = await actor.supabase
+    .from("early_collections")
+    .select("id, collected_on, in_error_at, in_error_by_name")
+    .eq("id", collectionId)
+    .eq("school_id", actor.schoolId)
+    .eq("student_id", studentId)
+    .maybeSingle();
   if (row.error) return refusal(row.error, first, "reading the collection");
   if (!row.data) return { ok: false, error: words.notAllowed };
+  // The database refuses these two with "not allowed" alone, so the true reason is told from the row: a colleague
+  // marked it since the page was read, or the day is over (early_collection_in_error() allows only the same day).
+  if (row.data.in_error_at) return { ok: false, error: words.alreadyWrong(row.data.in_error_by_name) };
+  if (row.data.collected_on !== todayInIndia()) return { ok: false, error: words.wrongDayOver };
   const { error } = await actor.supabase.rpc("early_collection_in_error", { p_collection: collectionId });
   if (error) return refusal(error, first, "early_collection_in_error");
   return collectNow(actor, slug, studentId);
@@ -125,9 +136,17 @@ export async function removeCollectPersonAsOffice(slug: string, input: { student
   const { actor, studentId, first } = gate;
   if (!isUuid(input.personId)) return { ok: false, error: words.tryAgain };
   const personId = input.personId.toLowerCase();
-  const row = await actor.supabase.from("early_collection_people").select("id").eq("id", personId).eq("school_id", actor.schoolId).eq("student_id", studentId).maybeSingle();
+  const row = await actor.supabase
+    .from("early_collection_people")
+    .select("id, full_name, removed_at")
+    .eq("id", personId)
+    .eq("school_id", actor.schoolId)
+    .eq("student_id", studentId)
+    .maybeSingle();
   if (row.error) return refusal(row.error, first, "reading the person", words.notYourList);
   if (!row.data) return { ok: false, error: words.notYourList };
+  // Taken off by a colleague since the page was read: remove_collect_person() would refuse with "not allowed" alone.
+  if (row.data.removed_at) return { ok: false, error: words.alreadyOff(row.data.full_name) };
   const { error } = await actor.supabase.rpc("remove_collect_person", { p_person: personId });
   if (error) return refusal(error, first, "remove_collect_person", words.notYourList);
   return collectNow(actor, slug, studentId);

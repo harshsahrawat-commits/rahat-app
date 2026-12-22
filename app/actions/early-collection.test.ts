@@ -16,6 +16,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
 import { addCollectPersonAsOffice, markCollectionWrong, recordEarlyCollection, removeCollectPersonAsOffice } from "./early-collection";
+import { todayInIndia } from "@/lib/attendance/register";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -55,9 +56,13 @@ function setup(responses: MockResponses = {}) {
       "rpc.child_collect_rule": { data: [{ rule: "office_list", keeps_list: "office", may_add: true, may_record: true, may_mark_wrong: true }], error: null },
       "rpc.child_collect_parents": { data: [{ guardian_id: FATHER, full_name: "Rajesh Kumar", relation: "father" }], error: null },
       "early_collection_people.select": (chain) =>
-        chain.some((c) => c.method === "maybeSingle") ? { data: { id: UNCLE }, error: null } : { data: [PERSON_ROW], error: null },
+        chain.some((c) => c.method === "maybeSingle")
+          ? { data: { id: UNCLE, full_name: "Vikram Kumar", removed_at: null }, error: null }
+          : { data: [PERSON_ROW], error: null },
       "early_collections.select": (chain) =>
-        chain.some((c) => c.method === "maybeSingle") ? { data: { id: COLLECTION }, error: null } : { data: [COLLECTION_ROW], error: null },
+        chain.some((c) => c.method === "maybeSingle")
+          ? { data: { id: COLLECTION, collected_on: todayInIndia(), in_error_at: null, in_error_by_name: null }, error: null }
+          : { data: [COLLECTION_ROW], error: null },
       "rpc.record_early_collection": { data: COLLECTION, error: null },
       "rpc.early_collection_in_error": { data: null, error: null },
       "rpc.add_collect_person": { data: UNCLE, error: null },
@@ -170,11 +175,18 @@ describe("Mrs Gupta marks today's collection a wrong entry", () => {
   const input = { studentId: CHILD, collectionId: COLLECTION };
 
   it("asks early_collection_in_error() for a collection of this child at this school", async () => {
-    const db = setup();
+    // The read that finds the collection is checked on its own, apart from the reads that answer afterwards.
+    const looked: unknown[][] = [];
+    const db = setup({
+      "early_collections.select": (chain) => {
+        if (!chain.some((c) => c.method === "maybeSingle")) return { data: [COLLECTION_ROW], error: null };
+        looked.push(...chain.filter((c) => c.method === "eq").map((c) => c.args));
+        return { data: { id: COLLECTION, collected_on: todayInIndia(), in_error_at: null, in_error_by_name: null }, error: null };
+      },
+    });
     expect(await markCollectionWrong("sunrise", input)).toMatchObject({ ok: true });
     expect(rpcs(db)[0]).toEqual(["rpc.early_collection_in_error", { p_collection: COLLECTION }]);
-    const found = db.callsFor("early_collections").filter((c) => c.method === "eq").map((c) => c.args);
-    expect(found).toEqual(expect.arrayContaining([["id", COLLECTION], ["school_id", SCHOOL], ["student_id", CHILD]]));
+    expect(looked).toEqual([["id", COLLECTION], ["school_id", SCHOOL], ["student_id", CHILD]]);
   });
 
   it("refuses another school's collection, another child's and a made-up id without asking", async () => {
@@ -187,6 +199,20 @@ describe("Mrs Gupta marks today's collection a wrong entry", () => {
   it("says only the office may when the database refuses someone else", async () => {
     setup({ "rpc.early_collection_in_error": { data: null, error: { code: "42501" } } });
     expect(await markCollectionWrong("sunrise", input)).toEqual({ ok: false, error: "Only the office records a child collected early." });
+  });
+
+  it("says Mr Singh already marked it when he did so since the page was read, without asking the database", async () => {
+    const marked = { id: COLLECTION, collected_on: todayInIndia(), in_error_at: "2026-12-22T07:00:00Z", in_error_by_name: "Mr Singh" };
+    const db = setup({ "early_collections.select": { data: marked, error: null } });
+    expect(await markCollectionWrong("sunrise", input)).toEqual({ ok: false, error: "Mr Singh already marked it a wrong entry." });
+    expect(rpcs(db)).toEqual([]);
+  });
+
+  it("says a wrong entry can be marked only on the day of the collection when yesterday's is pressed, without asking the database", async () => {
+    const yesterday = { id: COLLECTION, collected_on: "2000-01-01", in_error_at: null, in_error_by_name: null };
+    const db = setup({ "early_collections.select": { data: yesterday, error: null } });
+    expect(await markCollectionWrong("sunrise", input)).toEqual({ ok: false, error: "A wrong entry can be marked only on the day of the collection." });
+    expect(rpcs(db)).toEqual([]);
   });
 });
 
@@ -212,11 +238,25 @@ describe("Mrs Gupta keeps the office's list of who else may collect Aarav", () =
   });
 
   it("takes his uncle off the list, a person of this child at this school only", async () => {
-    const db = setup();
+    // The read that finds the person is checked on its own, apart from the reads that answer afterwards.
+    const looked: unknown[][] = [];
+    const db = setup({
+      "early_collection_people.select": (chain) => {
+        if (!chain.some((c) => c.method === "maybeSingle")) return { data: [PERSON_ROW], error: null };
+        looked.push(...chain.filter((c) => c.method === "eq").map((c) => c.args));
+        return { data: { id: UNCLE, full_name: "Vikram Kumar", removed_at: null }, error: null };
+      },
+    });
     expect(await removeCollectPersonAsOffice("sunrise", { studentId: CHILD, personId: UNCLE })).toMatchObject({ ok: true });
     expect(rpcs(db)[0]).toEqual(["rpc.remove_collect_person", { p_person: UNCLE }]);
-    const found = db.callsFor("early_collection_people").filter((c) => c.method === "eq").map((c) => c.args);
-    expect(found).toEqual(expect.arrayContaining([["id", UNCLE], ["school_id", SCHOOL], ["student_id", CHILD]]));
+    expect(looked).toEqual([["id", UNCLE], ["school_id", SCHOOL], ["student_id", CHILD]]);
+  });
+
+  it("says his uncle is already off the list when a colleague took him off since the page was read, without asking the database", async () => {
+    const off = { id: UNCLE, full_name: "Vikram Kumar", removed_at: "2026-12-22T07:00:00Z" };
+    const db = setup({ "early_collection_people.select": { data: off, error: null } });
+    expect(await removeCollectPersonAsOffice("sunrise", { studentId: CHILD, personId: UNCLE })).toEqual({ ok: false, error: "Vikram Kumar is already off the list." });
+    expect(rpcs(db)).toEqual([]);
   });
 
   it("refuses another school's person without asking", async () => {

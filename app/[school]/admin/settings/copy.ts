@@ -151,13 +151,15 @@ export function settingsCopy(t: Terms) {
           description: "The parents, and the people the office lists on each child's record.",
         },
       },
-      note: `The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. The child's Class teacher is told at once, and the ${t.Section}'s attendance register shows when the child left. Changing who keeps the list takes everyone off it, so the family or the office adds again the people it trusts.`,
+      note: "The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. Changing who keeps the list takes everyone off it, so whoever keeps it next adds again the people it trusts.",
       /** The box a change of who keeps the list opens first: "You are about to remove everyone the families have listed …". */
       emptyWhat: (keeper: EarlyCollection) =>
         keeper === "office_list" ? "everyone the office has listed to collect a child early" : "everyone the families have listed to collect a child early",
       emptyNote: "Changing who keeps the list takes everyone off every child's list. The record keeps who was on it, and whoever keeps the list next adds again the people it trusts.",
       // The confirming button saves the choice too, so it says both (CLAUDE.md: a word that would hide what happens keeps it).
       emptyConfirm: "Save & remove",
+      /** Nothing saved: the school's choice changed since the page opened (another admin, another tab). */
+      changedElsewhere: (present: string) => `Nothing was saved: this changed since the page opened, and it is now ${present}. Save again if you still want your choice.`,
     },
     standingAnswers: {
       heading: "Reusing teachers' answers",
