@@ -54419,7 +54419,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 2: a holiday the school adds after a book was given moves the day it is due, and the child who brings it on the first open day is not late", async () => {
+    it("check 2: a holiday the school adds after a book was given moves the day it is due: 18 January 2027 made a holiday makes it the 19th", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
         await library(as);
@@ -54429,7 +54429,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await loanNow(loan_id)).due_on).toBe("2027-01-18");
         await schoolDays("closed", "2027-01-18", "2027-01-18");
         expect((await loanNow(loan_id)).due_on).toBe("2027-01-19");
-        // The same for a book due yesterday: yesterday is made a holiday, so today is the first day it can come back.
+      });
+    });
+
+    it("check 2: a book due yesterday is not late today once yesterday is made a holiday, for the Library and for the family", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const { loan_id } = await issue("1041", { child: s.stuPriA });
+        await as(null);
         const [yesterday, today] = [await dayOf(-1), await dayOf(0)];
         await givenUntil(loan_id, yesterday);
         expect(await loanNow(loan_id)).toEqual({ due_on: yesterday, days_late: 1 });
@@ -54447,6 +54455,67 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await dueDay("2027-01-02", 14, s.stuPriA)).toBe("2027-01-18");
         expect(await dueDay("2027-01-02", 14, s.stuSec)).toBe("2027-01-16");
         expect(await dueDay("2027-01-02", 14)).toBe("2027-01-16");
+      });
+    });
+
+    /** On the owner connection: one Class closed from a day to a day. */
+    async function classClosed(level: string, from: string, to: string): Promise<void> {
+      const day = one(
+        await client.query<{ id: string }>(
+          "insert into calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school) values ($1, $2, 'closed', 'Camp', $3, $4, false) returning id",
+          [S1, s.sess1, from, to],
+        ),
+      ).id;
+      await client.query("insert into calendar_day_classes (day_id, school_id, class_level_id) values ($1, $2, $3)", [day, S1, level]);
+    }
+
+    it("check 2: Aarav moves from Class 3 to Class 7 on 25 January 2027, after a break; Class 7 is at a camp until the 28th, so his book due on the 21st is due on the 29th", async () => {
+      await inTx(async () => {
+        await typedWeek();
+        await client.query("update enrollments set valid_to = '2027-01-24', status = 'section_changed' where student_id = $1 and valid_to is null", [s.stuPriA]);
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+           values ($1, $2, (select id from student_admissions where student_id = $2), $3, $4, '2027-01-25')`,
+          [S1, s.stuPriA, s.secSec, s.sess1],
+        );
+        await schoolDays("closed", "2027-01-20", "2027-01-24");
+        await classClosed(s.lvl7, "2027-01-25", "2027-01-28");
+        expect(await dueDay("2027-01-07", 14, s.stuPriA)).toBe("2027-01-29");
+        // Before the move Class 7's days are not his: Class 7 is closed on the 14th, and his book is due on it.
+        await classClosed(s.lvl7, "2027-01-14", "2027-01-15");
+        expect(await dueDay("2027-01-07", 7, s.stuPriA)).toBe("2027-01-14");
+        expect(await dueDay("2027-01-07", 7, s.stuSec)).toBe("2027-01-16");
+      });
+    });
+
+    it("check 2: a child who left Class 3 and is admitted again into Class 7, with no Section yet, follows Class 7's Saturdays and Class 7's loan days", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await client.query("update enrollments set valid_to = $2, status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA, await dayOf(-30)]);
+        await client.query("update student_admissions set left_on = $2, leaving_reason = 'Moved city' where student_id = $1", [s.stuPriA, await dayOf(-30)]);
+        await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4)", [S1, s.stuPriA, await dayOf(-5), s.lvl7]);
+        await classClosed(s.lvl3, await dayOf(20), await dayOf(20));
+        const twenty = await dayOf(20);
+        await library(as);
+        for (const [level, days] of [[s.lvl3, 7], [s.lvl7, 20]] as const) {
+          await client.query("insert into library_rules (school_id, borrower, class_level_id, loan_days, books_at_once, renewals) values ($1, 'child', $2, $3, 2, 1)", [S1, level, days]);
+        }
+        expect((await issue("1041", { child: s.stuPriA })).due_on).toBe(twenty);
+      });
+    });
+
+    it("check 2: a child who left Class 3 on 10 January 2027 and was then admitted into Class 7 by mistake: the mistake does not count, and the book follows Class 3", async () => {
+      await inTx(async () => {
+        await typedWeek();
+        await classClosed(s.lvl7, "2027-01-14", "2027-01-15");
+        await client.query("update enrollments set valid_to = '2027-01-10', status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriB]);
+        await client.query("update student_admissions set left_on = '2027-01-10', leaving_reason = 'Moved city' where student_id = $1", [s.stuPriB]);
+        await client.query(
+          `insert into student_admissions (school_id, student_id, admitted_on, class_level_id, left_on, leaving_reason, entered_in_error_at)
+           values ($1, $2, '2027-01-12', $3, '2027-01-12', 'Entered in error', now())`,
+          [S1, s.stuPriB, s.lvl7],
+        );
+        expect(await dueDay("2027-01-07", 7, s.stuPriB)).toBe("2027-01-14");
       });
     });
 
@@ -54843,7 +54912,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }
-      for (const fn of ["library_open_from(uuid, uuid, date)", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)"]) {
+      for (const fn of ["library_class_on(uuid, uuid, date)", "library_open_from(uuid, uuid, date)", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
       for (const table of ["library_books", "library_copies", "library_rules", "library_loans"]) {

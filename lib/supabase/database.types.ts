@@ -15713,6 +15713,7 @@ export type Database = {
         }[]
       }
       library_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
+      library_class_on: { Args: { p_day: string; p_student: string; s: string }; Returns: string }
       library_issue: {
         Args: { p_copy: string; p_on?: string; p_staff: string | null; p_student: string | null }
         Returns: {

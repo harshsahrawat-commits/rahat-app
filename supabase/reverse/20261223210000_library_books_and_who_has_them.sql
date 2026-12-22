@@ -28,6 +28,7 @@ drop function public.library_loans_out(uuid, uuid, uuid, uuid);
 drop function public.library_borrower_there(uuid, uuid, uuid, date);
 drop function public.library_rule_for(uuid, uuid, uuid, date);
 drop function public.library_open_from(uuid, uuid, date);
+drop function public.library_class_on(uuid, uuid, date);
 drop function public.library_add_books(uuid, jsonb);
 drop function public.library_sheet_rows(jsonb);
 drop table public.library_loans;

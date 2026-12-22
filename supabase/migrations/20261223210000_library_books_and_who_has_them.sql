@@ -405,27 +405,41 @@ grant execute on function public.library_add_books(uuid, jsonb) to authenticated
 comment on function public.library_add_books(uuid, jsonb) is
   'Adds a school''s copies, one list entry each, all or none, for whoever keeps the library: the same title, author and ISBN join one book, and an accession number already kept is left as it is. Returns the books and copies added and the copies already there.';
 
+-- The Class a child is in on a day: of their latest Section by then under
+-- their newest admission (still that one between two Sections), or the Class
+-- they were admitted into while they have no Section. A place is entered in
+-- error only together with its admission (enter_admission_in_error()), so
+-- leaving that admission out leaves the place out. Callable by no one.
+create or replace function public.library_class_on(s uuid, p_student uuid, p_day date) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+           (select sec.class_level_id
+              from public.enrollments e
+              join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
+             where e.school_id = s and e.admission_id = a.id and e.valid_from <= p_day
+             order by e.valid_from desc
+             limit 1),
+           a.class_level_id)
+    from public.student_admissions a
+   where a.school_id = s and a.student_id = p_student and a.entered_in_error_at is null
+   order by a.admitted_on desc, a.created_at desc
+   limit 1;
+$$;
+revoke execute on function public.library_class_on(uuid, uuid, date) from public, anon, authenticated, service_role;
+
 -- The first day from a day on which the borrower can bring a book back: for a
--- child the first day their own Class is open (a Class may have its own
--- Saturdays and holidays), by the Class they were last placed in by then; for
--- staff, or a child never placed, the first day the school is open. The day
--- itself when a whole year on is closed. Callable by no one.
+-- child the first day the Class they are in on that day is open (a Class may
+-- have its own Saturdays and holidays, and a child may move Class in a
+-- break); for staff the first day the school is open. The day itself when a
+-- whole year on is closed. Callable by no one.
 create or replace function public.library_open_from(s uuid, p_student uuid, p_day date) returns date
 language plpgsql stable security definer set search_path = '' as $$
 declare
   v_class uuid;
   v_day date := p_day;
 begin
-  if p_student is not null then
-    select sec.class_level_id into v_class
-      from public.enrollments e
-      join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
-     where e.school_id = s and e.student_id = p_student and e.status <> 'entered_in_error'
-       and e.valid_from <= p_day
-     order by e.valid_from desc
-     limit 1;
-  end if;
   while v_day <= p_day + 366 loop
+    v_class := public.library_class_on(s, p_student, v_day);
     if (v_class is null and public.school_open_on(s, v_day))
        or (v_class is not null and public.class_open_on(s, v_class, v_day)) then
       return v_day;
@@ -447,15 +461,7 @@ language sql stable security definer set search_path = '' as $$
     from public.library_rules r
    where r.school_id = s
      and r.borrower = case when p_staff is null then 'child' else 'staff' end
-     and (r.class_level_id is null
-          or r.class_level_id = (
-            select sec.class_level_id
-              from public.enrollments e
-              join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
-             where e.school_id = s and e.student_id = p_student and e.status <> 'entered_in_error'
-               and e.valid_from <= p_day and (e.valid_to is null or e.valid_to >= p_day)
-             order by e.valid_from desc
-             limit 1))
+     and (r.class_level_id is null or r.class_level_id = public.library_class_on(s, p_student, p_day))
    order by r.class_level_id nulls last
    limit 1;
 $$;

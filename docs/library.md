@@ -43,7 +43,10 @@ same people as the child's fees (2 December 2026).
 **When a book is due.** The day it was given plus the school's days, moved on
 to the next day the child's own Class is open, since a Class may have its own
 Saturdays and holidays; for staff, the next day the school is open
-(`library_open_from()`). For someone with a last day it is never later than
+(`library_open_from()`). A child's Class is the one they are in on each day
+tried (`library_class_on()`), so a move in a break counts, and a child with no
+Section yet is in the Class they were admitted into; their loan rule follows
+the same Class. For someone with a last day it is never later than
 that day. The loan keeps only the day the rule gives; the rest is worked out
 each time it is read (`library_loans_out()`), so a holiday added after the
 book was given, or a last day moved or cleared, needs no repair. A book is
