@@ -18,6 +18,9 @@ build, with the owner's decisions of 29 November 2026 and the eleven checks the
 work must pass, is in [the leaving plan](leaving-plan.md); each pull request
 of that plan updates this document as it lands.
 
+What happens to a child's details a year after he has left, and which of them
+stay for good, is in [a leaver's details](leavers-details.md).
+
 ## The registry and its check
 
 Before a change to the code, Graphify shows everything the change touches.
@@ -568,6 +571,9 @@ whose access has closed.
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_year_rules | set_by | staff | kept | A record of who did it, kept with their name. |  |
+| leaver_details_decisions | student_id | child | kept | What the admin decided about deleting his details a year after he left; a child who comes back is on no list, and what was decided stays as a record ([a leaver's details](leavers-details.md)). | `leaver_details_on()` |
+| leaver_details_decisions | decided_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| leaver_details_decisions | ended_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
 | leaver_file_pieces | dropped_by | account | kept | The admin who kept a passage of a leaver's file from going to another part's holder, while the passage stays kept back: letting it go again clears it, so only a standing drop names who made it. | `drop_file_piece()` |
 | leaver_file_sorts | leaver_id | staff | kept | Rahat's sort of each of her working files to a part of her work, and the admin's changes, kept as the record of where each file went; read by the admin, and by her up to the end of her last day. | `file_sort_for()`, `documents_pass_on_leavers()` |
 | leaver_file_sorts | changed_by | account | kept | The admin who sent a file to another part, or back to going as before: a record of who did it. | `change_file_part()` |

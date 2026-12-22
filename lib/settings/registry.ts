@@ -48,6 +48,12 @@
  * school names who may collect, early collection is off and nobody is recorded
  * as collecting a child (docs/early-collection.md).
  *
+ * A leaver's details (migration 20261225150000; the owner, 22 December 2026):
+ * how many months after a child's last day the school keeps his health
+ * details, the staff's notes, the family's messages and his daily attendance
+ * before they come up for deletion (12 to 120, 12 by default). Nothing goes
+ * until the admin confirms (docs/leaving.md, "A leaver's details").
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -78,6 +84,7 @@ export const SETTING_KEYS = [
   "leaver_access_days",
   "long_leave_plan_days",
   "early_collection",
+  "leaver_details_months",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -122,6 +129,14 @@ export const LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 14 } as const;
 export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
 
 /**
+ * How many months after a child's last day his details come up for deletion
+ * (the owner, 22 December 2026). Never under a year: from 13 May 2027 the
+ * country's data protection rules ask that personal data be kept at least
+ * one (Rule 8(3) of the Digital Personal Data Protection Rules, 2025).
+ */
+export const LEAVER_DETAILS_MONTHS_RANGE = { min: 12, max: 120 } as const;
+
+/**
  * Who may collect a child early (audit F-012 c, F-100 c): the parents only, or
  * the parents and the people on a list that the family keeps, or that the
  * office keeps.
@@ -159,6 +174,8 @@ export type SchoolSettings = {
   longLeavePlanDays: number;
   /** Null until the school names who may collect: early collection is off. */
   earlyCollection: EarlyCollection | null;
+  /** How many months after a child's last day his details come up for deletion. */
+  leaverDetailsMonths: number;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -177,6 +194,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   leaverAccessDays: 2,
   longLeavePlanDays: 15,
   earlyCollection: null,
+  leaverDetailsMonths: 12,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -219,12 +237,13 @@ function isWholeIn(range: { min: number; max: number }, value: unknown): value i
   return typeof value === "number" && Number.isInteger(value) && value >= range.min && value <= range.max;
 }
 
-/** The plain whole-number settings (the notice period, a long leave's plan), each with its range. */
+/** The plain whole-number settings (the notice period, a long leave's plan, a leaver's details), each with its range. */
 const NOTICE_RANGES = {
   staff_notice_days: STAFF_NOTICE_DAYS_RANGE,
   family_notice_days: FAMILY_NOTICE_DAYS_RANGE,
   leaver_access_days: LEAVER_ACCESS_DAYS_RANGE,
   long_leave_plan_days: LONG_LEAVE_PLAN_DAYS_RANGE,
+  leaver_details_months: LEAVER_DETAILS_MONTHS_RANGE,
 } as const;
 type NoticeKey = keyof typeof NOTICE_RANGES;
 const isNoticeKey = (key: string): key is NoticeKey => Object.hasOwn(NOTICE_RANGES, key);
@@ -273,6 +292,7 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "family_notice_days":
     case "leaver_access_days":
     case "long_leave_plan_days":
+    case "leaver_details_months":
       return isWholeIn(NOTICE_RANGES[key], value);
     case "early_collection":
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
@@ -308,6 +328,7 @@ export function settingsFromRows(
     else if (key === "leaver_access_days") out.leaverAccessDays = value as number;
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
     else if (key === "early_collection") out.earlyCollection = value as EarlyCollection;
+    else if (key === "leaver_details_months") out.leaverDetailsMonths = value as number;
   }
   return out;
 }
@@ -339,7 +360,7 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     return { ok: true, value: n };
   }
   if (isNoticeKey(key)) {
-    // An empty box is Rahat's default (30, 30, 2 or 15 days): the row is removed.
+    // An empty box is Rahat's default (30, 30, 2 or 15 days, or 12 months): the row is removed.
     if (text === "") return { ok: true, value: null };
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);

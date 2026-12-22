@@ -8050,6 +8050,89 @@ export type Database = {
           },
         ]
       }
+      leaver_details_decisions: {
+        Row: {
+          ask_again_on: string | null
+          decided_at: string
+          decided_by_name: string
+          decided_by_staff_id: string | null
+          decision: string
+          due_on: string
+          ended_at: string | null
+          ended_because: string | null
+          ended_by_name: string | null
+          ended_by_staff_id: string | null
+          id: string
+          last_day: string
+          reason: string | null
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          ask_again_on?: string | null
+          decided_at?: string
+          decided_by_name: string
+          decided_by_staff_id?: string | null
+          decision: string
+          due_on: string
+          ended_at?: string | null
+          ended_because?: string | null
+          ended_by_name?: string | null
+          ended_by_staff_id?: string | null
+          id?: string
+          last_day: string
+          reason?: string | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          ask_again_on?: string | null
+          decided_at?: string
+          decided_by_name?: string
+          decided_by_staff_id?: string | null
+          decision?: string
+          due_on?: string
+          ended_at?: string | null
+          ended_because?: string | null
+          ended_by_name?: string | null
+          ended_by_staff_id?: string | null
+          id?: string
+          last_day?: string
+          reason?: string | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leaver_details_decisions_decided_by_staff_id_fkey"
+            columns: ["decided_by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaver_details_decisions_ended_by_staff_id_fkey"
+            columns: ["ended_by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaver_details_decisions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaver_details_decisions_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       leaver_file_pieces: {
         Row: {
           dropped_at: string | null
@@ -14950,6 +15033,10 @@ export type Database = {
           reason: string | null
         }[]
       }
+      // Called only inside the leavers' list (no grant to anyone).
+      child_details_due_on: { Args: { s: string; stu: string }; Returns: string }
+      // Kept by hand: empty for whoever is neither the child's parent nor staff of his school.
+      child_details_kept_months: { Args: { p_student: string }; Returns: number | null }
       child_emergency_card: {
         Args: { p_student: string }
         Returns: {
@@ -15195,6 +15282,7 @@ export type Database = {
       }
       confirm_cover: { Args: { p_items: Json; p_school: string }; Returns: string[] }
       confirm_entry_twins: { Args: { p_application_ids: string[] }; Returns: string }
+      confirm_leaver_details: { Args: { p_school: string; p_students: string[] }; Returns: number }
       correct_memory: {
         Args: { p_about_on?: string; p_body: string; p_due_on?: string; p_entry: string; p_key: string }
         Returns: string
@@ -16176,6 +16264,7 @@ export type Database = {
         }[]
       }
       issued_document_readable: { Args: { p_issue: string }; Returns: boolean }
+      keep_leaver_details: { Args: { p_reason: string; p_student: string }; Returns: string }
       // The late-work helpers here are called only by requests_upkeep(); no role may call them.
       late_work_above: {
         Args: { p_asker: string; p_holder: string; p_request: string; s: string }
@@ -16316,6 +16405,68 @@ export type Database = {
           reached_on: string
           staff_id: string
           things: number
+        }[]
+      }
+      // Called only inside the leavers' list (no grant to anyone).
+      leaver_details_counts: { Args: { s: string; stu: string }; Returns: Json }
+      // Kept by hand as nullable: a child may have no admission number or
+      // Section, and nobody has decided about him yet.
+      leaver_details_due: {
+        Args: { p_school: string }
+        Returns: {
+          admission_no: string | null
+          ask_again_on: string | null
+          asked_from: string
+          class_name: string | null
+          decided_at: string | null
+          decided_by_name: string | null
+          due_on: string
+          goes: Json
+          keep_reason: string | null
+          last_day: string
+          section_name: string | null
+          status: string
+          student_id: string
+          student_name: string
+        }[]
+      }
+      leaver_details_late_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          asked_from: string
+          children: number
+          name: string
+          school_id: string
+        }[]
+      }
+      // Called only inside the leavers' list (no grant to anyone).
+      leaver_details_months: { Args: { s: string }; Returns: number }
+      // Called only inside the leavers' list (no grant to anyone). Kept by
+      // hand as nullable, as leaver_details_due above.
+      leaver_details_on: {
+        Args: { p_day: string; p_school: string }
+        Returns: {
+          admission_no: string | null
+          ask_again_on: string | null
+          asked_from: string
+          class_name: string | null
+          decided_at: string | null
+          decided_by_name: string | null
+          due_on: string
+          keep_reason: string | null
+          last_day: string
+          section_name: string | null
+          status: string
+          student_id: string
+          student_name: string
+        }[]
+      }
+      leaver_details_waiting: {
+        Args: { p_school: string }
+        Returns: {
+          asked_from: string
+          children: number
+          reads_as: string
         }[]
       }
       leaver_excerpt_body: { Args: { p_passage: string }; Returns: Json }
@@ -18538,6 +18689,7 @@ export type Database = {
       take_back_attendance_mark: { Args: { p_mark: string }; Returns: Json }
       take_back_child_leaving: { Args: { p_notice: string }; Returns: undefined }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
+      take_back_leaver_details: { Args: { p_student: string }; Returns: undefined }
       take_back_leaving_notice: { Args: { p_notice: string }; Returns: undefined }
       tap_to_complete: {
         Args: { p_signing: string }
