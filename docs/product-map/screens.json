@@ -3049,19 +3049,19 @@
      "label": "(moved in the browser)",
      "to": "/[school]/salaries/[month]",
      "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
-     "at": "components/app/MoveOn.tsx:44"
+     "at": "components/app/MoveOnNow.tsx:44"
     },
     {
      "label": "Open (if the move is slow)",
      "to": "/[school]/salaries/[month]",
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:57"
+     "at": "components/app/MoveOnNow.tsx:57"
     },
     {
      "label": "Open (plain press)",
      "to": "/[school]/salaries/[month]",
      "when": "A plain press on Open replaces this address, so Back does not send the person on again",
-     "at": "components/app/MoveOn.tsx:63"
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11088,19 +11088,19 @@
      "label": "(moved in the browser)",
      "to": "/[school]/admin/timetable",
      "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
-     "at": "components/app/MoveOn.tsx:44"
+     "at": "components/app/MoveOnNow.tsx:44"
     },
     {
      "label": "Open (if the move is slow)",
      "to": "/[school]/admin/timetable",
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:57"
+     "at": "components/app/MoveOnNow.tsx:57"
     },
     {
      "label": "Open (plain press)",
      "to": "/[school]/admin/timetable",
      "when": "A plain press on Open replaces this address, so Back does not send the person on again",
-     "at": "components/app/MoveOn.tsx:63"
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11219,19 +11219,19 @@
      "label": "(moved in the browser)",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
-     "at": "components/app/MoveOn.tsx:44"
+     "at": "components/app/MoveOnNow.tsx:44"
     },
     {
      "label": "Open (if the move is slow)",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:57"
+     "at": "components/app/MoveOnNow.tsx:57"
     },
     {
      "label": "Open (plain press)",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "A plain press on Open replaces this address, so Back does not send the person on again",
-     "at": "components/app/MoveOn.tsx:63"
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11892,19 +11892,19 @@
      "label": "(moved in the browser)",
      "to": "/[school]/admissions",
      "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
-     "at": "components/app/MoveOn.tsx:44"
+     "at": "components/app/MoveOnNow.tsx:44"
     },
     {
      "label": "Open (if the move is slow)",
      "to": "/[school]/admissions",
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:57"
+     "at": "components/app/MoveOnNow.tsx:57"
     },
     {
      "label": "Open (plain press)",
      "to": "/[school]/admissions",
      "when": "A plain press on Open replaces this address, so Back does not send the person on again",
-     "at": "components/app/MoveOn.tsx:63"
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -17148,21 +17148,21 @@
      "label": "(moved in the browser)",
      "to": null,
      "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
-     "at": "components/app/MoveOn.tsx:44",
+     "at": "components/app/MoveOnNow.tsx:44",
      "toNote": "the one group or Section the lines above name"
     },
     {
      "label": "Open (if the move is slow)",
      "to": null,
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:57",
+     "at": "components/app/MoveOnNow.tsx:57",
      "toNote": "the one group or Section the lines above name"
     },
     {
      "label": "Open (plain press)",
      "to": null,
      "when": "A plain press on Open replaces this address, so Back does not send the person on again",
-     "at": "components/app/MoveOn.tsx:63",
+     "at": "components/app/MoveOnNow.tsx:63",
      "toNote": "the one group or Section the lines above name"
     }
    ],
@@ -22790,21 +22790,21 @@
      "label": "(moved in the browser)",
      "to": null,
      "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
-     "at": "components/app/MoveOn.tsx:44",
+     "at": "components/app/MoveOnNow.tsx:44",
      "toNote": "the one group or Section the lines above name"
     },
     {
      "label": "Open (if the move is slow)",
      "to": null,
      "when": "Still on 'One moment\u2026' after a few seconds",
-     "at": "components/app/MoveOn.tsx:57",
+     "at": "components/app/MoveOnNow.tsx:57",
      "toNote": "the one group or Section the lines above name"
     },
     {
      "label": "Open (plain press)",
      "to": null,
      "when": "A plain press on Open replaces this address, so Back does not send the person on again",
-     "at": "components/app/MoveOn.tsx:63",
+     "at": "components/app/MoveOnNow.tsx:63",
      "toNote": "the one group or Section the lines above name"
     }
    ],

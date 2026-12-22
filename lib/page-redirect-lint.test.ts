@@ -93,4 +93,11 @@ describe("No page under a loading screen sends a person on with redirect() (#167
     );
     expect(hits).toEqual([]);
   });
+
+  it("reaches the browser's part only through MoveOn, so a second press always sends the person again", () => {
+    const direct = scanned.filter(
+      (file) => file !== "components/app/MoveOn.tsx" && /from\s+["'][^"']*\/MoveOnNow["']/.test(readFileSync(path.join(REPO_ROOT, file), "utf8")),
+    );
+    expect(direct).toEqual([]);
+  });
 });
