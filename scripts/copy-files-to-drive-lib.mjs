@@ -151,7 +151,7 @@ export async function copyToDrive({ supabase, folder, buckets = BUCKETS }) {
         const held = await heldOnDrive(dest);
         if (held !== null) {
           // Never overwritten, but a short file or a folder in its place is no copy, so it is counted and listed.
-          if (!held.isFile || (file.size !== undefined && held.size !== file.size)) {
+          if (!held.isFile || (file.size !== undefined && held.size !== file.size) || !copyStandsForFile(file.name, held.size, file.size)) {
             counts.short += 1;
             counts.shortPaths.push(`${bucket}/${file.name}`);
           } else counts.alreadyThere += 1;

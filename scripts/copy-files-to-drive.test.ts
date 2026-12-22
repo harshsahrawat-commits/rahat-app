@@ -126,6 +126,14 @@ describe("Copying files to the owner's hard drive", () => {
     expect(problemReport(counts)).toMatch(/short-files\.txt/);
   });
 
+  it("counts an empty file already on the drive as short when the listing gave no size", async () => {
+    const folder = await drive();
+    await mkdir(join(folder, "documents"), { recursive: true });
+    await writeFile(join(folder, "documents", "a.pdf"), "");
+    const counts = await copyToDrive({ supabase: fakeStorage({ documents: { "a.pdf": "has bytes" } }, { noSizes: true }), folder });
+    expect(counts).toMatchObject({ short: 1, alreadyThere: 0 });
+  });
+
   it("counts a failure when a file stands where a folder is needed", async () => {
     const folder = await drive();
     await mkdir(join(folder, "documents"), { recursive: true });
@@ -163,6 +171,9 @@ describe("Copying files to the owner's hard drive", () => {
   it("refuses a folder that does not exist, as an unplugged drive leaves it", async () => {
     await expect(checkFolder("/Volumes/not-plugged-in/rahat-files")).rejects.toThrow(DriveRefusal);
     await expect(checkFolder(undefined)).rejects.toThrow(DriveRefusal);
+    const folder = await drive();
+    await writeFile(join(folder, "a-file"), "x");
+    await expect(checkFolder(join(folder, "a-file"))).rejects.toThrow(DriveRefusal);
   });
 
   it("refuses a stored name that would climb out of the folder", () => {
