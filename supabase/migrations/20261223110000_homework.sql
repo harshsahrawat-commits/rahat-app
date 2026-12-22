@@ -13,8 +13,10 @@
 --      the teacher's words, with the day it is due. The same piece set for
 --      4-A and 4-B together is two rows, so moving one class's day leaves the
 --      other's alone. homework_files: the worksheets and photos on a piece.
---      Both are written only by the functions below. A piece is never erased:
---      deleting hides it from everyone and keeps who deleted it and when.
+--      homework_not_done: the children a teacher marked as not having done a
+--      piece. All three are written only by the functions below. A piece is
+--      never erased: deleting hides it from everyone and keeps who deleted it
+--      and when.
 --   §2 groups_i_set_homework(): the classes the signed-in person sets
 --      homework for today: those they teach, and one whose lesson they take
 --      today as its substitute.
@@ -28,10 +30,14 @@
 --      whom no family would read it for. Changing and deleting are any
 --      current teacher of the class's, so homework stays when a teacher
 --      leaves and her successor can change it, and the admin's.
---   §5 homework_for_child(), the one rule for which pieces are a child's: he
---      is in the class on the day it is due, or today if that is still ahead.
---      So from the day Dev moves from 4-A to 4-B, his family reads 4-B's and
---      nothing new of 4-A's. parent_child_homework() answers it to his
+--   §5 homework_is_childs(), the one rule for whose a piece is: the children
+--      in the class on the day it is due, or today if that is still ahead. So
+--      from the day Dev moves from 4-A to 4-B, his family reads 4-B's and
+--      nothing new of 4-A's. mark_homework_not_done(): from the day a piece is
+--      due, its teacher marks a child who did not do it, and can take that
+--      back. homework_class() answers her that piece's children with the
+--      marks, and nobody else. homework_for_child(): what is on a child's
+--      page, his own mark with it. parent_child_homework() answers it to his
 --      confirmed family (is_guardian_of(), with its 90 days after he leaves),
 --      child_homework() to staff, for the classes §3 lets them read.
 --   §6 homework_file(): where a worksheet's bytes are, for whoever may read
@@ -40,14 +46,15 @@
 --      days after the piece, or the worksheet, was taken away.
 --
 -- WHAT IT DOES NOT DO. No page lists homework by teacher: the principal and
--- the admin meet it on a child's own page, as his family does. No AI model
--- reads or writes homework.
+-- the admin meet it on a child's own page, as his family does. Rahat marks
+-- nobody Not done by itself, and tells a family only of its own child. No AI
+-- model reads or writes homework.
 --
 -- REFUSALS carry a hint the screens put into words: homework_not_yours,
 -- homework_words, homework_due_day, homework_no_children, homework_classes,
--- homework_file, homework_gone.
+-- homework_file, homework_gone, homework_not_due, homework_not_in_class.
 --
--- SAFE FOR THE APP DEPLOYED BEFORE IT. It adds two tables and functions, and
+-- SAFE FOR THE APP DEPLOYED BEFORE IT. It adds three tables and functions, and
 -- replaces documents_file_in_use() with a wider answer. The deployed app
 -- reads none of it.
 --
@@ -117,6 +124,23 @@ create index homework_files_file_idx on public.homework_files (file_id, school_i
 create index homework_files_school_idx on public.homework_files (school_id);
 alter table public.homework_files enable row level security;
 
+create table public.homework_not_done (
+  homework_id uuid not null,
+  student_id uuid not null,
+  school_id uuid not null,
+  marked_by uuid not null,
+  marked_at timestamptz not null default now(),
+  primary key (homework_id, student_id),
+  foreign key (homework_id, school_id) references public.homework (id, school_id) on delete cascade,
+  foreign key (student_id, school_id) references public.students (id, school_id) on delete cascade,
+  foreign key (marked_by, school_id) references public.staff (id, school_id) on delete restrict
+);
+comment on table public.homework_not_done is
+  'The children who did not do a piece of homework, as its teacher marked them from its due day on (Harsh, 22 December 2026). A row while the mark stands; taking it back removes the row, and the events ledger keeps both. Written only by mark_homework_not_done() and change_homework(); read only through homework_class(), parent_child_homework() and child_homework(), so a family reads its own child''s. 20261223110000.';
+create index homework_not_done_student_idx on public.homework_not_done (student_id, school_id);
+create index homework_not_done_school_idx on public.homework_not_done (school_id);
+alter table public.homework_not_done enable row level security;
+
 -- ─── §2 whose homework the signed-in person sets ─────────────────────────────
 
 create or replace function public.groups_i_set_homework() returns setof uuid
@@ -150,7 +174,8 @@ create policy homework_staff_read on public.homework for select to authenticated
 -- As its piece: the rule above answers for the reader.
 create policy homework_files_staff_read on public.homework_files for select to authenticated
   using (removed_at is null and homework_id in (select h.id from public.homework h));
-revoke all on public.homework, public.homework_files from anon, authenticated, service_role;
+-- Nobody reads homework_not_done itself: it has no rule and no grant.
+revoke all on public.homework, public.homework_files, public.homework_not_done from anon, authenticated, service_role;
 grant select on public.homework, public.homework_files to authenticated;
 
 -- ─── §4 setting, changing, deleting ──────────────────────────────────────────
@@ -324,6 +349,7 @@ declare
   h public.homework := public.homework_to_change(p_homework);
   v_body text := btrim(coalesce(p_body, ''));
   v_files_moved boolean;
+  v_marks_off integer := 0;
 begin
   if char_length(v_body) not between 1 and 2000 then
     raise exception 'homework is between 1 and 2000 characters'
@@ -344,16 +370,21 @@ begin
   update public.homework x
      set body = v_body, due_on = p_due_on, changed_at = now(), changed_by = public.my_staff_id(h.school_id)
    where x.id = h.id;
+  -- Given a later day, nobody is late with it any more.
+  if p_due_on > (now() at time zone 'Asia/Kolkata')::date then
+    delete from public.homework_not_done n where n.homework_id = h.id;
+    get diagnostics v_marks_off = row_count;
+  end if;
   insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
   values (h.school_id, public.my_staff_id(h.school_id), 'homework', h.id, 'homework.changed',
-          jsonb_build_object('body_before', h.body, 'due_on_before', h.due_on, 'files_changed', v_files_moved));
+          jsonb_build_object('body_before', h.body, 'due_on_before', h.due_on, 'files_changed', v_files_moved, 'not_done_taken_back', v_marks_off));
   return true;
 end;
 $$;
 revoke execute on function public.change_homework(uuid, text, date, uuid[]) from public, anon, service_role;
 grant execute on function public.change_homework(uuid, text, date, uuid[]) to authenticated;
 comment on function public.change_homework(uuid, text, date, uuid[]) is
-  'Changes a piece of homework''s words, due day and worksheets (the whole new list), by a current teacher of its class, its substitute today or the admin. What it said before is kept in the events ledger. Returns whether anything changed, so an unchanged piece is never marked changed. 20261223110000.';
+  'Changes a piece of homework''s words, due day and worksheets (the whole new list), by a current teacher of its class, its substitute today or the admin. What it said before is kept in the events ledger. Moved to a later day, it loses its Not done marks. Returns whether anything changed, so an unchanged piece is never marked changed. 20261223110000.';
 
 create or replace function public.delete_homework(p_homework uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -370,12 +401,90 @@ grant execute on function public.delete_homework(uuid) to authenticated;
 comment on function public.delete_homework(uuid) is
   'Takes a piece of homework off every family''s page and every staff screen, by a current teacher of its class, its substitute today or the admin. Its row stays with who deleted it and when. 20261223110000.';
 
--- ─── §5 a child's homework ───────────────────────────────────────────────────
+-- ─── §5 a child's homework, and whether he did it ────────────────────────────
 
--- The one rule for which pieces are a child's: not deleted, for a class he is
--- in on the day it is due, or today if that is still ahead. From 30 days
--- back (counted from his last day once he has left) onwards. Called only by
--- the functions below, each of which first decides whether its caller may ask.
+-- The one rule for whose a piece is: the children in its class on the day it
+-- is due, or today if that is still ahead. Called only by the functions below.
+create or replace function public.homework_is_childs(p_school uuid, p_group uuid, p_due_on date, p_student uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.subject_enrollments se
+     where se.teaching_group_id = p_group and se.school_id = p_school
+       and se.student_id = p_student and se.status = 'active'
+       and se.valid_from <= least(p_due_on, (now() at time zone 'Asia/Kolkata')::date)
+       and (se.valid_to is null or se.valid_to >= least(p_due_on, (now() at time zone 'Asia/Kolkata')::date))
+  );
+$$;
+revoke execute on function public.homework_is_childs(uuid, uuid, date, uuid) from public, anon, authenticated, service_role;
+
+create or replace function public.mark_homework_not_done(p_homework uuid, p_student uuid, p_not_done boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  h public.homework := public.homework_to_change(p_homework);
+  v_moved integer;
+begin
+  if p_not_done is null then
+    raise exception 'a child''s homework is marked not done, or the mark is taken back' using errcode = 'check_violation';
+  end if;
+  if p_not_done then
+    if h.due_on > (now() at time zone 'Asia/Kolkata')::date then
+      raise exception 'homework is marked not done from the day it is due'
+        using errcode = 'check_violation', hint = 'homework_not_due';
+    end if;
+    if not public.homework_is_childs(h.school_id, h.teaching_group_id, h.due_on, p_student) then
+      raise exception 'that child was not in the class on the day it was due'
+        using errcode = 'check_violation', hint = 'homework_not_in_class';
+    end if;
+    insert into public.homework_not_done (homework_id, student_id, school_id, marked_by)
+    values (h.id, p_student, h.school_id, public.my_staff_id(h.school_id))
+    on conflict (homework_id, student_id) do nothing;
+  else
+    delete from public.homework_not_done n where n.homework_id = h.id and n.student_id = p_student;
+  end if;
+  get diagnostics v_moved = row_count;
+  if v_moved > 0 then
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (h.school_id, public.my_staff_id(h.school_id), 'homework', h.id,
+            case when p_not_done then 'homework.not_done' else 'homework.not_done_taken_back' end,
+            jsonb_build_object('student_id', p_student));
+  end if;
+  return v_moved > 0;
+end;
+$$;
+revoke execute on function public.mark_homework_not_done(uuid, uuid, boolean) from public, anon, service_role;
+grant execute on function public.mark_homework_not_done(uuid, uuid, boolean) to authenticated;
+comment on function public.mark_homework_not_done(uuid, uuid, boolean) is
+  'Marks one child as not having done a piece of homework, from its due day on, or takes the mark back: by a current teacher of its class, its substitute today or the admin. Returns whether anything changed, so a second press changes nothing. Rahat itself marks nobody. 20261223110000.';
+
+create or replace function public.homework_class(p_homework uuid)
+returns table (student_id uuid, full_name text, roll_no text, not_done_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select s.id, s.full_name, place.roll_no, n.marked_at
+    from public.homework h
+    join public.students s on s.school_id = h.school_id and s.archived_at is null
+     and s.id in (select se.student_id from public.subject_enrollments se
+                   where se.teaching_group_id = h.teaching_group_id and se.school_id = h.school_id)
+     and public.homework_is_childs(h.school_id, h.teaching_group_id, h.due_on, s.id)
+    left join lateral (
+      select e.roll_no from public.enrollments e
+       where e.student_id = s.id and e.school_id = h.school_id and e.session_id = h.session_id
+       order by e.valid_from desc limit 1
+    ) place on true
+    left join public.homework_not_done n on n.homework_id = h.id and n.student_id = s.id
+   where h.id = p_homework and h.deleted_at is null
+     and (h.teaching_group_id in (select public.groups_i_set_homework())
+          or h.school_id in (select public.schools_i_admin()))
+   order by s.full_name, s.id;
+$$;
+revoke execute on function public.homework_class(uuid) from public, anon, service_role;
+grant execute on function public.homework_class(uuid) to authenticated;
+comment on function public.homework_class(uuid) is
+  'The children a piece of homework is for, with their roll numbers and when each was marked Not done, for whoever may change the piece: a current teacher of its class, its substitute today or the admin. Nobody else gets a list of who did not do their homework. 20261223110000.';
+
+-- Which pieces are on a child's page: not deleted, his by the rule above, from
+-- 30 days back (counted from his last day once he has left) onwards. Called
+-- only by the functions below, each of which first decides whether its caller
+-- may ask.
 create or replace function public.homework_for_child(p_school uuid, p_student uuid)
 returns table (
   homework_id uuid,
@@ -386,7 +495,8 @@ returns table (
   set_by_name text,
   set_at timestamptz,
   changed_at timestamptz,
-  files jsonb
+  files jsonb,
+  not_done_at timestamptz
 )
 language sql stable security definer set search_path = '' as $$
   with today as (select (now() at time zone 'Asia/Kolkata')::date as d)
@@ -396,7 +506,8 @@ language sql stable security definer set search_path = '' as $$
                             order by hf.position, hf.added_at)
              from public.homework_files hf
             where hf.homework_id = h.id and hf.school_id = h.school_id and hf.removed_at is null
-         ), '[]'::jsonb)
+         ), '[]'::jsonb),
+         (select n.marked_at from public.homework_not_done n where n.homework_id = h.id and n.student_id = p_student)
     from public.homework h
     cross join today t
     join public.teaching_groups g on g.id = h.teaching_group_id and g.school_id = h.school_id
@@ -404,13 +515,7 @@ language sql stable security definer set search_path = '' as $$
     join public.staff st on st.id = h.set_by and st.school_id = h.school_id
    where h.school_id = p_school and h.deleted_at is null
      and h.due_on >= least(t.d, coalesce(public.child_recorded_last_day(p_school, p_student), t.d)) - 30
-     and exists (
-       select 1 from public.subject_enrollments se
-        where se.teaching_group_id = h.teaching_group_id and se.school_id = h.school_id
-          and se.student_id = p_student and se.status = 'active'
-          and se.valid_from <= least(h.due_on, t.d)
-          and (se.valid_to is null or se.valid_to >= least(h.due_on, t.d))
-     );
+     and public.homework_is_childs(h.school_id, h.teaching_group_id, h.due_on, p_student);
 $$;
 revoke execute on function public.homework_for_child(uuid, uuid) from public, anon, authenticated, service_role;
 
@@ -423,10 +528,11 @@ returns table (
   set_by_name text,
   set_at timestamptz,
   changed_at timestamptz,
-  files jsonb
+  files jsonb,
+  not_done_at timestamptz
 )
 language sql stable security definer set search_path = '' as $$
-  select h.homework_id, h.subject, h.body, h.due_on, h.set_by_name, h.set_at, h.changed_at, h.files
+  select h.homework_id, h.subject, h.body, h.due_on, h.set_by_name, h.set_at, h.changed_at, h.files, h.not_done_at
     from public.students s
     cross join lateral public.homework_for_child(s.school_id, s.id) h
    where s.id = stu and s.archived_at is null and public.is_guardian_of(s.school_id, s.id)
@@ -435,7 +541,7 @@ $$;
 revoke execute on function public.parent_child_homework(uuid) from public, anon, service_role;
 grant execute on function public.parent_child_homework(uuid) to authenticated;
 comment on function public.parent_child_homework(uuid) is
-  'A confirmed parent''s read of their child''s homework, from 30 days back onwards: the subject, the words, the due day, who set it and when, when it last changed, and its worksheets (fetched through homework_file()). Only the classes he is in (homework_for_child()). Carries the confirmation gate (is_guardian_of()). 20261223110000.';
+  'A confirmed parent''s read of their child''s homework, from 30 days back onwards: the subject, the words, the due day, who set it and when, when it last changed, its worksheets (fetched through homework_file()), and when his teacher marked it Not done, if she did. Only the classes he is in (homework_for_child()). Carries the confirmation gate (is_guardian_of()). 20261223110000.';
 
 create or replace function public.child_homework(stu uuid)
 returns table (
@@ -446,10 +552,11 @@ returns table (
   set_by_name text,
   set_at timestamptz,
   changed_at timestamptz,
-  files jsonb
+  files jsonb,
+  not_done_at timestamptz
 )
 language sql stable security definer set search_path = '' as $$
-  select h.homework_id, h.subject, h.body, h.due_on, h.set_by_name, h.set_at, h.changed_at, h.files
+  select h.homework_id, h.subject, h.body, h.due_on, h.set_by_name, h.set_at, h.changed_at, h.files, h.not_done_at
     from public.students s
     cross join lateral public.homework_for_child(s.school_id, s.id) h
    where s.id = stu

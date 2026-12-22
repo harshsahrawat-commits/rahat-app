@@ -2,7 +2,8 @@
  * Homework, from the side menu, for whoever teaches a class (the owner, 22
  * December 2026: "build transport and homework now"): on the left the form
  * that sets it, on the right what each of her classes has due, soonest
- * first, by day, then the last 30 days. Each piece opens to change or delete.
+ * first, by day, then the last 30 days. Each piece opens to change or delete
+ * it, and from its due day on to mark who did not do it.
  *
  * The classes are the database's answer (groups_i_set_homework()): those the
  * person teaches, and one whose lesson they take today as its substitute.
@@ -66,7 +67,7 @@ export default async function HomeworkPage({ params }: { params: Promise<{ schoo
           </div>
           <div>
             <h2 className="font-heading font-semibold text-text text-[24px]">{COPY.list.ahead}</h2>
-            <HomeworkList items={pieces} today={today} none={COPY.list.none} fileAt={staffHomeworkFile} change={(p) => `/${school}/homework/${p.id}`} />
+            <HomeworkList items={pieces} today={today} none={COPY.list.none} fileAt={staffHomeworkFile} open={(p) => `/${school}/homework/${p.id}`} />
           </div>
         </div>
       )}

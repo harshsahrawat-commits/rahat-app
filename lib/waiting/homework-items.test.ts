@@ -18,6 +18,7 @@ const piece = (over: Partial<HomeworkRow> = {}): HomeworkRow => ({
   setAt: "2027-01-04T09:00:00Z",
   changedAt: null,
   files: [],
+  notDoneAt: null,
   ...over,
 });
 

@@ -11,6 +11,7 @@ export function homeworkItems(h: ChildHomework): HomeworkItem[] {
     setBy: p.setBy,
     setAt: p.setAt,
     changedAt: p.changedAt,
+    notDoneAt: p.notDoneAt,
     files: p.files.map((f) => ({ id: f.fileId, name: f.name })),
   }));
 }

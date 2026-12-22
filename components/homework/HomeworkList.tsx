@@ -4,21 +4,22 @@
  * comes first, under its day; the days gone by are folded away under "Past".
  * The order and the words are lib/homework/by-day.ts.
  *
- * `change` gives the address a piece is changed at, or null for one the
- * reader may only read; a family is given none. `fileAt` gives the address a
+ * `open` gives the address of the piece's own page, where whoever sets the
+ * class's homework changes it and marks who did not do it, or null for one
+ * the reader may only read; a family is given none. `fileAt` gives the address a
  * worksheet opens at, which differs between staff and a family; it opens in a
  * tab of its own, so the list stays where it was.
  *
  * No hooks, so it renders on the server and in the family's pages alike.
  */
 
-import { homeworkByDay, setLine, type HomeworkDay, type HomeworkItem } from "@/lib/homework/by-day";
+import { homeworkByDay, notDoneLine, setLine, type HomeworkDay, type HomeworkItem } from "@/lib/homework/by-day";
 import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
 import { PROSE } from "@/lib/page-frame";
 import { dayNamed } from "@/lib/recheck/copy";
 
 type Shown<T> = {
-  change?: (item: T) => string | null;
+  open?: (item: T) => string | null;
   fileAt: (fileId: string) => string;
   /** As many days a row as there is room for, measured on the list's own column (#94). */
   wide?: boolean;
@@ -53,7 +54,7 @@ export default function HomeworkList<T extends HomeworkItem>({
   );
 }
 
-function Days<T extends HomeworkItem>({ days, change, fileAt, wide = false }: { days: readonly HomeworkDay<T>[] } & Shown<T>) {
+function Days<T extends HomeworkItem>({ days, open, fileAt, wide = false }: { days: readonly HomeworkDay<T>[] } & Shown<T>) {
   const list = (
     <ul className={`mt-4 grid items-start gap-x-6 gap-y-8 ${wide ? "@3xl:grid-cols-2 @6xl:grid-cols-3" : ""}`}>
       {days.map((d) => (
@@ -61,7 +62,7 @@ function Days<T extends HomeworkItem>({ days, change, fileAt, wide = false }: { 
           <h3 className="text-[18px] font-medium text-text">{d.heading}</h3>
           <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-bg">
             {d.items.map((item) => {
-              const href = change?.(item) ?? null;
+              const href = open?.(item) ?? null;
               return (
                 <li key={item.id} className="flex flex-wrap items-start gap-x-6 gap-y-1 px-4 py-3">
                   <div className="min-w-0 flex-1 basis-[16rem]">
@@ -78,15 +79,16 @@ function Days<T extends HomeworkItem>({ days, change, fileAt, wide = false }: { 
                         ))}
                       </ul>
                     ) : null}
+                    {notDoneLine(item) ? <p className="mt-1 text-[15px] font-medium text-text">{notDoneLine(item)}</p> : null}
                     <p className="mt-1 text-[15px] text-muted">{setLine(item)}</p>
                   </div>
                   {href ? (
                     <a
                       href={href}
-                      aria-label={`Change ${item.title} homework due ${dayNamed(item.dueOn)}`}
+                      aria-label={`Open ${item.title} homework due ${dayNamed(item.dueOn)}`}
                       className={`${LINK} text-muted decoration-muted/40 hover:text-text`}
                     >
-                      Change
+                      Open
                     </a>
                   ) : null}
                 </li>

@@ -28,6 +28,8 @@ export type HomeworkRow = {
   setAt: string;
   /** When the teacher last changed it; null while it stands as it was set. */
   changedAt: string | null;
+  /** When his teacher marked it Not done, from its due day on; null for homework he did or nobody checked. */
+  notDoneAt: string | null;
   files: HomeworkFile[];
 };
 
@@ -58,6 +60,7 @@ export function toChildHomework(rows: readonly HomeworkRpcRow[], today: string):
       setBy: r.set_by_name,
       setAt: r.set_at,
       changedAt: r.changed_at,
+      notDoneAt: r.not_done_at,
       files: homeworkFilesOf(r.files),
     })),
   };

@@ -714,7 +714,7 @@ export default async function StudentRecordPage({
               today={today}
               none={HOMEWORK_COPY.child.none}
               fileAt={staffHomeworkFile}
-              change={(p) => (p.mayChange ? `/${school}/homework/${p.id}?child=${studentId}` : null)}
+              open={(p) => (p.mayChange ? `/${school}/homework/${p.id}?child=${studentId}` : null)}
               wide
             />
           </section>

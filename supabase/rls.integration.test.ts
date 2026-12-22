@@ -55339,7 +55339,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  // The ten checks of the plan "Homework in Rahat: plan for version 1" (22 December 2026) and what stands behind them. The seeded school
+  // The checks of the plan "Homework in Rahat: plan for version 1" (22 December 2026) that the database decides, by their numbers there, and what stands behind them. The seeded school
   // stands for the plan's: Class III is its Class 4, so 3-A is 4-A and 3-B is 4-B; English is its Hindi; TPRI is Mrs Rao, TSEC Mr Khan (or
   // whoever a case needs), GPAR Aarav's mother and GPAR2 Riya's father. The plan's January days are the school's next open days here.
   describe("homework: a class's teacher sets it and its children's families read it (Harsh, 22 December 2026; 20261223110000)", () => {
@@ -55347,6 +55347,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const SET = "select set_homework(gen_random_uuid(), $1::uuid[], $2, $3::date, $4::uuid[]) as ids";
     const CHANGE = "select change_homework($1, $2, $3::date, $4::uuid[]) as changed";
     const DELETE = "select delete_homework($1)";
+    const NOT_DONE = "select mark_homework_not_done($1, $2, $3) as moved";
+    const CLASS = "select student_id, full_name, roll_no, not_done_at is not null as not_done from homework_class($1)";
     type As = (uid: string | null) => Promise<void>;
     type Read = { homework_id: string; subject: string; body: string; due_on: string; set_by_name: string; changed: boolean; files: { id: string; name: string; type: string }[] };
 
@@ -55403,7 +55405,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 2: Riya's father, whose daughter is in 4-B, does not see 4-A's homework, and neither does anyone who is not that child's confirmed family", async () => {
+    it("check 1: Riya's father, whose daughter is in 4-B, does not see 4-A's homework, and neither does anyone who is not that child's confirmed family", async () => {
       await inTx(async (as) => {
         const due = await openDay(2);
         await as(TPRI);
@@ -55501,7 +55503,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 6: homework Mrs Rao deletes leaves Aarav's page and every staff screen, and its row keeps who deleted it", async () => {
+    it("check 5: homework Mrs Rao deletes leaves Aarav's page and every staff screen, and its row keeps who deleted it", async () => {
       await inTx(async (as) => {
         const due = await openDay(2);
         await as(TPRI);
@@ -55521,7 +55523,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 7: homework cannot be due on a Sunday, on a day the calendar closes for Class 4, today, or after the school year; Class 7, still open that day, can have it", async () => {
+    it("check 4: homework cannot be due on a Sunday, on a day the calendar closes for Class 4, today, or after the school year; Class 7, still open that day, can have it", async () => {
       await inTx(async (as) => {
         const now = await today();
         const holiday = await openDay(4);
@@ -55557,7 +55559,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 8: from the day Dev moves from 4-A to 4-B, his family sees 4-B's homework and nothing new from 4-A; what was due in 4-A before that day stays", async () => {
+    it("check 6: from the day Dev moves from 4-A to 4-B, his family sees 4-B's homework and nothing new from 4-A; what was due in 4-A before that day stays", async () => {
       await inTx(async (as) => {
         const now = await today();
         const before = one(await client.query<{ d: string }>(`select (${TODAY} - 1)::text as d`)).d;
@@ -55577,7 +55579,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 9: after Mrs Rao's last day her homework stays, she can no longer change it, and Mr Verma, who took over her class, can", async () => {
+    it("check 7: after Mrs Rao's last day her homework stays, she can no longer change it, and Mr Verma, who took over her class, can", async () => {
       await inTx(async (as) => {
         const due = await openDay(3);
         await as(TPRI);
@@ -55598,7 +55600,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 10: Mrs Sharma, Class teacher of 4-A, sees all of 4-A's homework and none of another Section's; the principal and the admin see on Aarav's page what his family sees; his Maths teacher only Maths", async () => {
+    it("check 8: Mrs Sharma, Class teacher of 4-A, sees all of 4-A's homework and none of another Section's; the principal and the admin see on Aarav's page what his family sees; his Maths teacher only Maths", async () => {
       await inTx(async (as) => {
         const due = await openDay(2);
         const inMaths = await maths();
@@ -55630,6 +55632,94 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(DELETE, [sums])).toBe("no error");
         await as(GPAR);
         expect(bodies(await familyReads(s.stuPriA))).toEqual(["Write page 21 again"]);
+      });
+    });
+
+    it("check 10: on the due day Mrs Rao marks Dev Not done; only his family and the staff who read his homework see it, nobody sees it before that day, and she can take it back", async () => {
+      await inTx(async (as) => {
+        const now = await today();
+        const tomorrow = await openDay(1);
+        const dueToday = await older(s.grpPriA, "Write page 12 again", now);
+        const dev = await insStudent(S1, "Dev Rao");
+        const admission = await insId("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-04-01', $3) returning id", [S1, dev, s.lvl3]);
+        await client.query("insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, '2026-04-01')", [
+          S1,
+          dev,
+          admission,
+          s.secPriA,
+          s.sess1,
+        ]);
+        await as(TPRI);
+        const [ahead] = await set([s.grpPriA], "Read page 13", tomorrow);
+        const marks = async (piece: string) => (await client.query<{ student_id: string; not_done: boolean }>(CLASS, [piece])).rows.filter((r) => r.not_done).map((r) => r.student_id);
+        // Both children are in her list, nobody marked; homework still ahead cannot be marked.
+        expect((await client.query<{ student_id: string }>(CLASS, [dueToday])).rows.map((r) => r.student_id).sort()).toEqual([s.stuPriA, dev].sort());
+        expect(await marks(dueToday)).toEqual([]);
+        expect(await hintFrom(NOT_DONE, [ahead, dev, true])).toBe("homework_not_due");
+        // Marked once; a second press changes nothing.
+        expect(one(await client.query<{ moved: boolean }>(NOT_DONE, [dueToday, dev, true])).moved).toBe(true);
+        expect(one(await client.query<{ moved: boolean }>(NOT_DONE, [dueToday, dev, true])).moved).toBe(false);
+        expect(await marks(dueToday)).toEqual([dev]);
+        // A child of another class cannot be marked on it.
+        expect(await hintFrom(NOT_DONE, [dueToday, s.stuPriB, true])).toBe("homework_not_in_class");
+        // Aarav's mother reads nothing of it, on her child's page or anywhere else.
+        const NOT_DONE_OF = "select homework_id from parent_child_homework($1) where not_done_at is not null";
+        const STAFF_NOT_DONE_OF = "select homework_id from child_homework($1) where not_done_at is not null";
+        await as(GPAR);
+        expect((await client.query(NOT_DONE_OF, [s.stuPriA])).rowCount).toBe(0);
+        expect((await client.query(NOT_DONE_OF, [dev])).rowCount).toBe(0);
+        expect((await attempt("select 1 from homework_not_done"))?.code).toBe("42501");
+        expect((await client.query(CLASS, [dueToday])).rowCount).toBe(0);
+        expect(await hintFrom(NOT_DONE, [dueToday, s.stuPriA, true])).toBe("homework_not_yours");
+        // Dev's own family does, once their link is confirmed.
+        await as(null);
+        const link = await insId("insert into student_guardians (school_id, student_id, guardian_id) select $1, $2, id from guardians where user_id = $3 and school_id = $1 returning id", [S1, dev, GPAR2]);
+        await as(GPAR2);
+        expect((await client.query(NOT_DONE_OF, [dev])).rowCount).toBe(0);
+        await as(null);
+        await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $2 where id = $1", [link, GPAR2]);
+        await as(GPAR2);
+        expect((await client.query(NOT_DONE_OF, [dev])).rows).toEqual([{ homework_id: dueToday }]);
+        // The principal reads it on Dev's page, and no list of who did not do it; she marks nobody. The admin may.
+        await as(P1);
+        expect((await client.query(STAFF_NOT_DONE_OF, [dev])).rows).toEqual([{ homework_id: dueToday }]);
+        expect((await client.query(CLASS, [dueToday])).rowCount).toBe(0);
+        expect(await hintFrom(NOT_DONE, [dueToday, dev, false])).toBe("homework_not_yours");
+        await as(P2);
+        expect((await client.query(CLASS, [dueToday])).rowCount).toBe(0);
+        await as(ADM);
+        expect(await marks(dueToday)).toEqual([dev]);
+        // Taken back, it leaves his page; the ledger keeps both, with who did it.
+        await as(TPRI);
+        expect(one(await client.query<{ moved: boolean }>(NOT_DONE, [dueToday, dev, false])).moved).toBe(true);
+        expect(one(await client.query<{ moved: boolean }>(NOT_DONE, [dueToday, dev, false])).moved).toBe(false);
+        await as(GPAR2);
+        expect((await client.query(NOT_DONE_OF, [dev])).rowCount).toBe(0);
+        await as(null);
+        expect(
+          (await client.query<{ action: string; of: string; by: string }>(
+            `select e.action, e.payload ->> 'student_id' as of, st.full_name as by from events e join staff st on st.id = e.actor_id
+              where e.entity_id = $1 and e.action like 'homework.not_done%' order by e.created_at, e.action`,
+            [dueToday],
+          )).rows,
+        ).toEqual([
+          { action: "homework.not_done", of: dev, by: "tpri" },
+          { action: "homework.not_done_taken_back", of: dev, by: "tpri" },
+        ]);
+      });
+    });
+
+    it("homework moved to a later day loses its Not done marks; a change of its words keeps them", async () => {
+      await inTx(async (as) => {
+        const piece = await older(s.grpPriA, "Write page 12 again", await today());
+        const later = await openDay(2);
+        await as(TPRI);
+        await client.query(NOT_DONE, [piece, s.stuPriA, true]);
+        const marked = async () => (await client.query<{ not_done: boolean }>(CLASS, [piece])).rows.map((r) => r.not_done);
+        await client.query(CHANGE, [piece, "Write page 21 again", await today(), []]);
+        expect(await marked()).toEqual([true]);
+        await client.query(CHANGE, [piece, "Write page 21 again", later, []]);
+        expect(await marked()).toEqual([false]);
       });
     });
 
@@ -55809,8 +55899,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "parent_child_homework(uuid)",
         "child_homework(uuid)",
         "homework_file(uuid,uuid)",
+        "mark_homework_not_done(uuid,uuid,boolean)",
+        "homework_class(uuid)",
       ];
-      const behind = ["homework_due_day_open(uuid,date)", "homework_keep_files(uuid,uuid,uuid[])", "homework_to_change(uuid)", "homework_for_child(uuid,uuid)"];
+      const behind = ["homework_is_childs(uuid,uuid,date,uuid)", "homework_due_day_open(uuid,date)", "homework_keep_files(uuid,uuid,uuid[])", "homework_to_change(uuid)", "homework_for_child(uuid,uuid)"];
       for (const fn of [...screens, ...behind]) {
         for (const role of ["anon", "authenticated", "service_role"]) {
           expect(await can(role, fn), `${role} ${fn}`).toBe(role === "authenticated" && screens.includes(fn));

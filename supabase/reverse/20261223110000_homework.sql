@@ -1,5 +1,5 @@
--- Reverse of 20261223110000_homework.sql: every piece of homework and its
--- worksheets' places go, with their functions, and documents_file_in_use()
+-- Reverse of 20261223110000_homework.sql: every piece of homework, its
+-- worksheets' places and its Not done marks go, with their functions, and documents_file_in_use()
 -- gets back its body from 20261112200000. The uploads themselves stay in
 -- files, and the clock erases those nothing else refers to 30 days after they
 -- arrived. The events ledger keeps its lines about homework.
@@ -24,12 +24,16 @@ drop function public.homework_file(uuid, uuid);
 drop function public.child_homework(uuid);
 drop function public.parent_child_homework(uuid);
 drop function public.homework_for_child(uuid, uuid);
+drop function public.homework_class(uuid);
+drop function public.mark_homework_not_done(uuid, uuid, boolean);
+drop function public.homework_is_childs(uuid, uuid, date, uuid);
 drop function public.delete_homework(uuid);
 drop function public.change_homework(uuid, text, date, uuid[]);
 drop function public.homework_to_change(uuid);
 drop function public.set_homework(uuid, uuid[], text, date, uuid[]);
 drop function public.homework_keep_files(uuid, uuid, uuid[]);
 drop function public.homework_due_day_open(uuid, date);
+drop table public.homework_not_done;
 drop table public.homework_files;
 drop table public.homework;
 drop function public.groups_i_set_homework();

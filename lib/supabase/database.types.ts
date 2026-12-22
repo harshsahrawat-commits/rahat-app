@@ -7029,6 +7029,52 @@ export type Database = {
           },
         ]
       }
+      homework_not_done: {
+        Row: {
+          homework_id: string
+          marked_at: string
+          marked_by: string
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          homework_id: string
+          marked_at?: string
+          marked_by: string
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          homework_id?: string
+          marked_at?: string
+          marked_by?: string
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_not_done_homework_id_school_id_fkey"
+            columns: ["homework_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "homework"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_not_done_marked_by_school_id_fkey"
+            columns: ["marked_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_not_done_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       identity_claims: {
         Row: {
           claim_type: string
@@ -14620,6 +14666,8 @@ export type Database = {
           due_on: string
           files: Json
           homework_id: string
+          // Kept by hand as nullable: a child who did it carries none.
+          not_done_at: string | null
           set_at: string
           set_by_name: string
           subject: string
@@ -15665,6 +15713,16 @@ export type Database = {
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       heads_department_today: { Args: { p_department: string; p_staff: string; s: string }; Returns: boolean }
       holds_ability: { Args: { p_code: string; s: string }; Returns: boolean }
+      homework_class: {
+        Args: { p_homework: string }
+        Returns: {
+          full_name: string
+          // Kept by hand as nullable, as is roll_no: most children carry none.
+          not_done_at: string | null
+          roll_no: string | null
+          student_id: string
+        }[]
+      }
       homework_due_day_open: { Args: { p_day: string; p_group: string }; Returns: boolean }
       homework_file: {
         Args: { p_file: string; p_student?: string }
@@ -15684,15 +15742,19 @@ export type Database = {
           due_on: string
           files: Json
           homework_id: string
+          // Kept by hand as nullable: a child who did it carries none.
+          not_done_at: string | null
           set_at: string
           set_by_name: string
           subject: string
           teaching_group_id: string
         }[]
       }
+      // Called only inside mark_homework_not_done(), homework_class() and homework_for_child() (no grant to anyone).
+      homework_is_childs: { Args: { p_due_on: string; p_group: string; p_school: string; p_student: string }; Returns: boolean }
       // Called only inside set_homework() and change_homework() (no grant to anyone).
       homework_keep_files: { Args: { p_files: string[]; p_homework: string; p_school: string }; Returns: boolean }
-      // Called only inside change_homework() and delete_homework() (no grant to anyone).
+      // Called only inside change_homework(), delete_homework() and mark_homework_not_done() (no grant to anyone).
       homework_to_change: {
         Args: { p_homework: string }
         Returns: {
@@ -15991,6 +16053,7 @@ export type Database = {
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
+      mark_homework_not_done: { Args: { p_homework: string; p_not_done: boolean; p_student: string }; Returns: boolean }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_pay: {
         Args: { p_items: Json; p_key: string; p_month: string; p_school: string }
@@ -16641,6 +16704,8 @@ export type Database = {
           due_on: string
           files: Json
           homework_id: string
+          // Kept by hand as nullable: a child who did it carries none.
+          not_done_at: string | null
           set_at: string
           set_by_name: string
           subject: string
