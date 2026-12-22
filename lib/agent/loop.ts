@@ -38,7 +38,7 @@
 import { streamText, type LanguageModel, type ModelMessage, type SystemModelMessage, type ToolSet } from "ai";
 import type { ProviderOptions } from "./adapters";
 import { addUsage, NO_USAGE, usageOf, type RunUsage } from "./cost";
-import type { AnyRahatTool, CardProposal, PageLink, ToolKind } from "./tools";
+import type { AnyRahatTool, CardProposal, PageLink, SaidMessage, ToolKind } from "./tools";
 
 /** About 25 steps a question (the owner's answer S, 4 November 2026). */
 export const STEP_STOP = 25;
@@ -99,6 +99,10 @@ export type LoopInput = {
   heard?: string;
   /** This question's words when the person typed every one, handed to each tool with `heard` (ToolTurn.typed, #1550). */
   typed?: string | null;
+  /** Each of the person's messages in this chat and whether they typed it (ToolTurn.said, the review of #1636). */
+  said?: readonly SaidMessage[];
+  /** Rahat's last message, which the person's words may answer (ToolTurn.rahatAsked). */
+  rahatAsked?: string | null;
 };
 
 /** A short line for a tool's result that failed, never the error's own words; the race counts a step that ends with it (race-run.ts). */
@@ -160,7 +164,9 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
         const n = calls;
         let step: LoopStep;
         try {
-          const done = await tool.run(args, options.abortSignal, input.heard === undefined ? undefined : { heard: input.heard, ...(input.typed ? { typed: input.typed } : {}) });
+          const done = await tool.run(args, options.abortSignal, input.heard === undefined
+              ? undefined
+              : { heard: input.heard, ...(input.typed ? { typed: input.typed } : {}), ...(input.said ? { said: input.said } : {}), ...(input.rahatAsked ? { rahatAsked: input.rahatAsked } : {}) });
           step = { n, callId: options.toolCallId, tool: tool.name, does: tool.does, input: asObject(args), output: done.output, line: done.line, ok: true };
           if (done.card) step.card = done.card;
           if (done.links && done.links.length > 0) step.links = done.links;

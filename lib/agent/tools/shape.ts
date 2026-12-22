@@ -103,7 +103,20 @@ export type ToolTurn = {
    * spelling (#1550).
    */
   typed?: string | null;
+  /**
+   * Each of the person's messages in this chat, oldest first, this question
+   * last, with whether they typed every word of it: a name is judged by the
+   * message it came in, typed or spoken, and a Section named before it says
+   * nothing of which child it is (the review of #1636). Absent, `heard` is
+   * read one message a line, the last typed when `typed` says so.
+   */
+  said?: readonly SaidMessage[];
+  /** Rahat's last message in this chat, when the person's words answer it: "yes" to "Did you mean Vinay Kumar?" picks Vinay. */
+  rahatAsked?: string | null;
 };
+
+/** One of the person's messages in a chat, and whether they typed every word of it (#1550). */
+export type SaidMessage = { words: string; typed: boolean };
 
 /** A tool of any input, as a list of them holds it. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
