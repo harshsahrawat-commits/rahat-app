@@ -772,10 +772,11 @@ yet.
 - **Endings.** Closing a group ends its places, posts and teachers' time in
   charge the day before; opened again, it starts empty. A child's last day ends
   his places and posts (`docs/leaving.md`), and the list before Save names them.
-  A teacher's time in charge ends on her own last day; the database's leaving
-  list and day-after card give each group she has, with whoever is in charge of
-  it after her, or nobody (migration `20261223190000`). One closed after she
-  left and opened again no longer points at her (`last_closed_on` keeps the day).
+  A teacher's time in charge ends on her own last day: before it is saved, the
+  admin's list names each group she has, with whoever is in charge of it after
+  her, and one that nobody has is still on the admin's day-after card
+  (migration `20261223190000`; `docs/leaving.md`). One closed after she left and
+  opened again no longer points at her (`last_closed_on` keeps the day).
 - **Who sees them:** every member of staff of the school, as they see who is in
   which Section; a family its own child's groups, with who is in charge.
 

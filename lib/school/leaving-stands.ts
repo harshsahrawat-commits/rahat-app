@@ -13,6 +13,7 @@
  */
 
 import { dayInWords, dayWithWeekday } from "./dates";
+import type { StudentGroupKind } from "./student-groups";
 
 /** One thing that stands on a person after their last day, with names already read. */
 export type StandItem =
@@ -26,6 +27,8 @@ export type StandItem =
   /** A class she teaches: handed over with Apply (to `handedTo`, from `from`), or not, when it needs a substitute arranged by `takers`. */
   | { kind: "lesson"; lesson: string; handedTo: string | null; from: string | null; takers: readonly string[] }
   | { kind: "classTeacher"; section: string; takers: readonly string[] }
+  /** A house, a club or a team in her charge; `takers` are in charge of it the day after (migration 20261223190000). */
+  | { kind: "studentGroup"; name: string; of: StudentGroupKind; takers: readonly string[] }
   | { kind: "signature"; title: string; takers: readonly string[] }
   /** A notice of hers still collecting answers after the day; `takers` hold it besides the admin. */
   | { kind: "notice"; title: string; due: string; takers: readonly string[] }
@@ -41,6 +44,7 @@ export const STAND_ORDER: readonly StandItem["kind"][] = [
   "handling",
   "lesson",
   "classTeacher",
+  "studentGroup",
   "job",
   "head",
   "signature",
@@ -173,6 +177,14 @@ export function standLine(item: StandItem): { what: string; then: string } {
             ? `${andNames(item.takers)} ${item.takers.length === 1 ? "is" : "are"} ${item.section}'s Class teacher after them.`
             : `${item.section} has no Class teacher after their last day: choose one, or hand it over with the plan for their notice period.`,
       };
+    case "studentGroup":
+      return {
+        what: `${item.name}, a ${item.of} they are in charge of`,
+        then:
+          item.takers.length > 0
+            ? `${andNames(item.takers)} ${item.takers.length === 1 ? "is" : "are"} in charge of it after them.`
+            : "Nobody is in charge of it after their last day: add someone in Clubs, houses and teams, in School set-up.",
+      };
     case "signature":
       return {
         what: `“${item.title}”, waiting for their signature`,
@@ -207,7 +219,7 @@ export function standLine(item: StandItem): { what: string; then: string } {
 export type ChildStandItem =
   | { kind: "group"; group: string }
   /** A house, a club or a team (student_group_members, 20261223080000). */
-  | { kind: "studentGroup"; name: string; of: "house" | "club" | "team" }
+  | { kind: "studentGroup"; name: string; of: StudentGroupKind }
   /** A test the person may not open comes with no name or day (assessments_read). */
   | { kind: "test"; title: string | null; group: string; on: string | null }
   | { kind: "notice"; title: string; due: string }
