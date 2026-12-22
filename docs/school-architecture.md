@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at 4960ac1
+verified: 2026-12-22 at 01be058
 ---
 
 # How Rahat understands a school
@@ -1764,14 +1764,14 @@ The owner's decisions:
   staff sees his medicines and the emergency contacts in "In an emergency",
   and "Changes by the family" lists the same changes, each to whoever reads
   that detail; nothing there can be changed. Who hears of a family's change
-  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a
-  line in "For your information" for the child's Class teacher and the
-  medical room, a change of name or date of birth one in the office's, and a
-  phone, address or email change tells nobody; since migration
-  `20261222130000` `family_changes_to_tell_me()` gives each member of staff
-  those lines, shown under "For your information" on their home page. Not
-  built yet: confirming again each session, and the office's screen for the
-  APAAR ID and PEN after admission.
+  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a line
+  in "For your information" for the child's Class teacher and the medical
+  room, a change of name or date of birth one in the office's, and a phone,
+  address or email change tells nobody; since migration `20261222130000`
+  `family_changes_to_tell_me()` gives each member of staff those lines (the
+  list does not show them yet). Not built yet: confirming again each
+  session, and the office's screen for the APAAR ID and PEN after
+  admission.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
@@ -1855,10 +1855,12 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   `family_child_health()`. Whoever reads a child's full health but the admin
   adds dated notes ("inhaler used at 10:40 on 3 December", audit F-002 b; the
   families plan, reading 1) through `add_health_note()`, kept in
-  `student_health_notes`, read as the health is and never by the family.
-  The family changes the facts under "Health" on its own page; on the
-  child's page "Health" shows the facts and the dated notes, with "Change"
-  for the medical room and "Add note" for the readers but the admin.
+  `student_health_notes`, read as the health is and never by the family; no
+  note is added once the child is archived or his last day has passed. The
+  rule is `staff_may_add_health_note()` (`20261222135000`), which
+  `add_health_note()` checks and the child's page asks before it offers "Add
+  note".
+  Not built yet: the screens for these.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's

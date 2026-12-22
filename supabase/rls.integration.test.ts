@@ -49,6 +49,7 @@ import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
 import { claimLines, linesPaise } from "../lib/parent/fees";
+import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
@@ -14778,6 +14779,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect((await attempt("select family_change_health($1, 'allergies', 'Dust', $2)", [s.stuPriA, mother]))?.code).toBe("42501");
             await as(MED);
             expect((await attempt("select add_health_note($1, 'Seen')", [s.stuPriA]))?.code).toBe("42501");
+          });
+        });
+
+        it("The child's page offers Add note to exactly those whose note is saved: each member of staff while Kabir is at the school, after his last day and once he is archived (review of #1518; 20261222135000)", async () => {
+          // The page asks staff_may_add_health_note() before offering "Add note";
+          // add_health_note() saves the note. Compared here for each person, so the
+          // button never shows where the note is refused (CLAUDE.md, a rule the
+          // database decides).
+          const people = [TPRI, CT3, MED, ADM, OFF, TSEC, P1, CNS, GPAR];
+          const compare = async (as: (uid: string | null) => Promise<void>, when: string) => {
+            const offered: string[] = [];
+            for (const uid of people) {
+              await as(uid);
+              const may = (await rowOf<{ may: boolean }>("select staff_may_add_health_note($1) as may", [s.stuPriA])).may;
+              const saved = (await attempt("select add_health_note($1, 'Seen in the medical room')", [s.stuPriA])) === null;
+              expect(saved, `${when}: ${uid}`).toBe(may);
+              if (may) offered.push(uid);
+            }
+            return offered;
+          };
+          await inTx(async (as) => {
+            await family();
+            expect(await compare(as, "at the school")).toEqual([TPRI, CT3, MED, P1, CNS]);
+            await as(null);
+            await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+            await client.query(`update student_admissions set left_on = ${TODAY} - 1, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+            expect(await compare(as, "after his last day")).toEqual([]);
+          });
+          await inTx(async (as) => {
+            await as(null);
+            await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+            expect(await compare(as, "archived")).toEqual([]);
           });
         });
       });
@@ -53641,6 +53674,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Nothing is left: the screen offers no line, and one more line is refused by the database too.
         expect(claimLines(await rows(), chosen)).toBeNull();
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "upi", "712345678901", JSON.stringify([{ head_id: p.tuition, month: "2026-12-01", amount: "0.01" }])])).toBe("fees_pay_too_much");
+      });
+    });
+
+    it("Online payments fills in from a school's QR only a UPI ID the database saves, and a pasted account number with spaces saves whole", async () => {
+      await inTx(async (as) => {
+        await kabirOwes(as);
+        const ids = ["nextgen.school@okaxis", "a@ybl", "NextGen.School@OKAXIS", "9876543210@paytm", "x_y-z@upi", ".school@okaxis", "-a@ybl", "a@ok.axis", "a@1bank", "a@b", "a@okaxis-1", "no-at-sign", "a@@ybl"];
+        for (const id of ids) {
+          const read = upiPayeeFrom(`upi://pay?pa=${encodeURIComponent(id)}&pn=NextGen%20Public%20School`);
+          // What Online payments would save from the QR, saved as Mr Arun saves it.
+          const saved = (await hintFrom("select fees_set_pay_ways($1, true, $2, 'NextGen Public School', null, false, null, null, null, null)", [S1, read?.upiId ?? id])) === "no error";
+          expect(read !== null, `the QR's ${id}`).toBe(saved);
+        }
+        expect(upiPayeeFrom("upi://pay?pa=a@ybl&pn=A")?.upiId).toBe("a@ybl");
+        await setWays({ bank: true, holder: "NextGen Public School", account: "5010 0123 4567 8901", ifsc: "HDFC0001234" });
+        expect(one(await client.query<{ bank_account: string }>("select bank_account from fees_pay_ways($1, null)", [S1])).bank_account).toBe("5010012345678901");
       });
     });
 

@@ -59,6 +59,11 @@ describe("app/team: the Rahat team's area is the team's alone", () => {
     expect(page.indexOf("hasTypedTeamCode()")).toBeLessThan(page.indexOf('rpc("team_schools")'));
   });
 
+  it("the layout sends a sign-in that began with the password and still owes the code to /sign-in/team/code before it asks the database who is on the team, which answers no until the code is typed (#1003)", () => {
+    expect(layout).toMatch(/if \(await teamCodeStepDue\(\)\) redirect\(TEAM_CODE_SIGN_IN\);/);
+    expect(layout.indexOf("teamCodeStepDue()")).toBeLessThan(layout.indexOf("isRahatTeam())) {"));
+  });
+
   it("the layout asks the database who is on the team, and shows anyone else the not-found view, returned and never thrown", () => {
     expect(layout).toMatch(/if \(!\(await isRahatTeam\(\)\)\) \{\s*return \(\s*<>\s*<NotFoundHeader \/>/);
     expect(layout).not.toMatch(/notFound\(\)/);

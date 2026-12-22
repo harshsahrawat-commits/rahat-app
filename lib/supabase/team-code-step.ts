@@ -11,7 +11,7 @@ import type { Database } from "./database.types";
 
 /** The part of a Supabase client this needs: its checked claims. */
 type ClaimsReader = {
-  auth: { getClaims: (jwt?: string) => Promise<{ data: { claims: { aal?: unknown } } | null; error: unknown }> };
+  auth: { getClaims: (jwt?: string) => Promise<{ data: { claims: { aal?: unknown; amr?: unknown } } | null; error: unknown }> };
 };
 
 /**
@@ -25,6 +25,23 @@ export async function teamCodeTyped(supabase: ClaimsReader, token?: string): Pro
   const { data, error } = await supabase.auth.getClaims(token);
   if (error || !data) return false;
   return data.claims.aal === "aal2";
+}
+
+/**
+ * True while a sign-in that began with a password has not typed the code yet:
+ * Supabase lists the ways a sign-in was proved in its `amr` claim, and only
+ * the Rahat team can sign in with a password (migration 20261221233000). This
+ * is how the code page, the team's layout and /app know to ask for the code
+ * without asking is_rahat_team(), which answers no until the code is typed
+ * once the team's database step lands. False when the claims cannot be
+ * checked, and for an emailed code's sign-in, which is never asked for one.
+ */
+export async function codeStepDue(supabase: ClaimsReader): Promise<boolean> {
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data) return false;
+  const { aal, amr } = data.claims;
+  const byPassword = Array.isArray(amr) && amr.some((entry) => (entry as { method?: unknown } | null)?.method === "password");
+  return byPassword && aal !== "aal2";
 }
 
 /**

@@ -304,3 +304,100 @@ export type FeesPayError = keyof typeof FEES_PAY_ERRORS;
 export function feesPayError(raw: unknown): string | null {
   return typeof raw === "string" && raw in FEES_PAY_ERRORS ? FEES_PAY_ERRORS[raw as FeesPayError] : null;
 }
+
+/** Online payments (docs/fees.md, part 7): the ways families may pay the school from Rahat. */
+export const FEES_WAYS_WORDS = {
+  title: "Online payments",
+  back: "Fees",
+  intro: "Families pay the school directly, by UPI or bank transfer, then tell Rahat the bank's reference. You confirm each payment once it reaches the school's bank, and only then is the receipt made.",
+  upi: "UPI",
+  upiOn: "Accept UPI",
+  qr: "QR picture",
+  qrHint: "A photo or screenshot of the school's own UPI QR, as the bank gave it. Rahat reads the UPI ID and name from it; nothing is uploaded.",
+  reading: "Reading the QR…",
+  read: "Read from the QR. Check them before saving.",
+  unreadable: "Rahat couldn't find a UPI QR in that picture. Try a sharper one, or type the UPI ID and name below.",
+  notUpi: "That QR isn't a UPI payment code Rahat can read. Type the UPI ID and name below.",
+  upiId: "UPI ID",
+  upiIdHint: "Such as nextgen.school@okaxis.",
+  upiName: "Name",
+  upiNameHint: "The name families' apps show, as on the QR.",
+  merchantCode: "Merchant code",
+  merchantCodeHint: "Four digits, on a bank's merchant QR only.",
+  bank: "Bank transfer",
+  bankOn: "Accept transfers",
+  holder: "Account holder",
+  account: "Account number",
+  ifsc: "IFSC",
+  bankName: "Bank",
+  optional: "Optional",
+  save: "Save",
+  saved: "Saved. Families see the ways switched on when they open Fees.",
+  toConfirm: "To confirm",
+  link: "Online payments",
+} as const;
+
+export const FEES_WAYS_ERRORS = {
+  sign_in: "Sign in again to change the ways to pay.",
+  not_yours: "Only whoever keeps fees at this school, and the admin, changes the ways to pay.",
+  try_again: "Couldn't save just now. Try again.",
+  upi_id: "Type the school's UPI ID, such as nextgen.school@okaxis.",
+  upi_name: "Type the name the payment goes to, in up to 100 letters.",
+  upi_code: "A merchant code is four digits. Leave it empty for a UPI ID that isn't a merchant's.",
+  bank_holder: "Type the account holder's name, in up to 100 letters.",
+  bank_account: "Type the account number: 9 to 18 digits.",
+  bank_ifsc: "Type the IFSC: 11 letters and digits, such as HDFC0001234.",
+  bank_name: "Type the bank's name in up to 100 letters, or leave it empty.",
+} as const;
+
+export type FeesWaysError = keyof typeof FEES_WAYS_ERRORS;
+
+export function feesWaysError(raw: unknown): string | null {
+  return typeof raw === "string" && raw in FEES_WAYS_ERRORS ? FEES_WAYS_ERRORS[raw as FeesWaysError] : null;
+}
+
+/** Payments to confirm (docs/fees.md, part 7): the families' "I've paid", waiting for Accounts. */
+export const FEES_CLAIMS_WORDS = {
+  title: "Payments to confirm",
+  back: "Fees",
+  intro: "Families who paid the school directly and gave the bank's reference. Find each in the school's bank statement by its reference or its note, then confirm it, which makes the receipt, or say it didn't arrive.",
+  none: "Nothing to confirm. Families' payments appear here when they press I've paid.",
+  child: "Child",
+  paidBy: "Paid by",
+  amount: "Amount",
+  months: "Months",
+  reference: "Reference",
+  note: "Note",
+  paidOn: "Paid on",
+  ways: { upi: "UPI", bank_transfer: "Bank transfer" } as Record<string, string>,
+  receivedOn: "Received on",
+  receivedOnHint: "The day it reached the school's bank. Empty: the day the family gave.",
+  confirm: "Confirm",
+  notReceived: "Not received",
+  why: "Note",
+  whyHint: "For the family, optional, such as: Not in our statement by 28 December. Please check with your bank.",
+  confirmed: (number: string) => `Confirmed. Receipt ${number} is in the child's documents, and the family sees it.`,
+  confirmedNotShown: (number: string) =>
+    `Confirmed with receipt ${number}, but Rahat couldn't show it to the family. The admin can show it from the child's documents.`,
+  confirmedNotPrinted:
+    "Confirmed, but Rahat couldn't print its receipt just now. Print it again from the child's fees page in ten minutes; it gets a new number.",
+  toldNotReceived: "Done. The family is told it didn't arrive, and those months are owed again.",
+} as const;
+
+export const FEES_CLAIMS_ERRORS = {
+  sign_in: "Sign in again to confirm a payment.",
+  not_yours: "Only whoever keeps fees at this school, and the admin, confirms a family's payment.",
+  try_again: "Couldn't save just now. Try again.",
+  standing: "That payment is already confirmed or marked not received. Reload the page.",
+  day: "Choose a day from when the family paid up to today.",
+  too_much: "Those months were paid another way meanwhile, so this can't be confirmed. Mark it not received with a note, and refund the family if the money arrived.",
+  note: "Keep the note to 300 letters.",
+  no_prefix: "The school has no document number prefix yet, so Rahat can't number a receipt. The admin sets it in School set-up › Documents.",
+  not_printed: FEES_CLAIMS_WORDS.confirmedNotPrinted,
+} as const;
+
+export type FeesClaimsError = keyof typeof FEES_CLAIMS_ERRORS;
+
+export function feesClaimsError(raw: unknown): string | null {
+  return typeof raw === "string" && raw in FEES_CLAIMS_ERRORS ? FEES_CLAIMS_ERRORS[raw as FeesClaimsError] : null;
+}

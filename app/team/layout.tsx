@@ -5,7 +5,7 @@ import { signOut } from "@/app/actions/auth";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { TEAM_CODE_SIGN_IN } from "@/lib/feature-flags";
-import { hasTypedTeamCode, isRahatTeam } from "@/lib/supabase/access";
+import { hasTypedTeamCode, isRahatTeam, teamCodeStepDue } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { TEAM_COPY } from "./team-view";
@@ -45,6 +45,13 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   // Belt and braces: middleware already sends a signed-out visitor to sign in.
   if (!user) redirect("/sign-in");
 
+  // A sign-in that began with the password and has not typed the
+  // authenticator app's code yet types it first (#1003), before the database
+  // is asked who is on the team: is_rahat_team() answers no until the code is
+  // typed. Only the team can sign in with a password, so nobody else is sent
+  // to the code step.
+  if (await teamCodeStepDue()) redirect(TEAM_CODE_SIGN_IN);
+
   if (!(await isRahatTeam())) {
     return (
       <>
@@ -56,9 +63,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
     );
   }
 
-  // The password alone opens nothing here: a member who has not typed the
-  // authenticator app's code yet types it first (#1003). Asked only once the
-  // person is known to be on the team, so nobody else learns the step exists.
+  // Belt and braces: the password alone opens nothing here (#1003).
   if (!(await hasTypedTeamCode())) redirect(TEAM_CODE_SIGN_IN);
 
   // The member's own name as the team recorded it; their address stands in
