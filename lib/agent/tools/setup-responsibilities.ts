@@ -44,6 +44,7 @@ import {
   ResponsibilityKindRef,
   SETUP_DUTY_TITLES,
 } from "../changes/setup-responsibilities";
+import { andWords } from "../changes/setup-teaching";
 import { findSection, type StaffToolContext } from "./context";
 import { classNamed } from "./office";
 import { card, not, notTheAdmin, REAL_SETUP_READS, SESSION, sessionNamed, squash, type SetupClass, type SetupReads } from "./setup";
@@ -327,7 +328,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     name: "change_responsibility",
     does: "draft",
     description: [
-      "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day, with where it applies if anywhere (a Section, a Class or a subject; for in charge of a part of the school, its classes, none for the whole school; for Leave approver, its classes and its switched-on departments, such as Finance or the Office, none of either for the whole school); end ends the one they hold on their last day.",
+      "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day, with where it applies if anywhere (a Section, a Class or a subject; for in charge of a part of the school, its classes, none for the whole school; for Leave approver, its classes and its switched-on departments, such as Finance or the Office, none of either for the whole school); end ends the one they hold on their last day, all of it, so name a Leave approver's classes or departments only when the admin did.",
       "responsibility is its name on the school's list. on is the first day for give and the last day for end, YYYY-MM-DD; null for today. Neither can be undone from the card. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -362,12 +363,38 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       }
 
       if (a.do === "end") {
-        const mine = r.held.filter((h) => h.staffId === p.id && h.code === k.code && (!section || h.sectionId === section.id));
+        // A Leave approver's places are its Classes and departments (audit F-059),
+        // and an end ends all of a row: when the admin names places, end only a row
+        // held for just those, never one that also reaches a place not named. An end
+        // may name a department switched off since.
+        if ((a.departments ?? []).length > 0 && k.code !== "leave_approver") return not(`${k.label} is not given for departments: only Leave approver is.`, "Not for departments");
+        const placeClasses: SetupClass[] = [];
+        const placeDepartments: DutyDepartment[] = [];
+        if (k.code === "leave_approver") {
+          for (const asked of [...(a.className ? [a.className] : []), ...(a.classes ?? [])]) {
+            const c = classOf(asked);
+            if ("output" in c) return c;
+            if (!placeClasses.includes(c)) placeClasses.push(c);
+          }
+          for (const asked of a.departments ?? []) {
+            const d = r.departments.find((x) => squash(x.name) === squash(asked));
+            if (!d) return { output: { notFound: `No department called "${asked}".`, departments: r.departments.map((x) => x.name) }, line: "Which department?" };
+            if (!placeDepartments.includes(d)) placeDepartments.push(d);
+          }
+        }
+        const placesNamed = placeClasses.length + placeDepartments.length > 0;
+        const just = (ids: readonly string[] | null, want: readonly { id: string }[]) => (ids ?? []).length === want.length && want.every((w) => (ids ?? []).includes(w.id));
+        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
+        const mine = held.filter((h) => (!section || h.sectionId === section.id) && (!placesNamed || (just(h.classIds, placeClasses) && just(h.departmentIds, placeDepartments))));
         // The ones an end on that day changes: no last day, or a later one (#647).
         const theirs = mine.filter((h) => endsAfter(h.to, day));
         if (theirs.length === 0) {
           const ending = mine.find((h) => h.to !== null && h.to >= ctx.today);
-          return ending ? not(`${p.name}'s time as ${r.what(ending)} already ends on ${formatDate(ending.to)}.`, "Already ending") : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
+          if (ending) return not(`${p.name}'s time as ${r.what(ending)} already ends on ${formatDate(ending.to)}.`, "Already ending");
+          const otherwise = placesNamed ? held.filter((h) => endsAfter(h.to, day)) : [];
+          return otherwise.length > 0
+            ? not(`${p.name} holds ${andWords(otherwise.map(r.what))}, not just what was named, and an end ends all of it: ask the admin.`, "Held differently")
+            : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
         }
         if (theirs.length > 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
         const h = theirs[0]!;

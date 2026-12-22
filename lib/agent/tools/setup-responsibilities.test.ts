@@ -185,6 +185,28 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     });
   });
 
+  // An end ends all of a row: naming one department or Class must never end the Leave approver's other places too.
+  it("ends Tarun's (teacher) Leave approver for Class I and Finance only when the admin names just those or nothing: naming Finance, the Office or Class I alone ends nothing", async () => {
+    const LEAVE: DutyKind = { code: "leave_approver", label: "Leave approver", builtIn: false, preset: true, archived: false, scope: "classes" };
+    const holding = (row: Partial<DutyHeld>) => asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]), held: vi.fn(async () => [...HELD, at(86, 61, "leave_approver", row)]) }));
+    const tarun = holding({ classIds: [uid(11)], departmentIds: [uid(91)] });
+    const end = (tools: AnyRahatTool[], over: object) => run(tools, "change_responsibility", { ...DUTY, do: "end", responsibility: "Leave approver", person: "Tarun", ...over });
+    for (const over of [{ departments: ["Finance"] }, { departments: ["Office"] }, { classes: ["Class I"] }, { className: "Class I" }, { classes: ["Class I"], departments: ["Finance", "Office"] }]) {
+      expect((await end(tarun, over)).card, JSON.stringify(over)).toBeUndefined();
+    }
+    expect((await end(tarun, { departments: ["Office"] })).output).toMatchObject({ notProposed: expect.stringContaining("Leave approver (Class I and Finance), not just what was named") });
+    expect((await end(tarun, { departments: ["Atlantis"] })).output).toMatchObject({ notFound: expect.stringContaining("Atlantis") });
+    const ends = { tool: "end_responsibility", proposal: { assignmentId: uid(86), what: "Leave approver (Class I and Finance)" } };
+    expect((await end(tarun, { classes: ["Class I"], departments: ["finance"] })).card).toMatchObject(ends);
+    expect((await end(tarun, {})).card).toMatchObject(ends);
+    // A department switched off since can still be named to end the one held for it.
+    expect((await end(holding({ departmentIds: [uid(93)] }), { departments: ["Library"] })).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(86) } });
+    // Only a Leave approver is held for departments.
+    expect((await run(asAdmin(), "change_responsibility", { ...DUTY, do: "end", responsibility: "Head of department", person: "Sunita", departments: ["Finance"] })).output).toMatchObject({
+      notProposed: expect.stringContaining("only Leave approver"),
+    });
+  });
+
   it("ends a responsibility a person holds, on its last day", async () => {
     const end = await run(asAdmin(), "change_responsibility", { ...DUTY, do: "end", responsibility: "Head of department", person: "Sunita" });
     expect(end.card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(83), what: "Head of department (Mathematics)", on: "2026-11-05" } });
