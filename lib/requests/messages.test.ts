@@ -14,6 +14,7 @@ import {
   MESSAGES_WORDS,
   onStaffLists,
   personValue,
+  pickerHint,
   pickerMatches,
   PICKER_FIRST,
   waitingCount,
@@ -413,6 +414,17 @@ describe("the New message picker", () => {
     expect(pickerMatches(all, "PRINCIPAL").shown.map((p) => p.name)).toEqual(["Colleague 3"]);
     expect(pickerMatches(all, "ritu 3-a").shown).toEqual([teacher]);
     expect(pickerMatches(all, "nobody").shown).toEqual([]);
+  });
+
+  it("says under each choice who can read it, and under Finance, when the principal asks about a late salary question, that only those in it who look after salaries can (audit F-034 b and F-129, 20261222220000)", () => {
+    const finance = person({ kind: "department", staffId: null, departmentId: "d-fin", name: "Finance", label: "Fees, salaries and payslips." });
+    const officeForSalaries = person({ kind: "department", staffId: null, departmentId: "d-office", name: "The office" });
+    expect(pickerHint(finance, null)).toBe("Fees, salaries and payslips. Everyone in it can read it; whoever opens it first is handling it.");
+    expect(pickerHint(finance, "payslips")).toBe("Fees, salaries and payslips. Only those in it who look after salaries can read it.");
+    expect(pickerHint(officeForSalaries, "payslips")).toBe("Only those in it who look after salaries can read it.");
+    expect(pickerHint(theOffice, null)).toBe(MESSAGES_WORDS.compose.officeHint);
+    expect(pickerHint(family, null)).toBe(MESSAGES_WORDS.compose.familyHint);
+    expect(pickerHint(teacher, "payslips")).toBe("Class teacher of 3-A");
   });
 });
 
