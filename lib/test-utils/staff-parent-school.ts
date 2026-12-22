@@ -108,9 +108,15 @@ export const IYER_LATE = [lateRow("r-own", "Aarav's bus pass", "Lata Iyer"), lat
 /**
  * Mrs Iyer's school, signed in as her: `children` are the children the
  * database says are hers, Aarav unless the test makes her a clerk who is
- * no parent here; `late` is what late_work_i_see() finds.
+ * no parent here; `late` is what late_work_i_see() finds; `closed` are the
+ * closed conversations the person reads, each with whom it went to.
  */
-export function iyerSchool(children: readonly string[] = [AARAV], late: readonly unknown[] = IYER_LATE) {
+export function iyerSchool(
+  children: readonly string[] = [AARAV],
+  late: readonly unknown[] = IYER_LATE,
+  closed: readonly { request: ReturnType<typeof requestRow>; to: Parameters<typeof recipientRow>[1] }[] = [],
+) {
+  const toOf = (id: string) => closed.find((c) => c.request.id === id)?.to;
   return createMockSupabase({
     user: { id: "u-iyer" },
     responses: {
@@ -118,12 +124,13 @@ export function iyerSchool(children: readonly string[] = [AARAV], late: readonly
       "staff.select": { data: { id: IYER } },
       "requests.select": (chain) => {
         const id = filteredOn(chain, "id");
-        if (id !== undefined) return { data: IYER_REQUESTS.find((r) => r.id === id) ?? null };
-        return { data: filteredOn(chain, "state") === "open" ? IYER_REQUESTS : [] };
+        if (id !== undefined) return { data: [...IYER_REQUESTS, ...closed.map((c) => c.request)].find((r) => r.id === id) ?? null };
+        return { data: filteredOn(chain, "state") === "open" ? IYER_REQUESTS : closed.map((c) => c.request) };
       },
       "request_recipients.select": (chain) => {
         const id = filteredOn(chain, "request_id");
-        return { data: id !== undefined ? recipientRow(id as string) : IYER_REQUESTS.map((r) => recipientRow(r.id)) };
+        if (id !== undefined) return { data: recipientRow(id as string, toOf(id as string)) };
+        return { data: [...IYER_REQUESTS.map((r) => recipientRow(r.id)), ...closed.map((c) => recipientRow(c.request.id, c.to))] };
       },
       "request_messages.select": { data: [] },
       "students.select": { data: [{ id: AARAV, full_name: "Aarav Iyer" }, { id: RIYA, full_name: "Riya Shah" }] },

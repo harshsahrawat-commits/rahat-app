@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AARAV, IYER, IYER_LATE, iyerSchool, lateRow, SCHOOL } from "@/lib/test-utils/staff-parent-school";
+import { AARAV, IYER, IYER_LATE, iyerSchool, KABIR, lateRow, RAO, requestRow, SCHOOL } from "@/lib/test-utils/staff-parent-school";
 
 /**
  * Waiting for you, the bell and late work (./requests-reads.ts) for a member
@@ -44,5 +44,28 @@ describe("an office clerk whose own family wrote to the office (#934)", () => {
     signIn([]);
     expect((await staffRequestNews("dev"))?.waiting.map((w) => w.requestId).sort()).toEqual(["r-own", "r-riya"]);
     expect((await staffLateWork("dev"))?.map((r) => r.request_id)).toEqual(["r-own", "r-riya"]);
+  });
+});
+
+describe("a Class teacher whose own family wrote to her by name (#934)", () => {
+  it("never tells Ms Rao in her bell the Done she pressed herself on Kabir's father's correction, and tells her he took back another", async () => {
+    // Ms Rao (teacher; Class teacher of 3-A) is Kabir's mother: she reads her family's notes as their asker, so her
+    // Done and the father's Take back are both the asking side's; who pressed it is requests.closed_by.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T06:00:00Z"));
+    try {
+      const fromVikram = (id: string, over: Record<string, unknown>) =>
+        requestRow(id, { asker_name: "Vikram Rao", asker_student_id: KABIR, about_student_id: KABIR, needed_by: "2026-11-12", closed_side: "asker", closed_at: "2026-11-10T05:00:00Z", ...over });
+      const toRao = { staffId: RAO, name: "Meera Rao" };
+      const closed = [
+        { request: fromVikram("r-done", { state: "done", closed_by: "u-rao", about_on: "2026-11-08", title: "Kabir was at school on 8 November" }), to: toRao },
+        { request: fromVikram("r-back", { state: "withdrawn", closed_by: "u-vikram", about_on: "2026-11-09", title: "Kabir was at school on 9 November" }), to: toRao },
+      ];
+      mockActor.mockResolvedValue({ supabase: iyerSchool([KABIR], [], closed), schoolId: SCHOOL, slug: "dev", staffId: RAO, userId: "u-rao", role: "teacher", fullName: "Meera Rao", codes: [] });
+      const news = await staffRequestNews("dev");
+      expect(news?.information.map((i) => [i.requestId, i.what])).toEqual([["r-back", "Vikram Rao took it back: Kabir was at school on 9 November"]]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
