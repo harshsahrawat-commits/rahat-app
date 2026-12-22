@@ -1092,6 +1092,9 @@ tenant-isolation suite compares). A new length holds at once.
     classes, periods, dates, and the school's names of exams, tests, events
     and responsibilities. Never the kind of leave, the note or anything of a
     child's.
+  - **The word "cover" never reaches a person**: the model is told so, and
+    `inSubstitutionWords()` still rewords each of its sentences before the
+    plan is kept, leaving a name the school typed as it is.
   - **What it may answer** (`lib/leave/rahat-plan.ts`, `planProblems()`): a
     class goes to one colleague who teaches its subject and is free in all
     its periods, inside the school's extra periods a day over the whole plan,

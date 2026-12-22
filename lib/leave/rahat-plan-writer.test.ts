@@ -21,7 +21,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 
 import { LONG_LEAVE_PLAN_EFFORT, LONG_LEAVE_PLAN_MODEL } from "@/lib/ai-models";
 import { facts, her, person } from "./rahat-plan-bank";
-import { PLAN_SYSTEM_PROMPT, planText, writeRahatPlan } from "./rahat-plan-writer";
+import { inSubstitutionWords, PLAN_SYSTEM_PROMPT, planText, writeRahatPlan } from "./rahat-plan-writer";
 
 const SCHOOL = facts({
   groups: [her("English, 3-A", "Mon 1, Wed 1"), her("English, 3-B", "Mon 2, Wed 2")],
@@ -183,5 +183,51 @@ describe("what becomes of the answer", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await writeRahatPlan(SCHOOL)).toMatchObject({ plan: null, failed: "no_key" });
     expect(mockParse).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("the word cover never reaches a teacher or the principal", () => {
+  it("what the models wrote in the paid test of 22 December comes out in Rahat's words", () => {
+    const wrote: [string, string][] = [
+      ["Nobody is free for all periods, but these two together cover every day with one change of teacher a week.", "Nobody is free for all periods, but these two together take every day with one change of teacher a week."],
+      ["Ravi Nair on Monday and Neha Rao from Tuesday to Friday cover every period.", "Ravi Nair on Monday and Neha Rao from Tuesday to Friday take every period."],
+      ["There are no papers, duties or events to cover.", "There are no papers, duties or events to take."],
+    ];
+    for (const [from, to] of wrote) expect(inSubstitutionWords(from, [])).toBe(to);
+  });
+  it("as a thing it becomes a substitution, and as something done it becomes taking or standing in", () => {
+    const wrote: [string, string][] = [
+      ["3-B needs cover from 4 January.", "3-B needs substitution from 4 January."],
+      ["Has 3 covers this month, the fewest covers.", "Has 3 substitutions this month, the fewest substitutions."],
+      ["A cover teacher takes 3-B.", "A substitute teacher takes 3-B."],
+      ["Neha Rao covers 3-B and is covering for Asha Sharma.", "Neha Rao takes 3-B and is standing in for Asha Sharma."],
+      ["Cover 3-B first; 4-A is covered.", "Take 3-B first; 4-A is taken."],
+      ["Coverage is short; no period is left uncovered.", "Substitution is short; no period is left without a teacher."],
+      ["No extra cover periods on Monday.", "No extra substitution periods on Monday."],
+      ["COVERS every period; they can recover and discover more.", "Takes every period; they can recover and discover more."],
+    ];
+    for (const [from, to] of wrote) expect(inSubstitutionWords(from, [])).toBe(to);
+  });
+  it("a name the school typed keeps its own words", () => {
+    expect(inSubstitutionWords("Neha Rao covers the Book cover competition.", ["Book cover competition"])).toBe("Neha Rao takes the Book cover competition.");
+  });
+  it("every sentence of a plan is reworded before it is kept, without asking the model again", async () => {
+    const said = "Can cover this.";
+    mockParse.mockResolvedValueOnce(
+      says({
+        classes: ANSWER.classes.map((c) => ({ ...c, reason: said })),
+        class_teacher: ANSWER.class_teacher.map((c) => ({ ...c, reason: said })),
+        papers: ANSWER.papers.map((c) => ({ ...c, reason: said })),
+        duties: ANSWER.duties.map((c) => ({ ...c, reason: said })),
+        events: ANSWER.events.map((c) => ({ ...c, what: said })),
+        summary: said,
+      }),
+    );
+    const { plan, problems } = await writeRahatPlan(SCHOOL);
+    expect(problems).toEqual([]);
+    expect(mockParse).toHaveBeenCalledTimes(1);
+    const words = [plan!.summary, ...[...plan!.groups, ...plan!.posts, ...plan!.papers, ...plan!.duties].map((x) => x.reason), ...plan!.events.map((e) => e.what)];
+    expect(words).toHaveLength(7);
+    expect(new Set(words)).toEqual(new Set(["Can take this."]));
   });
 });

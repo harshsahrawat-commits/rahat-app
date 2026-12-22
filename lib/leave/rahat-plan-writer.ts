@@ -161,10 +161,51 @@ const ANSWER = z.object({
 });
 type PlanAnswer = z.infer<typeof ANSWER>;
 
-const cut = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, max);
+/** Words after which it is a thing ("needs cover"), not something done ("to cover"). */ // cover-word-allow: explains the word it looks for
+const BEFORE_A_THING = "a|an|the|any|no|some|extra|more|less|need|needs|needing|without|with|for|of|as|on|give|gives|provide|provides|arrange|arranges|find|finds|temporary|daily|their|this|that|month's|[0-9]+|one|two|three|four|five"; // cover-word-allow: words before the noun
+const SUBSTITUTION_WORDS: [RegExp, string][] = [
+  [/\bcover(?:ing)? (teacher|colleague|person|staff)\b/gi, "substitute $1"], // cover-word-allow: found and replaced
+  [/(?<=\b(?:a|any|no|extra|more|[0-9]+) )cover (period|lesson|class|duty)/gi, "substitution $1"], // cover-word-allow: found and replaced
+  [new RegExp(`(?<=\\b(?:${BEFORE_A_THING}) )cover(?:age)?\\b`, "gi"), "substitution"], // cover-word-allow: found and replaced
+  [new RegExp(`(?<=\\b(?:${BEFORE_A_THING}|fewer|fewest|most|many|few) )covers\\b`, "gi"), "substitutions"], // cover-word-allow: found and replaced
+  [/\bcoverage\b/gi, "substitution"], // cover-word-allow: found and replaced
+  [/\buncovered\b/gi, "without a teacher"], // cover-word-allow: found and replaced
+  [/\bcover for\b/gi, "stand in for"], // cover-word-allow: found and replaced
+  [/\bcovers for\b/gi, "stands in for"], // cover-word-allow: found and replaced
+  [/\bcovered for\b/gi, "stood in for"], // cover-word-allow: found and replaced
+  [/\bcovering for\b/gi, "standing in for"], // cover-word-allow: found and replaced
+  [/\bcover\b/gi, "take"], // cover-word-allow: found and replaced
+  [/\bcovers\b/gi, "takes"], // cover-word-allow: found and replaced
+  [/\bcovered\b/gi, "taken"], // cover-word-allow: found and replaced
+  [/\bcovering\b/gi, "taking"], // cover-word-allow: found and replaced
+];
 
-/** Claude's answer with every name turned back into its id. */
-function toKept(answer: PlanAnswer, called: Named): KeptPlan {
+/**
+ * A sentence of the model's in the owner's words: the instructions forbid the
+ * word "cover", yet it stood in four sentences of 18 plans in the paid test of 22 December 2026. // cover-word-allow: names the forbidden word
+ * Reworded here and not sent back: a second asking could lose a good plan over
+ * one word. A name the school typed itself ("Book cover competition") stays. // cover-word-allow: a school's own name
+ */
+export function inSubstitutionWords(sentence: string, schoolNames: readonly string[]): string {
+  const kept = schoolNames.filter((n) => /cover/i.test(n)).sort((a, b) => b.length - a.length); // cover-word-allow: finds the school's own names
+  const escaped = kept.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const parts = kept.length > 0 ? sentence.split(new RegExp(`(${escaped.join("|")})`, "i")) : [sentence];
+  const reword = (text: string) =>
+    SUBSTITUTION_WORDS.reduce((t, [find, by]) => t.replace(find, (whole: string, ...found: unknown[]) => {
+      const to = by.replace(/\$(\d)/g, (_, n: string) => (found[Number(n) - 1] as string | undefined) ?? "");
+      return /^[A-Z]/.test(whole) ? to[0]!.toUpperCase() + to.slice(1) : to;
+    }), text);
+  return parts.map((part, i) => (i % 2 === 1 ? part : reword(part))).join("");
+}
+
+/** Every name the school typed that a sentence may repeat. */
+const schoolNames = (facts: PlanFacts): string[] =>
+  [facts.leave.name, ...facts.colleagues.map((c) => c.name), ...facts.handed.flatMap((g) => [g.name, g.label]), ...facts.groups.map((g) => g.label), ...facts.sections.map((s) => s.label), ...facts.events.map((e) => e.name), ...facts.tests.map((t) => t.name), ...facts.duties.map((d) => d.label), ...[...facts.colleagueDuties.values()].flat()].map(oneLine);
+
+/** Claude's answer with every name turned back into its id, and every sentence in the owner's words. */
+function toKept(answer: PlanAnswer, called: Named, facts: PlanFacts): KeptPlan {
+  const own = schoolNames(facts);
+  const cut = (s: string, max: number) => inSubstitutionWords(s.replace(/\s+/g, " ").trim(), own).slice(0, max);
   const back = (m: ReadonlyMap<string, string>) => new Map([...m].map(([id, label]) => [label, id] as const));
   const [sectionId, dutyId, eventId] = [back(called.section), back(called.duty), back(called.event)];
   const staff = (who: string) => (who === TEMP || who === NOBODY ? null : (called.personId.get(who) ?? who));
@@ -218,7 +259,7 @@ export async function writeRahatPlan(facts: PlanFacts, use: PlanUse = { model: L
       out.usage.outputTokens += response.usage.output_tokens;
       if (response.stop_reason === "refusal") return { ...out, failed: "refused" };
       if (!response.parsed_output) return { ...out, failed: "failed" };
-      const plan = toKept(response.parsed_output, called);
+      const plan = toKept(response.parsed_output, called, facts);
       const problems = planProblems(facts, plan);
       if (problems.length === 0) return { ...out, plan };
       out.problems.push(problems);
