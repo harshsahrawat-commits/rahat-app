@@ -65,3 +65,56 @@ describe("a parent's page opened at a part that arrives late", () => {
     expect(brought).not.toHaveBeenCalled();
   });
 });
+
+describe("a parent's page where a section is put in above the part later (#1685)", () => {
+  let root: Root;
+  let observed = new Set<Element>();
+  let grew = () => {};
+  const brought = vi.fn();
+  const column = document.createElement("div");
+
+  beforeEach(() => {
+    observed = new Set();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          grew = callback;
+        }
+        observe(el: Element) {
+          observed.add(el);
+        }
+        disconnect() {
+          observed.clear();
+          grew = () => {};
+        }
+      },
+    );
+    brought.mockClear();
+    window.location.hash = "#results";
+    const results = document.createElement("section");
+    results.id = "results";
+    results.scrollIntoView = brought;
+    column.replaceChildren(results);
+    const place = document.createElement("div");
+    document.body.replaceChildren(column, place);
+    root = createRoot(place);
+    act(() => root.render(createElement(ScrollToHash, { settle: true })));
+    brought.mockClear();
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+    window.location.hash = "";
+  });
+
+  it("watches Early collection when it is put in above the results, so the parent is brought to them again", async () => {
+    const early = document.createElement("section");
+    column.prepend(early);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // A browser calls a ResizeObserver once when it starts watching an element with a size.
+    if (observed.has(early)) grew();
+    expect(brought).toHaveBeenCalledTimes(1);
+  });
+});

@@ -400,8 +400,8 @@ export const PARENT_COPY = {
     meeting: (day: string) => `Shared after the parent-teacher meeting, ${day}`,
     /** Over the remark about the child as a whole, where a subject remark names its subject. */
     whole: (first: string) => `About ${first} as a whole`,
-    /** Under each remark. */
-    by: (name: string) => `Written by ${name}`,
+    /** Under each remark: "Written by Priya Sharma on 10 Dec 2026" (audit F-267: each remark with its date). */
+    by: (name: string, day: string) => `Written by ${name} on ${day}`,
   },
 
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */

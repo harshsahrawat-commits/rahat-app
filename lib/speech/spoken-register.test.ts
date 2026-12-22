@@ -64,6 +64,14 @@ describe("attendance spoken over a register", () => {
     expect(said("Ria absent")).toEqual(["nobody: absent"]);
   });
 
+  it("asks which child when a Ria and a Riya are both on the register, because the speech service chose the spelling (the coordinator, 22 December 2026)", () => {
+    const withRia: RegisterChild[] = [...REGISTER, { studentId: "ria", name: "Ria Das", rollNo: "22" }];
+    const heard = (transcript: string) => readSpokenRegister(transcript, withRia, NEW_REGISTER_DICTATION).calls.map(short);
+    expect(heard("Riya absent")).toEqual(["which of riya/ria: absent"]);
+    expect(heard("Ria absent")).toEqual(["which of ria/riya: absent"]);
+    expect(heard("Riya Kaur absent")).toEqual(["riya: absent"]);
+  });
+
   // The class attendance page saves each status the moment it is heard, and a family sees an absence at once, so it
   // keeps the stricter rule the marks sheet left behind (the coordinator, 22 December 2026, on #1586).
   it("keeps the stricter rule: a small slip or a name said twice marks nobody, so the teacher is asked", () => {

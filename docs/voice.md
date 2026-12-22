@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-22 at be2f530
+verified: 2026-12-22 at 9991960
 ---
 # Rahat's voice
 
@@ -124,11 +124,13 @@ when that is the only name near it, and a line under Speak says so ("Names writt
 (`lib/speech/name-spelling.ts`, #1550). A word one whole letter away ("Rohit" with only Mohit) is left as heard,
 and so are everyday capitalised words (days, months, languages, subjects, places, festivals, and English words a
 slip away from a common name, and "Rahat" itself: `lib/speech/everyday-words.ts`), so "Sunday" never becomes Sundar. The school's names
-are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written. Two heard words are
+are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written, and a child the
+school writes with an initial ("Kabir R") is still written Kabir when heard as "Kabeer". Two heard words are
 never joined into one name (the coordinator, 22 December 2026, after the review of #1586: every way of joining that
 was tried also swallowed a word the teacher said, and "In Class VI Raaj" became Viraj), so a name heard as two words
 ("Lal Remruata", "Subha Shree") stays as heard for the teacher to correct, and where the two together would fit one
-child or more and either alone fits another name, both stay as heard, also across a hyphen and when one half is an
+child or more, even a whole letter away ("Jai Laxmi" for Jayalakshmi), and either alone fits another name, both
+stay as heard, also across a hyphen and when one half is an
 everyday word or another child's exact name, so "Shri Harsha" beside a Harsh never names Harsh and "San Geeta" beside
 a Gita never names Gita; only one- and two-letter everyday words ("As", "In") stay out of this (#1607 brings joining
 back). A name left as heard is what section 6 asks about, where that is switched on. The names it checks against are only ones the teacher's page already shows
@@ -149,7 +151,12 @@ asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speak
 words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's register"
 opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
 (`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
-reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model.
+reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model. A child's
+name in a spoken request is found by the marks sheet's rule (section 3) on the bar's attendance and marks cards,
+over every child the teacher could mean unless they named the Section in that message or a later one, or are on its page, and its spelling counts as the speech service's guess: a Mohammad beside a Mohammed, or a Riya beside a Ria, is
+asked about. The bar tells Rahat when no word of a question came from listening, and each message is judged on its
+own, so a name said and then answered with a typed "yes" still counts as spoken (`docs/rahat-bar.md`, "The register";
+#1550; the review of #1636).
 
 **The spoken request bank** (the voice plan's V6; `lib/agent/spoken-bank.ts`). Thirty-one requests said at the
 seeded dev school by its teacher or its principal, most of them the trial's thirty with its 8-B and its children's
@@ -184,11 +191,20 @@ a vowel or an "h" counts half; a name of four letters or fewer may differ only b
 six letters by one slip, seven to nine by one and a half with at most one whole, longer ones by two); Aadhya and
 Aditya are never mixed up however either is spelt, and a name said twice ("Pranjwal Prajwal") counts once, but only
 when its first word fits no child but the one the second names: "Rohit, Mohit 40" with both in the Section asks
-(#1550, 22 December 2026; the review of #1586). This is the marks sheet's rule; the register keeps the stricter one
-(section 5). A roll number of three figures or more run together with its mark ("Roll 1748") may be roll 17, mark
-48 when one split fits the sheet, no child has the whole number as their roll and no mark follows ("got" and "has"
-are stepped over); even then nothing is saved: "Which child is ...?" offers roll 17's child with the 48, for the
-teacher to tap. Two figures ("Roll 42 got 30") are never split, since they could be a roll number by itself. "No", "sorry", "undo" and
+(#1550, 22 December 2026; the review of #1586). A heard word that is itself another name a slip away ("Vijay" with
+only a Vinay on the sheet, Varun and Tarun, Karan and Kiran, Harpreet and Gurpreet, Indira and Indra) is asked
+about, offering the one child, never taken: the names kept apart, and the ways of writing one name kept together
+("Shweta/Sweta"), are listed in `lib/speech/different-names.ts`, checked against about 400 common names (the pairs
+still taken are one name written two ways, such as Meera and Mira, or Kavita and Kavitha), and the class attendance page, the Rahat bar and a name respelt in a remark follow
+the same list (#1550). Two children whose names are one name written two ways (Mohammad and Mohammed, Sweta and
+Shweta, Ria and Riya, Jay and Jai, Souvik and Sauvik, or a pair kept together in that list) are both asked about
+when either is spoken, because the speech service chose the spelling (`spellingTwin`; the coordinator, 22 December
+2026). The slips and the name said twice are the marks sheet's rule; the register keeps the stricter one, with the
+same two questions (section 5). A roll number of three figures or more run together with its mark ("Roll 1748") may
+be roll 17, mark 48 when one split fits the sheet, no child has the whole number as their roll and no mark follows
+("got" and "has" are stepped over); even then nothing is saved: "Which child is ...?" offers roll 17's child with
+the 48, for the teacher to tap. Two figures ("Roll 42 got 30") are never split, since they could be a roll number by
+itself. "No", "sorry", "undo" and
 "scratch that" take back the mark just heard, and a bare mark straight after a correction is the corrected
 child's. After "roll order", bare marks fill the next child in the sheet's order who has no mark yet; a name
 moves the place, and a correction of an earlier child leaves the place where it was. A word that is both a name
@@ -261,7 +277,9 @@ statuses for the register's rows, with no model, the way the spoken-marks reader
 ("Speak the register", below). It matches each name with the spoken-marks reader's `matchChild`, on its stricter
 rule (`"strict"`): a name that fits two children or none marks nobody, and the screen asks, but only a one-letter
 near miss on a longer name is taken, never a wider slip ("Savik" with only Souvik in the Section marks nobody), and
-a name said twice is never cut to one ("Dev, Devansh absent" marks nobody). The class attendance page saves each
+a name said twice is never cut to one ("Dev, Devansh absent" marks nobody). A heard word that is another name
+("Vijay" with only a Vinay) and a name a child of the Section shares written another way (a Riya and a Ria) are asked
+about here too (section 3). The class attendance page saves each
 status the moment it is heard, with no step where the teacher sees the child's name before it is saved, and a
 family's "Waiting for you" can say a child was marked absent as soon as it is; so a slip is not taken there until
 it has such a step (the coordinator, 22 December 2026, on #1586). The four statuses are

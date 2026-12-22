@@ -90,6 +90,8 @@ import { isCbse } from "../lib/attendance-rules/setup";
 import { reviewView } from "../app/team/review-view";
 import { ANSWERS } from "../app/team/review-copy";
 import { forSaving } from "../lib/feedback/clock";
+import { needsReading, teamMayAnswer, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
+import { FIT_STATES } from "../lib/fit/words";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
 const rlsDescribe = DB_URL ? describe : describe.skip;
@@ -1107,6 +1109,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     await applySchema();
     s = await seedAll();
   }, testLimit(30000));
+
+  it("The test database compiles no query first (JIT off), as Supabase has it (#1664)", async () => {
+    expect((await client.query("show jit")).rows[0]).toEqual({ jit: "off" });
+  });
 
   aroundEach((runTest, context) => db.around(runTest, context));
 
@@ -14844,8 +14850,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
             expect(await compare(as, "archived")).toEqual([]);
           });
-          // Nine people asked three times over: about 4 to 5 seconds on a cloud machine, nearly all of it the test
-          // Postgres compiling the two functions first (JIT, which Supabase switches off), so sometimes past 5 (#1599).
+          // Nine people asked three times over. It passed 5 seconds on slow runners while the test database still
+          // compiled each query first (#1599; JIT is off since #1664, in vitest.config.mts).
         }, testLimit(20000));
 
         it("The child's page offers Change on Kabir's health to exactly those whose change is saved: the medical room, and nobody else on the staff (review of #1518)", async () => {
@@ -18303,7 +18309,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     }, testLimit(20000));
 
-    it("checks the words and the subject; one open remark per writer, child and subject; the same key writes one remark", async () => {
+    it("checks the words and the subject, and the same key writes one remark; a second remark on the same child and subject is written too (Harsh, 5 December 2026, audit F-267, in place of one open remark each)", async () => {
       await inTx(async (as) => {
         await as(TPRI);
         expect(await writeHint(s.stuPriA, { body: "   " })).toBe("remark_body");
@@ -18322,11 +18328,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ),
         );
         expect(row).toEqual({ n: 1999, writer_name: "tpri", shared_at: null });
-        // A second remark on the same child and subject is refused; one about
-        // the child as a whole is a different remark.
-        expect(await writeHint(s.stuPriA, { subject: s.subjS1 })).toBe("remark_exists");
+        // A second remark on the same child and subject is written, and so is a
+        // second about the child as a whole: a teacher notes how the child is
+        // doing through the term (Harsh, 5 December 2026, audit F-267; until
+        // 20261223025000 these were refused with remark_exists).
+        expect(await writeHint(s.stuPriA, { subject: s.subjS1 })).toBe("no error");
         expect(await writeHint(s.stuPriA)).toBe("no error");
-        expect(await writeHint(s.stuPriA)).toBe("remark_exists");
+        expect(await writeHint(s.stuPriA)).toBe("no error");
       });
     });
 
@@ -18468,6 +18476,68 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const [uid, student] of [[GPAR2, s.stuPriA], [GPAR3, s.stuSec], [TPRI, s.stuPriA], [P1, s.stuPriA]] as const) {
           expect(await rows(uid, student), uid).toEqual([]);
         }
+      });
+    });
+
+    describe("several dated remarks about a child in one subject (Harsh, 5 December 2026, audit F-267; 20261223025000)", () => {
+      /** Inside inTx: Mrs Sharma (TPRI, Class teacher of 3-A and its English teacher) writes about Aarav's (Pri A's) English on 10 and 17 December. */
+      async function twoRemarks(as: (uid: string | null) => Promise<void>): Promise<{ first: string; second: string }> {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await as(TPRI);
+        const first = await write(s.stuPriA, { subject: s.subjS1, body: "Reads aloud with more confidence than in November." });
+        const second = await write(s.stuPriA, { subject: s.subjS1, body: "Finished the class reader and retold it in her own words." });
+        // The day each was written, as if on those Thursdays: on the owner
+        // connection, past the guard that keeps written_at as it was.
+        await as(null);
+        await client.query("alter table remarks disable trigger remarks_guard");
+        await client.query("update remarks set written_at = '2026-12-10T05:30:00Z' where id = $1", [first]);
+        await client.query("update remarks set written_at = '2026-12-17T05:30:00Z' where id = $1", [second]);
+        await client.query("alter table remarks enable trigger remarks_guard");
+        return { first, second };
+      }
+
+      it("Mrs Sharma (teacher; Class teacher of 3-A) writes a remark about Aarav's English on Thursday 10 December and another on Thursday 17 December: both stay, each with its date", async () => {
+        await inTx(async (as) => {
+          const { first, second } = await twoRemarks(as);
+          await as(TPRI);
+          const mine = async () =>
+            (
+              await client.query<{ id: string; day: string; body: string; open: boolean }>(
+                `select id, (written_at at time zone 'Asia/Kolkata')::date::text as day, body, shared_at is null as open
+                   from remarks where student_id = $1 and subject_id = $2 order by written_at`,
+                [s.stuPriA, s.subjS1],
+              )
+            ).rows;
+          expect(await mine()).toEqual([
+            { id: first, day: "2026-12-10", body: "Reads aloud with more confidence than in November.", open: true },
+            { id: second, day: "2026-12-17", body: "Finished the class reader and retold it in her own words.", open: true },
+          ]);
+          // Each is her own to change or delete, without touching the other.
+          expect(await hintFrom("select change_remark($1, 'Reads aloud with much more confidence.')", [first])).toBe("no error");
+          expect((await mine()).map((r) => [r.day, r.body])).toEqual([
+            ["2026-12-10", "Reads aloud with much more confidence."],
+            ["2026-12-17", "Finished the class reader and retold it in her own words."],
+          ]);
+        });
+      });
+
+      it("when Mrs Sharma shares them after the parent-teacher meeting, Aarav's mother (parent) reads both, each with its date, in the order they were written", async () => {
+        await inTx(async (as) => {
+          const { first, second } = await twoRemarks(as);
+          await as(TPRI);
+          expect(await shareSection(s.secPriA)).toBe(2);
+          await as(GPAR);
+          const rows = (
+            await client.query<{ remark_id: string; subject: string | null; day: string }>(
+              "select remark_id, subject, (written_at at time zone 'Asia/Kolkata')::date::text as day from parent_child_remarks($1)",
+              [s.stuPriA],
+            )
+          ).rows;
+          expect(rows).toEqual([
+            { remark_id: first, subject: "English", day: "2026-12-10" },
+            { remark_id: second, subject: "English", day: "2026-12-17" },
+          ]);
+        });
       });
     });
 
@@ -39316,6 +39386,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
 
     it("Mrs Sharma (teacher; Class teacher of 3-A) already has Casual leave approved in the next leave year: Mrs Rao's (admin) change waits until the year after it, so that leave keeps the full year and the 12 days it was counted in", async () => {
+      // Its session as seeded (1 April to 31 March): one stretched past 31 March overlaps the next leave year (#1686).
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
@@ -49429,9 +49501,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const herUid = randomUUID();
       const hisUid = randomUUID();
       const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
-      const made: { her?: string; him?: string; period?: string } = {};
+      const made: { her?: string; him?: string; period?: string; endsOn?: string } = {};
       try {
         const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        // Her lesson must still run after the last day saved (today and 40 days), so the year is stretched as inTx
+        // stretches it (#1686): committed, because the other connection reads it, and put back below.
+        const endsOn = one(await client.query<{ d: string }>("select ends_on::text as d from academic_sessions where id = $1", [s.sess1])).d;
+        if (endsOn < addDays(today, 120)) {
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, addDays(today, 120)]);
+          await client.query("commit");
+          made.endsOn = endsOn;
+        }
         await addStaff(herUid, S1, "teacher", `np-race-her-${tag}`);
         await addStaff(hisUid, S1, "teacher", `np-race-him-${tag}`);
         made.her = await staffOf(herUid);
@@ -49483,6 +49565,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("delete from lessons where period_id = $1", [made.period]);
           await client.query("delete from timetable_periods where id = $1", [made.period]);
         }
+        if (made.endsOn) await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, made.endsOn]);
         await client.query("delete from events where id > $1", [lastEvent]);
         await client.query("delete from staff where user_id = any($1::uuid[])", [[herUid, hisUid]]);
         await client.query("delete from auth.users where id = any($1::uuid[])", [[herUid, hisUid]]);
@@ -52081,9 +52164,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("update staff set left_on = '2026-12-31' where id = $1", [g]);
       return { gupta: g, tsec, sec6b, hindi7b, period };
     }
+    /**
+     * On the owner connection: her Hindi lesson in 7-B ends the day before `day`. The timetable never ends a lesson
+     * before yesterday, so on the real clock it would refuse these dates from 2 January 2027 on; the change was made
+     * in time and the cases only read it later, so that guard is off for this one update.
+     */
+    const herHindiEnds = async (w: Gupta, day: string) => {
+      await client.query("alter table lessons disable trigger lessons_guard");
+      await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1 and teaching_group_id = $3", [w.gupta, day, w.hindi7b]);
+      await client.query("alter table lessons enable trigger lessons_guard");
+    };
     /** On the owner connection: from `day`, Mr Rao (TSEC) teaches 7-B's Hindi in her place and is 6-B's Class teacher. */
     const takenOn = async (w: Gupta, day: string) => {
-      await client.query("update lessons set valid_to = $2::date - 1 where staff_id = $1 and teaching_group_id = $3", [w.gupta, day, w.hindi7b]);
+      await herHindiEnds(w, day);
       await client.query(
         `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
          values ($1, $2, $3, 1, $4, $5, $6::date)`,
@@ -52140,7 +52233,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         expect((await cardsOn("2027-01-04", ADM, [w.gupta])).map((c) => c.things)).toEqual([1]);
         // Then 7-B's Hindi from Monday too: no card for anyone.
-        await client.query("update lessons set valid_to = '2027-01-03' where staff_id = $1 and teaching_group_id = $2", [w.gupta, w.hindi7b]);
+        await herHindiEnds(w, "2027-01-04");
         await client.query(
           `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
            values ($1, $2, $3, 1, $4, $5, '2027-01-04')`,
@@ -55792,10 +55885,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         expect(lines.filter((l) => l.month === "2026-06-01").map((l) => l.head)).toEqual(["Tuition"]);
         expect(new Set(lines.map((l) => l.head))).toEqual(new Set(["Tuition", "Transport"]));
-        // Tuition every month of the session, transport every month but June.
+        // Tuition every month of the session, transport every month but June: every June, for the suite's session
+        // ends 120 days after today and so holds a second one from February 2027 on.
         const months = [...new Set(lines.map((l) => l.month))];
         expect(lines.filter((l) => l.head === "Tuition").map((l) => l.month)).toEqual(months);
-        expect(lines.filter((l) => l.head === "Transport").map((l) => l.month)).toEqual(months.filter((m) => m !== "2026-06-01"));
+        expect(lines.filter((l) => l.head === "Transport").map((l) => l.month)).toEqual(months.filter((m) => !m.endsWith("-06-01")));
         expect(months.at(0)).toBe("2026-04-01");
         // A child on no bus pays tuition alone.
         expect(new Set((await linesOf(s.stuPriB)).map((l) => l.head))).toEqual(new Set(["Tuition"]));
@@ -56340,12 +56434,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     // ─── Part 5: paying the school directly (20261222120000) ────────────────
-    /** Signed in as whoever keeps fees: the school's ways to pay, as Mr Arun sets them. */
-    const setWays = (w: { upi?: boolean; upiId?: string | null; upiName?: string | null; mc?: string | null; bank?: boolean; holder?: string | null; account?: string | null; ifsc?: string | null; bankName?: string | null }) =>
-      client.query("select fees_set_pay_ways($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", [
+    type Ways = { upi?: boolean; upiId?: string | null; upiName?: string | null; mc?: string | null; bank?: boolean; holder?: string | null; account?: string | null; ifsc?: string | null; bankName?: string | null };
+    /** The school's ways to pay, as the admin sets them (only she may, Harsh's decision of 22 December 2026); left signed in as Mr Arun, who keeps fees. */
+    const setWays = async (as: (uid: string | null) => Promise<void>, w: Ways) => {
+      await as(ADM);
+      await client.query("select fees_set_pay_ways($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", [
         S1, w.upi ?? false, w.upiId ?? null, w.upiName ?? null, w.mc ?? null,
         w.bank ?? false, w.holder ?? null, w.account ?? null, w.ifsc ?? null, w.bankName ?? null,
       ]);
+      await as(FEEACC);
+    };
     /** NextGen's own UPI QR, read: a personal-style QR carrying merchant code 0000. */
     const NEXTGEN_UPI = { upi: true, upiId: "nextgen.school@okaxis", upiName: "NextGen Public School", mc: "0000" };
     const NEXTGEN_BANK = { bank: true, holder: "NextGen Public School", account: "50100123456789", ifsc: "hdfc0001234", bankName: "HDFC Bank" };
@@ -56362,7 +56460,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     /** Inside inTx: Kabir owes as in part 3, his admission number is NG 4127, and NextGen takes UPI; left signed in as Sunita. */
     async function kabirCanPay(as: (uid: string | null) => Promise<void>): Promise<Plan> {
       const p = await kabirOwes(as);
-      await setWays(NEXTGEN_UPI);
+      await setWays(as, NEXTGEN_UPI);
       await as(null);
       await client.query("update students set admission_no = 'NG 4127' where id = $1", [s.stuPriA]);
       await as(GPAR);
@@ -56457,15 +56555,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("Online payments fills in from a school's QR only a UPI ID the database saves, and a pasted account number with spaces saves whole", async () => {
       await inTx(async (as) => {
         await kabirOwes(as);
+        await as(ADM);
         const ids = ["nextgen.school@okaxis", "a@ybl", "NextGen.School@OKAXIS", "9876543210@paytm", "x_y-z@upi", ".school@okaxis", "-a@ybl", "a@ok.axis", "a@1bank", "a@b", "a@okaxis-1", "no-at-sign", "a@@ybl"];
         for (const id of ids) {
           const read = upiPayeeFrom(`upi://pay?pa=${encodeURIComponent(id)}&pn=NextGen%20Public%20School`);
-          // What Online payments would save from the QR, saved as Mr Arun saves it.
+          // What Online payments would save from the QR, saved as the admin saves it.
           const saved = (await hintFrom("select fees_set_pay_ways($1, true, $2, 'NextGen Public School', null, false, null, null, null, null)", [S1, read?.upiId ?? id])) === "no error";
           expect(read !== null, `the QR's ${id}`).toBe(saved);
         }
         expect(upiPayeeFrom("upi://pay?pa=a@ybl&pn=A")?.upiId).toBe("a@ybl");
-        await setWays({ bank: true, holder: "NextGen Public School", account: "5010 0123 4567 8901", ifsc: "HDFC0001234" });
+        await setWays(as, { bank: true, holder: "NextGen Public School", account: "5010 0123 4567 8901", ifsc: "HDFC0001234" });
         expect(one(await client.query<{ bank_account: string }>("select bank_account from fees_pay_ways($1, null)", [S1])).bank_account).toBe("5010012345678901");
       });
     });
@@ -56508,7 +56607,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await monthOf("2026-12-01")).map((l) => l.due)).toEqual(["5000.00", "2000.00"]);
         // UPI typed but switched off, and the bank on: the family sees the account alone, and pays by bank transfer only.
         await as(FEEACC);
-        await setWays({ ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK });
+        await setWays(as, { ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK });
         expect(await ways(null)).toMatchObject({ upi_on: false, upi_id: "nextgen.school@okaxis", bank_on: true, bank_ifsc: "HDFC0001234" });
         await as(GPAR);
         expect(await ways()).toEqual({ upi_on: false, upi_id: null, upi_name: null, upi_merchant_code: null, bank_on: true, bank_account: "50100123456789", bank_ifsc: "HDFC0001234" });
@@ -56516,7 +56615,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFCN52026122112345", JSON.stringify(octToDec(p).slice(4))])).toBe("no error");
         // Both switched off again: a claim already waiting still waits for Mr Arun.
         await as(FEEACC);
-        await setWays({ ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK, bank: false });
+        await setWays(as, { ...NEXTGEN_UPI, upi: false, ...NEXTGEN_BANK, bank: false });
         expect(one(await client.query<{ n: number }>("select count(*)::int as n from fee_pay_claims where status = 'waiting'")).n).toBe(1);
       });
     });
@@ -56524,7 +56623,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("the ways to pay need what each way needs, a claim needs the bank's reference and a day in the last 30, and Mr Arun's day is not before the family's", async () => {
       await inTx(async (as) => {
         const p = await kabirCanPay(as);
-        await as(FEEACC);
+        await as(ADM);
         expect(await hintFrom("select fees_set_pay_ways($1, true, 'not an id', 'NextGen', null, false, null, null, null, null)", [S1])).toBe("fees_upi_id");
         expect(await hintFrom("select fees_set_pay_ways($1, true, 'nextgen@okaxis', '  ', null, false, null, null, null, null)", [S1])).toBe("fees_upi_name");
         expect(await hintFrom("select fees_set_pay_ways($1, true, 'nextgen@okaxis', 'NextGen', '12', false, null, null, null, null)", [S1])).toBe("fees_upi_code");
@@ -56532,7 +56631,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, true, 'NextGen', '1234', 'HDFC0001234', null)", [S1])).toBe("fees_bank_account");
         expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, true, 'NextGen', '50100123456789', 'HDFC1234', null)", [S1])).toBe("fees_bank_ifsc");
         // A bank merchant QR keeps its merchant code; spaces in the account and a small-letter IFSC are tidied.
-        await setWays({ upi: true, upiId: "nextgen@hdfcbank", upiName: "NextGen Public School", mc: "8220", bank: true, holder: "NextGen  Public School", account: "5010 0123 4567 89", ifsc: " hdfc0001234 " });
+        await setWays(as, { upi: true, upiId: "nextgen@hdfcbank", upiName: "NextGen Public School", mc: "8220", bank: true, holder: "NextGen  Public School", account: "5010 0123 4567 89", ifsc: " hdfc0001234 " });
         expect(await ways(null)).toEqual({ upi_on: true, upi_id: "nextgen@hdfcbank", upi_name: "NextGen Public School", upi_merchant_code: "8220", bank_on: true, bank_account: "50100123456789", bank_ifsc: "HDFC0001234" });
         await as(GPAR);
         const dec = JSON.stringify(octToDec(p).slice(4));
@@ -56589,7 +56688,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(GPAR);
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFC520261221999", JSON.stringify(octToDec(p).slice(2, 3))])).toBe("fees_pay_way");
         await as(FEEACC);
-        await setWays({ ...NEXTGEN_UPI, ...NEXTGEN_BANK });
+        await setWays(as, { ...NEXTGEN_UPI, ...NEXTGEN_BANK });
         await as(GPAR);
         expect(await hintFrom(CLAIM, [S1, s.stuPriA, session1, "bank_transfer", "HDFC520261221999", JSON.stringify(octToDec(p).slice(3, 4))])).toBe("fees_claim_used");
         // Kabir's confirmed payment, cancelled as recorded in error, frees its UTR for him again.
@@ -56601,7 +56700,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("only Kabir's own family says it paid, only whoever keeps fees confirms or sets the ways to pay, and a claim is seen by whoever sees his fees and by no other member of staff", async () => {
+    it("only Kabir's own family says it paid, only whoever keeps fees confirms it, only the admin sets the ways to pay, and a claim is seen by whoever sees his fees and by no other member of staff", async () => {
       await inTx(async (as) => {
         const p = await kabirCanPay(as);
         const made = await claim(octToDec(p).slice(4));
@@ -56693,7 +56792,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { due: "2000.00", due_on: "2026-12-20", paid: "0", waiting: "0" },
         ]);
         // What Sunita says she paid for transport waits on the 20th's line.
-        await setWays(NEXTGEN_UPI);
+        await setWays(as, NEXTGEN_UPI);
         await as(null);
         await client.query("update students set admission_no = 'NG 4127' where id = $1", [s.stuPriA]);
         await as(GPAR);
@@ -56701,6 +56800,148 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(FEEACC);
         expect((await december()).map((l) => [l.due_on, l.waiting])).toEqual([["2026-12-10", "0"], ["2026-12-20", "2000.00"]]);
       });
+    });
+
+    // ─── Only the admin sets the ways to pay (20261223020000) ──────────────
+    // Harsh, 22 December 2026: only the admin sets up or changes the school's
+    // QR, and its bank details; each change is kept, old and new, and the
+    // principal is told; Accounts still sees them and confirms payments.
+    /** Every kept change of NextGen's ways to pay, the school's first ways first, as whoever is signed in reads them. */
+    const waysChanges = async () =>
+      (await client.query<{ before: Record<string, unknown> | null; after: Record<string, unknown>; changed_by: string | null; changed_by_staff: string | null }>(
+        "select before, after, changed_by, changed_by_staff from fee_pay_ways_changes where school_id = $1 order by (before is null) desc, changed_at, id", [S1])).rows;
+    const waysEvents = async () =>
+      (await client.query<{ payload: Record<string, unknown> }>("select payload from events where school_id = $1 and action = 'fees.pay_ways_set' order by id", [S1])).rows.map((r) => r.payload);
+
+    it("only Mrs Rao, the admin, sets NextGen's UPI QR and bank details: Mr Arun, who keeps fees, cannot put his own UPI ID or account in, yet still reads the school's and confirms Sunita's payment", async () => {
+      await inTx(async (as) => {
+        const p = await kabirCanPay(as);
+        const made = await claim(octToDec(p).slice(4));
+        await as(FEEACC);
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'arun.own@ybl', 'Arun Kumar', null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'nextgen.school@okaxis', 'NextGen Public School', null, true, 'Arun Kumar', '123456789012', 'SBIN0001234', null)", [S1])).toBe("fees_not_yours");
+        expect(await hintFrom("select fees_set_pay_ways($1, false, null, null, null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+        // What he sees is still the school's own, and so is what Sunita's QR carries.
+        expect(await ways(null)).toEqual({ upi_on: true, upi_id: "nextgen.school@okaxis", upi_name: "NextGen Public School", upi_merchant_code: null, bank_on: false, bank_account: null, bank_ifsc: null });
+        expect(await hintFrom("select * from fees_confirm_claim($1, null, $2)", [made.claim_id, sha("arun-confirms")])).toBe("no error");
+        await as(GPAR);
+        expect((await ways()).upi_id).toBe("nextgen.school@okaxis");
+        // Mrs Kapoor, the principal, reads them too, for the change she is told about; she sets nothing.
+        await as(P1);
+        expect((await ways(null)).upi_id).toBe("nextgen.school@okaxis");
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'rao@ybl', 'Mrs Rao', null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+      });
+    });
+
+    it("each change keeps the old and the new: Mrs Rao moving NextGen's UPI from nextgen.school@okaxis to nextgen@hdfcbank leaves one change with both, which she and Mrs Kapoor, the principal, read and nobody else does, and the ledger names only the field", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        await setWays(as, { ...NEXTGEN_UPI, upiId: "nextgen@hdfcbank" });
+        await as(ADM);
+        const kept = await waysChanges();
+        expect(kept).toHaveLength(2);
+        expect(kept[0].before).toBeNull();
+        expect(kept[0].after).toMatchObject({ upi_on: true, upi_id: "nextgen.school@okaxis" });
+        expect(kept[1].before).toEqual({ upi_on: true, upi_id: "nextgen.school@okaxis", upi_name: "NextGen Public School", upi_merchant_code: null, bank_on: false, bank_holder: null, bank_account: null, bank_ifsc: null, bank_name: null });
+        expect(kept[1].after).toEqual({ upi_on: true, upi_id: "nextgen@hdfcbank", upi_name: "NextGen Public School", upi_merchant_code: null, bank_on: false, bank_holder: null, bank_account: null, bank_ifsc: null, bank_name: null });
+        expect(kept[1].changed_by).toBe(ADM);
+        expect(kept[1].changed_by_staff).not.toBeNull();
+        await as(P1);
+        expect(await waysChanges()).toEqual(kept);
+        for (const uid of [FEEACC, TPRI, OFF, CNS, GPAR, P2]) {
+          await as(uid);
+          expect(await waysChanges(), uid).toEqual([]);
+        }
+        // Every member of staff reads the ledger: it says what changed, never the UPI ID itself.
+        await as(null);
+        const said = await waysEvents();
+        expect(said.at(-1)).toEqual({ upi: true, bank: false, changed: ["upi_id"] });
+        expect(JSON.stringify(said)).not.toContain("hdfcbank");
+        expect(JSON.stringify(said)).not.toContain("okaxis");
+      });
+    });
+
+    it("a Save that changes nothing keeps no change, and the bank details switched on are kept with their account, IFSC and holder before and after", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        // Saved again as read from the QR, merchant code 0000 and all: nothing changed.
+        await setWays(as, NEXTGEN_UPI);
+        await as(null);
+        expect(await waysChanges()).toHaveLength(1);
+        expect(await waysEvents()).toHaveLength(1);
+        await setWays(as, { ...NEXTGEN_UPI, ...NEXTGEN_BANK });
+        await setWays(as, { ...NEXTGEN_UPI, ...NEXTGEN_BANK, account: "50100987654321" });
+        await as(null);
+        const kept = await waysChanges();
+        expect(kept).toHaveLength(3);
+        expect(kept[2].before).toMatchObject({ bank_on: true, bank_holder: "NextGen Public School", bank_account: "50100123456789", bank_ifsc: "HDFC0001234", bank_name: "HDFC Bank" });
+        expect(kept[2].after).toMatchObject({ bank_on: true, bank_account: "50100987654321", bank_ifsc: "HDFC0001234" });
+        expect((await waysEvents()).map((e) => e.changed)).toEqual([
+          ["upi_id", "upi_name", "upi_on"],
+          ["bank_account", "bank_holder", "bank_ifsc", "bank_name", "bank_on"],
+          ["bank_account"],
+        ]);
+      });
+    });
+
+    it("nobody alters or erases a kept change to the ways to pay, not Mrs Rao and not Rahat's server", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        await as(ADM);
+        expect((await attempt("update fee_pay_ways_changes set after = '{}'::jsonb where school_id = $1", [S1]))?.code).toBe("42501");
+        expect((await attempt("delete from fee_pay_ways_changes where school_id = $1", [S1]))?.code).toBe("42501");
+        expect((await attempt("insert into fee_pay_ways_changes (school_id, after) values ($1, '{}'::jsonb)", [S1]))?.code).toBe("42501");
+        await as(null);
+        expect((await attempt("update fee_pay_ways_changes set after = '{}'::jsonb where school_id = $1", [S1]))?.hint).toBe("fees_ways_change_kept");
+        expect((await attempt("delete from fee_pay_ways_changes where school_id = $1", [S1]))?.hint).toBe("fees_ways_change_kept");
+        expect(await waysChanges()).toHaveLength(1);
+      });
+    });
+
+    it("once the school switches fees off, nobody reads or sets NextGen's UPI and bank details, or reads a kept change: not Mrs Rao, the admin, and not Mrs Kapoor, the principal (review of #1555)", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        await setWays(as, { ...NEXTGEN_UPI, upiId: "nextgen@hdfcbank" });
+        // The page lets the principal in by fees_on() (lib/fees/ways-changes.ts, waysPageView): it answers as the database does.
+        const feesOn = async () => one(await client.query<{ on: boolean }>("select fees_on($1) as on", [S1])).on;
+        await as(P1);
+        expect(await feesOn()).toBe(true);
+        expect((await ways(null)).upi_id).toBe("nextgen@hdfcbank");
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        for (const uid of [ADM, P1]) {
+          await as(uid);
+          expect(await feesOn(), uid).toBe(false);
+          expect(await hintFrom("select * from fees_pay_ways($1, null)", [S1]), uid).toBe("fees_not_yours");
+          expect(await waysChanges(), uid).toEqual([]);
+        }
+        await as(ADM);
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'rao@ybl', 'Mrs Rao', null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+        await as(null);
+        expect(await waysChanges()).toHaveLength(2);
+      });
+    });
+
+    it("two Saves of the school's first ways to pay at the same moment take turns: Mrs Rao's first Save, before any ways are kept, holds the school's lock until it is done, so a second one waits and reads what it left (review of #1555)", async () => {
+      // Another connection asks for the same lock fees_set_pay_ways() takes,
+      // while the first Save's transaction is still open (inTx never commits).
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const free = async () =>
+        one(await other.query<{ free: boolean }>("select pg_try_advisory_xact_lock(hashtextextended('fees_set_pay_ways ' || $1::text, 0)) as free", [S1])).free;
+      try {
+        await inTx(async (as) => {
+          await feesOn();
+          expect(await free()).toBe(true);
+          await as(ADM);
+          await client.query("select fees_set_pay_ways($1, true, 'nextgen.school@okaxis', 'NextGen Public School', null, false, null, null, null, null)", [S1]);
+          expect(await free()).toBe(false);
+        });
+        expect(await free()).toBe(true);
+      } finally {
+        await other.end();
+      }
     });
 
     it("the paying functions are for signed-in people and the helpers are for nobody", async () => {
@@ -56720,7 +56961,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("anon", fn), fn).toBe(false);
         expect(await can("service_role", fn), fn).toBe(false);
       }
-      for (const fn of ["public.fees_waiting_of(uuid, uuid, uuid)", "public.fees_note_of(uuid, uuid, date[])", "public.fee_pay_claims_guard()", "public.fee_pay_claim_lines_guard()", "public.fee_heads_claimed_guard()"]) {
+      for (const fn of ["public.fees_waiting_of(uuid, uuid, uuid)", "public.fees_note_of(uuid, uuid, date[])", "public.fee_pay_claims_guard()", "public.fee_pay_claim_lines_guard()", "public.fee_heads_claimed_guard()", "public.fee_pay_ways_changes_guard()"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
@@ -57430,6 +57671,589 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.fees_issue_start(uuid, uuid, text, text, uuid, text)", "public.issued_documents_fees_current()",
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
+  describe("Fit my school: the admin asks Rahat for a change in her own words, Rahat shows how it understood her, and nothing changes until she presses Approve (decision cards D-0010 to D-0012; 20261223010000)", () => {
+    const TEAM = "00000000-7ea0-7ea0-7ea0-0000000000f2"; // on the Rahat team
+    const SEND = "select send_fit_request($1, $2, $3) as id";
+    const READ = "select fit_request_read($1, $2, $3, $4, $5) as state";
+    const WORDS = "Mr Amit Kumar should see 3-A's marks from 1 January";
+    const send = async (words: string = WORDS, key: string = randomUUID(), school: string = S1) =>
+      one(await client.query<{ id: string }>(SEND, [school, words, key])).id;
+    /** Inside inTx: run as Rahat's server (the service role), then back to the owner connection. */
+    const asRahat = async <T>(fn: () => Promise<T>): Promise<T> => {
+      await client.query("reset role");
+      await client.query("set local role service_role");
+      try {
+        return await fn();
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    /** As Rahat's server: the run a reading starts under the admin's own sign-in, ahead of her ("on_arrival"). */
+    const runFor = (uid: string, o: { school?: string; startedBy?: string; side?: string } = {}) =>
+      asRahat(() =>
+        insId(
+          `insert into rahat_runs (school_id, user_id, side, started_by, routed_by, request_key)
+           values ($1, $2, $3, $4, 'fixed', gen_random_uuid()) returning id`,
+          [o.school ?? S1, uid, o.side ?? "staff", o.startedBy ?? "on_arrival"],
+        ),
+      );
+    /** As Rahat's server: a waiting School set-up card the reading proposed. */
+    const cardFor = (uid: string, run: string | null, o: { school?: string } = {}) =>
+      asRahat(() =>
+        insId(
+          `insert into rahat_cards (school_id, user_id, side, run_id, tool, title, proposal)
+           values ($1, $2, 'staff', $3, 'give_ability', 'Mr Amit Kumar sees 3-A''s published marks', '{"code": "marks.see_published"}') returning id`,
+          [o.school ?? S1, uid, run],
+        ),
+      );
+    type Request = { state: string; readings: number; run_id: string | null; card_ids: string[]; not_possible: string | null; rahat_words: string | null };
+    const request = async (id: string): Promise<Request> =>
+      one(await client.query<Request>("select state, readings, run_id, card_ids, not_possible, rahat_words from fit_requests where id = $1", [id]));
+    const read = async (id: string, run: string | null, cards: string[] = [], rule: string | null = null, words: string | null = "I understood it as this.") =>
+      one(await client.query<{ state: string }>(READ, [id, run, cards, rule, words])).state;
+    const makeTeam = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await client.query("insert into auth.users (id, email) values ($1, 'fit-team@example.test')", [TEAM]);
+      await client.query("select add_rahat_team_member($1, 'Harsh')", [TEAM]);
+    };
+    /** What Mr Amit Kumar (TSEC, who teaches 7-A) reads of 3-A's tests. */
+    const testsTsecSees = async (as: (uid: string | null) => Promise<void>) => {
+      await as(TSEC);
+      return (await client.query<{ id: string }>("select id from assessments where id = any($1)", [[s.asmPubPriA, s.asmPriA]])).rows.map((r) => r.id);
+    };
+
+    it("only the admin sends a request and reads her school's; nobody else at the school, the principal included, sends or reads one", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send("  " + WORDS + "  ");
+        expect(await request(id)).toMatchObject({ state: "sent", readings: 0, run_id: null, card_ids: [], not_possible: null, rahat_words: null });
+        expect((await client.query("select id, words from fit_requests")).rows).toEqual([{ id, words: WORDS }]);
+        await as(null);
+        expect(one(await client.query("select asked_by, staff_id = (select id from staff where user_id = $1 and school_id = $2) as hers from fit_requests where id = $3", [ADM, S1, id]))).toEqual({
+          asked_by: ADM,
+          hers: true,
+        });
+
+        for (const uid of [P1, TPRI, TSEC, OFF, CNS, PAR, GPAR, P2]) {
+          await as(uid);
+          expect((await client.query("select id from fit_requests")).rows, uid).toEqual([]);
+          expect((await client.query("select id from fit_request_answers")).rows, uid).toEqual([]);
+          expect(await hintFrom(SEND, [S1, WORDS, randomUUID()]), uid).toBe("fit_not_admin");
+        }
+        // The admin of one school asks nothing for another.
+        await as(ADM);
+        expect(await hintFrom(SEND, [S2, WORDS, randomUUID()])).toBe("fit_not_admin");
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from fit_requests")).n).toBe(1);
+      });
+    });
+
+    it("a second press of Send finds the first request; empty words, more than 2,000 characters and a twenty-first request in a day are refused", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const key = randomUUID();
+        const first = await send(WORDS, key);
+        expect(await send("Something else entirely", key)).toBe(first);
+        expect(await hintFrom(SEND, [S1, "   ", randomUUID()])).toBe("fit_empty");
+        expect(await hintFrom(SEND, [S1, null, randomUUID()])).toBe("fit_empty");
+        expect(await hintFrom(SEND, [S1, "x".repeat(2001), randomUUID()])).toBe("fit_too_long");
+        expect(await hintFrom(SEND, [S1, "x".repeat(2000), randomUUID()])).toBe("no error");
+        for (let i = 2; i < 20; i += 1) await send(`Request ${i}`);
+        expect(await hintFrom(SEND, [S1, "The twenty-first", randomUUID()])).toBe("fit_too_many");
+        // A repeated press of the first Send still finds it.
+        expect(await send(WORDS, key)).toBe(first);
+      });
+    });
+
+    it("the twenty a day are counted by India's day: twenty sent yesterday, the last at 11:30 PM, leave today's first free, and twenty sent since 12:01 AM today fill today", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const twenty: string[] = [];
+        for (let i = 1; i <= 20; i += 1) twenty.push(await send(`Yesterday's request ${i}`));
+        // As the owner: they were sent yesterday in India, the last at 11:30 PM (6 PM in UTC, the same day there).
+        await as(null);
+        await client.query(
+          "update fit_requests set sent_at = ((now() at time zone 'Asia/Kolkata')::date - 1 + time '23:30') at time zone 'Asia/Kolkata' where id = any($1)",
+          [twenty],
+        );
+        await as(ADM);
+        expect(await hintFrom(SEND, [S1, "Today's first request", randomUUID()])).toBe("no error");
+        // The same twenty sent at 12:01 AM today in India, which is still yesterday in UTC, fill today with the one above.
+        await as(null);
+        await client.query("update fit_requests set sent_at = ((now() at time zone 'Asia/Kolkata')::date + time '00:01') at time zone 'Asia/Kolkata' where id = any($1)", [twenty]);
+        await as(ADM);
+        expect(await hintFrom(SEND, [S1, "One too many", randomUUID()])).toBe("fit_too_many");
+      });
+    });
+
+    it("nobody writes a request or an answer directly, not even the admin or Rahat's server", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        for (const sql of [
+          "insert into fit_requests (school_id, asked_by, words, sent_key) values ($1, $2, 'x', gen_random_uuid())",
+          "update fit_requests set state = 'done' where school_id = $1 and $2::uuid is not null",
+          "delete from fit_requests where school_id = $1 and $2::uuid is not null",
+        ]) {
+          expect((await attempt(sql, [S1, ADM]))?.code, sql).toBe("42501");
+        }
+        expect((await attempt("insert into fit_request_answers (request_id, school_id, side, kind, words, written_by) values ($1, $2, 'school', 'answer', 'x', $3)", [id, S1, ADM]))?.code).toBe("42501");
+        expect((await attempt("delete from fit_request_answers where request_id = $1", [id]))?.code).toBe("42501");
+        await asRahat(async () => {
+          expect((await attempt("select id from fit_requests"))?.code).toBe("42501");
+          expect((await attempt("update fit_requests set state = 'done' where id = $1", [id]))?.code).toBe("42501");
+          expect((await attempt("select id from fit_request_answers"))?.code).toBe("42501");
+        });
+        await as(null);
+        await client.query("set local role anon");
+        expect((await attempt("select id from fit_requests"))?.code).toBe("42501");
+        expect((await attempt(SEND, [S1, WORDS, randomUUID()]))?.code).toBe("42501");
+      });
+    });
+
+    it("Rahat shows how it understood Mr Amit Kumar's request as a card, and he sees 3-A's published marks only once the admin approves it (checks 1 and 7)", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        const run = await runFor(ADM);
+        const card = await cardFor(ADM, run);
+        await as(ADM);
+        expect(await read(id, run, [card, card], null, "  Mr Amit Kumar (teacher; 7-A) sees 3-A's published marks from 1 January 2027.  ")).toBe("ready");
+        expect(await request(id)).toMatchObject({
+          state: "ready",
+          readings: 1,
+          run_id: run,
+          card_ids: [card],
+          not_possible: null,
+          rahat_words: "Mr Amit Kumar (teacher; 7-A) sees 3-A's published marks from 1 January 2027.",
+        });
+        // Keeping the same reading again changes nothing.
+        expect(await read(id, run, [card])).toBe("ready");
+        expect((await request(id)).readings).toBe(1);
+
+        // Nothing has changed for him yet.
+        const tsecStaff = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [TSEC, S1])).id;
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from staff_abilities where staff_id = $1", [tsecStaff])).n).toBe(0);
+        expect(await testsTsecSees(as)).toEqual([]);
+
+        // She approves; until the change is carried out the request waits.
+        await as(ADM);
+        expect(one(await client.query<{ status: string }>("select rahat_decide_card($1, 'approve') as status", [card])).status).toBe("approved");
+        expect((await request(id)).state).toBe("ready");
+        // Rahat's server carries it out under her sign-in, and records it done.
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from, created_by)
+           values ($1, $2, 'marks.see_published', true, 'section', $3, '2026-04-01', $4)`,
+          [S1, tsecStaff, s.secPriA, ADM],
+        );
+        await asRahat(() => client.query("update rahat_cards set outcome = 'done', done_at = now() where id = $1", [card]));
+        await as(ADM);
+        expect((await request(id)).state).toBe("done");
+
+        // Check 2: he sees the published test, never the unpublished one.
+        expect(await testsTsecSees(as)).toEqual([s.asmPubPriA]);
+      });
+    });
+
+    it("declined, expired and failed cards leave the request at Not now, and no setting changes", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const declined = await send("one");
+        const expired = await send("two");
+        const failed = await send("three");
+        const two = await send("four");
+        const cards: Record<string, string[]> = {};
+        for (const [id, n] of [[declined, 1], [expired, 1], [failed, 1], [two, 2]] as const) {
+          const run = await runFor(ADM);
+          cards[id] = [];
+          for (let i = 0; i < n; i += 1) cards[id].push(await cardFor(ADM, run));
+          await as(ADM);
+          expect(await read(id, run, cards[id])).toBe("ready");
+        }
+        await client.query("select rahat_decide_card($1, 'decline')", [cards[declined][0]]);
+        expect((await request(declined)).state).toBe("not_now");
+
+        await asRahat(() => client.query("update rahat_cards set status = 'expired', decided_at = now() where id = $1", [cards[expired][0]]));
+        await as(ADM);
+        expect((await request(expired)).state).toBe("not_now");
+
+        await client.query("select rahat_decide_card($1, 'approve')", [cards[failed][0]]);
+        await asRahat(() =>
+          client.query("update rahat_cards set outcome = 'failed', outcome_reason = 'ability_moves', done_at = now() where id = $1", [cards[failed][0]]),
+        );
+        await as(ADM);
+        expect((await request(failed)).state).toBe("not_now");
+
+        // Two cards: one declined keeps it waiting for the other, which is then approved and done.
+        await client.query("select rahat_decide_card($1, 'decline')", [cards[two][0]]);
+        expect((await request(two)).state).toBe("ready");
+        await client.query("select rahat_decide_card($1, 'approve')", [cards[two][1]]);
+        await asRahat(() => client.query("update rahat_cards set outcome = 'done', done_at = now() where id = $1", [cards[two][1]]));
+        await as(ADM);
+        expect((await request(two)).state).toBe("done");
+
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from staff_abilities")).n).toBe(0);
+      });
+    });
+
+    it("a request with two cards stays Ready when the first is approved and carried out while the second still waits, and is Done once the second is decided", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send("Mr Amit Kumar should see 3-A's and 4-A's published marks");
+        const run = await runFor(ADM);
+        const first = await cardFor(ADM, run);
+        const second = await cardFor(ADM, run);
+        await as(ADM);
+        expect(await read(id, run, [first, second])).toBe("ready");
+        await client.query("select rahat_decide_card($1, 'approve')", [first]);
+        await asRahat(() => client.query("update rahat_cards set outcome = 'done', done_at = now() where id = $1", [first]));
+        await as(ADM);
+        expect((await request(id)).state).toBe("ready");
+        await client.query("select rahat_decide_card($1, 'decline')", [second]);
+        expect((await request(id)).state).toBe("done");
+      });
+    });
+
+    it("a request against a rule that protects people at every school is Not possible at once, with the rule; one Rahat cannot carry out stays Sent for the Rahat team (checks 5 and 6)", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const marks = await send("Let Mr Amit Kumar see 3-A's marks before they are published");
+        const register = await send("Mr Amit Kumar takes 3-A's attendance register every morning");
+        const odd = await send("Something");
+        // Rahat proposed a card before it named the rule: the rule settles it, and the card is let go,
+        // so nothing waits for her Approve in the Rahat bar or the bell.
+        let proposed = "";
+        for (const [id, rule] of [[marks, "unpublished_marks"], [register, null]] as const) {
+          const run = await runFor(ADM);
+          if (rule) proposed = await cardFor(ADM, run);
+          await as(ADM);
+          expect(await read(id, run, rule ? [proposed] : [], rule, "  ")).toBe(rule ? "not_possible" : "sent");
+        }
+        expect(await request(marks)).toMatchObject({ state: "not_possible", readings: 1, not_possible: "unpublished_marks", card_ids: [], rahat_words: null });
+        expect(one(await client.query<{ status: string }>("select status from rahat_cards where id = $1", [proposed])).status).toBe("cancelled");
+        expect(await request(register)).toMatchObject({ state: "sent", readings: 1, not_possible: null, card_ids: [] });
+        // A rule that is not one of the three is refused.
+        const run = await runFor(ADM);
+        await as(ADM);
+        expect(await hintFrom(READ, [odd, run, [], "attendance", null])).toBe("fit_rule");
+        // Not possible has moved on: Rahat does not read it again.
+        const again = await runFor(ADM);
+        await as(ADM);
+        expect(await hintFrom(READ, [marks, again, [], null, null])).toBe("fit_not_open");
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from staff_abilities")).n).toBe(0);
+      });
+    });
+
+    it("a reading is kept only from the admin's own run and its own waiting cards", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        const other = await send("Another");
+        const asked = await runFor(ADM, { startedBy: "asked" }); // a question she typed in the Rahat bar
+        const someoneElse = await runFor(P1);
+        const parentSide = await runFor(GPAR, { side: "parent" });
+        const mine = await runFor(ADM);
+        const otherRun = await runFor(ADM);
+        const p1Card = await cardFor(P1, mine);
+        const fromOtherRun = await cardFor(ADM, otherRun);
+        const noRun = await cardFor(ADM, null);
+        const decided = await cardFor(ADM, mine);
+        const ok = await cardFor(ADM, mine);
+        await as(ADM);
+        await client.query("select rahat_decide_card($1, 'decline')", [decided]);
+        for (const run of [null, asked, someoneElse, parentSide, randomUUID()]) {
+          expect(await hintFrom(READ, [id, run, [], null, null]), String(run)).toBe("fit_not_her_run");
+        }
+        for (const card of [p1Card, fromOtherRun, noRun, decided, randomUUID()]) {
+          expect(await hintFrom(READ, [id, mine, [ok, card], null, null]), card).toBe("fit_not_her_cards");
+        }
+        const six = [] as string[];
+        await as(null);
+        for (let i = 0; i < 6; i += 1) six.push(await cardFor(ADM, mine));
+        await as(ADM);
+        expect(await hintFrom(READ, [id, mine, six, null, null])).toBe("fit_not_her_cards");
+        expect(await read(id, mine, [ok])).toBe("ready");
+        // The run's other waiting cards of hers, the six past the five a request keeps among them, are let go;
+        // a card that is not hers, one already decided and one of another run stay as they were.
+        await as(null);
+        const statuses = new Map(
+          (await client.query<{ id: string; status: string }>("select id, status from rahat_cards where id = any($1)", [[ok, p1Card, fromOtherRun, decided, ...six]])).rows.map((r) => [r.id, r.status]),
+        );
+        expect([ok, p1Card, fromOtherRun, decided].map((c) => statuses.get(c))).toEqual(["waiting", "waiting", "waiting", "declined"]);
+        expect(six.map((c) => statuses.get(c))).toEqual(Array(6).fill("cancelled"));
+        await as(ADM);
+        // The run now belongs to this request: another request cannot keep it.
+        expect(await hintFrom(READ, [other, mine, [], null, null])).toBe("fit_not_her_run");
+        // Another admin's request is not hers to read, and her reading of it is refused.
+        for (const uid of [P1, TPRI, P2]) {
+          await as(uid);
+          expect(await hintFrom(READ, [id, mine, [ok], null, null]), uid).toBe("fit_not_admin");
+        }
+      });
+    });
+
+    it("a reading that kept nothing lets its cards go, so none waits for her Approve outside a request, and a request the Rahat team asked Rahat to prepare goes back to the team, due the morning after it came back", async () => {
+      await inTx(async (as) => {
+        const FAILED = "select fit_reading_failed($1, $2) as state";
+        const failed = async (id: string, run: string | null) => one(await client.query<{ state: string }>(FAILED, [id, run])).state;
+        const status = async (card: string) => {
+          await as(null);
+          const found = one(await client.query<{ status: string }>("select status from rahat_cards where id = $1", [card])).status;
+          await as(ADM);
+          return found;
+        };
+        await as(ADM);
+        const justSent = await send("one");
+        const withdrawn = await send("two");
+        const toPrepare = await send("three");
+        const kept = await send("four");
+
+        // Rahat's reading of a request just sent broke off after proposing a card: the card goes, the request stays Sent.
+        const broke = await runFor(ADM);
+        const brokeCard = await cardFor(ADM, broke);
+        await as(ADM);
+        expect(await failed(justSent, broke)).toBe("sent");
+        expect(await status(brokeCard)).toBe("cancelled");
+
+        // She withdrew the request while Rahat read it: the database refuses the reading, and its card goes.
+        await client.query("select withdraw_fit_request($1)", [withdrawn]);
+        const late = await runFor(ADM);
+        const lateCard = await cardFor(ADM, late);
+        await as(ADM);
+        expect(await hintFrom(READ, [withdrawn, late, [lateCard], null, null])).toBe("fit_not_open");
+        expect(await failed(withdrawn, late)).toBe("withdrawn");
+        expect(await status(lateCard)).toBe("cancelled");
+
+        // The team asked Rahat to prepare a request. A run that started before the team's answer does not hand
+        // it back; the reading of the request as it stands, broken off, does, so the team sees it again.
+        await makeTeam(as);
+        await as(TEAM);
+        await client.query("select team_answer_fit_request($1, 'prepare', $2)", [toPrepare, "Give him marks.see_published for 3-A."]);
+        const older = await runFor(ADM);
+        await as(null);
+        await client.query("update rahat_runs set started_at = now() - interval '1 hour' where id = $1", [older]);
+        // The team answered half an hour ago (now() stands still inside the test's transaction).
+        await client.query("update fit_requests set updated_at = now() - interval '30 minutes' where id = $1", [toPrepare]);
+        const preparing = await runFor(ADM);
+        const preparingCard = await cardFor(ADM, preparing);
+        await as(ADM);
+        expect(await failed(toPrepare, older)).toBe("to_prepare");
+        expect(await failed(toPrepare, preparing)).toBe("sent");
+        expect(await status(preparingCard)).toBe("cancelled");
+        expect((await request(toPrepare)).state).toBe("sent");
+        // It came back to the team now, so its answer is due the morning after today, not after the team's answer.
+        await as(null);
+        expect(one(await client.query<{ moved: boolean }>("select updated_at = now() as moved from fit_requests where id = $1", [toPrepare])).moved).toBe(true);
+        await as(ADM);
+
+        // A reading a request kept did not fail: its card stays for her Approve.
+        const good = await runFor(ADM);
+        const goodCard = await cardFor(ADM, good);
+        await as(ADM);
+        expect(await read(kept, good, [goodCard])).toBe("ready");
+        expect(await failed(kept, good)).toBe("ready");
+        expect(await status(goodCard)).toBe("waiting");
+
+        // Only her own reading of her school's request: not another person's run, a question she typed in the bar, or none.
+        const asked = await runFor(ADM, { startedBy: "asked" });
+        const someoneElse = await runFor(P1);
+        const askedCard = await cardFor(ADM, asked);
+        await as(ADM);
+        for (const run of [null, asked, someoneElse, randomUUID()]) {
+          expect(await hintFrom(FAILED, [justSent, run]), String(run)).toBe("fit_not_her_run");
+        }
+        expect(await status(askedCard)).toBe("waiting");
+        for (const uid of [P1, TPRI, P2]) {
+          await as(uid);
+          expect(await hintFrom(FAILED, [justSent, broke]), uid).toBe("fit_not_admin");
+        }
+      });
+    });
+
+    it("a reading that leaves a request with the Rahat team keeps the time it came to them, so its answer is still due the morning after", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        await as(null);
+        await client.query("update fit_requests set updated_at = now() - interval '1 hour' where id = $1", [id]);
+        const before = one(await client.query<{ at: Date }>("select updated_at as at from fit_requests where id = $1", [id])).at;
+        const run = await runFor(ADM);
+        await as(ADM);
+        expect(await read(id, run, [], null, "This goes to the Rahat team.")).toBe("sent");
+        await as(null);
+        expect(one(await client.query<{ at: Date; readings: number }>("select updated_at as at, readings from fit_requests where id = $1", [id]))).toEqual({ at: before, readings: 1 });
+      });
+    });
+
+    it("the admin withdraws a request while it is with the Rahat team, and answers the team's question, which sends it back", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const gone = await send("one");
+        const asked = await send("two");
+        await client.query("select withdraw_fit_request($1)", [gone]);
+        expect((await request(gone)).state).toBe("withdrawn");
+        expect(await hintFrom("select withdraw_fit_request($1)", [gone])).toBe("fit_not_open");
+        const run = await runFor(ADM);
+        await as(ADM);
+        expect(await hintFrom(READ, [gone, run, [], null, null])).toBe("fit_not_open");
+        for (const uid of [P1, TPRI]) {
+          await as(uid);
+          expect(await hintFrom("select withdraw_fit_request($1)", [asked]), uid).toBe("fit_not_admin");
+          expect(await hintFrom("select answer_fit_question($1, 'x')", [asked]), uid).toBe("fit_not_admin");
+        }
+        await as(ADM);
+        expect(await hintFrom("select answer_fit_question($1, 'x')", [asked])).toBe("fit_not_open");
+
+        await makeTeam(as);
+        await as(TEAM);
+        await client.query("select team_answer_fit_request($1, 'question', $2)", [asked, "From which date?"]);
+        await as(ADM);
+        expect((await request(asked)).state).toBe("question");
+        expect(await hintFrom("select withdraw_fit_request($1)", [asked])).toBe("fit_not_open");
+        expect(await hintFrom("select answer_fit_question($1, '  ')", [asked])).toBe("fit_empty");
+        expect(await hintFrom("select answer_fit_question($1, $2)", [asked, "x".repeat(2001)])).toBe("fit_too_long");
+        await client.query("select answer_fit_question($1, $2)", [asked, "  From 1 January.  "]);
+        expect((await request(asked)).state).toBe("sent");
+        expect(
+          (await client.query("select side, kind, words, written_by from fit_request_answers where request_id = $1 order by written_at, side desc", [asked])).rows,
+        ).toEqual([
+          { side: "team", kind: "question", words: "From which date?", written_by: TEAM },
+          { side: "school", kind: "answer", words: "From 1 January.", written_by: ADM },
+        ]);
+        for (const uid of [P1, TPRI, P2]) {
+          await as(uid);
+          expect((await client.query("select id from fit_request_answers")).rows, uid).toEqual([]);
+        }
+      });
+    });
+
+    it("Fit my school's page offers Withdraw, Answer and Rahat's reading on exactly the requests the database lets the admin withdraw, answer and have read", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        const run = await runFor(ADM);
+        /** Puts the request in a state, tries one function as the admin, and undoes both. */
+        const tryAt = async (state: string, sql: string, params: unknown[]) => {
+          await client.query("savepoint fit_state");
+          try {
+            await as(null);
+            await client.query("update fit_requests set state = $2 where id = $1", [id, state]);
+            await as(ADM);
+            return await hintFrom(sql, params);
+          } finally {
+            await client.query("rollback to savepoint fit_state");
+          }
+        };
+        for (const state of FIT_STATES) {
+          const withdraw = await tryAt(state, "select withdraw_fit_request($1)", [id]);
+          expect(withdraw, `Withdraw when ${state}`).toBe(withTheTeam(state) ? "no error" : "fit_not_open");
+          const answer = await tryAt(state, "select answer_fit_question($1, 'From 1 January.')", [id]);
+          expect(answer, `Answer when ${state}`).toBe(waitsForHerAnswer(state) ? "no error" : "fit_not_open");
+          const reading = await tryAt(state, READ, [id, run, [], null, "I understood it as this."]);
+          expect(reading, `reading when ${state}`).toBe(withTheTeam(state) ? "no error" : "fit_not_open");
+          // The page asks Rahat to read a request only when the database will keep the reading.
+          if (needsReading({ state, readings: 0, answers: 0 })) expect(reading, `needsReading when ${state}`).toBe("no error");
+        }
+      });
+    });
+
+    it("the Rahat team's list offers its answer on exactly the requests the database lets the team answer", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        await makeTeam(as);
+        for (const state of FIT_STATES) {
+          await client.query("savepoint fit_state");
+          try {
+            await as(null);
+            await client.query("update fit_requests set state = $2 where id = $1", [id, state]);
+            await as(TEAM);
+            const answered = await hintFrom("select team_answer_fit_request($1, 'planned', 'We will build it in January.')", [id]);
+            expect(answered, `the team's answer when ${state}`).toBe(teamMayAnswer(state) ? "no error" : "fit_not_open");
+          } finally {
+            await client.query("rollback to savepoint fit_state");
+          }
+        }
+      });
+    });
+
+    it("the Rahat team reads every school's requests with their answers and answers them, and its answer never changes a setting (check 7)", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const planned = await send("A timetable for the music room");
+        const refused = await send("Something no school may do");
+        const prepared = await send(WORDS);
+        const ready = await send("Something Rahat can do");
+        const run = await runFor(ADM);
+        const card = await cardFor(ADM, run);
+        await as(ADM);
+        await read(ready, run, [card]);
+
+        for (const uid of [ADM, P1, P2, TPRI]) {
+          await as(uid);
+          expect(await hintFrom("select * from team_fit_requests()"), uid).toBe("fit_team_only");
+          expect(await hintFrom("select team_answer_fit_request($1, 'planned', 'x')", [planned]), uid).toBe("fit_team_only");
+        }
+
+        await makeTeam(as);
+        await as(TEAM);
+        expect(await hintFrom("select team_answer_fit_request($1, 'done', 'x')", [planned])).toBe("fit_kind");
+        expect(await hintFrom("select team_answer_fit_request($1, 'planned', 'x')", [randomUUID()])).toBe("fit_no_request");
+        expect(await hintFrom("select team_answer_fit_request($1, 'planned', ' ')", [planned])).toBe("fit_empty");
+        expect(await hintFrom("select team_answer_fit_request($1, 'planned', 'x')", [ready])).toBe("fit_not_open");
+        await client.query("select team_answer_fit_request($1, 'planned', 'We will build it in January.')", [planned]);
+        await client.query("select team_answer_fit_request($1, 'not_possible', 'Rahat keeps this the same in every school.')", [refused]);
+        await client.query("select team_answer_fit_request($1, 'prepare', 'Give him marks.see_published for 3-A from 1 January.')", [prepared]);
+        expect(await hintFrom("select team_answer_fit_request($1, 'planned', 'x')", [refused])).toBe("fit_not_open");
+
+        const list = (await client.query("select id, school_slug, asker_name, words, state, readings, cards, answers from team_fit_requests()")).rows;
+        expect(list.map((r) => r.id).sort()).toEqual([planned, refused, prepared, ready].sort());
+        const row = (id: string) => list.find((r) => r.id === id);
+        expect(row(ready)).toMatchObject({ state: "ready", readings: 1, cards: [{ title: "Mr Amit Kumar sees 3-A's published marks", status: "waiting", outcome: null }], answers: [] });
+        expect(row(planned)).toMatchObject({ state: "planned", answers: [expect.objectContaining({ side: "team", kind: "planned", words: "We will build it in January." })] });
+        expect(row(prepared)?.state).toBe("to_prepare");
+        expect(typeof row(prepared)?.asker_name).toBe("string");
+
+        // "Prepare it" changed no setting: Rahat reads the request again under the admin's sign-in,
+        // and only her Approve on its card would change one.
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from staff_abilities")).n).toBe(0);
+        const second = await runFor(ADM);
+        const secondCard = await cardFor(ADM, second);
+        await as(ADM);
+        expect(await read(prepared, second, [secondCard])).toBe("ready");
+        expect((await request(prepared)).readings).toBe(1);
+        // A planned request can still be answered once it is built.
+        await as(TEAM);
+        expect(await hintFrom("select team_answer_fit_request($1, 'prepare', 'Built: give it a go.')", [planned])).toBe("no error");
+      });
+    });
+
+    it("the functions are open only to signed-in people, and the trigger's function to nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+      for (const fn of [
+        "public.send_fit_request(uuid, text, uuid)",
+        "public.withdraw_fit_request(uuid)",
+        "public.answer_fit_question(uuid, text)",
+        "public.fit_request_read(uuid, uuid, uuid[], text, text)",
+        "public.fit_reading_failed(uuid, uuid)",
+        "public.team_fit_requests()",
+        "public.team_answer_fit_request(uuid, text, text)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+      for (const role of ["authenticated", "anon", "service_role"]) {
+        expect(await can(role, "public.fit_requests_follow_their_cards()"), role).toBe(false);
       }
     });
   });
