@@ -78033,7 +78033,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:184",
+     "at": "app/[school]/messages/new/page.tsx:186",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78044,7 +78044,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:214",
+     "at": "app/[school]/messages/new/page.tsx:216",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78055,7 +78055,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:252",
+     "at": "app/[school]/messages/new/page.tsx:254",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78066,7 +78066,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:293",
+     "at": "app/[school]/messages/new/page.tsx:295",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78077,7 +78077,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:338",
+     "at": "app/[school]/messages/new/page.tsx:340",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78088,7 +78088,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/new/page.tsx:367",
+     "at": "app/[school]/messages/new/page.tsx:369",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -78100,7 +78100,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:129",
+     "at": "app/[school]/messages/new/page.tsx:131",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78122,7 +78122,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:172",
+     "at": "app/[school]/messages/new/page.tsx:174",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78144,7 +78144,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:202",
+     "at": "app/[school]/messages/new/page.tsx:204",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78166,7 +78166,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:233",
+     "at": "app/[school]/messages/new/page.tsx:235",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78188,7 +78188,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:272",
+     "at": "app/[school]/messages/new/page.tsx:274",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78210,7 +78210,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:317",
+     "at": "app/[school]/messages/new/page.tsx:319",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78700,12 +78700,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/new/page.tsx:110",
+     "at": "app/[school]/messages/new/page.tsx:112",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/new/page.tsx:109",
+     "at": "app/[school]/messages/new/page.tsx:111",
      "from": "screen"
     },
     {
