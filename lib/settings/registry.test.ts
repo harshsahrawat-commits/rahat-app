@@ -28,6 +28,7 @@ describe("the settings registry", () => {
       "leaver_access_days",
       "long_leave_plan_days",
       "early_collection",
+      "next_year_sections_way",
     ]);
   });
 
@@ -36,7 +37,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, and to a plan for a leave of 15 days or more, and to early collection off until the school names who may collect", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, and to keeping each Section together into next year", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -53,6 +54,7 @@ describe("the settings registry", () => {
       leaverAccessDays: 2,
       longLeavePlanDays: 15,
       earlyCollection: null,
+      nextYearSectionsWay: "keep_together",
     });
   });
 });
@@ -192,6 +194,11 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("long_leave_plan_days", "two weeks")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
+  it("takes one of two ways to fill next year's Sections, keep together or spread by results, and no other", () => {
+    for (const v of ["keep_together", "spread_by_results"]) expect(isValidSettingValue("next_year_sections_way", v), v).toBe(true);
+    for (const v of ["mix_evenly", "", null, 1]) expect(isValidSettingValue("next_year_sections_way", v), String(v)).toBe(false);
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -220,6 +227,7 @@ describe("settingsFromRows", () => {
         { key: "leaver_access_days", value: 0 },
         { key: "long_leave_plan_days", value: 10 },
         { key: "early_collection", value: "parents_only" },
+        { key: "next_year_sections_way", value: "spread_by_results" },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -237,6 +245,7 @@ describe("settingsFromRows", () => {
       leaverAccessDays: 0,
       longLeavePlanDays: 10,
       earlyCollection: "parents_only",
+      nextYearSectionsWay: "spread_by_results",
     });
   });
 
