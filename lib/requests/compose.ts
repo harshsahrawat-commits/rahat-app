@@ -219,14 +219,15 @@ export function checkRequest(
   // A department is named by its id, and only a member of staff writes to one (parents write to the office).
   const toDepartmentId = optionalId(input.toDepartmentId);
   // Only Rahat's own named jobs route work: inside a department (send_request(), migration 20261121180000), or as a
-  // salary question to one person, "Not received" while Finance is off (20261222220000; audit F-129).
+  // salary question to one person, "Not received" while Finance is off (20261222220000; audit F-129). Only a member
+  // of staff names one: a family naming the Payslips job would learn who looks after salaries.
   const toJob = isRequestToJob(input.toJob) ? input.toJob : null;
   if (
     !toKind ||
     (toKind === "staff") !== (toStaffId !== null) ||
     (toKind === "department") !== (toDepartmentId !== null) ||
     ((toKind === "family" || toKind === "department") && side === "parent") ||
-    (input.toJob !== undefined && input.toJob !== null && (!toJob || (toKind !== "department" && toKind !== "staff")))
+    (input.toJob !== undefined && input.toJob !== null && (!toJob || side !== "staff" || (toKind !== "department" && toKind !== "staff")))
   ) {
     return { ok: false, error: REQUEST_WORDS.errors.to, field: "to" };
   }

@@ -15219,6 +15219,7 @@ export type Database = {
           asker_name: string
           department_id: string | null
           department_name: string | null
+          holder_looks_after_salaries: boolean
           holder_name: string | null
           holder_staff_id: string | null
           kind: string

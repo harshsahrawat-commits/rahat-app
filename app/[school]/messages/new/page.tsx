@@ -16,7 +16,7 @@ import { readSectionLabel } from "../names";
 import { staffNotices } from "../../notices/received";
 import { readLeaverCards } from "../../leaving-notice-reads";
 import { staffLateWork } from "../../requests-reads";
-import { LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, lateAskee, lateAskPeople, lateAskRoute } from "@/lib/requests/late";
+import { holderLeftSalaries, LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, lateAskee, lateAskPeople, lateAskRoute } from "@/lib/requests/late";
 import NewMessageForm from "./NewMessageForm";
 
 export const metadata = { title: "New message — Rahat" };
@@ -84,8 +84,10 @@ const words = MESSAGES_WORDS.compose;
  * it (or the department nobody in which has taken it) only, a question titled
  * "About: <its title>". A salary question nobody has taken is asked of Finance
  * for its Payslips job, so only those who look after salaries read the new
- * conversation (lateAskRoute(); audit F-034 b and F-129). A request that is
- * not late work waiting for the person opens the ordinary form.
+ * conversation, and one somebody has is asked of them for that job too
+ * (lateAskRoute(); audit F-034 b and F-129); while they no longer look after
+ * salaries the page says so instead. A request that is not late work waiting
+ * for the person opens the ordinary form.
  */
 export default async function NewMessagePage({
   params,
@@ -310,7 +312,7 @@ export default async function NewMessagePage({
     // The department as late_work_i_see() gives it; the office is the address book's own entry.
     const departments = lateRow.holder_staff_id === null && lateRow.department_name !== "The office" ? await readRequestDepartments(actor.supabase, actor.schoolId) : [];
     const people = lateAskPeople(lateRow, book, departments);
-    // A salary question nobody has taken: asked for the Payslips job, so only those who look after salaries read it (F-129).
+    // A salary question: asked for the Payslips job, of Finance or of whoever has it, so only those who look after salaries read it (F-129).
     const route = lateAskRoute(lateRow);
     return (
       <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -334,7 +336,7 @@ export default async function NewMessagePage({
           </>
         ) : (
           <p className={`mt-3 text-text text-[18px] leading-[1.55] ${PROSE}`}>
-            {ask.gone(askee)}{" "}
+            {holderLeftSalaries(lateRow) ? ask.noSalaries(askee) : ask.gone(askee)}{" "}
             <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
               {ask.other}
             </a>

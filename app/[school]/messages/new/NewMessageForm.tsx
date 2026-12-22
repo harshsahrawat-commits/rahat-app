@@ -100,8 +100,8 @@ export default function NewMessageForm({
   setup?: { back: string; title?: string } | null;
   /**
    * A fixed form to one person, with its title to begin with: a notice's reply, or asking about late work (its own
-   * words above To). `toJob`: asked of a department for Rahat's named job, as asking Finance about a late salary
-   * question is, so only those who look after salaries read it (lateAskRoute()).
+   * words above To). `toJob`: asked of a department, or of one person, for Rahat's named job, as asking Finance or
+   * whoever has it about a late salary question is, so only those who look after salaries read it (lateAskRoute()).
    */
   reply?: { back: string; title: string; legend?: string; hint?: string; toJob?: RequestToJob | null } | null;
   /** Opened from "Ask in Messages" on a notice about `about`: take the words typed there. */
@@ -188,7 +188,7 @@ export default function NewMessageForm({
               toKind: chosen.kind,
               toStaffId: chosen.staffId,
               toDepartmentId: chosen.departmentId,
-              ...(reply?.toJob && chosen.kind === "department" ? { toJob: reply.toJob } : {}),
+              ...(reply?.toJob && (chosen.kind === "department" || chosen.kind === "staff") ? { toJob: reply.toJob } : {}),
               title,
               body,
               aboutStudentId: about?.id ?? null,

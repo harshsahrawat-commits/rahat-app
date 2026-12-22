@@ -56,6 +56,7 @@ describe("withLateWork", () => {
     opens: false,
     about_pay: false,
     department_id: "d-finance",
+    holder_looks_after_salaries: true,
     ...o,
   });
   const conversation = (id: string) =>
@@ -113,9 +114,21 @@ describe("withLateWork", () => {
     );
   });
 
-  it("the principal's Ask goes to Mr Arun alone once he has taken the salary question, and to the whole department for other late work nobody has taken", () => {
-    expect(lateAskRoute(row({ about_pay: true }))).toEqual({ to: "person", toJob: null });
+  it("the principal's Ask goes to Mr Arun alone once he has taken the salary question, as a salary question for the Payslips job, so if he leaves only those who look after salaries read it; other late work goes to its holder, or to the whole department nobody in which has taken it (audit F-129; the second sensitive review of #1540)", () => {
+    // Was { to: "person", toJob: null }: the Ask to Mr Arun was not marked as a salary question, so once he left and
+    // it moved to the office, everyone there read it (the second sensitive review of #1540, lib/requests/late.ts).
+    expect(lateAskRoute(row({ about_pay: true }))).toEqual({ to: "person", toJob: "payslips" });
+    expect(lateAskRoute(row())).toEqual({ to: "person", toJob: null });
     expect(lateAskRoute(row({ holder_staff_id: null, holder_name: null }))).toEqual({ to: "department", toJob: null });
+  });
+
+  it("once Mr Arun no longer looks after salaries, the principal's Ask about the late salary question he still holds offers nobody and says why, since Rahat never sends him a salary question then (audit F-129)", () => {
+    const arun = { kind: "staff" as const, staffId: "s-arun", studentId: null, departmentId: null, name: "Mr Arun", label: null, via: "colleague", sortOrder: 3 };
+    const noLonger = row({ about_pay: true, holder_looks_after_salaries: false });
+    expect(lateAskPeople(noLonger, [arun], [])).toEqual([]);
+    expect(LATE_COMPOSE_WORDS.noSalaries("Mr Arun")).toBe("Mr Arun no longer looks after salaries, so this can't be asked of them on Rahat.");
+    // Other late work he holds is asked of him as before.
+    expect(lateAskPeople(row({ holder_looks_after_salaries: false }), [arun], [])).toEqual([arun]);
   });
 
   it("the principal's Ask about a late salary question waiting in the office, Finance switched off, offers the office for its salary readers only, never the whole office (audit F-129)", () => {

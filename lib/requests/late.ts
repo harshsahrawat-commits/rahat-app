@@ -88,6 +88,12 @@ export type LateWorkRow = {
   about_pay: boolean;
   /** The department it went to, for work to a department; null for work to a person. */
   department_id: string | null;
+  /**
+   * Whether whoever holds a salary question still reads salary questions (always true for other work, or when
+   * nobody holds it): "Ask" writes to them about it only then, since Rahat never sends a salary question to anyone
+   * else (audit F-129).
+   */
+  holder_looks_after_salaries: boolean;
 };
 
 export const LATE_ITEM_WORDS = {
@@ -118,14 +124,27 @@ export function lateAskee(row: Pick<LateWorkRow, "holder_name" | "department_nam
  * which has taken it; or, for a salary question nobody has taken, to the
  * department for Finance's Payslips job, which makes the new conversation a
  * salary question too, read inside Finance only by those who look after
- * salaries (audit F-129; audit F-034 b, migration 20261222220000).
+ * salaries (audit F-129; audit F-034 b, migration 20261222220000). Asked of
+ * the person who has a salary question, it names the Payslips job too, so
+ * if they leave and it moves on, only those who look after salaries read it
+ * (the second sensitive review of #1540).
  */
 export function lateAskRoute(row: Pick<LateWorkRow, "holder_staff_id" | "about_pay">): {
   to: "person" | "department" | "salaries";
   toJob: RequestToJob | null;
 } {
-  if (row.holder_staff_id !== null) return { to: "person", toJob: null };
+  if (row.holder_staff_id !== null) return { to: "person", toJob: row.about_pay ? PAYSLIPS_JOB_KEY : null };
   return row.about_pay ? { to: "salaries", toJob: PAYSLIPS_JOB_KEY } : { to: "department", toJob: null };
+}
+
+/**
+ * A salary question held by someone who no longer looks after salaries:
+ * "Ask …" cannot write to them about it, since Rahat never sends them a
+ * salary question (send_request(); audit F-129). Rahat's clock gives a
+ * department's one back to those who do.
+ */
+export function holderLeftSalaries(row: Pick<LateWorkRow, "holder_staff_id" | "about_pay" | "holder_looks_after_salaries">): boolean {
+  return row.about_pay && row.holder_staff_id !== null && !row.holder_looks_after_salaries;
 }
 
 /**
@@ -136,13 +155,15 @@ export function lateAskRoute(row: Pick<LateWorkRow, "holder_staff_id" | "about_p
  * gone there) is offered as a department, by the office's own id, so the
  * form can name the Payslips job and only those there who look after
  * salaries read it (lateAskRoute(); send_request() takes the office that way).
- * Empty when the form can no longer write there.
+ * Empty when the form can no longer write there, or when whoever has a
+ * salary question no longer looks after salaries (holderLeftSalaries()).
  */
 export function lateAskPeople(
-  row: Pick<LateWorkRow, "holder_staff_id" | "about_pay" | "department_name" | "department_id">,
+  row: Pick<LateWorkRow, "holder_staff_id" | "about_pay" | "department_name" | "department_id" | "holder_looks_after_salaries">,
   book: readonly RequestPerson[],
   departments: readonly RequestPerson[],
 ): RequestPerson[] {
+  if (holderLeftSalaries(row)) return [];
   if (row.holder_staff_id !== null) return book.filter((p) => p.kind === "staff" && p.staffId === row.holder_staff_id);
   if (row.department_name === "The office") {
     const office = book.filter((p) => p.kind === "office");
@@ -227,5 +248,7 @@ export const LATE_COMPOSE_WORDS = {
   toLegend: "To",
   toHint: "Whoever has the late work.",
   gone: (who: string) => `${who.charAt(0).toUpperCase()}${who.slice(1)} can't be written to on Rahat now.`,
+  /** Whoever has a salary question no longer looks after salaries (holderLeftSalaries()). */
+  noSalaries: (who: string) => `${who} no longer looks after salaries, so this can't be asked of them on Rahat.`,
   other: "New message",
 } as const;

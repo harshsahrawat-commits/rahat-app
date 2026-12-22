@@ -23,7 +23,11 @@
 --      marked as a salary question like one sent to Finance, and goes only
 --      to someone who reads salary questions (request_out_of_reach for
 --      anyone else). Before, such a question was unmarked, so once late it
---      would have climbed to a head who cannot see payslips.
+--      would have climbed to a head who cannot see payslips. The principal's
+--      "Ask" to whoever holds a late salary question goes the same way. Only
+--      a member of staff names a job (request_to for a family), so no family
+--      marks a question about their child as a salary question or learns
+--      who looks after salaries.
 --   3. late_work_above(): a salary question's one above reads salary
 --      questions (reads_salary_questions_today(): looks after salaries, or
 --      the admin), so with Finance's head's payslip view taken off it goes
@@ -36,8 +40,9 @@
 --      its two sides open it. It now also says whether a row is a salary
 --      question and its department, so her "Ask Finance" goes as a salary
 --      question to that department (Rahat's Payslips job) and only those
---      there who look after salaries read it. Dropped and made again, since
---      its columns change.
+--      there who look after salaries read it, and whether whoever holds it
+--      still reads salary questions, since "Ask" writes to them about it
+--      only then. Dropped and made again, since its columns change.
 --
 -- WHAT IT DOES NOT CHANGE. A salary question still goes to Finance and
 -- never to the principal to answer (audit F-128 a); the principal reads
@@ -197,11 +202,14 @@ begin
   end if;
 
   -- Who it goes to: someone the address book offers the asker, or a
-  -- department of the school, for a member of staff.
+  -- department of the school, for a member of staff. Only a member of staff
+  -- names one of Rahat's jobs: a family naming the Payslips job would mark a
+  -- question about their child as a salary question, and learn from the
+  -- answer who looks after salaries.
   if p_to_kind is null or p_to_kind not in ('staff', 'office', 'family', 'department')
      or (p_to_kind = 'staff') <> (p_to_staff_id is not null)
      or (p_to_kind = 'department') <> (p_to_department_id is not null)
-     or (p_to_job is not null and (p_to_kind not in ('department', 'staff') or p_to_job not in ('payslips'))) then
+     or (p_to_job is not null and (p_side <> 'staff' or p_to_kind not in ('department', 'staff') or p_to_job not in ('payslips'))) then
     raise exception 'a request goes to a member of staff, the office, a department or a family'
       using errcode = 'check_violation', hint = 'request_to';
   end if;
@@ -423,14 +431,15 @@ comment on function public.late_work_above(uuid, uuid, uuid, uuid) is
 
 -- 20261222060000's late_work_i_see(): a late salary question is listed to the
 -- principal it climbed to too, and each row says whether it is a salary
--- question and its department.
+-- question, its department, and whether whoever holds it still reads salary
+-- questions.
 drop function public.late_work_i_see(uuid);
 
 create function public.late_work_i_see(s uuid)
 returns table (
   request_id uuid, reached_as text, reached_at timestamptz, kind text, title text, asker_kind text, asker_name text,
   holder_staff_id uuid, holder_name text, department_name text, needed_by date, late_from date,
-  school_days_late integer, opens boolean, about_pay boolean, department_id uuid
+  school_days_late integer, opens boolean, about_pay boolean, department_id uuid, holder_looks_after_salaries boolean
 )
 language sql stable security definer set search_path = '' as $$
   with today as (select (now() at time zone 'Asia/Kolkata')::date as d),
@@ -483,7 +492,12 @@ language sql stable security definer set search_path = '' as $$
          public.school_days_late(s, m.late_from, (select today.d from today)),
          r.id in (select seen.id from seen),
          r.about_pay,
-         rr.department_id
+         rr.department_id,
+         -- Whether whoever holds a salary question still reads salary
+         -- questions: "Ask" writes to them about it only then (audit F-129).
+         not r.about_pay
+           or (case when rr.kind = 'staff' then rr.staff_id else rr.claimed_by end) is null
+           or public.reads_salary_questions_today(s, case when rr.kind = 'staff' then rr.staff_id else rr.claimed_by end)
     from late m
     join public.requests r on r.id = m.request_id and r.school_id = s
     join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
@@ -504,6 +518,6 @@ $$;
 revoke execute on function public.late_work_i_see(uuid) from public, anon;
 grant execute on function public.late_work_i_see(uuid) to authenticated;
 comment on function public.late_work_i_see(uuid) is
-  'The signed-in member of staff''s late work at a school while it is open: what they hold that Rahat found late, and what reached them as the one above or the principal, with its title, who asked (a member of staff or a family), who has it, the department, the needed-by day, the day it counts from, the school days late today, when it reached them, whether they may open the conversation, whether it is a salary question, and its department''s id. Never its messages (the owner, 27 November 2026: never monitoring). A salary question is listed to those who may open it and to the principal it climbed to (audit F-129, F-034 b).';
+  'The signed-in member of staff''s late work at a school while it is open: what they hold that Rahat found late, and what reached them as the one above or the principal, with its title, who asked (a member of staff or a family), who has it, the department, the needed-by day, the day it counts from, the school days late today, when it reached them, whether they may open the conversation, whether it is a salary question, its department''s id, and whether whoever holds a salary question still reads salary questions. Never its messages (the owner, 27 November 2026: never monitoring). A salary question is listed to those who may open it and to the principal it climbed to (audit F-129, F-034 b).';
 
 reset lock_timeout;

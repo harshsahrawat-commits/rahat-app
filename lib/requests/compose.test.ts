@@ -107,6 +107,13 @@ describe("checking a request", () => {
     expect(checkRequest({ ...base, toKind: "office", toStaffId: null, toJob: "payslips" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
   });
 
+  it("never lets a family name a job, to anyone, so a parent cannot mark a question about their child as a salary question or find out who looks after salaries (audit F-129; the second sensitive review of #1540)", () => {
+    const fromFamily = { ...base, aboutStudentId: CHILD };
+    expect(checkRequest(fromFamily, "parent", TODAY).ok).toBe(true);
+    expect(checkRequest({ ...fromFamily, toJob: "payslips" }, "parent", TODAY)).toMatchObject({ ok: false, field: "to" });
+    expect(checkRequest({ ...fromFamily, toKind: "office", toStaffId: null, toJob: "payslips" }, "parent", TODAY)).toMatchObject({ ok: false, field: "to" });
+  });
+
   it("writes to a family only about its child", () => {
     expect(checkRequest({ ...base, toKind: "family", toStaffId: null }, "staff", TODAY)).toMatchObject({ ok: false, field: "about" });
     expect(checkRequest({ ...base, toKind: "family", toStaffId: null, aboutStudentId: CHILD }, "staff", TODAY).ok).toBe(true);

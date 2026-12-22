@@ -22,11 +22,12 @@
 -- salary_question_needed_by() for the day "Not received" carries, and sends
 -- it to one person for the Payslips job, which send_request() refuses once
 -- this has run), lib/requests/compose.ts (which lets a job go to one
--- person) and the
--- late item's "Ask" (app/[school]/messages/new/page.tsx and
--- lib/requests/late.ts, which read late_work_i_see()'s about_pay and
--- department_id) as they were before this change, then copy this file to a
--- new timestamped migration and promote it like any other.
+-- person) and the late item's "Ask" (app/[school]/messages/new/page.tsx,
+-- NewMessageForm.tsx, which sends the Payslips job to one person too, and
+-- lib/requests/late.ts, which read late_work_i_see()'s about_pay,
+-- department_id and holder_looks_after_salaries) as they were before this
+-- change, then copy this file to a new timestamped migration and promote it
+-- like any other.
 
 set lock_timeout = '10s';
 

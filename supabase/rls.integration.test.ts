@@ -41995,6 +41995,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const PAY_TO_ONE = `select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'task', 'October 2026 salary not received',
                                                  'My October 2026 salary has not reached me.', null, null, null, ${TODAY}, null, false, null, $3)`;
 
+    /** As the principal: "Ask Mr Arun" about the late salary question he holds, as her screen sends it (lib/requests/late.ts). */
+    const PAY_ASK = `select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'About: October 2026 salary not received',
+                                               'Is this being looked at?', null, null, null, null, null, false, null, $3)`;
+
     it("check 5: with Finance switched off, Mrs Sharma's \"Not received\" goes to Mr Arun alone as a salary question, never to someone who cannot see payslips; two school days late it reaches the admin, not the head of the office or the whole school's in-charge, neither of whom can see payslips, and three days late the principal (audit F-034 b and F-129, 20261222220000)", async () => {
       await inTx(async (as) => {
         const w = await school();
@@ -42005,7 +42009,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S5, office, w.ar, w.t2],
         );
         await client.query(
-          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY} - 10)`,
           [S5, w.ar],
         );
         await as(AD);
@@ -42017,6 +42021,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const request = one(await client.query<Sent>(PAY_TO_ONE, [S5, w.ar, "payslips"])).request_id;
         await as(null);
         expect(one(await client.query("select about_pay from requests where id = $1", [request]))).toEqual({ about_pay: true });
+        // The school's record of what was sent says it was for the Payslips job.
+        expect(one(await client.query("select payload->>'job' as job from events where entity_id = $1 and action = 'request.sent'", [request]))).toEqual({
+          job: "payslips",
+        });
         await lateBy(request, 1);
         await upkeep();
         await lateBy(request, 2);
@@ -42028,6 +42036,67 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await upkeep();
         expect((await lateFor(as, PR)).map((r) => [r.request_id, r.reached_as, r.opens])).toEqual([[request, "principal", false]]);
         expect(await lateFor(as, T2)).toEqual([]);
+
+        // The principal's "Ask Mr Arun": a salary question too, for the Payslips job, as her screen sends it
+        // (lateAskRoute()), so if he leaves it moves on only to those who look after salaries (the second sensitive
+        // review of #1540).
+        const holderOk = async () => {
+          await as(PR);
+          const r = one(
+            await client.query<{ holder_looks_after_salaries: boolean }>(
+              "select holder_looks_after_salaries from late_work_i_see($1) where request_id = $2",
+              [S5, request],
+            ),
+          ).holder_looks_after_salaries;
+          await as(null);
+          return r;
+        };
+        expect(await holderOk()).toBe(true);
+        await as(PR);
+        const asked = one(await client.query<Sent>(PAY_ASK, [S5, w.ar, "payslips"])).request_id;
+        await as(null);
+        expect(one(await client.query("select about_pay from requests where id = $1", [asked]))).toEqual({ about_pay: true });
+        // Once Mr Arun no longer looks after salaries, the item says so, and Rahat sends him no salary question.
+        await client.query(
+          `update staff_abilities set valid_to = ${TODAY} - 1 where school_id = $1 and staff_id = $2 and code = 'pay.manage'`,
+          [S5, w.ar],
+        );
+        expect(await holderOk()).toBe(false);
+        await as(PR);
+        expect(await hintFrom(PAY_ASK, [S5, w.ar, "payslips"])).toBe("request_out_of_reach");
+        await as(null);
+      });
+    });
+
+    it("check 7: a family cannot send a question for the Payslips job, to anyone: Aarav's mother gets the same refusal for the admin, who reads salary questions, and for his teacher, so a family never learns who looks after salaries and never marks a question about their child as a salary question (audit F-129; the second sensitive review of #1540, 20261222220000)", async () => {
+      await inTx(async (as) => {
+        const staffIn1 = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+        const admin = await staffIn1(ADM);
+        const teacher = await staffIn1(TPRI);
+        const FROM_FAMILY = `select * from send_request($1, gen_random_uuid(), 'parent', 'staff', $2, 'question', 'A question', 'About my son.',
+                                                       $3, null, null, null, null, false, null, $4)`;
+        await as(GPAR);
+        expect(await hintFrom(FROM_FAMILY, [S1, admin, s.stuPriA, "payslips"])).toBe("request_to");
+        expect(await hintFrom(FROM_FAMILY, [S1, teacher, s.stuPriA, "payslips"])).toBe("request_to");
+        // Without a job, the same message is not refused for its shape.
+        expect(await hintFrom(FROM_FAMILY, [S1, teacher, s.stuPriA, null])).not.toBe("request_to");
+        await as(null);
+      });
+    });
+
+    it("check 8: a late salary question leaves the list of Mrs Iyer, Finance's head, once her payslip view is taken off after it reached her (audit F-129, 20261222220000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await as(SH);
+        const request = await ask({ toDepartment: w.finance, job: "payslips" });
+        await as(null);
+        await lateBy(request, 1);
+        await upkeep();
+        await lateBy(request, 2);
+        await upkeep();
+        expect((await lateFor(as, HD)).map((r) => [r.request_id, r.reached_as])).toEqual([[request, "head"]]);
+        await client.query("update department_members set carries_access = false where department_id = $1 and staff_id = $2", [w.finance, w.hd]);
+        expect(await lateFor(as, HD)).toEqual([]);
       });
     });
 
