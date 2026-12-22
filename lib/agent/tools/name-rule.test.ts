@@ -631,3 +631,49 @@ describe("a dash after a roll number and a sheet said in Hindi, on the Rahat bar
   });
 
 });
+
+// The fourth reading of #1636: a sheet said in Hindi, then the test's name, the Section or a total in a later message;
+// one word for absent said for two children; a sheet said again with a mark changed; and "roll number 7-A". Each
+// case is a sentence the review tried.
+describe("a Hindi sheet followed by the test's name, the Section or a total, and the latest sheet, on the Rahat bar's cards (the fourth reading of #1636)", () => {
+  const PRIYA = kid(36, "Priya Singh", "7");
+  const AARAV = kid(37, "Aarav Mehta", "27");
+  const DIYA = kid(38, "Diya Nair", "28");
+  const saveAll = (reads: MarksReads, marks: { child: string; mark: string }[], turn: ToolTurn) =>
+    tool(marksTools(context(), reads), "save_marks").run({ testId: TEST, marks }, undefined, turn);
+  const three = (aarav: string) => [{ child: AARAV.name, mark: aarav }, { child: DIYA.name, mark: "22" }, { child: KABIR.name, mark: "20" }];
+
+  it("gives a card for the whole sheet said in Hindi when the teacher then says \"यूनिट टेस्ट 2\", \"टेस्ट 2 का\", \"क्लास 4-A\", \"हाँ, 4-A\" or \"कुल 25\"", async () => {
+    const reads = marksReads([AARAV, DIYA, KABIR], [ZUBIN]);
+    for (const after of ["यूनिट टेस्ट 2", "टेस्ट 2 का", "क्लास 4-A", "हाँ, 4-A", "कुल 25"]) {
+      const done = await saveAll(reads, three("18"), chat([say("आरव 18, दीया 22, कबीर 20"), say(after)]));
+      expect(done.card?.proposal, after).toMatchObject({ marks: [{ studentId: AARAV.id }, { studentId: DIYA.id }, { studentId: KABIR.id }] });
+    }
+  });
+
+  it("gives no card for the whole sheet said in Hindi when the teacher says \"आरव 18, दीया अनुपस्थित\" and the model marks both Diya and Kabir absent: one word for absent is one child", async () => {
+    const done = await saveAll(
+      marksReads([AARAV, DIYA, KABIR], [ZUBIN]),
+      [{ child: AARAV.name, mark: "18" }, { child: DIYA.name, mark: "absent" }, { child: KABIR.name, mark: "absent" }],
+      chat([say("आरव 18, दीया अनुपस्थित")]),
+    );
+    expect(done.card).toBeUndefined();
+  });
+
+  it("gives a card with 19 for Aarav when the teacher says \"आरव 18, दीया 22, कबीर 20\" and then \"नहीं, आरव 19, दीया 22, कबीर 20\", and none with the first sheet's 18", async () => {
+    const reads = marksReads([AARAV, DIYA, KABIR], [ZUBIN]);
+    const turn = chat([say("आरव 18, दीया 22, कबीर 20"), say("नहीं, आरव 19, दीया 22, कबीर 20")]);
+    const latest = await saveAll(reads, three("19"), turn);
+    expect(latest.card?.proposal).toMatchObject({ marks: [{ studentId: AARAV.id, mark: "19" }, { studentId: DIYA.id }, { studentId: KABIR.id }] });
+    const first = await saveAll(reads, three("18"), turn);
+    expect(first.card).toBeUndefined();
+  });
+
+  it("takes Priya Singh (roll 7) when the teacher writes \"4-A roll number 7-A\", typed or spoken", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, ZUBIN, KABIR, PRIYA], [SEC_4B.id]: [SWETA_RAO] });
+    for (const turn of [typed("4-A roll number 7-A"), spoken("4-A roll number 7-A")]) {
+      const done = await markAbsent(reads, "roll 7", turn);
+      expect(done.card?.proposal).toMatchObject({ marks: [{ studentId: PRIYA.id }] });
+    }
+  });
+});

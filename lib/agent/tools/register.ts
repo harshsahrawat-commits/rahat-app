@@ -429,8 +429,23 @@ export function namedByNobody(
   return unsaid;
 }
 
-/** Words in Devanagari after which a number names a test, a Class or a roll, not a child's mark ("यूनिट टेस्ट 2"). */
-const NOT_BEFORE_A_MARK = new Set(["टेस्ट", "परीक्षा", "यूनिट", "पेपर", "टर्म", "कक्षा", "क्लास", "सेक्शन", "रोल"]);
+/**
+ * Words in Devanagari after which a number names a test, a Class, a roll or a total, not a child's mark ("यूनिट टेस्ट
+ * 2", "कुल 25"; the fourth reading of #1636).
+ */
+const NOT_BEFORE_A_MARK = new Set(["टेस्ट", "परीक्षा", "यूनिट", "पेपर", "टर्म", "कक्षा", "क्लास", "सेक्शन", "रोल", "कुल"]);
+
+/**
+ * The marks a message says in Hindi: each number right after a word in Devanagari ("आरव 18"; "आरव १८"), with a colon, a
+ * dash, a comma, a bracket, "=", "।" or a new line between them, but not one after a word of NOT_BEFORE_A_MARK, nor a
+ * Section's Class with its letter ("हाँ, 4-A"; the fourth reading of #1636).
+ */
+function marksSaid(words: string): number[] {
+  const figures = words.normalize("NFC").replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+  return [...figures.matchAll(/([\u0900-\u0963\u0971-\u097F]+)[\s:=,(।\-‐‑–—]*([0-9]+(?:\.[0-9]+)?)(?!\.?[0-9]|[-‐‑–—]?[A-Za-z](?![A-Za-z]))/g)]
+    .filter((m) => !NOT_BEFORE_A_MARK.has(m[1]!))
+    .map((m) => Number(m[2]));
+}
 
 /**
  * Words that say a child was absent, in Hindi or English ("दीया अनुपस्थित"). "ab" is not one: in Hinglish it is "now"
@@ -445,10 +460,7 @@ const ABSENT_SAID = new Set(["अनुपस्थित", "गैरहाज�
  * for each ("दीया अनुपस्थित"; the third reading of #1636). An attendance card has no marks, so this never holds for it.
  */
 function eachMarkSaid(words: string, picked: readonly PickedChild[]): boolean {
-  const figures = words.normalize("NFC").replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
-  const said = [...figures.matchAll(/([\u0900-\u0963\u0971-\u097F]+)[\s:=,(।\-‐‑–—]*([0-9]+(?:\.[0-9]+)?)/g)]
-    .filter((m) => !NOT_BEFORE_A_MARK.has(m[1]!))
-    .map((m) => Number(m[2]));
+  const said = marksSaid(words);
   let absent = tokens(words).filter((w) => ABSENT_SAID.has(w)).length;
   return picked.every((p) => {
     if (p.mark === "absent") return absent-- > 0;
@@ -461,13 +473,14 @@ function eachMarkSaid(words: string, picked: readonly PickedChild[]): boolean {
 }
 
 /**
- * The person's latest message in the chat that says a mark after a word in Devanagari, where a sheet said in Hindi is
+ * The person's latest message in the chat that says a mark in Hindi (`marksSaid`), where a sheet said in Hindi is
  * counted (namedByNobody), or their last message when none does: "हाँ" to Rahat after "आरव 18, दीया 22, कबीर 20" leaves
- * the marks said (the third reading of #1636).
+ * the marks said (the third reading of #1636), and so do the test's name, the Section or a total said after them
+ * ("यूनिट टेस्ट 2", "हाँ, 4-A", "कुल 25"; the fourth reading of #1636).
  */
 export function lastMessage(turn: ToolTurn): string {
   const messages = messagesOf(turn);
-  return (messages.findLast((m) => /[\u0900-\u097F][^\p{L}\p{N}]*\p{N}/u.test(m.words)) ?? messages.at(-1))?.words ?? turn.heard;
+  return (messages.findLast((m) => marksSaid(m.words).length > 0) ?? messages.at(-1))?.words ?? turn.heard;
 }
 
 /**
