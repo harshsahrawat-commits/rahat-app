@@ -23,6 +23,8 @@
 
 import { z } from "zod";
 import { audienceKinds, audienceLabel, isNoticeAudience, NOTICE_AUDIENCES, NOTICE_LIMITS, noticesCopy, reachesParents, targetsFor, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
+import { readClearedKeys } from "@/lib/notices/cleared";
+import { waitsForThem } from "@/lib/notices/staff-items";
 import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { CARD_WAITING } from "../cards";
@@ -52,7 +54,19 @@ export type SentRow = {
   replies: number;
 };
 
-export type ReceivedRow = { title: string; body: string | null; from: string; to: string; sentAt: string; dueOn: string | null; doneAt: string | null; forMe: boolean; withdrawn: boolean };
+export type ReceivedRow = {
+  title: string;
+  body: string | null;
+  from: string;
+  to: string;
+  sentAt: string;
+  dueOn: string | null;
+  doneAt: string | null;
+  forMe: boolean;
+  withdrawn: boolean;
+  /** Whether it is in their "Waiting for you" now: until Done or, with no deadline, until they clear it. */
+  waiting: boolean;
+};
 
 export type NoticeReads = {
   /** The groups the person may write to (notice_audiences). */
@@ -99,6 +113,10 @@ export const REAL_NOTICE_READS: NoticeReads = {
   },
   async received(ctx) {
     const rows = readData(await ctx.db.rpc("staff_notices", { s: ctx.schoolId })) ?? [];
+    // The same rule as their "Waiting for you" (lib/notices/staff-items.ts, app/[school]/notices/waiting-reads.ts).
+    const waits = rows.filter(waitsForThem);
+    const cleared = await readClearedKeys(ctx.db, waits.filter((r) => r.due_on === null).map((r) => `notice:${r.notice_id}`));
+    const waiting = new Set(waits.map((r) => r.notice_id).filter((id) => !cleared.has(`notice:${id}`)));
     return rows.map((r) => ({
       title: r.title,
       body: r.body,
@@ -109,6 +127,7 @@ export const REAL_NOTICE_READS: NoticeReads = {
       doneAt: r.done_at,
       forMe: r.for_me,
       withdrawn: r.withdrawn_at !== null,
+      waiting: waiting.has(r.notice_id),
     }));
   },
 };
@@ -139,7 +158,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
     name: "notices_for_me",
     does: "read",
     description:
-      "The notices that reached this person at the school, the newest first: each one's title, its words, who sent it, who it was to, when, its deadline, and whether the person has marked it done; with the school's notices to families the person sees, marked as not for them.",
+      "The notices that reached this person at the school, the newest first: each one's title, its words, who sent it, who it was to, when, its deadline, whether it is still in the person's \"Waiting for you\", and, on one with a deadline, whether they have marked it done (one with no deadline has nothing to mark: it waits until they clear it from their own list); with the school's notices to families the person sees, marked as not for them.",
     input: z.object({}),
     async run() {
       const rows = (await reads.received(ctx)).filter((r) => !r.withdrawn);
@@ -153,7 +172,8 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
             sentAt: r.sentAt,
             deadline: r.dueOn,
             forThisPerson: r.forMe,
-            ...(r.forMe ? { done: r.doneAt !== null } : {}),
+            ...(r.forMe ? { waitingForThem: r.waiting } : {}),
+            ...(r.forMe && r.dueOn !== null ? { done: r.doneAt !== null } : {}),
           })),
           ...(rows.length > NOTICES_SHOWN ? { olderNotListed: rows.length - NOTICES_SHOWN } : {}),
         },
@@ -166,7 +186,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
     name: "sent_notices",
     does: "read",
     description:
-      "The notices this person sent in the last year, the newest first: each one's title, who it was to, when it was sent, its deadline, how many it reached, how many of those children have no parent on Rahat yet, how many marked it done or \"I know\", replies when it asked for one, and whether it was withdrawn.",
+      "The notices this person sent in the last year, the newest first: each one's title, who it was to, when it was sent, its deadline, how many it reached, how many of those children have no parent on Rahat yet, how many marked it done when it has a deadline, replies when it asked for one, and whether it was withdrawn.",
     input: z.object({}),
     async run() {
       const rows = await reads.sent(ctx);
@@ -180,7 +200,8 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
             deadline: r.dueOn,
             reached: r.recipients,
             ...(r.toParents && r.noSignIn > 0 ? { childrenWithNoParentOnRahat: r.noSignIn } : {}),
-            markedDone: r.done,
+            // Only a notice with a deadline has a Done to press.
+            ...(r.dueOn !== null ? { markedDone: r.done } : {}),
             ...(r.asksReply ? { replied: r.replies > 0 } : {}),
             withdrawn: r.withdrawn,
           })),

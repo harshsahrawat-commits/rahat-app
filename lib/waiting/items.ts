@@ -92,9 +92,10 @@ export type WaitingItem = {
   /** The button's words: "Take attendance". */
   action: string;
   /**
-   * The button says the person has seen it ("I know") and clears the item,
-   * instead of opening `href`: news that asks only to be known, such as a
-   * child marked absent today (./child-attendance.ts).
+   * The button clears the item (Clear, or a board circular's Done) instead
+   * of opening `href`: news that asks nothing more, such as a child marked
+   * absent today (./child-attendance.ts) or a notice with no deadline
+   * (lib/notices/parent-items.ts, staff-items.ts).
    */
   clears?: boolean;
   /**
@@ -106,7 +107,7 @@ export type WaitingItem = {
    * One of the person's own promises (its diary entry's id): the button,
    * "Done", marks the promise done instead of opening `href`
    * (./promise-items.ts; the memory plan, Q1). The side drawing it
-   * hands that button in, as it does "I know".
+   * hands that button in, as it does Clear.
    */
   promise?: string;
   /**
@@ -144,7 +145,7 @@ export type WaitingItem = {
   fromRahat?: boolean;
 };
 
-/** Whether the item carries buttons of its own (I know, Done, a card's answers) in place of the link to `href`. */
+/** Whether the item carries buttons of its own (Clear, Done, a card's answers) in place of the link to `href`. */
 export function answersInPlace(item: Pick<WaitingItem, "clears" | "promise" | "reminder" | "recheck" | "datedRecheck">): boolean {
   return Boolean(item.clears || item.promise || item.reminder || item.recheck || item.datedRecheck);
 }
