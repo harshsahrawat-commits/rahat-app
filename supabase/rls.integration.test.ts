@@ -11277,6 +11277,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               appId,
             ]),
           ).toEqual({ from_status: "accepted", to_status: "under_review", note: `Admission entered in error: Meant her twin, Kavya ${"x".repeat(378)}`, by_staff_id: office });
+          // The application page finds this record again by that history line's own moment (readTakenBackRecord, #906).
+          expect(
+            await rowOf(
+              `select a.student_id from student_admissions a
+                 join admission_application_steps t on t.created_at = a.entered_in_error_at and t.school_id = a.school_id
+                where t.application_id = $1 and t.note like 'Admission entered in error%'`,
+              [appId],
+            ),
+          ).toEqual({ student_id: child });
           // The ledger holds ids, never the note.
           expect(
             (await rowOf<{ payload: unknown; actor_id: string }>("select payload, actor_id from events where entity_id = $1 and action = 'student.admission_entered_in_error'", [child])),

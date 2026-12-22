@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-22 at be2f530
+verified: 2026-12-22 at c5c0fb1
 ---
 # Requests: people reach each other through Rahat
 
@@ -381,7 +381,12 @@ above it, "Marks Aarav present on 3 November.", and above "Add note",
 Once that day's register has locked the conversation says so and proposes
 nothing. On today's absence the reasons lead and Clear is the quiet button
 beside them, so a parent tells the Class teacher why rather than only that
-they know (the owner, 11 November 2026, #764). Once the family has told the
+they know (the owner, 11 November 2026, #764). A note that went to the office because the Class has no Class teacher
+also waits for the admin (#953, the coordinator's choice of 22 December 2026):
+until someone takes "Aarav was at school" it is in the admin's turn as well as
+the office's, and on a reason the admin keeps "Add note" while a clerk, who
+cannot change an attendance register (decision card D-0001), reads "Open".
+Once the family has told the
 school about a day, the card says "Sent to Ritu Sharma. Open message"
 and asks nothing more (Clear goes with the reasons), today's absence leaves
 "Waiting for you" four seconds later without waiting for the lists to be read

@@ -8,6 +8,7 @@ import { checkedPoints } from "@/lib/admissions/entry-claim-checks";
 import { DETAILS, PROOF, type DetailKey, type EntryGroup } from "@/lib/admissions/entry-claims";
 import { readApplicationClaims, type ApplicationClaim } from "@/lib/admissions/entry-scheme";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
+import { readTakenBackRecord } from "@/lib/admissions/entered-in-error";
 import { teacherToldFrom } from "@/lib/admissions/teacher-told";
 import { readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
 import { monthsInWords } from "@/lib/admissions/settings";
@@ -200,6 +201,11 @@ export default async function ApplicationPage({
   const holders = parentsNow?.filter((p) => p.signsIn) ?? [];
   // The address the arrival message names: the chosen parent's sign-in's own.
   const arrivedAt = (holders.find((h) => h.guardianId === signInPerson?.guardian_id) ?? holders[0])?.signInEmail ?? signInPerson?.email ?? "";
+  // A record this application's admission was taken back from, while a parent
+  // still signs in there: nothing else leads to it, and the sign-in is taken
+  // away there (#906).
+  const takenBackId = await readTakenBackRecord(supabase, { schoolId, steps });
+  const takenBackSignsIn = takenBackId ? (await readParentsOnRecord(supabase, schoolId, takenBackId)).some((p) => p.signsIn) : false;
   const childFirst = app.first_name;
   const testable = hasAdmissionTest(klass?.standard_level ?? null);
   const identifier = (value: string | null, declined: boolean, show: (v: string) => string) => (value ? show(value) : declined ? copy.declinedByParent : "");
@@ -379,6 +385,14 @@ export default async function ApplicationPage({
               <p className="text-[15px] leading-[1.55] text-text">
                 {copy.decide.accepted}{" "}
                 <Link href={`/${school}/students/${app.student_id}`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+                  {copy.decide.openRecord}
+                </Link>
+              </p>
+            ) : null}
+            {takenBackId && takenBackSignsIn ? (
+              <p className="mb-5 text-[15px] leading-[1.55] text-text">
+                {copy.decide.takenBack}{" "}
+                <Link href={`/${school}/students/${takenBackId}`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
                   {copy.decide.openRecord}
                 </Link>
               </p>

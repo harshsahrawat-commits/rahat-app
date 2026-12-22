@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanErrorNote, ERROR_DAYS, ERROR_NOTE_MAX, placesHaveHistory, readAdmissionEntry, stillFresh } from "./entered-in-error";
+import { cleanErrorNote, ERROR_DAYS, ERROR_NOTE_MAX, placesHaveHistory, readAdmissionEntry, readTakenBackRecord, stillFresh } from "./entered-in-error";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 
 /**
@@ -103,5 +103,33 @@ describe("what the child's record reads", () => {
   it("a child who left, or an admission the person may not read: nothing to offer", async () => {
     expect(await readAdmissionEntry(db(admission({ left_on: "2026-11-14" })) as never, R)).toEqual({ open: null, error: null });
     expect(await readAdmissionEntry(db(null) as never, R)).toEqual({ open: null, error: null });
+  });
+});
+
+describe("the record that was taken back, found from its application (#906)", () => {
+  const step = (created_at: string, note: string | null) => ({ created_at, note });
+
+  it("is the child whose admission was marked at the very moment the application's history says it was taken back", async () => {
+    const db = createMockSupabase({ responses: { "student_admissions.select": { data: { student_id: id(7) }, error: null } } });
+    const found = await readTakenBackRecord(db as never, {
+      schoolId: id(1),
+      steps: [
+        step("2026-11-02T05:00:00.000001+00:00", "Admission entered in error: Meant her twin"),
+        step("2026-11-09T05:00:00.000002+00:00", null),
+        step("2026-11-16T05:00:00.000003+00:00", "Admission entered in error"),
+      ],
+    });
+    expect(found).toBe(id(7));
+    expect(db.callsFor("student_admissions")).toContainEqual(
+      expect.objectContaining({ method: "eq", args: ["entered_in_error_at", "2026-11-16T05:00:00.000003+00:00"] }),
+    );
+  });
+
+  it("is none when the application was never taken back, and nothing is read", async () => {
+    const db = createMockSupabase({});
+    await expect(
+      readTakenBackRecord(db as never, { schoolId: id(1), steps: [step("2026-11-02T05:00:00+00:00", "Declined: no seat")] }),
+    ).resolves.toBeNull();
+    expect(db.callsFor("student_admissions")).toEqual([]);
   });
 });
