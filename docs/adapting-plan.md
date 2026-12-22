@@ -1479,7 +1479,7 @@ The build, in order:
 | # | Pull request | Database |
 | --- | --- | --- |
 | F1 | Built (below). The row and the page for staff and parents, the thank-you, the person's own list, and the Rahat team's list of each school's feedback | Yes |
-| F1b | A picture of the screen with a piece of feedback, as Harsh decided on 22 December 2026 (option A): Rahat attaches a picture of what the person sees, who looks at it first and can remove it before sending. Only the sender and the Rahat team open it. Its database part is built (below); its screens come next | Yes (`20261225050000`) |
+| F1b | A picture of the screen with a piece of feedback, as Harsh decided on 22 December 2026 (option A): Rahat attaches a picture of what the person sees, who looks at it first and can remove it before sending. Only the sender and the Rahat team open it. Its database part, and storing, opening and erasing a picture, are built (below); taking and showing one before it is sent comes next | Yes (`20261225050000`) |
 | F2 | Built (below). The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses. Its thinking is built ahead of the slot (N11, below) | Yes |
 | F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. Built (below): the update, its screens for the team, the staff and the families, and the thank-you | Yes, two (`20261224130000`, `20261224140000`) |
 | Later | "I have an idea" from the Rahat bar. Feedback by email to Rahat's address is not planned: feedback comes through the "Feedback and ideas" row (Harsh, 5 December 2026, audit F-183) | No |
@@ -1536,6 +1536,17 @@ a day after they arrived it removes bytes no row names
 (`unrecorded_feedback_pictures()`); the words stay. Its reverse is
 `supabase/reverse/20261225050000_feedback_carries_a_picture.sql`, and
 `docs/operations.md`, "The feedback pictures bucket", holds the runbook.
+
+**As built (F1b, storing, opening and erasing, 22 December 2026).**
+`POST /api/feedback/picture` stores the picture by the key of the Send its
+words went with, after the words, so a picture that fails never loses them.
+`GET /api/feedback/picture/[piece]` opens one, asking
+`feedback_pictures_to_open()` first, from Open picture under What you have
+sent, on the team's page of a school's feedback and in the fortnightly review.
+A picture is kept 90 days, the day it is sent counting as the first
+(`FEEDBACK_PICTURE_DAYS` in `lib/feedback/picture.ts`, the one place to change
+it). The fortnightly review's model reads the words alone, never the picture.
+Nothing takes a picture yet, so no list shows one.
 
 **F2's thinking, built ahead of the slot (N11, 28 November 2026).**
 `lib/feedback/review.ts` reads a fortnight's pieces from every school, the

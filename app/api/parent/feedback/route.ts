@@ -1,3 +1,4 @@
+import { readFeedbackPictures, withPictures } from "@/lib/feedback/pictures-read";
 import { checkFeedbackWords, feedbackRefusal } from "@/lib/feedback/rules";
 import { FEEDBACK_WORDS } from "@/lib/feedback/words";
 import { isUuid, json, readBody, text } from "@/lib/memory/parent-api";
@@ -16,11 +17,14 @@ export const runtime = "nodejs";
  * any of it.
  *
  * GET /api/parent/feedback?schoolId=… — what the parent sent there from the
- * parent side, newest first: `{ ok, sent: [{ id, words, sent_at }] }`.
+ * parent side, newest first: `{ ok, sent: [{ id, words, sent_at, picture? }] }`,
+ * picture being where the picture that went with it opens and until when, on a
+ * piece that has one the parent may open today.
  *
  * POST /api/parent/feedback — one piece. Body `{ schoolId, key, words }`: key
  * is the screen's own id for this Send, so a repeated Send writes one piece.
- * Answers `{ ok }`.
+ * Answers `{ ok }`. The picture that goes with it follows with the same key
+ * (POST /api/feedback/picture).
  */
 
 // A parent sends a piece or two in a sitting and reads their list a few
@@ -56,7 +60,13 @@ export async function GET(req: Request) {
     console.error("[parent/feedback] read failed:", read.error.code, read.error.message);
     return json({ ok: false, error: FEEDBACK_WORDS.errors.failed }, 502);
   }
-  return json({ ok: true, sent: read.data ?? [] });
+  const rows = read.data ?? [];
+  try {
+    return json({ ok: true, sent: withPictures(rows, await readFeedbackPictures(gate.session.supabase, rows.map((r) => r.id))) });
+  } catch (error) {
+    console.error("[parent/feedback] reading the pictures failed:", error instanceof Error ? error.message : "unknown error");
+    return json({ ok: false, error: FEEDBACK_WORDS.errors.failed }, 502);
+  }
 }
 
 export async function POST(req: Request) {

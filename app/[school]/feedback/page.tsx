@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import FeedbackPictureLink from "@/components/app/FeedbackPictureLink";
+import { readFeedbackPictures, withPictures } from "@/lib/feedback/pictures-read";
 import { sentFeedback } from "@/lib/feedback/rules";
 import { FEEDBACK_WORDS as WORDS } from "@/lib/feedback/words";
 import { UPDATES_WORDS } from "@/lib/updates/words";
@@ -13,7 +15,8 @@ import StaffFeedback from "./StaffFeedback";
 // section 5.8, pull request F1; the owner, 28 November 2026), from its row at
 // the foot of the side menu: a box to tell the Rahat team, in their own words,
 // what would make Rahat better or what is not working, and what they have
-// sent, newest first. A line leads to New updates in Rahat (../updates), what
+// sent, newest first, each with the picture of the page that went with it until
+// its last day (row F1b). A line leads to New updates in Rahat (../updates), what
 // the Rahat team has released for the school (F-285).
 //
 // Only the person's own, read through their own session: the table's one rule
@@ -39,7 +42,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ schoo
         .order("sent_at", { ascending: false })
         .limit(200),
     ) ?? [];
-  const sent = sentFeedback(rows);
+  const sent = sentFeedback(withPictures(rows, await readFeedbackPictures(actor.supabase, rows.map((r) => r.id))));
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
@@ -75,6 +78,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ schoo
                 <li key={s.id} className="rounded-xl border border-border bg-surface p-5">
                   <p className="text-[15px] text-muted">{WORDS.sentOn(s.sentOn)}</p>
                   <p className="mt-2 whitespace-pre-line text-[18px] leading-[1.55] text-text">{s.words}</p>
+                  {s.picture ? <FeedbackPictureLink picture={s.picture} /> : null}
                 </li>
               ))}
             </ul>

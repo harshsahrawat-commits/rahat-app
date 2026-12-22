@@ -3,6 +3,7 @@ import type { FamilyCalendar } from "@/lib/calendar/parent";
 import type { ShownRange } from "@/lib/my-calendar/build";
 import type { FamilyDay } from "@/lib/my-calendar/family";
 import type { FamilyCarry } from "@/lib/documents/signing/family-items";
+import type { SentPicture } from "@/lib/feedback/picture";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
@@ -881,7 +882,8 @@ export function forgetMemory(entryId: string): Promise<Loaded<null>> {
 // ── Feedback and ideas: what the parent sent the Rahat team at each school (docs/adapting-plan.md, section 5.8, F1) ──
 
 /** One piece the parent sent, as the endpoint answers it. */
-export type SentFeedbackRow = { id: string; words: string; sent_at: string };
+/** One piece the parent sent, with the picture of the page that went with it while they may still open it. */
+export type SentFeedbackRow = { id: string; words: string; sent_at: string; picture?: SentPicture };
 
 /** What the parent has sent the Rahat team about Rahat at one school, newest first. */
 export function fetchFeedback(schoolId: string): Promise<Loaded<SentFeedbackRow[]>> {

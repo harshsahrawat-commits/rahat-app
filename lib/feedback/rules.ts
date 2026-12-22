@@ -7,6 +7,7 @@
  * words.
  */
 
+import type { SentPicture } from "./picture";
 import { FEEDBACK_MAX, FEEDBACK_WORDS } from "./words";
 
 export type CheckedWords = { ok: true; words: string } | { ok: false; error: string };
@@ -35,8 +36,8 @@ export function feedbackRefusal(hint: string | null | undefined): string {
   }
 }
 
-/** One piece of feedback as the person reads it back: its words and the India day it was sent. */
-export type SentFeedback = { id: string; words: string; sentOn: string };
+/** One piece of feedback as the person reads it back: its words, the India day it was sent and, until its last day, the picture that went with it. */
+export type SentFeedback = { id: string; words: string; sentOn: string; picture?: SentPicture };
 
 /** The day a piece was sent, in India ("28 November 2026"). */
 export function sentDay(sentAt: string): string {
@@ -46,8 +47,8 @@ export function sentDay(sentAt: string): string {
 }
 
 /** The rows a person reads back, newest first, as the page shows them. */
-export function sentFeedback(rows: readonly { id: string; words: string; sent_at: string }[]): SentFeedback[] {
+export function sentFeedback(rows: readonly { id: string; words: string; sent_at: string; picture?: SentPicture }[]): SentFeedback[] {
   return [...rows]
     .sort((a, b) => (a.sent_at === b.sent_at ? a.id.localeCompare(b.id) : a.sent_at < b.sent_at ? 1 : -1))
-    .map((r) => ({ id: r.id, words: r.words, sentOn: sentDay(r.sent_at) }));
+    .map((r) => ({ id: r.id, words: r.words, sentOn: sentDay(r.sent_at), ...(r.picture ? { picture: r.picture } : {}) }));
 }

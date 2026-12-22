@@ -21,6 +21,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import FeedbackForm from "@/components/app/FeedbackForm";
+import FeedbackPictureLink from "@/components/app/FeedbackPictureLink";
 import { sentFeedback } from "@/lib/feedback/rules";
 import { FEEDBACK_WORDS as WORDS } from "@/lib/feedback/words";
 import { UPDATES_WORDS } from "@/lib/updates/words";
@@ -131,6 +132,7 @@ function SchoolFeedback({ group, named }: { group: ChildGroup; named: boolean })
                 <li key={s.id} className="rounded-xl border border-border bg-surface p-5">
                   <p className="text-[15px] text-muted">{WORDS.sentOn(s.sentOn)}</p>
                   <p className="mt-2 whitespace-pre-line text-[18px] leading-[1.55] text-text">{s.words}</p>
+                  {s.picture ? <FeedbackPictureLink picture={s.picture} /> : null}
                 </li>
               ))}
             </ul>

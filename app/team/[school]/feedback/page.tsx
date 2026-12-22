@@ -1,4 +1,6 @@
 import Link from "next/link";
+import FeedbackPictureLink from "@/components/app/FeedbackPictureLink";
+import { readFeedbackPictures } from "@/lib/feedback/pictures-read";
 import { TEAM_FEEDBACK_WORDS as W } from "@/lib/feedback/words";
 import { PROSE } from "@/lib/page-frame";
 import { hasTypedTeamCode, isRahatTeam } from "@/lib/supabase/access";
@@ -11,7 +13,8 @@ import { CASE_COPY, caseSchool } from "../case-view";
  * A school's Feedback and ideas, for the Rahat team (docs/adapting-plan.md,
  * section 5.8, pull request F1; the owner, 28 November 2026): everything the
  * school's staff and parents sent the Rahat team from their own Feedback and
- * ideas page, newest first, with who sent it. The team reads it all together
+ * ideas page, newest first, with who sent it and, until its last day, the
+ * picture of the page they were on (row F1b). The team reads it all together
  * every two weeks (F2) and proposes to the school only what it chooses to.
  *
  * FOR THE TEAM ONLY, as the case's own pages: the check is repeated here
@@ -48,6 +51,7 @@ export default async function TeamFeedbackPage({ params }: { params: Promise<{ s
   }
 
   const rows = readData(await supabase.rpc("team_feedback", { p_school: school.id })) ?? [];
+  const pictures = await readFeedbackPictures(supabase, rows.map((r) => r.id));
 
   return (
     <>
@@ -71,6 +75,7 @@ export default async function TeamFeedbackPage({ params }: { params: Promise<{ s
                 {` · ${dayInIndia(r.sent_at)}`}
               </p>
               <p className="mt-3 whitespace-pre-line text-[18px] leading-[1.55] text-text">{r.words}</p>
+              {pictures.get(r.id) ? <FeedbackPictureLink picture={pictures.get(r.id)!} /> : null}
             </li>
           ))}
         </ul>

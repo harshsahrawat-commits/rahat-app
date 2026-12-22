@@ -38,6 +38,25 @@ export const FEEDBACK_WORDS = {
   },
 } as const;
 
+/**
+ * The picture of the screen that goes with a piece of feedback (Harsh, 22
+ * December 2026, option A): the line where a sent one opens, and what the
+ * person reads when it can't be sent or opened.
+ */
+export const FEEDBACK_PICTURE_WORDS = {
+  open: "Open picture",
+  keptUntil: (day: string) => `Kept until ${day}`,
+  /** The words went and the picture did not: nothing is lost, and the person knows what the team will see. */
+  notSent: "Your words are with the Rahat team, but the picture couldn't be sent.",
+  errors: {
+    signIn: "Sign in again.",
+    tooMany: "Too many at once. Wait a moment.",
+    notPicture: "That isn't a picture Rahat can send.",
+    notThere: "There is no picture here for you to open.",
+    failed: "Couldn't open the picture just now. Try again.",
+  },
+} as const;
+
 /** The Rahat team's list of a school's feedback (app/team/[school]/feedback). */
 export const TEAM_FEEDBACK_WORDS = {
   heading: "Feedback and ideas",

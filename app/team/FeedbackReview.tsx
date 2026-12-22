@@ -1,4 +1,7 @@
 import Link from "next/link";
+import FeedbackPictureLink from "@/components/app/FeedbackPictureLink";
+import type { SentPicture } from "@/lib/feedback/picture";
+import { readFeedbackPictures } from "@/lib/feedback/pictures-read";
 import { PROSE } from "@/lib/page-frame";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
@@ -86,6 +89,7 @@ export async function FeedbackReview({ id }: { id: string }) {
       </>
     );
   }
+  const pictures = await readFeedbackPictures(supabase, [...review.groups.flatMap((g) => g.pieces), ...review.ungrouped].map((p) => p.id));
   const openGroups = review.groups.filter((g) => g.open).map((g) => ({ id: g.id, title: g.title }));
   return (
     <>
@@ -120,7 +124,7 @@ export async function FeedbackReview({ id }: { id: string }) {
           <ul className="mt-6 grid gap-5 xl:grid-cols-2">
             {review.ungrouped.map((p) => (
               <li key={p.id} className="rounded-md border border-border p-5 sm:p-6">
-                <Piece piece={p} />
+                <Piece piece={p} picture={pictures.get(p.id)} />
                 <div className="mt-4">
                   <PlacePieceForm pieceId={p.id} groups={review.placeGroups} />
                 </div>
@@ -145,7 +149,7 @@ export async function FeedbackReview({ id }: { id: string }) {
               <ul className="mt-6 grid gap-6 2xl:grid-cols-2">
                 {review.groups.map((g) => (
                   <li key={g.id}>
-                    <Group group={g} />
+                    <Group group={g} pictures={pictures} />
                   </li>
                 ))}
               </ul>
@@ -164,7 +168,7 @@ export async function FeedbackReview({ id }: { id: string }) {
                 <ul className="mt-6 grid gap-5 xl:grid-cols-2">
                   {review.ungrouped.map((p) => (
                     <li key={p.id} className="rounded-md border border-border p-5 sm:p-6">
-                      <Piece piece={p} />
+                      <Piece piece={p} picture={pictures.get(p.id)} />
                       <div className="mt-4">
                         <PlacePieceForm pieceId={p.id} groups={openGroups} />
                       </div>
@@ -193,7 +197,7 @@ function BriefList({ heading, lines }: { heading: string; lines: readonly string
   );
 }
 
-function Group({ group: g }: { group: GroupView }) {
+function Group({ group: g, pictures }: { group: GroupView; pictures: ReadonlyMap<string, SentPicture> }) {
   const c = g.counts;
   return (
     <article className="rounded-md border border-border p-5 sm:p-6">
@@ -239,7 +243,7 @@ function Group({ group: g }: { group: GroupView }) {
         <ul className="mt-3 space-y-4">
           {g.pieces.map((p) => (
             <li key={p.id} className="border-l-2 border-border pl-4">
-              <Piece piece={p} />
+              <Piece piece={p} picture={pictures.get(p.id)} />
               <div className="mt-1">
                 <TakeOutButton pieceId={p.id} />
               </div>
@@ -283,7 +287,7 @@ function Group({ group: g }: { group: GroupView }) {
   );
 }
 
-function Piece({ piece: p }: { piece: PieceView }) {
+function Piece({ piece: p, picture }: { piece: PieceView; picture?: SentPicture }) {
   return (
     <>
       <p className="text-[15px] text-muted">
@@ -291,6 +295,7 @@ function Piece({ piece: p }: { piece: PieceView }) {
         {p.byHand ? ` · ${w.group.byHand}` : ""}
       </p>
       <p className="mt-2 whitespace-pre-line text-[18px] leading-[1.55] text-text">{p.words}</p>
+      {picture ? <FeedbackPictureLink picture={picture} /> : null}
     </>
   );
 }
