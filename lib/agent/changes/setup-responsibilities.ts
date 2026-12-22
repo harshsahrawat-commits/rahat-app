@@ -185,6 +185,8 @@ export const ResponsibilityEnd = z
     on: Day,
     /** The last day it had before, still ahead; null or missing when it had none (#647). */
     until: Day.nullable().optional(),
+    /** The person's other rows of the same job that go on after it, in words; missing when none (#1611's review). */
+    keeps: z.array(What).min(1).max(20).optional(),
   })
   .refine((r) => r.on >= r.from, { message: "it cannot end before it started" });
 export type ResponsibilityEnd = z.infer<typeof ResponsibilityEnd>;
@@ -197,6 +199,7 @@ export const endResponsibilityChange: ChangeSpec<ResponsibilityEnd> = {
     `${r.person} stops as ${r.what}`,
     `Their last day is ${formatDate(r.on)}; they have held it since ${formatDate(r.from)}.`,
     ...(r.until ? [wasDue(r.until)] : []),
+    ...(r.keeps ? [`They keep ${andWords(r.keeps)}.`] : []),
     ENDED_STAYS_LINE,
   ],
   fields: [{ key: "on", label: "Last day", kind: "date" }],

@@ -308,7 +308,10 @@ describe("MENU_PLACES", () => {
     const list = newest.match(/c_menu constant text\[\] := array\[([^\]]*)\]/);
     expect(list).not.toBeNull();
     const pages = [...list![1]!.matchAll(/'([^']*)'/g)].map((m) => m[1]);
-    expect([...pages].sort()).toEqual([...MENU_PLACES].sort());
+    // Homework's database part (20261223110000) goes ahead of its page, so the summary already leaves out the row the
+    // menu gets with that page. The change that adds the row takes this line out and holds the lists equal again.
+    const rowsToCome = ["/homework"];
+    expect([...pages].sort()).toEqual([...MENU_PLACES, ...rowsToCome].sort());
   });
 
   it("are pages a person can still pin, but Home", () => {

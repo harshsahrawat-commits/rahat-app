@@ -1,8 +1,8 @@
 ---
-purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
-read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
+purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
+read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 4c28c1f
+verified: 2026-12-22 at 76e5b63
 ---
 # Fees
 
@@ -21,6 +21,7 @@ Class teacher and the principal.
 | 2 Dec 2026 | A child's fees are seen by the family, Accounts, the admin, the child's own Class teacher and the principal (any child). |
 | 5 Dec 2026 (audit F-020 a) | Families pay the school directly, by UPI QR or bank transfer to the school's own account; no payment company; the receipt follows Accounts' confirmation. |
 | 21 Dec 2026 | Fees are a must-have for a school's first day (core: plan, payment with receipt, who has not paid with the principal's tile), and the UPI QR backend is built now, so onboarding a school needs only its QR. |
+| 30 Nov 2026 (B7), asked for again on 22 Dec | In April a family downloads a certificate of the tuition fees it paid from April to March, for its income tax, with a number and a check code. |
 | Fixed | A leaving child owes fees only up to the month they leave (CBSE Bye-Laws 7.4). |
 
 ## Part 1: the plan and what each child owes (20261222010000)
@@ -270,11 +271,42 @@ check 9). No database change of its own: it reads `fee_school_months()` and
 
 Reminders to late families are not built yet (below).
 
+## Part 9: the yearly fee certificate for income tax (20261222230000)
+
+In April Sunita Mehta needs a certificate of the tuition fees she paid for
+Kabir from 1 April to 31 March. Rahat adds up his receipts and numbers it
+NGPS/FT/2026-27/0001. The database is built; its screens follow.
+
+| Rule | Where |
+|---|---|
+| Only tuition paid to a school in India for a child's full-time education may be claimed, never a development fee, a donation or a payment like them: [section 123 with Schedule XV, paragraph 1(q)](https://www.incometaxindia.gov.in/w/schedule-xv-3), of the Income-tax Act, 2025, for payments from 1 April 2026, and [section 80C(2)(xvii)](https://www.incometaxindia.gov.in/w/section-80c-59) of the Income-tax Act, 1961, for those up to 31 March 2026. The printed page names the law of its own year. | checked 22 December 2026 |
+| The school says of each fee head whether it counts (`fee_heads.counts_for_tax`), empty until it does. While a head that was paid has no answer there is no certificate for that year (`fees_tax_heads`). | `fees_tax_state_of()` |
+| A payment counts in the year it was received, whichever month's fee it pays: April's tuition paid on 28 March is on the year ending that March. | `fees_tax_lines_of()` |
+| While the year runs, a certificate counts to the day it is made; once the year is over it counts to 31 March, so one made earlier is made again in full. | `fees_tax_state_of()` |
+| Asked for twice, it is the same certificate and number. After another payment, a returned cheque, a head's changed answer, a corrected name or a receipt printed again under a new number, the next one has a new number and replaces the last printed one. | `fees_make_tax_certificate()` |
+| A certificate that counted a payment since returned or cancelled no longer stands: its check code answers `lapsed`, never why, and the family's documents (`stands`) and the staff's list of the child's documents say so. A head's changed answer alone does not end one already given. | `fees_tax_stands()`, `verify_document()`, `parent_child_documents()`, `child_certificates_lapsed()` |
+| One child has one certificate for a year, whoever of the family paid: it names who paid each receipt. | `fees_tax_certificate_data()` |
+
+| Piece | What it holds |
+|---|---|
+| Kind `fee_tax_certificate` (FT) | An issued document Rahat numbers itself, as a receipt is (part 3). A slow printing of one that has since been given a new number, or that counts a payment returned meanwhile, is never filed (`fees_print_not_due`). |
+| `fee_tax_certificates`, `fee_tax_certificate_lines` | The tax year (the year it starts), the day it counts to, the total, the child's name as printed and the heads paid but not counted; each payment and head it counted, with the receipt it names. Write-once, read and written only through the functions. |
+
+| Function | Who | What it does |
+|---|---|---|
+| `fees_tax_years()` | the child's family, whoever keeps fees | The child's tax years with where each stands (`heads`, `none`, `due`, `making`, `hidden`, `current`), what counts, and the newest certificate the family has. |
+| `fees_make_tax_certificate()` | the child's family, whoever keeps fees | The printed certificate that is still right, or a new one to print. A printing that failed gets a new number after two minutes. The server calls `fees_issue_shown()` after either, so one whose showing failed (`hidden`) reaches the family when it is asked for again. |
+| `fees_tax_certificate_data()` | Rahat's server | What it prints: the school, the child, the year, each receipt and what of it counts, the total under each head, and the heads left out. |
+
+Who reads a printed one: whoever may see the child's fees, as a receipt. The
+principal and the Class teacher make none. Once a child has left more than 90
+days ago the family's side is closed, and whoever keeps fees makes it.
+
 ## Not built yet
 
 The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
 (audit F-024), uploading the
-bank's sheet, the income-tax fee certificate, and whether a transfer
-certificate waits for unpaid fees (each school's choice, audit F-021 b).
+bank's sheet, the screens of the income-tax fee certificate (part 9), and
+whether a transfer certificate waits for unpaid fees (each school's choice, audit F-021 b).
