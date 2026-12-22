@@ -18,6 +18,8 @@ import { OTHERS_PAGE, studentsCopy } from "./copy";
 import { readChildrenByIds, readOthers, readOverview, readSectionChildren, searchChildren } from "./read";
 import Confirmations from "./Confirmations";
 import { CONFIRM_ANCHOR, UNPLACED } from "./confirmation";
+import { CONSENT_ANCHOR } from "./consent";
+import Consents from "./Consents";
 
 export const metadata = { title: "Students — Rahat" };
 
@@ -63,8 +65,8 @@ export const metadata = { title: "Students — Rahat" };
  * an "Admit child" button here (docs/admissions.md, step 1).
  */
 
-/** `names`: the Section whose families not confirmed are listed by name, or "none" for the children in no Section yet. */
-type View = { q: string; section: string | null; others: boolean; from: number; names: string | null };
+/** `names`: the Section whose families not confirmed are listed by name, or "none" for the children in no Section yet; `consent`: the same for the families that have not agreed. */
+type View = { q: string; section: string | null; others: boolean; from: number; names: string | null; consent: string | null };
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
@@ -76,6 +78,7 @@ function hrefFor(school: string, view: View, at?: string): string {
   if (view.others) params.set("others", "1");
   if (view.others && view.from > 0) params.set("from", String(view.from));
   if (view.names) params.set("names", view.names);
+  if (view.consent) params.set("consent", view.consent);
   const query = params.toString();
   return `/${school}/students${query ? `?${query}` : ""}${at ? `#${at}` : ""}`;
 }
@@ -122,14 +125,15 @@ export default async function StudentsPage({
   const today = todayInIndia();
 
   const sectionAsked = first(asked.section);
-  const namesAsked = first(asked.names);
+  const lineAsked = (value: string) => (isUuid(value) || value === UNPLACED ? value : null);
   const fromAsked = Number.parseInt(first(asked.from), 10);
   const view: View = {
     q: first(asked.q).trim().slice(0, 80),
     section: isUuid(sectionAsked) ? sectionAsked : null,
     others: first(asked.others) === "1",
     from: Number.isFinite(fromAsked) && fromAsked > 0 ? fromAsked : 0,
-    names: isUuid(namesAsked) || namesAsked === UNPLACED ? namesAsked : null,
+    names: lineAsked(first(asked.names)),
+    consent: lineAsked(first(asked.consent)),
   };
 
   const [settings, overview, found, recentIds] = await Promise.all([
@@ -354,6 +358,11 @@ export default async function StudentsPage({
           {admits && overview.hasSession ? (
             <Suspense fallback={null}>
               <Confirmations actor={actor} classes={classes} copy={copy} names={view.names} hrefOf={(names) => hrefFor(school, { ...view, names }, CONFIRM_ANCHOR)} today={today} />
+            </Suspense>
+          ) : null}
+          {admits && overview.hasSession ? (
+            <Suspense fallback={null}>
+              <Consents actor={actor} classes={classes} copy={copy} names={view.consent} hrefOf={(consent) => hrefFor(school, { ...view, consent }, CONSENT_ANCHOR)} />
             </Suspense>
           ) : null}
         </>

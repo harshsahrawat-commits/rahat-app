@@ -53,6 +53,8 @@ import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
 import { confirmationBox } from "../confirmation";
 import FamilyConfirmation from "./FamilyConfirmation";
+import ChildConsent from "./ChildConsent";
+import { officeConsent } from "../consent";
 import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
@@ -330,6 +332,16 @@ export default async function StudentRecordPage({
       ])
     : [null, null];
   const confirmation = toConfirmation((confirmationRow ?? [])[0] ?? null);
+  // Whether the family agreed that the school keeps this record in Rahat: for whoever child_consents() answers. After
+  // the last day nobody is asked any more, so only the answers given show.
+  const readsConsent = isAdmin || codes.includes("pupils.family") || codes.includes("pupils.admit");
+  const [consentRows, wordsInForce] = readsConsent
+    ? await Promise.all([
+        supabase.rpc("child_consents", { p_student: studentId }).then(readData),
+        box.shown ? supabase.rpc("consent_words").select("version").limit(1).then(readData) : null,
+      ])
+    : [null, null];
+  const consent = officeConsent(consentRows ?? [], wordsInForce?.[0]?.version ?? null);
   const hidden = !sees.details || !sees.family || !sees.health;
   // Leaving: "Record leaving" for whoever admits children while the child is
   // admitted; once left, the transfer certificate for the office and for
@@ -700,6 +712,7 @@ export default async function StudentRecordPage({
             mayAsk={box.mayAsk}
           />
         ) : null}
+        {consent ? <ChildConsent consent={consent} /> : null}
         {/* A taken-back record names a child who never joined: no welcome goes out from it, and its panel
             only takes a sign-in away (#894). It stays while the record has parents, also once nobody signs
             in, so "Done" is still there to read after the last sign-in is taken away. */}

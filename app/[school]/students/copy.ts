@@ -86,6 +86,21 @@ export function studentsCopy(t: Terms) {
       },
     },
 
+    // Whether each family lets the school keep their child's record in Rahat (docs/parents-consent.md).
+    consent: {
+      heading: "Consent",
+      hint: "Whether each family agreed that the school keeps their child's record in Rahat.",
+      line: (label: string, no: number, waiting: number, count: number) =>
+        no + waiting === 0
+          ? `${label}: all ${n(count)} agreed`
+          : `${label}: ${[...(no > 0 ? [`${n(no)} not agreed`] : []), ...(waiting > 0 ? [`${n(waiting)} not answered`] : [])].join(", ")}, of ${n(count)}`,
+      notAgreed: "Not agreed",
+      waiting: "Not answered",
+      names: "Names",
+      namesOf: (label: string) => `Names not agreed or not answered, ${label}`,
+      fold: "Fold",
+    },
+
     others: {
       heading: `Children who have left, or are not in a ${t.Section} yet`,
       count: (count: number) =>

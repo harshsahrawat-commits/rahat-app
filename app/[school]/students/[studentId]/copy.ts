@@ -369,6 +369,14 @@ export function familyChangeLines(
   });
 }
 
+/** Whether the family agreed that the school keeps the child's record in Rahat (docs/parents-consent.md). */
+export const CONSENT_COPY = {
+  heading: "Consent",
+  hint: "Whether the family agreed that the school keeps this record in Rahat. Only a parent can change an answer.",
+  waiting: "Not answered",
+  earlier: "Earlier",
+} as const;
+
 /**
  * Whether the family has confirmed the child's details this session, and the
  * office's ask to check one detail (the families plan, P5, reading 4; audit
