@@ -136,7 +136,7 @@ export function moveCopy(t: Terms) {
   return {
     heading: `Move to another ${t.Section}`,
     intro: (child: string, from: string) =>
-      `Choose the ${t.Section}. ${child} joins it from today; attendance, marks and notes from ${child}'s days in ${from} stay where they are. Move ${child} before attendance is taken today.`,
+      `Choose the ${t.Section} and the first day there. From today, ${child} moves at once; for a later day, Rahat moves ${child} at the start of that day. Attendance, marks and notes from ${child}'s days in ${from} stay where they are.`,
     move: "Move",
     section: t.Section,
     choose: "Choose…",
@@ -146,22 +146,55 @@ export function moveCopy(t: Terms) {
     full: (label: string, children: number, capacity: number) =>
       `${label} has ${children} ${children === 1 ? "child" : "children"} and room for ${capacity}. Moving this child makes it ${children + 1}. You can still go ahead.`,
     firstDay: "First day",
-    /** The first day when a move can start only today (MOVE_DAYS_AHEAD is 0). */
+    /** The first day when only today can be chosen (the school year's last day). */
     today: (day: string) => `Today, ${day}`,
     rollNo: "Roll number",
     optional: "Optional",
     rollNoHint: (label: string) => `Rahat suggests the next roll number in ${label}.`,
     sure: (child: string, from: string, to: string) =>
-      `${child} then joins ${to} and its groups from that day. ${from}'s Class teacher, ${to}'s Class teacher and the family are told. A move can't be taken back from this page.`,
+      `${child} then joins ${to} and its groups from today. ${from}'s Class teacher, ${to}'s Class teacher and the family are told. A move can't be taken back from this page.`,
+    /** For a later day: a plan, which Rahat makes at five past midnight in India that day (migration 20261222215000). */
+    sureLater: (child: string, from: string, to: string, day: string) =>
+      `${child} stays in ${from} until then. Rahat moves ${child} to ${to} and its groups at the start of ${day}, and ${from}'s Class teacher, ${to}'s Class teacher and the family are told. Until then the move can be called off here.`,
     confirm: "Confirm move",
-    moving: "Moving…",
+    plan: "Plan move",
+    moving: "Saving…",
     cancel: "Cancel",
-    /** Under the record's Class and Section, for everyone, while a move recorded ahead waits for its day. */
+    /** Under the record's Class and Section, for everyone, while a move recorded ahead or planned waits for its day. */
     pending: (to: string, day: string) => `Moves to ${to} from ${day}`,
+    /** Beside a planned move a run could not make yet: the database's reason, and that Rahat tries again. */
+    notYet: (hint: string | null, from: string) =>
+      `Rahat couldn't make this move yet: ${
+        hint === "place_would_strand_attendance"
+          ? `attendance was already marked in ${from} that day. Rahat tries again every hour, and the move starts from the day it goes through.`
+          : hint === "membership_would_strand_marks"
+            ? "the child has marks in a test held that day or later. Ask the teacher to correct the mark, or call the move off."
+            : hint === "membership_has_undated_marks"
+              ? "the child has a mark in a test with no date yet. Ask the teacher to give the test its date."
+              : "the database refused it. Rahat tries again every hour."
+      }`,
+    /** A plan called off, said for 30 days after (CALLED_OFF_SHOWN_DAYS), with the reason the database kept. */
+    calledOff: (to: string, day: string, reason: string) =>
+      `The move to ${to} planned for ${day} was called off${
+        reason === "left"
+          ? ": the child's leaving is recorded."
+          : reason === "place_changed"
+            ? `: the child's ${t.Section} changed before that day.`
+            : reason === "section_gone"
+              ? `: ${to} was removed.`
+              : reason === "year_ended"
+                ? ": the school year ended first."
+                : "."
+      }`,
+    /** Calling off a waiting plan, for whoever could plan it; it asks first. */
+    callOff: "Call off",
+    callOffSure: (child: string, to: string, day: string, from: string) => `Call off ${child}'s move to ${to} on ${day}? ${child} stays in ${from}.`,
+    keep: "Keep move",
+    callingOff: "Calling off…",
     errors: {
       day: `Choose the first day in the new ${t.Section}.`,
       past: "That day has passed. Open the record again to move the child from today.",
-      ahead: "A move starts today. Open the record again to move the child from today.",
+      ahead: "Choose a day within the next 60 days.",
       section: `Choose the ${t.Section} to move to.`,
       rollTooLong: `Keep the roll number to ${FIELD_LIMITS.rollNo} characters.`,
       notPlaced: `This child has no ${t.Section} today to move from.`,
@@ -175,6 +208,9 @@ export function moveCopy(t: Terms) {
       notAllowed: `Only whoever places children in these ${t.Sections} moves a child: the teacher the admin gave the Section allotment job for this ${t.Class}, or the admin.`,
       signIn: "Your sign-in has ended. Sign in again, then try once more.",
       tryAgain: "Rahat couldn't record the move just now. Try again in a moment.",
+      dayTurned: "That day is today now. Open the record again and choose the day once more.",
+      settled: "This move is already made or called off. Open the record again to see it.",
+      planned: "A move for this child was planned while this page was open. Open the record again to see it.",
     },
   };
 }
