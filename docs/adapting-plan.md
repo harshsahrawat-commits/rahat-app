@@ -1440,7 +1440,7 @@ The build, in order:
 | F1 | Built (below). The row and the page for staff and parents, the thank-you, the person's own list, and the Rahat team's list of each school's feedback | Yes |
 | F1b | A screenshot or photo with a piece of feedback | Maybe (its storage rules) |
 | F2 | Built (below). The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses. Its thinking is built ahead of the slot (N11, below) | Yes |
-| F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. The update's database part and its screens for the team, the staff and the families are built, and so is the thank-you's database part (below); the thank-you's screens come next | Yes, two (`20261224130000`, `20261224140000`) |
+| F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. Built (below): the update, its screens for the team, the staff and the families, and the thank-you | Yes, two (`20261224130000`, `20261224140000`) |
 | Later | "I have an idea" from the Rahat bar. Feedback by email to Rahat's address is not planned: feedback comes through the "Feedback and ideas" row (Harsh, 5 December 2026, audit F-183) | No |
 
 **As built (F1, 28 November 2026).** Migration
@@ -1574,8 +1574,7 @@ the staff, newest first; Feedback and ideas links there too. A family reads
 the same for everyone and for the families: one item under For your
 information however many of its children are at the school (GET
 /api/parent/waiting), and its own New updates in Rahat (`/parent/updates`,
-through GET /api/parent/updates), one part per school. The thank-you's
-screens come next.
+through GET /api/parent/updates), one part per school.
 
 **As built (F3, the thank-you's database part, 22 December 2026; later lane
 L-D, b68).** Migration `20261224140000_thanks_for_feedback_in_updates.sql`
@@ -1599,6 +1598,18 @@ and feedback sent from another school thanks nobody here. Somebody removed
 from the school by mistake and added again with the same sign-in reads the
 update and is thanked like anyone who never left. Its reverse is
 `supabase/reverse/20261224140000_thanks_for_feedback_in_updates.sql`.
+
+**As built (F3, the thank-you's screens, 22 December 2026).** Under each
+update on the team's New updates (`/team/[school]/updates`), Feedback it
+answers lists the groups of feedback from this school the team chose to
+build, each with "Built for this school" or "Built for every school" and how
+many people at the school it thanks, never who; Thank senders links one, and the
+row then says Thanked. The person whose feedback is in a linked group, and
+only they, reads "Thank you: your feedback asked for this." under that update
+on their New updates in Rahat (`/[school]/updates`, and `/parent/updates`
+through GET /api/parent/updates), and "· Your feedback asked for this" on its
+item under For your information. The local seed's section 13 holds one group
+of Tarun's feedback the team chose to build, so journey 13 walks it.
 
 ### 5.9 A real school on the live system
 

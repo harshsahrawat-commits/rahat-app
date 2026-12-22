@@ -34,9 +34,14 @@ export const UPDATES_WORDS = {
   fromFeedback: "What the Rahat team released for your school:",
   fromFeedbackFamily: "What the Rahat team released for your children's school:",
   fromFeedbackLink: "New updates",
+  // Shown only to a person whose own feedback the update answers (b68; migration 20261224140000).
+  thanks: "Thank you: your feedback asked for this.",
   item: {
     what: (title: string) => `New in Rahat: ${title}`,
-    detail: (release: string) => (release === "beta" ? "New updates in Rahat · Beta" : "New updates in Rahat"),
+    detail: (release: string, thanked = false) =>
+      ["New updates in Rahat", release === "beta" ? "Beta" : null, thanked ? "Your feedback asked for this" : null]
+        .filter((part): part is string => part !== null)
+        .join(" · "),
     action: "See updates",
   },
 } as const;
@@ -64,6 +69,22 @@ export const TEAM_UPDATES_WORDS = {
   forWhom: (a: string) => (a === "staff" ? "For the staff" : a === "families" ? "For the families" : "For everyone"),
   releasedTitle: "Released for this school",
   none: "Nothing released for this school yet.",
+  // The feedback an update answers, whose senders read a thank-you on it (b68; migration 20261224140000).
+  thanks: {
+    title: "Feedback it answers",
+    lead: "Each person here who sent it before the release, and reads this update, finds a thank-you on it. Nobody else sees who sent it.",
+    senders: (n: number) => (n === 1 ? "Thanks 1 person at this school" : `Thanks ${n} people at this school`),
+    answers: (a: string) => (a === "build_for_this_school" ? "Built for this school" : a === "build_for_every_school" ? "Built for every school" : "Linked"),
+    thank: "Thank senders",
+    thanking: "Thanking…",
+    thanked: "Thanked",
+    done: "Thanked. They read it on the update now.",
+    none: "No feedback from this school to thank anyone for yet.",
+    refusals: {
+      group: "This feedback isn't built for this school, or nobody here who sent it reads this update, so it can't be linked.",
+      gone: "This update isn't here any more. Reload the page.",
+    },
+  },
   refusals: {
     empty: "Write a title and what's new.",
     tooLong: `A title holds up to ${UPDATE_TITLE_MAX} characters and what's new up to ${UPDATE_WORDS_MAX}.`,

@@ -60,3 +60,11 @@ export function releaseInputOf(input: {
   if (forWhom === undefined) return { ok: false, error: "for", field: "forWhom" };
   return { ok: true, value: { schoolId: input.schoolId.toLowerCase(), title, words, release, forWhom, key: input.key.toLowerCase() } };
 }
+
+/** Which update and which group of feedback the team links, so the group's senders read a thank-you (b68). */
+export type ThankInput = { updateId: string; groupId: string };
+
+export function thankInputOf(input: { updateId?: unknown; groupId?: unknown }): { ok: true; value: ThankInput } | { ok: false } {
+  if (!isId(input?.updateId) || !isId(input.groupId)) return { ok: false };
+  return { ok: true, value: { updateId: input.updateId, groupId: input.groupId } };
+}

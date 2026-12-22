@@ -617,10 +617,37 @@ describe("GET /api/parent/waiting", () => {
     ]);
   });
 
-  it("a failed read of a school's updates fails the lists, never shows them empty", async () => {
+  it("Riya's mother, whose own feedback at Riya's school asked for its update, reads that on its item, read for the parent side of each school (b68)", async () => {
+    const UPDATE = "eeeeeeee-0000-4000-8000-00000000000c";
+    const supabase = signedIn({
+      ...family,
+      ...stillThere([RIYA, ARJUN]),
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.my_rahat_updates": (chain: CallRecord[]) => {
+        const school = (chain[0]?.args[0] as { p_school: string }).p_school;
+        return { data: school === SCHOOL_A ? [{ id: UPDATE, title: "Missed lessons", words: "See each missed lesson.", release: "full", released_at: "2026-10-28T06:00:00Z" }] : [] };
+      },
+      "rpc.my_rahat_update_thanks": (chain: CallRecord[]) => {
+        const school = (chain[0]?.args[0] as { p_school: string }).p_school;
+        return { data: school === SCHOOL_A ? [{ id: UPDATE }] : [] };
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.my_rahat_update_thanks").map((c) => c.args[0])).toEqual([
+      { p_school: SCHOOL_B, p_side: "parent" },
+      { p_school: SCHOOL_A, p_side: "parent" },
+    ]);
+    expect(body.information).toEqual([
+      expect.objectContaining({ key: `rahat-update:${UPDATE}`, detail: "New updates in Rahat · Your feedback asked for this", schoolId: SCHOOL_A }),
+    ]);
+  });
+
+  it("a failed read of a school's updates, or of its thank-you, fails the lists, never shows them empty", async () => {
     signedIn({ ...family, ...stillThere([RIYA, ARJUN]), "rpc.parent_child_attendance": registers({}), "rpc.my_rahat_updates": { data: null, error: { message: "boom" } } });
     const res = await GET(req());
     expect(res.status).toBe(502);
+    signedIn({ ...family, ...stillThere([RIYA, ARJUN]), "rpc.parent_child_attendance": registers({}), "rpc.my_rahat_update_thanks": { data: null, error: { message: "boom" } } });
+    expect((await GET(req())).status).toBe(502);
   });
 
   it("Riya's mother reads today's substitution in 4-A under For your information, through the gated function, and her bell's count does not go up (C-4, audit F-281)", async () => {

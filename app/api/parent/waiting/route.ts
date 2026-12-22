@@ -91,7 +91,8 @@ const KEYS_PER_READ = 50;
  * to be done; and each school's new updates in Rahat for everyone or for
  * the families, from `my_rahat_updates()`, which gives them only to a parent
  * who has said yes to a child still at the school (migration 20261224130000;
- * F-285).
+ * F-285), each saying so when it answers the parent's own feedback
+ * (`my_rahat_update_thanks()`, migration 20261224140000; b68).
  *
  * READING IT RECORDS NOTHING ABOUT THE VISIT (audit F-076, the owner, 5
  * December 2026): Rahat keeps no record of when a parent looked, so a
@@ -140,7 +141,7 @@ export async function GET(req: Request) {
   const schoolsKept = [...new Set(keeping.map((c) => c.schoolId))];
   // Every school they asked something at, one whose only child of theirs was taken off the record included.
   let familySchools: string[] = [];
-  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, rides, certified, set, released] = await Promise.all([
+  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, rides, certified, set, released, thanks] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     supabase.rpc("parent_notices"),
     Promise.all(children.map((c) => supabase.rpc("parent_child_results", { stu: c.id }))),
@@ -196,8 +197,10 @@ export async function GET(req: Request) {
     Promise.all(children.map((c) => supabase.rpc("parent_child_homework", { stu: c.id }))),
     // The new updates in Rahat at each school a child is still at, for everyone or for the families (F-285).
     Promise.all(schoolsKept.map((s) => supabase.rpc("my_rahat_updates", { p_school: s, p_side: "parent" }))),
+    // Those that answer this parent's own feedback there (b68; migration 20261224140000).
+    Promise.all(schoolsKept.map((s) => supabase.rpc("my_rahat_update_thanks", { p_school: s, p_side: "parent" }))),
   ]);
-  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked, collected, ...rides, ...certified, ...set, ...released].find((r) => r.error);
+  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked, collected, ...rides, ...certified, ...set, ...released, ...thanks].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -236,7 +239,14 @@ export async function GET(req: Request) {
   const updates: FamilySchoolUpdates[] = schoolsKept.map((school, i) => ({
     schoolId: school,
     studentIds: keeping.filter((c) => c.schoolId === school).map((c) => c.id),
-    updates: (released[i]!.data ?? []).map((u) => ({ id: u.id, title: u.title, words: u.words, release: u.release, releasedAt: u.released_at })),
+    updates: (released[i]!.data ?? []).map((u) => ({
+      id: u.id,
+      title: u.title,
+      words: u.words,
+      release: u.release,
+      releasedAt: u.released_at,
+      thanked: (thanks[i]!.data ?? []).some((t) => t.id === u.id),
+    })),
   }));
 
   // One notice for the family, however many of the children it reached, named in the children's order.
