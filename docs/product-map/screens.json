@@ -4450,6 +4450,7 @@
    "shows": [
     "Heading 'School set-up' and an intro on telling Rahat how the school works",
     "Once Rahat has changed something for the admin from how they use it, the same one-time line under the introduction as on the home page, with 'What changed' and 'OK'",
+    "Under the introduction, one line on Rahat's clock (should-have a13), which only the admin sees: 'Rahat's clock: Running. Last ran today at 3:07 pm.' with a grey dot; or, in deep red with a red dot, 'Behind. It last ran today at 3:07 pm, but last finished all its work yesterday at 11:07 am.' (runs start but none has finished all its work in a day, or none ever has), 'Stopped. It last ran yesterday at 4:07 pm.' (no run in three hours) or 'Not started yet.', each with 'Every hour it does the work that waits for a time, such as the night's checks and clearing what Rahat keeps only for a while. That work waits until it runs again.' and 'Tell Rahat'. Never an item in 'Waiting for you', since the admin cannot restart the clock herself",
     "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words, never the admin's usual order: the admin's screens stay as they are (audit F-254).",
     "'What to set up': thirteen cards, Step 1 to Step 13, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Departments, Who teaches what, Timetable, Leave, Attendance rules, Settings, Documents, Welcome guide",
@@ -4495,6 +4496,13 @@
    ],
    "leadsTo": [
     {
+     "label": "Tell Rahat (under the line on Rahat's clock)",
+     "to": "/[school]/feedback",
+     "when": "Whenever the clock is not running well: behind, stopped or not started yet",
+     "at": "app/[school]/admin/page.tsx:283",
+     "toNote": "Feedback and ideas, the box the Rahat team reads"
+    },
+    {
      "label": "Read it (beside Done on a card in Waiting for you)",
      "to": "/[school]/circulars",
      "when": "Never here in practice: only a board circular's card carries it, and School set-up's overview shows set-up gaps",
@@ -4518,93 +4526,93 @@
      "label": "Change date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Never here in practice since audit F-073: the admin keeps no test's marks, so only the teacher of a test on a day the calendar closed after it was added gets such a card, in their own Waiting for you",
-     "at": "app/[school]/admin/page.tsx:275",
+     "at": "app/[school]/admin/page.tsx:311",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/admin/page.tsx:275",
+     "at": "app/[school]/admin/page.tsx:311",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Departments (Step 6 card)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Who teaches what (Step 7 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Timetable (Step 8 card)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Leave (Step 9 card)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Attendance rules (Step 10 card)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Settings (Step 11 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Documents (Step 12 card)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Welcome guide (Step 13 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:297"
+     "at": "app/[school]/admin/page.tsx:333"
     },
     {
      "label": "Open, on the card about the session (a card in Waiting for you)",
@@ -4767,7 +4775,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:48",
+     "at": "app/[school]/admin/page.tsx:55",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -13823,6 +13831,7 @@
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
     "Arriving from 'Admit a child' into a Section (?teacher=), for whoever admits children, a line under the heading: 'Their Class teacher was emailed about the new child.', 'Their Section has no Class teacher yet, so nobody was emailed about the new child.', or 'Couldn't email their Class teacher about the new child. Tell them another way.' (#324)",
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
+    "For whoever admits children and for the admin, beside them: 'APAAR ID' and 'PEN', each the number or '\u2014', with 'Add' (or 'Change' once there is one) for whoever admits children; asked in place: the number's box, '12 digits' or '11 digits' (with 'Save it empty to take it off. A correction keeps the old number in the record.' when changing), 'Save' and 'Cancel'; after it, 'APAAR ID saved.', 'APAAR ID corrected.', 'APAAR ID taken off.' or 'That is already Aarav's APAAR ID.', and refusals such as 'An APAAR ID is 12 digits.' or 'Another child of the school has this APAAR ID. Check the number.' (the families-own-details plan, P6). Teachers do not see them",
     "'In an emergency', for every member of staff of the school while the child is at it (child_emergency_card(); Harsh, 14 December 2026, in place of audit F-003's readers for these facts): Blood group, Conditions, Allergies and Main contact ('Pooja Parent Test (Mother), 9800000001', a parent with a phone first), then Medicines and the family's Emergency contacts, one per line ('Ravi Mehta (Uncle), 9811111111'), a dash for what is not recorded, then 'For any member of staff helping Aarav when hurt or unwell.'; never the health notes or the family's emails. Left out once the child has left or the record is archived",
     "'Personal details': Date of birth, written as '21 Oct 2013', Aadhaar in groups of four ('2345 6789 0123') and the family's Address, as the family keeps them, for those it reaches",
     "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone, email, and 'PAN ABCDE1234F' and 'Blood group B+' when the family gave them) or 'None recorded yet.', for those it reaches",
@@ -13906,6 +13915,12 @@
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
      "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:141"
+    },
+    {
+     "label": "Add / Change, then Save (beside 'APAAR ID' or 'PEN')",
+     "does": "For whoever admits children, the admin included: saves the child's APAAR ID (12 digits) or PEN (11 digits), or takes it off when saved empty; a correction closes the old number and keeps it in the record, and a number another child of the school holds is refused, unless that record was taken back as entered in error. The transfer cover page prints the number that stands, and is printed again when it changes after printing",
+     "calls": "app/actions/child-ids.saveChildId",
+     "at": "app/[school]/students/[studentId]/ChildIds.tsx:72"
     },
     {
      "label": "Record leaving (then 'Record it')",
@@ -14117,7 +14132,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:179",
+     "at": "app/[school]/students/[studentId]/page.tsx:182",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -14131,7 +14146,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:192",
+     "at": "app/[school]/students/[studentId]/page.tsx:195",
      "text": "if (!student) notFound();"
     },
     {
@@ -14145,7 +14160,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:178",
+     "at": "app/[school]/students/[studentId]/page.tsx:181",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -20131,7 +20146,7 @@
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
-    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
+    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number, APAAR ID, PEN (as the school's office typed them) and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
    ],
@@ -20404,7 +20419,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Not on your list' and 'That child isn't on your list.'",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20513,7 +20528,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the guide of each school where they have one.",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20613,7 +20628,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only the notices that reached their own confirmed children.",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20679,19 +20694,19 @@
      "label": "Open app (UPI)",
      "does": "Opens the phone's UPI app with the school, the amount and the note filled in",
      "calls": null,
-     "at": "app/parent/FamilyFees.tsx:385"
+     "at": "app/parent/FamilyFees.tsx:450"
     },
     {
      "label": "I've paid",
      "does": "Tells the school the bank reference, the day and the amount the panel showed; the months then wait for Accounts to confirm, and no receipt is made until it does. Refused, with words, for a reference already given, a day more than 30 days back, more months than one payment carries, or when what the months come to changed while the family was paying (another guardian paid one meanwhile)",
      "calls": "POST /api/parent/children/[studentId]/fees/claim",
-     "at": "app/parent/FamilyFees.tsx:450"
+     "at": "app/parent/FamilyFees.tsx:515"
     },
     {
      "label": "Close",
      "does": "Closes the pay panel",
      "calls": null,
-     "at": "app/parent/FamilyFees.tsx:453"
+     "at": "app/parent/FamilyFees.tsx:518"
     }
    ],
    "leadsTo": [
@@ -20699,7 +20714,7 @@
      "label": "Open app (UPI)",
      "to": null,
      "when": "The school takes UPI: a upi:// link to the phone's UPI app",
-     "at": "app/parent/FamilyFees.tsx:385"
+     "at": "app/parent/FamilyFees.tsx:450"
     },
     {
      "label": "automatic redirect",
@@ -20736,7 +20751,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. Shows each confirmed child whose school keeps fees in Rahat; with none, 'The school takes fees at the office.'",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20856,7 +20871,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own notes.",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20957,7 +20972,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only what they themselves sent from the parent side.",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -21114,7 +21129,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Not on your list' and 'That notice wasn't sent to your family.'",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -21226,7 +21241,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, with the family's conversations at every school of their children.",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -21360,7 +21375,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a conversation that isn't their family's, or none, the page still opens but shows 'Not on your list' and 'That conversation isn't yours.'",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -21474,7 +21489,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. Only the family's own children can be chosen, and only the people the child's address book offers (request_people()); sending checks both again.",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -23980,7 +23995,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the days of their children's Classes only.",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -24426,7 +24441,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own chats with Rahat.",
-     "at": "app/parent/parent-view.ts:240",
+     "at": "app/parent/parent-view.ts:243",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {

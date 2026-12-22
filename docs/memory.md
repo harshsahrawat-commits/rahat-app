@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-22 at 0326f11
+verified: 2026-12-22 at 6d6cda2
 ---
 # Memory: what Rahat remembers for each person
 
@@ -251,6 +251,12 @@ The same run warns the Rahat team by email before Supermemory's credit runs
 out: once a day it reads the balance, and it emails on the day of a refusal
 for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,
 "Rahat's clock").
+The admin sees whether it is running: one line at the top of School set-up,
+read through `clock_last_run()`, says Running, Behind (runs start but none
+has finished all its work in a day, or none ever has; a run that leaves work
+for the next is ordinary), Stopped (no run in three hours) or Not started yet, and when it is not running leads to "Tell Rahat", the Feedback
+and ideas box, since the admin cannot restart it herself
+(`lib/school/clock-heartbeat.ts`; should-have a13, 22 December 2026).
 
 ## 3. The screens
 
@@ -479,8 +485,6 @@ sent in time order.
   section 15). So the first check on app.userahat.com comes once the first
   school is loaded: a note that names a day becomes a promise, and a search
   finds a note by meaning (#490).
-- **The clock's heartbeat for the admin**: `clock_last_run()` is there for the
-  admin's set-up page, which is still to build.
 - **Rahat choosing who should know about a note, and telling the parent** (the
   owner's answer Q3 beyond its options, 30 October 2026, and his direction of 31
   October): a fact that plainly helps the parent (weak eyesight, so the child is
