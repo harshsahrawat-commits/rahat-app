@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import PageMatchesAddress from "@/components/app/PageMatchesAddress";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
 import { speechIsOn } from "@/lib/speech/sarvam";
 import ParentAskRahat from "./ParentAskRahat";
@@ -70,6 +71,9 @@ export default async function ParentLayout({
           <ParentAskRahat voiceOn={speechIsOn()} />
           {children}
         </main>
+        {/* A page left while it was loading is never drawn over the one gone
+            back to (#1657). It draws nothing. */}
+        <PageMatchesAddress />
       </div>
     </ParentListsProvider>
   );

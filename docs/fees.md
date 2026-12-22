@@ -65,7 +65,7 @@ amount (part 3), so a receipt never changes.
 | Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`), and "Paid so far" (part 8). |
 | A Section's fees | Its children today in roll order, each with the same amounts, each opening the child. |
 | A child's fees | `fee_child_months()` month by month and head by head; the child's choices (a bus band from a month, until a month or open) and concessions, added and removed (`app/actions/fees-child.ts`). |
-| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces, and mark which heads count for income tax (part 9) (`app/actions/fees-plan.ts`). |
+| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day; the months are listed from the month the school's session starts, never assumed to be April), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces, and mark which heads count for income tax (part 9) (`app/actions/fees-plan.ts`). |
 
 Every page is for whoever keeps fees and the admin (`lib/fees/reads.ts`,
 `feesForPage()`); every save runs through the person's own client, so the
@@ -314,7 +314,7 @@ fees page for a parent at the window.
 
 | Screen | What it does |
 |---|---|
-| Fee plan, "Income tax" (`#tax`) | Every session's heads, the newest session first, because April's certificate counts the session that ended: each head Counts or Not counted, saved a session at a time (`markFeesForTax()`), with how many are not marked yet. Only the answers the person changed are saved, so a page opened earlier never undoes a colleague's. |
+| Fee plan, "Income tax" (`#tax`) | Every session's heads, the newest session first, because April's certificate counts the session that ended: each head Counts or Not counted, saved a session at a time (`markFeesForTax()`), with how many are not marked yet. Only the answers the person changed are saved, so a page opened earlier never undoes a colleague's; when an answer left alone was changed meanwhile, the page says so after Save (`tax_saved=moved`, or `tax_moved=1` beside a refusal). |
 | The family's Fees, "Tax certificate" (`app/parent/TaxCertificates.tsx`) | A row for each year something was paid in, the newest first: Get certificate, Download, or why there is none (a head not marked: ask the office). |
 | A child's fees, "Tax certificate" (`#tax`) | The same rows for whoever keeps fees, with Make certificate, and Fee plan while a head is not marked (`app/actions/fees-tax.ts`). A child who left is in no Section, so their record under Students links to their fees, for whoever keeps fees. |
 | The printed page (`lib/fees/tax-page.ts`) | The school, the child, the year and its law, each receipt with its day, who paid and what of it counts, the total in figures and words, the heads paid but not counted, and the check strip. |
