@@ -3174,7 +3174,7 @@
      "label": "Save",
      "does": "Saves which ways are on and their details; a way switched on needs its fields. A refusal names the field and leaves everything typed in place",
      "calls": "saveFeePayWays",
-     "at": "app/[school]/fees/ways/PayWaysForm.tsx:140"
+     "at": "app/[school]/fees/ways/PayWaysForm.tsx:141"
     }
    ],
    "leadsTo": [

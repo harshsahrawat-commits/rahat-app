@@ -61,7 +61,7 @@ async function landing(run: Promise<string>): Promise<string> {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  mockPrint.mockResolvedValue("shown");
+  mockPrint.mockResolvedValue("printed");
 });
 
 describe("Payments to confirm", () => {
@@ -80,6 +80,18 @@ describe("Payments to confirm", () => {
     const supabase = setup({ "rpc.fees_confirm_claim": { data: [{ payment_id: id(4), receipt_id: id(5), number: "R1", issued_on: "2026-12-23" }] } });
     await landing(confirmFeeClaim("nextgen", form({ claim: CLAIM, received_on: "2026-12-23" })));
     expect(supabase.callsFor("rpc.fees_confirm_claim")[0]!.args[0]).toMatchObject({ p_received_on: "2026-12-23" });
+  });
+
+  it("says the payment is confirmed but its receipt did not print, when printing fails", async () => {
+    setup({ "rpc.fees_confirm_claim": { data: [{ payment_id: id(4), receipt_id: id(5), number: "NG/FR/2026-27/0007", issued_on: "2026-12-22" }] } });
+    mockPrint.mockResolvedValue("failed");
+    expect(await landing(confirmFeeClaim("nextgen", form({ claim: CLAIM, received_on: "" })))).toBe("/nextgen/fees/to-confirm?error=not_printed");
+  });
+
+  it("says the receipt is printed but not yet in the family's documents, when it was filed but not shown", async () => {
+    setup({ "rpc.fees_confirm_claim": { data: [{ payment_id: id(4), receipt_id: id(5), number: "R7", issued_on: "2026-12-22" }] } });
+    mockPrint.mockResolvedValue("not_shown");
+    expect(await landing(confirmFeeClaim("nextgen", form({ claim: CLAIM, received_on: "" })))).toBe("/nextgen/fees/to-confirm?confirmed=R7&shown=no");
   });
 
   it("check 7: Not received tells the family with the note, and no receipt is printed", async () => {
@@ -116,6 +128,16 @@ describe("Payments to confirm", () => {
 });
 
 describe("Online payments", () => {
+  it("sends a pasted account number to the database whole, spaces and all, for it to drop the spaces", async () => {
+    const supabase = setup({ "rpc.fees_set_pay_ways": { data: null } });
+    await saveFeePayWays(
+      "nextgen",
+      { error: null, saved: false },
+      form({ bank_on: "on", bank_holder: "NextGen Public School", bank_account: "5010 0123 4567 8901", bank_ifsc: "HDFC0001234", bank_name: "" }),
+    );
+    expect(supabase.callsFor("rpc.fees_set_pay_ways")[0]!.args[0]).toMatchObject({ p_bank_on: true, p_bank_account: "5010 0123 4567 8901" });
+  });
+
   it("check 8: saves UPI on with the QR's fields and bank transfer off", async () => {
     const supabase = setup({ "rpc.fees_set_pay_ways": { data: null } });
     const answer = await saveFeePayWays(

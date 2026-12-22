@@ -121,7 +121,8 @@ export default function PayWaysForm({
         </label>
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-4">
           <TextField id="bank-holder" name="bank_holder" label={words.holder} value={holder} onChange={(e) => setHolder(e.target.value)} maxLength={100} autoComplete="off" width={WIDTH.name} />
-          <TextField id="bank-account" name="bank_account" label={words.account} value={account} onChange={(e) => setAccount(e.target.value)} maxLength={18} inputMode="numeric" autoComplete="off" width={WIDTH.name} />
+          {/* Room for the spaces a pasted number carries ("5010 0123 4567 8901"): the database drops them and checks 9 to 18 digits. */}
+          <TextField id="bank-account" name="bank_account" label={words.account} value={account} onChange={(e) => setAccount(e.target.value)} maxLength={40} inputMode="numeric" autoComplete="off" width={WIDTH.name} />
           <TextField id="bank-ifsc" name="bank_ifsc" label={words.ifsc} value={ifsc} onChange={(e) => setIfsc(e.target.value)} maxLength={11} autoComplete="off" width={WIDTH.short} />
           <TextField id="bank-name" name="bank_name" label={words.bankName} optional={words.optional} value={bankName} onChange={(e) => setBankName(e.target.value)} maxLength={100} autoComplete="off" width={WIDTH.name} />
         </div>

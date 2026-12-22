@@ -49,12 +49,19 @@ export function upiPayLink(payee: UpiPayee, amount: number, note: string): strin
  * another format, say, whose fields Accounts then types. A merchant code of
  * 0000 is no merchant code, as fees_set_pay_ways() keeps it.
  */
+/**
+ * A UPI ID as fees_set_pay_ways() takes it (migration
+ * 20261222120000_paying_fees_online.sql), so a QR Rahat reads is one the
+ * school can save; supabase/rls.integration.test.ts compares the two.
+ */
+export const UPI_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}@[A-Za-z][A-Za-z0-9]{1,63}$/;
+
 export function upiPayeeFrom(text: string): UpiPayee | null {
   const match = /^upi:\/\/pay\?(.*)$/i.exec(text.trim());
   if (!match) return null;
   const params = new URLSearchParams(match[1]);
   const upiId = (params.get("pa") ?? "").trim().toLowerCase();
-  if (!/^[a-z0-9._-]{2,256}@[a-z0-9.-]{2,64}$/.test(upiId)) return null;
+  if (!UPI_ID_PATTERN.test(upiId)) return null;
   const name = (params.get("pn") ?? "").replace(/\s+/g, " ").trim();
   const code = (params.get("mc") ?? "").trim();
   return { upiId, name, merchantCode: /^\d{4}$/.test(code) && code !== "0000" ? code : null };
