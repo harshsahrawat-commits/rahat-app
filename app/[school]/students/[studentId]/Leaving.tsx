@@ -69,6 +69,7 @@ export default function Leaving({
   told = null,
   noticeDays = 0,
   owed = null,
+  familyDays,
 }: {
   school: string;
   studentId: string;
@@ -87,6 +88,8 @@ export default function Leaving({
   noticeDays?: number;
   /** What the family still owes, for whoever keeps fees, once a last day is recorded or told (audit F-021, item d55); null for anyone else. */
   owed?: LeaverOwed | null;
+  /** How many days after the last day the family still reads the child: the school's number, 90 unless it chose another (#1187). */
+  familyDays: number;
 }) {
   const prefill = told ? recordLeavingPrefill(told, today) : null;
   const [asking, setAsking] = useState(false);
@@ -154,7 +157,7 @@ export default function Leaving({
         </div>
       ) : mayRecord ? (
         <>
-          <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{w.intro(first)}</p>
+          <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{w.intro(first, familyDays)}</p>
           {told ? <FamilyToldLines told={told} noticeDays={noticeDays} from={prefill?.from ?? null} /> : null}
           {asking ? (
             <form noValidate onSubmit={(e) => void record(e)} className="mt-4 flex max-w-[44rem] flex-col gap-4 rounded-md border border-edge bg-bg p-4">

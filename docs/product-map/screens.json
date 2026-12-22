@@ -13862,6 +13862,7 @@
     "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma \u00b7 About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
     "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
     "Under 'Leaving the school', for whoever keeps fees and sees that part (the admin; an office member who keeps fees too) once a last day is recorded or the family has told the school, counting months up to the last day's: 'Fees still owed: \u20b97,000 for Dec 2026.' (or 'No fees owed.') with 'Open fees' when the fees page holds every month counted; and beside 'Make certificate', when the school's certificate asks about school dues: 'This certificate asks about school dues. Never write on it what the family still owes.' (audit F-021, item d55)",
+    "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat for 90 days after it.' (the school's own days for families; 'the family sees Anika on Rahat up to that day only.' when it keeps none) with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
     "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B \u00b7 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', said and not asked while a move starts today only: 'Today, Tuesday, 22 December 2026' (none for a child whose place began today), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.') and 'Anika then joins 4-B and its groups from that day. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.', then 'Confirm move' and 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.' or 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' Once recorded ahead, for everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026'",
     "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show family in a red line under the part",
     "'\u2014' for a blank detail",
@@ -13943,7 +13944,7 @@
      "label": "Record leaving (then 'Record it')",
      "does": "For whoever admits children, while the child is admitted: ends the child's place in their Section (marked withdrawn) and their admission on the last day given, with the reason, and records it in the ledger; nothing is deleted and the family still sees the child. The page then shows when and why the child left",
      "calls": "app/actions/leaving.recordLeaving",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:113"
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:122"
     },
     {
      "label": "Move (then 'Confirm move', in 'Move to another Section')",
@@ -13955,7 +13956,7 @@
      "label": "Make certificate (in 'Leaving the school')",
      "does": "For the office and whoever may issue for the child, once the child has left: makes a new document in the person's own Workspace from the school certificate chosen, filled in from the child's record as the person may see it, and opens it. Its Issue panel starts with 'It needs signatures' ticked and the Class teacher, the person who prepared it ('Checked by') and the principal as signers",
      "calls": "app/actions/documents.createWorkspaceDocumentFromFormat",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:132"
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:141"
     },
     {
      "label": "Take back\u2026 (then 'Take back', in 'Admitted by mistake?')",
@@ -13999,7 +14000,7 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:353"
+     "at": "app/[school]/students/[studentId]/page.tsx:355"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
@@ -14119,7 +14120,7 @@
      "label": "Open fees",
      "to": "/[school]/fees/children/[studentId]",
      "when": "Beside \"Fees still owed\" in Leaving the school, once a last day is recorded or the family has told the school, for whoever keeps fees and sees that part (the admin; an office member who keeps fees too), when the fees page holds every month counted: the child's own fees page (audit F-021, item d55)",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:226"
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:235"
     }
    ],
    "access": [
@@ -14161,7 +14162,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:191",
+     "at": "app/[school]/students/[studentId]/page.tsx:193",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -14175,7 +14176,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:204",
+     "at": "app/[school]/students/[studentId]/page.tsx:206",
      "text": "if (!student) notFound();"
     },
     {
@@ -14189,7 +14190,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:190",
+     "at": "app/[school]/students/[studentId]/page.tsx:192",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],

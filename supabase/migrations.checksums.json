@@ -263,7 +263,7 @@
     "20261222175000_families_keep_a_contact_email.sql": "sha256:b69e6b772fe5a6675d7b6435da6aaaa237c621ce2e8bf1afe7c23efc27fca869",
     "20261222180000_a_leave_approver_for_departments.sql": "sha256:06b08aea75c715009829db469baa6da10b6222e7d9a8bdc87c1d92cc5de44524",
     "20261222185000_families_confirm_each_session.sql": "sha256:7affd02558b0f2988422e4da322c536e5c7f7d8c7f8483ea55c403888bf33f50",
-    "20261223140000_each_school_sets_how_long_a_family_keeps_rahat.sql": "sha256:0cf6394914539745eba4d56d9b495a1b77c2caf3f45530aa87e84d71c7c14344",
+    "20261223140000_each_school_sets_how_long_a_family_keeps_rahat.sql": "sha256:7ff4b31e39d926f65317b24eccc44cdb79630761450728dcfd8ed2f342200ae2",
     "20261223160000_whoever_issues_relieving_letters_makes_them.sql": "sha256:bec32c88cf7ac600e83e6f3a158d9879dda1282548889b9f74a6e61930b28514",
     "20261223170000_a_character_certificate_is_given_apart_from_the_transfer_package.sql": "sha256:fa7dfcdc48f558a44b98a877ec6f3f214c183114acf0c495cce44a2eefc2ce5c",
     "20261223180000_each_kind_of_staff_can_have_its_own_notice_days.sql": "sha256:ff24c601b0510d5741286eac91678a6aca97346331bc581caa72fb97269caecd",

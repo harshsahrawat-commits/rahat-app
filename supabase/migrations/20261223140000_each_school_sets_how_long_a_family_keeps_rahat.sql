@@ -37,7 +37,8 @@
 --     number has stood for seven days, time enough to put 30 back. The day it
 --     changed is the setting row's updated_at, which school_settings_stamp()
 --     sets only when the value changes; School set-up writes 90 for an empty
---     box rather than removing the row, so going back to 90 is dated too.
+--     box over another number rather than removing the row, so going back to
+--     90 is dated too, and writes nothing where the school never chose one.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT: no school has the new setting, so every
 -- function answers exactly what it answered before (90 and 97 days), and
