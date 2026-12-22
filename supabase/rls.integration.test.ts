@@ -46087,6 +46087,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const issue = await issueFrom(doc);
         await client.query("select send_for_signing($1, $2::jsonb, 'issuer_taps', true)", [issue.id, JSON.stringify([{ user_id: TPRI, role: "Class teacher" }])]);
         await as(OFF);
+        // Mrs Gupta clears the working copy out of her Workspace: the certificate is still out for signing.
+        await as(OFF);
+        await client.query("select delete_document($1)", [doc]);
+        await as(GPAR);
+        expect(await family()).toMatchObject([{ id: request, being_made: true }]);
+        await as(OFF);
         expect(await office()).toMatchObject([{ id: request, document_state: "signing", outcome: null }]);
         // While it is out for signing nothing else happens to the request in the office.
         expect(await makeHint(request, null, doc)).toBe("certificate_on_its_way");
@@ -46136,6 +46142,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           JSON.stringify({ type: "layout", content: [] }),
         ]);
         await client.query("select activate_layout($1)", [letter]);
+        // Zoya's transfer certificate starts from telling the school she is leaving, never from here.
+        await certificateInUse("Transfer certificate");
+        await certificateInUse("School Leaving Certificate");
         const names = async () =>
           (await client.query<{ name: string }>("select name from certificates_a_family_may_ask_for($1)", [s.stuPriA])).rows.map((r) => r.name);
         await as(GPAR);
@@ -46165,6 +46174,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(GPAR);
         for (const certificate of [null, "   ", "x".repeat(101)]) expect(await askHint({ certificate })).toBe("certificate_name");
         for (const purpose of [null, "   ", "x".repeat(201)]) expect(await askHint({ purpose })).toBe("certificate_purpose");
+        for (const certificate of ["Transfer certificate", "school LEAVING certificate", "her T.C."]) {
+          expect(await askHint({ certificate }), certificate).toBe("certificate_transfer");
+        }
         expect(await askHint({ key: null })).toBe("certificate_key");
         expect(await askHint({ certificate: "x".repeat(100), purpose: "y".repeat(200) })).toBe("no error");
       });
@@ -46315,6 +46327,62 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    /** On the owner connection: Mrs Gupta may issue certificates herself. */
+    const officeIssues = () =>
+      client.query(
+        `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+         values ($1, (select id from staff where user_id = $2 and school_id = $1), 'documents.issue_certificates', true, 'school', '2026-04-01')`,
+        [S1, OFF],
+      );
+
+    it("a certificate numbered but still printing is left alone, and one whose printing failed is started again after ten minutes", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await officeIssues();
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        const doc = await make(request, null);
+        const issue = await issueFrom(doc);
+        expect(await office()).toMatchObject([{ id: request, document_state: "waiting" }]);
+        expect(await answerHint(request, "given")).toBe("certificate_on_its_way");
+        expect(await makeHint(request, null, doc)).toBe("certificate_on_its_way");
+        await as(null);
+        await client.query("alter table issued_documents disable trigger user");
+        await client.query("update issued_documents set issued_at = now() - interval '10 minutes' where id = $1", [issue.id]);
+        await client.query("alter table issued_documents enable trigger user");
+        await as(OFF);
+        expect(await office()).toMatchObject([{ id: request, document_state: "making" }]);
+        expect(await makeHint(request, null, doc)).toBe("no error");
+      });
+    });
+
+    it("the certificate Mrs Gupta started still answers the family when she issues it after the admin started another", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await officeIssues();
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        const hers = await make(request, null);
+        await as(ADM);
+        const his = await make(request, null, hers);
+        // Hers goes to the principal: nobody declines the request meanwhile, though his is the one on the list.
+        await as(OFF);
+        await client.query(SEND, [hers, s.stuPriA]);
+        expect(await office()).toMatchObject([{ id: request, document_id: his, document_state: "waiting" }]);
+        expect(await answerHint(request, "declined", "Please ask again.")).toBe("certificate_on_its_way");
+        const issue = await issueFrom(hers);
+        await as(null);
+        await print(issue.id);
+        await as(OFF);
+        expect(await office()).toEqual([]);
+        expect(await office(s.stuPriA)).toMatchObject([{ id: request, outcome: "issued", issued_document_id: issue.id }]);
+      });
+    });
+
     it("a request taken back while its certificate was with the principal stays taken back when it is issued, and one issued for another child closes nothing", async () => {
       await inTx(async (as) => {
         await as(null);
@@ -46333,11 +46401,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         await print(issue.id);
         // Mrs Gupta, given certificates to issue, issues the other page for another child by mistake.
-        await client.query(
-          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
-           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'documents.issue_certificates', true, 'school', '2026-04-01')`,
-          [S1, OFF],
-        );
+        await officeIssues();
         await as(OFF);
         const stray = await issueFrom(wrong, s.stuPriB);
         await as(null);
@@ -46465,7 +46529,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             "insert into certificate_requests (school_id, student_id, certificate, purpose, asked_by_name, request_key) values (gen_random_uuid(), gen_random_uuid(), 'x', 'x', 'x', gen_random_uuid())",
             `select certificate_request_parent('${S1}', '${s.stuPriA}')`,
             "select certificate_request_for_change(gen_random_uuid())",
-            "select certificate_request_document_state(gen_random_uuid())",
+            "select certificate_request_document_state(gen_random_uuid(), '{}')",
           ]) {
             expect((await attempt(sql))?.code, sql).toBe("42501");
           }

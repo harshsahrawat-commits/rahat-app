@@ -17,7 +17,8 @@
 --   certificate_requests: one row for each asking. Nobody signed in reads or
 --     writes the table; these functions are its only way in:
 --   certificates_a_family_may_ask_for()  the names of the school's own
---                          certificates in use, for the parent's list;
+--                          certificates in use, for the parent's list, but
+--                          never a transfer certificate;
 --   ask_for_certificate()  a parent of the child, with the certificate (one
 --                          of the school's, or a name they write) and what
 --                          it is for;
@@ -32,7 +33,7 @@
 --   answer_certificate_request()  the office closes one it did not issue
 --                          through Rahat: given on paper, or declined with
 --                          the reason the family reads.
---   certificate_request_settles(): once the document made for a request is
+--   certificate_request_settles(): once a document made for a request is
 --     issued (its PDF is filed, which for a signed one is when everyone has
 --     signed), the request closes as issued. A trigger, so finish_issue() and
 --     signing stay as they are.
@@ -45,6 +46,8 @@
 --   The office is whoever admits children (pupils.admit: the office by
 --     default, and the admin), who keep the children's records; who issues
 --     the certificate stays each school's choice (20261221230000).
+--   A transfer or school leaving certificate is not asked for here: the family
+--     tells the school the child is leaving, and the leaving steps make it.
 --   Issuing, sending back and showing the family stay exactly as they were
 --     (20261103140000): a request only starts the document and follows it.
 --   Nothing is deleted. A closed or taken-back request stays as it was.
@@ -78,6 +81,9 @@ create table public.certificate_requests (
   -- The document the office started for it, who and when. Emptied if that
   -- document is removed for good, so another can be started.
   document_id uuid,
+  -- The documents started for it before that one. The office may still issue
+  -- one of these from its maker's Workspace, and that answers the request too.
+  replaced_document_ids uuid[] not null default '{}',
   made_by_staff_id uuid,
   made_at timestamptz,
   -- How the school closed it: issued (the issue it became), given on paper,
@@ -169,13 +175,14 @@ language sql stable security definer set search_path = '' as $$
   from public.students st
   join public.document_layouts l on l.school_id = st.school_id and l.kind = 'certificate' and l.status = 'active'
   where st.id = stu
+    and not public.transfer_is_tc_title(l.name)
     and exists (select 1 from public.certificate_request_parent(st.school_id, st.id))
   order by lower(l.name), l.name;
 $$;
 revoke execute on function public.certificates_a_family_may_ask_for(uuid) from public, anon;
 grant execute on function public.certificates_a_family_may_ask_for(uuid) to authenticated;
 comment on function public.certificates_a_family_may_ask_for(uuid) is
-  'The names of the school''s own certificates in use, for the child''s parent to ask for one; names alone, never the page. Nothing for anyone else. 20261223100000.';
+  'The names of the school''s own certificates in use, for the child''s parent to ask for one; names alone, never the page, and never a transfer certificate, which starts from telling the school the child is leaving. Nothing for anyone else. 20261223100000.';
 
 -- Asks for a certificate. A second press with the same key returns the same
 -- request.
@@ -202,6 +209,10 @@ begin
   if v_certificate is null or char_length(v_certificate) > 100 then
     raise exception 'which certificate, in at most 100 characters'
       using errcode = 'check_violation', hint = 'certificate_name';
+  end if;
+  if public.transfer_is_tc_title(v_certificate) then
+    raise exception 'a transfer certificate starts from telling the school the child is leaving'
+      using errcode = 'check_violation', hint = 'certificate_transfer';
   end if;
   if v_purpose is null or char_length(v_purpose) > 200 then
     raise exception 'what it is for, in at most 200 characters'
@@ -249,7 +260,7 @@ $$;
 revoke execute on function public.ask_for_certificate(uuid, uuid, text, text, uuid) from public, anon;
 grant execute on function public.ask_for_certificate(uuid, uuid, text, text, uuid) to authenticated;
 comment on function public.ask_for_certificate(uuid, uuid, text, text, uuid) is
-  'A parent of the child asks the school for a certificate: which one and what it is for. One open request for the same certificate at a time, at most ten open for a child. A second press with the same key returns the same request; recorded in the ledger. 20261223100000.';
+  'A parent of the child asks the school for a certificate: which one and what it is for. One open request for the same certificate at a time, at most ten open for a child. A transfer certificate is refused (certificate_transfer): it starts from telling the school the child is leaving. A second press with the same key returns the same request; recorded in the ledger. 20261223100000.';
 
 create or replace function public.take_back_certificate_request(p_request uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -287,6 +298,38 @@ grant execute on function public.take_back_certificate_request(uuid) to authenti
 comment on function public.take_back_certificate_request(uuid) is
   'Takes back a family''s request for a certificate, by either parent, while the school has not answered it. Taking back twice does nothing more. Recorded in the ledger. 20261223100000.';
 
+-- Where the documents started for a request stand together: signing (one is out
+-- for signing), waiting (one is sent to be issued, or was numbered within ten
+-- minutes and its PDF is not filed yet), making, or none (never started, or
+-- the last one deleted since). One on its way counts even when its maker
+-- deleted the working copy or a colleague started another. Ten minutes,
+-- because an issue whose PDF never came keeps its number for good and must not
+-- hold the request. Called only by the functions below.
+create or replace function public.certificate_request_document_state(p_document uuid, p_replaced uuid[]) returns text
+language sql stable security definer set search_path = '' as $$
+  select case
+    when exists (
+      select 1 from public.issued_documents i
+      join public.document_signings g on g.issue_id = i.id
+      where i.source_document_id = any (p_replaced || p_document) and g.completed_at is null and g.withdrawn_at is null
+    ) then 'signing'
+    when exists (
+      select 1 from public.document_issue_requests q
+      where q.document_id = any (p_replaced || p_document) and q.closed_at is null
+    ) or exists (
+      select 1 from public.issued_documents i
+      where i.source_document_id = any (p_replaced || p_document)
+        and i.pdf_file_id is null and i.issued_at > now() - interval '10 minutes'
+        and not exists (select 1 from public.document_signings g where g.issue_id = i.id)
+    ) then 'waiting'
+    when exists (select 1 from public.workspace_documents d where d.id = p_document and d.deleted_at is null) then 'making'
+    else 'none'
+  end;
+$$;
+revoke execute on function public.certificate_request_document_state(uuid, uuid[]) from public, anon, authenticated, service_role;
+comment on function public.certificate_request_document_state(uuid, uuid[]) is
+  'Where the documents started for a certificate request stand, the last one and those it replaced: none, making, waiting (to be issued, or its PDF to be filed) or signing. For the certificate request functions only; 20261223100000.';
+
 create or replace function public.parent_child_certificate_requests(stu uuid)
 returns table (
   id uuid, certificate text, purpose text, asked_by_name text, asked_at timestamptz,
@@ -295,8 +338,8 @@ returns table (
 )
 language sql stable security definer set search_path = '' as $$
   select r.id, r.certificate, r.purpose, r.asked_by_name, r.asked_at,
-         r.closed_at is null and r.taken_back_at is null and exists (
-           select 1 from public.workspace_documents d where d.id = r.document_id and d.deleted_at is null),
+         r.closed_at is null and r.taken_back_at is null
+           and public.certificate_request_document_state(r.document_id, r.replaced_document_ids) <> 'none',
          r.taken_back_at, r.closed_at, r.outcome, r.reply,
          case when i.family_visible_from <= now() then i.number end
   from public.certificate_requests r
@@ -311,28 +354,6 @@ comment on function public.parent_child_certificate_requests(uuid) is
 
 -- ─── the office ─────────────────────────────────────────────────────────────
 
--- Where the document started for a request stands: none (never started, or
--- deleted since), making, waiting (sent to be issued) or signing (sent for
--- signing). Called only by the functions below.
-create or replace function public.certificate_request_document_state(p_document uuid) returns text
-language sql stable security definer set search_path = '' as $$
-  select case
-    when not exists (select 1 from public.workspace_documents d where d.id = p_document and d.deleted_at is null) then 'none'
-    when exists (
-      select 1 from public.issued_documents i
-      join public.document_signings g on g.issue_id = i.id
-      where i.source_document_id = p_document and g.completed_at is null and g.withdrawn_at is null
-    ) then 'signing'
-    when exists (
-      select 1 from public.document_issue_requests q where q.document_id = p_document and q.closed_at is null
-    ) then 'waiting'
-    else 'making'
-  end;
-$$;
-revoke execute on function public.certificate_request_document_state(uuid) from public, anon, authenticated, service_role;
-comment on function public.certificate_request_document_state(uuid) is
-  'Where the document started for a certificate request stands: none, making, waiting (to be issued) or signing. For the certificate request functions only; 20261223100000.';
-
 create or replace function public.certificate_requests_for_office(p_school uuid, p_student uuid default null)
 returns table (
   id uuid, student_id uuid, child_name text, certificate text, purpose text, asked_by_name text, asked_at timestamptz,
@@ -341,7 +362,7 @@ returns table (
 )
 language sql stable security definer set search_path = '' as $$
   select r.id, r.student_id, st.full_name, r.certificate, r.purpose, r.asked_by_name, r.asked_at,
-         r.document_id, public.certificate_request_document_state(r.document_id),
+         r.document_id, public.certificate_request_document_state(r.document_id, r.replaced_document_ids),
          r.document_id is not null and public.document_access(r.document_id) is not null,
          m.full_name, r.made_at, r.taken_back_at, r.closed_at, c.full_name, r.outcome, r.reply, r.issued_document_id
   from public.certificate_requests r
@@ -392,7 +413,7 @@ create or replace function public.make_requested_certificate(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_r public.certificate_requests%rowtype := public.certificate_request_for_change(p_request);
-  v_state text := public.certificate_request_document_state(v_r.document_id);
+  v_state text := public.certificate_request_document_state(v_r.document_id, v_r.replaced_document_ids);
   v_me uuid := public.my_staff_id(v_r.school_id);
   v_document uuid;
 begin
@@ -411,7 +432,9 @@ begin
     v_document := public.create_document_from_layout(v_r.school_id, p_layout, v_r.student_id, p_title, p_body);
   end if;
   update public.certificate_requests
-     set document_id = v_document, made_by_staff_id = v_me, made_at = now()
+     set document_id = v_document,
+         replaced_document_ids = array_remove(v_r.replaced_document_ids || v_r.document_id, null),
+         made_by_staff_id = v_me, made_at = now()
    where id = v_r.id;
   insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
   values (v_r.school_id, v_me, 'certificate_request', v_r.id, 'certificate_request.started',
@@ -442,7 +465,7 @@ begin
     raise exception 'declining says why, in at most 500 characters; a certificate given on paper needs no words'
       using errcode = 'check_violation', hint = 'certificate_reply';
   end if;
-  if public.certificate_request_document_state(v_r.document_id) in ('waiting', 'signing') then
+  if public.certificate_request_document_state(v_r.document_id, v_r.replaced_document_ids) in ('waiting', 'signing') then
     raise exception 'the certificate made for this request is already on its way to be issued'
       using errcode = 'check_violation', hint = 'certificate_on_its_way';
   end if;
@@ -470,7 +493,7 @@ begin
   select st.id into v_by from public.staff st where st.user_id = new.issued_by and st.school_id = new.school_id;
   update public.certificate_requests r
      set closed_at = now(), closed_by_staff_id = v_by, outcome = 'issued', issued_document_id = new.id
-   where r.document_id = new.source_document_id and r.school_id = new.school_id and r.student_id = new.student_id
+   where new.source_document_id = any (r.replaced_document_ids || r.document_id) and r.school_id = new.school_id and r.student_id = new.student_id
      and r.closed_at is null and r.taken_back_at is null
   returning r.id into v_id;
   if v_id is not null then
@@ -483,7 +506,7 @@ end;
 $$;
 revoke execute on function public.certificate_request_settles() from public, anon, authenticated, service_role;
 comment on function public.certificate_request_settles() is
-  'Closes a family''s certificate request as issued once the document made for it is issued and its PDF filed (finish_issue(), a signed one included). 20261223100000.';
+  'Closes a family''s certificate request as issued once a document made for it, a replaced one included, is issued and its PDF filed (finish_issue(), a signed one included). 20261223100000.';
 create trigger certificate_request_settles
   after update of pdf_file_id on public.issued_documents
   for each row

@@ -2904,6 +2904,7 @@ export type Database = {
           made_by_staff_id: string | null
           outcome: string | null
           purpose: string
+          replaced_document_ids: string[]
           reply: string | null
           request_key: string
           school_id: string
@@ -2925,6 +2926,7 @@ export type Database = {
           made_by_staff_id?: string | null
           outcome?: string | null
           purpose: string
+          replaced_document_ids?: string[]
           reply?: string | null
           request_key: string
           school_id: string
@@ -2946,6 +2948,7 @@ export type Database = {
           made_by_staff_id?: string | null
           outcome?: string | null
           purpose?: string
+          replaced_document_ids?: string[]
           reply?: string | null
           request_key?: string
           school_id?: string
@@ -14136,7 +14139,7 @@ export type Database = {
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
       // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_document_state: {
-        Args: { p_document: string }
+        Args: { p_document: string; p_replaced: string[] }
         Returns: string
       }
       // Called only by the certificate request functions; nobody may call it directly.
