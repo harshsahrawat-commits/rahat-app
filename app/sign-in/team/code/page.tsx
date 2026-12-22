@@ -18,7 +18,7 @@ import { TEAM_CODE_COPY as COPY } from "@/components/auth/team-code";
 import { SIGN_IN_METADATA, type SignInParams } from "@/components/auth/sign-in-page";
 import { teamSignInHref } from "@/components/auth/password-sign-in";
 import { TEAM_PASSWORD_SIGN_IN } from "@/lib/feature-flags";
-import { hasTypedTeamCode, isRahatTeam, teamCodeStepDue } from "@/lib/supabase/access";
+import { hasTypedTeamCode, onTeamList, teamCodeStepDue } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
 import { viaEntry } from "@/lib/redirects";
 
@@ -45,7 +45,9 @@ export default async function TeamCodeSignInPage({
   // in (an emailed code from before they joined the team) is sent here by the
   // team's frame; sending them on would send them straight back, and the form
   // would refuse every code. They are asked to sign in again with the password.
-  const otherWayIn = !byPassword && (await isRahatTeam()) && !(await hasTypedTeamCode());
+  // Asked of the team's list, because is_rahat_team() answers no until the
+  // code is typed.
+  const otherWayIn = !byPassword && (await onTeamList()) && !(await hasTypedTeamCode());
   if (!byPassword && !otherWayIn) redirect(viaEntry(next));
   return (
     <main className="min-h-[100dvh] flex items-center justify-center px-6 py-16">

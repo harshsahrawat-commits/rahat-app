@@ -154,6 +154,25 @@ export const isRahatTeam = cache(async (): Promise<boolean> => {
 });
 
 /**
+ * Whether the signed-in person is on the Rahat team's list today, however
+ * they signed in: asked of team_member_name() (migration 20261124010000),
+ * which answers with the member's name for a sign-in at any level, while
+ * is_rahat_team() answers no until the authenticator app's code is typed
+ * (#1003). It only decides where a page sends someone who still owes the
+ * code, such as a member whose sign-in began with an emailed code from
+ * before they joined the team; it opens nothing of the team's. False when
+ * nobody is signed in. A failed read THROWS (issue #33). Cached per request.
+ */
+export const onTeamList = cache(async (): Promise<boolean> => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  return readData(await supabase.rpc("team_member_name")) != null;
+});
+
+/**
  * Whether this sign-in has passed the Rahat team's second step, the code from
  * an authenticator app typed after the password (#1003, Harsh, 21 December
  * 2026). Supabase marks such a sign-in `aal2`; one that stopped after the
