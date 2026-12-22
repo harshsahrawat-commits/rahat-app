@@ -23,7 +23,7 @@ test("25. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     await tarun.getByLabel("Due day").fill(due);
     await tarun.getByRole("button", { name: "Set homework" }).click();
     // In the list, not the box he typed it in, so it is saved.
-    await expect(tarun.getByRole("listitem").filter({ hasText: first })).toBeVisible();
+    await expect(tarun.getByRole("listitem").getByText(first)).toBeVisible();
   });
 
   // Pooja (parent; mother of Aarav in 4-A): a child has no sign-in of his own, so his family reads it.
@@ -55,7 +55,7 @@ test("25. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     await tarun.getByRole("link", { name: /^Change Mathematics, 4-A homework due / }).first().click();
     await tarun.getByRole("textbox", { name: "Homework" }).fill(corrected);
     await tarun.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(tarun.getByRole("listitem").filter({ hasText: corrected })).toBeVisible();
+    await expect(tarun.getByRole("listitem").getByText(corrected)).toBeVisible();
     await pooja.reload();
     await expect(homework.getByText(corrected)).toBeVisible();
     await expect(homework.getByText(/ · Changed on /)).toBeVisible();
