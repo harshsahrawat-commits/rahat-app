@@ -9289,6 +9289,7 @@ export type Database = {
           days: number | null
           id: string
           leave_type_id: string
+          saved_for: string | null
           school_id: string
           staff_id: string
           taken_before: number
@@ -9300,6 +9301,7 @@ export type Database = {
           days?: number | null
           id?: string
           leave_type_id: string
+          saved_for?: string | null
           school_id: string
           staff_id: string
           taken_before?: number
@@ -9311,6 +9313,7 @@ export type Database = {
           days?: number | null
           id?: string
           leave_type_id?: string
+          saved_for?: string | null
           school_id?: string
           staff_id?: string
           taken_before?: number

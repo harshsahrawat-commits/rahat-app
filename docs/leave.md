@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), Rahat's kept plan (long_leave_plans), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 1e683542
 ---
 # Staff leave
 
@@ -182,7 +182,12 @@ the school are never theirs to set.
 `leave_staff_days`: one person's days of one yearly type for one leave year, in place
 of the type's (a teacher who joined in October), and the days they took that
 year before the school used Rahat. Read by the person and the admin; written
-only by `set_leave_staff_days()`.
+only by `set_leave_staff_days()`. When a session is added, moved or removed and the
+year they were saved for begins on another day, they count in the leave year that
+now stands in its place (`leave_staff_days_follow_years()`, migration
+20261226030000, #1718). `saved_for` keeps the day they were saved for, so a
+mistyped date brings them back once it is corrected; when two years have
+become one, the days saved nearest its first day count and the others wait.
 
 The leave year is each school's own choice (Harsh, 5 Dec 2026, audit F-278;
 migration 20261209183000). `leave_year_rules` holds the admin's choices, each
