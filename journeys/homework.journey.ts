@@ -1,10 +1,10 @@
-// The user journey of homework (docs/user-journeys.md, journey 25): a teacher
+// The user journey of homework (docs/user-journeys.md, journey 30): a teacher
 // sets it with a worksheet, the family reads it on the child's page, and what
 // the teacher corrects or deletes shows there too. What it expects comes from
 // docs/homework.md, never from what the code happens to do.
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, walks } from "./kit";
 
-test("25. Homework reaches the family: Tarun sets 4-A's Mathematics homework with a worksheet, Pooja opens it on Aarav's page, and what Tarun changes or deletes shows there too", async ({ cast }) => {
+test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework with a worksheet, Pooja opens it on Aarav's page, and what Tarun changes or deletes shows there too", async ({ cast }) => {
   walks("/[school]/homework", "/[school]/homework/[homeworkId]", "/parent/children/[studentId]", "/[school]/your-class");
   const first = "Learn the 7 times table, then do page 12.";
   const corrected = "Learn the 7 times table, then do page 21.";
