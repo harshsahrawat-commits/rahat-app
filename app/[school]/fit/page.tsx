@@ -72,14 +72,14 @@ export default async function FitPage({ params }: { params: Promise<{ school: st
                   {r.due ? <p className="text-[15px] text-muted">{r.due}</p> : null}
                   {r.preparing ? <PrepareReading school={school} id={r.id} /> : null}
                   {r.rule ? <p className="text-[15px] leading-[1.5] text-text">{WORDS.rules[r.rule]}</p> : null}
-                  {r.rahatWords && (r.cards.length > 0 || r.rule) ? (
+                  {r.rahatWords ? (
                     <div className="flex flex-col gap-1">
                       <p className="text-[15px] font-medium text-text">{WORDS.understood}</p>
                       <p className="whitespace-pre-line text-[15px] leading-[1.5] text-text">{r.rahatWords}</p>
                     </div>
                   ) : null}
                   {r.cards.length > 0 ? <FitCards school={school} cards={r.cards} /> : null}
-                  {r.shown === "ready" ? <p className="text-[15px] text-muted">{WORDS.readyNote}</p> : null}
+                  {r.offersNotNow ? <p className="text-[15px] text-muted">{WORDS.readyNote}</p> : null}
                   {r.shown === "not_now" ? <p className="text-[15px] text-muted">{WORDS.notNowNote}</p> : null}
                   {r.answers.length > 0 ? (
                     <ul className="flex flex-col gap-2 border-t border-border pt-3">

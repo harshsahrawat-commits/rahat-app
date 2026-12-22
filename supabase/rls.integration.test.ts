@@ -54081,6 +54081,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the twenty a day are counted by India's day: twenty sent yesterday, the last at 11:30 PM, leave today's first free, and twenty sent since 12:01 AM today fill today", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const twenty: string[] = [];
+        for (let i = 1; i <= 20; i += 1) twenty.push(await send(`Yesterday's request ${i}`));
+        // As the owner: they were sent yesterday in India, the last at 11:30 PM (6 PM in UTC, the same day there).
+        await as(null);
+        await client.query(
+          "update fit_requests set sent_at = ((now() at time zone 'Asia/Kolkata')::date - 1 + time '23:30') at time zone 'Asia/Kolkata' where id = any($1)",
+          [twenty],
+        );
+        await as(ADM);
+        expect(await hintFrom(SEND, [S1, "Today's first request", randomUUID()])).toBe("no error");
+        // The same twenty sent at 12:01 AM today in India, which is still yesterday in UTC, fill today with the one above.
+        await as(null);
+        await client.query("update fit_requests set sent_at = ((now() at time zone 'Asia/Kolkata')::date + time '00:01') at time zone 'Asia/Kolkata' where id = any($1)", [twenty]);
+        await as(ADM);
+        expect(await hintFrom(SEND, [S1, "One too many", randomUUID()])).toBe("fit_too_many");
+      });
+    });
+
     it("nobody writes a request or an answer directly, not even the admin or Rahat's server", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -54193,6 +54214,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a request with two cards stays Ready when the first is approved and carried out while the second still waits, and is Done once the second is decided", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send("Mr Amit Kumar should see 3-A's and 4-A's published marks");
+        const run = await runFor(ADM);
+        const first = await cardFor(ADM, run);
+        const second = await cardFor(ADM, run);
+        await as(ADM);
+        expect(await read(id, run, [first, second])).toBe("ready");
+        await client.query("select rahat_decide_card($1, 'approve')", [first]);
+        await asRahat(() => client.query("update rahat_cards set outcome = 'done', done_at = now() where id = $1", [first]));
+        await as(ADM);
+        expect((await request(id)).state).toBe("ready");
+        await client.query("select rahat_decide_card($1, 'decline')", [second]);
+        expect((await request(id)).state).toBe("done");
+      });
+    });
+
     it("a request against a rule that protects people at every school is Not possible at once, with the rule; one Rahat cannot carry out stays Sent for the Rahat team (checks 5 and 6)", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -54269,6 +54308,93 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect(await hintFrom(READ, [id, mine, [ok], null, null]), uid).toBe("fit_not_admin");
         }
+      });
+    });
+
+    it("a reading that kept nothing lets its cards go, so none waits for her Approve outside a request, and a request the Rahat team asked Rahat to prepare goes back to the team", async () => {
+      await inTx(async (as) => {
+        const FAILED = "select fit_reading_failed($1, $2) as state";
+        const failed = async (id: string, run: string | null) => one(await client.query<{ state: string }>(FAILED, [id, run])).state;
+        const status = async (card: string) => {
+          await as(null);
+          const found = one(await client.query<{ status: string }>("select status from rahat_cards where id = $1", [card])).status;
+          await as(ADM);
+          return found;
+        };
+        await as(ADM);
+        const justSent = await send("one");
+        const withdrawn = await send("two");
+        const toPrepare = await send("three");
+        const kept = await send("four");
+
+        // Rahat's reading of a request just sent broke off after proposing a card: the card goes, the request stays Sent.
+        const broke = await runFor(ADM);
+        const brokeCard = await cardFor(ADM, broke);
+        await as(ADM);
+        expect(await failed(justSent, broke)).toBe("sent");
+        expect(await status(brokeCard)).toBe("cancelled");
+
+        // She withdrew the request while Rahat read it: the database refuses the reading, and its card goes.
+        await client.query("select withdraw_fit_request($1)", [withdrawn]);
+        const late = await runFor(ADM);
+        const lateCard = await cardFor(ADM, late);
+        await as(ADM);
+        expect(await hintFrom(READ, [withdrawn, late, [lateCard], null, null])).toBe("fit_not_open");
+        expect(await failed(withdrawn, late)).toBe("withdrawn");
+        expect(await status(lateCard)).toBe("cancelled");
+
+        // The team asked Rahat to prepare a request. A run that started before the team's answer does not hand
+        // it back; the reading of the request as it stands, broken off, does, so the team sees it again.
+        await makeTeam(as);
+        await as(TEAM);
+        await client.query("select team_answer_fit_request($1, 'prepare', $2)", [toPrepare, "Give him marks.see_published for 3-A."]);
+        const older = await runFor(ADM);
+        await as(null);
+        await client.query("update rahat_runs set started_at = now() - interval '1 hour' where id = $1", [older]);
+        const preparing = await runFor(ADM);
+        const preparingCard = await cardFor(ADM, preparing);
+        await as(ADM);
+        expect(await failed(toPrepare, older)).toBe("to_prepare");
+        expect(await failed(toPrepare, preparing)).toBe("sent");
+        expect(await status(preparingCard)).toBe("cancelled");
+        expect((await request(toPrepare)).state).toBe("sent");
+
+        // A reading a request kept did not fail: its card stays for her Approve.
+        const good = await runFor(ADM);
+        const goodCard = await cardFor(ADM, good);
+        await as(ADM);
+        expect(await read(kept, good, [goodCard])).toBe("ready");
+        expect(await failed(kept, good)).toBe("ready");
+        expect(await status(goodCard)).toBe("waiting");
+
+        // Only her own reading of her school's request: not another person's run, a question she typed in the bar, or none.
+        const asked = await runFor(ADM, { startedBy: "asked" });
+        const someoneElse = await runFor(P1);
+        const askedCard = await cardFor(ADM, asked);
+        await as(ADM);
+        for (const run of [null, asked, someoneElse, randomUUID()]) {
+          expect(await hintFrom(FAILED, [justSent, run]), String(run)).toBe("fit_not_her_run");
+        }
+        expect(await status(askedCard)).toBe("waiting");
+        for (const uid of [P1, TPRI, P2]) {
+          await as(uid);
+          expect(await hintFrom(FAILED, [justSent, broke]), uid).toBe("fit_not_admin");
+        }
+      });
+    });
+
+    it("a reading that leaves a request with the Rahat team keeps the time it came to them, so its answer is still due the morning after", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        await as(null);
+        await client.query("update fit_requests set updated_at = now() - interval '1 hour' where id = $1", [id]);
+        const before = one(await client.query<{ at: Date }>("select updated_at as at from fit_requests where id = $1", [id])).at;
+        const run = await runFor(ADM);
+        await as(ADM);
+        expect(await read(id, run, [], null, "This goes to the Rahat team.")).toBe("sent");
+        await as(null);
+        expect(one(await client.query<{ at: Date; readings: number }>("select updated_at as at, readings from fit_requests where id = $1", [id]))).toEqual({ at: before, readings: 1 });
       });
     });
 
@@ -54404,6 +54530,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.withdraw_fit_request(uuid)",
         "public.answer_fit_question(uuid, text)",
         "public.fit_request_read(uuid, uuid, uuid[], text, text)",
+        "public.fit_reading_failed(uuid, uuid)",
         "public.team_fit_requests()",
         "public.team_answer_fit_request(uuid, text, text)",
       ]) {

@@ -27,6 +27,7 @@ const request = (over: Record<string, unknown>) => ({
   words: "Mr Amit Kumar (teacher) should see 5-A's marks",
   state: "sent",
   sent_at: "2026-12-09T14:00:00+05:30",
+  updated_at: "2026-12-09T14:00:00+05:30",
   card_ids: [],
   not_possible: null,
   rahat_words: null,
@@ -60,6 +61,28 @@ describe("Fit my school's page", () => {
     expect(sent.preparing).toBe(false);
   });
 
+  it("promises no time while Rahat prepares the Rahat team's answer, which the team already gave: no due line, and never \"taking longer than usual\"", async () => {
+    const db = createMockSupabase({
+      responses: { "fit_requests.select": { data: [request({ state: "to_prepare", updated_at: "2026-12-10T06:00:00+05:30" })], error: null }, "fit_request_answers.select": { data: [], error: null } },
+    });
+    const [preparing] = await readFitRequests(db as never, SCHOOL, new Date("2026-12-10T09:00:00+05:30"));
+    expect(preparing.due).toBeNull();
+  });
+
+  it("a request back with the Rahat team at 9 AM on 10 December, after Rahat's preparing broke off, is due by 8 AM on 11 December", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "fit_requests.select": { data: [request({ updated_at: "2026-12-10T09:00:00+05:30" })], error: null },
+        "fit_request_answers.select": {
+          data: [{ id: "a1", request_id: "r1", side: "team", kind: "prepare", words: "Give him marks.see_published for 5-A.", written_at: "2026-12-10T06:00:00+05:30" }],
+          error: null,
+        },
+      },
+    });
+    const [back] = await readFitRequests(db as never, SCHOOL, new Date("2026-12-10T09:05:00+05:30"));
+    expect(back.due).toBe("With the Rahat team. You'll have an answer by 8 AM on 11 December.");
+  });
+
   it("once 8 AM on 10 December has passed with no answer, her request sent at 2 PM on 9 December no longer promises that time", async () => {
     const db = createMockSupabase({ responses: { "fit_requests.select": { data: [request({})], error: null }, "fit_request_answers.select": { data: [], error: null } } });
     const [late] = await readFitRequests(db as never, SCHOOL, new Date("2026-12-15T09:00:00+05:30"));
@@ -71,7 +94,8 @@ describe("Fit my school's page", () => {
   it("once she answers the Rahat team's question at 3 PM on 10 December, the answer is due by 8 AM on 11 December, not the morning after she first sent it", async () => {
     const db = createMockSupabase({
       responses: {
-        "fit_requests.select": { data: [request({})], error: null },
+        // Her answer sent it back to the team, which the database records as the time its state changed.
+        "fit_requests.select": { data: [request({ updated_at: "2026-12-10T15:00:00+05:30" })], error: null },
         "fit_request_answers.select": {
           data: [
             { id: "a1", request_id: "r1", side: "team", kind: "question", words: "Which tests: every test, or only the ones already published?", written_at: "2026-12-10T07:30:00+05:30" },
@@ -123,6 +147,46 @@ describe("Fit my school's page", () => {
     });
     const [shown] = await readFitRequests(db as never, SCHOOL, NOW);
     expect(shown.cards.map((c) => c.id)).toEqual(["c2", "c1"]);
+  });
+
+  it("shows Rahat's words on how it understood a Ready or Done request even when its cards cannot be read, such as by a second admin or after a decided card is removed, and the Not now line only beside a card still waiting", async () => {
+    const understood = "Mr Amit Kumar (teacher) will see 5-A's published marks from today.";
+    const db = createMockSupabase({
+      responses: {
+        "fit_requests.select": {
+          data: [
+            request({ id: "other-admin", state: "ready", card_ids: ["c-hidden"], rahat_words: understood }),
+            request({ id: "done", state: "done", card_ids: ["c-removed"], rahat_words: understood }),
+            request({ id: "mine", state: "ready", card_ids: ["c1"], rahat_words: understood }),
+            request({ id: "sent", state: "sent", rahat_words: "This goes to the Rahat team, who answer by the next morning." }),
+          ],
+          error: null,
+        },
+        "fit_request_answers.select": { data: [], error: null },
+        "rahat_cards.select": { data: [card("c1")], error: null },
+      },
+    });
+    const [otherAdmin, done, mine, sent] = await readFitRequests(db as never, SCHOOL, NOW);
+    expect(otherAdmin).toMatchObject({ rahatWords: understood, cards: [], offersNotNow: false });
+    expect(done).toMatchObject({ rahatWords: understood, cards: [], offersNotNow: false });
+    expect(mine).toMatchObject({ rahatWords: understood, offersNotNow: true });
+    // A request with the Rahat team shows the team's due line, not Rahat's words about passing it on.
+    expect(sent).toMatchObject({ rahatWords: null, offersNotNow: false });
+  });
+
+  it("reads the cards and answers of a hundred requests fifty ids at a time, so a school whose requests hold 210 cards still opens the page", async () => {
+    const rows = Array.from({ length: 100 }, (_, i) =>
+      request({ id: `r${i}`, state: "ready", card_ids: Array.from({ length: i < 10 ? 3 : 2 }, (_, j) => `c${i}-${j}`) }),
+    );
+    const db = createMockSupabase({
+      responses: { "fit_requests.select": { data: rows, error: null }, "fit_request_answers.select": { data: [], error: null }, "rahat_cards.select": { data: [card("c0-0")], error: null } },
+    });
+    const shown = await readFitRequests(db as never, SCHOOL, NOW);
+    expect(shown).toHaveLength(100);
+    const ins = (table: string) => db.callsFor(table).filter((c) => c.method === "in").map((c) => (c.args[1] as string[]).length);
+    expect(ins("rahat_cards")).toEqual([50, 50, 50, 50, 10]);
+    expect(ins("fit_request_answers")).toEqual([50, 50]);
+    expect(shown[0].cards.map((c) => c.id)).toEqual(["c0-0"]);
   });
 
   it("reads no answers or cards when she has sent nothing, and shows an empty list", async () => {

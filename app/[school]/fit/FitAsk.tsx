@@ -9,6 +9,7 @@
  * full page load, so the request shows where it stands (#252).
  */
 
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { readFitRequest, sendFitRequest } from "@/app/actions/fit";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
@@ -17,6 +18,7 @@ import { checkFitWords } from "@/lib/fit/rules";
 import { FIT_MAX, FIT_WORDS as WORDS } from "@/lib/fit/words";
 
 export default function FitAsk({ school }: { school: string }) {
+  const router = useRouter();
   const id = useId();
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [words, setWords] = useState("");
@@ -48,7 +50,12 @@ export default function FitAsk({ school }: { school: string }) {
     setStage("reading");
     // Whatever the reading answers, the request is kept: the page shows where it stands.
     await readFitRequest({ school, id: sent.id }).catch((e: unknown) => console.error("[fit] reading failed:", e));
-    window.location.reload();
+    // The box is ready for the next request, and only what the server drew is drawn again,
+    // so an answer she is typing to the team's question on another request stays.
+    setWords("");
+    setKey(crypto.randomUUID());
+    setStage("idle");
+    router.refresh();
   }
 
   return (

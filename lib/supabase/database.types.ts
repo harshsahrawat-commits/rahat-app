@@ -15103,6 +15103,7 @@ export type Database = {
       // Rahat's server only (the service role).
       finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
       first_school_day_from: { Args: { p_day: string; s: string }; Returns: string }
+      fit_reading_failed: { Args: { p_request: string; p_run: string }; Returns: string }
       // Kept by hand: p_rule is null when the request goes against none of the three protective rules, p_words when Rahat wrote nothing.
       fit_request_read: {
         Args: { p_cards: string[]; p_request: string; p_rule: string | null; p_run: string; p_words: string | null }

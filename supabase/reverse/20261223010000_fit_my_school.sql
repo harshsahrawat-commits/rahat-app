@@ -21,6 +21,7 @@ drop trigger if exists fit_requests_follow_their_cards on public.rahat_cards;
 drop function if exists public.fit_requests_follow_their_cards();
 drop function if exists public.team_answer_fit_request(uuid, text, text);
 drop function if exists public.team_fit_requests();
+drop function if exists public.fit_reading_failed(uuid, uuid);
 drop function if exists public.fit_request_read(uuid, uuid, uuid[], text, text);
 drop function if exists public.answer_fit_question(uuid, text);
 drop function if exists public.withdraw_fit_request(uuid);

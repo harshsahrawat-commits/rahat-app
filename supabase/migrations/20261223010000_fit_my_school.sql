@@ -22,12 +22,14 @@
 --      answers to a question, write-once, read by the admin of the school.
 --   §3 The admin's functions: send_fit_request() (twenty a day, a repeated
 --      Send finds the first), withdraw_fit_request() while it is still with
---      the team, answer_fit_question(), and fit_request_read(), which keeps
+--      the team, answer_fit_question(), fit_request_read(), which keeps
 --      what Rahat's reading of it found: her own run, its waiting cards, or
---      the protective rule it goes against.
+--      the protective rule it goes against, and fit_reading_failed(), which
+--      lets the cards of a reading that kept nothing go, and hands a request
+--      the team asked Rahat to prepare back to the team.
 --   §4 The cards decide the rest: when a card of a request is approved and
---      done, the request is Done; when all of them are declined, expired or
---      fail, it is Not now. A trigger on rahat_cards keeps this, because a
+--      done and none still waits, the request is Done; when all of them are
+--      declined, expired or fail, it is Not now. A trigger on rahat_cards keeps this, because a
 --      card is decided wherever she sees it (this page, the Rahat bar, the
 --      bell) and its row is removed 30 days after.
 --   §5 The Rahat team's functions: team_fit_requests(), every school's
@@ -66,7 +68,8 @@ create table public.fit_requests (
   -- expired or failed), planned, not possible, or withdrawn by her.
   state text not null default 'sent',
   -- When its state last changed: a reading of a team's "prepare it" is keyed
-  -- by it, so each answer gets one reading.
+  -- by it, so each answer gets one reading, and a request with the team is
+  -- due the morning after it came to them.
   updated_at timestamptz not null default now(),
   -- How many times Rahat has read it.
   readings integer not null default 0,
@@ -315,9 +318,12 @@ begin
     v_cards := '{}';
   end if;
   v_state := case when p_rule is not null then 'not_possible' when cardinality(v_cards) > 0 then 'ready' else 'sent' end;
+  -- updated_at moves only with the state: a request that stays with the team
+  -- is due by the morning after it came to them (lib/fit/rules.ts).
   update public.fit_requests
      set state = v_state, readings = readings + 1, run_id = p_run, card_ids = v_cards,
-         not_possible = p_rule, rahat_words = v_words, read_at = now(), updated_at = now()
+         not_possible = p_rule, rahat_words = v_words, read_at = now(),
+         updated_at = case when v_state = v_request.state then updated_at else now() end
    where id = p_request;
   -- Every other card the reading proposed is let go, so nothing outside the
   -- request waits for her Approve in the Rahat bar or the bell: all of them
@@ -334,26 +340,81 @@ grant execute on function public.fit_request_read(uuid, uuid, uuid[], text, text
 comment on function public.fit_request_read(uuid, uuid, uuid[], text, text) is
   'Fit my school: keeps what Rahat''s reading of a request found, and answers where it now stands: not_possible for one of the three protective rules (p_rule), ready with the cards Rahat proposed, or sent to the Rahat team with neither. Only for the school''s admin (42501, fit_not_admin), on a request waiting for a reading (fit_not_open), with her own run at the school that no other request holds (fit_not_her_run) and at most five of its cards still waiting (fit_not_her_cards). The run''s other waiting cards are cancelled, every one when a rule answers it, so none waits outside the request. Keeping the same run again changes nothing.';
 
+-- A reading that did not finish, or whose finding fit_request_read() refused
+-- (the request was withdrawn or answered meanwhile), keeps nothing on the
+-- request. Its cards were saved as Rahat proposed them, so they are let go
+-- here, and none waits for her Approve in the Rahat bar or the bell outside a
+-- request. A request the Rahat team asked Rahat to prepare would otherwise
+-- wait for a reading that was used up (its key is the request as it stands),
+-- so it goes back to the team, who see it again on their list.
+create or replace function public.fit_reading_failed(p_request uuid, p_run uuid)
+returns text
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_me uuid := (select auth.uid());
+  v_request public.fit_requests%rowtype;
+  v_started timestamptz;
+begin
+  select * into v_request from public.fit_requests r where r.id = p_request for update;
+  if not found or v_me is null or not public.is_admin(v_request.school_id) then
+    raise exception 'only the school''s admin''s own reading is let go'
+      using errcode = 'insufficient_privilege', hint = 'fit_not_admin';
+  end if;
+  select u.started_at into v_started from public.rahat_runs u
+   where u.id = p_run and u.school_id = v_request.school_id and u.user_id = v_me
+     and u.side = 'staff' and u.started_by = 'on_arrival';
+  if not found then
+    raise exception 'the reading is not the admin''s own run'
+      using errcode = 'insufficient_privilege', hint = 'fit_not_her_run';
+  end if;
+  -- A reading a request kept did not fail: its cards are that request's.
+  if exists (select 1 from public.fit_requests o where o.run_id = p_run) then
+    return v_request.state;
+  end if;
+  update public.rahat_cards c
+     set status = 'cancelled', decided_at = now()
+   where c.run_id = p_run and c.user_id = v_me and c.status = 'waiting';
+  -- Only a reading of the request as it stands hands it back.
+  if v_request.state = 'to_prepare' and v_started >= v_request.updated_at then
+    update public.fit_requests set state = 'sent', updated_at = now() where id = p_request;
+    return 'sent';
+  end if;
+  return v_request.state;
+end;
+$$;
+revoke execute on function public.fit_reading_failed(uuid, uuid) from public, anon, service_role;
+grant execute on function public.fit_reading_failed(uuid, uuid) to authenticated;
+comment on function public.fit_reading_failed(uuid, uuid) is
+  'Fit my school: after a reading of a request that kept nothing (it did not finish, or fit_request_read() refused it), cancels the cards of that run still waiting for the admin, and hands a request the Rahat team asked Rahat to prepare (to_prepare) back to the team as sent, when the run read it as it stands. Answers where the request now stands. Only for the school''s admin (42501, fit_not_admin) with her own run at the school (fit_not_her_run); a run a request kept changes nothing.';
+
 -- §4 ─────────────────────────────────────────────────────────────────────────
 
 create or replace function public.fit_requests_follow_their_cards()
 returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  -- A request whose change is approved and carried out is done; one whose
-  -- every card was declined, expired, was cancelled or failed is "not now".
-  -- A card approved but not yet carried out keeps it ready.
+  -- The requests this card belongs to are locked first, in a statement of
+  -- their own, so the next statement reads the other cards afresh: when two
+  -- cards of one request are decided at the same moment, the second waits
+  -- for the first and sees it decided.
+  perform 1 from public.fit_requests r
+   where r.card_ids @> array[new.id] and r.state = 'ready'
+     for update;
+  -- A request stays ready while any of its cards waits for her, or is
+  -- approved and not yet carried out. Then it is done when a card's change
+  -- was carried out, and "not now" when every card was declined, expired,
+  -- was cancelled or failed.
   with settled as (
     select r.id,
            case
              when exists (
                select 1 from public.rahat_cards c
-                where c.id = any (r.card_ids) and c.status = 'approved' and c.outcome = 'done'
-             ) then 'done'
-             when exists (
-               select 1 from public.rahat_cards c
                 where c.id = any (r.card_ids) and (c.status = 'waiting' or (c.status = 'approved' and c.outcome is null))
              ) then 'ready'
+             when exists (
+               select 1 from public.rahat_cards c
+                where c.id = any (r.card_ids) and c.status = 'approved' and c.outcome = 'done'
+             ) then 'done'
              else 'not_now'
            end as state
       from public.fit_requests r
@@ -368,7 +429,7 @@ end;
 $$;
 revoke execute on function public.fit_requests_follow_their_cards() from public, anon, authenticated, service_role;
 comment on function public.fit_requests_follow_their_cards() is
-  'Fit my school: after a card changes, a waiting request it belongs to becomes done once a card''s change is carried out, or not_now once every card is declined, expired, cancelled or failed. Called only by its trigger on rahat_cards.';
+  'Fit my school: after a card changes, a ready request it belongs to stays ready while any of its cards waits or is approved and not yet carried out; then it becomes done when a card''s change was carried out, or not_now when every card was declined, expired, cancelled or failed. The request is locked before its cards are read, so cards decided at the same moment are counted one after another. Called only by its trigger on rahat_cards.';
 
 create trigger fit_requests_follow_their_cards
   after update of status, outcome on public.rahat_cards

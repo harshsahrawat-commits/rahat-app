@@ -18,6 +18,9 @@
  *     model names through the `fit_not_possible` tool: Not possible at once,
  *     with the rule's own line on what is allowed instead;
  *   - neither: the request stays Sent, for the Rahat team (D-0011).
+ * A reading that does not finish keeps nothing: the cards it proposed are let
+ * go, and a request the team asked Rahat to prepare goes back to the team
+ * (fit_reading_failed()).
  */
 
 import { z } from "zod";
@@ -78,8 +81,16 @@ export function readingKey(requestId: string, updatedAt: string): string {
   return keyFrom(`rahat-fit-reading:${requestId}:${new Date(updatedAt).toISOString()}`);
 }
 
-/** What one reading found, for fit_request_read(); null when the reading did not finish. */
+/** What one reading found, for fit_request_read(). */
 export type Reading = { runId: string; cards: string[]; rule: FitRule | null; words: string };
+
+/**
+ * A reading that did not finish, with the run it started, if one started. The
+ * cards that run proposed were saved as Rahat proposed them, so they are let
+ * go through fit_reading_failed() (app/actions/fit.ts), and none waits for her
+ * Approve outside a request.
+ */
+export type Unfinished = { unfinished: true; runId: string | null };
 
 export type ReadingWho = { asker: Asker; deps: SocketDeps; tools: AnyRahatTool[]; setUp: ReadonlySet<string> };
 
@@ -87,7 +98,7 @@ export async function runReading(
   who: ReadingWho,
   request: { id: string; words: string; updatedAt: string; teamWords: string | null },
   run: (input: Parameters<typeof ask>[0], deps: SocketDeps) => AsyncGenerator<SocketEvent> = ask,
-): Promise<Reading | null> {
+): Promise<Reading | Unfinished> {
   // The first rule the model names; read after the run, so held in an object the tool writes to.
   const found: { rule: FitRule | null } = { rule: null };
   const tools = fitTools(who.tools, who.setUp, (r) => {
@@ -99,24 +110,30 @@ export async function runReading(
   let text = "";
   const cards: string[] = [];
   let done = false;
-  for await (const event of run(
-    {
-      asker: who.asker,
-      words: request.words,
-      chatId: null,
-      place: null,
-      requestKey: readingKey(request.id, request.updatedAt),
-      tools,
-      ahead: { title: readingTitle(request.words), note: fitNote(request.teamWords), startedBy: "on_arrival" },
-    },
-    deps,
-  )) {
-    if (event.type === "start") runId = event.runId;
-    else if (event.type === "text") text += event.text;
-    else if (event.type === "card" && event.card.state === "waiting" && !cards.includes(event.card.id)) cards.push(event.card.id);
-    else if (event.type === "end") done = event.outcome === "done" && event.notice === null;
+  try {
+    for await (const event of run(
+      {
+        asker: who.asker,
+        words: request.words,
+        chatId: null,
+        place: null,
+        requestKey: readingKey(request.id, request.updatedAt),
+        tools,
+        ahead: { title: readingTitle(request.words), note: fitNote(request.teamWords), startedBy: "on_arrival" },
+      },
+      deps,
+    )) {
+      if (event.type === "start") runId = event.runId;
+      else if (event.type === "text") text += event.text;
+      else if (event.type === "card" && event.card.state === "waiting" && !cards.includes(event.card.id)) cards.push(event.card.id);
+      else if (event.type === "end") done = event.outcome === "done" && event.notice === null;
+    }
+  } catch (error) {
+    // The run's own record says how it ended; what matters here is that it kept nothing.
+    console.error("[fit] the reading failed:", error instanceof Error ? error.message : "error", readingKey(request.id, request.updatedAt));
+    return { unfinished: true, runId };
   }
-  if (!runId || !done) return null;
+  if (!runId || !done) return { unfinished: true, runId };
   // A rule settles it: no card goes with a request that cannot be done.
   return { runId, cards: found.rule ? [] : cards.slice(0, MAX_READING_CARDS), rule: found.rule, words: text.trim() };
 }

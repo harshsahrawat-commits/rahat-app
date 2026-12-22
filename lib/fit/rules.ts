@@ -64,18 +64,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const ANSWER_HOUR = 8;
 
 /**
- * When the Rahat team's answer to a request is due: 8 AM India time, the
- * first after it was sent. The team answers the day's requests overnight,
- * so one sent at 2 PM on 9 December is answered by 8 AM on 10 December (the
- * plan's check 4), and one sent at 1 AM on 10 December, while the night's
- * list is still being answered, by 8 AM that same morning.
+ * When the Rahat team's answer to a request is due: 8 AM India time on the
+ * day after the India day it came to the team. The team answers each day's
+ * requests overnight, so one sent at 2 PM on 9 December is answered by 8 AM
+ * on 10 December (the plan's check 4), and one sent at 1 AM or 7:45 AM on
+ * 10 December by 8 AM on 11 December, as the page's "by the next morning"
+ * says (the coordinator, 22 December 2026; a choice Harsh can change).
  */
 export function answerDueBy(sentAt: Date): Date {
   const local = sentAt.getTime() + IST_OFFSET_MS;
   const dayStart = Math.floor(local / DAY_MS) * DAY_MS;
-  let due = dayStart + ANSWER_HOUR * 60 * 60 * 1000;
-  if (due <= local) due += DAY_MS;
-  return new Date(due - IST_OFFSET_MS);
+  return new Date(dayStart + DAY_MS + ANSWER_HOUR * 60 * 60 * 1000 - IST_OFFSET_MS);
 }
 
 /** "8 AM on 10 December", India time, for the line under a request still with the team. */

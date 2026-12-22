@@ -1,6 +1,6 @@
 // Rahat's reading of a Fit my school request, with a stand-in for the bar's agent (docs/fit-my-school.md).
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { hasDoingLine } from "@/lib/agent/doing";
 import type { AskInput, SocketDeps, SocketEvent } from "@/lib/agent/socket";
@@ -101,18 +101,27 @@ describe("Rahat's reading of a Fit my school request", () => {
     expect(await runReading(WHO, REQUEST, run)).toEqual({ runId: "run-3", cards: [], rule: null, words: "This goes to the Rahat team, who answer by the next morning." });
   });
 
-  it("a reading that does not finish keeps nothing, so the request stays Sent for the Rahat team", async () => {
+  it("a reading that does not finish keeps nothing and names its run, so the cards it proposed can be let go", async () => {
     for (const end of [
       { type: "end", outcome: "failed", notice: "Rahat can't answer that just now." },
       { type: "end", outcome: "unavailable", notice: "Rahat can't answer that just now." },
       { type: "end", outcome: "stopped", notice: "Stopped." },
     ] as SocketEvent[]) {
       const { run } = standIn([{ type: "start", chatId: "chat-1", runId: "run-4" }, { type: "card", card: card("card-4") }, end]);
-      expect(await runReading(WHO, REQUEST, run)).toBeNull();
+      expect(await runReading(WHO, REQUEST, run)).toEqual({ unfinished: true, runId: "run-4" });
     }
+    // The model's call breaking off after a card was proposed.
+    const breaking = async function* (): AsyncGenerator<SocketEvent> {
+      yield { type: "start", chatId: "chat-1", runId: "run-6" };
+      yield { type: "card", card: card("card-6") };
+      throw new Error("the connection was reset");
+    };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await runReading(WHO, REQUEST, breaking)).toEqual({ unfinished: true, runId: "run-6" });
+    quiet.mockRestore();
     // A second press while the first reading runs starts nothing.
     const { run } = standIn([{ type: "refused", reason: "duplicate" }]);
-    expect(await runReading(WHO, REQUEST, run)).toBeNull();
+    expect(await runReading(WHO, REQUEST, run)).toEqual({ unfinished: true, runId: null });
   });
 
   it("keeps at most five waiting cards, each once", async () => {
@@ -120,7 +129,7 @@ describe("Rahat's reading of a Fit my school request", () => {
     for (let i = 1; i <= 7; i += 1) events.push({ type: "card", card: card(`card-${i}`) });
     events.push({ type: "card", card: card("card-1") }, { type: "card", card: card("card-done", "done") }, { type: "text", text: "Seven changes." }, { type: "end", outcome: "done", notice: null });
     const { run } = standIn(events);
-    expect((await runReading(WHO, REQUEST, run))?.cards).toEqual(["card-1", "card-2", "card-3", "card-4", "card-5"]);
+    expect(await runReading(WHO, REQUEST, run)).toMatchObject({ cards: ["card-1", "card-2", "card-3", "card-4", "card-5"] });
   });
 
   it("one request as it stands gets one reading, and a new one once the Rahat team asks Rahat to prepare it, with the team's words", () => {

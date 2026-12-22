@@ -50,9 +50,9 @@ export const FIT_WORDS = {
   late: "With the Rahat team. Your answer is taking longer than usual.",
   /** While Rahat reads a request again with the Rahat team's words, when she opens the page. */
   preparing: "Rahat is preparing the Rahat team's answer…",
-  /** Above Rahat's card: how it understood her. */
+  /** Above Rahat's words on how it understood her, on any request that reached Ready or Not possible. */
   understood: "How Rahat understood it",
-  /** Under a Ready request's card, which already says that nothing changes until she presses Approve. */
+  /** Under a card still waiting for her, which already says that nothing changes until she presses Approve. */
   readyNote: "Not now leaves everything as it is.",
   notNowNote: "Nothing changed. Write it again if Rahat understood it wrongly.",
   /** The one line each protective rule says, with what is allowed instead (the plan, section 6). */

@@ -9,6 +9,7 @@
  * prepare, since a reading runs under her own sign-in, never the team's.
  */
 
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { answerFitQuestion, readFitRequest, withdrawFitRequest } from "@/app/actions/fit";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
@@ -28,6 +29,7 @@ async function sent(run: () => Promise<Result>): Promise<Result> {
 }
 
 export function WithdrawButton({ school, id }: { school: string; id: string }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -40,7 +42,8 @@ export function WithdrawButton({ school, id }: { school: string; id: string }) {
             setBusy(true);
             setError(null);
             const result = await sent(() => withdrawFitRequest({ school, id }));
-            if (result.ok) return window.location.reload();
+            // Only what the server drew is drawn again, so words typed elsewhere on the page stay.
+            if (result.ok) return router.refresh();
             setError(result.error);
             setBusy(false);
           }}
@@ -54,6 +57,7 @@ export function WithdrawButton({ school, id }: { school: string; id: string }) {
 }
 
 export function AnswerForm({ school, id }: { school: string; id: string }) {
+  const router = useRouter();
   const ids = useId();
   const [words, setWords] = useState("");
   const [busy, setBusy] = useState(false);
@@ -69,7 +73,7 @@ export function AnswerForm({ school, id }: { school: string; id: string }) {
         setBusy(true);
         setError(null);
         const result = await sent(() => answerFitQuestion({ school, id, words: checked.words }));
-        if (result.ok) return window.location.reload();
+        if (result.ok) return router.refresh();
         setError(result.error);
         setBusy(false);
       }}
@@ -98,11 +102,14 @@ export function AnswerForm({ school, id }: { school: string; id: string }) {
 
 /**
  * A request the Rahat team asked Rahat to prepare: Rahat reads it again with
- * the team's words as soon as she opens the page, then the page opens again
- * if the reading was kept. Once per page load, so a reading that keeps
- * nothing is not tried in a loop; the request then stays with the team.
+ * the team's words as soon as she opens the page, then what the server drew
+ * is drawn again if the request changed, so words she is typing meanwhile in
+ * the box or an answer stay. Once per page load, so a reading that keeps
+ * nothing is not tried in a loop; a reading that breaks off hands the request
+ * back to the team.
  */
 export function PrepareReading({ school, id }: { school: string; id: string }) {
+  const router = useRouter();
   const started = useRef(false);
   const [reading, setReading] = useState(true);
   useEffect(() => {
@@ -110,14 +117,14 @@ export function PrepareReading({ school, id }: { school: string; id: string }) {
     started.current = true;
     void readFitRequest({ school, id })
       .then((result) => {
-        if (result.ok && result.read) return window.location.reload();
+        if (result.ok && result.read) router.refresh();
         setReading(false);
       })
       .catch((e: unknown) => {
         console.error("[fit] preparing the request failed:", e);
         setReading(false);
       });
-  }, [school, id]);
+  }, [school, id, router]);
   if (!reading) return null;
   return (
     <p role="status" className="text-[15px] text-muted">

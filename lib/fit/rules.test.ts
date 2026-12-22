@@ -13,9 +13,12 @@ describe("Fit my school's rules", () => {
     expect(FIT_WORDS.dueBy(dueWords(due))).toBe("With the Rahat team. You'll have an answer by 8 AM on 10 December.");
   });
 
-  it("one sent at 1 AM, while the night's list is still being answered, is due by 8 AM that same morning; one sent at 8 AM sharp, by 8 AM the next", () => {
-    expect(answerDueBy(new Date("2026-12-10T01:00:00+05:30")).toISOString()).toBe(new Date("2026-12-10T08:00:00+05:30").toISOString());
-    expect(answerDueBy(new Date("2026-12-10T08:00:00+05:30")).toISOString()).toBe(new Date("2026-12-11T08:00:00+05:30").toISOString());
+  // The answer is due by 8 AM on the day after the India day it was sent, at any hour of that day
+  // (the coordinator, 22 December 2026, settling review finding 9 on #1542; a choice Harsh can change).
+  it("one sent at 1 AM or 7:45 AM on 10 December is due by 8 AM on 11 December, like one sent at 8 AM or 11 PM that day, never the same morning", () => {
+    for (const sent of ["2026-12-10T00:00:00+05:30", "2026-12-10T01:00:00+05:30", "2026-12-10T07:45:00+05:30", "2026-12-10T08:00:00+05:30", "2026-12-10T23:59:00+05:30"]) {
+      expect(answerDueBy(new Date(sent)).toISOString(), sent).toBe(new Date("2026-12-11T08:00:00+05:30").toISOString());
+    }
     expect(answerDueBy(new Date("2026-12-31T23:30:00+05:30")).toISOString()).toBe(new Date("2027-01-01T08:00:00+05:30").toISOString());
   });
 

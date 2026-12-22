@@ -13,12 +13,16 @@
  * then that Rahat is reading it. The reading runs the Rahat bar's own agent
  * under her sign-in (lib/fit/reading.ts) and keeps what it found through
  * fit_request_read(): her own run, its waiting cards, or the protective rule.
- * A reading that does not finish keeps nothing, and the request stays Sent for
- * the Rahat team (D-0011).
+ * A reading that does not finish, or that the database refuses because the
+ * request moved on meanwhile, keeps nothing: fit_reading_failed() lets its
+ * cards go, so none waits for her Approve outside a request, and the request
+ * stays with the Rahat team (D-0011); one the team asked Rahat to prepare goes
+ * back to them, so it is never left waiting for a reading that was used up.
  */
 
 import { staffAsker } from "@/lib/agent/ask";
-import { readingKey, runReading } from "@/lib/fit/reading";
+import type { ServerSupabase } from "@/lib/agent/tools/context";
+import { runReading } from "@/lib/fit/reading";
 import { checkFitWords, fitRefusal, needsReading } from "@/lib/fit/rules";
 import { FIT_WORDS, type FitState } from "@/lib/fit/words";
 import { adminForAction } from "@/lib/school/admin-action";
@@ -55,8 +59,9 @@ export async function sendFitRequest(input: { school: string; words: string; key
  * needsReading): just sent, or asked by the Rahat team to prepare. Answers ok
  * when there was nothing to read or the reading ended without finding
  * anything to keep: the page then shows the request as it stands. `read` says
- * whether a reading was kept, so the page opens again only when something
- * changed (app/[school]/fit/FitRequestButtons.tsx, PrepareReading).
+ * whether the request changed (a reading was kept, or a request to prepare
+ * went back to the team), so the page is drawn again only then
+ * (app/[school]/fit/FitRequestButtons.tsx, PrepareReading).
  */
 export async function readFitRequest(input: { school: string; id: string }): Promise<{ ok: true; read: boolean } | { ok: false; error: string }> {
   if (!okSchool(input?.school) || typeof input.id !== "string" || !ID.test(input.id)) return { ok: false, error: FIT_WORDS.errors.failed };
@@ -79,17 +84,11 @@ export async function readFitRequest(input: { school: string; id: string }): Pro
   // The team's latest "prepare it" is what Rahat prepares from.
   const teamWords = r.state === "to_prepare" ? (said.findLast((a) => a.side === "team" && a.kind === "prepare")?.words ?? null) : null;
 
-  let reading: Awaited<ReturnType<typeof runReading>>;
-  try {
-    reading = await runReading(
-      { asker: asking.asker, deps: asking.deps, tools: asking.tools, setUp: asking.setUp },
-      { id: r.id, words: r.words, updatedAt: r.updated_at, teamWords },
-    );
-  } catch (error) {
-    console.error("[fit] the reading failed:", error instanceof Error ? error.message : "error", readingKey(r.id, r.updated_at));
-    return { ok: true, read: false };
-  }
-  if (!reading) return { ok: true, read: false };
+  const reading = await runReading(
+    { asker: asking.asker, deps: asking.deps, tools: asking.tools, setUp: asking.setUp },
+    { id: r.id, words: r.words, updatedAt: r.updated_at, teamWords },
+  );
+  if ("unfinished" in reading) return { ok: true, read: await letGo(asking.db, r.id, reading.runId, r.state as FitState) };
 
   const kept = await asking.db.rpc("fit_request_read", {
     p_request: r.id,
@@ -99,11 +98,26 @@ export async function readFitRequest(input: { school: string; id: string }): Pro
     p_words: reading.words === "" ? null : reading.words,
   });
   if (kept.error) {
-    // Moved on meanwhile (withdrawn, answered): the page shows where it stands.
+    // Moved on meanwhile (withdrawn, answered): the page shows where it stands, and the reading's cards go.
     if (kept.error.hint !== "fit_not_open") console.error("[fit] the reading could not be kept:", kept.error.code, kept.error.hint);
-    return { ok: true, read: false };
+    return { ok: true, read: await letGo(asking.db, r.id, reading.runId, r.state as FitState) };
   }
   return { ok: true, read: true };
+}
+
+/**
+ * After a reading that kept nothing: its waiting cards are cancelled and a
+ * request to prepare goes back to the team (fit_reading_failed()). Answers
+ * whether the request changed. A run that never started proposed nothing.
+ */
+async function letGo(db: ServerSupabase, requestId: string, runId: string | null, was: FitState): Promise<boolean> {
+  if (!runId) return false;
+  const left = await db.rpc("fit_reading_failed", { p_request: requestId, p_run: runId });
+  if (left.error) {
+    console.error("[fit] the reading's cards could not be let go:", left.error.code, left.error.hint);
+    return false;
+  }
+  return left.data !== was;
 }
 
 export async function withdrawFitRequest(input: { school: string; id: string }): Promise<FitResult> {
