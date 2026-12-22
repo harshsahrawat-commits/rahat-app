@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-22 at 0d5cfc7
+verified: 2026-12-22 at 9aefec6
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -120,8 +120,8 @@ whatever the admin's kind says.
 | `staff.manage` | Add, change and remove staff, and define kinds | admin only |
 | `pupils.details` | A child's personal details: date of birth, admission | by reach (below) |
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
-| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), typing a child's APAAR ID and PEN after admission, and correcting or taking off a wrong one, is "Add" and "Change" beside them on the child's record (the families-own-details plan, P6; `set_child_id()`), and correcting details has no screen yet. Decided by Harsh on 5 Dec 2026: a child's personal details (name and surname, date of birth, the parents' names, emails and phone numbers, the address, blood group, health conditions and the emergency contact) are edited only by the parents, and blood group and health conditions also by the medical room's teacher, nurse or doctor (audit F-003); the database refuses the office and the admin too (audit F-001, F-025); the office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011). Built (migration `20261221200000`): the database refuses this tick's holder, and the admin, on a child's name, date of birth and parents' names, on a parent's name and phone, and on which parent a child's link names, its relation and the main contact; the sign-in email stays the office's. Still open to this tick until the family's own screen is built: adding a new parent and linking them, as at admission, and removing a link. Built (migration `20261222175000`): a parent's contact email sits beside the sign-in email; only the family sets it, after a one-time code sent to the new address, or removes it, and the office and the admin cannot; it goes when they move or take away that sign-in. Nor can they add a parent's record that already carries a contact email, address, PAN or blood group. Not built yet: the family's own screen to change them, the contact email on the family's page, and a parent can still change her own sign-in email on My details |
-| `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes, whose holder, a teacher the admin chooses, starts by keeping each Section together (the owner, 5 December 2026, audit F-172) |
+| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), typing a child's APAAR ID and PEN after admission, and correcting or taking off a wrong one, is "Add" and "Change" beside them on the child's record (the families-own-details plan, P6; `set_child_id()`), and correcting details has no screen yet. Decided by Harsh on 5 Dec 2026: a child's personal details (name and surname, date of birth, the parents' names, emails and phone numbers, the address, blood group, health conditions and the emergency contact) are edited only by the parents, and blood group and health conditions also by the medical room's teacher, nurse or doctor (audit F-003); the database refuses the office and the admin too (audit F-001, F-025); the office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011). Built (migration `20261221200000`): the database refuses this tick's holder, and the admin, on a child's name, date of birth and parents' names, on a parent's name and phone, and on which parent a child's link names, its relation and the main contact; the sign-in email stays the office's. Still open to this tick until the family's own screen is built: adding a new parent and linking them, as at admission, and removing a link. Built (migration `20261222175000`): a parent's contact email sits beside the sign-in email; only the family sets it, after a one-time code sent to the new address, or removes it, and the office and the admin cannot; it goes when they move or take away that sign-in. Nor can they add a parent's record that already carries a contact email, address, PAN or blood group. The family changes them on the child's page, under Details (the families plan, P2), and the parent whose sign-in is in use sets her contact email there with a code Rahat emails to it (P4); My details shows a parent her sign-in email with no Change, because this tick's holder changes it on the child's record. Built (migration `20261222185000`): the holder asks families to confirm their children's details again (a trip, say) and asks a family to check one detail, and lists who has not confirmed; the screens for these are not built yet |
+| `pupils.place` | Put children into Sections and move them | "Move" on a child's record moves them to another Section of the Class mid-year (`app/[school]/students/[studentId]/MoveSection.tsx`); no screen places children in next year's Sections yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes, whose holder, a teacher the admin chooses, starts by keeping each Section together (the owner, 5 December 2026, audit F-172) |
 | `attendance.mark` | Read any Section's attendance register | every Section, whatever the reach. Since migration 20261208100000 the tick opens no register to mark (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026): a Section's register is taken only by its Class teacher and the admin, and, today only, by the teacher named for the day, the teacher who took on the Class teacher's or the admin's cover request (teachers only, Harsh, 8 December 2026) and, while it is still not taken, the first teacher to teach that Section that day, whom Waiting for you tells; a principal only as one of these ([school-architecture.md](school-architecture.md#attendance), `lib/attendance/takers.ts`) |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
 | `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
@@ -164,8 +164,8 @@ away, for the whole school, some Classes or one Section, from a date (`staff_abi
 Taken away wins over everything else; given comes next; then the kind's tick and reach; then
 responsibilities.
 
-The Kinds screen shows "No screen moves children yet." or
-"Not in Rahat yet." beside a tick whose feature is not built, and nothing beside the rest.
+The Kinds screen shows "Not in Rahat yet." beside a tick whose feature is not built, and
+nothing beside the rest.
 
 ## 4. The default kinds
 
@@ -447,10 +447,12 @@ responsibilities, what they teach and their abilities), the same in every school
 from the post title ([build plan](build-plan.md), step 1). The owner put it the same way on 5
 December 2026 (audit F-160): one layout for every member of staff, with sections added by
 what each person does; the principal's adds the staff who work under her and any child or
-Class with how they are doing, in their studies and beyond. Not built yet: the staff who work
-under her, a Class's picture, and how a child is doing beyond their studies; today her extra
-section is "Your school at a glance", numbers only, which the admin's home page has too, with
-the same tiles (Harsh, 13 December 2026).
+Class with how they are doing, in their studies and beyond. Her extra section is "Your school
+at a glance", which the admin's home page has too, with the same tiles (Harsh, 13 December
+2026): first "Find child", a search box that opens any child's page, then numbers only. The
+staff under her and a Class's picture stay where her side menu already leads, People and
+Classes, so no tile repeats a menu row (Harsh's choice (a), 22 December 2026). Not built yet:
+how a child is doing beyond their studies (clubs, houses and teams are being built).
 
 **Built.** Migration `20261003120000_staff_presets_and_abilities.sql` seeds the presets
 below into every school, new and existing, and lays down the Classes an in-charge covers,

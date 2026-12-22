@@ -21,10 +21,9 @@ export function phoneSignInEnabled(env: Env = process.env): boolean {
 
 /**
  * The board's circulars on Rahat's clock (docs/board-circulars.md): the daily
- * read of CBSE's page and each new circular's two lines. OFF until the reader
- * has been measured on the bank of past circulars and the owner has seen the
- * report (the AI model rule: a model's use is tested before it is decided);
- * then BOARD_CIRCULARS=on in the deployment's environment switches both on.
+ * read of CBSE's page and each new circular's two lines. BOARD_CIRCULARS=on in
+ * the deployment's environment switches both on; anything else keeps them off.
+ * On in production since 22 December 2026, at the owner's word.
  */
 export function boardCircularsEnabled(env: Env = process.env): boolean {
   return env.BOARD_CIRCULARS?.trim().toLowerCase() === "on";
