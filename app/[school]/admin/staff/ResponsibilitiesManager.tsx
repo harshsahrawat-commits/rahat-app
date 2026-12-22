@@ -29,13 +29,15 @@ import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
 import type { SectionWithLabel, StaffOption } from "../structure-reads";
 import { todayInIndia } from "../subjects/logic";
-import { ConfirmRemove, PrimaryButton, TextButton } from "../ui/buttons";
+import { PrimaryButton, TextButton } from "../ui/buttons";
 import EndOnForm from "../ui/EndOnForm";
 import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import Parts from "../ui/Parts";
 import { useSetupAction } from "../ui/useSetupAction";
 import type { ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy, type StaffCopy } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type ResponsibilityKindView = {
   code: string;
@@ -347,7 +349,7 @@ function KindsList({ school, copy, kinds }: { school: string; copy: StaffCopy; k
                 kind={k}
                 onLeft={(message) => {
                   setAnnounce(message);
-                  heading.current?.focus();
+                  focusAfterDelete(heading.current);
                 }}
               />
             </li>
@@ -463,13 +465,11 @@ function KindRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <h4 className="text-[15px] text-text">{kind.label}</h4>
-      <ConfirmRemove
+      <ConfirmDelete
         label={words.remove}
         ariaLabel={words.removeAria(kind.label)}
-        question={words.removeQuestion(kind.label)}
-        confirmLabel={words.removeConfirm}
-        pendingLabel={words.removing}
-        cancelLabel={ADMIN_COPY.common.cancel}
+        what={words.removeWhat(kind.label)}
+        note={words.removeNote}
         pending={remove.pending}
         error={remove.error}
         onConfirm={() =>

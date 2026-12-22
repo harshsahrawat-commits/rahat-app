@@ -97,8 +97,21 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await pooja.goto("/parent");
     await details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" }).click();
     await details.getByRole("textbox", { name: "Address" }).fill(address);
+    // Her connection is slow: until the save is answered no other detail opens, because the answer would close it
+    // with what she had typed there (#1592). The typed address is in the box meanwhile, so only the row's own
+    // "Change", back once the form has closed, says it is saved.
+    let answered = () => {};
+    const slow = new Promise<void>((done) => (answered = done));
+    await pooja.route("**/api/parent/children/*/details", async (route) => {
+      if (route.request().method() === "POST") await slow;
+      await route.continue();
+    });
     await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByRole("group", { name: "Aadhaar" }).getByRole("button", { name: "Change" })).toBeDisabled();
+    answered();
+    await expect(details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" })).toBeVisible();
     await expect(details.getByRole("group", { name: "Address" }).getByText(address)).toBeVisible();
+    await pooja.unroute("**/api/parent/children/*/details");
   });
 
   await step("Step 2: she adds Aarav's Aadhaar, which she left blank at admission", async () => {
@@ -243,10 +256,12 @@ test("23. A family keeps its own contact email: Pooja sets her work email on Aar
   await step("Finish: she removes the contact email, is asked once more, and Rahat emails the address she signs in with again", async () => {
     await pooja.goto("/parent");
     await contact.getByRole("button", { name: "Remove" }).click();
-    // Every removal asks once more first (Harsh, 22 December 2026).
-    await expect(contact.getByText(`Remove ${work}? Rahat will email the address you sign in with instead.`)).toBeVisible();
+    // Every delete asks first, in the owner's words (Harsh, 22 December 2026).
+    await expect(
+      contact.getByText(`You are about to delete the contact email ${work}. Rahat will email the address you sign in with instead. Do you still want to delete it?`),
+    ).toBeVisible();
     const since = Date.now() - 2_000;
-    await contact.getByRole("button", { name: "Remove" }).click();
+    await contact.getByRole("button", { name: "Delete" }).click();
     await expect(contact.getByText("None: Rahat emails the address you sign in with.")).toBeVisible();
     await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was removed", since);
     await mailTo(work, "This is no longer your contact email at Dev School (local only)", since);

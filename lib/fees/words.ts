@@ -45,6 +45,10 @@ export const FEE_PLAN_WORDS = {
   deleteForever: "Delete forever",
   removeHint: "Deletes the head, its amounts and every child's choice of it.",
   removeConcessionHint: "Deletes the concession and takes it off every child given it.",
+  // What the box before a delete names (components/app/ConfirmDelete.tsx).
+  headWhat: (name: string) => `the fee head ${name}`,
+  concessionWhat: (name: string) => `the concession ${name}`,
+  choiceWhat: (choice: string, head: string) => `the choice ${choice} of ${head}`,
 
   // Amounts.
   amountsTitle: "Amounts a month",
@@ -167,6 +171,9 @@ export const FEES_WORDS = {
   add: "Add",
   remove: "Remove",
   choose: "Choose",
+  // What the box before a delete names (components/app/ConfirmDelete.tsx).
+  childChoiceWhat: (child: string, head: string) => `${child}'s ${head} choice`,
+  childConcessionWhat: (child: string, concession: string) => `${child}'s concession ${concession}`,
 
   // After a save, and refusals.
   saved: "Saved.",
