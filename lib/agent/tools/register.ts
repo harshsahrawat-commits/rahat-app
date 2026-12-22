@@ -241,9 +241,11 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   }
   // Each part of the name the person said: as written ("Shah", "D'Souza"), or, as matchChild takes it, by a word
   // that sounds like a word Rahat asked for, however either is spelled ("Kabeer" names Kabir, asked as "Kabir
-  // Test", #1536). An everyday word that sounds like a name ("Wed", Ved) counts only as written.
+  // Test", #1536). A word shorter than five letters counts only as written, because so many everyday ones sound
+  // like a name ("week" is Vik, "Wed" Ved, "too" Tu), as marks dictation lets a name of four letters or fewer
+  // slip only by a dropped h (couldBe in lib/speech/spoken-marks.ts).
   const askedSounds = new Set(nameChunks(asked).flatMap(soundsOfPart));
-  const heardSounds = new Set(nameChunks(heard).filter((chunk) => !tokens(chunk).some((w) => EVERYDAY.has(w))).flatMap(soundsOfPart));
+  const heardSounds = new Set(nameChunks(heard).flatMap((chunk) => soundsOfPart(chunk, HEARD_BY_SOUND_FROM)));
   const heardChunks = nameChunks(heard).map((chunk) => tokens(chunk).join(" "));
   const heardParts = nameChunks(child.name)
     .map((part) => {
@@ -273,20 +275,16 @@ const soundOf = (part: string) => soundWords(part)?.[0] ?? squash(part);
  * How a part of a name, or a word a person said, may be heard: whole as it
  * sounds ("D'Souza" is dsouza) and each of its words that can name a child
  * ("souza"), so "Kabeer's" is heard as Kabeer and "Kabeer,Diya" as both. A
- * lone letter is never a sound, as it is never a naming word.
+ * lone letter is never a sound, as it is never a naming word; `from` leaves
+ * out words with fewer letters or digits than that.
  */
-function soundsOfPart(part: string): string[] {
-  const sounds = new Set([soundOf(part), ...namingWords(part).map(soundOf)]);
-  return [...sounds].filter((s) => s.length > 1);
+function soundsOfPart(part: string, from = 2): string[] {
+  const words = [part, ...namingWords(part)].filter((w) => w.replace(/[^\p{L}\p{N}]/gu, "").length >= from);
+  return [...new Set(words.map(soundOf))].filter((s) => s.length > 1);
 }
 
-/** Everyday words that sound like a child's name ("Wed" is Ved): heard, they count only as written. */
-const EVERYDAY = new Set(
-  (
-    "mon monday tue tues tuesday wed weds wednesday thu thur thurs thursday fri friday sat saturday sun sunday " +
-    "jan january feb february mar march apr april may jun june jul july aug august sep sept september oct october nov november dec december"
-  ).split(" "),
-);
+/** The fewest letters a word the person said needs to name a child by its sound alone ("Kabeer" for Kabir). */
+const HEARD_BY_SOUND_FROM = 5;
 
 /**
  * The children on a register card whom the person never named (#631):

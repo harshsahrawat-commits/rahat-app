@@ -629,6 +629,30 @@ describe("a name spelt as the speech service heard it, on the register card (#15
     expect(saidBy("Mark Mohd Arif absent", "Mohd.Arif Khan", arif, SHARED_BY_PART)).toBe(true);
     expect(saidBy("Mark Arif Khan absent", "Mohd.Arif Khan", arif, SHARED_BY_PART)).toBe(true);
   });
+
+  it("asks which child whichever of the two Rahat asked for: \"Souza\" for Maria Souza, \"Arif\" for Arif Shah", () => {
+    const [, maria, , arifShah] = SHARED_BY_PART as [RosterChild, RosterChild, RosterChild, RosterChild];
+    expect(saidBy("Mark Souza absent", "Maria Souza", maria, SHARED_BY_PART)).toBe(false);
+    expect(saidBy("Mark Maria Souza absent", "Maria Souza", maria, SHARED_BY_PART)).toBe(true);
+    expect(saidBy("Mark Arif absent", "Arif Shah", arifShah, SHARED_BY_PART)).toBe(false);
+    expect(saidBy("Mark Arif Shah absent", "Arif Shah", arifShah, SHARED_BY_PART)).toBe(true);
+  });
+
+  it("never takes a short everyday word for a child's name by its sound: \"this week\" does not name Vik Shah, though \"Kabeer\" names Kabir", () => {
+    const said: [string, string][] = [
+      ["this week", "Vik"], ["das din", "Dass"], ["after the meet", "Mit"], ["full day", "Phool"], ["fool", "Phool"], ["good", "Gud"],
+      ["after tea", "Thea"], ["too", "Tu"], ["I wish", "Vish"], ["root", "Ruth"], ["moon", "Mun"], ["teen din", "Tin"], ["on Wed", "Ved"],
+    ];
+    for (const [words, first] of said) {
+      const roster: RosterChild[] = [
+        { id: id(30), name: `${first} Shah`, rollNo: "20", admissionNo: "DEV-020" },
+        { id: id(31), name: "Riya Shah", rollNo: "21", admissionNo: "DEV-021" },
+      ];
+      expect(saidBy(`Mark Shah absent ${words}`, `${first} Shah`, roster[0]!, roster), words).toBe(false);
+      expect(saidBy(`Mark ${first} Shah absent ${words}`, `${first} Shah`, roster[0]!, roster), words).toBe(true);
+    }
+    expect(saidBy("Mark Kabeer absent", "Kabir Test", HEARD[2]!, HEARD)).toBe(true);
+  });
 });
 
 describe("mark_register", () => {
