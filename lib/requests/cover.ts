@@ -33,6 +33,7 @@ import { NAMED_ROLES } from "@/lib/attendance/naming";
 import { addDays } from "@/lib/attendance/register";
 import { isValidISODate } from "@/lib/dates";
 import { dayWithWeekday } from "@/lib/school/dates";
+import { REQUEST_LIMITS } from "./compose";
 
 /** How far ahead a cover request may be for: the next two weeks. */
 export const COVER_DAYS_AHEAD = 14;
@@ -47,12 +48,16 @@ export function coverWhen(day: string, today: string): string {
  * day says "today" (COVER_WORDS.title); once that day has passed it reads by its day instead, "Take 4-A's attendance
  * on Monday, 9 November 2026", so an untaken one left open is never mistaken for today's (#753). Only a request
  * that closes by the register is one, and only a title still ending in "today" changes: one for a later day already
- * names its day.
+ * names its day. The day's words are longer than "today", so a long title gives up the end of its start, never its
+ * day, to stay within a message title's length: Rahat's bar puts the title on a reply's card, which holds no more.
  */
 export function coverTitleOn(r: { title: string; closesBy: "register" | null; aboutOn: string | null }, today: string): string {
   const said = " today";
   if (r.closesBy !== "register" || r.aboutOn === null || r.aboutOn >= today || !r.title.endsWith(said)) return r.title;
-  return `${r.title.slice(0, -said.length)} ${coverWhen(r.aboutOn, today)}`;
+  const start = r.title.slice(0, -said.length);
+  const day = ` ${coverWhen(r.aboutOn, today)}`;
+  const room = REQUEST_LIMITS.title - day.length;
+  return start.length <= room ? `${start}${day}` : `${start.slice(0, room - 1).trimEnd()}…${day}`;
 }
 
 /** "today", or "Thursday, 12 November 2026": the day after "the register for". */

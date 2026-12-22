@@ -174,7 +174,7 @@ const REQUESTS = [
   { school_id: "school", id: "r3", title: "Answered", asker_name: "Mohan Das", sent_on: "2026-12-22", state: "done", "request_recipients.current": true, "request_recipients.department_id": DEPT },
 ];
 
-function partsActor(role: string, staffId: string, moreMessages: readonly object[] = []): StaffActor {
+function partsActor(role: string, staffId: string, moreMessages: readonly Record<string, unknown>[] = []): StaffActor {
   const supabase = createMockSupabase({
     responses: {
       "remarks.select": (chain) => ({ data: filtered(CHILD_REMARKS, chain).map((r) => ({ student_id: r.student_id })), error: null }),

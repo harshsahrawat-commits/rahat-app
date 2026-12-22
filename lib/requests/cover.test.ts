@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { REQUEST_LIMITS } from "./compose";
 import {
   COVER_DAYS_AHEAD,
   COVER_WORDS,
@@ -196,6 +197,14 @@ describe("a substitution request's title once its day has passed (#753)", () => 
     const later = { ...asked, title: "Take 4-A's attendance on Thursday, 12 November 2026", aboutOn: "2026-11-12" };
     expect(coverTitleOn(later, TODAY)).toBe(later.title);
     expect(coverTitleOn(later, "2026-11-13")).toBe(later.title);
+  });
+
+  it("keeps a long title within a message title's 120 characters, its day whole, so Rahat's bar can still put a reply to it on a card", () => {
+    const long = { ...asked, title: `${"Take 4-A's attendance, please, ".repeat(3)}and note the two children who came late from the bus today`.slice(-REQUEST_LIMITS.title) };
+    expect(long.title.length).toBe(REQUEST_LIMITS.title);
+    const read = coverTitleOn(long, TODAY);
+    expect(read.length).toBeLessThanOrEqual(REQUEST_LIMITS.title);
+    expect(read.endsWith("… on Monday, 9 November 2026")).toBe(true);
   });
 
   it("leaves alone a message that does not close by the attendance register, even if it says today", () => {
