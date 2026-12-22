@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 0d5cfc7
+verified: 2026-12-22 at b50b100
 ---
 # When someone leaves the school
 
@@ -644,6 +644,8 @@ whose access has closed.
 | school_rulebook | removed_by | staff | kept | The admin's taking a line out: a record of who did it, kept with their name. |  |
 | school_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
 | school_welcome_guides | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| section_move_plans | planned_by | staff | kept | Who planned a move to another Section, kept with their name; a move she planned is still made on its day, by Rahat. |  |
+| section_move_plans | student_id | child | stops | A move to another Section still waiting once his leaving is recorded is called off on its day, with the reason that he left; every plan, made or called off, is kept. | `carry_out_section_moves()` |
 | signature_images | user_id | account | kept | Her signature's photo, never changed or deleted; it stays on what she signed. |  |
 | signed_copies | student_id | child | kept | Signed copies about him are kept. |  |
 | signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |

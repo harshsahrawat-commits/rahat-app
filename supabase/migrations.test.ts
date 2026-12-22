@@ -493,3 +493,36 @@ describe("new-table RLS integration coverage", () => {
     ).toEqual([]);
   });
 });
+
+// ─── The planned Section moves' job (20261222200000) ─────────────────────────
+// The tenant-isolation suite's plain Postgres has no pg_cron, so the job's
+// schedule is checked here from the migration's text; what a run does at an
+// India time is checked on a real database (rls.integration.test.ts, "a move
+// for a later day is planned").
+describe("planned Section moves are made at five past every hour in India (20261222200000)", () => {
+  const sql = readFileSync(
+    join(process.cwd(), "supabase", "migrations", "20261222200000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql"),
+    "utf8",
+  );
+  const india = (at: Date) =>
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(at);
+
+  it("the job rahat-section-moves runs carry_out_section_moves() at 35 minutes past every hour, which pg_cron reads in UTC", () => {
+    expect(sql).toContain(
+      "cron.schedule('rahat-section-moves', '35 * * * *', 'select public.carry_out_section_moves()')",
+    );
+  });
+
+  it("35 minutes past every UTC hour is five past an hour in India, so a day's first run is at 00:05 in India, 18:35 UTC the evening before", () => {
+    for (let h = 0; h < 24; h++) {
+      expect(india(new Date(Date.UTC(2026, 11, 24, h, 35)))).toMatch(/:05$/);
+    }
+    expect(india(new Date(Date.UTC(2026, 11, 24, 18, 35)))).toBe("25, 00:05");
+  });
+});
