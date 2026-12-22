@@ -360,8 +360,10 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         // An end ends all of a row, so it must be for just what was named. A job
         // given for Classes reaches its list alone: no list is the whole school.
         const reaches = (h: DutyHeld) => (k.scope === "classes" ? (h.classIds ?? []) : h.classId ? [h.classId] : []);
-        const justThose = (ids: string[]) => ids.length === classes.length && classes.every((c) => ids.includes(c.id));
-        const mine = held.filter((h) => (!section || h.sectionId === section.id) && (!subject || h.subjectId === subject.id) && (classes.length === 0 || justThose(reaches(h))));
+        // A Section's own Class named beside it says which Section, not a second place.
+        const places = section && k.scope !== "classes" ? classes.filter((c) => c.id !== section.classId) : classes;
+        const justThose = (ids: string[]) => ids.length === places.length && places.every((c) => ids.includes(c.id));
+        const mine = held.filter((h) => (!section || h.sectionId === section.id) && (!subject || h.subjectId === subject.id) && (places.length === 0 || justThose(reaches(h))));
         // The ones an end on that day changes: no last day, or a later one (#647).
         const theirs = mine.filter((h) => endsAfter(h.to, day));
         if (theirs.length === 0) {
@@ -385,12 +387,21 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       if (!p.teachable) return not(`${p.name} can't sign in, or has left, so the Staff page can't give them a responsibility.`, "Can't be given it");
       // What a job can't be limited to is asked about, never dropped. Only the
       // school's own keeps a single Class beside it.
-      const named = [...classes.map((c) => c.name), ...(section ? [section.label] : []), ...(subject ? [subject.name] : [])];
-      const notFor = k.scope === "classes" ? Boolean(section || subject) : k.preset && (classes.length > 0 || Boolean(section) || (Boolean(subject) && k.scope !== "subject"));
-      if (notFor) {
-        return k.scope === "classes"
-          ? not(`${k.label} is given for Classes or for the whole school, not for ${andWords(named)} as named: ask the admin which Classes.`, "Which Classes?")
-          : not(`${k.label} can't be limited to ${andWords(named)}: ask the admin whether to give it as it is.`, "Can't be limited");
+      const forClasses = k.scope === "classes";
+      const cannot = [
+        ...(!forClasses && k.preset ? classes.map((c) => c.name) : []),
+        ...(section && (forClasses || k.preset) ? [section.label] : []),
+        ...(subject && (forClasses || (k.preset && k.scope !== "subject")) ? [subject.name] : []),
+      ];
+      if (cannot.length > 0) {
+        const limit = `${k.label} can't be limited to ${andWords(cannot)}`;
+        const without = `ask the admin before giving it without ${cannot.length > 1 ? "those" : "that"}.`;
+        // What it does take stays in the words, so it is not dropped on the second try.
+        const takes = forClasses ? classes.map((c) => c.name) : k.scope === "subject" && subject ? [subject.name] : [];
+        return not(
+          takes.length > 0 ? `${limit}, only to ${andWords(takes)}: ${without}` : forClasses ? `${limit}: it is given for Classes or for the whole school, so ask the admin which Classes.` : `${limit}: ${without}`,
+          "Can't be limited",
+        );
       }
       if (k.scope !== "classes" && classes.length > 1) return not(`${k.label} takes one Class at most: ask the admin which.`, "Which Class?");
       const klass = k.scope === "classes" ? null : (classes[0] ?? null);

@@ -125,9 +125,11 @@ describe("Rahat's School set-up, part 1's second half", () => {
   });
 
   it("asks which Classes get the Sections when only a first and last Class are named, never every Class", async () => {
-    const out = await run(asAdmin(), "add_in_bulk", { ...BULK, what: "sections", sectionNames: ["A"], from: "Class II", to: "Class III" });
-    expect(out.card).toBeUndefined();
-    expect(out.line).toBe("Which Classes?");
+    for (const part of [{ from: "Class II", to: "Class III" }, { from: "Class II" }, { to: "Class III" }]) {
+      const out = await run(asAdmin(), "add_in_bulk", { ...BULK, what: "sections", sectionNames: ["A"], ...part });
+      expect(out.card, JSON.stringify(part)).toBeUndefined();
+      expect(out.line).toBe("Which Classes?");
+    }
   });
 
   it("reads the school's subjects and how a Class is taught them", async () => {

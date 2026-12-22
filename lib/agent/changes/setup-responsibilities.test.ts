@@ -92,8 +92,10 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
   it("refuses a card for a job given for Classes that carries one Class outside its list, which would reach the whole school", async () => {
     const a = actions();
     const run = setupDutyRuntimes(a, now());
-    const lost = { ...IN_CHARGE, classId: uid(14), className: "Class IV", classIds: [], classNames: [] };
-    expect(await run.give_responsibility!.carryOut(lost, CTX)).toMatchObject({ ok: false });
+    for (const beside of [{ classId: uid(14), className: "Class IV" }, { sectionId: uid(41), section: "4-A" }, { subjectId: uid(71), subject: "Mathematics" }]) {
+      const lost = { ...IN_CHARGE, classIds: [], classNames: [], ...beside };
+      expect(await run.give_responsibility!.carryOut(lost, CTX), JSON.stringify(beside)).toMatchObject({ ok: false });
+    }
     expect(a.assignResponsibility).not.toHaveBeenCalled();
   });
 
