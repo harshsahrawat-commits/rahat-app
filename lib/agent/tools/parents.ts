@@ -46,7 +46,7 @@ import { CHILD_LEAVE_WORDS, leaveDays, leaveStanding, reasonGivenBy, reasonWords
 import { parentLeave } from "@/lib/children-leave/rows";
 import { collapseToDays, yearsIn, type AttendanceDay } from "@/lib/parent/attendance";
 import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents";
-import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
+import { readChildRemarkRows, toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
 import { toChildResults, type ResultRow } from "@/lib/parent/results";
 import { readData } from "@/lib/supabase/read-guard";
 import { readParentChildren, type ParentChild } from "../briefing";
@@ -134,7 +134,7 @@ export const REAL_PARENT_READS: ParentReads = {
     return toChildResults(readData(await db.rpc("parent_child_results", { stu: studentId })) ?? []).tests;
   },
   async remarks(db, studentId) {
-    return toChildRemarks(readData(await db.rpc("parent_child_remarks", { stu: studentId })) ?? []).meetings;
+    return toChildRemarks(await readChildRemarkRows(db, studentId)).meetings;
   },
   async documents(db, studentId) {
     return toChildDocuments(readData(await db.rpc("parent_child_documents", { p_student: studentId })) ?? []).documents;

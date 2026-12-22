@@ -16,9 +16,41 @@
  * a column never widens what a family is sent.
  */
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { readData } from "@/lib/supabase/read-guard";
 
 type RemarksRpcRow = Database["public"]["Functions"]["parent_child_remarks"]["Returns"][number];
+
+/** The most rows one request answers (supabase/config.toml, max_rows). */
+const PAGE = 1000;
+
+/**
+ * Every shared remark about the child, page after page in the function's own
+ * order, until a page comes back empty. A teacher may write several remarks
+ * in a subject through the term (Harsh, 5 December 2026, audit F-267), so a
+ * child's remarks over the years can pass the 1,000 rows one request answers,
+ * and one request would drop the oldest meetings without a word. A failed
+ * page throws (readData()).
+ */
+export async function readChildRemarkRows(db: SupabaseClient<Database>, studentId: string): Promise<RemarksRpcRow[]> {
+  const rows: RemarksRpcRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const page =
+      readData(
+        await db
+          .rpc("parent_child_remarks", { stu: studentId })
+          .order("shared_at", { ascending: false })
+          .order("subject", { ascending: true, nullsFirst: true })
+          .order("written_at", { ascending: true })
+          .order("written_by", { ascending: true })
+          .order("remark_id", { ascending: true })
+          .range(from, from + PAGE - 1),
+      ) ?? [];
+    if (page.length === 0) return rows;
+    rows.push(...page);
+  }
+}
 
 /** One shared remark, as a family sees it. */
 export type RemarkRow = {

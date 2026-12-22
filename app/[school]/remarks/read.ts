@@ -442,19 +442,24 @@ function wholeFirst(a: ChildRemark, b: ChildRemark): number {
 /** The remarks about a child the person may read, for the child's page. */
 export async function readChildRemarks(actor: StaffActor, studentId: string): Promise<ChildRemarks> {
   const { supabase, schoolId } = actor;
-  const [remarksRes, subjectsRes] = await Promise.all([
-    supabase
-      .from("remarks")
-      .select("id, writer_staff_id, writer_name, subject_id, body, written_at, shared_at")
-      .eq("school_id", schoolId)
-      .eq("student_id", studentId)
-      .order("shared_at", { ascending: false, nullsFirst: true }),
+  const [remarkRows, subjectsRes] = await Promise.all([
+    // A page at a time: with several remarks per subject (audit F-267) a child's remarks over the years can pass
+    // the 1,000 rows one request answers. The open ones and each meeting's are sorted below, so pages go by id.
+    forChildren([studentId], (piece, from, to) =>
+      supabase
+        .from("remarks")
+        .select("id, writer_staff_id, writer_name, subject_id, body, written_at, shared_at")
+        .eq("school_id", schoolId)
+        .in("student_id", piece)
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
   ]);
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
   const open: ChildRemark[] = [];
   const shared = new Map<string, ChildRemark[]>();
-  for (const r of readData(remarksRes) ?? []) {
+  for (const r of remarkRows) {
     const remark: ChildRemark = {
       id: r.id,
       writer: r.writer_name,

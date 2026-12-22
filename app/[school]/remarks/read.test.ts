@@ -14,7 +14,7 @@ import type { MarkGroup } from "../marks/read";
 
 vi.mock("@/lib/memory/operations", () => ({ aboutChild: vi.fn() }));
 
-import { readGroupRoster, readSectionRemarkCounts, readSectionRoster } from "./read";
+import { readChildRemarks, readGroupRoster, readSectionRemarkCounts, readSectionRoster } from "./read";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const SECTION = "bbbbbbbb-0000-4000-8000-000000000001";
@@ -95,5 +95,34 @@ describe("a teaching group's remarks list", () => {
       [DIYA, 1],
     ]);
     expect(supabase.callsFor("remarks")).toContainEqual({ table: "remarks", method: "range", args: [0, 999] });
+  });
+});
+
+describe("a child's remarks on the child's page", () => {
+  it("lists every remark about Aarav, page after page: 1,000 shared after the November meeting and the one Mrs Sharma has not shared yet (audit F-267)", async () => {
+    let pages = 0;
+    const shared = Array.from({ length: 1000 }, (_, i) => ({
+      id: `r${i}`,
+      writer_staff_id: "other",
+      writer_name: "Ravi Kumar",
+      subject_id: ENGLISH,
+      body: `Remark ${i}`,
+      written_at: "2026-11-10T05:30:00Z",
+      shared_at: "2026-11-21T10:00:00Z",
+    }));
+    const { actor: a, supabase } = actor({
+      "subjects.select": { data: [{ id: ENGLISH, name: "English" }] },
+      "remarks.select": () => {
+        pages += 1;
+        if (pages === 1) return { data: shared };
+        return {
+          data: pages === 2 ? [{ id: "mine", writer_staff_id: ME, writer_name: "Meena Sharma", subject_id: null, body: "Settles well.", written_at: "2026-12-10T05:30:00Z", shared_at: null }] : [],
+        };
+      },
+    });
+    const remarks = await readChildRemarks(a, AARAV);
+    expect(remarks.shared.map((m) => [m.sharedAt, m.remarks.length])).toEqual([["2026-11-21T10:00:00Z", 1000]]);
+    expect(remarks.open.map((r) => [r.id, r.mine])).toEqual([["mine", true]]);
+    expect(supabase.callsFor("remarks")).toContainEqual({ table: "remarks", method: "range", args: [1000, 1999] });
   });
 });
