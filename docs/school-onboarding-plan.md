@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-22 at 52ea2d8
+verified: 2026-12-22 at 27d644e
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -388,6 +388,7 @@ detail) wait for them.
 | 21 | How many days' notice does a family give before a child leaves? | `docs/leaving.md`, 5 Dec. A shorter notice warns and is never refused. | One number for the whole school (built). |
 | 22 | How many days can a leaver still open their own things after the last day? Staff: payslips, own files. Families: the child's pages and documents. | F-063 (staff, built, the question is not), #1187 (families: 90 days the same everywhere for now, F-065). | Staff 2 days, families 90. |
 | 23 | Who moves children into next year's Sections, and who decides each child's Section? | F-172, 5 Dec. A teacher the admin chooses holds the allotment job. | No default: the admin names the teacher. |
+| 34 | How long after a child leaves should Rahat keep the health details, staff notes, family messages and daily attendance? Report cards, marks, issued documents and fee receipts always stay. | 22 Dec. At least 12 months; your state may ask for longer (West Bengal has its aided schools keep attendance registers two years). Nothing goes until the admin confirms. The setting is built (`leaver_details_months`, `docs/leavers-details.md`); its screen and the deletion are not (#1715). | 12 months. |
 
 #### Guide 3: Teachers, Class teachers and the timetable
 
@@ -416,7 +417,7 @@ and the routes. Nothing here to answer now.
 - **Who answered each question** is kept with the answer; the case file stays the Rahat team's alone until the plan is approved (decision 18).
 - **Anything the school wants that Rahat cannot do yet** is listed apart as an unsupported request and goes to Harsh; Rahat never promises it.
 
-**Done when:** a team member can send questions 1 to 33 (as the rows
+**Done when:** a team member can send questions 1 to 34 (as the rows
 their guide holds) to the people the school lists, and every row of the
 week-two plan shows the school's answer or the default above.
 

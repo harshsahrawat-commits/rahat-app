@@ -11,7 +11,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a long leave's plan and who may collect a child early", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a long leave's plan, who may collect a child early and how long a leaver's details are kept", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -28,6 +28,7 @@ describe("the settings registry", () => {
       "leaver_access_days",
       "long_leave_plan_days",
       "early_collection",
+      "leaver_details_months",
     ]);
   });
 
@@ -36,7 +37,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, and to a plan for a leave of 15 days or more, and to early collection off until the school names who may collect", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, and to a plan for a leave of 15 days or more, and to early collection off until the school names who may collect, and to a leaver's details kept 12 months after the last day", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -53,6 +54,7 @@ describe("the settings registry", () => {
       leaverAccessDays: 2,
       longLeavePlanDays: 15,
       earlyCollection: null,
+      leaverDetailsMonths: 12,
     });
   });
 });
@@ -192,6 +194,15 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("long_leave_plan_days", "two weeks")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
+  it("accepts how long a leaver's details are kept only from 12 to 120 whole months, and an empty box is Rahat's 12 again", () => {
+    for (const v of [12, 24, 36, 120]) expect(isValidSettingValue("leaver_details_months", v), String(v)).toBe(true);
+    for (const v of [0, 11, 121, 12.5, "12", null]) expect(isValidSettingValue("leaver_details_months", v), String(v)).toBe(false);
+    expect(parseSettingInput("leaver_details_months", " 24 ")).toEqual({ ok: true, value: 24 });
+    expect(parseSettingInput("leaver_details_months", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("leaver_details_months", "6")).toEqual({ ok: false, reason: "out_of_range" });
+    expect(parseSettingInput("leaver_details_months", "one year")).toEqual({ ok: false, reason: "not_a_whole_number" });
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -220,6 +231,7 @@ describe("settingsFromRows", () => {
         { key: "leaver_access_days", value: 0 },
         { key: "long_leave_plan_days", value: 10 },
         { key: "early_collection", value: "parents_only" },
+        { key: "leaver_details_months", value: 24 },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -237,6 +249,7 @@ describe("settingsFromRows", () => {
       leaverAccessDays: 0,
       longLeavePlanDays: 10,
       earlyCollection: "parents_only",
+      leaverDetailsMonths: 24,
     });
   });
 
