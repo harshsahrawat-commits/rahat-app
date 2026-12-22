@@ -57,6 +57,17 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("Subha Shree sang.")).toBe("Subha Shree sang.");
     expect(spell("Shri Harsha led the team.", ["Sriharsha Reddy", "Harsh Verma"])).toBe("Shri Harsha led the team.");
     expect(spell("Om Prakaash led.", ["Omprakash Rao", "Prakash Jha"])).toBe("Om Prakaash led.");
+    // The first half is asked about too: alone, "Raama" would be Rama (review of #1586, round 6).
+    expect(spell("Raama Krishna led.", ["Ramakrishna Rao", "Rama Das"])).toBe("Raama Krishna led.");
+  });
+
+  it("leaves both words as heard also beside an everyday word, a third child's name, two children who fit, or a hyphen", () => {
+    // Each of these wrote the other child's name in round 6 of the review of #1586: San Gita, Om Prakash, Shri Harsh.
+    expect(spell("San Geeta sang.", ["Sangeeta Rao", "Gita Sen"])).toBe("San Geeta sang.");
+    expect(spell("San Deep sang.", ["Sandeep Rao", "Dip Sen"])).toBe("San Deep sang.");
+    expect(spell("Om Prakaash led.", ["Omprakash Rao", "Prakash Jha", "Om Patil"])).toBe("Om Prakaash led.");
+    expect(spell("Shri Harsha led.", ["Sriharsha Reddy", "Sreeharsha Rao", "Harsh Verma"])).toBe("Shri Harsha led.");
+    expect(spell("Shri-Harsha led.", ["Sriharsha Reddy", "Harsh Verma"])).toBe("Shri-Harsha led.");
   });
 
   it("never joins two heard words into one name, so no word is dropped: 'In Class VI Raaj', 'Hi Maani', 'In Class II Shaan'", () => {
