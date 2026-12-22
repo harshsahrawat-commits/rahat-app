@@ -486,16 +486,31 @@ export async function saveNoticePeriod(
   const { actor } = gate;
 
   // An empty "Family access" box writes Rahat's 90 rather than removing the
-  // row: the row's updated_at is the day the number changed, and a family's
-  // diary is never erased within seven days of a change (family_leaver_due(),
-  // migration 20261223140000), so going back to 90 must be dated too.
-  const familyLeaverValue =
-    familyLeaver.value === null ? { ok: true as const, value: DEFAULT_SETTINGS.familyLeaverAccessDays } : familyLeaver;
+  // row, but only over another number: the row's updated_at is the day the
+  // number changed, and a family's diary is never erased within seven days of
+  // a change (family_leaver_due(), migration 20261223140000), so going back to
+  // 90 must be dated too. A school that never chose a number, or already has
+  // 90, gets no row and no change in its history, so no erasure waits on a
+  // change nobody made (#1572 review).
+  let familyLeaverWrite = familyLeaverSent;
+  let familyLeaverValue: typeof familyLeaver = familyLeaver;
+  if (familyLeaverSent && familyLeaver.value === null) {
+    const { data: row, error } = await actor.supabase
+      .from("school_settings")
+      .select("value")
+      .eq("school_id", actor.schoolId)
+      .eq("key", "family_leaver_access_days")
+      .maybeSingle();
+    if (error) return failed("family_leaver_access_days read", error);
+    const standing = row ? Number(row.value) : null;
+    familyLeaverWrite = standing !== null && standing !== DEFAULT_SETTINGS.familyLeaverAccessDays;
+    familyLeaverValue = { ok: true as const, value: DEFAULT_SETTINGS.familyLeaverAccessDays };
+  }
   for (const [key, parsed] of [
     ["staff_notice_days", staff],
     ["family_notice_days", family],
     ...(leaverSent ? ([["leaver_access_days", leaver]] as const) : []),
-    ...(familyLeaverSent ? ([["family_leaver_access_days", familyLeaverValue]] as const) : []),
+    ...(familyLeaverWrite ? ([["family_leaver_access_days", familyLeaverValue]] as const) : []),
   ] as const) {
     if (parsed.value === null) {
       const cleared = await clearSetting(actor, key);
