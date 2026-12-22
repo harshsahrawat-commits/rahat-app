@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 336cf02b
+verified: 2026-12-26 at a0588361
 ---
 
 # How Rahat understands a school
@@ -778,6 +778,20 @@ yet.
   left and opened again no longer points at her (`last_closed_on` keeps the day).
 - **Who sees them:** every member of staff of the school, as they see who is in
   which Section; a family its own child's groups, with who is in charge.
+- **A house has points, and only the admin and the principal see every
+  house's** (the owner, 22 December 2026; `house_points`, migration
+  `20261224020000`). The admin writes
+  what the houses earned or lost at one event together, for today or an earlier
+  day of the year, with a line saying what for; a save sent twice counts once,
+  and points written by mistake are taken back, stay on record and no longer
+  count. A total is that of the session the admin has made the current one, so
+  it begins again with that change, not by itself on 1 April. The principal
+  sees every house's total and changes none: what each was for, giving points
+  and taking them back stay the admin's. A vice principal or in-charge of some
+  Classes only is not the principal here. A House master or mistress sees the
+  total of her own house, and a family that of the house its child is in;
+  nobody else sees any, and the database refuses it (`house_points_totals()`,
+  `parent_child_house_points()`). Nothing ranks the houses or names a champion.
 
 ## 8. Time and events
 
@@ -2531,6 +2545,7 @@ Sketches only. Each is confirmed or corrected when it is built.
 | Rooms and labs | Built as `rooms` (school, name; no kind yet), named on lessons; `docs/timetable.md` |
 | Houses, clubs and teams | Built as `student_groups` (school, kind, name, colour, note, `closed_on`), `student_group_members` and `student_group_posts`, both dated; staff duties through `responsibility_assignments.student_group_id` |
 | Wings, campuses and shifts | School lists referenced from `class_levels`, `sections` and staff; a separately recognised school is its own `schools` row |
+| A house's points | Built as `house_points` (house, day, points up or down, what for, who gave them, and when and by whom they were taken back) |
 | Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
 | Transfer certificates | Built from `student_admissions`, `enrollments`, `subject_enrollments` and `attendance`; the issued certificate is kept as a write-once document |
 | Promotion | A year-end screen that ends this session's places (`promoted` or `repeated`) and creates the next session's places, with each child's next Section chosen by the school |

@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-26 at 336cf02b
+verified: 2026-12-26 at a0588361
 ---
 # When someone leaves the school
 
@@ -588,6 +588,8 @@ A family's "90 days" in the rows below are the school's own number of days after
 | homework | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | homework_not_done | student_id | child | kept | That a piece was not done stays with it; his family reads it for as long as it reads his homework, the last 30 days before his last day. | `homework_for_child()` |
 | homework_not_done | marked_by | staff | kept | A record of who did it, kept with their name. |  |
+| house_points | given_by | staff | kept | A record of who did it, kept with their name. |  |
+| house_points | taken_back_by | staff | kept | A record of who did it, kept with their name. |  |
 | identity_claims | student_id | child | kept | Where each fact about him came from; kept, never rewritten. |  |
 | identity_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | import_records | rahat_id | several | kept | Which Rahat record an imported child or member of staff became; kept, so a second import does not add them again. |  |

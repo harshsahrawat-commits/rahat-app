@@ -8247,6 +8247,77 @@ export type Database = {
           },
         ]
       }
+      house_points: {
+        Row: {
+          created_at: string
+          given_by: string | null
+          given_on: string
+          group_id: string
+          id: string
+          points: number
+          reason: string | null
+          request_key: string
+          school_id: string
+          taken_back_at: string | null
+          taken_back_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          given_by?: string | null
+          given_on: string
+          group_id: string
+          id?: string
+          points: number
+          reason?: string | null
+          request_key: string
+          school_id: string
+          taken_back_at?: string | null
+          taken_back_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          given_by?: string | null
+          given_on?: string
+          group_id?: string
+          id?: string
+          points?: number
+          reason?: string | null
+          request_key?: string
+          school_id?: string
+          taken_back_at?: string | null
+          taken_back_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "house_points_given_by_school_id_fkey"
+            columns: ["given_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "house_points_group_id_school_id_fkey"
+            columns: ["group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "house_points_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "house_points_taken_back_by_school_id_fkey"
+            columns: ["taken_back_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       identity_claims: {
         Row: {
           claim_type: string
@@ -17413,6 +17484,11 @@ export type Database = {
         Args: { p_leave: string; p_note?: string | null; p_reason: string }
         Returns: undefined
       }
+      // Kept by hand: the line and the day are optional.
+      give_house_points: {
+        Args: { p_key: string; p_on?: string | null; p_points: Json; p_reason?: string | null; p_school: string }
+        Returns: number
+      }
       // Kept by hand: the note is optional.
       give_leaving_notice: {
         Args: { p_key: string; p_last_day: string; p_note: string | null; p_school: string }
@@ -17595,6 +17671,8 @@ export type Database = {
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       heads_department_today: { Args: { p_department: string; p_staff: string; s: string }; Returns: boolean }
       holds_ability: { Args: { p_code: string; s: string }; Returns: boolean }
+      house_points_this_year: { Args: { p_house: string }; Returns: number }
+      house_points_totals: { Args: { p_school: string }; Returns: { group_id: string; points: number }[] }
       // Kept by hand: the row with no house counts the children who have none
       // yet; Postgres records no nullability for a RETURNS TABLE column.
       houses_by_section: {
@@ -18668,6 +18746,8 @@ export type Database = {
           subject: string
         }[]
       }
+      // Kept by hand as nullable: a child may be in no house.
+      parent_child_house_points: { Args: { stu: string }; Returns: number | null }
       // Kept by hand: the family's words are empty when none were written or the
       // school recorded the leave, and the taking back is empty until someone
       // takes it back; Postgres records no nullability for a RETURNS TABLE column.
@@ -20204,6 +20284,7 @@ export type Database = {
         Returns: undefined
       }
       take_back_child_leaving: { Args: { p_notice: string }; Returns: undefined }
+      take_back_house_points: { Args: { p_entry: string }; Returns: undefined }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
       take_back_leaving_notice: { Args: { p_notice: string }; Returns: undefined }
       take_child_off_bus: {
