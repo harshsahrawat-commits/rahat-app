@@ -21,6 +21,7 @@
 
 import { z } from "zod";
 import { readResponsibilities, readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
+import { addDays } from "@/lib/calendar/days";
 import { formatDate } from "@/lib/dates";
 import { readData } from "@/lib/supabase/read-guard";
 import { oneClassNamed } from "@/lib/school/presets";
@@ -409,8 +410,13 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
             ? not(`${p.name} holds ${andWords(otherwise.map(r.what))}, not just what was named, and an end ends all of it: ask the admin.`, "Held differently")
             : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
         }
-        if (theirs.length > 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
-        const h = theirs[0]!;
+        // Two rows may both fit what was named, such as one for Class I and one for
+        // Class I and Mathematics: the one that names nothing more is the one meant,
+        // or the wider row could never be ended (#1611's review).
+        const exactly = theirs.filter((h) => (section || h.sectionId === null) && (subject || h.subjectId === null) && (placesNamed || (reaches(h).every((id) => id === section?.classId) && (h.departmentIds ?? []).length === 0)));
+        const one = theirs.length === 1 ? theirs : exactly;
+        if (one.length !== 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
+        const h = one[0]!;
         if (day < h.from) return not(`${p.name} has held it since ${formatDate(h.from)}: their last day can't be before that.`, "Before it started");
         const what = r.what(h);
         const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day, until: h.to });
@@ -455,11 +461,15 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       // its list and departments alone, none being the whole school (#1578), and
       // what a person's rows reach together counts; any other reaches its one Class
       // and subject together, a place left empty reaching every one.
-      const open = r.held.filter((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day) && h.sectionId === (section?.id ?? null));
+      const live = r.held.filter((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day));
+      const open = live.filter((h) => h.sectionId === (section?.id ?? null));
       const holds = (rows: DutyHeld[]) => `${p.name} already holds ${andWords(rows.map(r.what))}`;
       // In a Section the database keeps one of a job a person holds, whatever else it names.
       if (section && open.length > 0) return not(`${holds(open)}.`, "Already holds it");
-      if (open.length > 0) {
+      // Held outside any Section for the whole school, or for that Section's Class, it reaches the Section already.
+      const reachesSection = section && live.find((h) => h.sectionId === null && (h.classId === null || h.classId === section.classId) && (h.subjectId === null || h.subjectId === subject?.id) && (h.classIds ?? []).length === 0 && (h.departmentIds ?? []).length === 0);
+      if (reachesSection) return not(`${holds([reachesSection])}.`, "Already holds it");
+      if (live.length > 0) {
         const placesOf = (h: DutyHeld): (string | null)[] => (forClasses ? [...(h.classIds ?? []), ...(h.departmentIds ?? [])] : [h.classId, h.subjectId]);
         const asked: (string | null)[] = forClasses ? [...classes.map((c) => c.id), ...departments.map((d) => d.id)] : [klass?.id ?? null, subject?.id ?? null];
         const none = (places: readonly (string | null)[]) => places.every((x) => x === null);
@@ -480,10 +490,15 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
           const wider = open.find((h) => placesOf(h).every((x, i) => x === null || x === asked[i]));
           if (wider) return not(`${holds([wider])}.`, "Already holds it");
         }
-        // Nothing named while they hold it somewhere: which other ones, never the whole school instead (#1557).
-        if (none(asked)) {
-          const which = forClasses ? (k.code === "leave_approver" ? "Classes or departments" : "Classes") : k.scope === "subject" ? "subject" : "Class or subject";
-          return not(`${holds(open)}: ask the admin which other ${which}, or end ${open.length > 1 ? "those" : "that one"} first to give it for the whole school.`, "Already holds it");
+        // Nothing named while they hold it somewhere, in a Section too: which other ones, never the whole school instead (#1557).
+        // The whole school can start only the day after their last one ends, so that day is named, never "end it" again.
+        if (!section && none(asked)) {
+          const which = forClasses ? (k.code === "leave_approver" ? "Classes or departments" : "Classes") : k.scope === "subject" ? "subject" : "Class, Section or subject";
+          const ends = live.every((h) => h.to !== null) ? live.map((h) => h.to!).sort().at(-1)! : null;
+          const whole = ends
+            ? `give it for the whole school from ${formatDate(addDays(ends, 1))}, the day after ${live.length > 1 ? "they end" : "it ends"}`
+            : `end ${live.length > 1 ? "those" : "that one"} first and give it for the whole school from the day after ${live.length > 1 ? "their" : "its"} last day`;
+          return not(`${holds(live)}: ask the admin which other ${which}, or ${whole}.`, "Already holds it");
         }
       }
       const c = ResponsibilityGive.safeParse({

@@ -242,7 +242,9 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     it("asks which other Classes when none are named while she holds it for Class I, never reaching the whole school instead", async () => {
       const none = await give({}, holding(forClassI));
       expect(none.card).toBeUndefined();
-      expect(none.output).toEqual({ notProposed: "Sunita Teacher Test already holds Leave approver (Class I): ask the admin which other Classes or departments, or end that one first to give it for the whole school." });
+      expect(none.output).toEqual({
+        notProposed: "Sunita Teacher Test already holds Leave approver (Class I): ask the admin which other Classes or departments, or end that one first and give it for the whole school from the day after its last day.",
+      });
     });
 
     it("gives Sunita Head of department for English while she is Head of department for Mathematics, and refuses Mathematics again", async () => {
@@ -252,7 +254,7 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
       expect((await give({ responsibility: "Head of department", subject: "Maths" }, { subjects })).output).toEqual({ notProposed: "Sunita Teacher Test already holds Head of department (Mathematics)." });
       // No subject named: which other subject is asked, as for Classes.
       expect((await give({ responsibility: "Head of department" }, { subjects })).output).toEqual({
-        notProposed: "Sunita Teacher Test already holds Head of department (Mathematics): ask the admin which other subject, or end that one first to give it for the whole school.",
+        notProposed: "Sunita Teacher Test already holds Head of department (Mathematics): ask the admin which other subject, or end that one first and give it for the whole school from the day after its last day.",
       });
     });
 
@@ -281,6 +283,55 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     it("counts only what she still holds on the day it would start: one ended before then is no reason to refuse", async () => {
       const ended = at(86, 62, "leave_approver", { classIds: [uid(11)], to: "2026-11-01" });
       expect((await give({ className: "Class I" }, holding(ended))).card).toMatchObject({ proposal: { classIds: [uid(11)] } });
+    });
+
+    it("names the day it can be given for the whole school once Sunita's Leave approver for Class I has a last day, so ending it today never asks to end it again", async () => {
+      const endsToday = holding(at(86, 62, "leave_approver", { classIds: [uid(11)], to: "2026-11-05" }));
+      expect((await give({}, endsToday)).output).toEqual({
+        notProposed: "Sunita Teacher Test already holds Leave approver (Class I): ask the admin which other Classes or departments, or give it for the whole school from 6 Nov 2026, the day after it ends.",
+      });
+      expect((await give({ on: "2026-11-06" }, endsToday)).card).toMatchObject({ tool: "give_responsibility", proposal: { classIds: [], departmentIds: [], from: "2026-11-06" } });
+    });
+
+    it("asks which other Class, Section or subject when the school's own Quiz club is asked with nothing named while Sunita holds it in 4-A, never the whole school instead", async () => {
+      const inSection = holding(at(87, 62, "quiz_club", { sectionId: uid(41) }));
+      const none = await give({ responsibility: "Quiz club" }, inSection);
+      expect(none.card).toBeUndefined();
+      expect(none.output).toEqual({
+        notProposed: "Sunita Teacher Test already holds Quiz club (4-A): ask the admin which other Class, Section or subject, or end that one first and give it for the whole school from the day after its last day.",
+      });
+      // Another Section, or a Class, is somewhere else.
+      expect((await give({ responsibility: "Quiz club", section: "4-B" }, inSection)).card).toMatchObject({ proposal: { sectionId: uid(42) } });
+    });
+
+    it("refuses the school's own Quiz club in 4-A while Sunita holds it for the whole school or for Class IV, and gives it there while she holds it for Class I", async () => {
+      const asked = { responsibility: "Quiz club", section: "4-A" };
+      const whole = await give(asked, holding(at(87, 62, "quiz_club")));
+      expect(whole.card).toBeUndefined();
+      expect(whole.output).toEqual({ notProposed: "Sunita Teacher Test already holds Quiz club." });
+      expect((await give(asked, holding(at(87, 62, "quiz_club", { classId: uid(14) })))).output).toEqual({ notProposed: "Sunita Teacher Test already holds Quiz club (Class IV)." });
+      expect((await give(asked, holding(at(87, 62, "quiz_club", { classId: uid(11) })))).card).toMatchObject({ proposal: { sectionId: uid(41) } });
+    });
+  });
+
+  // #1611's review: a second row Rahat gave beside a narrower one must still be one an end can pick.
+  describe("ending one of two rows of the school's own Quiz club that Sunita (teacher) holds", () => {
+    const end = (over: object, ...rows: DutyHeld[]) => give({ do: "end", responsibility: "Quiz club", ...over }, { held: vi.fn(async () => [...HELD, ...rows]) });
+
+    it("ends the one for all of Class I when the admin names Class I alone, and the one for Class I and Mathematics when Mathematics is named too", async () => {
+      const both = [at(87, 62, "quiz_club", { classId: uid(11), subjectId: uid(71) }), at(88, 62, "quiz_club", { classId: uid(11) })];
+      expect((await end({ className: "Class I" }, ...both)).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(88) } });
+      expect((await end({ className: "Class I", subject: "Maths" }, ...both)).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(87) } });
+    });
+
+    it("ends the one for Mathematics in every Class when the admin names Mathematics alone, beside one for Class I and Mathematics", async () => {
+      const both = [at(87, 62, "quiz_club", { classId: uid(11), subjectId: uid(71) }), at(88, 62, "quiz_club", { subjectId: uid(71) })];
+      expect((await end({ subject: "Maths" }, ...both)).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(88) } });
+    });
+
+    it("still asks which one when nothing named matches either row exactly", async () => {
+      const two = [at(87, 62, "quiz_club", { sectionId: uid(41) }), at(88, 62, "quiz_club", { classId: uid(11) })];
+      expect((await end({}, ...two)).output).toMatchObject({ several: "Sunita Teacher Test holds Quiz club more than once: ask the admin which." });
     });
   });
 
