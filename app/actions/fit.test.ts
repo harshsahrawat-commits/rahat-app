@@ -86,7 +86,7 @@ describe("readFitRequest", () => {
       { id: REQ, words: SENT.words, updatedAt: SENT.updated_at, teamWords: null },
     );
     expect(db.callsFor("rpc.fit_request_read")[0]!.args).toEqual([
-      { p_request: REQ, p_run: "run-1", p_cards: ["card-1"], p_rule: null, p_words: "Mr Amit Kumar (teacher) can also see 5-A's published marks." },
+      { p_request: REQ, p_run: "run-1", p_cards: ["card-1"], p_rule: null, p_words: "Mr Amit Kumar (teacher) can also see 5-A's published marks.", p_read_at: SENT.updated_at },
     ]);
   });
 
@@ -94,7 +94,7 @@ describe("readFitRequest", () => {
     const { db } = asking({ "fit_requests.select": { data: SENT, error: null }, "fit_request_answers.select": { data: [], error: null } });
     mockRunReading.mockResolvedValue({ runId: "run-2", cards: [], rule: "unpublished_marks", words: "" });
     expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
-    expect(db.callsFor("rpc.fit_request_read")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-2", p_cards: [], p_rule: "unpublished_marks", p_words: null }]);
+    expect(db.callsFor("rpc.fit_request_read")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-2", p_cards: [], p_rule: "unpublished_marks", p_words: null, p_read_at: SENT.updated_at }]);
   });
 
   it("prepares a request the Rahat team asked Rahat to prepare, from the team's latest words", async () => {
@@ -122,7 +122,7 @@ describe("readFitRequest", () => {
     });
     mockRunReading.mockResolvedValue({ unfinished: true, runId: "run-4" });
     expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
-    expect(db.callsFor("rpc.fit_reading_failed")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-4" }]);
+    expect(db.callsFor("rpc.fit_reading_failed")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-4", p_read_at: "2026-12-10T01:00:00Z" }]);
     expect(db.callsFor("rpc.fit_request_read")).toEqual([]);
   });
 
@@ -135,7 +135,34 @@ describe("readFitRequest", () => {
     });
     mockRunReading.mockResolvedValue({ runId: "run-5", cards: ["card-5"], rule: null, words: "Mr Amit Kumar (teacher) sees 5-A's published marks." });
     expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
-    expect(db.callsFor("rpc.fit_reading_failed")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-5" }]);
+    expect(db.callsFor("rpc.fit_reading_failed")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-5", p_read_at: SENT.updated_at }]);
+  });
+
+  it("the Rahat team corrects its Ready while Rahat prepares the change from the first one: the reading keeps nothing and the page is drawn again, so Rahat prepares it from the corrected words (#1709)", async () => {
+    const TEAM_SAID = { side: "team", kind: "prepare", words: "Give him marks.see_published.", written_at: "1" };
+    const { db } = asking({
+      "fit_requests.select": { data: { ...SENT, state: "to_prepare", readings: 1, updated_at: "2026-12-10T01:00:00.123456+00:00" }, error: null },
+      "fit_request_answers.select": { data: [TEAM_SAID], error: null },
+      "rpc.fit_request_read": { data: null, error: { code: "23514", hint: "fit_not_open", message: "the request changed after the reading read it" } },
+      "rpc.fit_reading_failed": { data: "to_prepare", error: null },
+    });
+    mockRunReading.mockResolvedValue({ runId: "run-7", cards: ["card-7"], rule: null, words: "Mr Amit Kumar (teacher) sees 5-A's published marks." });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
+    // The database is told the request as this reading read it, to the microsecond, and so is the let-go.
+    expect(db.callsFor("rpc.fit_request_read")[0]!.args).toEqual([
+      { p_request: REQ, p_run: "run-7", p_cards: ["card-7"], p_rule: null, p_words: "Mr Amit Kumar (teacher) sees 5-A's published marks.", p_read_at: "2026-12-10T01:00:00.123456+00:00" },
+    ]);
+    expect(db.callsFor("rpc.fit_reading_failed")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-7", p_read_at: "2026-12-10T01:00:00.123456+00:00" }]);
+    expect(console.error).not.toHaveBeenCalled();
+
+    // The same when that preparing broke off: the request stays with Rahat for the corrected words, and the page is drawn again.
+    asking({
+      "fit_requests.select": { data: { ...SENT, state: "to_prepare", readings: 1, updated_at: "2026-12-10T01:00:00Z" }, error: null },
+      "fit_request_answers.select": { data: [TEAM_SAID], error: null },
+      "rpc.fit_reading_failed": { data: "to_prepare", error: null },
+    });
+    mockRunReading.mockResolvedValue({ unfinished: true, runId: "run-8" });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
   });
 
   it("runs no reading for a request already read or answered, nor for one she cannot read, and keeps nothing when the reading did not finish", async () => {
@@ -153,7 +180,7 @@ describe("readFitRequest", () => {
     mockRunReading.mockResolvedValue({ unfinished: true, runId: "run-6" });
     expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: false });
     expect(db.callsFor("rpc.fit_request_read")).toEqual([]);
-    expect(db.callsFor("rpc.fit_reading_failed")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-6" }]);
+    expect(db.callsFor("rpc.fit_reading_failed")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-6", p_read_at: SENT.updated_at }]);
     // A second press while the first reading runs started no run, and lets nothing go.
     const second = asking({ "fit_requests.select": { data: SENT, error: null }, "fit_request_answers.select": { data: [], error: null } });
     mockRunReading.mockResolvedValue({ unfinished: true, runId: null });
