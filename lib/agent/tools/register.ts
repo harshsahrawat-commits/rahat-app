@@ -652,6 +652,21 @@ const OPENING_SMALL = new Set(
   ].map((w) => w.normalize("NFC")),
 );
 
+/**
+ * First words that make an opening a question even with no question mark, or a request for something given rather
+ * than entered: "Is everyone present in 4-A today", "Are 4-A's test marks out", "Did you mark 4-A's attendance",
+ * "Give 4-A's attendance" (part 56's third reading of #1744). An opening never starts this way when it asks to enter.
+ */
+const NOT_AN_OPENING_FIRST = new Set(["is", "are", "am", "did", "does", "has", "have", "give", "get"]);
+
+/**
+ * Words that refuse a sheet or tell what already happened, wherever they stand in an opening, so the opening asks to
+ * enter nothing: "Do not mark 4-A's attendance today", "Take no attendance for 4-A today", "Everyone was present in
+ * 4-A", "4-A की हाज़िरी आज नहीं लेनी है" (part 56's third reading of #1744). Said while going on with a sheet they
+ * stay allowed ("roll 4 is not here").
+ */
+const REFUSES_OR_TELLS = new Set(["no", "not", "nahi", "isnt", "wasnt", "was", "were", "नहीं", "मत"].map((w) => w.normalize("NFC")));
+
 /** Words that turn "Enter ... test" into making a test, not entering its marks: "Enter a new test for 4-A". */
 const MAKES_A_TEST = new Set(["a", "an", "new", "another"]);
 
@@ -663,12 +678,16 @@ const MAKES_A_TEST = new Set(["a", "an", "new", "another"]);
  * "Add marks for 4-A's Unit Test 2" ask to enter; "Can you take me to 4-A's attendance?", "Don't mark 4-A's attendance
  * yet", "Mrs Rao will take 4-A's attendance today" and "Put 4-A's test on the calendar" do not, without a list of what
  * to refuse. After "Enter" or "Fill", one or two words may also name the test or subject, straight before the sheet's
- * word ("Fill 4-A's Maths test marks", "Enter Half Yearly exam marks for 4-A"), unless they make a new test.
+ * word ("Fill 4-A's Maths test marks", "Enter Half Yearly exam marks for 4-A"), unless they make a new test. A status
+ * and "is", "was" or "not" go on with a sheet, so an opening that starts as a question or a "give", or holds a word
+ * that refuses or tells (`NOT_AN_OPENING_FIRST`, `REFUSES_OR_TELLS`), is refused before the rest is read: "Do not mark
+ * 4-A's attendance today", "Is everyone present in 4-A today" (part 56's third reading of #1744).
  */
 function asksToEnter(opening: string, label: string, entering: ReadonlySet<string>, names: readonly string[]): boolean {
   const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const ownSection = new RegExp("(?<![\\p{L}\\p{N}])(?:class\\s+)?" + tokens(label).map(escape).join("[\\s-]*(?:section\\s+)?") + "(?:['\u2019]?s)?(?![\\p{L}\\p{N}])", "iu");
   let said = plainWords(opening.replace(OPENING_LEAD, "").replace(ownSection, " "));
+  if (NOT_AN_OPENING_FIRST.has(said[0] ?? "") || said.some((w) => REFUSES_OR_TELLS.has(w))) return false;
   const verb = OPENING_VERBS.has(said[0] ?? "") ? said[0]! : null;
   if (verb) said = said.slice(1);
   if (!said.some((w) => entering.has(w))) return false;
