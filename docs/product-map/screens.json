@@ -14225,7 +14225,13 @@
      "label": "Show family, then Show family to confirm (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:147"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:157"
+    },
+    {
+     "label": "Mistake, then Mark mistake (on a slip signed on paper, in 'Signed forms')",
+     "does": "For whoever recorded the slip, while still on the staff, and the admin: marks a slip recorded beside the wrong child a mistake, once asked to be sure. The record stays with who marked it and when, and the mark is never taken off; the slip leaves the list, and unless another answer of the family stands, the family shows again under 'Families who haven't done it' and may sign on Rahat (the coordinator's choice of 22 December 2026, for Harsh to overrule)",
+     "calls": "app/actions/paper-forms.markPaperFormMistake",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:204"
     },
     {
      "label": "Add / Change, then Save (beside 'APAAR ID' or 'PEN')",
@@ -14402,28 +14408,28 @@
      "label": "Download PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:126",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:144",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:132",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:150",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
     },
     {
      "label": "Download photo (in 'Signed forms')",
      "to": null,
      "when": "Each slip the child's family signed in ink that the school recorded, for whoever may read it (should-have a80)",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:181",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:200",
      "toNote": "the photo or scan of the slip, through /api/paper/<record>, which reads the record as the person"
     },
     {
      "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:185",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:210",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -14443,7 +14449,7 @@
      "label": "Download (in 'From the family')",
      "to": null,
      "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:206",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:242",
      "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],
@@ -16583,7 +16589,14 @@
     "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.', or for the admin 'Change this in School set-up.', the link opening Staff",
     "The side menu, where 'Your Class' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
-   "actions": [],
+   "actions": [
+    {
+     "label": "Signed on paper, then Save (beside a family under 'Families who haven't done it')",
+     "does": "For whoever follows that family's answer to the notice (its sender, its holder once the sender has left, the principal, the admin, or the child's Class teacher today), beside a family still to sign: records the slip the family signed in ink, with its photo or scan (a JPEG, PNG or PDF of up to 10 MB) and the answer ticked on it (Gave consent or No consent; No consent when the parents ticked different answers); the family then counts as done and leaves the list (should-have a80)",
+     "calls": "app/actions/paper-forms.recordPaperForm",
+     "at": "app/[school]/notices/PaperSlip.tsx:64"
+    }
+   ],
    "leadsTo": [
     {
      "label": "A Section's button (more than one)",
@@ -17943,6 +17956,12 @@
      "does": "On a notice to staff that carries a template, in place of Done: Rahat prints the person's copy as last saved, exactly as Download makes a PDF, keeps it named with them, and gives it to the sender only; the notice is done for them, and the newest submission counts",
      "calls": "app/actions/notice-copies.submitNoticeCopy",
      "at": "app/[school]/notices/[noticeId]/NoticeCopy.tsx:75"
+    },
+    {
+     "label": "Signed on paper, then Save (beside a family under 'Families who haven't done it')",
+     "does": "For whoever follows that family's answer to the notice (its sender, its holder once the sender has left, the principal, the admin, or the child's Class teacher today), beside a family still to sign: records the slip the family signed in ink, with its photo or scan (a JPEG, PNG or PDF of up to 10 MB) and the answer ticked on it (Gave consent or No consent; No consent when the parents ticked different answers); the family then counts as done and leaves the list (should-have a80)",
+     "calls": "app/actions/paper-forms.recordPaperForm",
+     "at": "app/[school]/notices/PaperSlip.tsx:64"
     }
    ],
    "leadsTo": [

@@ -1,7 +1,9 @@
 // User journeys about forms families sign (docs/user-journeys.md, journey 28):
 // a family that returns the printed slip signed in ink counts as done once the
 // teacher records it, with a photo of the slip (should-have a80; Harsh, 22
-// December 2026, option a; docs/documents.md, "A form signed on paper"). What
+// December 2026, option a; docs/documents.md, "A form signed on paper"), and a
+// slip marked a mistake leaves the family asked again (the coordinator's
+// choice of 22 December 2026, for Harsh to overrule). What
 // it expects comes from that decision, never from what the code happens to do.
 import { testLimit } from "../lib/test-time";
 import { SCHOOL, expect, nextSchoolDay, setPrefix, step, test, today, walks } from "./kit";
@@ -9,7 +11,7 @@ import { SCHOOL, expect, nextSchoolDay, setPrefix, step, test, today, walks } fr
 /** The first bytes of a JPEG photo: Rahat's server checks a slip's photo is the type it claims to be. */
 const SLIP_PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
 
-test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip consent form to sign, records Aarav's slip signed on paper with its photo, and Aarav's family is done", async ({ cast }) => {
+test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip consent form to sign, records Aarav's slip signed on paper with its photo, and Aarav's family is done; once Tarun marks the slip a mistake, they are asked again", async ({ cast }) => {
   walks("/[school]/admin/documents", "/[school]/workspace", "/[school]/workspace/[documentId]", "/[school]/notices/new", "/[school]/notices/[noticeId]", "/[school]/students", "/[school]/students/[studentId]");
   const child = "Aarav Test";
   const form = "Science centre trip consent";
@@ -76,6 +78,7 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
   });
 
   const answers = tarun.getByRole("region", { name: "The form" });
+  const noticePage = tarun.url();
   await step("Step 5: The form's answers count Aarav's family as signed, I give consent on paper today, with the slip's photo to download", async () => {
     await expect(answers.getByText(/^1 family has signed: 1 gave consent, 0 did not\.$/)).toBeVisible();
     const row = answers.getByRole("listitem").filter({ hasText: child });
@@ -85,14 +88,28 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
     expect(photo.headers()["content-type"]).toBe("image/jpeg");
   });
 
-  await step("Finish: Aarav's page lists the form under Signed forms, signed on paper, with the photo", async () => {
+  const documents = tarun.getByRole("region", { name: "Documents" });
+  await step("Step 6: Aarav's page lists the form under Signed forms, signed on paper, with the photo and Mistake for Tarun, who recorded it", async () => {
     await tarun.goto(`${SCHOOL}/students`);
     const find = tarun.getByRole("search").filter({ has: tarun.getByRole("searchbox", { name: "Find child" }) });
     await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
     await find.getByRole("button", { name: "Find", exact: true }).click();
     await tarun.getByRole("link", { name: `Open ${child}'s record` }).click();
-    const signed = tarun.getByRole("region", { name: "Documents" }).getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" }).first();
+    const signed = documents.getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" }).first();
     await expect(signed.getByText(/^Answer: I give consent$/)).toBeVisible();
     await expect(signed.getByRole("link", { name: "Download photo" })).toBeVisible();
+    await expect(signed.getByRole("button", { name: `Mistake: ${form}` })).toBeVisible();
+  });
+
+  // The slip was another child's after all (the coordinator's choice, 22 December 2026, for Harsh to overrule):
+  // marked a mistake, it stays on record, and Aarav's family is asked to sign again.
+  await step("Finish: Tarun presses Mistake and Mark mistake; the form leaves Aarav's Signed forms, and Aarav is back under Families who haven't done it", async () => {
+    const signed = documents.getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" }).first();
+    await signed.getByRole("button", { name: `Mistake: ${form}` }).click();
+    await expect(signed.getByText(/^Was this slip recorded for the wrong child\?/)).toBeVisible();
+    await signed.getByRole("button", { name: "Mark mistake", exact: true }).click();
+    await expect(documents.getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" })).toHaveCount(0, { timeout: testLimit(15_000) });
+    await tarun.goto(noticePage);
+    await expect(waiting.getByRole("button", { name: `Signed on paper: ${child}` })).toBeVisible();
   });
 });
