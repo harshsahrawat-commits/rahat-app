@@ -13,6 +13,7 @@ import {
   parentLabel,
   updatedBy,
   valueShown,
+  whoKey,
   type ChildDetails,
   type ChildField,
   type FamilyParent,
@@ -37,7 +38,7 @@ const CHANGES_SHOWN = 5;
  * the family, so the first change of a visit asks "Who is this?", naming the
  * parents this sign-in may speak for, and the record says "Updated by Sunita
  * Mehta (mother), 3 January" (plan reading 2). The pick is kept for the visit
- * only (the browser tab's session), so the next person to open the page on a
+ * only (the browser tab's session) and only for that sign-in, so the next person to open the page on a
  * shared phone is asked again. With one such parent there is nothing to ask.
  *
  * The family's address is one for the family and shows on every child's page
@@ -64,10 +65,10 @@ export default function DetailsSection({
   /** Called after the child's name changes, so the page's heading reads it again. */
   onNameChanged: () => void;
 }) {
-  const [result, setResult] = useState<Loaded<{ today: string; details: ChildDetails }> | null>(null);
+  const [result, setResult] = useState<Loaded<{ today: string; signedIn: string; details: ChildDetails }> | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [who, setWho] = useWho(schoolId);
+  const [who, setWho] = useWho(schoolId, result?.ok ? result.value.signedIn : "");
 
   const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
   useEffect(() => {
@@ -134,11 +135,20 @@ export default function DetailsSection({
   );
 }
 
-/** The parent this visit speaks as, kept in the tab's session storage per school: asked once per visit (plan reading 2). */
-function useWho(schoolId: string): [string | null, (id: string | null) => void] {
-  const key = `rahat:family-who:${schoolId}`;
+/**
+ * The parent this visit speaks as, kept in the tab's session storage per school
+ * and per sign-in: asked once per visit (plan reading 2), and asked again when
+ * someone else signs in on the same tab. Until the page knows who is signed in,
+ * nothing is remembered.
+ */
+function useWho(schoolId: string, signedIn: string): [string | null, (id: string | null) => void] {
+  const key = signedIn ? whoKey(schoolId, signedIn) : null;
   const [who, setWhoState] = useState<string | null>(null);
   useEffect(() => {
+    if (!key) {
+      setWhoState(null);
+      return;
+    }
     try {
       setWhoState(window.sessionStorage.getItem(key));
     } catch {
@@ -148,6 +158,7 @@ function useWho(schoolId: string): [string | null, (id: string | null) => void] 
   const setWho = useCallback(
     (id: string | null) => {
       setWhoState(id);
+      if (!key) return;
       try {
         if (id) window.sessionStorage.setItem(key, id);
         else window.sessionStorage.removeItem(key);

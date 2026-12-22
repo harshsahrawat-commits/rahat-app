@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aadhaarShown, changeLabel, parentLabel, speaksFor, updatedBy, valueShown, type FamilyParent } from "./details";
+import { aadhaarShown, changeLabel, parentLabel, speaksFor, updatedBy, valueShown, whoKey, type FamilyParent } from "./details";
 
 /**
  * The words of the family's page for a child's details (the
@@ -48,5 +48,20 @@ describe("which parents the family's sign-in speaks for", () => {
     expect(speaksFor({ id: "g-rajesh", holdsSignIn: true }, "g-rajesh")).toBe(true);
     expect(speaksFor({ id: "g-asha", holdsSignIn: true }, "g-rajesh")).toBe(false);
     expect(speaksFor({ id: "g-asha", holdsSignIn: true }, null)).toBe(false);
+  });
+});
+
+describe("Who is this? is remembered per sign-in", () => {
+  it("asks Sunita again after Ramesh picked Mohan (grandfather) and signed out on the same tab", () => {
+    // Ramesh (parent, signed in) picks Mohan, who has no sign-in, then signs out; Sunita signs in on that tab.
+    expect(whoKey("school-1", "user-ramesh")).not.toBe(whoKey("school-1", "user-sunita"));
+  });
+
+  it("keeps Ramesh's pick for the rest of his own visit", () => {
+    expect(whoKey("school-1", "user-ramesh")).toBe(whoKey("school-1", "user-ramesh"));
+  });
+
+  it("keeps a pick at one school apart from the same person's pick at another", () => {
+    expect(whoKey("school-1", "user-ramesh")).not.toBe(whoKey("school-2", "user-ramesh"));
   });
 });

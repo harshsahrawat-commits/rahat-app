@@ -104,6 +104,15 @@ export function speaksFor(parent: { id: string; holdsSignIn: boolean }, myGuardi
   return !parent.holdsSignIn || parent.id === myGuardianId;
 }
 
+/**
+ * Where the tab keeps "Who is this?": per school and per sign-in, so the next
+ * person to sign in on the same tab (a shared phone) is asked again rather than
+ * speaking as whoever the last one picked.
+ */
+export function whoKey(schoolId: string, signedIn: string): string {
+  return `rahat:family-who:${schoolId}:${signedIn}`;
+}
+
 export function toChildDetails(
   fullName: string,
   record: RecordRow | null,

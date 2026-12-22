@@ -540,9 +540,10 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
 }
 
 /** The details the family holds the pen on for one child, with every change saved (lib/parent/details.ts). */
-export function fetchChildDetails(studentId: string): Promise<Loaded<{ today: string; details: ChildDetails }>> {
+export function fetchChildDetails(studentId: string): Promise<Loaded<{ today: string; signedIn: string; details: ChildDetails }>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, (b) => ({
     today: String(b.today ?? ""),
+    signedIn: String(b.signedIn ?? ""),
     details: b.details as ChildDetails,
   }));
 }
