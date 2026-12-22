@@ -65,6 +65,12 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
   it("leaves a heard name that is itself another name as it was heard, though only one child is a slip from it (Tarun with only a Varun)", () => {
     expect(spell("Tarun spoke well.")).toBe("Tarun spoke well.");
     expect(spell("Vijay helped.", [...SECTION, "Vinay Kumar"])).toBe("Vijay helped.");
+    // Round 2 of the review of #1586, and a comparison of about 400 common names: each is a name of its own.
+    expect(spell("Deepak from 8-A helped her.", ["Deepika Rao"])).toBe("Deepak from 8-A helped her.");
+    expect(spell("Harsha helped her.", ["Harsh Verma"])).toBe("Harsha helped her.");
+    expect(spell("She read about Indira Gandhi.", ["Indra Sen"])).toBe("She read about Indira Gandhi.");
+    expect(spell("Rehan helped her.", ["Rohan Das"])).toBe("Rehan helped her.");
+    expect(spell("Rekha Ma'am praised her.", ["Rakhi Jain"])).toBe("Rekha Ma'am praised her.");
   });
 
   it("leaves ordinary words alone, also at the start of a sentence", () => {

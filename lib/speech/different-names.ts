@@ -77,4 +77,18 @@ export const DIFFERENT_NAMES: readonly string[] = [
   "Divyansh", "Divyanshi", "Devansh",
   "Prasanna", "Prasanth/Prashant",
   "Vasant", "Vasanthi",
+  // Names of their own a small slip from another common name, found by comparing about 400 common names after round 2
+  // of the review of #1586 (22 December 2026): "Harpreet 40" with only a Gurpreet, "Indira Gandhi" with an Indra.
+  "Harpreet", "Gurpreet",
+  "Indira", "Indra",
+  "Rehan", "Rehana",
+  "Rekha", "Rakhi",
+  "Sandeep", "Mandeep", "Amandeep",
+  "Imran", "Simran",
+  "Chetan", "Chetna",
+  "Arshad", "Irshad",
+  "Vandana", "Chandana", "Chandan", "Chandni",
+  "Raina", "Naina",
+  "Kriti", "Kirti/Keerthi",
+  "Kamran", "Harish", "Hitesh", "Aniket", "Shreyas", "Sonam", "Kajal", "Kamala", "Sania", "Varsha", "Ayesha",
 ];

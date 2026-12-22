@@ -182,9 +182,10 @@ six letters by one slip, seven to nine by one and a half with at most one whole,
 Aditya are never mixed up however either is spelt, and a name said twice ("Pranjwal Prajwal") counts once, but only
 when its first word fits no child but the one the second names: "Rohit, Mohit 40" with both in the Section asks
 (#1550, 22 December 2026; the review of #1586). A heard word that is itself another name a slip away ("Vijay" with
-only a Vinay on the sheet, Varun and Tarun, Karan and Kiran) is asked about, offering the one child, never taken:
-the names kept apart, and the ways of writing one name kept together ("Shweta/Sweta"), are listed in
-`lib/speech/different-names.ts`, and the class attendance page, the Rahat bar and a name respelt in a remark follow
+only a Vinay on the sheet, Varun and Tarun, Karan and Kiran, Harpreet and Gurpreet, Indira and Indra) is asked
+about, offering the one child, never taken: the names kept apart, and the ways of writing one name kept together
+("Shweta/Sweta"), are listed in `lib/speech/different-names.ts`, checked against about 400 common names (the pairs
+still taken are one name written two ways, such as Meera and Mira, or Kavita and Kavitha), and the class attendance page, the Rahat bar and a name respelt in a remark follow
 the same list (#1550). Two children whose names are one name written two ways (Mohammad and Mohammed, Sweta and
 Shweta, Ria and Riya, Jay and Jai, Souvik and Sauvik, or a pair kept together in that list) are both asked about
 when either is spoken, because the speech service chose the spelling (`spellingTwin`; the coordinator, 22 December

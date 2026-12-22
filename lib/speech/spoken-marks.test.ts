@@ -509,6 +509,13 @@ describe("a name the speech service spelt a little differently (#1550)", () => {
     expect(on(withoutRoll23)("Roll 231 has 40")).toEqual(["none 40"]);
   });
 
+  // Round 2 of the review of #1586: another child's name, said by mistake, is asked about even when only one child is
+  // a slip from it, and so is a name said twice when the second word names nobody here.
+  it("asks about Harpreet when only Gurpreet is on the sheet, and about 'Rohit, Mohit' when only Rohit is", () => {
+    expect(on([{ studentId: "gurpreet", name: "Gurpreet Kaur", rollNo: "1" }])("Harpreet 40")).toEqual(["several 40"]);
+    expect(on([{ studentId: "rohit", name: "Rohit Sharma", rollNo: "1" }])("Rohit, Mohit 40")).toEqual(["none 40"]);
+  });
+
   it("drops a name said twice only when the first word fits no other child", () => {
     const read = on([
       { studentId: "rohit", name: "Rohit Sharma", rollNo: "1" },
