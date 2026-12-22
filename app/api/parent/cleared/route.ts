@@ -10,9 +10,10 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
  * POST /api/parent/cleared — the parent has seen an item, so it leaves their
- * lists for good: "I know" on a child marked absent today, or Clear on an
- * item of "For your information" (lib/parent/waiting.ts). The parent side's
- * twin of the staff side's clearItem (app/actions/cleared-items.ts).
+ * lists for good: Clear on a child marked absent today, on a notice with no
+ * deadline, or on an item of "For your information" (lib/parent/waiting.ts).
+ * The parent side's twin of the staff side's clearItem
+ * (app/actions/cleared-items.ts).
  *
  * Body: `{ schoolId, key }`, the item's school and key as GET
  * /api/parent/waiting gave them. The write is a row of cleared_items, which

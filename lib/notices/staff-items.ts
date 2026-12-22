@@ -3,12 +3,14 @@
  * and 6a; the owner's answers of 29 October 2026), as items of the home
  * page's lists and the bell:
  *   - a notice that needs them (Urgent, or "Needs you", which its sender
- *     reads as "Needs them") is in "Waiting for you" until they press Done
- *     or "I know" on it, an urgent one pinned on top; with a deadline it
- *     enters the bell its "about how many days" before the deadline, or the
- *     bell's usual window without one, and an undated one from the day it was
- *     sent; one its sender reminded them about enters the bell from that day,
- *     if sooner (R10);
+ *     reads as "Needs them") is in "Waiting for you", an urgent one pinned on
+ *     top. With a deadline it stays until they press Done on it, and enters
+ *     the bell its "about how many days" before the deadline, or the bell's
+ *     usual window without one; one its sender reminded them about enters the
+ *     bell from that day, if sooner (R10). With no deadline there is nothing
+ *     to press on it: it is in the bell from the day it was sent, with a quiet
+ *     Clear beside "Read notice", until they clear it (Harsh, 22 December
+ *     2026, in place of "I know");
  *   - a notice for information is in "For your information" for 30 days, or
  *     until they clear it;
  *   - a notice the person sent that asked one child's parents for a reply
@@ -30,7 +32,7 @@ import { istDayOf } from "@/lib/admissions/status-view";
 import { formatDate } from "@/lib/dates";
 import { repliesCloseOn } from "@/lib/notices/compose";
 import { REMINDER_WORDS, remindedStartsBefore } from "@/lib/notices/reminder";
-import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
+import { INFO_COPY, INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import { BELL_DAYS, type WaitingItem } from "@/lib/waiting/items";
 
 /** One row of staff_notices() (migrations 20261029180000 and 20261110190000). */
@@ -114,14 +116,19 @@ const standsForMe = (row: StaffNoticeRow) => row.for_me && row.withdrawn_at === 
 /** Whether it asks something of them: anything but "for information". */
 export const needsThem = (row: Pick<StaffNoticeRow, "level">) => row.level === "urgent" || row.level === "waiting";
 
+/** Whether it waits for them; one with no deadline also leaves their list when they clear it (cleared_items). */
+export const waitsForThem = (row: StaffNoticeRow) => standsForMe(row) && needsThem(row) && row.done_at === null;
+
 /**
  * The notices waiting for the person: those that need them, until they press
- * Done or "I know". One its sender reminded them about (lib/notices/reminder.ts)
- * says so on its card, and is in the bell from the day of the reminder.
+ * Done. One its sender reminded them about (lib/notices/reminder.ts) says so
+ * on its card, and is in the bell from the day of the reminder. One with no
+ * deadline carries Clear instead (`clears`); the caller leaves out those the
+ * person cleared (app/[school]/notices/waiting-reads.ts).
  */
 export function noticeWaitingItems(slug: string, rows: readonly StaffNoticeRow[]): WaitingItem[] {
   return rows
-    .filter((r) => standsForMe(r) && needsThem(r) && r.done_at === null)
+    .filter(waitsForThem)
     .map((r) => {
       const lead = r.due_on && r.lead_days ? r.lead_days : undefined;
       const remindedOn = r.reminded_at && r.due_on ? istDayOf(r.reminded_at) : null;
@@ -137,7 +144,9 @@ export function noticeWaitingItems(slug: string, rows: readonly StaffNoticeRow[]
         urgent: r.level === "urgent",
         ...(startsBefore !== undefined ? { startsBefore } : {}),
         href: href(slug, r),
-        action: NOTICE_ITEM_COPY.action,
+        ...(r.due_on === null
+          ? { action: INFO_COPY.clear, clears: true, alsoOpens: NOTICE_ITEM_COPY.action }
+          : { action: NOTICE_ITEM_COPY.action }),
       };
     });
 }

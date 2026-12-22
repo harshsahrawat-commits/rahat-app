@@ -36,7 +36,7 @@ function recipientOf(childId: string): Promise<string | null> {
  * Today's absence shows the reasons at once. An earlier one, under "For your
  * information" while its register can change, shows one quiet "Tell Ritu
  * Sharma why" that opens them (`compact`). Once sent it says to whom and
- * tells the card (`onSent`), which then drops its "I know"; a few seconds
+ * tells the card (`onSent`), which then drops its Clear; a few seconds
  * later today's absence leaves "Waiting for you" here, without waiting for
  * the lists to be read again, and the lists are read again so the rest
  * catches up and the day offers no second note (#764). Each press has its
@@ -49,7 +49,7 @@ export default function AbsenceAnswer({
 }: {
   item: { schoolId: string; key: string; studentId: string; absence?: { day: string; childName: string } };
   compact?: boolean;
-  /** Called once a note has gone, so the card can stop offering "I know". */
+  /** Called once a note has gone, so the card can stop offering Clear. */
   onSent?: () => void;
 }) {
   const { lists, reread, drop } = useParentLists();

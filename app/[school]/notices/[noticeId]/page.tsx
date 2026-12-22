@@ -55,7 +55,8 @@ export const maxDuration = 300;
  *
  * A member of staff it reached sees it too, from their home page or their
  * bell: its words, from whom, to whom and when, the deadline, and Done (with
- * a deadline) or "I know" (without) until they press it, then when they did.
+ * a deadline) until they press it, then when they did. One with no deadline has
+ * nothing to press here: they clear it from their own list.
  * A notice to the parents of the whole school opens for every member of
  * staff, from "What's happening in school", with nothing to press. A
  * withdrawn notice says so, and its text is no longer shown to them.
@@ -214,7 +215,7 @@ export default async function NoticePage({
           {remindable > 0 ? (
             <RemindNotice school={school} noticeId={n.id} left={remindable} toParents={n.toParents} offRahat={waiting.length - reachable} />
           ) : null}
-          {reached?.for_me ? <DoneOrKnown school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
+          {reached?.for_me ? <DoneOrCopy school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
           {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
           {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} /> : null}
         </aside>
@@ -283,13 +284,14 @@ function TheirReply({ notice: n, copy }: { notice: { audienceLabel: string; sent
 const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
 
 /**
- * Done or "I know" for a member of staff the notice reached, until they press
- * it, then when they did; nothing on a withdrawn notice, or one for their
- * information. The button builds its own words from `terms` (NoticeDone.tsx).
+ * Done for a member of staff the notice reached, until they press it, then
+ * when they did; nothing on a withdrawn notice, one for their information, or
+ * one with no deadline, which they clear from their own list (Harsh, 22
+ * December 2026, in place of "I know"). The button builds its own words from `terms` (NoticeDone.tsx).
  * On a notice that carries a template, their copy and "Submit"
  * instead, whatever its level: submitting is their Done (NoticeCopy.tsx).
  */
-function DoneOrKnown({
+function DoneOrCopy({
   school,
   schoolId,
   row,
@@ -317,15 +319,10 @@ function DoneOrKnown({
       />
     );
   }
-  if (row.done_at) {
-    return (
-      <p className="text-[18px] leading-[1.5] text-text">
-        {row.due_on ? copy.received.doneOn(dayOf(row.done_at)) : copy.received.knownOn(dayOf(row.done_at))}
-      </p>
-    );
-  }
+  if (row.due_on === null) return null;
+  if (row.done_at) return <p className="text-[18px] leading-[1.5] text-text">{copy.received.doneOn(dayOf(row.done_at))}</p>;
   if (row.level === "information") return null;
-  return <NoticeDone school={school} noticeId={row.notice_id} hasDeadline={row.due_on !== null} terms={terms} />;
+  return <NoticeDone school={school} noticeId={row.notice_id} terms={terms} />;
 }
 
 /**
@@ -417,7 +414,7 @@ function ReceivedNotice({
               {row.reminded_at && !row.done_at && !row.withdrawn_at ? (
                 <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.received(row.sender_name, dayOf(row.reminded_at))}</p>
               ) : null}
-              <DoneOrKnown school={school} schoolId={schoolId} row={row} copy={copy} terms={terms} myCopy={myCopy} />
+              <DoneOrCopy school={school} schoolId={schoolId} row={row} copy={copy} terms={terms} myCopy={myCopy} />
             </div>
           ) : (
             <p className="text-[15px] leading-[1.5] text-muted">{copy.received.schoolWide}</p>

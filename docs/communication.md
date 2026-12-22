@@ -379,11 +379,11 @@ can change, and the conversation offers "Mark present" (the day is said
 above it, "Marks Aarav present on 3 November.", and above "Add note",
 "Adds to today's register note.").
 Once that day's register has locked the conversation says so and proposes
-nothing. On today's absence the reasons lead and "I know" is the quiet button
+nothing. On today's absence the reasons lead and Clear is the quiet button
 beside them, so a parent tells the Class teacher why rather than only that
 they know (the owner, 11 November 2026, #764). Once the family has told the
 school about a day, the card says "Sent to Ritu Sharma. Open message"
-and asks nothing more ("I know" goes with the reasons), today's absence leaves
+and asks nothing more (Clear goes with the reasons), today's absence leaves
 "Waiting for you" four seconds later without waiting for the lists to be read
 again, and the day takes no second note of the same kind. An
 absence note needs no new column: it is a family's request about one day

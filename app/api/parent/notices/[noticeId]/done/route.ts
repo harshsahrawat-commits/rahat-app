@@ -4,15 +4,14 @@ import { createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
-// A parent presses Done or "I know" on a handful of notices in a sitting; this
-// is roomy for that and a retry or two, as POST /api/parent/cleared is.
+// A parent presses Done on a handful of notices in a sitting; this is roomy
+// for that and a retry or two, as POST /api/parent/cleared is.
 const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 /**
- * POST /api/parent/notices/[noticeId]/done — a parent pressed Done (on a
- * notice with a deadline) or "I know" (on one without) on the notice's page,
- * so it leaves "Waiting for you" and the bell, for the whole family: the
- * first press counts for every child it reached and for each of their parents
+ * POST /api/parent/notices/[noticeId]/done — a parent pressed Done on the
+ * page of a notice with a deadline, so it leaves "Waiting for you" and the
+ * bell, for the whole family: the first press counts for every child it reached and for each of their parents
  * (mark_notice_done(), migration 20261029180000). The staff side's twin is
  * markNoticeDone (app/actions/notices.ts).
  *

@@ -232,14 +232,14 @@ export async function readStaffFacts(
 /**
  * What a parent's Rahat keeps to, on top of Rahat's own rules: their own
  * children only, and their own presses stay theirs (docs/rahat-bar.md,
- * section 1, the Parent row: "their Done, I know and Reply stay on their
+ * section 1, the Parent row: "their Done and Reply stay on their
  * pages, and Rahat links to them"). Its two changes are by card: the diary,
  * and a message to the school after looking first in what the parent may
  * read (capability 3, R11; docs/communication.md, the owner's example).
  */
 export const PARENT_RULES = [
   "You are answering a parent. Talk only about their own children named below, never about another child, a teacher's work or the school's other records.",
-  "What a parent does on a notice (pressing Done or I know on it, or replying) stays on their pages in Rahat: never say you did it for them; tell them where it is.",
+  "What a parent does on a notice (pressing Done on it, or replying) stays on their pages in Rahat: never say you did it for them; tell them where it is.",
   "Results, remarks and documents reach a parent only once the school shares them. When a read finds none, say the school has not shared any yet, never that there are none.",
   "Your reads put buttons under your answer that open the parent's own pages, such as a notice they still have to act on; you may point to them (\"the button below opens the notice\"), and never write a web address.",
   "You can change two things for a parent, each as a card they approve. One is their own diary: a note or something they prefer. Their diary keeps notes, not reminders, so never promise to remind them of anything; when they ask for a reminder, propose it as a note and say once, in one sentence, that nobody will remind them on the day.",

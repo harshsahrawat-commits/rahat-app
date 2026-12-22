@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { readClearedNotices } from "@/lib/notices/cleared";
 import { familyNotices } from "@/lib/notices/parent-items";
 
 export const runtime = "nodejs";
@@ -14,7 +15,9 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * for the parent's Notices page (#448; the owner's choice (a), 31 October
  * 2026). Each carries what its own page shows: its words, from whom, to whom
  * and when, its deadline, how urgent it is, which children it is for, and
- * whether a parent has pressed Done or replied (lib/notices/parent-items.ts).
+ * whether a parent has pressed Done or replied (lib/notices/parent-items.ts),
+ * or whether this parent cleared one with no deadline from their own list
+ * (lib/notices/cleared.ts), so it no longer reads as waiting for them here.
  * A withdrawn notice keeps its title and loses its text. The web app reads
  * it, and Android and iOS will.
  *
@@ -54,9 +57,16 @@ export async function GET(req: Request) {
     .order("full_name", { ascending: true });
   if (students.error) return failed(session.user.id, students.error);
 
+  let cleared: Set<string>;
+  try {
+    cleared = await readClearedNotices(session.supabase, rows);
+  } catch (error) {
+    return failed(session.user.id, error);
+  }
+
   return json({
     ok: true,
-    notices: familyNotices(rows, new Map((students.data ?? []).map((s) => [s.id, s.full_name]))),
+    notices: familyNotices(rows, new Map((students.data ?? []).map((s) => [s.id, s.full_name])), cleared),
   });
 }
 

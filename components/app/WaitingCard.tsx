@@ -7,8 +7,8 @@
  * wine with a clock (Q3, option (a): three colour families, no amber). Every
  * state is also a word, never a colour alone (docs/product-look.md).
  *
- * An item that asks only to be known, such as a child marked absent today,
- * carries "I know" in place of its link (`clears`), and one of the person's
+ * An item that asks nothing more, such as a child marked absent today,
+ * carries Clear in place of its link (`clears`), and one of the person's
  * own promises carries "Done" (`promise`, ./PromiseDoneButton.tsx), and a
  * reminder of theirs whose time has come carries "In 1 hour" and "Done"
  * (`reminder`, ./ReminderButtons.tsx): the side drawing it hands those
@@ -118,7 +118,7 @@ export default function WaitingCard({
 }
 
 /**
- * The same item in the bell's list: the whole row opens it, and "I know" sits beside an item that has one. A card
+ * The same item in the bell's list: the whole row opens it, and Clear or Done sits beside an item that has one. A card
  * from Rahat's re-check has two longer answers ("Keep the substitution", "Call off"; "Keep it", "Cancel day"),
  * so they sit under its words:
  * beside them, the panel's width left the words one to a line.
