@@ -1,9 +1,9 @@
 import ScrollToHash from "@/components/app/ScrollToHash";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import AskFamilies from "./AskFamilies";
-import { askChoices, CONFIRM_ANCHOR, confirmLines } from "./confirmation";
+import { askChoices, CONFIRM_ANCHOR, confirmLines, sessionBegun } from "./confirmation";
 import type { StudentsCopy } from "./copy";
-import { type ClassRow, readNames, readNotConfirmed } from "./read";
+import { type ClassRow, readEarliestStart, readNames, readNotConfirmed } from "./read";
 
 const TEXT_LINK =
   "inline-flex items-center min-h-[44px] text-text text-[16px] font-medium underline underline-offset-4 decoration-muted hover:decoration-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 rounded-sm";
@@ -22,6 +22,7 @@ export default async function Confirmations({
   copy,
   names,
   hrefOf,
+  today,
 }: {
   actor: StaffActor;
   classes: ClassRow[];
@@ -30,9 +31,13 @@ export default async function Confirmations({
   names: string | null;
   /** The page's address with these names open, or none. */
   hrefOf: (names: string | null) => string;
+  /** Today in India, YYYY-MM-DD. */
+  today: string;
 }) {
   const w = copy.confirm;
-  const lines = confirmLines(classes, await readNotConfirmed(actor), w.unplaced);
+  const [rows, earliestStart] = await Promise.all([readNotConfirmed(actor), readEarliestStart(actor)]);
+  const lines = confirmLines(classes, rows, w.unplaced);
+  const begun = sessionBegun(earliestStart, today);
   if (lines.length === 0) return null;
   const opened = lines.find((l) => l.key === names && l.open.length > 0) ?? null;
   const children = opened ? await readNames(actor, opened.open) : [];
@@ -47,7 +52,7 @@ export default async function Confirmations({
       <ul className="mt-4 grid gap-x-10 gap-y-1 lg:grid-cols-2 2xl:grid-cols-3">
         {lines.map((l) => (
           <li key={l.key} className="flex flex-wrap content-start items-center gap-x-4 min-h-[44px] text-[18px] leading-[1.5]">
-            <span className="text-text">{w.line(l.label, l.open.length, l.count)}</span>
+            <span className="text-text">{w.line(l.label, l.open.length, l.count, begun)}</span>
             {l.open.length > 0 ? (
               <a href={hrefOf(l === opened ? null : l.key)} aria-label={l === opened ? undefined : w.namesOf(l.label)} className={TEXT_LINK}>
                 {l === opened ? w.fold : w.names}

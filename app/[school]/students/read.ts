@@ -329,6 +329,14 @@ export async function readNotConfirmed(actor: Reader): Promise<NotConfirmedRow[]
   return readData(await actor.supabase.rpc("families_not_confirmed", { p_school: actor.schoolId })) ?? [];
 }
 
+/** The first day of the school's earliest session, for sessionBegun() (./confirmation.ts). */
+export async function readEarliestStart(actor: Reader): Promise<string | null> {
+  const row = readData(
+    await actor.supabase.from("academic_sessions").select("starts_on").eq("school_id", actor.schoolId).order("starts_on", { ascending: true }).limit(1).maybeSingle(),
+  );
+  return row?.starts_on ?? null;
+}
+
 /** These children's names, in name order, a few at a time (#442). */
 export async function readNames(actor: Reader, ids: readonly string[]): Promise<{ id: string; name: string }[]> {
   const chunks: string[][] = [];

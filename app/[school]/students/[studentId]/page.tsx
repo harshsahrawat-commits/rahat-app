@@ -51,6 +51,7 @@ import { readSectionMove } from "@/lib/school/section-move";
 import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
+import { confirmationBox } from "../confirmation";
 import FamilyConfirmation from "./FamilyConfirmation";
 import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
@@ -312,7 +313,16 @@ export default async function StudentRecordPage({
   }));
   // Whether the family confirmed his details this session, and the office's open asks to check one (the families
   // plan, P5): for whoever reads his details or family, and whoever admits children (family_confirm_reader()).
-  const readsConfirmation = sees.details || sees.family || canChange || isAdmin;
+  // Only while he is at the school, and "Ask family" only for whoever admits children for him, not for others only.
+  const box = confirmationBox({
+    archived: Boolean(student.archived_at),
+    leftOn: leaving?.leftOn ?? null,
+    readsLastDay: isAdmin || canChange || codes.includes("pupils.details"),
+    placedToday: placeNow !== null,
+    admits: isAdmin || codes.includes("pupils.admit"),
+    today,
+  });
+  const readsConfirmation = box.shown && (sees.details || sees.family || box.mayAsk);
   const [confirmationRow, openChecks] = readsConfirmation
     ? await Promise.all([
         supabase.rpc("child_details_confirmation", { p_student: studentId }).then(readData),
@@ -687,8 +697,7 @@ export default async function StudentRecordPage({
             line={confirmationLine(confirmation)}
             reason={confirmation.confirmedAt ? null : confirmation.reason}
             checks={toChecks(openChecks ?? []).map((c) => ({ id: c.id, label: checkLabel(c.field), by: c.askedBy, note: c.note }))}
-            // While he is at the school, as the database says (child_still_at_school()).
-            mayAsk={(canChange || isAdmin) && !student.archived_at && !(leaving?.leftOn && leaving.leftOn < today)}
+            mayAsk={box.mayAsk}
           />
         ) : null}
         {/* A taken-back record names a child who never joined: no welcome goes out from it, and its panel

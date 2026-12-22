@@ -656,9 +656,13 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_documents",
       "fee_pay_claims.select",
       "cleared_items.select",
+      "rpc.child_details_confirmation",
+      "rpc.child_detail_checks",
     ]) {
       signedIn({
         ...family,
+        // Riya is at the school, so her confirmation and open checks are read too.
+        "rpc.parent_children_display": { data: family["rpc.parent_children_display"].data.map((row) => ({ ...row, at_school: true })) },
         "rpc.parent_child_attendance": registers({ [RIYA]: [mark(TODAY, "absent")] }),
         [broken]: { error: { message: "boom" } },
       });

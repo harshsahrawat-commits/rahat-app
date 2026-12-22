@@ -32,6 +32,38 @@ export function confirmLines(classes: readonly ClassRow[], rows: readonly NotCon
   return [...classes.flatMap((k) => k.sections.flatMap((s) => line(s.id, s.label, k.name))), ...line(UNPLACED, unplaced, null)];
 }
 
+/**
+ * Whether any session of the school has begun, given the first day of its
+ * earliest one: before that nothing is due unless the office asked, and the
+ * database lists nobody (family_session_since()), so an empty list must not
+ * read "all confirmed". supabase/rls.integration.test.ts compares the two.
+ */
+export function sessionBegun(earliestStart: string | null, today: string): boolean {
+  return earliestStart !== null && earliestStart <= today;
+}
+
+/**
+ * Whether a child's record shows Confirmation, and "Ask family" in it. Only
+ * while the child is at the school: after the last day, and on an archived
+ * record, the family can confirm nothing and the office can ask nothing
+ * (child_still_at_school()). Someone who may not read the last day sees it only
+ * while the child is in a Section today, which every member of staff reads.
+ */
+export function confirmationBox(r: {
+  archived: boolean;
+  /** The child's last day, once recorded. */
+  leftOn: string | null;
+  /** Whether the person may read that day (student_admissions_read), so none means there is none. */
+  readsLastDay: boolean;
+  placedToday: boolean;
+  /** Whether the person admits children, for this child (codes_for_child()). */
+  admits: boolean;
+  today: string;
+}): { shown: boolean; mayAsk: boolean } {
+  const atSchool = !r.archived && (r.readsLastDay ? r.leftOn === null || r.leftOn >= r.today : r.placedToday);
+  return { shown: atSchool, mayAsk: atSchool && r.admits };
+}
+
 /** Whom one ask reaches: its words and the lines it covers. */
 export type AskChoice = { label: string; keys: string[] };
 

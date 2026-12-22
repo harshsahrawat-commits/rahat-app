@@ -6,12 +6,16 @@
  * the child's page, where "Confirm" sits. Not Urgent, and nothing to clear:
  * confirming takes it away. Unconfirmed blocks nothing.
  *
+ * An ask is sent by a person in the office, so it counts in the bell from the
+ * day it came and says how long it has waited ("Asked 2 days ago"); the start
+ * of a session is Rahat's own reminder and does not (./items.ts, THE BELL).
+ *
  * Pure: no Supabase, no React.
  */
 
 import { todayInIndia } from "@/lib/attendance/register";
 import { firstNameOf } from "@/lib/requests/absence";
-import { checkLabel, isDue, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
+import { checkLabel, dueByAsk, isDue, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
 import type { WaitingItem } from "./items";
 
 export const DETAILS_CHECK_WORDS = {
@@ -37,9 +41,9 @@ export function detailsCheckWaiting(
   const unconfirmed = isDue(confirmation);
   if (!unconfirmed && checks.length === 0) return [];
   const first = firstNameOf(child.fullName) || child.fullName;
-  // The newest reason it waits: the latest ask to check, or the time a confirmation fell due.
-  const times = [...checks.map((c) => c.askedAt), ...(unconfirmed && confirmation.neededSince ? [confirmation.neededSince] : [])];
-  const newest = times.filter((t) => !Number.isNaN(new Date(t).getTime())).sort().at(-1);
+  // The school's latest ask, to check or to confirm; without one, the session's start.
+  const asks = [...checks.map((c) => c.askedAt), ...(dueByAsk(confirmation) ? [confirmation.neededSince!] : [])];
+  const since = asks.filter((t) => !Number.isNaN(new Date(t).getTime())).sort().at(-1) ?? confirmation.neededSince;
   const detail =
     checks.length > 0
       ? DETAILS_CHECK_WORDS.toCheck([...new Set(checks.map((c) => checkLabel(c.field)))])
@@ -52,9 +56,8 @@ export function detailsCheckWaiting(
       what: DETAILS_CHECK_WORDS.what(first),
       detail,
       dueOn: null,
-      arrivedOn: newest ? todayInIndia(new Date(newest)) : today,
-      // Rahat's own reminder, as the school's ask: it does not count in the bell as something a person sent.
-      arrived: null,
+      arrivedOn: since ? todayInIndia(new Date(since)) : today,
+      arrived: asks.length > 0 ? "Asked" : null,
       urgent: false,
       href: detailsHref(child.id),
       action: DETAILS_CHECK_WORDS.action,

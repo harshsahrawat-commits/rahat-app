@@ -38,7 +38,7 @@ export default function FamilyConfirmation({
   /** The school's reason, while it waits for the family. */
   reason: string | null;
   checks: OpenCheck[];
-  /** Whether the person admits children (pupils.admit) and the child is at the school; the database decides it again. */
+  /** Whether the person admits children for this child (pupils.admit) and he is at the school; the database decides it again. */
   mayAsk: boolean;
 }) {
   const [asking, setAsking] = useState(false);

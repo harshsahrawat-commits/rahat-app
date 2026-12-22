@@ -165,6 +165,11 @@ describe("GET /api/parent/children/[studentId]/details", () => {
     expect((await GET(get(), at())).status).toBe(502);
   });
 
+  it("502s when the school's open checks cannot be read, never a page that says nothing was asked", async () => {
+    signedIn({ "rpc.child_detail_checks": { error: { message: "down" } } });
+    expect((await GET(get(), at())).status).toBe(502);
+  });
+
   it("502s when a read fails, never an empty page", async () => {
     signedIn({ "rpc.child_detail_changes": { error: { message: "down" } } });
     const res = await GET(get(), at());

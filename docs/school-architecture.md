@@ -1810,9 +1810,12 @@ The owner's decisions:
   nothing (reading 4), and nothing is due before a school's first session begins.
   The family confirms under Confirmation in Details on the child's page,
   and "Check <child>'s details" waits in its Waiting for you until it does
-  (`lib/waiting/details-check-items.ts`); the child's record shows the
+  (`lib/waiting/details-check-items.ts`), counted on its bell when the office
+  asked and not when only a session began; the child's record shows the
   confirmation and the open checks, with "Ask family" for a holder of
-  `pupils.admit` (`app/[school]/students/[studentId]/FamilyConfirmation.tsx`).
+  `pupils.admit` for that child
+  (`app/[school]/students/[studentId]/FamilyConfirmation.tsx`). Both pages
+  leave Confirmation out after the child's last day.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).

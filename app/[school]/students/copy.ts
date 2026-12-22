@@ -58,8 +58,15 @@ export function studentsCopy(t: Terms) {
     confirm: {
       heading: "Confirmation",
       hint: `Families confirm their child's details each session. Ask them again, with a reason, before a trip or an exam.`,
-      line: (label: string, open: number, count: number) =>
-        open === 0 ? `${label}: all ${n(count)} confirmed` : `${label}: ${n(open)} of ${n(count)} not confirmed`,
+      /** `begun`: whether the school's first session has begun; before that only a family the office asked has anything to confirm. */
+      line: (label: string, open: number, count: number, begun: boolean) =>
+        !begun
+          ? open === 0
+            ? `${label}: nothing due now`
+            : `${label}: ${n(open)} asked, not confirmed`
+          : open === 0
+            ? `${label}: all ${n(count)} confirmed`
+            : `${label}: ${n(open)} of ${n(count)} not confirmed`,
       unplaced: `In no ${t.Section} yet`,
       names: "Names",
       namesOf: (label: string) => `Names not confirmed, ${label}`,

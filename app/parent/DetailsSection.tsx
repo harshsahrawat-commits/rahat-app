@@ -215,7 +215,8 @@ function useWho(schoolId: string, signedIn: string): [string | null, (id: string
 type Save = (change: DetailChangeAsked) => Promise<DetailSaved>;
 type ContactEmailStep = (asked: ContactEmailAsked) => Promise<ContactEmailAnswer>;
 
-function Details({
+/** The section once read. Exported for its test. */
+export function Details({
   details,
   today,
   confirmation,
@@ -319,11 +320,11 @@ function Details({
         </p>
       ) : null}
 
-      {confirmation ? (
+      {/* After the last day nobody can confirm, so nothing says anybody should. */}
+      {confirmation && mayChange ? (
         <ConfirmBox
           confirmation={confirmation}
           checks={checks}
-          mayChange={mayChange}
           editing={editing === "confirm"}
           onOpen={() => setEditing("confirm")}
           form={form}
@@ -536,12 +537,11 @@ function DetailForm({
  * Whether the family has confirmed the child's details since they were last due
  * (the start of the session, or the school's latest ask), with the school's open
  * checks and "Confirm" (the families plan, P5, reading 4; check 6). Unconfirmed
- * blocks nothing: it only asks.
+ * blocks nothing: it only asks. Shown while the child is at the school.
  */
 function ConfirmBox({
   confirmation,
   checks,
-  mayChange,
   editing,
   onOpen,
   form,
@@ -549,7 +549,6 @@ function ConfirmBox({
 }: {
   confirmation: Confirmation;
   checks: DetailCheck[];
-  mayChange: boolean;
   editing: boolean;
   onOpen: () => void;
   form: FormContext;
@@ -578,7 +577,7 @@ function ConfirmBox({
           ))}
         </ul>
       ) : null}
-      {mayChange && due ? (
+      {due ? (
         editing ? (
           <div className="mt-3">
             <SaveForm {...form} submit={W.confirmNow} onSave={(by) => save({ kind: "confirm", who: by, seen: asksSeen(confirmation, checks) })}>

@@ -5,6 +5,7 @@
  * due (child_details_confirmation(), child_detail_checks(), migration
  * 20261222185000); this module only turns its rows into words.
  */
+import { todayInIndia } from "@/lib/attendance/register";
 import { FIELD_LABELS, isChildField, isParentField, parentLabel } from "@/lib/parent/details";
 
 export type ConfirmationRow = {
@@ -94,6 +95,19 @@ export function asksSeen(confirmation: Pick<Confirmation, "neededSince">, checks
 /** Whether the family is to confirm now: never before a school's first session begins, unless the school asked. */
 export function isDue(confirmation: Pick<Confirmation, "neededSince" | "confirmedAt">): boolean {
   return confirmation.confirmedAt === null && confirmation.neededSince !== null;
+}
+
+/**
+ * Whether the school's own ask made the confirmation due, not the start of a
+ * session. The ask may carry no reason, so the time tells: a session falls due
+ * at the first moment of its first day in India (family_session_since()), an
+ * ask at the moment the office sent it. supabase/rls.integration.test.ts
+ * compares the two on a real database.
+ */
+export function dueByAsk(confirmation: Pick<Confirmation, "neededSince" | "confirmedAt">): boolean {
+  if (!isDue(confirmation)) return false;
+  const since = new Date(confirmation.neededSince!);
+  return since.getTime() !== new Date(`${todayInIndia(since)}T00:00:00+05:30`).getTime();
 }
 
 /**

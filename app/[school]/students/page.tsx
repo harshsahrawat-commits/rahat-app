@@ -353,7 +353,7 @@ export default async function StudentsPage({
               where nothing moves when it arrives. */}
           {admits && overview.hasSession ? (
             <Suspense fallback={null}>
-              <Confirmations actor={actor} classes={classes} copy={copy} names={view.names} hrefOf={(names) => hrefFor(school, { ...view, names }, CONFIRM_ANCHOR)} />
+              <Confirmations actor={actor} classes={classes} copy={copy} names={view.names} hrefOf={(names) => hrefFor(school, { ...view, names }, CONFIRM_ANCHOR)} today={today} />
             </Suspense>
           ) : null}
         </>
