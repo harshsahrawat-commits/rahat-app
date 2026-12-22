@@ -41479,11 +41479,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', false, 'school', ${TODAY})`,
         [S4, staff],
       );
-    const askPerson = async (staff: string, job: string | null = "payslips") =>
+    const askPerson = async (staff: string, job: string | null = "payslips", needed: string | null = null) =>
       one(
         await client.query<Sent>(
-          "select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'October 2026 salary not received', 'My October salary has not reached my account.', null, null, null, null, null, false, null, $3)",
-          [S4, staff, job],
+          "select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'October 2026 salary not received', 'My October salary has not reached my account.', null, null, null, $4::date, null, false, null, $3)",
+          [S4, staff, job, needed],
         ),
       ).request_id;
     const withNow = async (request: string) =>
@@ -41668,6 +41668,189 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Finance switched on again, with Ms Kapoor, who can see payslips: it goes to Finance.
         await client.query("update departments set is_on = true where id = $1", [w.finance]);
         expect((await where()).pay).toEqual({ dept_id: w.finance, takers: [] });
+      });
+    });
+
+    // The cases below each pin one rule of where a moved salary question goes, found by the review of #1646 by
+    // breaking that rule and seeing every other test still pass.
+    const DEV = "00000000-d3d3-d3d3-d3d3-000000000007"; // Mr Dev, a second member of Finance where a case needs one
+    const ZED = "00000000-d3d3-d3d3-d3d3-000000000008"; // a second admin, after d3adm by name
+    const ABE = "00000000-d3d3-d3d3-d3d3-000000000009"; // an admin who has left, before d3adm by name
+    const ABC = "00000000-d3d3-d3d3-d3d3-00000000000a"; // an admin who joins next week, before d3adm by name
+    /** On the owner connection: the person, already in Finance, holds its Payslips job. */
+    const holdPayslips = async (w: World, staff: string) => {
+      const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+      const place = await insId("select id from department_members where department_id = $1 and staff_id = $2", [w.finance, staff]);
+      await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, place, payslips]);
+    };
+    /** As the given admin: where the list before saving this person's last day, three days ahead, says their salary question goes. */
+    const listSays = async (as: (uid: string | null) => Promise<void>, adminUid: string, staff: string, request: string) => {
+      await as(adminUid);
+      const row = one(
+        await client.query<{ dept_id: string | null; takers: string[] }>(
+          `select dept_id, takers from staff_leaving_stands($1, $2, ${TODAY} + 3) where item = 'request' and ref = $3`,
+          [S4, staff, request],
+        ),
+      );
+      await as(null);
+      return row;
+    };
+
+    it("a salary question already closed stays closed: Mrs Sharma marked one of her questions to Mr Arun done; when his salaries are taken away only her open one moves to Finance, and the closed one gets no line (#1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await giveSalaries(w.aru);
+        await as(TCH);
+        const closed = await askPerson(w.aru);
+        const open = await askPerson(w.aru);
+        expect(await hintFrom("select mark_request_done($1)", [closed])).toBe("no error");
+        await as(null);
+        await client.query("update departments set is_on = true where id = $1", [w.finance]);
+        await takeSalariesAway(w.aru);
+        await upkeep();
+        expect(await recipientOf(open)).toMatchObject({ kind: "department", name: "Finance" });
+        expect(await withNow(closed)).toBe(w.aru);
+        expect(one(await client.query("select count(*)::int as n from request_recipients where request_id = $1", [closed]))).toEqual({ n: 1 });
+        expect(await movedLines(closed)).toEqual([]);
+        expect(await movedEvents(closed)).toEqual([]);
+        expect(one(await client.query("select state from requests where id = $1", [closed]))).toEqual({ state: "done" });
+      });
+    });
+
+    it("a moved salary question is given to Finance's Payslips holder only as a new question would be: never to Ms Kapoor when she asked it herself, never to one of two holders, never to a holder away today though it is needed in five days; each time it waits for everyone in Finance (#1561, 20261225100000)", async () => {
+      /** The school with Mr Dev in Finance too; Mr Arun looks after salaries until the case takes them away. */
+      const withDev = async () => {
+        const w = await school();
+        await addStaff(DEV, S4, "teacher", "d3dev");
+        const dev = await staffOf(DEV);
+        await add(w.finance, dev);
+        await giveSalaries(w.aru);
+        return { w, dev };
+      };
+      const moved = async (as: (uid: string | null) => Promise<void>, w: World, pay: string) => {
+        await as(null);
+        await takeSalariesAway(w.aru);
+        await upkeep();
+        expect(await recipientOf(pay)).toEqual({
+          kind: "department", via: "department", name: "Finance", label: "Payslips", department_id: w.finance, claimed_by: null,
+        });
+        for (const uid of [KAP, DEV]) {
+          await as(uid);
+          expect(await seenIds(), uid).toContain(pay);
+        }
+        await as(null);
+      };
+      // Ms Kapoor, Finance's one Payslips holder, asked Mr Arun herself: it is not handed back to her.
+      await inTx(async (as) => {
+        const { w } = await withDev();
+        await holdPayslips(w, w.kap);
+        await as(KAP);
+        const pay = await askPerson(w.aru);
+        await moved(as, w, pay);
+      });
+      // Ms Kapoor and Mr Dev both hold Payslips: neither is given it over the other.
+      await inTx(async (as) => {
+        const { w, dev } = await withDev();
+        await holdPayslips(w, w.kap);
+        await holdPayslips(w, dev);
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        await moved(as, w, pay);
+      });
+      // Ms Kapoor, the one holder, is away today; the question is needed in five days, so the clock would not take it
+      // back from her: it is never given to her while she is away.
+      await inTx(async (as) => {
+        const { w } = await withDev();
+        await holdPayslips(w, w.kap);
+        await away(w.kap, await day(0), await day(0));
+        await as(TCH);
+        const pay = await askPerson(w.aru, "payslips", await day(5));
+        await moved(as, w, pay);
+      });
+    });
+
+    it("the list before saving Mr Arun's last day never says Finance when he is the only one in it who looks after salaries: it names the clerk, and when he leaves the clock gives the question to the clerk (#1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await giveSalaries(w.aru);
+        await giveSalaries(w.clk);
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        // Finance is switched on with Mr Arun in it; Ms Kapoor's place no longer lets her see payslips.
+        await as(null);
+        await client.query("update department_members set carries_access = false where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        await add(w.finance, w.aru);
+        await client.query("update departments set is_on = true where id = $1", [w.finance]);
+        expect(await listSays(as, A1, w.aru, pay)).toEqual({ dept_id: null, takers: [w.clk] });
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [w.aru]);
+        await upkeep();
+        expect(await withNow(pay)).toBe(w.clk);
+      });
+    });
+
+    it("a salary question never goes to someone who no longer looks after salaries, though they recorded the latest pay save: the clerk saved this month's pay and then lost the salary work, so when Mr Arun's is taken away it goes to the admin (#1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await giveSalaries(w.aru);
+        await giveSalaries(w.clk);
+        await client.query(
+          "insert into pay_batches (school_id, month, source, recorded_by, saved, unchanged) values ($1, date_trunc('month', now())::date, 'ticks', $2, 1, 0)",
+          [S4, w.clk],
+        );
+        await takeSalariesAway(w.clk);
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        await as(null);
+        await takeSalariesAway(w.aru);
+        await upkeep();
+        expect(await withNow(pay)).toBe(w.adm);
+      });
+    });
+
+    it("the admin a salary question falls to is never the admin who asked it, the admin it is leaving, or an admin who has left or not yet joined (#1561, 20261225100000)", async () => {
+      // The admin asked Mr Arun, and nobody else looks after salaries: it is not handed back to the admin, so it stays
+      // where it is (issue #1669: the admin is not yet told).
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await giveSalaries(w.aru);
+        await as(A1);
+        const pay = await askPerson(w.aru);
+        await as(null);
+        await takeSalariesAway(w.aru);
+        await upkeep();
+        expect(await withNow(pay)).toBe(w.aru);
+        expect(await movedLines(pay)).toEqual([]);
+      });
+      // The question is with the admin d3adm, whose last day is coming: the list names the other admin, d3zed.
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await addStaff(ZED, S4, "admin", "d3zed");
+        const zed = await staffOf(ZED);
+        await as(TCH);
+        const pay = await askPerson(w.adm);
+        expect(await listSays(as, ZED, w.adm, pay)).toEqual({ dept_id: null, takers: [zed] });
+      });
+      // Two admins come before d3adm by name: one left yesterday, one joins next week. Mr Arun's salaries are taken
+      // away: it goes to d3adm.
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await addStaff(ABE, S4, "admin", "d3abe");
+        await addStaff(ABC, S4, "admin", "d3abc");
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [await staffOf(ABE)]);
+        await client.query(`update staff set joined_on = ${TODAY} + 7 where id = $1`, [await staffOf(ABC)]);
+        await giveSalaries(w.aru);
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        await as(null);
+        await takeSalariesAway(w.aru);
+        await upkeep();
+        expect(await withNow(pay)).toBe(w.adm);
       });
     });
 
