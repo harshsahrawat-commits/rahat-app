@@ -230,6 +230,43 @@ export function emergencyRows(card: EmergencyCard): { label: string; value: stri
 }
 
 /**
+ * The words of the Health part of a child's page (the families-own-details
+ * plan, P3; audit F-002 b, F-003): his standing facts, which the family and
+ * the medical room keep, and the dated notes whoever reads his health adds.
+ */
+export const HEALTH_COPY = {
+  heading: "Health",
+  nothing: "Nothing recorded yet.",
+  keptBy: "The family and the medical room keep these up to date.",
+  facts: {
+    blood_group: "Blood group",
+    conditions: "Conditions",
+    allergies: "Allergies",
+    medicines: "Medicines",
+    notes: "Notes",
+  },
+  datedNotes: "Dated notes",
+  noNotes: "No dated notes yet.",
+  noteLabel: "Note",
+  noteHint: "What happened and when, such as \"Inhaler used at 10:40 on 3 December\". It can't be changed once added.",
+  addNote: "Add note",
+  change: "Change",
+  save: "Save",
+  cancel: "Cancel",
+  /** "Ms Joseph, 3 Dec, 10:40 am" under a note. */
+  byLine: (name: string, when: string) => `${name}, ${when}`,
+  errors: {
+    notAllowed: "Only the medical room records a child's health here; the family records it from their page.",
+    noteNotAllowed: "You can't add a note to this child's health.",
+    bloodGroup: "Pick a blood group from the list.",
+    tooLong: "Write at most 500 letters.",
+    note: "Write a note, up to 500 letters.",
+    tryAgain: "Couldn't save right now. Try again in a moment.",
+    signIn: "Sign in again.",
+  },
+} as const;
+
+/**
  * The words of the family's details on a child's page, for the staff the
  * access rule reaches (the families-own-details plan, P2b): what the family
  * keeps and changes from their own page, read here and never changed here
