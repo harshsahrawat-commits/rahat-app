@@ -136,7 +136,12 @@ recorded it, and, if it was recorded in error, who said so and when.
   (`collectRefusal()` in `lib/early-collection/collect.ts`). Two refusals come
   without a hint (a collection already marked or from another day, a person
   already taken off), so the actions read that row first and say the true
-  reason ("Mrs Kapoor already marked it a wrong entry.").
+  reason ("Mrs Kapoor already marked it a wrong entry."). A refusal that means
+  the record changed since the page read it (already marked, already off the
+  list, already collected today, the school's rule or who keeps the list
+  changed, a full list, a person no longer on it) comes with the record as it
+  now stands (`present`), and the panel shows it beside the reason, so it stops
+  offering what was just refused (#1631; `changedSince()` names those hints).
 - **The family's page** (`app/parent/EarlyCollectionSection.tsx`, through
   `app/api/parent/children/[studentId]/early-collection/route.ts`): the same
   panel for the family, with Add and Remove (which asks first, in the same
@@ -144,9 +149,10 @@ recorded it, and, if it was recorded in error, who said so and when.
   asking "Who is this?" as the child's details do when the family has more than
   one sign-in. Where early collection is off and nothing is on record, the
   section does not show. A person someone else in the family took off since
-  the page was read is told as such ("Ramesh Kumar is already off the list."),
-  and a change that gets no answer says to reload and look before trying
-  again, so nobody is listed twice.
+  the page was read is told as such ("Ramesh Kumar is already off the list.")
+  and the list shows as it now stands, as on the child's record; a change that
+  gets no answer says to reload and look before trying again, so nobody is
+  listed twice.
 
 Not built yet: the attendance register's line and the two "For your
 information" items come in the next pull request; a photo of each person on the

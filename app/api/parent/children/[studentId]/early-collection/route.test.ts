@@ -173,12 +173,24 @@ describe("Sunita adds Aarav's grandfather to the family's list, and takes a name
     expect(looked).toEqual([["id", RAMESH], ["student_id", AARAV]]);
   });
 
-  it("says Ramesh is already off the list when Rajesh took him off since Sunita's page was read, without asking the database", async () => {
+  it("says Ramesh is already off the list when Rajesh took him off since Sunita's page was read, shows the list without him, and asks remove_collect_person() nothing", async () => {
     const off = { id: RAMESH, full_name: "Ramesh Kumar", removed_at: "2026-12-22T06:00:00Z" };
-    const { supabase } = signedIn({ "early_collection_people.select": { data: off } });
+    const list = responses()["early_collection_people.select"] as (chain: CallRecord[]) => MockResult;
+    const { supabase } = signedIn({
+      "early_collection_people.select": (chain) => {
+        if (chain.some((c) => c.method === "maybeSingle")) return { data: off };
+        const now = list(chain).data as Record<string, unknown>[];
+        return { data: now.map((p) => ({ ...p, removed_at: off.removed_at, removed_by_name: "Rajesh Kumar" })) };
+      },
+    });
     const res = await POST(post({ kind: "remove", who: SUNITA, personId: RAMESH }), at());
     expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ ok: false, error: "Ramesh Kumar is already off the list." });
+    // The list as it now stands comes with the words, so Sunita's older page stops offering him (#1631).
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: "Ramesh Kumar is already off the list.",
+      present: expect.objectContaining({ people: [expect.objectContaining({ id: RAMESH, removedBy: "Rajesh Kumar" })] }),
+    });
     expect(supabase.callsFor("rpc.remove_collect_person")).toHaveLength(0);
   });
 
@@ -213,9 +225,11 @@ describe("Sunita adds Aarav's grandfather to the family's list, and takes a name
   });
 
   it("puts the database's refusals into words: the school's rule, who, a mobile number, a full list", async () => {
+    // The school's rule and a full list changed since the page read them: those two come with the list as it now stands (#1631).
+    const NOW_READ = expect.objectContaining({ rule: "family_list", people: [expect.objectContaining({ id: RAMESH })] });
     signedIn({ "rpc.add_collect_person": { data: null, error: { code: "42501", message: "setting" } } });
     const add = post({ kind: "add", who: SUNITA, name: "Ramesh", relation: "grandfather", phone: "9811111111" });
-    expect(await (await POST(add, at())).json()).toEqual({ ok: false, error: "You can't change this list: the school chose who keeps it." });
+    expect(await (await POST(add, at())).json()).toEqual({ ok: false, error: "You can't change this list: the school chose who keeps it.", present: NOW_READ });
     signedIn({ "rpc.add_collect_person": { data: null, error: { code: "22023", hint: "who" } } });
     expect(await (await POST(post({ kind: "add", who: OTHER, name: "Ramesh", relation: "grandfather", phone: "9811111111" }), at())).json()).toEqual({
       ok: false,
@@ -233,6 +247,7 @@ describe("Sunita adds Aarav's grandfather to the family's list, and takes a name
       ok: false,
       error: "A list holds at most ten people. Take someone off first.",
       field: "full",
+      present: NOW_READ,
     });
   });
 });

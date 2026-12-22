@@ -72,7 +72,7 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
     if (!speaker) return { ok: false, error: COLLECT_WORDS.pickWho };
     const answer = await ask(speaker.id);
     if (!answer.ok && answer.field === "who") setWho(null);
-    return answer.ok ? answer : { ok: false, error: answer.error };
+    return answer.ok ? answer : { ok: false, error: answer.error, present: answer.present };
   }
 
   const whoNote = !keeps ? null : speaker === null ? (

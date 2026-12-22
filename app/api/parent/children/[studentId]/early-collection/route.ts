@@ -1,6 +1,6 @@
 import { todayInIndia } from "@/lib/attendance/register";
-import { COLLECT_WORDS, collectRefusal, isCollectHint } from "@/lib/early-collection/collect";
-import { readChildCollect } from "@/lib/early-collection/read";
+import { changedSince, COLLECT_WORDS, collectRefusal, isCollectHint } from "@/lib/early-collection/collect";
+import { readChildCollect, type ChildCollect } from "@/lib/early-collection/read";
 import { speaksFor } from "@/lib/parent/details";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { firstNameOf } from "@/lib/requests/absence";
@@ -89,7 +89,10 @@ export async function GET(req: Request, { params }: Params) {
  * caller's and still at the school, that `who` may be named from this
  * sign-in, the name, relation and mobile, and the ten-person limit. Answers
  * `{ ok, collect }`, the child's early collection as it now stands (null
- * when it was saved but could not be read again), or the refusal in words.
+ * when it was saved but could not be read again), or the refusal in words. A
+ * refusal that means the list changed since the page read it (a person
+ * already off it, a full list, a list the school has handed to the office)
+ * carries the list as it now stands too, as `present` (#1631).
  */
 export async function POST(req: Request, { params }: Params) {
   const session = await resolveApiSession(req);
@@ -134,7 +137,7 @@ export async function POST(req: Request, { params }: Params) {
     if (person.error) return failedChange(session.user.id, person.error);
     if (!person.data) return json({ ok: false, error: COLLECT_WORDS.notYourList }, 404);
     // Taken off by someone else in the family since the page was read: remove_collect_person() would refuse with "not allowed" alone.
-    if (person.data.removed_at) return json({ ok: false, error: COLLECT_WORDS.alreadyOff(person.data.full_name) }, 409);
+    if (person.data.removed_at) return json({ ok: false, error: COLLECT_WORDS.alreadyOff(person.data.full_name), ...(await presentNow(session, mine.school_id, studentId)) }, 409);
     call = session.supabase.rpc("remove_collect_person", { p_person: body.personId, p_who: body.who });
   } else {
     return json({ ok: false, error: "Something went wrong. Reload the page and try again." }, 400);
@@ -143,8 +146,10 @@ export async function POST(req: Request, { params }: Params) {
   const { error } = await call;
   if (error) {
     // 42501 with no hint: the school's rule does not let the family keep this list (or no longer does), or the child has left.
-    if (error.code === "42501" && !isCollectHint(error.hint)) return json({ ok: false, error: COLLECT_WORDS.notYourList }, 409);
-    if (isCollectHint(error.hint)) return refused(error.hint, first);
+    if (error.code === "42501" && !isCollectHint(error.hint)) {
+      return json({ ok: false, error: COLLECT_WORDS.notYourList, ...(await presentNow(session, mine.school_id, studentId)) }, 409);
+    }
+    if (isCollectHint(error.hint)) return refused(error.hint, first, changedSince(error.hint) ? await presentNow(session, mine.school_id, studentId) : {});
     return failedChange(session.user.id, error);
   }
   return json({ ok: true, collect: await collectNow(session, mine.school_id, studentId) });
@@ -157,9 +162,19 @@ async function collectNow(session: Session, schoolId: string, studentId: string)
   return read.data;
 }
 
+/**
+ * After a refusal that means the list changed since the page read it, the child's early collection as it now stands,
+ * to send beside the words (#1631); nothing when it cannot be read, and the words stand alone.
+ */
+async function presentNow(session: Session, schoolId: string, studentId: string): Promise<{ present?: ChildCollect }> {
+  const read = await readChildCollect(session.supabase, { schoolId, studentId });
+  if (read.error) console.error("[parent/children/:id/early-collection] refused, and couldn't read the list again:", read.error);
+  return read.data ? { present: read.data } : {};
+}
+
 /** A change the database or this endpoint refused, in words, naming what it concerns. */
-function refused(hint: Parameters<typeof collectRefusal>[0], child: string) {
-  return json({ ok: false, error: hint === "who" ? COLLECT_WORDS.pickWho : collectRefusal(hint, child), field: hint }, 400);
+function refused(hint: Parameters<typeof collectRefusal>[0], child: string, present: { present?: ChildCollect } = {}) {
+  return json({ ok: false, error: hint === "who" ? COLLECT_WORDS.pickWho : collectRefusal(hint, child), field: hint, ...present }, 400);
 }
 
 function tooMany(retryAfterMs: number) {

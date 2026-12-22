@@ -637,8 +637,11 @@ export function fetchChildCollect(studentId: string): Promise<Loaded<FamilyColle
   }));
 }
 
-/** What a change of the list answers: the child's early collection now (null: saved, read again by reloading), or the refusal and what it is about. */
-export type CollectChanged = { ok: true; collect: ChildCollect | null } | { ok: false; error: string; field: string | null };
+/**
+ * What a change of the list answers: the child's early collection now (null: saved, read again by reloading), or the
+ * refusal and what it is about, with the list as it now stands when it changed since the page read it (#1631).
+ */
+export type CollectChanged = { ok: true; collect: ChildCollect | null } | { ok: false; error: string; field: string | null; present?: ChildCollect };
 
 /** At a school where the family keeps the list, a parent adds a person who may collect the child, or takes one off. */
 export async function changeChildCollect(
@@ -649,7 +652,8 @@ export async function changeChildCollect(
     const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/early-collection`, { ...post(change), cache: "no-store", credentials: "same-origin" });
     const answer = (await response.json()) as Envelope;
     if (answer?.ok === true) return { ok: true, collect: (answer.collect ?? null) as ChildCollect | null };
-    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+    const refused = { ok: false as const, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+    return answer?.present && typeof answer.present === "object" ? { ...refused, present: answer.present as ChildCollect } : refused;
   } catch (e) {
     console.error("[parent] changing the early collection list failed:", e);
     // No answer at all: the change may have been saved, so the words say to look before trying again (a second Add lists the person twice).
