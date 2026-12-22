@@ -19,9 +19,19 @@ const code = stripComments(readFileSync(path.join(here, "SignOutButton.tsx"), "u
 describe("the sign-out choice's words", () => {
   const strings: string[] = Object.values(SIGN_OUT_COPY);
 
+  // Harsh's rule of 8 December 2026: a button is one or two words.
   it("offers the two answers the owner chose, in the short words of the 8 December 2026 rule", () => {
-    expect(SIGN_OUT_COPY.here).toBe("Sign out here");
-    expect(SIGN_OUT_COPY.others).toBe("Sign out elsewhere");
+    expect(SIGN_OUT_COPY.here).toBe("This device");
+    expect(SIGN_OUT_COPY.others).toBe("Other devices");
+  });
+
+  it("lets a screen reader hear Sign out with each answer, and the words on the button inside it", () => {
+    expect(SIGN_OUT_COPY.hereAria).toMatch(/^Sign out /);
+    expect(SIGN_OUT_COPY.othersAria).toMatch(/^Sign out /);
+    expect(SIGN_OUT_COPY.hereAria.toLowerCase()).toContain(SIGN_OUT_COPY.here.toLowerCase());
+    expect(SIGN_OUT_COPY.othersAria.toLowerCase()).toContain(SIGN_OUT_COPY.others.toLowerCase());
+    expect(code).toMatch(/<button type="submit" aria-label=\{COPY\.hereAria\}/);
+    expect(code).toMatch(/aria-label=\{pending \? undefined : COPY\.othersAria\}/);
   });
 
   it("says plainly that the person stays signed in here", () => {

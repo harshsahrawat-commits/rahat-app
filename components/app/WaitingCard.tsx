@@ -10,7 +10,7 @@
  * An item that asks only to be known, such as a child marked absent today,
  * carries "I know" in place of its link (`clears`), and one of the person's
  * own promises carries "Done" (`promise`, ./PromiseDoneButton.tsx), and a
- * reminder of theirs whose time has come carries "In an hour" and "Done"
+ * reminder of theirs whose time has come carries "In 1 hour" and "Done"
  * (`reminder`, ./ReminderButtons.tsx): the side drawing it hands those
  * buttons in, as it does Clear (./InformationCard.tsx).
  * Rahat's own work, such as a card it proposed, carries the "From Rahat"
