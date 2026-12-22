@@ -20,7 +20,7 @@
  */
 
 import { z } from "zod";
-import { readResponsibilities, readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
+import { readResponsibilities, readResponsibilityKinds, readStudentGroups } from "@/app/[school]/admin/staff/read";
 import { addDays } from "@/lib/calendar/days";
 import { formatDate } from "@/lib/dates";
 import { readData } from "@/lib/supabase/read-guard";
@@ -65,6 +65,8 @@ export type DutyHeld = {
   classIds: string[] | null;
   /** A Leave approver's departments (audit F-059); null for none. */
   departmentIds: string[] | null;
+  /** The house, club or team it is for: "Chess Club"; null for any other. */
+  studentGroup: string | null;
   from: string;
   to: string | null;
 };
@@ -91,7 +93,9 @@ export const REAL_SETUP_DUTY_READS: SetupDutyReads = {
     return (await readResponsibilityKinds(ctx.db, ctx.schoolId)).map((k) => ({ code: k.code, label: k.label, builtIn: k.builtIn, preset: k.preset, archived: k.archived, scope: k.scope }));
   },
   async held(ctx) {
-    return (await readResponsibilities(ctx.db, ctx.schoolId)).map((r) => ({
+    const rows = await readResponsibilities(ctx.db, ctx.schoolId);
+    const { called: groupName } = await readStudentGroups(ctx.db, ctx.schoolId, rows);
+    return rows.map((r) => ({
       id: r.id,
       staffId: r.staff_id,
       code: r.code,
@@ -100,6 +104,7 @@ export const REAL_SETUP_DUTY_READS: SetupDutyReads = {
       subjectId: r.subject_id,
       classIds: r.class_level_ids,
       departmentIds: r.department_ids ?? null,
+      studentGroup: r.student_group_id ? (groupName.get(r.student_group_id) ?? null) : null,
       from: r.valid_from,
       to: r.valid_to,
     }));
@@ -139,6 +144,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     const what = (h: DutyHeld) => {
       if (h.code === CLASS_TEACHER) return `Class teacher of ${h.sectionId ? (label.get(h.sectionId) ?? "a Section of another session") : "a Section"}`;
       const kind = kinds.find((k) => k.code === h.code);
+      if (h.studentGroup) return `${kindLabel.get(h.code) ?? h.code} (${h.studentGroup})`;
       return heldWords({
         responsibility: kindLabel.get(h.code) ?? h.code,
         section: h.sectionId ? (label.get(h.sectionId) ?? null) : null,
@@ -324,6 +330,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     subject: string | null;
     classes: string[] | null;
     departments: string[] | null;
+    /** For end: the house, club or team, when they hold it for more than one. */
+    studentGroup?: string | null;
     on: string | null;
   };
 
@@ -345,6 +353,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       subject: z.string().trim().min(1).max(60).nullable(),
       classes: z.array(z.string().trim().min(1).max(40)).max(30).nullable(),
       departments: z.array(z.string().trim().min(1).max(40)).max(20).nullable().describe("For Leave approver only: department names, or null"),
+      studentGroup: z.string().trim().min(1).max(40).nullable().optional().describe("For end only: the house, club or team they are in charge of, when they are in charge of more than one; else null"),
       on: DATE.describe("YYYY-MM-DD, or null for today"),
     }),
     async run(a) {
@@ -394,7 +403,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
           if (!d) return { output: { notFound: `No department called "${asked}".`, departments: r.departments.map((x) => x.name) }, line: "Which department?" };
           if (!placeDepartments.includes(d)) placeDepartments.push(d);
         }
-        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
+        // Each house, club or team in someone's charge is a row of its own, so the name picks among them.
+        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code && (!a.studentGroup || (h.studentGroup !== null && squash(h.studentGroup) === squash(a.studentGroup))));
         // An end ends all of a row, so it must be for just what was named. A job
         // given for Classes reaches its list alone: no list is the whole school.
         const reaches = (h: DutyHeld) => (k.scope === "classes" ? (h.classIds ?? []) : h.classId ? [h.classId] : []);

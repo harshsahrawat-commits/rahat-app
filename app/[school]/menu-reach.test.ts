@@ -61,12 +61,19 @@ describe("the side menu's places", () => {
         "rpc.groups_i_mark": NONE,
         "rpc.groups_i_see_published": SOME,
         "rpc.groups_i_teach": NONE,
-        "rpc.notice_audiences": { data: ["all_staff"], error: null },
+        "rpc.notice_audiences": { data: [{ audience: "staff", target_id: null, label: "All staff", sort_order: 0 }], error: null },
         "rpc.my_codes": { data: ["pupils.admit"], error: null },
       },
       { role: "principal" },
     );
     expect(await reach).toMatchObject({ seesClasses: true, usesMarks: false, writesNotices: true, runsAdmissions: true, isAdmin: false });
+  });
+
+  it("gives no Notices row to a games teacher whose only audience is one the Notices page does not know yet, so the row never opens a page that isn't theirs", async () => {
+    const offered = (audience: string) =>
+      read({ "rpc.notice_audiences": { data: [{ audience, target_id: "a-1", label: "Football", sort_order: 0 }], error: null } }, { role: "teacher", codes: ["notices.send"] }).reach;
+    expect(await offered("an_audience_not_built_yet")).toMatchObject({ writesNotices: false });
+    expect(await offered("group")).toMatchObject({ writesNotices: true });
   });
 
   it("gives the admin School set-up and Admissions by role, without reading their codes", async () => {

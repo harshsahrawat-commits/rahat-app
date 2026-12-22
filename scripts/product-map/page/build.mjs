@@ -210,6 +210,7 @@ const SHORT = {
   "/[school]/handover/[staffId]": "Handover package",
   "/[school]/staff": "People",
   "/[school]/staff/[staffId]": "A staff member's page",
+  "/[school]/admin/clubs": "Clubs and houses",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },

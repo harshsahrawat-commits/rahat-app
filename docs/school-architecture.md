@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-23 at d66a6936
+verified: 2026-12-23 at 07e9da86
 ---
 
 # How Rahat understands a school
@@ -203,7 +203,7 @@ Rahat keeps its own word for those.
 | **Admission number, roll number, PEN, APAAR ID, board numbers** | The numbers that identify a child, each issued by someone different. | Each kept where it belongs: see "Numbers that identify a child" in [part 4](#4-five-facts-about-a-student). |
 | **Substitution** (also arrangement, proxy) | A colleague taking an absent teacher's lesson for one period on one day, as a substitute who teaches it or as supervision. | **Substitution**, and the colleague is the **substitute** (the owner, 21 November 2026). Rahat never says "cover" on a screen or in the Rahat bar; the code and some older documents still use cover for the same thing (`/cover`, `arrange_cover`, `docs/timetable.md`). |
 | **Period** | One slot of teaching time in the school day. | Designed, not built yet ([part 13](#13-built-now-and-later)). |
-| **House, club, team** | Groups that run across Classes and Sections for sport, activities and pastoral care. | **House**, **Club** and **Team**, each by the name the school gives it (part 7, [Houses, clubs and teams](#houses-clubs-and-teams)). In the database since `20261223080000`; the screens come next. |
+| **House, club, team** | Groups that run across Classes and Sections for sport, activities and pastoral care. | **House**, **Club** and **Team**, each by the name the school gives it (part 7, [Houses, clubs and teams](#houses-clubs-and-teams)). The admin makes them in School set-up › Clubs, houses and teams. |
 
 The capital-letter rule is explained in [part 1](#1-why-this-exists). Rahat's
 internal names (the names of tables and columns in the database) never reach
@@ -733,8 +733,10 @@ subject's department is worked out from it and from who teaches the subject.
 
 A school's own groups of children across Classes and Sections (the owner, 22
 December 2026: build them now). The database has them since migration
-`20261223080000`; the set-up page, the page of the teacher in charge, the
-child's page and the family's app are not built yet.
+`20261223080000`, and the admin makes them in School set-up › Clubs, houses and
+teams (`app/[school]/admin/clubs/`, `app/actions/setup-clubs.ts`). Putting the
+children in, the page of the teacher in charge, the child's page and the
+family's app are not built yet.
 
 - **The admin makes, renames and closes them; nobody deletes one.** A house has
   one of Rahat's eight colours, a club or a team none, and each may have a line
@@ -745,7 +747,9 @@ child's page and the family's app are not built yet.
   Udaigiri to Nilgiri today, his place in Udaigiri ends yesterday.
 - **The teacher in charge** holds a responsibility that names the group: a House
   master or mistress a house, a Club or activity in-charge a club or a team
-  (`responsibility_assignments.student_group_id`). She changes the children of
+  (`responsibility_assignments.student_group_id`). When a club and a team share a
+  name, the responsibility says which: "Football team" (`studentGroupCalled()`). The admin puts her in charge
+  on the group's own card, from a day, and ends it there. She changes the children of
   her own clubs and teams, and names the captains and vice-captains of any
   group she is in charge of. Which house a child is in is the admin's alone.
 - **A notice may go to one** (the database since `20261223095000`; the screens
@@ -2097,7 +2101,7 @@ their intended shape.
 | **Timetable and periods** | Built (the database) on 15 November 2026: a lesson joins a period of the day, a teaching group, a teacher and, where needed, a room. Each session's bell times and each Section's week are set in School set-up › Timetable (`docs/timetable.md`) |
 | **Substitution** | Built (the database) on 15 November 2026: a substitute or supervision for one lesson on one date; the timetable itself stays as planned (`docs/timetable.md`) |
 | **Rooms and labs** | Built (the database) on 15 November 2026: a room is named on a lesson, so the timetable shows where it happens. The admin names the school's rooms in School set-up › Timetable (`docs/timetable.md`) |
-| **Houses, clubs and teams** | Built (the database) on 22 December 2026: their own groups, with dated memberships that cross Classes and Sections (part 7) |
+| **Houses, clubs and teams** | Built (the database and the admin's set-up page) on 22 December 2026: their own groups, with dated memberships that cross Classes and Sections (part 7) |
 | **Wings, campuses and shifts within one school** | Labels on Classes, Sections and staff, with their own timings |
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
