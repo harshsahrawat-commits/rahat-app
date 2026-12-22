@@ -54,9 +54,9 @@ export const RELIEVING_WORDS = {
     download: "Download",
     /** Who reads it: the admin, whoever holds "Issue relieving letters" (20261221230000, §5) and the person. */
     whoReads: (name: string) => `Once issued, only the school's admin, those who issue relieving letters and ${name} can read it.`,
-    /** Someone else who issues relieving letters is writing one about them, in a Workspace the admin cannot open (audit F-062). */
-    writtenBy: (writer: string) =>
-      `${writer || "Someone else who issues relieving letters"} is writing a relieving letter about them. Ask them to share it with you.`,
+    /** Someone else who issues relieving letters is writing one about them (audit F-062): in a Workspace the admin cannot open, or shared with the admin and listed above (#1573 review). */
+    writtenBy: (writer: string, shared: boolean) =>
+      `${writer || "Someone else who issues relieving letters"} is writing a relieving letter about them. ${shared ? "They shared it with you: open it above." : "Ask them to share it with you."}`,
   },
   /**
    * The Workspace page's "Relieving letters", for whoever issues the school's

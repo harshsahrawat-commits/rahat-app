@@ -46,7 +46,7 @@ describe("the relieving letter on Mr Khan's page in School set-up", () => {
       },
     });
 
-  it("names Mrs Iyer (office; issues relieving letters) when she writes Mr Khan's letter in her own Workspace, which the admin cannot open, but not for a letter of hers she shared with the admin, which the admin opens from the list (audit F-062)", async () => {
+  it("names Mrs Iyer (office; issues relieving letters) when she writes Mr Khan's letter in her own Workspace, which the admin cannot open (audit F-062)", async () => {
     const db = page(
       [],
       [],
@@ -63,11 +63,32 @@ describe("the relieving letter on Mr Khan's page in School set-up", () => {
     expect(db.callsFor("rpc.staff_letters_being_written").map((c) => c.args[0])).toEqual([{ s: SCHOOL }]);
   });
 
+  it("names Mrs Iyer (office; issues relieving letters) also when the only letter she writes about Mr Khan is one she shared with the admin: the admin opens it from the list, is told she shared it, and is not offered Make letter, which would be refused (#1573 review)", async () => {
+    const db = page([], [], [{ id: "d1", title: "Relieving letter: Imran Khan" }], [{ staff_id: KHAN, document_id: "d1", writer: "Meena Iyer", mine: false }]);
+    expect(await readRelievingLetters(db as never, SCHOOL, KHAN)).toEqual({
+      writing: [{ id: "d1", title: "Relieving letter: Imran Khan" }],
+      writtenBy: "Meena Iyer",
+      writerShared: true,
+      issued: [],
+    });
+  });
+
+  it("names nobody while the admin writes Mr Khan's letter herself, so she may start another as before (#1573 review)", async () => {
+    const db = page([], [], [{ id: "d1", title: "Relieving letter: Imran Khan" }], [{ staff_id: KHAN, document_id: "d1", writer: "Anita Rao", mine: true }]);
+    expect(await readRelievingLetters(db as never, SCHOOL, KHAN)).toEqual({
+      writing: [{ id: "d1", title: "Relieving letter: Imran Khan" }],
+      writtenBy: null,
+      writerShared: false,
+      issued: [],
+    });
+  });
+
   it("check 2: shows a letter still with the principal as being signed, and keeps it under being written until it is issued", async () => {
     const db = page([letter({ id: "i1", number: "NGPS/LT/2026-27/0001", issued_on: "2026-11-16" })], [{ issue_id: "i1", completed_at: null, withdrawn_at: null }]);
     expect(await readRelievingLetters(db as never, SCHOOL, KHAN)).toEqual({
       writing: [{ id: "d1", title: "Relieving letter: Imran Khan" }],
       writtenBy: null,
+      writerShared: false,
       issued: [{ id: "i1", number: "NGPS/LT/2026-27/0001", title: "Relieving letter: Imran Khan", issuedOn: "2026-11-16", state: "signing", replacedBy: null }],
     });
     expect(db.callsFor("workspace_documents").map((c) => [c.method, ...c.args])).toContainEqual(["eq", "staff_id", KHAN]);
@@ -81,6 +102,7 @@ describe("the relieving letter on Mr Khan's page in School set-up", () => {
     expect(await readRelievingLetters(db as never, SCHOOL, KHAN)).toEqual({
       writing: [],
       writtenBy: null,
+      writerShared: false,
       issued: [{ id: "i1", number: "NGPS/LT/2026-27/0001", title: "Relieving letter: Imran Khan", issuedOn: "2026-11-16", state: "issued", replacedBy: null }],
     });
   });

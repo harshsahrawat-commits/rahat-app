@@ -108,7 +108,7 @@ export default function RelievingLetter({
       ) : null}
 
       {view.writtenBy !== null ? (
-        <p className="mt-4 max-w-[60rem] text-[15px] text-muted">{w.writtenBy(view.writtenBy)}</p>
+        <p className="mt-4 max-w-[60rem] text-[15px] text-muted">{w.writtenBy(view.writtenBy, view.writerShared)}</p>
       ) : (
         <div className="mt-4 flex max-w-[60rem] flex-col gap-2">
           <div>
