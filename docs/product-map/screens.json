@@ -61,7 +61,7 @@
    "id": "other-school-staff",
    "name": "Staff of another school",
    "plain": "A member of staff typing the address of a school they do not work at.",
-   "at": "app/[school]/layout.tsx:125",
+   "at": "app/[school]/layout.tsx:126",
    "text": "const found = await schoolBySlug(school);"
   }
  ],
@@ -869,7 +869,7 @@
      "label": "automatic redirect",
      "to": "/sign-in",
      "when": "Nobody is signed in",
-     "at": "app/[school]/layout.tsx:98"
+     "at": "app/[school]/layout.tsx:99"
     }
    ]
   },
@@ -881,7 +881,7 @@
      "label": "automatic redirect",
      "to": "/sign-in",
      "when": "Nobody is signed in",
-     "at": "app/parent/layout.tsx:48"
+     "at": "app/parent/layout.tsx:49"
     }
    ]
   },
@@ -1610,7 +1610,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Wrong school in the address (parent, staff of another school). /app then sends a parent to /parent and staff to their own school",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     },
     {
      "label": "Read reply / Open notice (an item in For your information)",
@@ -1820,7 +1820,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -1829,7 +1829,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2011,7 +2011,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2020,7 +2020,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own details are under their own school's address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2084,7 +2084,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2093,7 +2093,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own details are under their own school's address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2198,7 +2198,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2207,7 +2207,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2323,7 +2323,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2332,7 +2332,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2459,7 +2459,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2468,7 +2468,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2544,7 +2544,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2553,7 +2553,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2624,7 +2624,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2633,7 +2633,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2744,7 +2744,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2753,7 +2753,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ]
@@ -2831,7 +2831,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2840,7 +2840,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2903,7 +2903,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -2912,7 +2912,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own pay is under their own school's address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -2992,7 +2992,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3001,7 +3001,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own pay is under their own school's address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -3103,7 +3103,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3112,7 +3112,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Salaries shows only the school of the address, and only to whoever looks after salaries there.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -3206,7 +3206,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3215,7 +3215,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -3319,7 +3319,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3328,7 +3328,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -3423,7 +3423,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3432,7 +3432,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -3606,7 +3606,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3615,7 +3615,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -3693,7 +3693,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3702,7 +3702,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ]
@@ -3718,7 +3718,7 @@
     "With no plan for the session yet: 'Start the plan', the choice 'Concessions' between 'Larger counts' and 'Add up', each with its example, and 'Start plan'",
     "Once started: how two concessions for one child count, with 'Change'; 'Fee heads', a card for each head with how it is charged, its months ('Every month but Jun') and due day, and its amounts: a box for each Class for a head charged by Class, with 'Save amounts', or its choices with their amounts, 'Remove' beside each, and 'Choice', 'Amount' and 'Add choice' for a head charged by choice; then a form to add a head ('Head', 'Charged by' Class or Choice, 'Months', 'Due day', 'Add head')",
     "'Concessions', each with its percentage and the heads it reduces ('10% off Tuition') and 'Remove', and a form to add one ('Concession', 'Percent', 'Reduces', 'Add concession')",
-    "'Income tax', under the plan and also before the session has one: 'Families download a yearly certificate of the fees they paid, for their income-tax return. The law counts tuition fees only \u2026', then each session with its heads, the newest first ('2026-27 \u00b7 1 head not marked yet' or 'All marked'), each head with 'Counts' and 'Not counted' ('Not marked yet' beside one with no answer), and 'Save'; after it 'Saved.' or the refusal under the heading; with no heads yet 'No fee heads yet. Add the plan's heads first, then mark them here.' (docs/fees.md, part 9)"
+    "'Income tax', under the plan and also before the session has one: 'Families download a yearly certificate of the fees they paid, for their income-tax return. The law counts tuition fees only \u2026', then each session with its heads, the newest first ('2026-27 \u00b7 1 head not marked yet' or 'All marked'), each head with 'Counts' and 'Not counted' ('Not marked yet' beside one with no answer), and 'Save'; after it 'Saved.', or 'An answer here was changed after you opened the page, and it was kept. Check the answers below; anything else you changed is saved.', or the refusal under the heading, with 'An answer here was also changed after you opened the page, and it was kept. Check the answers below.' when that happened too; with no heads yet 'No fee heads yet. Add the plan's heads first, then mark them here.' (docs/fees.md, part 9)"
    ],
    "actions": [
     {
@@ -3811,7 +3811,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3820,7 +3820,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -3889,7 +3889,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3898,7 +3898,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -3979,7 +3979,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -3988,7 +3988,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Board circulars shows only the school of the address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -4115,7 +4115,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -4124,7 +4124,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Salaries shows only the school of the address, and only to whoever looks after salaries there.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -4206,7 +4206,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -4215,7 +4215,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Salaries shows only the school of the address, and only to whoever looks after salaries there.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -4305,7 +4305,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -4314,7 +4314,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own page is under their own school's address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -4436,7 +4436,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.' Their own details are at /parent/me.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -4445,7 +4445,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own details are under their own school's address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -4536,7 +4536,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -4545,7 +4545,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own page is under their own school's address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -4588,7 +4588,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Parent (then /parent) or staff of another school (then their own school)",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     },
     {
      "label": "Rahat (wordmark, not-found header)",
@@ -4631,7 +4631,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -4640,7 +4640,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -5016,7 +5016,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -5025,7 +5025,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -5197,7 +5197,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -5206,7 +5206,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -5459,7 +5459,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -5468,7 +5468,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -5707,7 +5707,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -5716,7 +5716,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -5937,7 +5937,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -5946,7 +5946,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -6157,7 +6157,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -6166,7 +6166,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -6469,7 +6469,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -6478,7 +6478,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -6706,7 +6706,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -6715,7 +6715,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -6962,7 +6962,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -6971,7 +6971,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -7244,7 +7244,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -7253,7 +7253,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -7505,7 +7505,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -7514,7 +7514,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -7718,7 +7718,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -7727,7 +7727,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -7917,7 +7917,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -7926,7 +7926,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -8104,7 +8104,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -8113,7 +8113,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -8297,7 +8297,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -8306,7 +8306,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -8503,7 +8503,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -8512,7 +8512,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -8708,7 +8708,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -8717,7 +8717,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -8908,7 +8908,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -8917,7 +8917,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -9114,7 +9114,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -9123,7 +9123,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -9385,7 +9385,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -9394,7 +9394,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -9600,7 +9600,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -9609,7 +9609,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -9839,7 +9839,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -9848,7 +9848,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -10097,7 +10097,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -10106,7 +10106,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -10337,7 +10337,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -10346,7 +10346,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -10611,7 +10611,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -10620,7 +10620,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -10826,7 +10826,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -10835,7 +10835,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -11023,7 +11023,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -11032,7 +11032,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -11141,7 +11141,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -11150,7 +11150,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -11272,7 +11272,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -11281,7 +11281,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -11504,7 +11504,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -11513,7 +11513,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -11683,7 +11683,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     },
     {
      "label": "Sign out (the refusal's own button)",
@@ -11708,7 +11708,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -11717,7 +11717,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -11923,7 +11923,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -11932,7 +11932,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12130,7 +12130,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12139,7 +12139,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12304,7 +12304,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12313,7 +12313,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12495,7 +12495,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12504,7 +12504,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12643,7 +12643,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12652,7 +12652,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12792,7 +12792,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12801,7 +12801,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12949,7 +12949,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -12958,7 +12958,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13090,7 +13090,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13099,7 +13099,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13204,7 +13204,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13213,7 +13213,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13324,7 +13324,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13333,7 +13333,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13456,7 +13456,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13465,7 +13465,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13558,7 +13558,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13567,7 +13567,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13645,7 +13645,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13654,7 +13654,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -13723,7 +13723,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13732,7 +13732,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ]
@@ -13875,7 +13875,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     }
    ],
    "access": [
@@ -13894,7 +13894,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -13903,7 +13903,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14082,7 +14082,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14091,7 +14091,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14147,7 +14147,7 @@
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma \u00b7 About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
     "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
-    "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B \u00b7 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', from today up to 60 days ahead and starting on tomorrow (said and not asked when only one day can be chosen; none for a child whose place began today and no later day is left), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.'). For today: 'Anika then joins 4-B and its groups from today. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.' and 'Confirm move'. For a later day: 'Anika stays in 4-A until then. Rahat moves Anika to 4-B and its groups at the start of <day>, and 4-A's Class teacher, 4-B's Class teacher and the family are told. Until then the move can be called off here.' and 'Plan move'. Both with 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.', 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' or 'That day is today now. Open the record again and choose the day once more.' While a planned move waits, the form is replaced, for whoever could plan it, by 'Moves to 4-B from <day>.', the reason if Rahat could not make it yet, and 'Call off', which asks 'Call off Anika's move to 4-B on <day>? Anika stays in 4-A.' with 'Call off' and 'Keep move'. For everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026', with any reason a planned move waits, or for 30 days 'The move to 4-B planned for <day> was called off' and why, until another plan or a later move",
+    "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B \u00b7 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', from today up to 60 days ahead and starting on tomorrow (said and not asked when only one day can be chosen; none for a child whose place began today and no later day is left), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.'). Once a Section and a day are chosen, 'Checking which groups change…', then 'From <day>, Anika leaves these groups:' and 'From <day>, Anika joins these groups:' with each group listed (a group joined only later says ', from <day>'), or 'Anika's groups stay as they are.', 'Sanskrit stays among Anika's subjects with no group in 4-B yet. The office can give Anika one.' where a subject is left without a group, or in a red line the reason the move can't happen that day. For today: 'Anika then joins 4-B and its groups from today. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.' and 'Confirm move'. For a later day: 'Anika stays in 4-A until then. Rahat moves Anika to 4-B and its groups at the start of <day>, and 4-A's Class teacher, 4-B's Class teacher and the family are told. Until then the move can be called off here.' and 'Plan move'. Both with 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.', 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' or 'That day is today now. Open the record again and choose the day once more.' While a planned move waits, the form is replaced, for whoever could plan it, by 'Moves to 4-B from <day>.', the reason if Rahat could not make it yet, and 'Call off', which asks 'Call off Anika's move to 4-B on <day>? Anika stays in 4-A.' with 'Call off' and 'Keep move'. For everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026', with any reason a planned move waits, or for 30 days 'The move to 4-B planned for <day> was called off' and why, until another plan or a later move",
     "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', on a fee certificate for income tax that counted a payment since returned, greyed, a 'No longer valid' tag and 'A payment it counted was returned or cancelled.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show family in a red line under the part",
     "'\u2014' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
@@ -14394,7 +14394,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     },
     {
      "label": "Download PDF (in 'Documents')",
@@ -14454,7 +14454,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14463,7 +14463,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14581,7 +14581,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14590,7 +14590,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14749,7 +14749,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14758,7 +14758,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14851,7 +14851,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14860,7 +14860,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14962,7 +14962,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -14971,7 +14971,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15065,7 +15065,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15074,7 +15074,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15210,7 +15210,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15219,7 +15219,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15377,7 +15377,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15386,7 +15386,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15480,7 +15480,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15489,7 +15489,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15607,7 +15607,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15616,7 +15616,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15735,7 +15735,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15744,7 +15744,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15840,7 +15840,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15849,7 +15849,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15944,7 +15944,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -15953,7 +15953,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16049,7 +16049,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16058,7 +16058,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16161,7 +16161,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16170,7 +16170,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16276,7 +16276,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16285,7 +16285,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16394,7 +16394,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16403,7 +16403,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16520,7 +16520,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16529,7 +16529,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16680,7 +16680,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16689,7 +16689,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16809,7 +16809,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16818,7 +16818,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16904,7 +16904,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -16913,7 +16913,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17039,7 +17039,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17048,7 +17048,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17182,7 +17182,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17191,7 +17191,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17302,7 +17302,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17311,7 +17311,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17452,7 +17452,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17461,7 +17461,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17576,7 +17576,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17585,7 +17585,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17688,7 +17688,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17697,7 +17697,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17833,7 +17833,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -17842,7 +17842,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -18039,7 +18039,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -18048,7 +18048,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -20372,7 +20372,7 @@
      ],
      "result": "opens",
      "note": "With two or more confirmed children, a school waiting for an answer, or nothing linked, the page opens and shows that. Being signed in is the only check.",
-     "at": "app/parent/layout.tsx:48",
+     "at": "app/parent/layout.tsx:49",
      "text": "if (!user) redirect(\"/sign-in\");"
     },
     {
@@ -20473,7 +20473,7 @@
      ],
      "result": "opens",
      "note": "Anyone signed in opens it: it shows only their own sign-in email and this device's look. Staff reach their own details from the staff side.",
-     "at": "app/parent/layout.tsx:48",
+     "at": "app/parent/layout.tsx:49",
      "text": "if (!user) redirect(\"/sign-in\");"
     }
    ],
@@ -22831,7 +22831,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -22840,7 +22840,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -22927,7 +22927,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -22936,7 +22936,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23032,7 +23032,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23041,7 +23041,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23155,7 +23155,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23164,7 +23164,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23403,7 +23403,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     }
    ],
    "access": [
@@ -23422,7 +23422,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23431,7 +23431,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23526,7 +23526,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23535,7 +23535,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23627,7 +23627,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23636,7 +23636,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23780,7 +23780,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     }
    ],
    "access": [
@@ -23799,7 +23799,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -23808,7 +23808,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -24104,7 +24104,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     },
     {
      "label": "Download PDF",
@@ -24142,7 +24142,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -24151,7 +24151,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -24273,7 +24273,7 @@
      "label": "Home",
      "to": "/app",
      "when": "Parent or staff of another school",
-     "at": "app/[school]/layout.tsx:185"
+     "at": "app/[school]/layout.tsx:188"
     }
    ],
    "access": [
@@ -24292,7 +24292,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -24301,7 +24301,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -24756,7 +24756,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -24765,7 +24765,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own details are under their own school's address.",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -24995,7 +24995,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228). The family's own Messages page is /parent/messages",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25004,7 +25004,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25182,7 +25182,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228). The family's own Messages page is /parent/messages",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25191,7 +25191,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25381,7 +25381,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228). The family's own Messages page is /parent/messages",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25390,7 +25390,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25507,7 +25507,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25516,7 +25516,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -25591,7 +25591,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25600,7 +25600,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],
@@ -25683,7 +25683,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -25692,7 +25692,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:171",
+     "at": "app/[school]/layout.tsx:174",
      "text": "if (await schoolExists(school)) {"
     }
    ],

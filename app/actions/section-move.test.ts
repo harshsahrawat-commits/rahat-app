@@ -24,7 +24,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-11-11" }));
 
-import { callOffMove, moveToSection } from "./section-move";
+import { callOffMove, moveToSection, previewMove } from "./section-move";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -272,5 +272,113 @@ describe("calling off a move planned for a later day", () => {
     expect(await callOffMove("sunrise", { studentId: CHILD, planId: "plan" })).toEqual({ ok: false, error: w.settled });
     expect(callOffs(db)).toEqual([]);
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("before Confirm move, showing which of the child's groups end and begin", () => {
+  const HINDI_B = id(20);
+  const OLY_B = id(21);
+  const HINDI_A = id(22);
+  const OLY_A = id(23);
+  const SANSKRIT = id(24);
+  const PREVIEW = { studentId: CHILD, toSectionId: SIX_A, firstDay: "2026-11-16" };
+  const previews = (db: ReturnType<typeof createMockSupabase>) =>
+    db.calls.filter((c) => c.method === "rpc" && c.table === "rpc.move_preview").map((c) => c.args[0]);
+  const section = (name: string) => ({ name, class_levels: { name: "Class VI", short_name: "6" } });
+  const labels = {
+    "rpc.move_preview": {
+      data: {
+        ends: [HINDI_B, OLY_B],
+        // Rohan was ticked into 6-B's Olympiad from 1 December, which the move follows into 6-A's from that day.
+        begins: [
+          { group: OLY_A, from: "2026-12-01" },
+          { group: HINDI_A, from: "2026-11-16" },
+        ],
+        without_group: [SANSKRIT],
+      },
+      error: null,
+    },
+    "teaching_groups.select": {
+      data: [
+        { id: HINDI_B, kind: "whole_section", name: null, subjects: { name: "Hindi" } },
+        { id: OLY_B, kind: "custom", name: "Maths Olympiad 6-B", subjects: { name: "Maths" } },
+        { id: HINDI_A, kind: "whole_section", name: null, subjects: { name: "Hindi" } },
+        { id: OLY_A, kind: "custom", name: "Maths Olympiad 6-A", subjects: { name: "Maths" } },
+      ],
+      error: null,
+    },
+    "teaching_group_sections.select": {
+      data: [
+        { teaching_group_id: HINDI_B, sections: section("B") },
+        { teaching_group_id: OLY_B, sections: section("B") },
+        { teaching_group_id: HINDI_A, sections: section("A") },
+        { teaching_group_id: OLY_A, sections: section("A") },
+      ],
+      error: null,
+    },
+    "subjects.select": { data: [{ id: SANSKRIT, name: "Sanskrit" }], error: null },
+  };
+
+  it("names the groups Rohan leaves in 6-B and joins in 6-A, each with its day, and Sanskrit left with no group, as the database works them out, and moves no one", async () => {
+    const db = setup(labels);
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({
+      ok: true,
+      preview: {
+        ends: ["Hindi, 6-B", "Maths Olympiad 6-B"],
+        begins: [
+          { label: "Hindi, 6-A", from: "2026-11-16" },
+          { label: "Maths Olympiad 6-A", from: "2026-12-01" },
+        ],
+        withoutGroup: ["Sanskrit"],
+      },
+    });
+    expect(previews(db)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2026-11-16" }]);
+    expect(moves(db)).toEqual([]);
+    expect(db.callsFor("teaching_groups")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("says the groups stay as they are when nothing changes, without reading any names", async () => {
+    const db = setup({ "rpc.move_preview": { data: { ends: [], begins: [], without_group: [] }, error: null } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: true, preview: { ends: [], begins: [], withoutGroup: [] } });
+    expect(db.callsFor("teaching_groups")).toEqual([]);
+    expect(db.callsFor("subjects")).toEqual([]);
+  });
+
+  it("shows nothing to anyone who may not move the child: the office, or a teacher whose reach misses a Section", async () => {
+    const office = setup(labels, ["pupils.admit", "pupils.details"]);
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.notAllowed });
+    const partReach = setup({ ...labels, "rpc.sections_in_scope_list": { data: [SIX_B], error: null } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.notAllowed });
+    const refused = setup({ "rpc.move_preview": { data: null, error: { code: "42501" } } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.notAllowed });
+    expect([...previews(office), ...previews(partReach)]).toEqual([]);
+    expect(previews(refused)).toHaveLength(1);
+  });
+
+  it("asks for the same day, Section and Class as the move itself before anything is sent", async () => {
+    const db = setup(labels);
+    expect(await previewMove("sunrise", { ...PREVIEW, firstDay: "2026-11-10" })).toEqual({ ok: false, error: w.past });
+    expect(await previewMove("sunrise", { ...PREVIEW, toSectionId: "" })).toEqual({ ok: false, error: w.section });
+    const otherClass = setup({ ...labels, "sections.select": { data: { ...SIX_A_ROW, class_level_id: id(11) }, error: null } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.sameClass });
+    expect([...previews(db), ...previews(otherClass)]).toEqual([]);
+  });
+
+  it("says the database's refusal before anyone confirms: attendance already marked in 6-B on that day", async () => {
+    setup({ "rpc.move_preview": { data: null, error: { code: "23514", hint: "place_would_strand_attendance" } } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.attendanceAfter });
+  });
+
+  it("says try again, never an empty list, when the answer or the names can't be read", async () => {
+    setup({ "rpc.move_preview": { data: null, error: null } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.tryAgain });
+    setup({ ...labels, "teaching_groups.select": { data: null, error: { code: "08006", message: "lost" } } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.tryAgain });
+    // A group missing from the read would otherwise drop out of the list, which would then show fewer changes than the move makes.
+    setup({ ...labels, "teaching_groups.select": { data: labels["teaching_groups.select"].data.slice(1), error: null } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.tryAgain });
+    setup({ ...labels, "subjects.select": { data: [], error: null } });
+    expect(await previewMove("sunrise", PREVIEW)).toEqual({ ok: false, error: w.tryAgain });
   });
 });

@@ -106,6 +106,8 @@ export const FEE_PLAN_WORDS = {
   taxUnmarked: "Not marked yet",
   taxLeft: (n: number) => (n === 0 ? "All marked" : n === 1 ? "1 head not marked yet" : `${n} heads not marked yet`),
   taxSave: "Save",
+  taxMoved: "An answer here was changed after you opened the page, and it was kept. Check the answers below; anything else you changed is saved.",
+  taxMovedToo: "An answer here was also changed after you opened the page, and it was kept. Check the answers below.",
   taxNone: "Choose Counts or Not counted for at least one head.",
 } as const;
 
