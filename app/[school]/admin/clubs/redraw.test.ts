@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 const FORMS: [file: string, forms: string[]][] = [
   ["app/[school]/admin/clubs/ClubsManager.tsx", ["InChargeForm", "DetailsForm"]],
   ["app/[school]/admin/clubs/choices/ChoicesManager.tsx", ["ClubForm"]],
+  ["app/[school]/admin/clubs/choices/RoundPanel.tsx", ["Ask", "Going", "Move"]],
   ["app/[school]/clubs/[studentGroupId]/Captains.tsx", ["AddForm"]],
 ];
 

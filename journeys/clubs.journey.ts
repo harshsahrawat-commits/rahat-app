@@ -4,8 +4,11 @@
 // owner's word of 22 December 2026 to build them now.
 //
 // Journey 43 is the clubs a family chooses, after the owner's words of the same
-// day: the parents are shown what each club is and what their child will learn
-// in it. The choosing adds its steps there when it is built.
+// day: the parents are told each year, shown what each club is and what their
+// child will learn in it, and confirm the top three, in order, in the app; a
+// full club gives its places by a fair draw, unless the school picks another
+// way. Its three clubs are the ones the owner named. It runs after journey 25,
+// which expects Aarav to be in one club alone.
 //
 // Journey 44 is the houses' points, after what the owner said of them that day:
 // the admin and the principal see every house's, and nobody else sees another
@@ -266,8 +269,8 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
   });
 });
 
-test("43. The clubs a family chooses: Anita makes the club Robotics and writes what it is, what children learn there and how many places it has, for the families who will choose it", async ({ cast }) => {
-  walks("/[school]/admin/clubs", "/[school]/admin/clubs/choices");
+test("43. The clubs a family chooses: Anita writes what Robotics, Music and Aeromodelling are and what children learn in each, and asks the families, with a fair draw for full clubs; Pooja reads it and gives Aarav's first, second and third choices, and Anita sees them against each club", async ({ cast }) => {
+  walks("/[school]/admin/clubs", "/[school]/admin/clubs/choices", "/[school]/clubs/[studentGroupId]", "/[school]/clubs/[studentGroupId]/children", "/parent", "/parent/children/[studentId]", "/parent/children/[studentId]/clubs");
 
   const anita = await cast.as("anita");
   const clubs = anita.getByRole("region", { name: "Clubs", exact: true });
@@ -312,6 +315,94 @@ test("43. The clubs a family chooses: Anita makes the club Robotics and writes w
     await expect(row).toContainText("Motors, sensors and simple code");
     await expect(row).toContainText("20");
     await expect(row.getByText("Not written yet")).toHaveCount(0);
+  });
+
+  const lastDay = nextSchoolDay();
+  const asked = anita.getByRole("region", { name: /^(Ask families|Families are choosing)$/ });
+  const counts = (club: string) => asked.getByRole("row", { name: new RegExp(`^${club}`) }).getByRole("cell");
+  await step("Step 3: she makes Music and Aeromodelling too, and puts Aarav of 4-A in Aeromodelling", async () => {
+    await anita.goto(`${SCHOOL}/admin/clubs`);
+    await addClub("Music", "Tuesdays, last period");
+    await addClub("Aeromodelling", "Thursdays, last period");
+    await card("Aeromodelling").getByRole("link", { name: "Children of Aeromodelling" }).click();
+    await anita.getByRole("link", { name: "Choose children" }).click();
+    await anita.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "4-A Nobody" }).click();
+    await expect(anita.getByRole("heading", { level: 2, name: "4-A" })).toBeVisible();
+    await anita.getByRole("checkbox", { name: "Aarav Test" }).check();
+    await anita.getByRole("button", { name: "Save" }).click();
+    await expect(anita.getByText("4-A saved: 1 child changed.")).toBeVisible();
+  });
+
+  await step("Step 4: only a club families can read about may be offered; she writes about the other two, and asks the families, with a fair draw for full clubs; without a last day nobody is asked", async () => {
+    await anita.goto(`${SCHOOL}/admin/clubs/choices`);
+    await expect(asked.getByText(/^Not ready: Aeromodelling.* Music\. Write About and Learning for each below\.$/)).toBeVisible();
+    for (const [club, about, learning] of [
+      ["Music", "Sing and play together, and perform at the annual day", "Reading notes, rhythm and playing the keyboard"],
+      ["Aeromodelling", "Build model aeroplanes and fly them on the school ground", "How a wing lifts, cutting balsa wood and flying safely"],
+    ] as const) {
+      await anita.getByRole("button", { name: `Edit what families read about ${club}` }).click();
+      const form = anita.getByRole("form", { name: `Edit what families read about ${club}` });
+      await form.getByRole("textbox", { name: "About" }).fill(about);
+      await form.getByRole("textbox", { name: "Learning" }).fill(learning);
+      await form.getByRole("button", { name: "Save" }).click();
+      await expect(anita.getByText(`${club} saved.`)).toBeVisible();
+      await expect(asked.getByRole("checkbox", { name: club })).toBeChecked();
+    }
+    await asked.getByRole("button", { name: "Ask families" }).click();
+    await expect(asked.getByText("Choose today or a later day.")).toBeVisible();
+    await asked.getByLabel("Last day", { exact: true }).fill(lastDay);
+    // A school that picks nothing gets the fair draw, and taking turns is off until it is ticked.
+    await expect(asked.getByRole("radio", { name: /^Fair draw/ })).toBeChecked();
+    await expect(asked.getByRole("checkbox", { name: "Take turns" })).not.toBeChecked();
+    await asked.getByRole("button", { name: "Ask families" }).click();
+    await expect(anita.getByRole("heading", { level: 2, name: "Families are choosing" })).toBeVisible();
+    await expect(asked).toContainText(/ 0 of \d+ children's families have answered\. Places go by a fair draw\./);
+  });
+
+  await step("Step 5: Pooja finds “Choose Aarav's clubs” waiting for her, reads that a full club goes by a fair draw and what children learn in Robotics, and gives Robotics, Music and Aeromodelling; two choices are not enough", async () => {
+    const pooja = await cast.as("pooja");
+    await pooja.goto("/parent");
+    const waiting = pooja.getByRole("region", { name: "Waiting for you" });
+    await waiting.getByRole("link", { name: "Choose clubs: Choose Aarav's clubs" }).click();
+    await expect(pooja.getByRole("heading", { level: 1, name: "Aarav's clubs" })).toBeVisible();
+    await expect(pooja.getByText("If a club fills up, the children who chose are put in one random order, and each in turn gets the highest choice that still has a place.")).toBeVisible();
+    const robotics = pooja.getByRole("article", { name: "Robotics" });
+    await expect(robotics).toContainText("Build small robots in teams and make them follow a line");
+    await expect(robotics).toContainText("Motors, sensors and simple code");
+    await robotics.getByRole("button", { name: "First choice: Robotics" }).click();
+    await pooja.getByRole("button", { name: "Second choice: Music" }).click();
+    await pooja.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(pooja.getByText("Give all three choices, or tick No club.")).toBeVisible();
+    await pooja.getByRole("button", { name: "Third choice: Aeromodelling" }).click();
+    await pooja.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(pooja.getByText(/^Saved\. You can change it until the end of /)).toBeVisible();
+    await expect(pooja.getByText(`Chosen by ${PEOPLE.pooja.name} (mother) on `)).toBeVisible();
+    await pooja.getByRole("main").getByRole("link", { name: "Aarav Test", exact: true }).click();
+    await expect(pooja.getByText("Your family chose Robotics, Music and Aeromodelling.")).toBeVisible();
+    await expect(waiting.getByText("Choose Aarav's clubs")).toHaveCount(0);
+  });
+
+  await step("Step 6: Anita sees one family's answer, each club with its first, second and third choices, and Rohan's family not answered; she stops asking only after being asked", async () => {
+    await anita.reload();
+    await expect(asked).toContainText(/ 1 of \d+ children's families have answered\./);
+    await expect(counts("Robotics")).toHaveText(["20", "1", "0", "0", "0"]);
+    await expect(counts("Music")).toHaveText(["No limit", "0", "1", "0", "0"]);
+    await expect(counts("Aeromodelling")).toHaveText(["No limit", "0", "0", "1", "1"]);
+    await asked.getByText(/^Not answered · \d+$/).click();
+    await expect(asked.getByRole("definition").filter({ hasText: "Rohan Test" })).toBeVisible();
+    await expect(asked.getByRole("definition").filter({ hasText: "Aarav Test" })).toHaveCount(0);
+    await asked.getByRole("button", { name: "Stop asking" }).click();
+    await expect(asked.getByText("Stop asking? Families can no longer choose, and the choices made so far can't be used after this. Every child stays in the clubs they are in. To give places by choice, you would ask every family again.")).toBeVisible();
+    await asked.getByRole("button", { name: "Stop asking" }).click();
+    await expect(anita.getByText("Families are no longer asked.")).toBeVisible();
+    await expect(anita.getByRole("heading", { level: 2, name: "Ask families" })).toBeVisible();
+  });
+
+  await step("Finish: Aarav is still in Aeromodelling, and in no club his family only chose", async () => {
+    await anita.goto(`${SCHOOL}/admin/clubs`);
+    await expect(card("Aeromodelling")).toContainText("1 child");
+    await expect(card("Robotics")).toContainText("No children yet");
+    await expect(card("Music")).toContainText("No children yet");
   });
 });
 

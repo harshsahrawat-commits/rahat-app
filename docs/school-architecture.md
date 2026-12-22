@@ -757,35 +757,36 @@ in.
 - **Families choose the clubs** (the owner, 22 December 2026; migration
   `20261223230000`). For each club the admin writes what it is, what children
   learn there, how many places it has and the Classes it is for, every Class
-  unless some are named (`save_club_details()`, on School set-up › Clubs,
-  houses and teams › Club choices). Once a year, and again when a
-  new club opens, the admin asks every family until the end of a last day
-  (`ask_club_choices()`), about the clubs of that round that say both; one
-  round runs at a time. A family gives its child a first, a second and a third
-  choice among those on offer to his Class today, all of them when there are
-  fewer than three, or says no club this time, and may change it until the last
-  day is over: every answer is kept with who gave it, and the latest counts.
-  Once the school has given places before, a club that none of those rounds had
-  on offer reads as new; in its first round none does, and a round the admin
-  stopped makes nothing old. While a
-  round runs, its clubs' two lines may change and are never emptied. The family
-  is told inside Rahat: "Choose Aarav's clubs" waits in "Waiting for you", and
-  the bell counts it from the day the school asks until the family answers
-  (`lib/waiting/club-items.ts`). It opens the child's clubs page
-  (`app/parent/ClubChoices.tsx`, through
+  unless some are named (`save_club_details()`, on School set-up › Clubs, houses
+  and teams › Club choices). Once a year, and again when a new club opens, the
+  admin asks every family until the end of a last day (`ask_club_choices()`, on
+  that page too), about the clubs of that round that say both; one round runs at
+  a time, and until its places are given the admin sees there how many families
+  have answered, how often each club is a first, a second and a third choice,
+  and whose families have not answered, may give another last day, and may stop
+  asking. A family gives its child a first, a second and a third choice among
+  those on offer to his Class today, all of them when there are fewer than
+  three, or says no club this time, and may change it until the last day is
+  over: every answer is kept with who gave it, and the latest counts. Once the
+  school has given places before, a club that none of those rounds had on offer
+  reads as new; in its first round none does, and a round the admin stopped
+  makes nothing old. While a round runs, its clubs' two lines may change and are
+  never emptied. The family is told inside Rahat: "Choose Aarav's clubs" waits
+  in "Waiting for you", and the bell counts it from the day the school asks
+  until the family answers (`lib/waiting/club-items.ts`). It opens the child's
+  clubs page (`app/parent/ClubChoices.tsx`, through
   `/api/parent/children/[studentId]/club-choices`), which the child's own page
-  leads to as well until the last day is over, so an answer can still change;
-  a chosen club that closes brings the item back. After the
-  last day the admin gives the places in one save (`place_club_children()`): a
-  child leaves the other clubs of that round he was in and joins the one he is
-  given, and one left out of the save keeps what he has. The family then reads
-  for 30 days which club he got and which choice it was, or that there was no
-  place. The database never
-  refuses a child because a club is full. What families chose is the admin's
-  and the child's own family's to read, and nobody else's. Which clubs a child
-  is offered is worked out in one place, `club_round_offers()`, and what his
-  family chose last in another, `club_round_answers()`, as it gave it, so a
-  second choice is still the second when the first has closed.
+  leads to as well until the last day is over, so an answer can still change; a
+  chosen club that closes brings the item back. After the last day the admin
+  gives the places in one save (`place_club_children()`): a child leaves the
+  other clubs of that round he was in and joins the one he is given, and one
+  left out of the save keeps what he has. The family then reads for 30 days
+  which club he got and which choice it was, or that there was no place. The
+  database never refuses a child because a club is full. What families chose is
+  the admin's and the child's own family's to read, and nobody else's. Which
+  clubs a child is offered is worked out in one place, `club_round_offers()`,
+  and what his family chose last in another, `club_round_answers()`, as it gave
+  it, so a second choice is still the second when the first has closed.
 - **A club more children want than it has places is shared by a fair draw,
   unless the school picks another way** (the owner, 22 December 2026: it "might
   be different for every school", with "an inbuilt feature of basically a fair
@@ -798,7 +799,8 @@ in.
   settled when the answer is saved, so what happens to a club later moves
   nobody); or the **school** gives
   every place itself and nobody has a turn. The admin picks the way when asking
-  the families, who read it before they choose, so it stays for that round.
+  the families, starting from the one the school used last; the families read it
+  before they choose, so it stays for that round.
   With **taking turns**, off at first and for a draw alone, the last draw a
   child was in is turned round: the one who was last goes first, and a child who
   wasn't in it gets a random place. The admin makes the draw with one press

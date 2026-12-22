@@ -47,6 +47,10 @@ export type SetupField =
   | "about"
   | "learns"
   | "places"
+  // Asking the families to choose their clubs (20261223230000)
+  | "clubs"
+  | "lastDay"
+  | "placesBy"
   | "from"
   | "endsOn"
   | "label"

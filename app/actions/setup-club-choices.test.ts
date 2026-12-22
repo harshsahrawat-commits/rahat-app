@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clubsCopy } from "@/app/[school]/admin/clubs/copy";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { saveClubDetails } from "./setup-club-choices";
+import { askClubChoices, moveClubRound, saveClubDetails, stopClubRound } from "./setup-club-choices";
 
 const E = clubsCopy().errors;
 const NOT_ADMIN = "Only your school's admin can change this.";
@@ -90,5 +90,102 @@ describe("writing what a club is", () => {
     mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
     expect(await saveClubDetails("sunrise", ROBOTICS, typed())).toEqual({ ok: false, error: NOT_ADMIN });
     expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("asking the families to choose", () => {
+  const MUSIC = id(2);
+  const ROUND = id(50);
+  const asked = (supabase: ReturnType<typeof setup>, fn: string) => supabase.callsFor(`rpc.${fn}`).map((c) => c.args[0]);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-22T06:00:00Z"), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("the admin asks about Robotics and Music until 5 January 2027, once each, and the ledger keeps it", async () => {
+    const supabase = setup({ "rpc.ask_club_choices": { data: ROUND } });
+    expect(await askClubChoices("sunrise", { clubs: [ROBOTICS, MUSIC, ROBOTICS], lastDay: "2027-01-05" })).toEqual({ ok: true, id: ROUND });
+    // Nothing picked for the places is the fair draw, without taking turns.
+    expect(asked(supabase, "ask_club_choices")).toEqual([{ p_school: "school-1", p_clubs: [ROBOTICS, MUSIC], p_last_day: "2027-01-05", p_places_by: "draw", p_take_turns: false }]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toEqual({
+      schoolId: "school-1",
+      actorId: "staff-admin",
+      entityType: "club_choice_round",
+      entityId: ROUND,
+      action: "club_choices.asked",
+      payload: { clubs: [ROBOTICS, MUSIC], lastDay: "2027-01-05", placesBy: "draw", takeTurns: false },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("the way of giving places the admin picks goes with it, and only a draw takes turns", async () => {
+    const supabase = setup({ "rpc.ask_club_choices": { data: ROUND } });
+    for (const placesBy of ["draw", "first_come", "school"]) await askClubChoices("sunrise", { clubs: [ROBOTICS], lastDay: "2027-01-05", placesBy, takeTurns: true });
+    expect(asked(supabase, "ask_club_choices").map((a) => [(a as { p_places_by: string }).p_places_by, (a as { p_take_turns: boolean }).p_take_turns])).toEqual([["draw", true], ["first_come", false], ["school", false]]);
+    expect(mockRecordEvent.mock.calls.map((c) => [c[1].payload.placesBy, c[1].payload.takeTurns])).toEqual([["draw", true], ["first_come", false], ["school", false]]);
+  });
+
+  it("says what is wrong beside its box, before anything is sent: no club ticked, no day, a day that is past, or a way of giving places Rahat doesn't have", async () => {
+    const supabase = setup();
+    expect(await askClubChoices("sunrise", { clubs: [], lastDay: "2027-01-05" })).toEqual({ ok: false, error: E.noClub, field: "clubs" });
+    expect(await askClubChoices("sunrise", { clubs: [ROBOTICS], lastDay: "" })).toEqual({ ok: false, error: E.lastDay, field: "lastDay" });
+    expect(await askClubChoices("sunrise", { clubs: [ROBOTICS], lastDay: "2026-12-21" })).toEqual({ ok: false, error: E.lastDay, field: "lastDay" });
+    expect(await askClubChoices("sunrise", { clubs: [ROBOTICS], lastDay: "2027-01-05", placesBy: "marks" })).toEqual({ ok: false, error: E.placesBy, field: "placesBy" });
+    expect(await moveClubRound("sunrise", ROUND, "2026-12-21")).toEqual({ ok: false, error: E.lastDay, field: "lastDay" });
+    expect(supabase.calls).toEqual([]);
+  });
+
+  it("today can be the last day, for asking and for moving it", async () => {
+    setup({ "rpc.ask_club_choices": { data: ROUND } });
+    expect(await askClubChoices("sunrise", { clubs: [ROBOTICS], lastDay: "2026-12-22" })).toEqual({ ok: true, id: ROUND });
+    expect(await moveClubRound("sunrise", ROUND, "2026-12-22")).toEqual({ ok: true, id: ROUND });
+  });
+
+  it("another last day is sent for the same round, and stopping sends the round alone; the ledger keeps both", async () => {
+    const supabase = setup();
+    expect(await moveClubRound("sunrise", ROUND, "2027-01-09")).toEqual({ ok: true, id: ROUND });
+    expect(asked(supabase, "move_club_round")).toEqual([{ p_round: ROUND, p_last_day: "2027-01-09" }]);
+    expect(await stopClubRound("sunrise", ROUND)).toEqual({ ok: true, id: ROUND });
+    expect(asked(supabase, "stop_club_round")).toEqual([{ p_round: ROUND }]);
+    expect(mockRecordEvent.mock.calls.map((c) => [c[1].action, c[1].entityId, c[1].payload])).toEqual([
+      ["club_choices.moved", ROUND, { lastDay: "2027-01-09" }],
+      ["club_choices.stopped", ROUND, {}],
+    ]);
+  });
+
+  it("words each refusal of the database, and keeps nothing in the ledger", async () => {
+    const refused = async (hint: string, code = "23514") => {
+      const error = { code, hint, message: "refused" };
+      setup({ "rpc.ask_club_choices": { error }, "rpc.move_club_round": { error }, "rpc.stop_club_round": { error } });
+      const said = await askClubChoices("sunrise", { clubs: [ROBOTICS], lastDay: "2027-01-05" });
+      const moved = await moveClubRound("sunrise", ROUND, "2027-01-05");
+      const stopped = await stopClubRound("sunrise", ROUND);
+      return [said, moved, stopped].map((r) => (r.ok ? null : r.error));
+    };
+    expect((await refused("club_round_running"))[0]).toBe(E.roundRunning);
+    expect((await refused("club_round_clubs"))[0]).toBe(E.roundClubs);
+    expect((await refused("club_about_missing"))[0]).toBe(E.linesMissing);
+    expect(await refused("club_round_day")).toEqual([E.lastDay, E.lastDay, "Couldn't save. Try again in a moment."]);
+    expect((await refused("club_round_over")).slice(1)).toEqual([E.roundOver, E.roundOver]);
+    expect(await refused("student_group_not_yours", "42501")).toEqual([NOT_ADMIN, NOT_ADMIN, NOT_ADMIN]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("someone who is not the admin sends nothing", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await askClubChoices("sunrise", { clubs: [ROBOTICS], lastDay: "2027-01-05" })).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(await moveClubRound("sunrise", ROUND, "2027-01-05")).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(await stopClubRound("sunrise", ROUND)).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+
+  it("an address that names no round or no club is refused before the database is asked", async () => {
+    const supabase = setup();
+    expect(await moveClubRound("sunrise", "nope", "2027-01-05")).toEqual({ ok: false, error: E.gone });
+    expect(await stopClubRound("sunrise", "nope")).toEqual({ ok: false, error: E.gone });
+    expect(await askClubChoices("sunrise", { clubs: ["nope"], lastDay: "2027-01-05" })).toEqual({ ok: false, error: E.roundClubs });
+    expect(supabase.calls).toEqual([]);
   });
 });

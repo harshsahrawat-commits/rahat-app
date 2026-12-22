@@ -136,9 +136,13 @@ export const TRIGGER_HINTS = [
   "house_points_reason",
   "house_points_saved",
   "house_points_gone",
-  // 20261223230000: what a club is, before families choose and while they do.
+  // 20261223230000: what a club is, and asking the families to choose.
   "club_details_bad",
   "club_about_missing",
+  "club_round_running",
+  "club_round_clubs",
+  "club_round_day",
+  "club_round_over",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

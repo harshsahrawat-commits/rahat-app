@@ -6,7 +6,7 @@
  * (../copy.test.ts).
  */
 
-import { CLUB_LINE_MAX, CLUB_PLACES_MAX } from "@/lib/school/club-choices";
+import { CLUB_LINE_MAX, CLUB_PLACES_MAX, type ClubPlacesBy } from "@/lib/school/club-choices";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX } from "@/lib/school/house-points";
 import type { StudentGroupKind } from "@/lib/school/student-groups";
 import { STUDENT_GROUP_NAME_MAX, STUDENT_GROUP_NOTE_MAX } from "@/lib/school/student-groups";
@@ -164,7 +164,7 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
     choices: {
       /** The link beside Clubs, and the page it opens. */
       title: "Club choices",
-      intro: "What families read about each club before they choose one for their child: what it is, and what children learn there.",
+      intro: "Write what each club is and what children learn there, then ask families to choose clubs for their children.",
       heading: "What families read",
       ready: (ready: number, all: number) => (ready === all ? "Every club has both lines." : `${ready} of ${all} clubs have both lines.`),
       columns: { club: "Club", about: "About", learns: "Learning", places: "Places", classes: t.Classes },
@@ -180,6 +180,53 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       edit: "Edit",
       editAria: (name: string) => `Edit what families read about ${name}`,
       saved: (name: string) => `${name} saved.`,
+      ask: {
+        heading: "Ask families",
+        intro: "Every family sees these clubs in Rahat at once, and gives each child a first, a second and a third choice until the end of the last day.",
+        clubs: "Clubs",
+        /** Clubs whose two lines are not both written yet. */
+        notReady: (names: string) => `Not ready: ${names}. Write About and Learning for each below.`,
+        noneReady: "Write About and Learning for a club below, then ask the families here.",
+        lastDay: "Last day",
+        placesBy: "Giving places",
+        placesByHint: "For a club more children choose than it has places. Families read it before they choose, and it can't change once they are asked.",
+        ways: {
+          draw: { label: "Fair draw", hint: "After the last day Rahat puts the children in one random order, and each in turn gets the highest choice that still has a place." },
+          first_come: { label: "First come", hint: "The children whose families chose first go first. A family that changes its choices goes behind those who chose before." },
+          school: { label: "School decides", hint: "You give each child a club yourself." },
+        } satisfies Record<ClubPlacesBy, { label: string; hint: string }>,
+        turns: "Take turns",
+        turnsHint: "A child who came late in the last draw comes early in this one.",
+        button: "Ask families",
+        asking: "Asking…",
+        asked: "Families are asked. They see it in Rahat now.",
+        placed: (day: string) => `The last places were given on ${day}.`,
+      },
+      round: {
+        going: "Families are choosing",
+        over: "Choosing is over",
+        until: (day: string) => `Until the end of ${day}.`,
+        was: (day: string) => `Families chose until the end of ${day}.`,
+        answered: (answered: number, asked: number) => `${answered} of ${asked} ${asked === 1 ? "child's family has" : "children's families have"} answered.`,
+        nobody: "None of these clubs is for a child of the school today.",
+        /** How the places will be given. */
+        ways: { draw: "Places go by a fair draw.", turns: "Places go by a fair draw, taking turns.", first_come: "Places go first to those who chose first.", school: "You give each child a club yourself." },
+        notOnRahat: (n: number) => (n === 1 ? "1 child's family isn't on Rahat yet." : `${n} children's families aren't on Rahat yet.`),
+        columns: { club: "Club", places: "Places", first: "First choice", second: "Second choice", third: "Third choice", now: "In it now" },
+        noLimit: "No limit",
+        closed: "Closed",
+        change: "Change day",
+        changed: (day: string) => `Families can choose until the end of ${day}.`,
+        stop: "Stop asking",
+        /** Stopping is for good: a new asking starts with no choices. */
+        stopQuestion: (over: boolean) =>
+          `${over ? "Stop without giving the places? The choices families made can't be used after this." : "Stop asking? Families can no longer choose, and the choices made so far can't be used after this."} Every child stays in the clubs they are in. To give places by choice, you would ask every family again.`,
+        stopping: "Stopping…",
+        stopped: "Families are no longer asked.",
+        missing: "Not answered",
+        noSection: `No ${t.Section}`,
+        offRahat: "not on Rahat",
+      },
       noClubs: "Your school has no clubs yet.",
       noClubsLink: "Add your clubs first",
     },
@@ -200,6 +247,13 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       places: `A whole number from 1 to ${CLUB_PLACES_MAX}, or nothing for no limit.`,
       noClass: `Tick at least one ${t.Class}, or “Every ${t.Class}”.`,
       linesKept: "Families are choosing clubs now, so About and Learning can change but not be empty.",
+      noClub: "Tick at least one club.",
+      lastDay: "Choose today or a later day.",
+      placesBy: "Choose how the places are given.",
+      linesMissing: "One of these clubs has no About or no Learning any more. Reload the page.",
+      roundRunning: "Families are already being asked. Reload the page.",
+      roundClubs: "One of these clubs is closed now. Reload the page.",
+      roundOver: "The clubs already have their places, or asking was stopped. Reload the page.",
       detailsBad: `One of these ${t.Classes} is no longer there. Reload the page.`,
       pointsGone: "These points are taken back already. Reload the page.",
     },

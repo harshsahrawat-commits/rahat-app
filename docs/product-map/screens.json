@@ -11427,9 +11427,13 @@
    "route": "/[school]/admin/clubs/choices",
    "name": "Club choices",
    "area": "School set-up",
-   "purpose": "Write what families read about each club before they choose one for their child: what it is, what children learn there, how many places it has and the Classes it is for.",
+   "purpose": "Write what families read about each club before they choose, then ask every family for a first, second and third choice for each child, and see who has answered.",
    "shows": [
     "Heading 'Club choices', the way back to Clubs, houses and teams, and a line saying what the page is for",
+    "'Ask families', with 'Every family sees these clubs in Rahat at once, and gives each child a first, a second and a third choice until the end of the last day.': the clubs on offer, every one that has both lines ticked; 'Not ready: Music and Robotics. Write About and Learning for each below.'; 'Last day' with the day in words beside it; 'Giving places', with 'Fair draw' (and its box 'Take turns'), 'First come' and 'School decides', each with a line saying what it does, starting from what the school used last; and 'The last places were given on 12 April 2026.' once an earlier choice was finished. With no club ready: 'Write About and Learning for a club below, then ask the families here.'",
+    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since",
+    "'Not answered \u00b7 1' under it opens the children whose families have not answered, by Section, with '(not on Rahat)' after a child none of whose family is on Rahat",
+    "Beside the box or the button, in plain words: 'Choose today or a later day.', 'Tick at least one club.', 'Families are already being asked. Reload the page.'",
     "'What families read' with 'Every club has both lines.' or '4 of 6 clubs have both lines.', and a table of every running club by name: 'Club' with its note and '30 places \u00b7 Class VI to Class VIII' (in the school's own words) under it, 'About' and 'Learning'; 'Not written yet', 'No limit on places' and 'Every Class' where nothing is set",
     "'Edit' opens that club's own form under its row, one at a time: 'About' ('What the club is.'), 'Learning' ('What a child learns there.'), 'Places' ('How many children it has room for. Leave it empty for no limit.'), and 'Every Class' or the Classes ticked one by one",
     "'Robotics saved.' and refusals in plain words beside the box, such as 'Keep it to 300 characters.', 'A whole number from 1 to 1000, or nothing for no limit.' or 'Tick at least one Class, or \u201cEvery Class\u201d.'; while families are choosing, 'Families are choosing clubs now, so About and Learning can change but not be empty.'",
@@ -11437,6 +11441,24 @@
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
+    {
+     "label": "Ask families",
+     "does": "Puts 'Choose Aarav's clubs' in front of every family with a child in a Class one of the ticked clubs is for, until the end of the last day. The clubs on offer and the way of giving places are then fixed",
+     "calls": "app/actions/setup-club-choices.askClubChoices",
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:130"
+    },
+    {
+     "label": "Change day, then Save",
+     "does": "Gives families another last day, also after the first one is over",
+     "calls": "app/actions/setup-club-choices.moveClubRound",
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:359"
+    },
+    {
+     "label": "Stop asking",
+     "does": "Asks first ('Stop asking? Families can no longer choose, and the choices made so far can't be used after this. Every child stays in the clubs they are in. To give places by choice, you would ask every family again.'; after the last day 'Stop without giving the places? \u2026'), then takes the question away from every family, for good",
+     "calls": "app/actions/setup-club-choices.stopClubRound",
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:319"
+    },
     {
      "label": "Edit, then Save",
      "does": "Keeps the club's two lines, its places and its Classes together, all of them or none",
@@ -11557,13 +11579,13 @@
      "label": "\u2190 Clubs, houses and teams",
      "to": "/[school]/admin/clubs",
      "when": null,
-     "at": "app/[school]/admin/clubs/choices/page.tsx:36"
+     "at": "app/[school]/admin/clubs/choices/page.tsx:40"
     },
     {
      "label": "Add your clubs first",
      "to": "/[school]/admin/clubs",
      "when": "the school has no club that runs",
-     "at": "app/[school]/admin/clubs/choices/page.tsx:45"
+     "at": "app/[school]/admin/clubs/choices/page.tsx:50"
     }
    ],
    "access": [
@@ -11582,7 +11604,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/clubs/choices/page.tsx:27",
+     "at": "app/[school]/admin/clubs/choices/page.tsx:30",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -11618,7 +11640,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "The owner, 22 December 2026: the parents should be shown what the club is and what the student will learn in it before they choose (docs/school-architecture.md, 'Families choose the clubs')."
+   "asBuilt": "The owner, 22 December 2026: every year a notification goes to each parent, who is shown what the club is and what the student will learn in it, and confirms the top three priorities (docs/school-architecture.md, 'Families choose the clubs')."
   },
   {
    "route": "/[school]/admin/staff/[staffId]",
