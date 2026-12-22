@@ -39,7 +39,7 @@ import { addDays, isChangeable } from "@/lib/attendance/register";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { ABSENCE_WORDS, isAbsenceReason, receivesNote } from "./absence";
+import { ABSENCE_WORDS, isAbsenceNote, isAbsenceReason, receivesNote } from "./absence";
 import { DECLINE_WORDS } from "./compose";
 import type { RequestSummary } from "./read";
 
@@ -99,11 +99,19 @@ const dueOf = (r: RequestSummary) => r.neededBy ?? (r.kind === "task" ? r.aboutO
 /** Whether the recipient moved: it reached them after the request was sent. */
 const moved = (r: RequestSummary) => r.recipient !== null && Date.parse(r.recipient.reachedAt) > Date.parse(r.sentAt) + 1000;
 
+/**
+ * A family's absence note the person's own family sent them as the child's Class teacher: read with them as its
+ * asker, yet theirs to act on in the attendance register, so it waits and is told as for any Class teacher (#934).
+ * A family has no staff id, so on the parent side it is the family's own as always.
+ */
+const toOwnClassTeacher = (r: RequestSummary, opts: RequestNewsOptions) =>
+  r.side === "asker" && opts.staffId !== null && isAbsenceNote(r) && receivesNote(r, opts.staffId);
+
 function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitingItem | null {
   if (r.state !== "open") return null;
   const base = { requestId: r.id, schoolId: r.schoolId, studentId: childOf(r), lastMessageAt: r.lastMessageAt, key: `request:${r.id}`, urgent: false, href: opts.href(r.id) };
   const arrivedOn = istDayOf(r.lastMessageAt);
-  if (r.side === "asker") {
+  if (r.side === "asker" && !toOwnClassTeacher(r, opts)) {
     if (r.lastMessageSide !== "recipient") return null;
     return { ...base, what: words.replied(recipientName(r), r.title), detail: null, dueOn: dueOf(r), arrivedOn, arrived: "Sent", action: words.open };
   }
@@ -156,10 +164,8 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   }
   const closedAt = r.closedAt;
   const key = `request:${r.id}:${r.state}`;
-  // A reason the person's own family sent them as the child's Class teacher reads them as its asker, yet the
-  // register note is still theirs to add (#934): it is told to them as to any Class teacher. A family has no staff id.
-  const classTeacherOfOwn = r.side === "asker" && opts.staffId !== null && isAbsenceReason(r) && receivesNote(r, opts.staffId);
-  if (r.side === "asker" && !classTeacherOfOwn) {
+  // A reason the person's own family sent them as the child's Class teacher: the register note is still theirs to add.
+  if (r.side === "asker" && !(toOwnClassTeacher(r, opts) && isAbsenceReason(r))) {
     if (r.state === "declined") {
       const reason = r.declineReason ? DECLINE_WORDS[r.declineReason] : null;
       const detail = r.declineWords ? (reason && r.declineReason !== "other" ? `${reason}: ${r.declineWords}` : r.declineWords) : reason;

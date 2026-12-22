@@ -317,5 +317,23 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
     // On her parent side the same reason tells her nothing new: she sent it.
     expect(info(reason, { ...opts, staffId: null })).toEqual([]);
   });
+
+  it("waits for Ms Rao, as Kabir's Class teacher, on the correction her family sent, by its needed-by day", () => {
+    // "Kabir was at school on 8 November": open until she marks him present or answers, read with her as its asker.
+    const fix = request({
+      side: "asker",
+      askerKind: "family",
+      askerName: "Meera Rao",
+      askerStaffId: null,
+      askerStudentId: "kabir",
+      aboutStudentId: "kabir",
+      aboutOn: "2026-11-08",
+      neededBy: "2026-11-12",
+      title: "Kabir was at school on 8 November",
+    });
+    expect(waiting(fix)).toEqual([expect.objectContaining({ requestId: "r1", dueOn: "2026-11-12", arrived: "Asked" })]);
+    // On her parent side it waits for nobody until the school answers.
+    expect(waiting(fix, { ...opts, staffId: null })).toEqual([]);
+  });
 });
 
