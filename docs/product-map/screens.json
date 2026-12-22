@@ -21378,6 +21378,7 @@
     "Every time after: 'Enter the 6-digit code your authenticator app shows for Rahat.'",
     "A 'Code' box and a 'Sign in' button ('Checking\u2026' while working)",
     "Problems: 'Enter the 6-digit code from the app.', 'That code didn't work. Check the app and try again.' (the box is emptied), 'Too many tries. Wait a few minutes, then try again.', 'Couldn't check the code. Check your connection and try again.', 'Couldn't get a QR code ready. Reload the page to try again.'",
+    "A member of the Rahat team whose sign-in began with an emailed code, in place of the form: 'You signed in with an emailed code. Sign out, then sign in to the Rahat team with your password.' and a 'Sign out' button (Supabase takes the authenticator code only after the team's password)",
     "Under the form: 'Lost your phone? Ask Rahat to reset your authenticator app.' (no link: only npm run team:reset-app takes the old app away)"
    ],
    "actions": [
@@ -21392,6 +21393,12 @@
      "does": "Checks that six digits were typed, then has Supabase check the code; the first time, that also finishes adding the app",
      "calls": "Supabase Auth mfa.challengeAndVerify, called from the browser (no app route)",
      "at": "components/auth/TeamCodeForm.tsx:145"
+    },
+    {
+     "label": "Sign out",
+     "does": "Shown only to a member of the team whose sign-in began with an emailed code: signs them out on this device and goes to the sign-in page, so they can sign in to the Rahat team with the password",
+     "calls": "auth.signOut",
+     "at": "app/sign-in/team/code/page.tsx:63"
     }
    ],
    "leadsTo": [
@@ -21399,13 +21406,19 @@
      "label": "automatic redirect",
      "to": "/sign-in/team/password",
      "when": "when nobody is signed in: the password comes first; carries the remembered address",
-     "at": "app/sign-in/team/code/page.tsx:36"
+     "at": "app/sign-in/team/code/page.tsx:39"
     },
     {
      "label": "automatic redirect",
      "to": "/app",
-     "when": "when the sign-in did not begin with the password (anyone but the Rahat team) or the code was already typed: on to their own home",
-     "at": "app/sign-in/team/code/page.tsx:41"
+     "when": "when the sign-in did not begin with the password (anyone but the Rahat team) or the code was already typed, and it is not a member of the team who still owes the code: on to their own home",
+     "at": "app/sign-in/team/code/page.tsx:49"
+    },
+    {
+     "label": "Sign out",
+     "to": "/sign-in",
+     "when": "a member of the team whose sign-in began with an emailed code: sign out, then sign in again with the password",
+     "at": "app/actions/auth.ts:36"
     },
     {
      "label": "automatic redirect",
@@ -21427,7 +21440,7 @@
      ],
      "result": "redirect:/sign-in/team/password",
      "note": "The address is on the public list, but the page itself sends a signed-out visitor to the team's password page: the password comes first.",
-     "at": "app/sign-in/team/code/page.tsx:36",
+     "at": "app/sign-in/team/code/page.tsx:39",
      "text": "if (!user) redirect(teamSignInHref(TEAM_PASSWORD_SIGN_IN, next));"
     },
     {
@@ -21442,9 +21455,9 @@
       "other-school-staff"
      ],
      "result": "redirect:/app",
-     "note": "Only for a sign-in that began with the password and has not typed the code, which since migration 20261221233000 is the Rahat team's alone, or a member of the team who has not typed it: anyone else who is signed in signed in with an emailed code and is sent on to /app and their own home. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the QR code or the code box.",
-     "at": "app/sign-in/team/code/page.tsx:41",
-     "text": "if (!owesCode) redirect(viaEntry(next));"
+     "note": "Only for a sign-in that began with the password and has not typed the code, which since migration 20261221233000 is the Rahat team's alone, while a member of the team whose sign-in began with an emailed code is asked to sign out and sign in again with the password: anyone else who is signed in signed in with an emailed code and is sent on to /app and their own home. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the QR code or the code box.",
+     "at": "app/sign-in/team/code/page.tsx:49",
+     "text": "if (!byPassword && !otherWayIn) redirect(viaEntry(next));"
     }
    ],
    "differences": "Only a signed-in member of the Rahat team sees it, straight after the password.",

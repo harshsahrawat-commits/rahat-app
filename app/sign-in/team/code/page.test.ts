@@ -16,13 +16,16 @@ describe("the Rahat team's code page, /sign-in/team/code", () => {
     expect(page).toMatch(/if \(!user\) redirect\(teamSignInHref\(TEAM_PASSWORD_SIGN_IN, next\)\);/);
   });
 
-  it("shows the code step to a sign-in that began with the password and still owes the code, read from the sign-in itself because the database answers no until the code is typed (#1003)", () => {
-    expect(page).toMatch(/const owesCode = \(await teamCodeStepDue\(\)\) \|\|/);
-    expect(page).toMatch(/if \(!owesCode\) redirect\(viaEntry\(next\)\);/);
+  it("shows the code form only to a sign-in that began with the password and still owes the code, read from the sign-in itself because the database answers no until the code is typed (#1003)", () => {
+    expect(page).toMatch(/const byPassword = await teamCodeStepDue\(\);/);
+    expect(page).toMatch(/\{byPassword \? \(\s*<div className="mt-4">\s*<TeamCodeForm next=\{next\} \/>/);
+    expect(page.match(/<TeamCodeForm/g)).toHaveLength(1);
     expect(page.indexOf("if (!user)")).toBeLessThan(page.indexOf("teamCodeStepDue()"));
   });
 
-  it("shows it too to a member of the team whose sign-in has not typed the code, so the team's frame never sends someone here only to have them sent straight back (#1003)", () => {
-    expect(page).toMatch(/\|\| \(\(await isRahatTeam\(\)\) && !\(await hasTypedTeamCode\(\)\)\);/);
+  it("asks a member of the team whose sign-in began with an emailed code to sign out and sign in again with the password, because Supabase refuses the code after an emailed one, and never sends them back to the team's frame (#1003)", () => {
+    expect(page).toMatch(/const otherWayIn = !byPassword && \(await isRahatTeam\(\)\) && !\(await hasTypedTeamCode\(\)\);/);
+    expect(page).toMatch(/if \(!byPassword && !otherWayIn\) redirect\(viaEntry\(next\)\);/);
+    expect(page).toMatch(/\{COPY\.passwordFirst\}<\/p>\s*<form action=\{signOut\}/);
   });
 });

@@ -113259,14 +113259,34 @@
    "links": [
     {
      "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "screen",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "screen",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
      "computed": "teamSignInHref(TEAM_PASSWORD_SIGN_IN, next)",
-     "at": "app/sign-in/team/code/page.tsx:36",
+     "at": "app/sign-in/team/code/page.tsx:39",
      "from": "screen"
     },
     {
      "kind": "redirect",
      "computed": "viaEntry(next)",
-     "at": "app/sign-in/team/code/page.tsx:41",
+     "at": "app/sign-in/team/code/page.tsx:49",
      "from": "screen"
     },
     {
@@ -113285,16 +113305,32 @@
    "gates": [
     {
      "gate": "redirect",
-     "at": "app/sign-in/team/code/page.tsx:36",
+     "at": "app/actions/auth.ts:36",
      "from": "screen"
     },
     {
      "gate": "redirect",
-     "at": "app/sign-in/team/code/page.tsx:41",
+     "at": "app/actions/auth.ts:57",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/sign-in/team/code/page.tsx:39",
+     "from": "screen"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/sign-in/team/code/page.tsx:49",
      "from": "screen"
     }
    ],
-   "actions": [],
+   "actions": [
+    {
+     "action": "auth.signOut",
+     "at": "app/sign-in/team/code/page.tsx:14",
+     "from": "screen"
+    }
+   ],
    "api": []
   },
   {
