@@ -14652,6 +14652,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        it("When the admin takes 3-A's health away from Kabir's Class teacher, Sunita's allergy change reaches the medical room and not her", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(ADM);
+            await client.query(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id, valid_from)
+               values ($1, (select id from staff where user_id = $2 and school_id = $1), 'health.see', false, 'section', null, $3, (now() at time zone 'Asia/Kolkata')::date)`,
+              [S1, CT3, s.secPriA],
+            );
+            await as(GPAR);
+            await health(s.stuPriA, "allergies", "Allergic to dust", mother);
+            await as(CT3);
+            expect(await toldNow()).toEqual([]);
+            await as(MED);
+            expect((await toldNow()).map((t) => [t.field, t.told_as])).toEqual([["allergies", "medical_room"]]);
+          });
+        });
+
         it("When Sunita changes Kabir's date of birth the office has the line; when his father changes his phone number nobody is told and the page shows who changed it", async () => {
           await inTx(async (as) => {
             const mother = await family();
