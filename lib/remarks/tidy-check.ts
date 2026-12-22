@@ -66,13 +66,15 @@ const FORMS = [
   "write writes wrote written writing", "speak speaks spoke spoken speaking", "bring brings brought bringing",
   "get gets got gotten getting", "sit sits sat sitting", "do does did done doing", "make makes made making",
   "forget forgets forgot forgotten forgetting", "understand understands understood understanding",
+  // Indian English writes the verb and the noun apart; teachers often swap them.
+  "practise practice", "practises practices",
   "study studies studied studying", "try tries tried trying", "child children", "good well",
 ].map((line) => new Set(line.split(" ")));
 
 /** "not polite" and "impolite" are near in spelling and opposite in meaning. */
 const OPPOSITE_PREFIXES = ["un", "im", "in", "dis", "ir", "il", "non"];
 
-type Token = { word: string; name: boolean; capital: boolean };
+type Token = { word: string; name: boolean; capital: boolean; afterHave?: boolean };
 
 function tokens(text: string): Token[] {
   const spelt = text
@@ -97,7 +99,8 @@ function tokens(text: string): Token[] {
     const capital = /^\p{Lu}/u.test(raw) && raw !== "I";
     const name = capital && before !== "" && !/[.!?।:]$/.test(before);
     // A capital "A" on its own inside a sentence is a grade, not the article.
-    return { word: raw === "A" && name ? "grade-a" : (SHORT[lower] ?? lower), name, capital };
+    const afterHave = /(?<![\p{L}\p{M}])(?:has|have)$/iu.test(before);
+    return { word: raw === "A" && name ? "grade-a" : (SHORT[lower] ?? lower), name, capital, afterHave };
   });
 }
 
@@ -130,6 +133,8 @@ function same(own: Token, tidied: Token): boolean {
   const b = tidied.word;
   if (a === b) return true;
   if (own.name || tidied.name || /\d/.test(a + b)) return false;
+  // "has improve" to "has improved" finishes her grammar; it moves nothing in time.
+  if (own.afterHave && tidied.afterHave && (b === `${a}d` || b === `${a}ed`)) return true;
   if (movesInTime(a, b) || changesGender(a, b)) return false;
   if (FORMS.some((f) => f.has(a) && f.has(b))) return true;
   if (["s", "es", "ed", "ing"].some((end) => a === b + end || b === a + end)) return true;

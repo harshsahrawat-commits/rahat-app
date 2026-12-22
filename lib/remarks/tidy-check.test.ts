@@ -75,6 +75,13 @@ describe("Mrs Rao (teacher; Class teacher of 8-B) is offered a tidied remark onl
     keeps("Marks have improvd.", "Marks have improved.");
   });
 
+  it("accepts the verb she left unfinished after has or have, and practice for practise", () => {
+    keeps("Aarav have improve in reading", "Aarav has improved in reading.");
+    keeps("She has improve a lot", "She has improved a lot.");
+    keeps("Handwriting need more practise", "Handwriting needs more practice.");
+    refuses("He improve in class.", "He improved in class.");
+  });
+
   it("refuses another real word that is one letter away", () => {
     refuses("Aarav is quiet often.", "Aarav is quite often.");
     refuses("He likes to fight.", "He lies to fight.");
