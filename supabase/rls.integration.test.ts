@@ -41480,7 +41480,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a late salary question is listed only to those who may open it: Mr Arun, whose payslip view is taken off, is not reminded, and the principal is not shown it (audit F-129, 20261222060000)", async () => {
+    it("a late salary question is never listed to a Finance member who cannot see payslips: Mr Arun, whose payslip view is taken off, is not reminded and never sees it, even once it has climbed to the principal (audit F-129, 20261222060000)", async () => {
       await inTx(async (as) => {
         const w = await school();
         await client.query("update department_members set carries_access = false where department_id = $1 and staff_id = $2", [w.finance, w.ar]);
@@ -41494,14 +41494,126 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { request_id: request, reached_as: "holder", holder_name: null, department_name: "Finance", school_days_late: 1, opens: true },
         ]);
         expect(await lateFor(as, AR)).toEqual([]);
-        // 3: it climbs to the principal, who cannot see payslips, so it is not listed to him or the vice principal.
+        // 3: it climbs to the principal, and still Mr Arun is not shown it. What the principal sees is check 2's
+        // (audit F-034 b, 5 December 2026, in place of 20261222060000's hiding it from her).
         await lateBy(request, 2);
         await upkeep();
         await lateBy(request, 3);
         await upkeep();
         expect((await steps(request)).map((r) => r.reached_as)).toContain("principal");
-        for (const uid of [PR, VP, AR]) expect(await lateFor(as, uid), uid).toEqual([]);
+        expect(await lateFor(as, AR)).toEqual([]);
         expect((await lateFor(as, HD)).map((r) => r.request_id)).toContain(request);
+      });
+    });
+
+    it("check 1: Mrs Sharma's \"Not received\" is needed by the first school day on or after the day she sends it, so a question sent while the school is closed counts from the day it opens (audit F-034 b, 20261222220000)", async () => {
+      await inTx(async (as) => {
+        await school();
+        const neededBy = async () => one(await client.query<{ d: string | null }>("select salary_question_needed_by($1)::text as d", [S5])).d;
+        // Today's first school day, on the owner connection: today itself unless the school is closed today.
+        const first = one(await client.query<{ d: string; today: string }>(`select first_school_day_from($1, ${TODAY})::text as d, ${TODAY}::text as today`, [S5]));
+        await as(SH);
+        expect(await neededBy()).toBe(first.d);
+        await as(null);
+        // The school closes today and tomorrow: needed by the day after, the first school day on or after today.
+        const sess = await insId("select id from academic_sessions where school_id = $1", [S5]);
+        await client.query("insert into calendar_weeks (school_id, session_id, saturdays) values ($1, $2, 'all')", [S5, sess]);
+        await client.query(
+          `insert into calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school) values ($1, $2, 'closed', 'Founders'' Days', ${TODAY}, ${TODAY} + 1, true)`,
+          [S5, sess],
+        );
+        const later = one(await client.query<{ d: string; open: boolean }>(`select first_school_day_from($1, ${TODAY})::text as d, school_open_on($1, first_school_day_from($1, ${TODAY})) as open`, [S5]));
+        expect(later.open).toBe(true);
+        expect(later.d > first.today).toBe(true);
+        await as(SH);
+        expect(await neededBy()).toBe(later.d);
+        await as(null);
+        // Not someone on another school's staff (school 1's principal), and not nobody.
+        await as(P1);
+        expect(await neededBy()).toBe(null);
+        await as(null);
+        expect(await neededBy()).toBe(null);
+      });
+    });
+
+    it("check 2: Mrs Sharma's late salary question reaches the principal as one item, her name and its title, three school days late, which the principal cannot open; her Ask goes only to those in Finance who can see payslips, never to Mr Arun (audit F-034 b and F-129, 20261222220000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update department_members set carries_access = false where department_id = $1 and staff_id = $2", [w.finance, w.ar]);
+        await as(SH);
+        const request = await ask({ toDepartment: w.finance, job: "payslips" });
+        await as(null);
+        // F-128 a: it goes to Finance, never to the principal to answer.
+        await as(PR);
+        expect((await client.query("select 1 from requests_i_see() r where r = $1", [request])).rowCount).toBe(0);
+        await as(null);
+        await lateBy(request, 1);
+        await upkeep();
+        await lateBy(request, 2);
+        await upkeep();
+        expect(await lateFor(as, PR)).toEqual([]);
+        await lateBy(request, 3);
+        await upkeep();
+        // The principal, and the vice principal, of the Principal kind and in charge of the whole school, whom late work
+        // reaches as the principal too (late_work_principals(), 20261128100000).
+        for (const uid of [PR, VP]) {
+          expect(await lateFor(as, uid), uid).toEqual([
+            { request_id: request, reached_as: "principal", holder_name: null, department_name: "Finance", school_days_late: 3, opens: false },
+          ]);
+        }
+        await as(PR);
+        const seen = one(
+          await client.query<{ title: string; asker_name: string; about_pay: boolean; department_id: string | null }>(
+            "select title, asker_name, about_pay, department_id from late_work_i_see($1)",
+            [S5],
+          ),
+        );
+        // Never the question's words: she reads neither the request nor its messages.
+        expect((await client.query("select 1 from requests where id = $1", [request])).rowCount).toBe(0);
+        expect((await client.query("select 1 from request_messages where request_id = $1", [request])).rowCount).toBe(0);
+        // Her Ask: a new conversation to Finance as a salary question, for its Payslips job.
+        const asked = one(
+          await client.query<Sent>(
+            `select * from send_request($1, gen_random_uuid(), 'staff', 'department', null, 'question', 'About: October payslip question', 'Is this being looked at?',
+                                        null, null, null, null, null, false, $2, 'payslips')`,
+            [S5, seen.department_id],
+          ),
+        ).request_id;
+        await as(null);
+        expect(seen).toEqual({ title: "October payslip question", asker_name: expect.any(String), about_pay: true, department_id: w.finance });
+        expect(seen.asker_name.length).toBeGreaterThan(0);
+        expect(one(await client.query<{ about_pay: boolean }>("select about_pay from requests where id = $1", [asked])).about_pay).toBe(true);
+        await as(HD);
+        expect((await client.query("select 1 from requests_i_see() r where r = $1", [asked])).rowCount).toBe(1);
+        await as(AR);
+        expect((await client.query("select 1 from requests_i_see() r where r = $1", [asked])).rowCount).toBe(0);
+        await as(null);
+        // Mr Arun still sees nothing of it.
+        expect(await lateFor(as, AR)).toEqual([]);
+        // Mrs Iyer marks it done: it waits for nobody.
+        await as(HD);
+        await client.query("select mark_request_done($1)", [request]);
+        await as(null);
+        for (const uid of [PR, VP, HD]) expect(await lateFor(as, uid), uid).toEqual([]);
+      });
+    });
+
+    it("check 3: a salary question's middle step goes to someone who can see payslips: with Mrs Iyer's payslip view taken off, it reaches the admin, not her, while other late work to Finance still reaches her as its head (20261222220000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update department_members set carries_access = false where department_id = $1 and staff_id = $2", [w.finance, w.hd]);
+        await as(SH);
+        const pay = await ask({ toDepartment: w.finance, job: "payslips" });
+        const plain = await ask({ toDepartment: w.finance });
+        await as(null);
+        await lateBy(pay, 2);
+        await lateBy(plain, 2);
+        await upkeep();
+        expect((await steps(pay)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.ad, reached_as: "admin", school_days_late: 2 }]);
+        expect((await steps(plain)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.hd, reached_as: "head", school_days_late: 2 }]);
+        // The admin reads every salary question, so she opens it; Mrs Iyer is shown only the other one.
+        expect((await lateFor(as, AD)).map((r) => [r.request_id, r.reached_as, r.opens])).toEqual([[pay, "admin", true]]);
+        expect((await lateFor(as, HD)).map((r) => r.request_id)).toEqual([plain]);
       });
     });
 
@@ -41760,8 +41872,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
-      expect(await can("authenticated", "late_work_i_see(uuid)")).toBe(true);
-      expect(await can("anon", "late_work_i_see(uuid)")).toBe(false);
+      for (const fn of ["late_work_i_see(uuid)", "salary_question_needed_by(uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
       for (const fn of [
         "late_work_steps(date)",
         "late_work_above(uuid,uuid,uuid,uuid)",
