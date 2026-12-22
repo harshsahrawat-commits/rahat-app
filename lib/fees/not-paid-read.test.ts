@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readFeesTile } from "./not-paid-read";
+import { readFeesTile, readNotPaid } from "./not-paid-read";
 
 /**
  * The principal's fees tile (docs/fees.md, part 8; the fees plan's check 9):
@@ -82,5 +82,40 @@ describe("readFeesTile", () => {
       TODAY,
     );
     expect(tile).toEqual({ failed: true });
+  });
+});
+
+// Rohan was in 7-A until October and moved to 7-B in November; the rows come oldest first, as the read asks.
+const ENROLMENTS = [
+  { student_id: "rohan", valid_from: "2026-04-01", students: { full_name: "Rohan Gupta", admission_no: "R-7" }, sections: { name: "A", class_levels: { name: "Class 7", short_name: "7" } } },
+  { student_id: "rohan", valid_from: "2026-11-01", students: { full_name: "Rohan Gupta", admission_no: "R-7" }, sections: { name: "B", class_levels: { name: "Class 7", short_name: "7" } } },
+  { student_id: "kabir", valid_from: "2026-04-01", students: { full_name: "Kabir Rao", admission_no: "K-3" }, sections: { name: "A", class_levels: { name: "Class 3", short_name: "3" } } },
+  { student_id: "meera", valid_from: "2026-04-01", students: { full_name: "Meera Rao", admission_no: "M-5" }, sections: { name: "B", class_levels: { name: "Class 5", short_name: "5" } } },
+];
+type Call = { method: string; args: unknown[] };
+const firstPageOnly = (rows: unknown[]) => (chain: Call[]) =>
+  ({ data: chain.find((c) => c.method === "range")?.args[0] === 0 ? rows : [], error: null });
+
+describe("readNotPaid", () => {
+  it("names each late child where they are now: Rohan, who moved from 7-A to 7-B in November, shows under 7-B", async () => {
+    const a = actor("principal", { ...SCHOOL_FEES, "enrollments.select": firstPageOnly(ENROLMENTS) as never });
+    const { late } = await readNotPaid(a, SESSION, TODAY);
+    const rohan = late.flatMap((f) => f.names).find((c) => c.id === "rohan");
+    expect(rohan).toEqual({ id: "rohan", name: "Rohan Gupta", admissionNo: "R-7", section: expect.stringContaining("B") });
+    expect(rohan?.section).not.toContain("A");
+    const order = (a.supabase as unknown as { callsFor: (t: string) => Call[] }).callsFor("enrollments").filter((c) => c.method === "order");
+    expect(order[0].args).toEqual(["valid_from", { ascending: true }]);
+  });
+
+  it("lists Kabir and Meera, one family, together and by name", async () => {
+    const { late } = await readNotPaid(actor("principal", { ...SCHOOL_FEES, "enrollments.select": firstPageOnly(ENROLMENTS) as never }), SESSION, TODAY);
+    const sunitas = late.find((f) => f.children.includes("kabir"));
+    expect(sunitas?.names.map((c) => c.name)).toEqual(["Kabir Rao", "Meera Rao"]);
+  });
+
+  it("throws when the children's names cannot be read, so the page says so instead of listing nameless families", async () => {
+    await expect(
+      readNotPaid(actor("principal", { ...SCHOOL_FEES, "enrollments.select": { data: null, error: { message: "down" } } }), SESSION, TODAY),
+    ).rejects.toBeTruthy();
   });
 });

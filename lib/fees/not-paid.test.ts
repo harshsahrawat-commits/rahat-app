@@ -67,6 +67,18 @@ describe("check 9: Fees not paid on 11 December, and the principal's tile", () =
     expect(notPaid(rows, links, "2026-12-11").late).toHaveLength(3);
   });
 
+  it("on 10 December, December's due day, the tile already counts December as fallen due; on 9 December it does not", () => {
+    // 10 December: every month to December, as on the 11th. 9 December: Kabir's October and November, Ishaan's November, Rohan's October and November.
+    expect(paidOfDue(rows, "2026-12-10")).toEqual({ paid: 24000, due: 61000 });
+    expect(paidOfDue(rows, "2026-12-09")).toEqual({ paid: 19000, due: 29000 });
+  });
+
+  it("a month paid ahead, or a line no longer owed after it was paid, adds nothing beyond what was due", () => {
+    // Kabir's bus band ended after his family paid December's ₹2,000 of transport: nothing is due for it now.
+    const lines = [month("kabir", "11", 5000, 5000), month("kabir", "12", 0, 2000)];
+    expect(paidOfDue(lines, "2026-12-11")).toEqual({ paid: 5000, due: 5000 });
+  });
+
   it("a child with no guardian on record is a family of their own", () => {
     const { late } = notPaid([month("orphan", "11", 3000)], [], "2026-12-11");
     expect(late).toEqual([{ children: ["orphan"], months: ["2026-11-01"], since: "2026-11-10", owed: 3000, waiting: 0 }]);
