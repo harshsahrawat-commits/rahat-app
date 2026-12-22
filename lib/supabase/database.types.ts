@@ -5990,6 +5990,52 @@ export type Database = {
           },
         ]
       }
+      fee_pay_ways_changes: {
+        Row: {
+          after: Json
+          before: Json | null
+          changed_at: string
+          changed_by: string | null
+          changed_by_staff: string | null
+          id: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          after: Json
+          before?: Json | null
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_staff?: string | null
+          id?: string
+          school_id: string
+        }
+        Update: {
+          after?: Json
+          before?: Json | null
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_staff?: string | null
+          id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_pay_ways_changes_changed_by_staff_fkey"
+            columns: ["changed_by_staff"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_pay_ways_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_payment_lines: {
         Row: {
           amount: number
