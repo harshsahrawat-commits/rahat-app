@@ -239,7 +239,8 @@ removed with the person, unlike the private diary (the memory plan, decision 3).
 Built since: they pass on Rahat's clock the day after the last day
 ([leaving](leaving.md)). Decided by Harsh on 5 Dec 2026 (audit F-068): they go
 to whoever takes up each of the leaver's responsibilities, and all of them to
-the final replacement once one joins; not built yet.
+the final replacement once one joins; built since (migration `20261213110000`):
+each file follows the part of her work it belongs to, to whoever holds it.
 
 **Upload limits.** PDF, images, Word, Excel, PowerPoint, text and CSV, up to
 25 MB a file. The owner agreed to this on 21 October 2026 (audit F-304), having
