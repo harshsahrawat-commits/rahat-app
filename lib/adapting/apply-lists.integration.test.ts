@@ -71,6 +71,19 @@ dbDescribe("applying a plan whose case holds the school's staff list and student
       )
     ).rows.map((r) => r.line as string);
 
+  /** Every table of the school's records with a print of all its rows, so nothing a step touches goes unseen. */
+  const everyRow = async (): Promise<Map<string, string>> => {
+    const tables = await db.query(
+      `select c.table_name as name from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
+        where c.table_schema = 'public' and c.column_name = 'school_id' and t.table_type = 'BASE TABLE' order by 1`,
+    );
+    const prints = new Map<string, string>();
+    for (const { name } of tables.rows as { name: string }[]) {
+      prints.set(name, (await one(`select count(*) || ' ' || coalesce(md5(string_agg(to_jsonb(t.*)::text, ',' order by to_jsonb(t.*)::text)), '') as print from public.${name} t where t.school_id = $1`, [schoolId])).print as string);
+    }
+    return prints;
+  };
+
   /** A list handed over, read as the team's page reads it, and checked: a document of the case with one reading in use. */
   const handOver = async (kind: "staff_list" | "student_list", lines: string[], session = SESSION): Promise<{ source: string; path: string; reading: string }> => {
     const bytes = Buffer.from(lines.join("\n") + "\n");
@@ -190,6 +203,8 @@ dbDescribe("applying a plan whose case holds the school's staff list and student
   });
 
   it("keeps the staff and children when the plan is put back, marked as loaded by the plan", async () => {
+    const before = await everyRow();
+    const lastLine = (await one("select coalesce(max(id), 0) as id from public.events")).id;
     const out = await putBackPlan(db, SLUG);
     expect(out).toMatchObject({
       ok: true,
@@ -207,6 +222,14 @@ dbDescribe("applying a plan whose case holds the school's staff list and student
       { source: `plan-${studentList.reading.replaceAll("-", "")}`, kind: "children", n: 3 },
       { source: `plan-${staffList.reading.replaceAll("-", "")}`, kind: "staff", n: 3 },
     ]);
+    // Not one row of theirs is removed or changed, wherever it is kept: Classes, Sections, admissions, parents and their links
+    // included. Of all the school's tables only the plan's own record, the rulebook and Finance are touched, and the school's
+    // history gains one line, that Kiran Das is out of Finance.
+    const after = await everyRow();
+    expect(before.get("student_guardians")).toMatch(/^3 /);
+    expect([...before.keys()].filter((t) => after.get(t) !== before.get(t))).toEqual(["case_applications", "case_applied_changes", "department_members", "departments", "events", "school_rulebook"]);
+    const said = await db.query("select action from public.events where school_id = $1 and id > $2 order by id", [schoolId, lastLine]);
+    expect(said.rows.map((r) => r.action)).toEqual(["department.member_removed"]);
   });
 
   it("adds nobody twice when the plan is applied again, and still matches the lists", async () => {
