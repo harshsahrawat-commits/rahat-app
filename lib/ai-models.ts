@@ -229,12 +229,13 @@ export const LETTERHEAD_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude
  * The model that writes Rahat's plan for a long leave
  * (lib/leave/rahat-plan-writer.ts; the owner's answer F-279 of 5 December
  * 2026): one call for each plan, read by whoever approves the leave and
- * whoever arranges substitutions. Not decided: this is only where the test
- * starts, and LONG_LEAVE_PLAN stays off (lib/feature-flags.ts) until the
- * owner has picked from the results on the made-up schools (`npm run
- * leave-plan:bank`).
+ * whoever arranges substitutions. The owner chose Opus 5.5 on 22 December
+ * 2026 from the results on the made-up schools (`npm run leave-plan:bank`):
+ * on the harder leaves it got every line right, where Sonnet 5.5 missed three
+ * of 32 and once gave no plan, for about the same cost. LONG_LEAVE_PLAN stays
+ * off (lib/feature-flags.ts) until the owner says to switch it on.
  */
-export const LONG_LEAVE_PLAN_MODEL: string = DEFAULT_MODEL;
+export const LONG_LEAVE_PLAN_MODEL: string = "claude-opus-5-5";
 
 /** Sent with LONG_LEAVE_PLAN_MODEL, as above. */
 export const LONG_LEAVE_PLAN_EFFORT = "medium";
