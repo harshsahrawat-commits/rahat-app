@@ -4,8 +4,8 @@ import { saveFeePayWays } from "@/app/actions/fees-ways";
 import { isThePrincipal } from "@/app/[school]/cover/month-read";
 import { timeInIndia } from "@/lib/agent/cards";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
-import { keepsFeesAt } from "@/lib/fees/reads";
-import { WAYS_CHANGE_WORDS, waysChangeLines, type WaysChange } from "@/lib/fees/ways-changes";
+import { feesOnAt, keepsFeesAt } from "@/lib/fees/reads";
+import { WAYS_CHANGE_WORDS, waysChangeLines, waysPageView, type WaysChange } from "@/lib/fees/ways-changes";
 import { isAdminAt, readWaysChanges } from "@/lib/fees/ways-changes-read";
 import { FEES_WAYS_WORDS as words } from "@/lib/fees/words";
 import { staffForPage } from "@/lib/school/staff-actor";
@@ -27,8 +27,10 @@ export default async function FeeWaysPage({ params }: { params: Promise<{ school
   const { school } = await params;
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const [keeps, admin, principal] = await Promise.all([keepsFeesAt(actor), isAdminAt(actor), isThePrincipal(actor)]);
-  if (!keeps && !principal) notFound();
+  const [keeps, admin, principal, feesOn] = await Promise.all([keepsFeesAt(actor), isAdminAt(actor), isThePrincipal(actor), feesOnAt(actor)]);
+  // With fees off, nobody here reads the ways to pay, the principal included (fees_pay_ways()).
+  const view = waysPageView({ keeps, admin, principal, feesOn });
+  if (!view) notFound();
   const { data, error: readError } = await actor.supabase.rpc("fees_pay_ways", { s: actor.schoolId });
   if (readError) throw new Error(`Couldn't read the ways to pay: ${readError.message}`);
   const row = data?.[0];
@@ -55,8 +57,8 @@ export default async function FeeWaysPage({ params }: { params: Promise<{ school
         </a>
       </p>
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.title}</h1>
-      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{admin ? words.intro : words.introSeeOnly}</p>
-      {admin ? <PayWaysForm action={saveFeePayWays.bind(null, school)} values={values} /> : <PayWaysSeen values={values} />}
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{view === "form" ? words.intro : words.introSeeOnly}</p>
+      {view === "form" ? <PayWaysForm action={saveFeePayWays.bind(null, school)} values={values} /> : <PayWaysSeen values={values} />}
       {changes ? <WaysChanges changes={changes} /> : null}
     </div>
   );

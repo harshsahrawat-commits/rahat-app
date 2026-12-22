@@ -54384,10 +54384,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         await kabirCanPay(as);
         await setWays(as, { ...NEXTGEN_UPI, upiId: "nextgen@hdfcbank" });
+        // The page lets the principal in by fees_on() (lib/fees/ways-changes.ts, waysPageView): it answers as the database does.
+        const feesOn = async () => one(await client.query<{ on: boolean }>("select fees_on($1) as on", [S1])).on;
+        await as(P1);
+        expect(await feesOn()).toBe(true);
+        expect((await ways(null)).upi_id).toBe("nextgen@hdfcbank");
         await as(null);
         await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
         for (const uid of [ADM, P1]) {
           await as(uid);
+          expect(await feesOn(), uid).toBe(false);
           expect(await hintFrom("select * from fees_pay_ways($1, null)", [S1]), uid).toBe("fees_not_yours");
           expect(await waysChanges(), uid).toEqual([]);
         }

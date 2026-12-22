@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { waysChangeItem, waysChangeLines, waysChangeTouches, type WaysChange } from "./ways-changes";
+import { waysChangeItem, waysChangeLines, waysChangeTouches, waysPageView, type WaysChange } from "./ways-changes";
 
 const SCHOOL_UPI = { upi_on: true, upi_id: "nextgen.school@okaxis", upi_name: "NextGen Public School", upi_merchant_code: null, bank_on: false, bank_holder: null, bank_account: null, bank_ifsc: null, bank_name: null };
 
@@ -50,5 +50,21 @@ describe("the changes to a school's ways to pay", () => {
   it("a change that changed nothing, or only from empty to empty, makes no item", () => {
     expect(waysChangeItem("nextgen", change({}))).toBeNull();
     expect(waysChangeItem("nextgen", change({ before: { ...SCHOOL_UPI, bank_name: "" }, after: SCHOOL_UPI }))).toBeNull();
+  });
+});
+
+describe("who Online payments opens for", () => {
+  const view = (p: Partial<Parameters<typeof waysPageView>[0]>) => waysPageView({ keeps: false, admin: false, principal: false, feesOn: true, ...p });
+
+  it("shows Mrs Rao, the admin, the form, and Mr Arun, who keeps fees, and Mrs Kapoor, the principal, the details read-only", () => {
+    expect(view({ keeps: true, admin: true })).toBe("form");
+    expect(view({ keeps: true })).toBe("seen");
+    expect(view({ principal: true })).toBe("seen");
+  });
+
+  it("is not there for a teacher, nor for anyone once the school switches fees off, Mrs Kapoor and Mrs Rao included (review of #1555)", () => {
+    expect(view({})).toBeNull();
+    expect(view({ principal: true, feesOn: false })).toBeNull();
+    expect(view({ keeps: true, admin: true, feesOn: false })).toBeNull();
   });
 });

@@ -61680,7 +61680,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:37",
      "from": "screen"
     },
     {
@@ -62606,7 +62606,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:37",
      "from": "screen"
     },
     {
@@ -63522,7 +63522,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:37",
      "from": "screen"
     },
     {
@@ -64384,7 +64384,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:37",
      "from": "screen"
     },
     {
@@ -65310,7 +65310,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:37",
      "from": "screen"
     },
     {
@@ -66182,7 +66182,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:37",
      "from": "screen"
     },
     {
@@ -67047,7 +67047,7 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/ways/page.tsx:31",
+     "at": "app/[school]/fees/ways/page.tsx:33",
      "from": "screen"
     },
     {
@@ -67062,7 +67062,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:37",
      "from": "screen"
     },
     {
@@ -84043,7 +84043,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:37",
      "from": "screen"
     },
     {

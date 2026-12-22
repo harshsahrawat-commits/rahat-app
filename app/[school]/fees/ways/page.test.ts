@@ -22,4 +22,10 @@ describe("Online payments", () => {
     expect(form).toMatch(/useRedrawNudge\(saving, answered\)/);
     expect(form).toMatch(/const next = await action\(before, form\);\s*setAnswered\(true\);/);
   });
+
+  it("asks whether the school uses fees before it lets the principal in, as fees_pay_ways() does", () => {
+    expect(page).toMatch(/feesOnAt\(actor\)/);
+    expect(page).toMatch(/waysPageView\(\{ keeps, admin, principal, feesOn \}\)/);
+    expect(page).toMatch(/if \(!view\) notFound\(\);/);
+  });
 });

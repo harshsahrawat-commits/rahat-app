@@ -27,6 +27,11 @@ export async function keepsFeesAt(actor: Pick<StaffActor, "supabase" | "schoolId
   return schools.includes(actor.schoolId);
 }
 
+/** Whether the school uses Rahat's fees today, as the database answers it for this person (fees_on()). */
+export async function feesOnAt(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<boolean> {
+  return readData(await actor.supabase.rpc("fees_on", { s: actor.schoolId })) === true;
+}
+
 /** The person and the school, when they keep fees there today; null otherwise, and the page answers not found. */
 export const feesForPage = cache(async (slug: string): Promise<StaffActor | null> => {
   const actor = await staffForPage(slug);

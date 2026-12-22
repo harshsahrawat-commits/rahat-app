@@ -111,3 +111,16 @@ export function waysChangeItem(slug: string, change: WaysChange): InfoItem | nul
     action: WAYS_CHANGE_WORDS.action,
   };
 }
+
+/**
+ * What Online payments shows this person: the form to the admin, the details
+ * read-only to whoever keeps fees and to the principal while the school uses
+ * Rahat's fees, and nothing (the page doesn't exist) to anyone else. It asks
+ * what fees_pay_ways() asks, so the page never opens onto its refusal
+ * (review of #1555).
+ */
+export function waysPageView(p: { keeps: boolean; admin: boolean; principal: boolean; feesOn: boolean }): "form" | "seen" | null {
+  if (!p.feesOn) return null;
+  if (!p.keeps && !p.principal) return null;
+  return p.admin ? "form" : "seen";
+}
