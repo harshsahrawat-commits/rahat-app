@@ -51,6 +51,8 @@ import { readSectionMove } from "@/lib/school/section-move";
 import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
+import FamilyConfirmation from "./FamilyConfirmation";
+import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
@@ -308,6 +310,16 @@ export default async function StudentRecordPage({
     atWords: at ? receivedAt(at) : null,
     others: otherChildren[p.guardianId] ?? [],
   }));
+  // Whether the family confirmed his details this session, and the office's open asks to check one (the families
+  // plan, P5): for whoever reads his details or family, and whoever admits children (family_confirm_reader()).
+  const readsConfirmation = sees.details || sees.family || canChange || isAdmin;
+  const [confirmationRow, openChecks] = readsConfirmation
+    ? await Promise.all([
+        supabase.rpc("child_details_confirmation", { p_student: studentId }).then(readData),
+        supabase.rpc("child_detail_checks", { p_student: studentId }).then(readData),
+      ])
+    : [null, null];
+  const confirmation = toConfirmation((confirmationRow ?? [])[0] ?? null);
   const hidden = !sees.details || !sees.family || !sees.health;
   // Leaving: "Record leaving" for whoever admits children while the child is
   // admitted; once left, the transfer certificate for the office and for
@@ -667,6 +679,17 @@ export default async function StudentRecordPage({
               </ul>
             )}
           </section>
+        ) : null}
+        {confirmation ? (
+          <FamilyConfirmation
+            school={school}
+            studentId={studentId}
+            line={confirmationLine(confirmation)}
+            reason={confirmation.confirmedAt ? null : confirmation.reason}
+            checks={toChecks(openChecks ?? []).map((c) => ({ id: c.id, label: checkLabel(c.field), by: c.askedBy, note: c.note }))}
+            // While he is at the school, as the database says (child_still_at_school()).
+            mayAsk={(canChange || isAdmin) && !student.archived_at && !(leaving?.leftOn && leaving.leftOn < today)}
+          />
         ) : null}
         {/* A taken-back record names a child who never joined: no welcome goes out from it, and its panel
             only takes a sign-in away (#894). It stays while the record has parents, also once nobody signs

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import {
   BLOOD_GROUPS,
@@ -21,8 +21,10 @@ import {
   type HealthField,
   type ParentField,
 } from "@/lib/parent/details";
-import { changeChildDetail, contactEmailStep, fetchChildDetails, type ContactEmailAnswer, type ContactEmailAsked, type DetailChangeAsked, type DetailSaved } from "./parent-api";
+import { changeChildDetail, contactEmailStep, fetchChildDetails, type ChildDetailsRead, type ContactEmailAnswer, type ContactEmailAsked, type DetailChangeAsked, type DetailSaved } from "./parent-api";
+import { asksSeen, checkLabel, checkLine, confirmationLine, isDue, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
 import { MISSING_VALUE, type ChildRecord, type Loaded } from "./parent-view";
+import { useParentLists } from "./ParentLists";
 import { PARENT_COPY } from "./copy";
 
 const W = PARENT_COPY.childDetails;
@@ -74,10 +76,12 @@ export default function DetailsSection({
   /** Called after the child's name changes, so the page's heading reads it again. */
   onNameChanged: () => void;
 }) {
-  const [result, setResult] = useState<Loaded<{ today: string; signedIn: string; details: ChildDetails }> | null>(null);
+  const [result, setResult] = useState<Loaded<ChildDetailsRead> | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [who, setWho] = useWho(schoolId, result?.ok ? result.value.signedIn : "");
+
+  const { reread } = useParentLists();
 
   const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
   useEffect(() => {
@@ -93,7 +97,7 @@ export default function DetailsSection({
   }, [read]);
 
   return (
-    <section aria-labelledby="details-heading">
+    <section id="details" aria-labelledby="details-heading" className="scroll-mt-6">
       <h2 id="details-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {PARENT_COPY.family.details}
       </h2>
@@ -108,6 +112,8 @@ export default function DetailsSection({
         <Details
           details={result.value.details}
           today={result.value.today}
+          confirmation={result.value.confirmation}
+          checks={result.value.checks}
           child={child}
           schoolName={schoolName}
           mayChange={!left}
@@ -121,6 +127,9 @@ export default function DetailsSection({
             if (answer.ok) {
               setWho(change.who);
               setEditing(null);
+              // A confirmation, or a change of a detail the school asked about, may take "Check Aarav's details" out of
+              // Waiting for you, which is on this page too.
+              if ((result.value.confirmation && isDue(result.value.confirmation)) || result.value.checks.length > 0) reread();
               // A failed second read keeps what is on screen: the change itself was saved.
               void read().then((next) => {
                 if (next.ok) setResult(next);
@@ -209,6 +218,8 @@ type ContactEmailStep = (asked: ContactEmailAsked) => Promise<ContactEmailAnswer
 function Details({
   details,
   today,
+  confirmation,
+  checks,
   child,
   schoolName,
   mayChange,
@@ -223,6 +234,8 @@ function Details({
 }: {
   details: ChildDetails;
   today: string;
+  confirmation: Confirmation | null;
+  checks: DetailCheck[];
   child: ChildRecord;
   schoolName: string | null;
   mayChange: boolean;
@@ -304,6 +317,18 @@ function Details({
             {W.switchWho}
           </TextButton>
         </p>
+      ) : null}
+
+      {confirmation ? (
+        <ConfirmBox
+          confirmation={confirmation}
+          checks={checks}
+          mayChange={mayChange}
+          editing={editing === "confirm"}
+          onOpen={() => setEditing("confirm")}
+          form={form}
+          save={save}
+        />
       ) : null}
 
       <dl className="mt-5 flex flex-col gap-5">
@@ -504,6 +529,69 @@ function DetailForm({
         );
       }}
     </SaveForm>
+  );
+}
+
+/**
+ * Whether the family has confirmed the child's details since they were last due
+ * (the start of the session, or the school's latest ask), with the school's open
+ * checks and "Confirm" (the families plan, P5, reading 4; check 6). Unconfirmed
+ * blocks nothing: it only asks.
+ */
+function ConfirmBox({
+  confirmation,
+  checks,
+  mayChange,
+  editing,
+  onOpen,
+  form,
+  save,
+}: {
+  confirmation: Confirmation;
+  checks: DetailCheck[];
+  mayChange: boolean;
+  editing: boolean;
+  onOpen: () => void;
+  form: FormContext;
+  save: Save;
+}) {
+  const due = isDue(confirmation) || checks.length > 0;
+  return (
+    <div role="group" aria-labelledby="details-confirm-heading" className="mt-5 rounded-md border border-edge p-4">
+      <h3 id="details-confirm-heading" className="text-muted text-[15px]">
+        {W.confirmHeading}
+      </h3>
+      <p className="mt-1 text-text text-[18px]">{confirmationLine(confirmation)}</p>
+      {!confirmation.confirmedAt && confirmation.reason ? (
+        <p className="mt-1 text-muted text-[15px]">
+          {W.askedFor}
+          {confirmation.reason}
+        </p>
+      ) : null}
+      {checks.length > 0 ? (
+        <ul aria-label={W.checksHeading} className="mt-3 flex flex-col gap-2">
+          {checks.map((check) => (
+            <li key={check.id} className="text-[15px] leading-[1.5]">
+              <span className="block text-text">{checkLine(check)}</span>
+              {check.note ? <span className="block text-muted">{check.note}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {mayChange && due ? (
+        editing ? (
+          <div className="mt-3">
+            <SaveForm {...form} submit={W.confirmNow} onSave={(by) => save({ kind: "confirm", who: by, seen: asksSeen(confirmation, checks) })}>
+              {() => <p className="max-w-[60ch] text-[15px] text-text">{checks.length > 0 ? W.confirmHintChecks(checks.map((c) => checkLabel(c.field))) : W.confirmHint}</p>}
+            </SaveForm>
+          </div>
+        ) : (
+          <SecondaryButton type="button" onClick={onOpen} className="mt-3">
+            {W.confirmNow}
+          </SecondaryButton>
+        )
+      ) : null}
+    </div>
   );
 }
 
