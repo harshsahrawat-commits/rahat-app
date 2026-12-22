@@ -921,6 +921,22 @@ describe("a Section the teacher named when they asked to enter its attendance or
     expect(diyaFirst.card?.proposal).toMatchObject({ marks: [{ studentId: DIYA_NAIR.id }] });
   });
 
+  it("takes Shweta Mehta of 4-A when the teacher answers Rahat's \"Who is absent in 4-A?\" or \"What are the marks for 4-A?\" with another child of the class beside her, such as \"Sweta and Diya are absent\" or \"Sweta 18, Diya 20\"", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, DIYA_NAIR], [SEC_4B.id]: [SWETA_RAO, DIYA_RAO] });
+    const done = await markAbsent(reads, "Sweta", chat([say("Mark 4-A's attendance today"), say("Sweta and Diya are absent")], "Who is absent in 4-A?"));
+    expect(done.card?.proposal).toMatchObject({ section: "4-A", marks: [{ studentId: SHWETA.id }] });
+    const marks = marksReads([SHWETA, DIYA_NAIR], [SWETA_RAO, DIYA_RAO]);
+    const saved = await saveMarks(marks, [{ child: "Sweta", mark: "18" }], chat([say("Enter Unit Test 2 marks for 4-A"), say("Sweta 18, Diya 20")], "What are the marks for 4-A?"));
+    expect(saved.card?.proposal).toMatchObject({ marks: [{ studentId: SHWETA.id }] });
+  });
+
+  it("asks which Sweta when she was named before Rahat's question about 4-A, not in the answer to it: \"Mark 4-A's attendance today\", \"Sweta is absent\", then \"nobody else\" to Rahat's \"Who else is absent in 4-A?\"", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, DIYA_NAIR], [SEC_4B.id]: [SWETA_RAO, DIYA_RAO] });
+    const done = await markAbsent(reads, "Sweta", chat([say("Mark 4-A's attendance today"), say("Sweta is absent"), say("nobody else")], "Who else is absent in 4-A?"));
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ unclear: [{ asked: "Sweta" }] });
+  });
+
   // Keeping the Section of an earlier request to enter its sheet for the names said after it, with no question of
   // Rahat's about it, was taken out of #1744 after part 56's fourth reading found more openings that put a wrong child
   // on the card ("4-A had all present today", "Didn't mark 4-A's attendance today"): Rahat asks which child, as before,
