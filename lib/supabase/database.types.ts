@@ -17393,6 +17393,7 @@ export type Database = {
               until_day: string | null
             }[]
           }
+      staff_may_add_health_note: { Args: { p_student: string }; Returns: boolean }
       staff_meetings: {
         Args: { s: string }
         Returns: {
