@@ -83,7 +83,8 @@ test("7. A new family applies and the office admits the child: Omkar opens admis
     await guptas.getByRole("button", { name: "Next" }).click();
 
     await expect(guptas.getByRole("heading", { level: 2, name: "Check and send" })).toBeVisible();
-    await guptas.getByRole("checkbox", { name: "The information in this form is true to the best of my knowledge." }).check();
+    await guptas.getByRole("checkbox", { name: "What I have written here is true." }).check();
+    await guptas.getByRole("checkbox", { name: /^I am this child's parent or guardian/ }).check();
     await guptas.getByRole("button", { name: "Send", exact: true }).click();
 
     await expect(guptas.getByRole("heading", { level: 2, name: "Application sent." })).toBeVisible();

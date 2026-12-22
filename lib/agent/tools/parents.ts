@@ -47,7 +47,7 @@ import { CHILD_LEAVE_WORDS, leaveDays, leaveStanding, reasonGivenBy, reasonWords
 import { parentLeave } from "@/lib/children-leave/rows";
 import { collapseToDays, yearsIn, type AttendanceDay } from "@/lib/parent/attendance";
 import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents";
-import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
+import { readChildRemarkRows, toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
 import { toChildResults, type ResultRow } from "@/lib/parent/results";
 import { readData } from "@/lib/supabase/read-guard";
 import { readParentChildren, type ParentChild } from "../briefing";
@@ -135,7 +135,7 @@ export const REAL_PARENT_READS: ParentReads = {
     return toChildResults(readData(await db.rpc("parent_child_results", { stu: studentId })) ?? []).tests;
   },
   async remarks(db, studentId) {
-    return toChildRemarks(readData(await db.rpc("parent_child_remarks", { stu: studentId })) ?? []).meetings;
+    return toChildRemarks(await readChildRemarkRows(db, studentId)).meetings;
   },
   async documents(db, studentId) {
     return toChildDocuments(readData(await db.rpc("parent_child_documents", { p_student: studentId })) ?? []).documents;
@@ -429,7 +429,7 @@ export function parentTools(
   const remarks: RahatTool<{ child: string | null }> = {
     name: "child_remarks",
     does: "read",
-    description: "One of the parent's children's remarks: what the teachers wrote about the child, as a whole and subject by subject, shared with the family after each parent-teacher meeting, the newest meeting first, with each teacher's name.",
+    description: "One of the parent's children's remarks: what the teachers wrote about the child, as a whole and subject by subject, shared with the family after each parent-teacher meeting, the newest meeting first, with each teacher's name and the day they wrote it.",
     input: z.object({ child: CHILD }),
     async run(input) {
       const found = await child(input.child);
@@ -444,7 +444,7 @@ export function parentTools(
           child: c.name,
           meetings: meetings.map((m) => ({
             sharedOn: momentDay(m.sharedAt),
-            remarks: m.remarks.map((r) => ({ about: r.subject ?? `${c.name} as a whole`, by: r.writtenBy, words: cut(r.body) })),
+            remarks: m.remarks.map((r) => ({ about: r.subject ?? `${c.name} as a whole`, by: r.writtenBy, writtenOn: momentDay(r.writtenAt), words: cut(r.body) })),
           })),
           onTheirPage: ON_PAGE.remarks(c.name),
         },
