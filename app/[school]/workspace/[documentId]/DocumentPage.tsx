@@ -1035,7 +1035,8 @@ export default function DocumentPage({
             <a href={`/api/issued/${entry.id}/pdf?school=${view.schoolId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
               {ISSUE_WORDS.download}
             </a>
-            {mayIssue && issuesKind(entry.kind) && !entry.replacedBy && correctingNow?.id !== entry.id ? (
+            {/* Only where the line Correct opens is shown (correctingLine), or the button would do nothing. */}
+            {mayIssue && issuesKind(entry.kind) && !entry.replacedBy && correctingNow?.id !== entry.id && namesCorrecting({ aboutStaff: Boolean(view.staffId), canEdit }) ? (
               <Button type="button" variant="secondary" onClick={() => startCorrecting(entry.id)}>
                 {ISSUE_WORDS.correct}
               </Button>
