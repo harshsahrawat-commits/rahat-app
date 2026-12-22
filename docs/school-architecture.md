@@ -1441,7 +1441,7 @@ Children and their records:
   were ticked into ([below](#the-children-of-a-group-the-admin-made)). The
   parent functions list the child, marked as left, until the school's days
   after the last day (90 unless it chose another number,
-  `family_leaver_access_days`, 20261223030000), and no longer after that
+  `family_leaver_access_days`, 20261223140000), and no longer after that
   (20261202200000; `docs/leaving.md`). The screens are
   5b; withdrawing is "Record leaving" on the child's record (documents'
   signing, S3).

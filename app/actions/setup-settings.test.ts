@@ -751,7 +751,7 @@ describe("the notice period: Greenfield School asks for 30 days' notice (the lea
     ]);
   });
 
-  it("Sunrise School keeps a family 30 days after their child's last day, 0 or a whole year of 365; 366 is refused in its own words, and an empty box goes back to Rahat's 90 (#1187)", async () => {
+  it("Sunrise School keeps a family 30 days after their child's last day, 0 or a whole year of 365; 366 is refused in its own words, and an empty box goes back to Rahat's 90, written down so the day it changed is kept (#1187)", async () => {
     setup();
     expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "366" })).toEqual({
       ok: false,
@@ -774,9 +774,12 @@ describe("the notice period: Greenfield School asks for 30 days' notice (the lea
       expect(mockRecordEvent.mock.calls.at(-1)![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "family_leaver_access_days", value: days } });
     }
 
-    const cleared = setup({ "school_settings.delete": { data: [] } });
+    const back = setup({ "school_settings.upsert": { data: [{ id: "set-6" }] }, "school_settings.delete": { data: [] } });
     expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "" })).toEqual({ ok: true });
-    expect(cleared.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toContainEqual(["key", "family_leaver_access_days"]);
+    expect(back.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => c.args[0])).toEqual([
+      { school_id: SCHOOL, key: "family_leaver_access_days", value: 90 },
+    ]);
+    expect(back.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).not.toContainEqual(["key", "family_leaver_access_days"]);
   });
 
   it("leaves Sunrise School's 30 days for families as they are when a page open from before the family box existed saves the other three boxes", async () => {

@@ -244,9 +244,10 @@ in Supermemory"):
 clock"): each hour it sends the copies still waiting, and on the seventh day
 after a member of staff's last day it removes their diary and its Supermemory
 space. A family's parent-side diary and space go seven days after the school's
-days (90 unless it chose another number, migration `20261223030000`) that
+days (90 unless it chose another number, migration `20261223140000`) that
 follow their last child's last day at the school, or the day their last
-counted link there ended (`family_leaver_due()`, migrations `20261202210000`
+counted link there ended, and never within seven days of a change to that
+number (`family_leaver_due()`, migrations `20261202210000`
 and `20261216140000`; `docs/leaving.md`, "What a family keeps").
 The same run warns the Rahat team by email before Supermemory's credit runs
 out: once a day it reads the balance, and it emails on the day of a refusal

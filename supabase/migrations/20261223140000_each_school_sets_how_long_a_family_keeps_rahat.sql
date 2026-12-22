@@ -29,13 +29,22 @@
 --   * family_window_open(), parent_children_display()'s reads_until and
 --     family_leaver_due() add the school's number in place of 90 (and 97).
 --     Their signatures, grants and the rest of their bodies are as before.
+--   * A family's diary and records are never erased within seven days of a
+--     change to the school's number. A family's way in follows the number at
+--     once, and comes back when it is put back; erasing does not. So when the
+--     admin types 3 for 30 by mistake, Aarav's parents, whose son left 40 days
+--     ago, stop reading him at once, but nothing of theirs goes until the
+--     number has stood for seven days, time enough to put 30 back. The day it
+--     changed is the setting row's updated_at, which school_settings_stamp()
+--     sets only when the value changes; School set-up writes 90 for an empty
+--     box rather than removing the row, so going back to 90 is dated too.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT: no school has the new setting, so every
 -- function answers exactly what it answered before (90 and 97 days), and
 -- parent_children_display() returns the same columns. The deployed settings
 -- page never writes the new key.
 --
--- Reverse: supabase/reverse/20261223030000_each_school_sets_how_long_a_family_keeps_rahat.sql.
+-- Reverse: supabase/reverse/20261223140000_each_school_sets_how_long_a_family_keeps_rahat.sql.
 
 set lock_timeout = '10s';
 
@@ -102,7 +111,7 @@ create or replace function public.school_setting_is_valid(setting text, value js
   end;
 $$;
 comment on function public.school_setting_is_valid(text, jsonb) is
-  'The settings a school can choose, and their allowed values. Mirrors lib/settings/registry.ts; the RLS suite checks the two agree. Only ever widen it: a CHECK is not re-run on stored rows, so to narrow it, migrate the rows and drop and re-add the constraint in the same migration. Widened by 20261104120000 with quiet_hours, by 20261110150000 with parents_may_message and standing_answer_hours, by 20261115060000 with cover_max_a_day, cover_principal and cover_order, by 20261128100000 with late_work_step_days, by 20261130120000 with staff_notice_days, family_notice_days and leaver_access_days, by 20261209183000 with long_leave_plan_days, and by 20261223030000 with family_leaver_access_days.';
+  'The settings a school can choose, and their allowed values. Mirrors lib/settings/registry.ts; the RLS suite checks the two agree. Only ever widen it: a CHECK is not re-run on stored rows, so to narrow it, migrate the rows and drop and re-add the constraint in the same migration. Widened by 20261104120000 with quiet_hours, by 20261110150000 with parents_may_message and standing_answer_hours, by 20261115060000 with cover_max_a_day, cover_principal and cover_order, by 20261128100000 with late_work_step_days, by 20261130120000 with staff_notice_days, family_notice_days and leaver_access_days, by 20261209183000 with long_leave_plan_days, and by 20261223140000 with family_leaver_access_days.';
 
 -- ─── 2 the school's number ───────────────────────────────────────────────────
 
@@ -182,13 +191,19 @@ comment on function public.parent_children_display() is
 
 -- A family's diary and Rahat records at a school are due to go seven days
 -- after the school's days: from the (days + 7)th day after their last child's
--- last day, the 97th unless the school chose another number.
+-- last day, the 97th unless the school chose another number, and never within
+-- seven days of a change to that number (the header says why).
 create or replace function public.family_leaver_due(s uuid, p_user uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce(
     public.family_last_day(s, p_user) + public.family_leaver_access_days(s) + 7 <= (now() at time zone 'Asia/Kolkata')::date,
-    false);
+    false)
+    and not exists (
+      select 1 from public.school_settings ss
+       where ss.school_id = s and ss.key = 'family_leaver_access_days'
+         and (ss.updated_at at time zone 'Asia/Kolkata')::date + 7 > (now() at time zone 'Asia/Kolkata')::date
+    );
 $$;
 revoke execute on function public.family_leaver_due(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.family_leaver_due(uuid, uuid) is
-  'Whether a family''s diary and Rahat''s records of them at a school are due to go: seven days after the school''s days that follow their last child''s last day there (family_last_day + family_leaver_access_days + 7, the 97th day unless the school chose another number), in India. The leaving plan, Part 8; #453; #1187.';
+  'Whether a family''s diary and Rahat''s records of them at a school are due to go: seven days after the school''s days that follow their last child''s last day there (family_last_day + family_leaver_access_days + 7, the 97th day unless the school chose another number), in India, and only once the school''s number has stood unchanged for seven days, so a mistaken change can be put right before anything is erased. The leaving plan, Part 8; #453; #1187.';

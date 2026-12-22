@@ -41,7 +41,7 @@
  * a leave of this many days or more gets a plan for her classes (2 to 90, 15
  * by default, which was "longer than two weeks"). It holds at once.
  *
- * A family's days after their child's last day (migration 20261223030000,
+ * A family's days after their child's last day (migration 20261223140000,
  * #1187; Harsh, 2 December 2026): how many days a family still reads a child
  * who has left and writes to the office and the principal about him (0 to
  * 365, 90 by default, which every school had before); their diary goes seven

@@ -48,6 +48,7 @@ import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { readSchoolSettings } from "@/lib/settings/read";
 import {
+  DEFAULT_SETTINGS,
   parseSettingInput,
   type ClassWord,
   type SchoolSettings,
@@ -484,11 +485,17 @@ export async function saveNoticePeriod(
   if (!gate.ok) return gate;
   const { actor } = gate;
 
+  // An empty "Family access" box writes Rahat's 90 rather than removing the
+  // row: the row's updated_at is the day the number changed, and a family's
+  // diary is never erased within seven days of a change (family_leaver_due(),
+  // migration 20261223140000), so going back to 90 must be dated too.
+  const familyLeaverValue =
+    familyLeaver.value === null ? { ok: true as const, value: DEFAULT_SETTINGS.familyLeaverAccessDays } : familyLeaver;
   for (const [key, parsed] of [
     ["staff_notice_days", staff],
     ["family_notice_days", family],
     ...(leaverSent ? ([["leaver_access_days", leaver]] as const) : []),
-    ...(familyLeaverSent ? ([["family_leaver_access_days", familyLeaver]] as const) : []),
+    ...(familyLeaverSent ? ([["family_leaver_access_days", familyLeaverValue]] as const) : []),
   ] as const) {
     if (parsed.value === null) {
       const cleared = await clearSetting(actor, key);

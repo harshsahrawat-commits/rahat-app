@@ -1,4 +1,4 @@
--- Reverse of 20261223030000_each_school_sets_how_long_a_family_keeps_rahat.sql:
+-- Reverse of 20261223140000_each_school_sets_how_long_a_family_keeps_rahat.sql:
 -- every family keeps 90 days again, and their diary goes on the 97th, as
 -- 20261202200000 and 20261202210000 left the three functions. The schools'
 -- family_leaver_access_days rows and the function that read them go, and

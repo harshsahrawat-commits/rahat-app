@@ -2441,7 +2441,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         1,
         90,
         91,
-        // A family's days after their child's last day: 365 and 366 (20261223030000).
+        // A family's days after their child's last day: 365 and 366 (20261223140000).
         365,
         366,
       ];
@@ -18417,6 +18417,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
           await as(null);
           await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', '30'::jsonb)", [S1]);
+          // The school chose 30 long ago, not today (a change today holds the diary seven days; the next test).
+          await client.query("set local session_replication_role = replica");
+          await client.query("update school_settings set updated_at = now() - interval '60 days' where school_id = $1 and key = 'family_leaver_access_days'", [S1]);
+          await client.query("set local session_replication_role = origin");
           await as(OFF);
           await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
           await as(null);
@@ -18426,6 +18430,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           } else {
             expect(await due(), `${daysAgo} days after`).toEqual([{ school_id: S1, owner_user_id: GPAR, entries: 1 }]);
             expect(one(await asClock(() => client.query<{ n: number }>("select memory_remove_family_leaver($1, $2) as n", [S1, GPAR]))).n).toBe(1);
+          }
+        });
+      }
+    });
+
+    it("Sunrise School's admin types 3 days for families in place of 30 by mistake: Aarav's parents, whose son left 40 days ago, lose their way in at once, but their diary is kept until the 3 has stood seven days, and 90 put back the same day lets them in again (#1187)", async () => {
+      const due = () =>
+        asClock(async () =>
+          (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_family_leavers_due()")).rows,
+        );
+      const changedDaysAgo = async (days: number) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query(
+          "update school_settings set updated_at = now() - make_interval(days => $2) where school_id = $1 and key = 'family_leaver_access_days'",
+          [S1, days],
+        );
+        await client.query("set local session_replication_role = origin");
+      };
+      const windowOpen = async () =>
+        one(await client.query<{ open: boolean }>("select public.family_window_open($1, $2) as open", [S1, s.stuPriA])).open;
+      for (const [changed, goes] of [[0, false], [6, false], [7, true]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - 40, 'Moving to Pune')", [s.stuPriA]);
+          await as(null);
+          await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', '3'::jsonb)", [S1]);
+          await changedDaysAgo(changed);
+          expect(await windowOpen(), `3 days, changed ${changed} days ago`).toBe(false);
+          if (!goes) {
+            expect(await due(), `changed ${changed} days ago`).toEqual([]);
+            expect(await asClock(() => hintFrom("select memory_remove_family_leaver($1, $2)", [S1, GPAR]))).toBe("memory_not_due");
+          } else {
+            expect(await due(), `changed ${changed} days ago`).toEqual([{ school_id: S1, owner_user_id: GPAR, entries: 1 }]);
+          }
+          if (changed === 0) {
+            await client.query("update school_settings set value = '90'::jsonb where school_id = $1 and key = 'family_leaver_access_days'", [S1]);
+            expect(await windowOpen(), "90 put back").toBe(true);
+            expect(await due(), "90 put back").toEqual([]);
           }
         });
       }
