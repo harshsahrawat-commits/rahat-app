@@ -11,6 +11,7 @@ import { test as base, expect, type Browser, type BrowserContext, type Locator, 
 import { todayInIndia } from "../lib/attendance/register";
 import { testLimit } from "../lib/test-time";
 import { appCode } from "./app-code";
+import { PACED_PATHS, paceWait } from "./family-pace";
 
 export { expect };
 
@@ -293,6 +294,36 @@ function openAddressesFromAQuietPage(page: Page): void {
   };
 }
 
+/**
+ * Each person's reads of the family pages' paced paths, by sign-in address
+ * and path, kept for the whole run: the server's count outlives a journey, so
+ * this one does too (journeys/family-pace.ts says why, #1524).
+ */
+const familyReads = new Map<string, number[]>();
+
+/**
+ * Before this person's page opens an address, wait while their last minute
+ * already holds PACE_BUDGET reads of a paced path, and note every such read
+ * the page makes. Only a family page makes them, so nobody else ever waits.
+ */
+function keepFamilyPace(page: Page, who: string): void {
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (!(PACED_PATHS as readonly string[]).includes(path)) return;
+    const key = `${who} ${path}`;
+    familyReads.set(key, [...(familyReads.get(key) ?? []), Date.now()]);
+  });
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    const wait = Math.max(0, ...PACED_PATHS.map((path) => paceWait(familyReads.get(`${who} ${path}`) ?? [], Date.now())));
+    if (wait > 0) {
+      console.log(`Waiting ${Math.ceil(wait / 1000)} s before ${who} opens ${url}: their last minute already holds the family pages' reads the server allows (#1524).`);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+    return goto(url, options);
+  };
+}
+
 type Seat = { label: string; context: BrowserContext; page: Page; videoDir: string };
 
 /** The people of one journey, each in a browser of their own. */
@@ -303,7 +334,7 @@ export class Cast {
     private readonly info: TestInfo,
   ) {}
 
-  private async seat(label: string): Promise<Page> {
+  private async seat(label: string, email?: string): Promise<Page> {
     const videoDir = this.info.outputPath(`video-${this.seats.length + 1}-${label.replace(/\W+/g, "-").toLowerCase()}`);
     await mkdir(videoDir, { recursive: true });
     const context = await this.browser.newContext({
@@ -318,13 +349,14 @@ export class Cast {
     const page = await context.newPage();
     waitForReactBeforeActions(page);
     openAddressesFromAQuietPage(page);
+    if (email) keepFamilyPace(page, email);
     this.seats.push({ label, context, page, videoDir });
     return page;
   }
 
   /** A browser with this person signed in. */
   async as(who: Person): Promise<Page> {
-    const page = await this.seat(PEOPLE[who].name);
+    const page = await this.seat(PEOPLE[who].name, PEOPLE[who].email);
     await signIn(page, who);
     return page;
   }
@@ -334,7 +366,7 @@ export class Cast {
    * by the six-digit code sent to their email. `name` labels their proof.
    */
   async asNewcomer(name: string, email: string): Promise<Page> {
-    const page = await this.seat(name);
+    const page = await this.seat(name, email);
     await signInByEmail(page, email);
     return page;
   }

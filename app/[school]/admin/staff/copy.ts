@@ -167,6 +167,14 @@ export function staffCopy(t: Terms) {
       chooseClasses: `Choose the ${t.Classes} they lead.`,
       /** The chips' name for a responsibility given for some Classes, which may lead nothing (#1384). */
       chooseSomeClasses: `Choose the ${t.Classes}.`,
+      /**
+       * A Leave approver may hold departments beside Classes (audit F-059,
+       * Harsh, 5 December 2026): one for the teachers, one for Finance.
+       */
+      departmentsHint: "They approve the leave of the staff in these departments.",
+      chooseDepartments: "Choose the departments.",
+      /** Under both chip groups: ticking neither is the whole school, as before. */
+      leaveWholeSchool: `Choose no ${t.Classes} and no departments for the whole school.`,
       duties: "Responsibilities",
       dutiesHint: "Responsibilities this kind usually holds. Each is recorded with today's date unless you change From.",
       dutySubject: (label: string) => `${label}: subject`,
@@ -556,6 +564,7 @@ export function staffCopy(t: Terms) {
       responsibilityRetired: "Your school has stopped using that responsibility. Use it again first.",
       responsibilityPresetKept: "Rahat's usual responsibilities are stopped, not removed. Use Stop using instead.",
       classesUnknown: `Choose ${t.Classes} from your school, each once.`,
+      departmentsUnknown: "Only a Leave approver holds departments. Choose switched-on departments of your school, each once.",
       tooMuchAtOnce: "That is more than Rahat records at once. Add the rest on their page.",
       sectionHasClassTeacher: (name: string) =>
         `This ${t.Section} already has a Class teacher${name ? `, ${name}` : ""}. A ${t.Section} has one at a time: use Replace on the Class teachers list.`,

@@ -38,11 +38,13 @@ const SEED = readFileSync(join(process.cwd(), "supabase", "seed.sql"), "utf8");
 dbDescribe("the local seed, and the Rahat bar's demo month", () => {
   let db: pg.Client;
 
-  /** A read as a signed-in member of staff, in a transaction of its own. */
+  /** A read as a signed-in member of staff, in a transaction of its own. At
+   * aal2, the level the Rahat team's sign-in reaches once its authenticator
+   * code is typed (#1003); only is_rahat_team() reads it. */
   const asUser = async <T extends pg.QueryResultRow>(user: string, sql: string, params: unknown[] = []) => {
     await db.query("begin");
     try {
-      await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+      await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated", aal: "aal2" })]);
       await db.query("set local role authenticated");
       return (await db.query<T>(sql, params)).rows;
     } finally {
