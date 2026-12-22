@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import MoveOn from "@/components/app/MoveOn";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { monthFromSlug, monthSlug, monthWords } from "@/lib/pay/payslip";
@@ -39,7 +40,7 @@ export default async function SalariesPage({
   let askedWrong = false;
   if (typeof asked === "string") {
     const first = monthFromSlug(asked);
-    if (first && first <= thisMonth) redirect(`/${school}/salaries/${monthSlug(first)}`);
+    if (first && first <= thisMonth) return <MoveOn href={`/${school}/salaries/${monthSlug(first)}`} />;
     askedWrong = true;
   }
 

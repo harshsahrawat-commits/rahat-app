@@ -3024,7 +3024,7 @@
      "label": "Open (another month)",
      "does": "Opens the chosen month's list; a month after this one stays on this page",
      "calls": null,
-     "at": "app/[school]/salaries/page.tsx:95"
+     "at": "app/[school]/salaries/page.tsx:96"
     }
    ],
    "leadsTo": [
@@ -3032,19 +3032,37 @@
      "label": "\u2190 Back home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/salaries/page.tsx:51"
+     "at": "app/[school]/salaries/page.tsx:52"
     },
     {
      "label": "Open October 2026 (on a month's card)",
      "to": "/[school]/salaries/[month]",
      "when": null,
-     "at": "app/[school]/salaries/page.tsx:70"
+     "at": "app/[school]/salaries/page.tsx:71"
     },
     {
      "label": "Open (another month)",
      "to": "/[school]/salaries/[month]",
      "when": "a month up to this one",
-     "at": "app/[school]/salaries/page.tsx:42"
+     "at": "app/[school]/salaries/page.tsx:43"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/salaries/[month]",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/salaries/[month]",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/salaries/[month]",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -3064,7 +3082,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/page.tsx:31",
+     "at": "app/[school]/salaries/page.tsx:32",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -3077,7 +3095,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/page.tsx:32",
+     "at": "app/[school]/salaries/page.tsx:33",
      "text": "if (!actor) notFound();"
     },
     {
@@ -11059,13 +11077,31 @@
      "label": "A Section's card",
      "to": "/[school]/timetable/sections/[sectionId]",
      "when": "the session has bell times and the person holds Timetable in Charge for that Section's Class",
-     "at": "app/[school]/timetable/page.tsx:123"
+     "at": "app/[school]/timetable/page.tsx:124"
     },
     {
-     "label": "automatic redirect",
+     "label": "(straight to School set-up's timetable)",
      "to": "/[school]/admin/timetable",
      "when": "for the school's admin, whose Timetable is in School set-up",
-     "at": "app/[school]/timetable/page.tsx:45"
+     "at": "app/[school]/timetable/page.tsx:46"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/admin/timetable",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/admin/timetable",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admin/timetable",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11084,7 +11120,7 @@
      ],
      "result": "redirect:/[school]/admin/timetable",
      "note": "The admin enters every week on School set-up's Timetable, so is sent there.",
-     "at": "app/[school]/timetable/page.tsx:43",
+     "at": "app/[school]/timetable/page.tsx:44",
      "text": "const place = await timetablePlace(school);"
     },
     {
@@ -11097,7 +11133,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds Timetable in Charge today sees the Sections of the Classes it names (sections_i_timetable(), migration 20261213100000). Anyone else on the staff sees 'Not one of your jobs'.",
-     "at": "app/[school]/timetable/page.tsx:51",
+     "at": "app/[school]/timetable/page.tsx:52",
      "text": "if (place.kind === \"neither\") {"
     },
     {
@@ -11175,10 +11211,28 @@
      "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222"
     },
     {
-     "label": "automatic redirect",
+     "label": "(straight to the same week in School set-up)",
      "to": "/[school]/admin/timetable/sections/[sectionId]",
      "when": "for the school's admin",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:28"
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/admin/timetable/sections/[sectionId]",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/admin/timetable/sections/[sectionId]",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admin/timetable/sections/[sectionId]",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11197,8 +11251,8 @@
      ],
      "result": "redirect:/[school]/admin/timetable/sections/[sectionId]",
      "note": "The admin is sent to the same Section's week in School set-up.",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:28",
-     "text": "if (place.kind === \"admin\") redirect(`/${place.actor.slug}/admin/timetable/sections/${encodeURIComponent(sectionId)}`);"
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29",
+     "text": "if (place.kind === \"admin\") return <MoveOn href={`/${place.actor.slug}/admin/timetable/sections/${encodeURIComponent(sectionId)}`} />;"
     },
     {
      "people": [
@@ -11210,7 +11264,7 @@
      ],
      "result": "opens",
      "note": "Opens for whoever holds Timetable in Charge today for this Section's Class. Anyone else, a Section of another Class, or a mistyped address is 'This page doesn't exist.'",
-     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:29",
+     "at": "app/[school]/timetable/sections/[sectionId]/page.tsx:30",
      "text": "if (place.kind !== \"holder\" || !isUuid(sectionId) || !place.sections.has(sectionId)) notFound();"
     },
     {
@@ -11769,33 +11823,33 @@
      "label": "Admissions settings",
      "to": "/[school]/admissions/settings",
      "when": null,
-     "at": "app/[school]/admissions/page.tsx:125"
+     "at": "app/[school]/admissions/page.tsx:126"
     },
     {
      "label": "QR poster",
      "to": "/[school]/admissions/poster",
      "when": null,
-     "at": "app/[school]/admissions/page.tsx:128"
+     "at": "app/[school]/admissions/page.tsx:129"
     },
     {
      "label": "All / New / Waiting list (status buttons)",
      "to": "/[school]/admissions",
      "when": "Every status button",
-     "at": "app/[school]/admissions/page.tsx:149",
+     "at": "app/[school]/admissions/page.tsx:150",
      "toNote": "/[school]/admissions?status=<status>, keeping the session and Class"
     },
     {
      "label": "Show all",
      "to": "/[school]/admissions",
      "when": "No application matches the filters",
-     "at": "app/[school]/admissions/page.tsx:168",
+     "at": "app/[school]/admissions/page.tsx:169",
      "toNote": "/[school]/admissions?all=1, the whole list"
     },
     {
      "label": "Clear filters",
      "to": "/[school]/admissions",
      "when": "Beside the count, while any filter is on",
-     "at": "app/[school]/admissions/page.tsx:159",
+     "at": "app/[school]/admissions/page.tsx:160",
      "toNote": "/[school]/admissions?all=1, the whole list, which is also what the list opens on next time"
     },
     {
@@ -11809,14 +11863,14 @@
      "label": "The person's last filters",
      "to": "/[school]/admissions",
      "when": "Opened with no filter in the address (from the side menu or a link) while the person's last filters still apply (never for the admin, whose screens stay as they are, audit F-254)",
-     "at": "app/[school]/admissions/page.tsx:95",
+     "at": "app/[school]/admissions/page.tsx:96",
      "toNote": "/[school]/admissions with the remembered ?session=, ?class= and ?status="
     },
     {
      "label": "A child's name",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Every application in the table",
-     "at": "app/[school]/admissions/page.tsx:192"
+     "at": "app/[school]/admissions/page.tsx:193"
     },
     {
      "label": "Home",
@@ -11835,6 +11889,24 @@
      "to": "/sign-in",
      "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
      "at": "app/actions/auth.ts:36"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/admissions",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/admissions",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admissions",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
     }
    ],
    "access": [
@@ -11872,7 +11944,7 @@
      ],
      "result": "opens",
      "note": "The admin and whoever holds 'admit children' (the Office kind by default), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/page.tsx:65",
+     "at": "app/[school]/admissions/page.tsx:66",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -11884,7 +11956,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Home', beside the side menu (#228)",
-     "at": "app/[school]/admissions/page.tsx:70",
+     "at": "app/[school]/admissions/page.tsx:71",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
@@ -14073,7 +14145,7 @@
     "After saving: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.' or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', with 'Pooja Parent Test no longer signs in.' after a move, or 'Done. Pooja Parent Test no longer signs in to Rahat.'; refusals such as 'That email address doesn't look right.', 'That is already the email this parent signs in with.', 'That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.'",
     "'Health', for those it reaches: Blood group, Conditions, Allergies, Medicines and Notes, a dash for what is not recorded, 'The family and the medical room keep these up to date.', then 'Dated notes', newest first, each with who wrote it and when ('Ms Joseph, 3 Dec, 10:45 am'), or 'No dated notes yet.' (the families-own-details plan, P3; reading 1)",
     "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks, an attendance line's days open the child's attendance page) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send, for the child's Class teacher and the admin alone, 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
-    "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
+    "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', 'Absent', or 'No mark yet' for a test the child was left blank on, which the child's parent does not see; audit F-268) and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer, subject and the day it was written ('Ritu Verma \u00b7 About the child as a whole \u00b7 10 Dec 2026' first) and 'Change' on the person's own, which opens that one; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
     "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
@@ -14288,7 +14360,7 @@
      "label": "A test in 'Marks'",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Each published test of the child the person may read",
-     "at": "app/[school]/marks/ChildMarks.tsx:45"
+     "at": "app/[school]/marks/ChildMarks.tsx:47"
     },
     {
      "label": "Write remark",
@@ -16499,7 +16571,7 @@
     "'Notices waiting on families' (requests, R10; decision 19) with 'Notices with a deadline sent to 4-A's families, by you or anyone else, and which families haven't done them yet.': each notice some of them haven't done, the soonest deadline first, with its title ('Urgent' when so), 'From Priya Principal, to Parents of the whole school \u00b7 2 November 2026 at 10:30 am', 'Deadline: 14 November 2026' or, once passed, 'Overdue: the deadline was 14 November 2026', '4 of 32 families in 4-A haven't done it', 'Priya Principal reminded the families who hadn't done it on 12 November 2026.' when reminded, 'Read notice' opening its words, and beside it each of those families by the child's name with 'Message family' or 'No parent on Rahat yet'. With none: 'No notice to 4-A's families is waiting on anyone.'",
     "'Remarks' with 'For the next parent-teacher meeting.', 'Your remark about the child as a whole: 12 of 35 written', 'From subject teachers: 40 remarks so far' and 'Open remarks' (for a Class teacher who writes remarks)",
     "'Report cards' with 'Each child's card for the term, filled from the register, the published marks and the remarks.' and 'Report cards'",
-    "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent' or '\u2014', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
+    "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent', 'No mark yet' for a child of the test's group left blank when it was published (audit F-268) or '\u2014' for a child not in it, and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section",
     "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.', or for the admin 'Change this in School set-up.', the link opening Staff",
     "The side menu, where 'Your Class' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -16567,13 +16639,13 @@
      "label": "A child's name in the results",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/marks/SectionResultsView.tsx:60"
+     "at": "app/[school]/marks/SectionResultsView.tsx:63"
     },
     {
      "label": "A test's name in the results",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Each published test",
-     "at": "app/[school]/marks/SectionResultsView.tsx:46"
+     "at": "app/[school]/marks/SectionResultsView.tsx:49"
     },
     {
      "label": "Home",
@@ -17036,25 +17108,25 @@
      "label": "A group's card",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Each group the person keeps the marks of",
-     "at": "app/[school]/marks/page.tsx:97"
+     "at": "app/[school]/marks/page.tsx:98"
     },
     {
      "label": "A Section's card",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Each Section whose published results the person sees, but their own as Class teacher",
-     "at": "app/[school]/marks/page.tsx:113"
+     "at": "app/[school]/marks/page.tsx:114"
     },
     {
      "label": "(straight to the one group)",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Someone with exactly one group and no Section to see",
-     "at": "app/[school]/marks/page.tsx:56"
+     "at": "app/[school]/marks/page.tsx:57"
     },
     {
      "label": "(straight to the one Section)",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Someone with exactly one Section to see and no group",
-     "at": "app/[school]/marks/page.tsx:58"
+     "at": "app/[school]/marks/page.tsx:59"
     },
     {
      "label": "Home",
@@ -17072,7 +17144,28 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/teaching",
      "when": "The admin, who keeps no group's marks (#1386)",
-     "at": "app/[school]/marks/page.tsx:77"
+     "at": "app/[school]/marks/page.tsx:78"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": null,
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": null,
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": null,
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63",
+     "toNote": "the one group or Section the lines above name"
     }
    ],
    "access": [
@@ -17109,8 +17202,8 @@
      ],
      "result": "redirect:/[school]/marks/groups/[groupId]",
      "note": "The seeded teacher keeps the marks of one group (Mathematics for 4-A) and sees no Section's results but their own, which is in 'Your Class': a question with one answer only slows them down, so they go straight to the group. A teacher with more groups, or a head of department, gets the list",
-     "at": "app/[school]/marks/page.tsx:56",
-     "text": "if (onlyGroup) redirect(`/${school}/marks/groups/${onlyGroup.id}`);"
+     "at": "app/[school]/marks/page.tsx:57",
+     "text": "if (onlyGroup) return <MoveOn href={`/${school}/marks/groups/${onlyGroup.id}`} />;"
     },
     {
      "people": [
@@ -17121,7 +17214,7 @@
      ],
      "result": "opens",
      "note": "'Results you can see', a card per Section: the admin and the examination in-charge every Section, and by default the principal, the office and the counsellor every Section through 'See published marks' (groups_i_see_published; #64); an in-charge their Classes, a head of department or subject coordinator their subject's Sections",
-     "at": "app/[school]/marks/page.tsx:71",
+     "at": "app/[school]/marks/page.tsx:72",
      "text": "{groups.length === 0 && sections.length === 0 ? ("
     },
     {
@@ -17130,7 +17223,7 @@
      ],
      "result": "opens",
      "note": "A kind with no 'Enter marks' or 'See published marks' (the seeded Accounts kind) is told 'No class's marks are yours to see or edit.'; the side menu does not offer 'Marks' to them",
-     "at": "app/[school]/marks/page.tsx:71",
+     "at": "app/[school]/marks/page.tsx:72",
      "text": "{groups.length === 0 && sections.length === 0 ? ("
     }
    ],
@@ -17262,7 +17355,8 @@
     "For whoever keeps the group's marks while unpublished (its teacher), on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches \u2026', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next', until a mark is said whose child Rahat could not settle: then no row is, and a mark said with no name is asked about ('Didn't catch whose mark \"forty\" is. Say the name and the mark.') until the teacher names a child or answers the question",
     "The mark sheet: Roll, Name and Mark for every child in the group on the day of the test, each mark a number box ('Mark for Aarav Test, out of 25') with an 'Absent' button, saved as the teacher leaves the box; 'Add note' / 'Change note' beside a mark, 'Only you see it.'; '12 marked \u00b7 2 absent \u00b7 3 still to do' or '\u2026 everyone done'. With no children: 'No children were in this class on the day of the test.'",
     "On a server where voice is on (Sarvam's key is set), under an open note: 'Speak', which adds what is said at the end of the note, as on a remark, with the child's name sent; Save note waits for words still being written down, and Cancel drops words still on their way",
-    "Publish: 'Publish' (and, when everyone has a mark, 'Publish and share with parents' first) with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; until everyone has a mark or Absent: '3 children have no mark yet. Give a mark or Absent to everyone to publish.'",
+    "Publish: 'Publish' with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; while children have neither a mark nor Absent: '3 children have no mark yet. You can still publish: they stay blank, and out of the class average.', and Publish first asks '3 children have no mark. Publish anyway?' with 'Publish anyway' and 'Back' (Harsh, 22 December 2026, audit F-268, pick b)",
+    "While the test was never published, for whoever keeps the group's marks: 'Delete' ('Delete Unit test 6'), which opens the box every delete opens first: 'You are about to delete Unit test 6.', 'Its 3 marks go with it, for good.' (or 'It has no marks yet.'), 'Do you still want to delete it?', with 'Cancel' and 'Delete forever' (Harsh, 22 December 2026, audit F-268, pick c, and his rule of the same day that nothing is deleted on one press); a test once published, even if unpublished since, has no Delete",
     "Once published: 'Published: the marks can't be changed. To correct one, unpublish the test first.', 'Share marks' ('Each family sees their own child's mark, with the class average once 5 marks are in.'), 'Unpublish' ('Everyone else, parents included, stops seeing the test until you publish it again.') and, once shared, 'Stop sharing'",
     "A test parents saw before and now being corrected: 'Publish & share', with 'Parents saw this test before. Its families see the corrected marks, with \"Corrected on\" beside any mark that changed.'",
     "For anyone who does not keep the group's marks, the sheet read-only with 'Only the teachers of this class change its marks.', and only the children within their reach",
@@ -17274,31 +17368,37 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:312"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:406"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children a name that fits none may mean ('Did you mean Souvik Das?'), and only a tap on the child saves the mark. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:130"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:138"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:448"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:542"
     },
     {
      "label": "Speak / Stop listening (in a note)",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:582"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:671"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
-     "does": "Takes the step; the database refuses Publish while a child has no mark or Absent, and writes every step to the test's history with who and when",
+     "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average); writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:204"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:241"
+    },
+    {
+     "label": "Delete / Delete forever",
+     "does": "Deletes a test that was never published, with its marks and notes, and records it; the database refuses a test that was ever published, and anyone who does not keep the group's marks",
+     "calls": "app/actions/marks.deleteTest",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:266"
     },
     {
      "label": "Save changes",
@@ -17325,6 +17425,12 @@
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Someone reading a published test who does not keep the group's marks, come from a Section's results: the admin and the principal from Classes (audit F-073)",
      "at": "app/[school]/marks/tests/[testId]/page.tsx:87"
+    },
+    {
+     "label": "Delete forever",
+     "to": "/[school]/marks/groups/[groupId]",
+     "when": "Once a test never published is deleted, back to its group's tests",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:287"
     },
     {
      "label": "(adding a test)",
@@ -17427,7 +17533,7 @@
    "purpose": "A Section's published results, every subject child by child, for someone who sees them from Marks, or for the principal and the admin from the Section's Results card in Classes.",
    "shows": [
     "'\u2190 Marks', or '\u2190 4-A' for the principal and the admin, the heading 'Results, 4-A' and 'Every subject's published tests. A test shows here once its teacher publishes it.'",
-    "One table per subject: a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child within the person's reach with their mark, 'Absent' or '\u2014', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
+    "One table per subject: a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child within the person's reach with their mark, 'Absent', 'No mark yet' for a child of the test's group left blank when it was published (audit F-268) or '\u2014' for a child not in it, and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "The side menu, with 'Marks' as the current place, or 'Classes' for the principal and the admin whose menu has no Marks"
    ],
    "actions": [],
@@ -17448,13 +17554,13 @@
      "label": "A test's name",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Each published test",
-     "at": "app/[school]/marks/SectionResultsView.tsx:46"
+     "at": "app/[school]/marks/SectionResultsView.tsx:49"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/marks/SectionResultsView.tsx:60"
+     "at": "app/[school]/marks/SectionResultsView.tsx:63"
     },
     {
      "label": "Home",
@@ -22673,13 +22779,13 @@
      "label": "Your Class's card",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher today who writes remarks",
-     "at": "app/[school]/remarks/page.tsx:83"
+     "at": "app/[school]/remarks/page.tsx:84"
     },
     {
      "label": "A group's card",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "Each group the person teaches today",
-     "at": "app/[school]/remarks/page.tsx:101"
+     "at": "app/[school]/remarks/page.tsx:102"
     },
     {
      "label": "A card (its link)",
@@ -22699,13 +22805,13 @@
      "label": "(straight to the one group)",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "Someone with exactly one group and no Class",
-     "at": "app/[school]/remarks/page.tsx:46"
+     "at": "app/[school]/remarks/page.tsx:47"
     },
     {
      "label": "(straight to their Class)",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who teaches no group",
-     "at": "app/[school]/remarks/page.tsx:48"
+     "at": "app/[school]/remarks/page.tsx:49"
     },
     {
      "label": "Home",
@@ -22718,6 +22824,27 @@
      "to": "/app",
      "when": "A parent, or staff of another school",
      "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": null,
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674)",
+     "at": "components/app/MoveOnNow.tsx:44",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": null,
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57",
+     "toNote": "the one group or Section the lines above name"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": null,
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63",
+     "toNote": "the one group or Section the lines above name"
     }
    ],
    "access": [
@@ -22754,7 +22881,7 @@
      ],
      "result": "opens",
      "note": "The seeded teacher: Class teacher of 4-A and Mathematics teacher of 4-A, so both cards",
-     "at": "app/[school]/remarks/page.tsx:43",
+     "at": "app/[school]/remarks/page.tsx:44",
      "text": "const writes = writesRemarks(actor);"
     },
     {
@@ -22767,7 +22894,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff: 'You don't teach a class or look after one today.' The principal and the counsellor hold 'Write remarks about children' and write from a child's page; the side menu shows them no Remarks row",
-     "at": "app/[school]/remarks/page.tsx:68",
+     "at": "app/[school]/remarks/page.tsx:69",
      "text": "{groups.length === 0 && sections.length === 0 ? ("
     }
    ]

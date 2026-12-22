@@ -3,7 +3,7 @@ purpose: Where Rahat's build stands and what comes next, so a fresh Claude Code 
 read_when: Starting a new Claude Code project or session on Rahat, or choosing what to build next
 kind: plan
 delete_when: Every must-have below is built, or the owner moves what is left into docs/build-plan.md
-verified: 2026-12-22 at 9aefec6
+verified: 2026-12-22 at 7b57f67
 ---
 
 # Hand-over
@@ -76,5 +76,5 @@ Everything the owner parked (Hindi, phone apps and what needs them, payroll, the
 
 - The owner's product decisions: the decision cards in the Supermemory space `rahat_product_decisions`, through the decision-cards plugin (`CLAUDE.md`).
 - The history of every session: the Supermemory container `repo_rahat_app__2bb7fd7e7273f096`.
-- Questions held for the owner when building resumes: the marks and tests defaults (audit F-268, one at a time). The daily Board circulars check is on in production since 22 December 2026, 08:42 UTC, on the owner's word (`docs/board-circulars.md`, "The switch").
+- Questions held for the owner when building resumes: none on marks and tests, whose defaults (audit F-268) were answered on 22 December 2026 and built (`docs/school-architecture.md`). The daily Board circulars check is on in production since 22 December 2026, 08:42 UTC, on the owner's word (`docs/board-circulars.md`, "The switch").
 - Open GitHub issues: most are rare corner cases found in review; after four reviews of one pull request, a further rare corner case becomes an issue (`CLAUDE.md`).
