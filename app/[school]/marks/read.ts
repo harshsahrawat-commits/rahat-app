@@ -47,6 +47,9 @@ function andList(items: readonly string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
+/** The most rows one read returns (PostgREST's cap), so a longer list is read a page at a time. */
+const ROWS_PAGE = 1000;
+
 /** Ids in lists short enough for one request's address. */
 const ID_CHUNK = 100;
 function chunks(ids: readonly string[]): string[][] {
@@ -215,22 +218,34 @@ export type GroupChild = { groupId: string; studentId: string; name: string; rol
 export async function readGroupChildren(actor: Reader, groupIds: readonly string[], day: string): Promise<GroupChild[]> {
   if (groupIds.length === 0) return [];
   const { supabase, schoolId } = actor;
-  const memberships = (
+  // Only the day's memberships, a page at a time: a hundred groups hold thousands of children, past PostgREST's
+  // 1,000 rows, and a list cut short would leave out a child the teacher may mean.
+  const on = (
     await Promise.all(
-      chunks(groupIds).map(
-        async (ids) =>
-          readData(
-            await supabase
-              .from("subject_enrollments")
-              .select("teaching_group_id, student_id, valid_from, valid_to")
-              .eq("school_id", schoolId)
-              .in("teaching_group_id", ids)
-              .eq("status", "active"),
-          ) ?? [],
-      ),
+      chunks(groupIds).map(async (ids) => {
+        const rows: { teaching_group_id: string | null; student_id: string }[] = [];
+        for (let from = 0; ; ) {
+          const got =
+            readData(
+              await supabase
+                .from("subject_enrollments")
+                .select("teaching_group_id, student_id")
+                .eq("school_id", schoolId)
+                .in("teaching_group_id", ids)
+                .eq("status", "active")
+                .lte("valid_from", day)
+                .or(`valid_to.is.null,valid_to.gte.${day}`)
+                .order("id", { ascending: true })
+                .range(from, from + ROWS_PAGE - 1),
+            ) ?? [];
+          rows.push(...got);
+          if (got.length < ROWS_PAGE) break;
+          from += got.length;
+        }
+        return rows;
+      }),
     )
   ).flat();
-  const on = memberships.filter((r) => r.valid_from <= day && (r.valid_to === null || r.valid_to >= day));
   const ids = [...new Set(on.map((r) => r.student_id))];
   if (ids.length === 0) return [];
   const nameOf = new Map<string, string>();
