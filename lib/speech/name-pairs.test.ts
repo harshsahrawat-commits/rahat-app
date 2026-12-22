@@ -189,6 +189,11 @@ const TWO_CHILDREN: Row[] = [
   ["Kirti", "Kriti", A, A, A],
   ["Kriti", "Keerthi", A, A, A],
   ["Keerthi", "Kriti", A, A, A],
+  // Found by the bank of the names-in-context thread (22 December 2026): Preeti is a name of its own beside Kriti.
+  ["Preeti", "Kriti", A, A, A],
+  ["Priti", "Kriti", A, A, A],
+  ["Preethi", "Kriti", A, A, A],
+  ["Kriti", "Preeti", A, A, A],
   ["Kamran", "Karan", A, A, A],
   ["Karan", "Kamran", A, A, A],
   ["Harish", "Harsh", A, A, A],

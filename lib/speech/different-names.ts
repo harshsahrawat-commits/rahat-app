@@ -89,6 +89,6 @@ export const DIFFERENT_NAMES: readonly string[] = [
   "Arshad", "Irshad",
   "Vandana", "Chandana", "Chandan", "Chandni",
   "Raina", "Naina",
-  "Kriti", "Kirti/Keerthi",
+  "Kriti", "Kirti/Keerthi", "Preeti/Priti/Preethi",
   "Kamran", "Harish", "Hitesh", "Aniket", "Shreyas", "Sonam", "Kajal", "Kamala", "Sania", "Varsha", "Ayesha",
 ];
