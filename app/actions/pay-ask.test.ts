@@ -32,6 +32,8 @@ const MEENA = id(4);
 const KEY = id(5);
 const REQUEST = id(6);
 const FINANCE = id(7);
+/** The day Rahat sets for "Not received": the first school day on or after the day it is sent (salary_question_needed_by()). */
+const NEEDED = "2026-12-22";
 
 const slip = { id: id(9), month: "2026-10-01", version: 2, paid_on: "2026-11-01", net: "42000.00", gross: null, deductions: null, lines: [], adds_up: null, sheet_code: "E-021", created_at: "2026-11-01T06:00:00Z" };
 
@@ -44,6 +46,7 @@ function setup(extra: MockResponses = {}) {
       "rpc.pay_finance_route": { data: [] },
       "rpc.pay_contact": { data: [{ staff_id: ARUN, full_name: "Arun Mehta" }] },
       "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Arun Mehta", recipient_label: "Accounts" }] },
+      "rpc.salary_question_needed_by": { data: NEEDED },
       ...extra,
     },
   });
@@ -62,7 +65,7 @@ beforeEach(() => {
 describe("whomToAskAboutPay", () => {
   it("names whom pay_contact() gives for the month, reading only the person's own payslip", async () => {
     const supabase = setup();
-    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: "Arun Mehta" } });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: "Arun Mehta" }, neededBy: NEEDED });
     const read = supabase.callsFor("payslips");
     expect(read).toContainEqual(expect.objectContaining({ method: "eq", args: ["staff_id", ME] }));
     expect(read).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
@@ -71,9 +74,9 @@ describe("whomToAskAboutPay", () => {
 
   it("says nobody when no one on Rahat looks after salaries, and a name-less person in words", async () => {
     setup({ "rpc.pay_contact": { data: [] } });
-    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: null });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: null, neededBy: null });
     setup({ "rpc.pay_contact": { data: [{ staff_id: ARUN, full_name: "" }] } });
-    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: W.someone } });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: W.someone }, neededBy: NEEDED });
   });
 
   it("refuses a month with no payslip of the person's, one still to come or not a month, and says a failed read", async () => {
@@ -92,6 +95,24 @@ describe("whomToAskAboutPay", () => {
 });
 
 describe("sayPayNotReceived", () => {
+  it("check 1: Mrs Sharma's Not received is needed by the day Rahat works out when she presses Send, the first school day on or after that day, never a day the screen sends (audit F-034 b)", async () => {
+    const supabase = setup({ "rpc.salary_question_needed_by": { data: "2026-12-28" } });
+    expect(await sayPayNotReceived("sunrise", "2026-10", KEY, ARUN, "")).toEqual({ ok: true, requestId: REQUEST });
+    expect(supabase.callsFor("rpc.salary_question_needed_by")[0]!.args[0]).toEqual({ s: SCHOOL });
+    expect(supabase.callsFor("rpc.send_request")[0]!.args[0]).toMatchObject({ p_needed_by: "2026-12-28" });
+  });
+
+  it("sends nothing, and says try again, when Rahat can't work out the day it is needed by", async () => {
+    let supabase = setup({ "rpc.salary_question_needed_by": { error: { message: "down" } } });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: false, error: W.loadFailed });
+    expect(await sayPayNotReceived("sunrise", "2026-10", KEY, ARUN, "")).toEqual({ ok: false, error: W.tryAgain });
+    expect(supabase.callsFor("rpc.send_request")).toHaveLength(0);
+    // Empty for someone who may not send a request at the school.
+    supabase = setup({ "rpc.salary_question_needed_by": { data: null } });
+    expect(await sayPayNotReceived("sunrise", "2026-10", KEY, ARUN, "")).toEqual({ ok: false, error: W.tryAgain });
+    expect(supabase.callsFor("rpc.send_request")).toHaveLength(0);
+  });
+
   it("sends something to do to whoever looks after salaries, in Rahat's words with the person's line beneath, under the screen's key", async () => {
     const supabase = setup();
     expect(await sayPayNotReceived("sunrise", "2026-10", KEY, ARUN, "  My bank account changed in October.  ")).toEqual({
@@ -107,7 +128,12 @@ describe("sayPayNotReceived", () => {
       p_kind: "task",
       p_title: "October 2026 salary not received",
       p_body: "My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.\n\nMy bank account changed in October.",
+      // Needed by the day Rahat sets, so it turns late and climbs, as far as the principal (audit F-034 b, 20261222220000).
+      p_needed_by: NEEDED,
       p_drafted: false,
+      // For the Payslips job, as to Finance, so it is a salary question and climbs only to those who may see it
+      // (audit F-129; the second sensitive review of #1540, 20261222220000).
+      p_to_job: "payslips",
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
@@ -166,20 +192,20 @@ describe("while Finance is on (D6)", () => {
 
   it("names Finance by the school's name for it, and never asks pay_contact()", async () => {
     const supabase = setup(on);
-    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "department", id: FINANCE, name: "Accounts office" } });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "department", id: FINANCE, name: "Accounts office" }, neededBy: NEEDED });
     expect(supabase.callsFor("rpc.pay_finance_route")[0]!.args[0]).toEqual({ p_school: SCHOOL });
     expect(supabase.callsFor("rpc.pay_contact")).toHaveLength(0);
     // A Finance with no name of its own is "Finance".
     setup({ "rpc.pay_finance_route": { data: [{ department_id: FINANCE, name: " ", to_payslips: true }] } });
-    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "department", id: FINANCE, name: W.finance } });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "department", id: FINANCE, name: W.finance }, neededBy: NEEDED });
   });
 
   it("goes to one person while Finance has nobody besides the person who can see payslips, and says a failed read", async () => {
     // Off, or on with nobody else who looks after salaries (a place unticked, or salaries taken away): one person, as before.
     setup({ "rpc.pay_finance_route": { data: [] } });
-    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: "Arun Mehta" } });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: "Arun Mehta" }, neededBy: NEEDED });
     setup({ "rpc.pay_finance_route": { data: [{ department_id: "nope", name: "Accounts office", to_payslips: true }] } });
-    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: "Arun Mehta" } });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: "Arun Mehta" }, neededBy: NEEDED });
     // A failed read is said, never taken for "Finance is off".
     const supabase = setup({ "rpc.pay_finance_route": { error: { message: "down" } } });
     expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: false, error: W.loadFailed });
@@ -203,6 +229,7 @@ describe("while Finance is on (D6)", () => {
       p_kind: "task",
       p_title: "October 2026 salary not received",
       p_body: "My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.\n\nMy bank account changed.",
+      p_needed_by: NEEDED,
       p_drafted: false,
     });
   });
