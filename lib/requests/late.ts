@@ -18,6 +18,7 @@
 import type { WaitingItem } from "@/lib/waiting/items";
 import { PAYSLIPS_JOB_KEY } from "@/lib/school/departments";
 import { REQUEST_LIMITS, type RequestToJob } from "./compose";
+import { onStaffLists } from "./messages";
 import type { RequestPerson, RequestSummary } from "./read";
 
 /** The words late work's screens use. */
@@ -193,6 +194,21 @@ export function lateDetail(row: LateWorkRow): string {
           ? w.withDepartment(departmentWords(row.department_name)!)
           : null;
   return [w.from(row.asker_name), w.daysLate(row.school_days_late), where].filter(Boolean).join(" · ");
+}
+
+/**
+ * The person's late work without their own family's questions (#934).
+ * late_work_i_see() leaves out a member of staff's own question, never one
+ * their family wrote from the parent side: that waits for them there, and is
+ * never theirs to answer or chase from the staff side, so Mrs Iyer (office
+ * clerk; Aarav's mother) is not told "Late: Aarav's bus pass" from herself.
+ * `conversations` are the ones the person reads, each on its side
+ * (lib/requests/read.ts, staffMe); a late row they cannot read (an item
+ * moved up the line to them) is kept.
+ */
+export function lateWorkOnStaffSide(rows: readonly LateWorkRow[], conversations: readonly RequestSummary[], staffId: string): LateWorkRow[] {
+  const theirFamilys = new Set(conversations.filter((r) => !onStaffLists(r, staffId)).map((r) => r.id));
+  return rows.filter((r) => !theirFamilys.has(r.request_id));
 }
 
 /**
