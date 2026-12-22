@@ -378,7 +378,7 @@ test("24. A lesson plan reaches a colleague only when its owner shares it: Tarun
     await page.pressSequentially(" Bring the chart paper.");
     await tarun.getByRole("navigation").getByRole("link", { name: "Calendar", exact: true }).first().click();
     await expect(tarun).toHaveURL(/\/calendar$/);
-    // Back to the plan by the Workspace, not the browser's Back button, which sometimes leaves Calendar on screen (its own issue).
+    // Back to the plan by the Workspace; the browser's Back button is the next step's.
     await tarun.getByRole("navigation").getByRole("link", { name: "Workspace", exact: true }).first().click();
     await tarun.locator(`a[href="${address}"]`).first().click();
     await expect(tarun.getByRole("textbox", { name: "Untitled document" })).toContainText("Bring the chart paper.");

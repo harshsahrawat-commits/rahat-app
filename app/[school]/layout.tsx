@@ -138,6 +138,8 @@ export default async function SchoolLayout({
     if (left && (await leaverForPage(school))) {
       return (
         <>
+          {/* Your time's pages are left and gone back to as well (#1657). */}
+          <PageMatchesAddress />
           <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
             <div className="px-5 sm:px-8 lg:px-12 2xl:px-16 h-16 flex items-center justify-between">
               <span className="font-wordmark font-semibold text-[24px] text-text leading-none tracking-tight">Rahat</span>
