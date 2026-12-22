@@ -643,9 +643,9 @@ describe("a Hindi sheet followed by the test's name, the Section or a total, and
     tool(marksTools(context(), reads), "save_marks").run({ testId: TEST, marks }, undefined, turn);
   const three = (aarav: string) => [{ child: AARAV.name, mark: aarav }, { child: DIYA.name, mark: "22" }, { child: KABIR.name, mark: "20" }];
 
-  it("gives a card for the whole sheet said in Hindi when the teacher then says \"यूनिट टेस्ट 2\", \"टेस्ट 2 का\", \"क्लास 4-A\", \"हाँ, 4-A\" or \"कुल 25\"", async () => {
+  it("gives a card for the whole sheet said in Hindi when the teacher then says \"यूनिट टेस्ट 2\", \"टेस्ट 2 का\", \"क्लास 4-A\", \"हाँ, 4-A\", \"हाँ, 4 A\" or \"कुल 25\"", async () => {
     const reads = marksReads([AARAV, DIYA, KABIR], [ZUBIN]);
-    for (const after of ["यूनिट टेस्ट 2", "टेस्ट 2 का", "क्लास 4-A", "हाँ, 4-A", "कुल 25"]) {
+    for (const after of ["यूनिट टेस्ट 2", "टेस्ट 2 का", "क्लास 4-A", "हाँ, 4-A", "हाँ, 4 A", "कुल 25"]) {
       const done = await saveAll(reads, three("18"), chat([say("आरव 18, दीया 22, कबीर 20"), say(after)]));
       expect(done.card?.proposal, after).toMatchObject({ marks: [{ studentId: AARAV.id }, { studentId: DIYA.id }, { studentId: KABIR.id }] });
     }

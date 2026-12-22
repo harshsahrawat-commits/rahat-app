@@ -438,11 +438,11 @@ const NOT_BEFORE_A_MARK = new Set(["टेस्ट", "परीक्षा", "
 /**
  * The marks a message says in Hindi: each number right after a word in Devanagari ("आरव 18"; "आरव १८"), with a colon, a
  * dash, a comma, a bracket, "=", "।" or a new line between them, but not one after a word of NOT_BEFORE_A_MARK, nor a
- * Section's Class with its letter ("हाँ, 4-A"; the fourth reading of #1636).
+ * Section's Class with its letter ("हाँ, 4-A", "हाँ, 4 A"; the fourth reading of #1636).
  */
 function marksSaid(words: string): number[] {
   const figures = words.normalize("NFC").replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
-  return [...figures.matchAll(/([\u0900-\u0963\u0971-\u097F]+)[\s:=,(।\-‐‑–—]*([0-9]+(?:\.[0-9]+)?)(?!\.?[0-9]|[-‐‑–—]?[A-Za-z](?![A-Za-z]))/g)]
+  return [...figures.matchAll(/([\u0900-\u0963\u0971-\u097F]+)[\s:=,(।\-‐‑–—]*([0-9]+(?:\.[0-9]+)?)(?!\.?[0-9]|[-‐‑–—]?[A-Za-z](?![A-Za-z])|\s[A-Z](?![A-Za-z]))/g)]
     .filter((m) => !NOT_BEFORE_A_MARK.has(m[1]!))
     .map((m) => Number(m[2]));
 }
