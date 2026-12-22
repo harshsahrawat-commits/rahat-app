@@ -20560,13 +20560,13 @@
      "label": "Add (Name, Relation, Mobile)",
      "does": "At a school where the family keeps the list: adds a person who may collect the child, as the parent this visit speaks as; the list then says who added them",
      "calls": "app/api/parent/children/[studentId]/early-collection",
-     "at": "app/parent/EarlyCollectionSection.tsx:110"
+     "at": "app/parent/EarlyCollectionSection.tsx:115"
     },
     {
      "label": "Remove",
      "does": "At a school where the family keeps the list: asks first, in the same box as the office's Remove, then takes the person off the list",
      "calls": "app/api/parent/children/[studentId]/early-collection",
-     "at": "app/parent/EarlyCollectionSection.tsx:111"
+     "at": "app/parent/EarlyCollectionSection.tsx:116"
     }
    ],
    "leadsTo": [

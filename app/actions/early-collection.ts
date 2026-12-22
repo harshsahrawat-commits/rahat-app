@@ -94,7 +94,11 @@ export async function recordEarlyCollection(
   });
   // Two desks recording the same child at once: the day's unique index refuses the second without the function's hint.
   if (error?.code === "23505") return refusedNow(actor, studentId, collectRefusal("already", first));
-  if (error && changedSince(error.hint)) return refusedNow(actor, studentId, refusal(error, first, "record_early_collection").error);
+  // A parent picked under "Collected by" whom the database no longer counts as his ("who") stopped being linked to him
+  // since the page read it: the answer brings his parents as they now stand, so that parent is no longer offered (#1663).
+  if (error && (changedSince(error.hint) || (error.hint === "who" && parent !== null))) {
+    return refusedNow(actor, studentId, refusal(error, first, "record_early_collection").error);
+  }
   if (error) return refusal(error, first, "record_early_collection");
   return collectNow(actor, slug, studentId);
 }

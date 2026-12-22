@@ -139,9 +139,11 @@ recorded it, and, if it was recorded in error, who said so and when.
   reason ("Mrs Kapoor already marked it a wrong entry."). A refusal that means
   the record changed since the page read it (already marked, already off the
   list, already collected today, the school's rule or who keeps the list
-  changed, a full list, a person no longer on it) comes with the record as it
-  now stands (`present`), and the panel shows it beside the reason, so it stops
-  offering what was just refused (#1631; `changedSince()` names those hints).
+  changed, a full list, a person no longer on it, a parent picked under
+  "Collected by" who is no longer linked to the child) comes with the record as
+  it now stands (`present`), and the panel shows it beside the reason, so it
+  stops offering what was just refused (#1631, #1663; `changedSince()` names
+  those hints, and a "who" refusal counts when a parent was picked).
 - **The family's page** (`app/parent/EarlyCollectionSection.tsx`, through
   `app/api/parent/children/[studentId]/early-collection/route.ts`): the same
   panel for the family, with Add and Remove (which asks first, in the same
@@ -149,7 +151,10 @@ recorded it, and, if it was recorded in error, who said so and when.
   asking "Who is this?" as the child's details do when the family has more than
   one sign-in. The page asks it once for both sections
   (`app/parent/who-choice.ts`): a parent chosen, or Switch pressed, under one
-  is the one the other names at once. Where early collection is off and nothing is on record, the
+  is the one the other names at once. A "who" refusal (a parent this sign-in
+  spoke for was given a sign-in of their own since the page was read) asks
+  again and reads the parents anew, as the child's details do (#1663). Where
+  early collection is off and nothing is on record, the
   section does not show. A person someone else in the family took off since
   the page was read is told as such ("Ramesh Kumar is already off the list.")
   and the list shows as it now stands, as on the child's record; a change that

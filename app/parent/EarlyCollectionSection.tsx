@@ -67,11 +67,16 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
   const speaker = speakers.find((p) => p.id === who) ?? (speakers.length === 1 ? speakers[0] : null);
   const keeps = collect.mayAdd && collect.keepsList === "family";
 
-  /** A change, as the parent this visit speaks as; a refused "who" is asked again. */
+  /** A change, as the parent this visit speaks as; a refused "who" is asked again, of the parents as they now stand. */
   async function change(ask: (by: string) => Promise<CollectChanged>): Promise<CollectAnswer> {
     if (!speaker) return { ok: false, error: COLLECT_WORDS.pickWho };
     const answer = await ask(speaker.id);
-    if (!answer.ok && answer.field === "who") setWho(null);
+    if (!answer.ok && answer.field === "who") {
+      // The parents this sign-in may speak for changed since the page read them (one was given a sign-in of their own):
+      // read them again, as the child's details do, so the page stops offering that parent (#1663).
+      setWho(null);
+      void read().then(setResult);
+    }
     return answer.ok ? answer : { ok: false, error: answer.error, present: answer.present };
   }
 
