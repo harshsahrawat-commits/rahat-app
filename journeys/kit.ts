@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { test as base, expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { todayInIndia } from "../lib/attendance/register";
 import { testLimit } from "../lib/test-time";
+import { appCode } from "./app-code";
 
 export { expect };
 
@@ -38,6 +39,13 @@ export const PEOPLE = {
  * "A MEMBER OF THE RAHAT TEAM"). It exists nowhere else.
  */
 const TEAM_PASSWORD = "rahat-team-local";
+
+/**
+ * The key of the Rahat team's made-up authenticator app on the test stack
+ * (supabase/seed.sql; #1003). It exists nowhere else.
+ */
+const TEAM_APP_KEY = "RAHATTEAMLOCALAPPSECRETONLYTEST2";
+
 
 export type Person = keyof typeof PEOPLE;
 
@@ -113,11 +121,17 @@ export async function signInByEmail(page: Page, email: string): Promise<void> {
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: testLimit(30_000) });
 }
 
-/** Signs a member of the Rahat team in with their password, on the team's own sign-in page. */
+/**
+ * Signs a member of the Rahat team in with their password, on the team's own
+ * sign-in page, then the code from their authenticator app (#1003).
+ */
 export async function signInWithPassword(page: Page, who: "tara"): Promise<void> {
   await page.goto("/sign-in/team/password");
   await page.getByRole("textbox", { name: "Email" }).fill(PEOPLE[who].email);
   await page.getByRole("textbox", { name: "Password" }).fill(TEAM_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL((url) => url.pathname === "/sign-in/team/code", { timeout: testLimit(30_000) });
+  await page.getByRole("textbox", { name: "Code" }).fill(appCode(TEAM_APP_KEY));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: testLimit(30_000) });
 }

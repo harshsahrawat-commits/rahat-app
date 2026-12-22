@@ -87,6 +87,14 @@ export const TEAM_SIGN_IN = "/sign-in/team";
 export const TEAM_PASSWORD_SIGN_IN = "/sign-in/team/password";
 
 /**
+ * The Rahat team's second step, after its password: the six-digit code from an
+ * authenticator app on the member's phone (#1003, Harsh, 21 December 2026).
+ * The first time, the page shows a QR code to scan once. Only a signed-in team
+ * member reaches it; TEAM_PASSWORD_SIGN_IN sends them here.
+ */
+export const TEAM_CODE_SIGN_IN = "/sign-in/team/code";
+
+/**
  * Whether /sign-in and /sign-up are open to everyone. When they are not, both
  * say "Launching soon" and the team signs in at TEAM_SIGN_IN.
  *

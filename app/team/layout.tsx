@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import { PAGE_GUTTER } from "@/lib/page-frame";
-import { isRahatTeam } from "@/lib/supabase/access";
+import { TEAM_CODE_SIGN_IN } from "@/lib/feature-flags";
+import { hasTypedTeamCode, isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { TEAM_COPY } from "./team-view";
@@ -13,7 +14,9 @@ import { TEAM_COPY } from "./team-view";
  * The Rahat team's own area: Rahat's people, who are on no school's staff and
  * hold each school's onboarding case file (docs/adapting-plan.md, section
  * 5.1; the owner's decisions 8 and 18). They sign in at the team's password
- * page (no emailed code opens a team account), and /app sends them here.
+ * page (no emailed code opens a team account), then type the code from their
+ * authenticator app (#1003), and /app sends them here. A member whose sign-in
+ * stopped after the password is sent back to type the code.
  *
  * FOR THE TEAM ONLY. Anyone else who types this address, a school's admin and
  * principal included, is told the page doesn't exist: the case file is not
@@ -52,6 +55,11 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
       </>
     );
   }
+
+  // The password alone opens nothing here: a member who has not typed the
+  // authenticator app's code yet types it first (#1003). Asked only once the
+  // person is known to be on the team, so nobody else learns the step exists.
+  if (!(await hasTypedTeamCode())) redirect(TEAM_CODE_SIGN_IN);
 
   // The member's own name as the team recorded it; their address stands in
   // when it is empty. Asked of team_member_name(): nobody holds a right on

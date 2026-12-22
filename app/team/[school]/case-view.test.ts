@@ -163,6 +163,14 @@ describe("notes and documents", () => {
 });
 
 describe("app/team/[school]: the case page is the team's alone", () => {
+  it("shows nothing of the case, its feedback, its plan or what Rahat read until the authenticator app's code was typed after the password (#1003)", () => {
+    for (const file of ["page.tsx", "feedback/page.tsx", "plan/page.tsx", "sources/[source]/page.tsx"]) {
+      const src = read(file);
+      expect(src, file).toMatch(/if \(!\(await hasTypedTeamCode\(\)\)\) return null;/);
+      expect(src.indexOf("hasTypedTeamCode()"), file).toBeLessThan(src.indexOf("supabase.rpc("));
+    }
+  });
+
   it("asks the database who is on the team before it reads anything, and shows anyone else nothing", () => {
     expect(page).toMatch(/if \(!\(await isRahatTeam\(\)\)\) return null;/);
     expect(page.indexOf("isRahatTeam()")).toBeLessThan(page.indexOf('rpc("team_schools")'));

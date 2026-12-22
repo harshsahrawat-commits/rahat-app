@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { mockCreateClient } = vi.hoisted(() => ({ mockCreateClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
 
-import { COULDNT_REACH, mySchools, schoolBySlug, schoolExists } from "./access";
+import { COULDNT_REACH, hasTypedTeamCode, mySchools, schoolBySlug, schoolExists } from "./access";
 import {
   createMockSupabase,
   type MockResponses,
@@ -110,5 +110,31 @@ describe("mySchools — every school the person is on the staff of (#312)", () =
 describe("COULDNT_REACH", () => {
   it("is what an action says when it could not read who is asking", () => {
     expect(COULDNT_REACH).toBe("Couldn't reach Rahat just now. Try again.");
+  });
+});
+
+describe("hasTypedTeamCode — the Rahat team's second step, the authenticator app's code (#1003)", () => {
+  /** A sign-in whose checked claims say this level, or a check that failed. */
+  function claims(answer: { data: { claims: { aal?: string } } | null; error: unknown }) {
+    const getClaims = vi.fn().mockResolvedValue(answer);
+    mockCreateClient.mockResolvedValue({ auth: { getClaims } } as never);
+    return getClaims;
+  }
+
+  it("says yes once the code was typed after the password, which Supabase marks aal2", async () => {
+    claims({ data: { claims: { aal: "aal2" } }, error: null });
+    expect(await hasTypedTeamCode()).toBe(true);
+  });
+
+  it("says no to a sign-in that stopped after the password, aal1", async () => {
+    claims({ data: { claims: { aal: "aal1" } }, error: null });
+    expect(await hasTypedTeamCode()).toBe(false);
+  });
+
+  it("says no when the sign-in cannot be checked or nobody is signed in, so the password alone never opens the team's pages", async () => {
+    claims({ data: null, error: { message: "invalid JWT" } });
+    expect(await hasTypedTeamCode()).toBe(false);
+    claims({ data: null, error: null });
+    expect(await hasTypedTeamCode()).toBe(false);
   });
 });
