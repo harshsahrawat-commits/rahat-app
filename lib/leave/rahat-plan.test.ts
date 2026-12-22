@@ -82,6 +82,14 @@ describe("a plan nobody could follow is refused", () => {
     ]);
   });
 
+  it("check 5: with no English teacher free for 3-B, only a temporary teacher will do, not Mr Verma who teaches it Maths", () => {
+    const f = facts({ groups: [E3B], people: [RAO, person("Amit Verma", { "Maths, 3-B": "Tue 7" })] });
+    const plan = (staff: string | null): KeptPlan => ({ summary: "", groups: [{ group: "English, 3-B", staff, reason: "" }], posts: [], papers: [], duties: [], events: [] });
+    expect(planProblems(f, plan("Amit Verma"))).toEqual(["Amit Verma cannot take English, 3-B: only the people listed under it can."]);
+    expect(planProblems(f, plan(null))).toEqual([]);
+    expect(planFromKept(plan(null), f)?.periodsLeft).toBe(2);
+  });
+
   it("check 5: a class left to a temporary teacher stands, its paper with it", () => {
     expect(planProblems(SCHOOL, { ...withClass("English, 3-B", null), papers: [{ group: "English, 3-B", staff: null, reason: "" }] })).toEqual([]);
   });

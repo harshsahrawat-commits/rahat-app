@@ -80,7 +80,6 @@ CLASSES TO PLAN
 - English, 3-A: 2 periods a week (Monday Period 1, Wednesday Period 1). Free for all of them:
   - Neha Rao: teaches the subject
   - Ravi Nair: teaches the subject
-  - Amit Verma: teaches this Section another subject, not this one
 - English, 3-B: 2 periods a week (Monday Period 2, Wednesday Period 2). Free for all of them:
   - Ravi Nair: teaches the subject
 

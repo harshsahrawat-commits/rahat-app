@@ -145,13 +145,14 @@ export function periodsPerDay(slots: readonly PlanSlot[]): Map<number, number> {
  * Everyone who could take one group by itself: free in every one of its
  * periods, within the school's extra periods a day, and already teaching its
  * subject or one of its Sections; the principal only when the school allows
- * it and nobody else could. Taking two groups may still clash.
+ * it and nobody else could. Taking two groups may still clash. `subjectOnly`
+ * keeps to those who teach the subject, as planLongLeave()'s.
  */
-export function groupCandidates(g: HerGroup, colleagues: readonly PlanColleague[], rules: PlanRules): { colleague: PlanColleague; knows: Knows }[] {
+export function groupCandidates(g: HerGroup, colleagues: readonly PlanColleague[], rules: PlanRules, options: { subjectOnly?: boolean } = {}): { colleague: PlanColleague; knows: Knows }[] {
   const pool = colleagues.flatMap((colleague) => {
     const k = knows(colleague, g);
     const free = !g.slots.some((s) => colleague.busy.has(slotKey(s))) && [...periodsPerDay(g.slots).values()].every((n) => n <= rules.maxADay);
-    return k && free ? [{ colleague, knows: k }] : [];
+    return k && (!options.subjectOnly || k !== "section") && free ? [{ colleague, knows: k }] : [];
   });
   const others = pool.filter((p) => !p.colleague.isPrincipal);
   return others.length > 0 ? others : rules.principal === "last" ? pool : [];

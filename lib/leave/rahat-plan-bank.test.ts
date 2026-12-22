@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { standInCandidates, groupCandidates } from "./long-leave-plan";
-import { eventsToAnswer, groupsWithPapers, planProblems, type KeptPlan, type PlanFacts } from "./rahat-plan";
+import { standInCandidates } from "./long-leave-plan";
+import { classCandidates, eventsToAnswer, groupsWithPapers, planProblems, type KeptPlan, type PlanFacts } from "./rahat-plan";
 import { BANK, rulesPlan, scorePlan, type BankCase } from "./rahat-plan-bank";
 import { planText } from "./rahat-plan-writer";
 
@@ -19,7 +19,7 @@ function best(c: BankCase): number {
   const everyone = [null, ...f.colleagues.map((x) => x.staffId)];
   const right = (plan: KeptPlan) => scorePlan(c, plan).right;
   let top = -1;
-  for (const who of product(f.groups.map((g) => [null, ...groupCandidates(g, f.colleagues, f.rules).map((x) => x.colleague.staffId)]))) {
+  for (const who of product(f.groups.map((g) => [null, ...classCandidates(g, f.colleagues, f.rules).map((x) => x.colleague.staffId)]))) {
     for (const stand of product(f.sections.map((s) => [null, ...standInCandidates(s.sectionId, f.colleagues).map((x) => x.staffId)]))) {
       const plan: KeptPlan = {
         summary: "",
@@ -54,9 +54,11 @@ describe("the bank of made-up long leaves", () => {
     expect(best(c)).toBe(c.key.length);
   });
 
-  it.each(BANK.map((c) => [c.id, c] as const))("%s: the plan by the school's rules breaks no rule for the classes and Sections", (_id, c) => {
+  it.each(BANK.map((c) => [c.id, c] as const))("%s: the plan by the school's rules breaks no rule, but for a class it gives someone who doesn't teach the subject", (_id, c) => {
     const bare: PlanFacts = { ...c.facts, duties: [], events: [], tests: [] };
-    expect(planProblems(bare, rulesPlan(bare))).toEqual([]);
+    const byRules = rulesPlan(bare);
+    const teaches = (g: KeptPlan["groups"][number]) => bare.colleagues.some((x) => x.staffId === g.staff && x.subjects.has(bare.groups.find((y) => y.groupId === g.group)!.subjectId));
+    expect(planProblems(bare, { ...byRules, groups: byRules.groups.map((g) => (teaches(g) ? g : { ...g, staff: null })) })).toEqual([]);
     expect(planText(c.facts).length).toBeGreaterThan(200);
   });
 

@@ -16,6 +16,11 @@
  * school allows. Who sets a paper, who holds a duty and what an event needs
  * are suggestions in words: nothing here gives anybody access to anything.
  *
+ * A class goes only to someone who teaches its subject: with no English
+ * teacher free for 3-B, its English is for a temporary teacher (the plan for
+ * this feature, check 5). The school's rules, which the page falls back on,
+ * also take someone who teaches the Section another subject.
+ *
  * The facts hold no kind of leave, no note and no child: nothing that reads
  * them is asked for any.
  *
@@ -108,6 +113,9 @@ export function groupsWithPapers(facts: Pick<PlanFacts, "groups" | "handed" | "e
   ].filter((g) => with_.has(g.groupId));
 }
 
+/** Who Rahat's plan may give one of her classes: free in all its periods, and teaching its subject. */
+export const classCandidates = (g: HerGroup, colleagues: readonly PlanColleague[], rules: PlanRules) => groupCandidates(g, colleagues, rules, { subjectOnly: true });
+
 /** Who may be suggested to set and mark a group's papers: whoever teaches its subject. Whoever is given the class may too (planProblems()). */
 export function paperCandidates(subjectId: string, colleagues: readonly PlanColleague[]): PlanColleague[] {
   return colleagues.filter((c) => c.subjects.has(subjectId));
@@ -145,7 +153,7 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
   for (const g of facts.groups) {
     const staff = groups.get(g.groupId)?.staff ?? null;
     if (staff === null) continue;
-    const who = groupCandidates(g, facts.colleagues, facts.rules).find((c) => c.colleague.staffId === staff);
+    const who = classCandidates(g, facts.colleagues, facts.rules).find((c) => c.colleague.staffId === staff);
     if (!who) {
       out.push(`${colleague.get(staff)?.name ?? "Someone not on the list"} cannot take ${g.label}: only the people listed under it can.`);
       continue;
@@ -264,7 +272,7 @@ export function madeFrom(
   rest: Pick<PlanFacts, "rules" | "duties" | "events" | "tests"> & { endsOn: string; leavesOn: string | null; away: ReadonlySet<string> },
 ): MadeFrom {
   const sorted = (xs: Iterable<string>) => [...xs].sort();
-  const forGroups = whole.groups.map((g) => ({ id: g.groupId, who: groupCandidates(g, whole.colleagues, rest.rules).map((c) => ({ id: c.colleague.staffId, knows: c.knows })) }));
+  const forGroups = whole.groups.map((g) => ({ id: g.groupId, who: classCandidates(g, whole.colleagues, rest.rules).map((c) => ({ id: c.colleague.staffId, knows: c.knows })) }));
   const forSections = whole.sections.map((s) => ({ id: s.sectionId, who: standInCandidates(s.sectionId, whole.colleagues).map((c) => c.staffId) }));
   // Only the leave of someone who could otherwise take something of hers bears on the plan.
   const could = new Set([...forGroups.flatMap((g) => g.who.map((c) => c.id)), ...forSections.flatMap((s) => s.who)]);

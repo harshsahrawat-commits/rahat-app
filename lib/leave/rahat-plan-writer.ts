@@ -20,8 +20,8 @@ import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { LONG_LEAVE_PLAN_EFFORT, LONG_LEAVE_PLAN_MODEL } from "@/lib/ai-models";
-import { groupCandidates, periodsPerDay, standInCandidates, type Knows, type PlanColleague, type PlanSlot } from "./long-leave-plan";
-import { eventsToAnswer, groupsWithPapers, paperCandidates, planProblems, weekdayName, type KeptPlan, type PlanFacts } from "./rahat-plan";
+import { periodsPerDay, standInCandidates, type PlanColleague, type PlanSlot } from "./long-leave-plan";
+import { classCandidates, eventsToAnswer, groupsWithPapers, paperCandidates, planProblems, weekdayName, type KeptPlan, type PlanFacts } from "./rahat-plan";
 
 const TEMP = "Temporary teacher";
 const NOBODY = "Nobody";
@@ -31,7 +31,7 @@ export const PLAN_SYSTEM_PROMPT = `You plan how an Indian school carries on whil
 
 You are given the teacher's classes with the colleagues who are free for each, the Sections they are Class teacher of, their other responsibilities, and the exams, tests and events during the leave. Think about all of it together, then answer:
 
-- classes: for every class, one colleague listed under it, or "${TEMP}". A class keeps one person for the whole leave. The class needs its subject taught for weeks, so choose someone who teaches the subject; someone who only teaches that Section another subject is a last choice for Classes 1 to 8, and never right for Classes 9 to 12, where "${TEMP}" is better. Use "${TEMP}" also when nobody is listed, or when the people listed are needed more for the teacher's other classes. Never give two classes with the same period to one person, and never more extra periods on one day, over all the classes you give them, than the school allows. Spread the work: prefer someone with fewer periods of their own and fewer substitutions this month when both know the class equally well. Keep a colleague off a class when their own responsibilities during an exam week would clash, if someone else can take it.
+- classes: for every class, one colleague listed under it, or "${TEMP}". A class keeps one person for the whole leave. Everyone listed teaches the subject; prefer someone who teaches this Section too. Use "${TEMP}" when nobody is listed, or when the people listed are needed more for the teacher's other classes. Never give two classes with the same period to one person, and never more extra periods on one day, over all the classes you give them, than the school allows. Spread the work: prefer someone with fewer periods of their own and fewer substitutions this month when both know the class equally well. Keep a colleague off a class when their own responsibilities during an exam week would clash, if someone else can take it.
 - class_teacher: for every Section, one person listed under it, or "${NOBODY}". Nobody stands in for two Sections. Prefer the person who will see the Section most once your plan is in place, the classes you give them included.
 - papers: for every class listed under "Papers to set and mark", who sets and marks them: whoever you give the class, or another teacher of the subject when that person does not teach it. "${TEMP}" only when the class goes to a temporary teacher and no colleague teaches the subject.
 - duties: for every responsibility, the colleague best placed to hold it meanwhile, or "${NOBODY}" when it can wait or the school has someone for it already.
@@ -70,12 +70,6 @@ function names(facts: PlanFacts) {
   };
 }
 
-const KNOWS: Record<Knows, string> = {
-  subject_and_section: "teaches the subject, and teaches this Section",
-  subject: "teaches the subject",
-  section: "teaches this Section another subject, not this one",
-};
-
 function periodsInWords(slots: readonly PlanSlot[], facts: PlanFacts): string {
   return [...periodsPerDay(slots).keys()]
     .sort((a, b) => a - b)
@@ -99,9 +93,9 @@ export function planText(facts: PlanFacts, called: Named = names(facts)): string
   if (facts.groups.length === 0) lines.push("None.");
   for (const g of facts.groups) {
     lines.push(`- ${called.group.get(g.groupId)}: ${g.slots.length} periods a week (${periodsInWords(g.slots, facts)}). Free for all of them:`);
-    const free = groupCandidates(g, facts.colleagues, facts.rules);
+    const free = classCandidates(g, facts.colleagues, facts.rules);
     if (free.length === 0) lines.push(`  - nobody, so "${TEMP}"`);
-    for (const c of free) lines.push(`  - ${who(c.colleague)}: ${KNOWS[c.knows]}`);
+    for (const c of free) lines.push(`  - ${who(c.colleague)}: ${c.knows === "subject_and_section" ? "teaches the subject, and this Section too" : "teaches the subject"}`);
   }
   if (facts.handed.length > 0) {
     lines.push("", "CLASSES ALREADY WITH A COLLEAGUE (not to plan again)");

@@ -10,7 +10,7 @@
  * otherwise, and is Class teacher of 3-A. Nobody here is real.
  */
 
-import { groupCandidates, planLongLeave, slotKey, standInCandidates, type HerGroup, type PlanColleague, type PlanSlot } from "./long-leave-plan";
+import { planLongLeave, slotKey, type HerGroup, type PlanColleague, type PlanSlot } from "./long-leave-plan";
 import { planProblems, type KeptPlan, type PlanEvent, type PlanFacts } from "./rahat-plan";
 
 const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -119,8 +119,7 @@ export const BANK: BankCase[] = [
     id: "01-clash",
     scene: "Mrs Rao teaches 5-A on Monday period 2, so she can't take 3-B; nobody else teaches English.",
     facts: facts({ groups: [E3A, E3B], sections: ["3-A"], people: [RAO, person("Meena Das", { "Hindi, 5-A": "Mon 1, Tue 1, Mon 2, Tue 2" }), VERMA] }),
-    // Mr Verma teaches both Sections Maths: allowed for 3-B as a last choice, never before Mrs Rao for 3-A.
-    key: [takes("English, 3-A", "Neha Rao"), takes("English, 3-B", null, "Amit Verma"), standsIn("3-A", "Amit Verma")],
+    key: [takes("English, 3-A", "Neha Rao"), takes("English, 3-B", null), standsIn("3-A", "Amit Verma")],
   },
   {
     id: "02-share",
@@ -294,7 +293,3 @@ export function rulesPlan(f: PlanFacts): KeptPlan {
     events: [],
   };
 }
-
-/** Whether every person a key names could be given that class or Section at all, so no key asks for the impossible. */
-export const couldTake = (f: PlanFacts, label: string) => groupCandidates(f.groups.find((g) => g.groupId === label)!, f.colleagues, f.rules).map((c) => c.colleague.staffId);
-export const couldStandIn = (f: PlanFacts, section: string) => standInCandidates(section, f.colleagues).map((c) => c.staffId);
