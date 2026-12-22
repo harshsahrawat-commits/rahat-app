@@ -39211,6 +39211,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Harsh, 22 December 2026: schools differ, so no leave year is counted from a fixed 1 April (20261225160000).
+    it("a June school's leave years follow its own session dates: the summer break belongs to the year before it, and a year with no session dated yet begins on the same day of June", async () => {
+      await inTx(async () => {
+        const school = async (slug: string, sessions: [string, string][]) => {
+          const id = await insId("insert into schools (name, slug) values ($1, $1) returning id", [slug]);
+          for (const [from, to] of sessions) {
+            await client.query("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, $2, $3, $4)", [id, from, from, to]);
+          }
+          return id;
+        };
+        const yearOn = async (id: string, day: string) => {
+          const s = one(await client.query<{ d: string }>("select leave_session_year_start($1, $2::date)::text as d", [id, day])).d;
+          const e = one(await client.query<{ d: string }>("select leave_session_year_end($1, $2::date)::text as d", [id, s])).d;
+          return `${s} to ${e}`;
+        };
+        const june = await school("june-school", [
+          ["2026-06-10", "2027-04-30"],
+          ["2027-06-14", "2028-04-30"],
+        ]);
+        expect(await yearOn(june, "2026-12-01")).toBe("2026-06-10 to 2027-06-13");
+        // The break between the two sessions.
+        expect(await yearOn(june, "2027-05-20")).toBe("2026-06-10 to 2027-06-13");
+        expect(await yearOn(june, "2027-06-14")).toBe("2027-06-14 to 2028-06-13");
+        // No session dated yet, and before the first one.
+        expect(await yearOn(june, "2028-07-01")).toBe("2028-06-14 to 2029-06-13");
+        expect(await yearOn(june, "2026-05-01")).toBe("2025-06-10 to 2026-06-09");
+        // Two years with no session recorded between: still one year at a time, meeting the next session.
+        const gap = await school("gap-school", [
+          ["2024-01-05", "2024-12-20"],
+          ["2027-01-04", "2027-12-20"],
+        ]);
+        expect(await yearOn(gap, "2025-03-01")).toBe("2025-01-05 to 2026-01-04");
+        expect(await yearOn(gap, "2026-06-01")).toBe("2026-01-05 to 2027-01-03");
+        // A school with no session at all has no dates to follow: April to March.
+        const none = await school("new-school", []);
+        expect(await yearOn(none, "2027-01-15")).toBe("2026-04-01 to 2027-03-31");
+      });
+    });
+
     it("before the school starts on Rahat, Mrs Rao (admin) sets the leave year to begin on 1 January: it holds at once, and Mrs Sharma's (teacher; Class teacher of 3-A) Casual leave days start again on 1 January", async () => {
       await inTx(async (as) => {
         const p = await people();

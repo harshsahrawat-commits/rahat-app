@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-22 at b50b100
+verified: 2026-12-22 at e1f0637
 ---
 # Staff leave
 
@@ -185,9 +185,12 @@ only by `set_leave_staff_days()`.
 The leave year is each school's own choice (Harsh, 5 Dec 2026, audit F-278;
 migration 20261209183000). `leave_year_rules` holds the admin's choices, each
 from a day: the month leave years begin in (1 to 12), or none for the academic
-sessions. A school with no row keeps the old count: the academic session a day
-falls in, or April to March when it falls in none (`leave_session_year_start()`,
-`leave_session_year_end()`). `leave_year_start()` and `leave_year_end()` take
+sessions. A school with no row counts by its academic sessions: a leave year
+runs from a session's first day to the day before the next one's, so a break
+belongs to the year before it; a year no session is dated for yet begins on the
+same day of the year, and only a school with no session at all counts April to
+March (`leave_session_year_start()`, `leave_session_year_end()`; 20261225160000,
+Harsh, 22 December 2026). `leave_year_start()` and `leave_year_end()` take
 the rule in force on a day, and a year never runs past the day the next rule
 begins. Every member of staff reads the rules; only `set_leave_year()` writes
 them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.

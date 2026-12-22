@@ -111,8 +111,8 @@ const MOST_WAITING = 24;
 
 /**
  * The leave year a day falls in, as leave_year_of() counts it in the
- * database (the school's leave_year_rules, or its academic sessions, or
- * April to March), the month of the rule in force and every change waiting
+ * database (the school's leave_year_rules, or its academic session dates;
+ * April to March only for a school with no session), the month of the rule in force and every change waiting
  * for a later leave year. The page never works the year or the rule out
  * itself (audit F-278, 9 December 2026).
  */
@@ -125,18 +125,12 @@ export async function readLeaveYear(supabase: ServerSupabase, schoolId: string, 
   const year = await yearOf(day);
   const month = year.starts_month ?? null;
   let session: string | null = null;
+  let hasSessions = false;
   if (month === null) {
-    const sessions =
-      readData(
-        await supabase
-          .from("academic_sessions")
-          .select("name")
-          .eq("school_id", schoolId)
-          .eq("starts_on", year.starts_on)
-          .eq("ends_on", year.ends_on)
-          .limit(1),
-      ) ?? [];
-    session = sessions[0]?.name ?? null;
+    const sessions = readData(await supabase.from("academic_sessions").select("name, starts_on").eq("school_id", schoolId)) ?? [];
+    // A year may run past its session's last day, to the next one's first, so it is known by the day it starts.
+    session = sessions.find((s) => s.starts_on === year.starts_on)?.name ?? null;
+    hasSessions = sessions.length > 0;
   }
   // leave_year_of() names only the soonest change waiting; ask again from
   // each one's first day until none is left.
@@ -151,6 +145,7 @@ export async function readLeaveYear(supabase: ServerSupabase, schoolId: string, 
     startsOn: year.starts_on,
     endsOn: year.ends_on,
     session,
+    hasSessions,
     short: Number(year.share) < 1,
     month,
     waiting,
