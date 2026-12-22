@@ -1,9 +1,11 @@
 -- Reverse of 20261223160000_whoever_issues_relieving_letters_makes_them.sql:
--- create_staff_letter() as 20261203090000 left it, the admin's alone. Letters
--- a holder of "Issue relieving letters" made meanwhile stay in her Workspace,
--- and she still issues them.
+-- create_staff_letter() as 20261203090000 left it, the admin's alone, and no
+-- staff_letters_being_written(). Letters a holder of "Issue relieving
+-- letters" made meanwhile stay in her Workspace, and she still issues them.
 
 set lock_timeout = '10s';
+
+drop function if exists public.staff_letters_being_written(uuid);
 
 create or replace function public.create_staff_letter(
   p_school_id uuid, p_staff uuid, p_title text, p_body jsonb

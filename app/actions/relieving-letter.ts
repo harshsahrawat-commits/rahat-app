@@ -14,7 +14,9 @@
  * whoever holds "Issue relieving letters" (documents.issue_relieving; audit
  * F-062, migration 20261223160000). Only for someone with a saved last day.
  * The action checks both first, and the database checks them again. The
- * school comes from the address (#34).
+ * database alone also refuses anyone but the admin their own letter, and a
+ * letter about someone while someone else is writing one, since only it sees
+ * every Workspace. The school comes from the address (#34).
  */
 
 import { revalidatePath } from "next/cache";
@@ -33,6 +35,8 @@ type DbError = { code?: string; hint?: string | null };
 
 /** The database's refusal in words. */
 function refusal(error: DbError): string {
+  if (error.hint === "documents_own_letter") return words.errors.ownLetter;
+  if (error.hint === "documents_letter_being_written") return words.errors.beingWritten;
   if (error.hint === "documents_not_issuer" || error.code === "42501") return words.errors.notIssuer;
   if (error.hint === "documents_staff_letter") return words.errors.noLastDay;
   console.error("[relieving-letter] create_staff_letter failed:", error);

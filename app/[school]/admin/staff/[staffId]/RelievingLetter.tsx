@@ -6,7 +6,10 @@
  * once their last day is saved: Make the relieving letter, which Rahat
  * writes from their staff record and opens in the admin's Workspace; the
  * letters being written there, to open; and each issue, being signed by the
- * principal or issued with its number, to download.
+ * principal or issued with its number, to download. Make letter waits while
+ * someone else who issues relieving letters is writing one about them, in a
+ * Workspace the admin cannot open, as create_staff_letter() refuses a second
+ * maker (audit F-062).
  */
 
 import Link from "next/link";
@@ -104,14 +107,18 @@ export default function RelievingLetter({
         </>
       ) : null}
 
-      <div className="mt-4 flex max-w-[60rem] flex-col gap-2">
-        <div>
-          <PrimaryButton type="button" busy={busy} onClick={() => void make()}>
-            {busy ? w.making : w.make}
-          </PrimaryButton>
+      {view.writtenBy !== null ? (
+        <p className="mt-4 max-w-[60rem] text-[15px] text-muted">{w.writtenBy(view.writtenBy)}</p>
+      ) : (
+        <div className="mt-4 flex max-w-[60rem] flex-col gap-2">
+          <div>
+            <PrimaryButton type="button" busy={busy} onClick={() => void make()}>
+              {busy ? w.making : w.make}
+            </PrimaryButton>
+          </div>
+          <FormMessage error={error} />
         </div>
-        <FormMessage error={error} />
-      </div>
+      )}
     </section>
   );
 }

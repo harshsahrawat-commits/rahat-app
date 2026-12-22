@@ -17,8 +17,8 @@
  *
  * Below the list, for whoever issues the school's relieving letters (the
  * admin, and whoever holds "Issue relieving letters"), "Relieving letters":
- * the staff whose last day is saved, each with Make letter (audit F-062;
- * RelievingLetters.tsx).
+ * the staff whose last day is saved, each with Make letter, or Open, or who
+ * else is writing their letter (audit F-062; RelievingLetters.tsx).
  *
  * Row-level security decides what the person sees (document_access()); a
  * read that fails reaches the "couldn't load" screen, never an empty list.
@@ -34,6 +34,7 @@ import { listWorkspace, readSlidesTemplateId } from "@/lib/documents/reads";
 import { WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { rowsFor, workspaceTab, WORKSPACE_TABS } from "@/lib/documents/workspace-view";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { isAdminRole } from "@/lib/roles";
 import { staffForPage } from "@/lib/school/staff-actor";
 import RelievingLetters from "./RelievingLetters";
 import WorkspaceList, { type TemplateChoice } from "./WorkspaceList";
@@ -63,7 +64,9 @@ export default async function WorkspacePage({
     listWorkspace(actor.supabase, { schoolId: actor.schoolId, userId: user.id }),
     readSchoolFormats(actor.supabase, actor.schoolId),
     readSlidesTemplateId(actor.supabase, actor.schoolId),
-    relieves ? readLeaversToRelieve(actor.supabase, actor.schoolId, todayInIndia()) : Promise.resolve([]),
+    relieves
+      ? readLeaversToRelieve(actor.supabase, actor.schoolId, todayInIndia(), { staffId: actor.staffId, isAdmin: isAdminRole(actor.role) })
+      : Promise.resolve([]),
   ]);
   // The term picker, only when one of the school's documents names a term's records.
   const terms = formats.some((f) => f.needs.term) ? await readCardTerms(actor.supabase, actor.schoolId, todayInIndia()) : { terms: [], first: null };

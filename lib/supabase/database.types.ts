@@ -17395,6 +17395,10 @@ export type Database = {
             }[]
           }
       staff_may_add_health_note: { Args: { p_student: string }; Returns: boolean }
+      staff_letters_being_written: {
+        Args: { s: string }
+        Returns: { document_id: string; mine: boolean; staff_id: string; writer: string }[]
+      }
       staff_meetings: {
         Args: { s: string }
         Returns: {

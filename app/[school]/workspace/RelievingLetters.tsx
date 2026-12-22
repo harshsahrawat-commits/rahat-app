@@ -10,9 +10,12 @@
  *
  * Each row is a member of staff whose last day is saved, in the past year or
  * still to come (lib/leaving/relieving-letter-read.ts): the letter issued for
- * them, or the one being written, to open, else Make letter, which has Rahat
- * write it from their staff record and opens it in the person's Workspace,
- * as the admin's "Make letter" on the leaver's page in School set-up does.
+ * them, or the one being written in the person's own Workspace, to open, or
+ * who else is writing it, else Make letter, which has Rahat write it from
+ * their staff record and opens it in the person's Workspace, as the admin's
+ * "Make letter" on the leaver's page in School set-up does. Nobody makes a
+ * letter someone else is writing, and nobody but the admin sees their own
+ * row.
  */
 
 import Link from "next/link";
@@ -61,7 +64,7 @@ export default function RelievingLetters({ school, leavers }: { school: string; 
               <span className="block truncate text-[17px] font-medium text-text">{p.name}</span>
               <span className="text-[14px] text-muted">
                 {w.lastDay(dayInWords(p.lastDay) ?? p.lastDay)}
-                {p.issued ? `. ${w.issued(p.issued)}` : p.writingId ? `. ${w.writing}` : ""}
+                {p.issued ? `. ${w.issued(p.issued)}` : p.writingId ? `. ${w.writing}` : p.writer !== null ? `. ${w.writtenBy(p.writer)}` : ""}
               </span>
               {error?.staffId === p.staffId ? (
                 <span role="alert" className="mt-1 block rounded-md bg-error px-3 py-2 text-[14px] text-on-error">
@@ -73,7 +76,7 @@ export default function RelievingLetters({ school, leavers }: { school: string; 
               <Link href={`/${school}/workspace/${p.writingId}`} className={LINK} aria-label={`${w.open}, ${p.name}`}>
                 {w.open}
               </Link>
-            ) : p.issued ? null : (
+            ) : p.issued || p.writer !== null ? null : (
               <Button type="button" variant="secondary" busy={busy === p.staffId} onClick={() => void make(p.staffId)} aria-label={`${w.make}, ${p.name}`}>
                 {busy === p.staffId ? w.making : w.make}
               </Button>

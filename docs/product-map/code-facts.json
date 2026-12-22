@@ -15550,7 +15550,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${d.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:73",
+     "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:76",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -15560,7 +15560,7 @@
      "kind": "link",
      "written": "/api/issued/${i.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:97",
+     "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:100",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -15570,7 +15570,7 @@
      "kind": "push",
      "written": "/${school}/workspace/${result.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:50",
+     "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:53",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -16537,7 +16537,7 @@
     },
     {
      "action": "relieving-letter.makeRelievingLetter",
-     "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:15",
+     "at": "app/[school]/admin/staff/[staffId]/RelievingLetter.tsx:18",
      "from": "screen"
     },
     {
@@ -105512,7 +105512,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${p.writingId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/RelievingLetters.tsx:73",
+     "at": "app/[school]/workspace/RelievingLetters.tsx:76",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105522,7 +105522,7 @@
      "kind": "push",
      "written": "/${school}/workspace/${result.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/RelievingLetters.tsx:43",
+     "at": "app/[school]/workspace/RelievingLetters.tsx:46",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -106041,17 +106041,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/workspace/page.tsx:53",
+     "at": "app/[school]/workspace/page.tsx:54",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/workspace/page.tsx:57",
+     "at": "app/[school]/workspace/page.tsx:58",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/page.tsx:52",
+     "at": "app/[school]/workspace/page.tsx:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/workspace/page.tsx:68",
      "from": "screen"
     },
     {
@@ -106353,7 +106358,7 @@
     },
     {
      "action": "relieving-letter.makeRelievingLetter",
-     "at": "app/[school]/workspace/RelievingLetters.tsx:22",
+     "at": "app/[school]/workspace/RelievingLetters.tsx:25",
      "from": "screen"
     },
     {

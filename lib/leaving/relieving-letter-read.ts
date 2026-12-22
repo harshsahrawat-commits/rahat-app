@@ -26,6 +26,8 @@ export type LetterState = "issued" | "signing" | "withdrawn";
 /** A relieving letter on the leaver's page: those being written, and each issue, newest first. */
 export type RelievingLettersView = {
   writing: { id: string; title: string }[];
+  /** Whoever else is writing a letter about them, in a Workspace the admin cannot open (staff_letters_being_written(), audit F-062; "" when their name is not saved). */
+  writtenBy: string | null;
   issued: { id: string; number: string; title: string; issuedOn: string; state: LetterState; replacedBy: string | null }[];
 };
 
@@ -36,7 +38,7 @@ export type RelievingLettersView = {
  * left out; a letter a correction replaced names that correction.
  */
 export async function readRelievingLetters(db: Db, schoolId: string, staffId: string): Promise<RelievingLettersView> {
-  const [writing, issued] = await Promise.all([
+  const [writing, issued, beingWritten] = await Promise.all([
     db
       .from("workspace_documents")
       .select("id, title")
@@ -53,6 +55,7 @@ export async function readRelievingLetters(db: Db, schoolId: string, staffId: st
       .eq("staff_id", staffId)
       .order("issued_at", { ascending: false })
       .then(readData),
+    db.rpc("staff_letters_being_written", { s: schoolId }).then(readData),
   ]);
   const issues = issued ?? [];
   const signings =
@@ -78,9 +81,12 @@ export async function readRelievingLetters(db: Db, schoolId: string, staffId: st
     if (!g || g.completed_at) return null;
     return g.withdrawn_at ? "withdrawn" : "signing";
   };
+  const open = (writing ?? []).filter((d) => !issuedFrom.has(d.id));
+  const opens = new Set(open.map((d) => d.id));
   return {
     // A letter once issued is no longer being written; a correction starts from its issued copy.
-    writing: (writing ?? []).filter((d) => !issuedFrom.has(d.id)).map((d) => ({ id: d.id, title: d.title })),
+    writing: open.map((d) => ({ id: d.id, title: d.title })),
+    writtenBy: (beingWritten ?? []).find((r) => r.staff_id === staffId && !opens.has(r.document_id))?.writer ?? null,
     issued: issues.flatMap((i) => {
       const state = stateOf(i);
       return state ? [{ id: i.id, number: i.number, title: i.title, issuedOn: i.issued_on, state, replacedBy: replacedBy.get(i.id) ?? null }] : [];
@@ -126,7 +132,16 @@ export async function readRelievingSigners(db: Db, r: { schoolId: string; staffI
 }
 
 /** A member of staff on the Workspace page's "Relieving letters": their last day, and the letter that stands for them or the one being written. */
-export type LeaverToRelieve = { staffId: string; name: string; lastDay: string; issued: string | null; writingId: string | null };
+export type LeaverToRelieve = {
+  staffId: string;
+  name: string;
+  lastDay: string;
+  issued: string | null;
+  /** The letter about them in the viewer's own Workspace, being written. */
+  writingId: string | null;
+  /** Whoever else is writing one, when the viewer is not ("" when their name is not saved). */
+  writer: string | null;
+};
 
 /** How far back the Workspace page's "Relieving letters" reaches: a last day in the past year, or one still to come. */
 export const LEAVERS_LOOK_BACK_DAYS = 365;
@@ -135,11 +150,20 @@ export const LEAVERS_LOOK_BACK_DAYS = 365;
  * For whoever issues the school's relieving letters, on the Workspace page:
  * the school's staff whose last day is saved, in the past year or still to
  * come, the latest last day first. For each, the newest printed letter no
- * correction replaced, else a letter about them being written in a Workspace
- * the person reads, not issued yet. Someone with neither name nor email is
- * left out, as "Make letter" refuses them.
+ * correction replaced, and a letter about them being written: in the
+ * viewer's own Workspace (writingId) or in someone else's (writer), as
+ * staff_letters_being_written() answers, since nobody reads another
+ * person's Workspace. The viewer's own row is left out unless they are the
+ * admin, as create_staff_letter() refuses anyone else their own letter.
+ * Someone with neither name nor email is left out, as "Make letter" refuses
+ * them.
  */
-export async function readLeaversToRelieve(db: Db, schoolId: string, today: string): Promise<LeaverToRelieve[]> {
+export async function readLeaversToRelieve(
+  db: Db,
+  schoolId: string,
+  today: string,
+  viewer: { staffId: string; isAdmin: boolean },
+): Promise<LeaverToRelieve[]> {
   const staff =
     (await db
       .from("staff")
@@ -151,6 +175,7 @@ export async function readLeaversToRelieve(db: Db, schoolId: string, today: stri
       .then(readData)) ?? [];
   const people = staff.flatMap((p) => {
     const name = p.full_name?.trim() || p.email?.trim() || "";
+    if (p.id === viewer.staffId && !viewer.isAdmin) return [];
     return name && p.left_on ? [{ staffId: p.id, name, lastDay: p.left_on }] : [];
   });
   if (people.length === 0) return [];
@@ -163,25 +188,18 @@ export async function readLeaversToRelieve(db: Db, schoolId: string, today: stri
       .in("staff_id", ids)
       .not("pdf_file_id", "is", null)
       .then(readData),
-    db
-      .from("workspace_documents")
-      .select("id, staff_id")
-      .eq("school_id", schoolId)
-      .in("staff_id", ids)
-      .eq("is_template", false)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .then(readData),
+    db.rpc("staff_letters_being_written", { s: schoolId }).then(readData),
   ]);
   const printed = issued ?? [];
-  const issuedFrom = new Set(printed.map((i) => i.source_document_id).filter((x): x is string => x !== null));
   return people.map((p) => {
     const standing = standingLetters(
       printed
         .filter((i) => i.staff_id === p.staffId)
         .map((i) => ({ id: i.id, number: i.number, title: i.title, issuedOn: i.issued_on, replacesId: i.replaces_id })),
     );
-    const draft = (writing ?? []).find((d) => d.staff_id === p.staffId && !issuedFrom.has(d.id));
-    return { ...p, issued: standing[0]?.number ?? null, writingId: draft?.id ?? null };
+    const drafts = (writing ?? []).filter((d) => d.staff_id === p.staffId);
+    const mine = drafts.find((d) => d.mine);
+    const theirs = mine ? undefined : drafts[0];
+    return { ...p, issued: standing[0]?.number ?? null, writingId: mine?.document_id ?? null, writer: theirs ? theirs.writer : null };
   });
 }

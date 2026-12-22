@@ -95,6 +95,13 @@ describe("Make letter for Mr Khan, on his page in School set-up or the Workspace
     expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.notIssuer });
   });
 
+  it("tells Mrs Iyer (office; issues relieving letters) that the admin or another issuer makes her own letter, and Mr Verma (office; issues relieving letters) that someone else is writing Mr Khan's, as the database refuses them (audit F-062)", async () => {
+    maker(["documents.issue_relieving"], { "rpc.create_staff_letter": { data: null, error: { code: "42501", hint: "documents_own_letter" } } });
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.ownLetter });
+    maker(["documents.issue_relieving"], { "rpc.create_staff_letter": { data: null, error: { code: "23505", hint: "documents_letter_being_written" } } });
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.beingWritten });
+  });
+
   it("asks someone signed out to sign in again, and someone not on the school's staff is told who makes letters", async () => {
     mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
     expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: "Sign in again." });

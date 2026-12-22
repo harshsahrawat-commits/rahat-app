@@ -54,6 +54,9 @@ export const RELIEVING_WORDS = {
     download: "Download",
     /** Who reads it: the admin, whoever holds "Issue relieving letters" (20261221230000, §5) and the person. */
     whoReads: (name: string) => `Once issued, only the school's admin, those who issue relieving letters and ${name} can read it.`,
+    /** Someone else who issues relieving letters is writing one about them, in a Workspace the admin cannot open (audit F-062). */
+    writtenBy: (writer: string) =>
+      `${writer || "Someone else who issues relieving letters"} is writing a relieving letter about them. Ask them to share it with you.`,
   },
   /**
    * The Workspace page's "Relieving letters", for whoever issues the school's
@@ -67,6 +70,8 @@ export const RELIEVING_WORDS = {
     lastDay: (day: string) => `Last day ${day}`,
     issued: (number: string) => `Issued as ${number}`,
     writing: "Being written",
+    /** In someone else's Workspace ("" when their name is not saved). */
+    writtenBy: (name: string) => (name ? `Being written by ${name}` : "Being written by someone else"),
     open: "Open",
     make: "Make letter",
     making: "Making…",
@@ -86,6 +91,8 @@ export const RELIEVING_WORDS = {
     noLastDay: "Save the last day first: the relieving letter names it.",
     noName: "Add the person's name first: the relieving letter names them.",
     notIssuer: "Only those who issue the school's relieving letters can make one.",
+    ownLetter: "Your own relieving letter is made by the admin or another person who issues them.",
+    beingWritten: "Someone else is already writing a relieving letter about this person. Ask them to share it with you.",
     notFound: "This member of staff is not on the school's list.",
     tryAgain: "Rahat couldn't make the letter just now. Please try again.",
   },
