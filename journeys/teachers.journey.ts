@@ -1,10 +1,10 @@
-// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15, 16, 24 and 32). Each
+// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15, 16, 24, 32 and 36). Each
 // test is one scene of a school's day with the made-up people of Dev School;
 // what it expects comes from decisions already recorded, never from what the
 // code happens to do.
 import { readFile } from "node:fs/promises";
 import { colour, sportsDayCircular } from "../lib/test-utils/pdf-file";
-import { PEOPLE, SCHOOL, expect, step, test, walks } from "./kit";
+import { PEOPLE, SCHOOL, expect, step, test, today, walks } from "./kit";
 
 test("1. A child's sick day reaches the attendance register: Pooja tells the school Aarav is unwell, and Tarun saves 4-A's attendance register", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/sections/[sectionId]/attendance", "/[school]/classes", "/[school]/classes/[classId]");
@@ -429,5 +429,62 @@ test("32. A PDF becomes a document: Tarun makes the Sports Day circular a docume
     await expect(sunita.getByRole("button", { name: "Save copy" })).toBeVisible();
     await expect(sunita.getByText("Page 1 of 2")).toBeAttached();
     await expect(sunita.getByRole("button", { name: "Make document" })).toHaveCount(0);
+  });
+});
+
+test("36. Several dated remarks through the term: Tarun writes two remarks about Aarav's Mathematics, both stay, and Pooja reads both with their day once he shares them", async ({ cast }) => {
+  walks("/[school]/remarks", "/[school]/remarks/groups/[groupId]", "/[school]/remarks/children/[studentId]", "/[school]/remarks/sections/[sectionId]", "/parent", "/parent/children/[studentId]");
+  // Harsh, 5 December 2026 (audit F-267, pick b): "Allow several remarks per subject: Mrs Rao can add dated remarks through the term."
+  // Both are written today, so both carry today's day, as Rahat writes a day ("22 Dec 2026").
+  const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${today()}T00:00:00Z`));
+  const first = "Aarav lines up the digits carefully when he adds.";
+  const second = "Aarav now checks his working before he hands it in.";
+
+  // Tarun (teacher; Class teacher of 4-A) teaches 4-A Mathematics.
+  const tarun = await cast.as("tarun");
+  const aaravRow = () => tarun.getByRole("row").filter({ hasText: "Aarav Test" });
+  await step("Step 1: Tarun opens his 4-A Mathematics remarks and writes a remark about Aarav", async () => {
+    await tarun.goto(`${SCHOOL}/remarks`);
+    await tarun.getByRole("link", { name: /^Mathematics, 4-A/ }).click();
+    await expect(aaravRow()).toContainText("Not written yet");
+    await aaravRow().getByRole("link", { name: "Write: Aarav Test" }).click();
+    await tarun.getByLabel("Your Mathematics remark about Aarav").fill(first);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await expect(aaravRow()).toContainText("1 written");
+  });
+  await step("Step 2: Tarun adds a second remark about Aarav's Mathematics; the first is still there, with its day", async () => {
+    await aaravRow().getByRole("link", { name: "Add: Aarav Test" }).click();
+    const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+    await expect(mine.getByRole("listitem").filter({ hasText: first })).toContainText(`Written ${day}`);
+    await tarun.getByLabel("Your Mathematics remark about Aarav").fill(second);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await expect(aaravRow()).toContainText("2 written");
+  });
+  await step("Step 3: both remarks stay, each with its day, and Change opens the first in the box", async () => {
+    await aaravRow().getByRole("link", { name: "Add: Aarav Test" }).click();
+    const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+    await expect(mine.getByRole("listitem")).toHaveCount(2);
+    for (const words of [first, second]) await expect(mine.getByRole("listitem").filter({ hasText: words })).toContainText(`Written ${day}`);
+    await mine.getByRole("listitem").filter({ hasText: first }).getByRole("link", { name: "Change" }).click();
+    await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(first);
+  });
+  await step("Step 4: after the parent-teacher meeting, Tarun shares 4-A's remarks", async () => {
+    await tarun.goto(`${SCHOOL}/remarks`);
+    await tarun.getByRole("link", { name: /^4-A \(your Class\)/ }).click();
+    await tarun.getByRole("button", { name: /^Share remarks( & cards)?$/ }).click();
+    await tarun.getByRole("button", { name: "Share them" }).click();
+    await expect(tarun.getByText(/remarks? (and .+ )?(for .+ )?shared\./)).toBeVisible();
+  });
+
+  // Pooja (parent; mother of Aarav in 4-A) reads what was shared.
+  const pooja = await cast.as("pooja");
+  await step("Finish: Pooja reads both remarks about Aarav's Mathematics on his page, each with its day, in the order Tarun wrote them", async () => {
+    await pooja.goto("/parent");
+    const remarks = pooja.getByRole("region", { name: "Remarks", exact: true });
+    for (const words of [first, second]) {
+      await expect(remarks.getByRole("article").filter({ hasText: words })).toContainText(`Written by ${PEOPLE.tarun.name} on ${day}`);
+    }
+    const texts = await remarks.getByRole("article").allInnerTexts();
+    expect(texts.findIndex((t) => t.includes(first))).toBeLessThan(texts.findIndex((t) => t.includes(second)));
   });
 });

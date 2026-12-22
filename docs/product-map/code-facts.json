@@ -73807,6 +73807,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -74033,11 +74038,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -86130,6 +86130,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -86396,11 +86401,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -87007,6 +87007,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -87273,11 +87278,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -87902,6 +87902,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -88163,11 +88168,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -88764,6 +88764,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -89030,11 +89035,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -107177,6 +107177,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -107438,11 +107443,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
