@@ -171,7 +171,8 @@ export function applyCopy(t: Terms) {
       consent: (school: string) =>
         `I am this child's parent or guardian. I agree that ${school}, and Rahat for the school, may use these details and papers for this admission and, if my child joins, for their school record.`,
       dataUse: {
-        label: "Data use",
+        // button-words-allow: the name the owner agreed for this link (22 December 2026).
+        label: "How we use them",
         lines: [
           "What is kept: what you typed on this form and the papers you attach.",
           "Why: to decide this admission and, if your child joins, to start their school record.",
