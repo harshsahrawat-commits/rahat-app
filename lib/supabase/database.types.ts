@@ -2113,6 +2113,8 @@ export type Database = {
           owner_answer: string | null
           page: number | null
           place: string | null
+          procedure_name: string | null
+          procedure_steps: string | null
           read_kind: string
           read_sentence: string
           same_as: string | null
@@ -2144,6 +2146,8 @@ export type Database = {
           owner_answer?: string | null
           page?: number | null
           place?: string | null
+          procedure_name?: string | null
+          procedure_steps?: string | null
           read_kind: string
           read_sentence: string
           same_as?: string | null
@@ -2175,6 +2179,8 @@ export type Database = {
           owner_answer?: string | null
           page?: number | null
           place?: string | null
+          procedure_name?: string | null
+          procedure_steps?: string | null
           read_kind?: string
           read_sentence?: string
           same_as?: string | null
@@ -10391,6 +10397,7 @@ export type Database = {
           origin: string
           owner_user_id: string | null
           proposed_by: string | null
+          rulebook_id: string | null
           school_id: string
           scope: string
           side: string
@@ -10407,6 +10414,7 @@ export type Database = {
           origin: string
           owner_user_id?: string | null
           proposed_by?: string | null
+          rulebook_id?: string | null
           school_id: string
           scope: string
           side?: string
@@ -10423,6 +10431,7 @@ export type Database = {
           origin?: string
           owner_user_id?: string | null
           proposed_by?: string | null
+          rulebook_id?: string | null
           school_id?: string
           scope?: string
           side?: string
@@ -10430,6 +10439,13 @@ export type Database = {
           stopped_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "rahat_skills_rulebook_fkey"
+            columns: ["rulebook_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "school_rulebook"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "rahat_skills_school_id_fkey"
             columns: ["school_id"]

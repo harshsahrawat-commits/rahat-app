@@ -46726,6 +46726,58 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a written-down rule carries its procedure's name and its steps, one a line, and loses them when it is sorted as something else (20261224110000)", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          const sql = "select public.case_change('case_findings', $1, $2, $3)";
+          const refused = async (row: Record<string, unknown>, id = c.fNote) => (await attempt(sql, [c.id, id, JSON.stringify(row)]))?.constraint;
+          const lateBus = {
+            procedure_name: "Late bus",
+            procedure_steps: "The driver phones the office.\nIf the bus is more than 20 minutes late: the office tells the parents.\nThe Class teacher marks the children late.\nThe office notes it in the bus diary.",
+          };
+          // Only a rule that is written down is a procedure: not a finding the night has not sorted, nor a gap.
+          expect(await refused(lateBus)).toBe("case_findings_procedure_check");
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no bus diary." });
+          expect(await refused(lateBus)).toBe("case_findings_procedure_check");
+          await change("case_findings", c.id, c.fNote, { outcome: "written_down", gap_why: null });
+          expect(await change("case_findings", c.id, c.fNote, lateBus)).toMatchObject(lateBus);
+
+          // A name and steps come together, trimmed, the name on one line and no step empty.
+          for (const [row, why] of [
+            [{ procedure_steps: null }, "a name with no steps"],
+            [{ procedure_name: null }, "steps with no name"],
+            [{ procedure_name: "" }, "an empty name"],
+            [{ procedure_name: " Late bus" }, "a name not trimmed"],
+            [{ procedure_name: "Late\nbus" }, "a name over two lines"],
+            [{ procedure_name: "x".repeat(81) }, "a name over 80 characters"],
+            [{ procedure_steps: "" }, "no step"],
+            [{ procedure_steps: "The driver phones the office.\n" }, "steps not trimmed"],
+            [{ procedure_steps: "The driver phones the office.\n \nThe office tells the parents." }, "an empty step"],
+            [{ procedure_steps: "x".repeat(8001) }, "steps over 8,000 characters"],
+          ] as const) {
+            expect(await refused(row), why).toBe("case_findings_procedure_check");
+          }
+          expect(await change("case_findings", c.id, c.fNote, { procedure_name: "x".repeat(80), procedure_steps: "x".repeat(8000) })).toMatchObject({ procedure_name: "x".repeat(80) });
+          await change("case_findings", c.id, c.fNote, lateBus);
+
+          // Rewording the rule or saying who it is for keeps the steps; sorting it as something else empties them, and
+          // sorting it back does not bring them back.
+          expect(await change("case_findings", c.id, c.fNote, { sentence: "A late bus is told to the parents.", for_code: "leave_approver" })).toMatchObject(lateBus);
+          for (const other of [{ outcome: "gap", gap_why: "Rahat keeps no bus diary." }, { outcome: "fits", place: "teaching" }, { outcome: null }]) {
+            expect(await change("case_findings", c.id, c.fNote, other), String(other.outcome)).toMatchObject({ procedure_name: null, procedure_steps: null });
+            expect(await change("case_findings", c.id, c.fNote, { outcome: "written_down", gap_why: null, place: null })).toMatchObject({ procedure_name: null, procedure_steps: null });
+            await change("case_findings", c.id, c.fNote, lateBus);
+          }
+          // The team takes them back by emptying both.
+          expect(await change("case_findings", c.id, c.fNote, { procedure_name: null, procedure_steps: null })).toMatchObject({ outcome: "written_down", procedure_name: null, procedure_steps: null });
+          // Nobody at the school reads or writes them.
+          await as(ADM);
+          expect((await attempt("select procedure_steps from case_findings"))?.code).toBe("42501");
+          expect(await hintFrom(sql, [c.id, c.fNote, JSON.stringify(lateBus)])).toBe("case_team_only");
+        });
+      });
+
       it("a gap carries the team's check of what Rahat already has, stamped, and loses it when sorted again (A17)", async () => {
         await inTx(async (as) => {
           const c = await fullCase(as);
@@ -47709,6 +47761,97 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect((await attempt("select public.case_who_for($1)", [c.id]))?.code, uid).toBe("42501");
             expect((await attempt("select public.school_who_for($1)", [S1]))?.code, uid).toBe("42501");
           }
+        });
+      });
+
+      it("a skill made from a line of School rules is read by whoever reads the line: Mrs Das (office) reads Cash counting, Mr Dev (teacher) does not, and nobody does while the line is taken out (20261224110000)", async () => {
+        await inTx(async (as) => {
+          const office = one(await client.query<{ id: string }>("select id from staff_kinds where school_id = $1 and built_in_key = 'office'", [S1])).id;
+          const line = async (school: string, words: string, forKind: string | null = null, forCode: string | null = null) =>
+            await insId("insert into school_rulebook (school_id, place, words, for_kind, for_code) values ($1, 'procedure', $2, $3, $4) returning id", [school, words, forKind, forCode]);
+          const insert = `insert into rahat_skills (school_id, scope, name, origin, status, decided_at, stopped_at, rulebook_id)
+                          values ($1, 'school', $2, 'onboarding', $3, now(), case when $3 = 'stopped' then now() end, $4) returning id`;
+          const skill = async (name: string, rule: string | null, status = "active", school = S1) => {
+            const id = await insId(insert, [school, name, status, rule]);
+            await client.query("insert into rahat_skill_versions (school_id, skill_id, n, steps) values ($1, $2, 1, 'Count the cash twice.')", [school, id]);
+            return id;
+          };
+          const cashLine = await line(S1, "The office counts the fee cash at 2 pm.", office);
+          const busLine = await line(S1, "A late bus is told to the parents.");
+          const leaveLine = await line(S1, "A leave request is answered within a day.", null, "leave_approver");
+          const theirLine = await line(S2, "A late bus is told to the parents.");
+          const cash = await skill("Cash counting", cashLine);
+          const bus = await skill("Late bus", busLine);
+          const leave = await skill("Leave answers", leaveLine);
+          const theirs = await skill("Late bus", theirLine, "active", S2);
+          // A school's skill kept in Rahat by its admin belongs to no line and is every member of staff's, as before.
+          const absences = await skill("Friday absences", null);
+          await client.query("analyze rahat_skills");
+          await client.query("analyze school_rulebook");
+          const seen = async () => (await client.query<{ id: string }>("select id from rahat_skills")).rows.map((r) => r.id).sort();
+          const stepsOf = async (id: string) => (await client.query("select 1 from rahat_skill_versions where skill_id = $1", [id])).rows.length;
+          const only = (...ids: string[]) => [...ids].sort();
+
+          await as(TSEC);
+          expect(await seen()).toEqual(only(bus, absences));
+          expect(await stepsOf(cash)).toBe(0);
+          await as(OFF);
+          expect(await seen()).toEqual(only(cash, bus, absences));
+          expect(await stepsOf(cash)).toBe(1);
+          // With no Leave approver given, the principal answers leave, so the line and its skill are the principal's.
+          await as(P1);
+          expect(await seen()).toEqual(only(bus, leave, absences));
+          await as(ADM);
+          expect(await seen()).toEqual(only(cash, bus, leave, absences));
+          await as(P2);
+          expect(await seen()).toEqual([theirs]);
+          await as(PAR);
+          expect(await seen()).toEqual([]);
+
+          // Mrs Rao (admin) says the line is for everyone: so is the skill. She takes it out: nobody follows the skill,
+          // she herself included. She puts it back in: it returns, its steps as they were.
+          await as(ADM);
+          await client.query("update school_rulebook set for_kind = null where id = $1", [cashLine]);
+          await as(TSEC);
+          expect(await seen()).toEqual(only(cash, bus, absences));
+          await as(ADM);
+          await client.query("update school_rulebook set removed_at = now() where id = $1", [cashLine]);
+          for (const uid of [ADM, OFF, TSEC]) {
+            await as(uid);
+            expect(await seen(), uid).not.toContain(cash);
+            expect(await stepsOf(cash), uid).toBe(0);
+          }
+          await as(ADM);
+          await client.query("update school_rulebook set removed_at = null where id = $1", [cashLine]);
+          await as(OFF);
+          expect(await seen()).toEqual(only(cash, bus, absences));
+          expect(await stepsOf(cash)).toBe(1);
+
+          // Only the admin changes it, and a stopped one is hers alone to read, whether its line is in use or not.
+          expect(await hintFrom("select rahat_stop_skill($1)", [cash])).toBe("rahat_not_admin");
+          await as(ADM);
+          await client.query("select rahat_stop_skill($1)", [cash]);
+          await client.query("update school_rulebook set removed_at = now() where id = $1", [cashLine]);
+          expect(await seen()).toEqual(only(cash, bus, leave, absences));
+          await as(OFF);
+          expect(await seen()).toEqual(only(bus, absences));
+          await as(null);
+
+          // One skill in use for a line: a second is refused, a stopped one leaves room.
+          expect((await attempt(insert, [S1, "Late bus again", "active", busLine]))?.constraint).toBe("rahat_skills_one_in_use_a_rule_uq");
+          expect(await hintFrom(insert, [S1, "Late bus of last year", "stopped", busLine])).toBe("no error");
+          expect(await hintFrom(insert, [S1, "Cash counting", "active", cashLine])).toBe("no error");
+          // Its line is the same school's, and only a school's skill made while the school starts on Rahat has one.
+          const theirSpare = await line(S2, "Fees are taken until 1 pm.");
+          expect((await attempt(insert, [S1, "Their fees", "active", theirSpare]))?.constraint).toBe("rahat_skills_rulebook_fkey");
+          expect((await attempt("insert into rahat_skills (school_id, scope, name, origin, status, rulebook_id) values ($1, 'school', 'Asked', 'asked', 'waiting', $2)", [S1, leaveLine]))?.constraint).toBe("rahat_skills_rulebook_check");
+          expect((await attempt("insert into rahat_skills (school_id, scope, owner_user_id, name, origin, status, rulebook_id) values ($1, 'personal', $2, 'Mine', 'onboarding', 'active', $3)", [S1, TSEC, leaveLine]))?.constraint).toBe("rahat_skills_rulebook_check");
+          // A line a skill was made from is not deleted from under it, which would open the skill to everyone; the school's going takes both.
+          expect((await attempt("delete from school_rulebook where id = $1", [busLine]))?.constraint).toBe("rahat_skills_rulebook_fkey");
+          const gone = await insId("insert into schools (name, slug) values ('Gone Tomorrow', 'gone-tomorrow') returning id", []);
+          await skill("Late bus", await line(gone, "A late bus is told to the parents."), "active", gone);
+          await client.query("delete from schools where id = $1", [gone]);
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from rahat_skills where school_id = $1", [gone])).n).toBe(0);
         });
       });
 

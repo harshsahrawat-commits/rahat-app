@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-22 at 22910adb
+verified: 2026-12-22 at 27d644e2
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1077,7 +1077,19 @@ teacher, and is Finance switched on with someone in it who can sign in
   parents and the Rahat team read none of it, and nothing is deleted. Lines
   are added only by applying the plan.
 - **A school skill can come from the plan**: `rahat_skills.origin` takes
-  `onboarding` beside `asked` and `pattern`.
+  `onboarding` beside `asked` and `pattern`. It may belong to a line of
+  School rules (`rahat_skills.rulebook_id`, migration `20261224110000`), one
+  skill in use for a line. Whoever reads the line then reads the skill, by
+  the rulebook's own read rule: "Cash counting", made from a line for the
+  office, is a skill Mrs Das (office) can use and Mr Dev (teacher) never
+  sees. While the admin has the line taken out nobody follows the skill, the
+  admin included, and it returns when the line is put back in; a stopped one
+  is the admin's alone to read.
+- **A procedure's name and steps** are `procedure_name` and
+  `procedure_steps` (one step a line) on its finding (`case_findings`, the
+  same migration), only while the finding is sorted as written down: sorting
+  it as something else empties both, and rewording it keeps them. No screen
+  writes them and applying makes no skill from them yet.
 
 **As built (A12, part 2, 28 November 2026): applying, on a database on this
 machine.** No database change. The plain rules are `lib/adapting/apply.ts`;
