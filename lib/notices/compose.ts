@@ -7,8 +7,9 @@
  * The database answers which groups a person may write to
  * (notice_audiences(), migration 20261029180000): the parents of the whole
  * school, of some Classes, of a Section or of a teaching group by the tick
- * "Send notices to parents" and its reach; one child's parents, found by
- * name; and the staff along the 19 October 2026 lines. This file only puts
+ * "Send notices to parents" and its reach; of a house, club or team
+ * (migration 20261223095000); one child's parents, found by name; and the
+ * staff along the 19 October 2026 lines. This file only puts
  * them in order and in words. send_notice() checks every one again.
  *
  * Pure: no Supabase, no React. The form, the action, the routes and the tests
@@ -28,6 +29,7 @@ export const NOTICE_AUDIENCES = [
   "classes",
   "section",
   "group",
+  "student_group",
   "child",
   "staff",
   "staff_classes",
@@ -43,7 +45,14 @@ export function isNoticeAudience(value: unknown): value is NoticeAudience {
 
 /** The audiences that reach parents; the rest reach staff. */
 export function reachesParents(audience: NoticeAudience): boolean {
-  return audience === "school" || audience === "classes" || audience === "section" || audience === "group" || audience === "child";
+  return (
+    audience === "school" ||
+    audience === "classes" ||
+    audience === "section" ||
+    audience === "group" ||
+    audience === "student_group" ||
+    audience === "child"
+  );
 }
 
 /** How many targets an audience takes: none, exactly one, or one or more. */
@@ -85,6 +94,14 @@ export function audienceKinds(rows: readonly AudienceRow[], findsChild: boolean)
     kinds.push({ audience, options });
   }
   return kinds;
+}
+
+/**
+ * Whether the person may write to this house, club or team: its own page then
+ * offers "Write notice", which opens the form on it (?to=).
+ */
+export function mayWriteToGroup(kinds: readonly AudienceKind[], groupId: string): boolean {
+  return kinds.some((k) => k.audience === "student_group" && k.options.some((o) => o.id === groupId));
 }
 
 /**
@@ -263,6 +280,7 @@ export function noticesCopy(terms: Terms) {
       classes: `Parents of some ${terms.Classes}`,
       section: `Parents of a ${terms.Section}`,
       group: "Parents of a teaching group",
+      student_group: "Parents of a house, club or team",
       child: "One child's parents",
       staff: "All staff",
       staff_classes: `Teachers of some ${terms.Classes}`,
@@ -275,6 +293,7 @@ export function noticesCopy(terms: Terms) {
       classes: `Which ${terms.Classes}?`,
       section: `Which ${terms.Section}?`,
       group: "Which teaching group?",
+      student_group: "Which one?",
       child: "Which child?",
       staff_classes: `Which ${terms.Classes}?`,
       staff_subject: "Which subject?",
@@ -284,6 +303,7 @@ export function noticesCopy(terms: Terms) {
       classes: `Choose one or more. Each of their ${terms.Sections} is included.`,
       staff_classes: `Choose one or more. Their teachers and Class teachers are included.`,
       group: "Its children's parents, not everyone in its " + terms.Sections + ".",
+      student_group: "The parents of the children in it today.",
       staff_subject: "Everyone who teaches it this year.",
       staff_department: "Everyone in it today.",
     } satisfies Partial<Record<NoticeAudience, string>>,
@@ -434,7 +454,9 @@ export function noticesCopy(terms: Terms) {
                 ? "Choose the department."
                 : audience === "group"
                   ? "Choose the teaching group."
-                  : `Choose the ${terms.Section}.`,
+                  : audience === "student_group"
+                    ? "Choose the house, club or team."
+                    : `Choose the ${terms.Section}.`,
       gone: "That group isn't one you can write to any more. Reload the page and choose again.",
       title: "Give it a title.",
       titleTooLong: `Keep the title to ${NOTICE_LIMITS.title} characters.`,

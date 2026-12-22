@@ -43,7 +43,7 @@ describe("Families who haven't done it, on a trip notice whose form families sig
       school: "sunrise",
       families,
       grouped: true,
-      canMessage: true,
+      canMessage: () => true,
       paper: { noticeId: TRIP, families: new Map([[AARAV, null], [KABIR, "rahat" as const], [DIYA, "paper" as const]]) },
     }),
   );
@@ -63,7 +63,7 @@ describe("Families who haven't done it, on a trip notice whose form families sig
   });
 
   it("offers no Signed on paper to someone who follows none of these families' answers", () => {
-    const none = renderToStaticMarkup(createElement(WaitingFamilies, { school: "sunrise", families, grouped: true, canMessage: true, paper: null }));
+    const none = renderToStaticMarkup(createElement(WaitingFamilies, { school: "sunrise", families, grouped: true, canMessage: () => true, paper: null }));
     expect(none).not.toContain("Signed on paper");
     expect(none).toContain("Aarav Test");
   });

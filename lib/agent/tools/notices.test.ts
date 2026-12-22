@@ -91,6 +91,28 @@ describe("draft_notice", () => {
     expect((await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "school", to: [] }, undefined)).card?.proposal).toMatchObject({ audience: "school", targets: [] });
   });
 
+  it("proposes a notice to the families of the Chess Club for Sunita, who is in charge of it, and offers her nobody else", async () => {
+    const CHESS = uid(51);
+    const TEAM = uid(52);
+    const rows: AudienceRow[] = [
+      { audience: "student_group", target_id: CHESS, label: "Chess Club", sort_order: 1 },
+      { audience: "student_group", target_id: TEAM, label: "Football (team)", sort_order: 2 },
+    ];
+    const reads = noticeReads({ audiences: vi.fn(async () => rows) });
+    const club = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "student_group", to: ["chess club"] }, undefined);
+    expect(club.card?.proposal).toMatchObject({ audience: "student_group", targets: [CHESS], to: "Parents of Chess Club" });
+    expect((club.output as { reaches: string }).reaches).toBe("Reaches 32 families today.");
+    const team = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "student_group", to: ["football team"] }, undefined);
+    expect(team.card?.proposal).toMatchObject({ targets: [TEAM] });
+    // Her reach is the club's families: no child of a Section to look for.
+    const child = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined);
+    expect(child.output).toEqual({
+      notProposed: expect.stringContaining("can't send a notice"),
+      mayWriteTo: [{ audience: "student_group", means: "Parents of a house, club or team", choices: ["Chess Club", "Football (team)"] }],
+    });
+    expect(noticeTool("draft_notice").description).toContain("student_group (parents of the children in one house, club or team)");
+  });
+
   it("finds one child's parents by name and asks which when several fit, never asking them for a reply", async () => {
     const one = await noticeTool("draft_notice").run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined);
     expect(one.card?.proposal).toMatchObject({ audience: "child", targets: [uid(1)], to: "Aarav Mehta's parents", asksReply: false });

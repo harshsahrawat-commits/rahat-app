@@ -12,13 +12,16 @@ import { audienceKinds, reachesParents, targetsFor, type AudienceKind, type Audi
 import type { NoticeLevel } from "@/lib/notices/level";
 import { classFamilyNotices, waitingFamiliesOf, type ClassFamilyNotice, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { can } from "@/lib/permissions/check";
+import { childrenInScope } from "@/lib/permissions/children-in-scope";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
 /**
  * What the person may write to, as the form offers it. "One child's parents"
  * is offered to whoever holds "Send notices to parents" and writes to some
- * parents already: a child within their reach is always among those.
+ * parents already: a child within their reach is always among those. A house,
+ * club or team is no such reach (send_notice() would refuse the child), so its
+ * teacher in charge is offered it alone.
  */
 export const readAudienceKinds = cache(async (actor: StaffActor): Promise<AudienceKind[]> => {
   const rows: AudienceRow[] = readData(await actor.supabase.rpc("notice_audiences", { s: actor.schoolId })) ?? [];
@@ -200,7 +203,7 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     await actor.supabase
       .from("notices")
       .select(
-        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, withdrawn_by_user_id, withdrawn_by_name, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, department_id, asks_reply, reminded_at, closed_at, closed_by_user_id, closed_by_name",
+        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, withdrawn_by_user_id, withdrawn_by_name, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_group_id, student_id, subject_id, department_id, asks_reply, reminded_at, closed_at, closed_by_user_id, closed_by_name",
       )
       .eq("school_id", actor.schoolId)
       .eq("id", id)
@@ -237,7 +240,9 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
         ? one(n.section_id)
         : audience === "group"
           ? one(n.teaching_group_id)
-          : audience === "child"
+          : audience === "student_group"
+            ? one(n.student_group_id)
+            : audience === "child"
             ? one(n.student_id)
             : audience === "staff_subject"
               ? one(n.subject_id)
@@ -288,6 +293,19 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
  */
 export async function readWaitingFamilies(actor: StaffActor, noticeId: string): Promise<WaitingFamily[]> {
   return waitingFamiliesOf(readData(await actor.supabase.rpc("notice_waiting_families", { p_notice_id: noticeId })) ?? []);
+}
+
+/**
+ * Of these children, the ones whose family the person may write to by
+ * themselves: "Message family" on a notice to a house, club or team, whose
+ * teacher in charge need not reach the children any other way. It is the rule
+ * request_people() offers a child's family by (children_in_scope('notices.send')),
+ * and request_people() itself answers for one child.
+ */
+export function familiesIMayWriteTo(actor: StaffActor, studentIds: readonly string[]): Promise<Set<string>> {
+  return childrenInScope(actor.supabase, "notices.send", studentIds, async (id) =>
+    (readData(await actor.supabase.rpc("request_people", { s: actor.schoolId, p_side: "staff", p_student: id })) ?? []).some((p) => p.kind === "family"),
+  );
 }
 
 /**

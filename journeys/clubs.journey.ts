@@ -4,10 +4,10 @@
 // owner's word of 22 December 2026 to build them now. Each later part (the
 // clubs a family chooses, the houses' points) adds its step here.
 import type { Page } from "@playwright/test";
-import { PEOPLE, SCHOOL, expect, step, test, walks } from "./kit";
+import { PEOPLE, SCHOOL, expect, nextSchoolDay, step, test, walks } from "./kit";
 
-test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and the Chess Club, puts Sunita in charge of the club, closes a team made by mistake, and gives 8-A its houses; Sunita names Meera captain of Udaigiri from her own home page, and puts Rohan and Aarav in the Chess Club, which Tarun reads on Aarav's page and his mother Pooja on hers", async ({ cast }) => {
-  walks("/[school]", "/[school]/admin", "/[school]/admin/clubs", "/[school]/admin/clubs/houses", "/[school]/clubs/[studentGroupId]", "/[school]/clubs/[studentGroupId]/children", "/[school]/students", "/[school]/students/[studentId]", "/parent", "/parent/children/[studentId]");
+test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and the Chess Club, puts Sunita in charge of the club, closes a team made by mistake, and gives 8-A its houses; Sunita names Meera captain of Udaigiri from her own home page, and puts Rohan and Aarav in the Chess Club, which Tarun reads on Aarav's page and his mother Pooja on hers; and Sunita writes one notice that reaches the club's two families", async ({ cast }) => {
+  walks("/[school]", "/[school]/admin", "/[school]/admin/clubs", "/[school]/admin/clubs/houses", "/[school]/clubs/[studentGroupId]", "/[school]/clubs/[studentGroupId]/children", "/[school]/students", "/[school]/students/[studentId]", "/[school]/notices/new", "/[school]/notices/[noticeId]", "/parent", "/parent/children/[studentId]", "/parent/notices/[noticeId]");
 
   const anita = await cast.as("anita");
   const section = (name: string) => anita.getByRole("region", { name, exact: true });
@@ -208,6 +208,8 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
     await tarun.getByRole("main").getByRole("link", { name: "Chess Club" }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: "Chess Club" })).toBeVisible();
     await expect(tarun.getByRole("link", { name: "Aarav Test" })).toBeVisible();
+    // He is not in charge of the club, so he writes to its families no more than he chooses its children.
+    await expect(tarun.getByRole("link", { name: "Write notice" })).toHaveCount(0);
   });
 
   // Pooja (parent; mother of Aarav in 4-A) reads her own child's, and no other child's name.
@@ -222,8 +224,33 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
     await expect(groups).not.toContainText("Rohan");
   });
 
-  await step("Finish: the Chess Club has Rohan and Aarav, and Anita sees 2 children on its card", async () => {
+  const title = "Chess Club meets in the library this week";
+  await step("Step 16: from the club's page Sunita writes a notice with the Chess Club already chosen, and it goes to 2 families", async () => {
     await sunita.getByRole("link", { name: "← Chess Club" }).click();
+    await sunita.getByRole("link", { name: "Write notice" }).click();
+    await expect(sunita.getByRole("radio", { name: "Parents of a house, club or team" })).toBeChecked();
+    await expect(sunita.getByRole("combobox", { name: "Which one?" }).getByRole("option", { name: "Chess Club", selected: true })).toBeAttached();
+    await sunita.getByRole("textbox", { name: "Title" }).fill(title);
+    await sunita.getByRole("textbox", { name: /^The notice/ }).fill("The hall is taken, so please send your child to the library.");
+    await sunita.getByRole("textbox", { name: /^Deadline/ }).fill(nextSchoolDay());
+    await sunita.getByRole("button", { name: "Send", exact: true }).click();
+    await sunita.getByRole("button", { name: "Send now" }).click();
+    await expect(sunita.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(sunita.getByRole("status").filter({ hasText: /^Sent to 2 families/ })).toBeVisible();
+    await expect(sunita.getByText("To Parents of Chess Club")).toBeVisible();
+  });
+
+  await step("Step 17: Pooja, Aarav's mother, finds it waiting for her and reads it", async () => {
+    const pooja = await cast.as("pooja");
+    await pooja.goto("/parent");
+    await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${title}` }).click();
+    await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(pooja.getByRole("main").getByText("The hall is taken, so please send your child to the library.")).toBeVisible();
+  });
+
+  await step("Finish: the Chess Club has Rohan and Aarav, and Anita sees 2 children on its card", async () => {
+    await sunita.goto(SCHOOL);
+    await sunita.getByRole("link", { name: "Chess Club" }).click();
     await expect(sunita.getByRole("paragraph").filter({ hasText: "Fridays, last period" })).toContainText("2 children");
     await expect(sunita.getByRole("link", { name: "Rohan Test" })).toBeVisible();
     await expect(sunita.getByRole("link", { name: "Aarav Test" })).toBeVisible();
