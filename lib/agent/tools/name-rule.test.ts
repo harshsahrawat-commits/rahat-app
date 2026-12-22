@@ -669,6 +669,16 @@ describe("a Hindi sheet followed by the test's name, the Section or a total, and
     expect(first.card).toBeUndefined();
   });
 
+  it("puts no child on either card when the teacher said \"Vijay\" and then \"yes\", as the live site does: an answer to Rahat's own question names no child (the coordinator, 22 December 2026)", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [VINAY, ZUBIN], [SEC_4B.id]: [KABIR] });
+    for (const [answer, asked] of [["yes", "Vinay Kumar"], ["yes", "roll 8"], ["roll 8", "Vinay Kumar"]] as const) {
+      const attendance = await markAbsent(reads, asked, chat([say("Mark Vijay absent in 4-A today"), say(answer)]));
+      expect(attendance.card, `${answer} / ${asked}`).toBeUndefined();
+    }
+    const marks = await saveMark(marksReads([VINAY, ZUBIN], [KABIR]), "Vinay Kumar", chat([say("Unit Test 2 for 4-A: Vijay 18"), say("yes")]));
+    expect(marks.card).toBeUndefined();
+  });
+
   it("takes Priya Singh (roll 7) when the teacher writes \"4-A roll number 7-A\", typed or spoken", async () => {
     const reads = registerReads({ [SEC_4A.id]: [SHWETA, ZUBIN, KABIR, PRIYA], [SEC_4B.id]: [SWETA_RAO] });
     for (const turn of [typed("4-A roll number 7-A"), spoken("4-A roll number 7-A")]) {
