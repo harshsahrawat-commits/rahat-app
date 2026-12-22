@@ -174,7 +174,7 @@ export function applyCopy(t: Terms) {
         // button-words-allow: the name the owner agreed for this link (22 December 2026).
         label: "How we use them",
         // Added for an entry-level form, whose lists are public (step 17).
-        published: `The school puts the name, reference number and points of each child applying for this ${t.Class} on its public lists page.`,
+        published: `The school publishes each child applying for this ${t.Class} on its public lists page: name, reference number, seats applied for and points, with what each point is for (such as single parent or community).`,
         lines: [
           "What is kept: what you typed on this form and the papers you attach.",
           "Why: to decide this admission and, if your child joins, to start their school record.",
