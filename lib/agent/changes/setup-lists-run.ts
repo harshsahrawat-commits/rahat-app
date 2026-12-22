@@ -34,7 +34,7 @@ import type { ClassWord } from "@/lib/settings/registry";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
-import { noUndo, REAL_TROUBLE, removeBack, runtime, same, SETUP_WORDS, str } from "./setup-run";
+import { noUndo, REAL_TROUBLE, removeBack, runtime, same, SETUP_WORDS, str, plannedMoveInto } from "./setup-run";
 import {
   ClassSubjectsCopy,
   ClassSubjectsSet,
@@ -127,14 +127,12 @@ export const REAL_LIST_NOW: SetupListNow = {
   async sectionsHeld(db, sectionIds) {
     if (sectionIds.length === 0) return false;
     const ids = [...sectionIds];
-    const [children, teachers, abilities, moves] = await Promise.all([
+    const [children, teachers, abilities] = await Promise.all([
       db.from("enrollments").select("id").in("section_id", ids).limit(1),
       db.from("responsibility_assignments").select("id").in("section_id", ids).limit(1),
       db.from("staff_abilities").select("id").in("section_id", ids).limit(1),
-      // A move planned for a later day: removing the Section would call it off (#1644).
-      db.from("section_move_plans").select("id").in("to_section_id", ids).eq("status", "waiting").limit(1),
     ]);
-    return [children, teachers, abilities, moves].some((r) => (readData(r) ?? []).length > 0);
+    return [children, teachers, abilities].some((r) => (readData(r) ?? []).length > 0) || (await plannedMoveInto(db, ids));
   },
   async subjects(db, schoolId) {
     const rows = readData(await db.from("subjects").select("id, name, short_name, archived_at").eq("school_id", schoolId).order("name")) ?? [];

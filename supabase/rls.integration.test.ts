@@ -28,6 +28,7 @@ import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
+import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
@@ -13504,6 +13505,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const theirs = await client.query("update staff set full_name = 'Renamed' where id = $1", [tsec]);
         expect(theirs.rowCount).toBe(0);
       });
+    });
+
+    // #1632: the bar once read any last day on record as gone.
+    it("the Rahat bar counts a member of staff as left from the same day the database does", async () => {
+      const tsec = await staffOf(TSEC);
+      // A fresh transaction each time: only before anyone signs in may the last day be written here.
+      for (const offset of [1, 0, -1]) {
+        await inTx(async (as) => {
+          const row = one(
+            await client.query<{ left_on: string; today: string }>(
+              "update staff set left_on = (now() at time zone 'Asia/Kolkata')::date + $2::int where id = $1 returning left_on::text as left_on, (now() at time zone 'Asia/Kolkata')::date::text as today",
+              [tsec, offset],
+            ),
+          );
+          await as(TSEC);
+          const gone = one(await client.query<{ id: string | null }>("select public.my_staff_id($1) as id", [S1])).id === null;
+          const db = { from: () => ({ select: () => ({ eq: async () => ({ data: [{ id: tsec, full_name: "T", user_id: TSEC, kind_id: null, left_on: row.left_on }], error: null }) }) }) };
+          const [person] = await REAL_SETUP_KIND_READS.people({ db, schoolId: S1, today: row.today } as never);
+          expect(person!.left, `a last day ${offset} days from today`).toBe(gone);
+        });
+      }
     });
 
     it("staff who have left hold nothing: my_staff_id stops the day after their last day", async () => {

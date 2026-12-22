@@ -27,6 +27,7 @@ import { revalidatePath } from "next/cache";
 import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { classesCopy, type ClassesCopy } from "@/app/[school]/admin/classes/copy";
 import { todayInIndia } from "@/lib/attendance/register";
+import { formatDate } from "@/lib/dates";
 import {
   checkClassFields,
   checkSectionFields,
@@ -444,17 +445,18 @@ export async function removeClass(slug: string, classId: string): Promise<SetupR
   if (held.error) return failed("section read", held.error);
   if ((held.data ?? []).length > 0) return { ok: false, error: (await wordsFor(actor)).errors.hasSections(name) };
 
-  // A job or ability with no last day yet, or one still ahead, keeps naming the
-  // Class. Once the Class is gone the database refuses to give it a last day
-  // (#1589), so it is ended first.
-  const notOver = `valid_to.is.null,valid_to.gt.${todayInIndia()}`;
+  // A job or ability that names the Class keeps naming it after the Class has
+  // gone, and the database then refuses to give it a last day (#1589). One with
+  // no last day is ended first; one with a last day ahead is waited out.
+  const today = todayInIndia();
   for (const table of ["responsibility_assignments", "staff_abilities"] as const) {
     const named = await actor.supabase
       .from(table)
-      .select("staff_id")
+      .select("staff_id, valid_to")
       .eq("school_id", actor.schoolId)
       .contains("class_level_ids", [classId])
-      .or(notOver)
+      .or(`valid_to.is.null,valid_to.gt.${today}`)
+      .order("valid_to", { ascending: false, nullsFirst: true })
       .limit(1);
     if (named.error) return failed(`${table} read`, named.error);
     const holder = named.data?.[0];
@@ -462,7 +464,9 @@ export async function removeClass(slug: string, classId: string): Promise<SetupR
     const person = await actor.supabase.from("staff").select("full_name, email").eq("id", holder.staff_id).eq("school_id", actor.schoolId).maybeSingle();
     if (person.error) return failed("staff read", person.error);
     const who = person.data?.full_name ?? person.data?.email ?? "Someone";
+    const thing = table === "staff_abilities" ? "an ability" : "a job";
     const { errors } = await wordsFor(actor);
+    if (holder.valid_to) return { ok: false, error: errors.namedUntil(who, thing, name, formatDate(holder.valid_to)) };
     return { ok: false, error: table === "staff_abilities" ? errors.hasAbility(who, name) : errors.hasJob(who, name) };
   }
 
@@ -480,7 +484,11 @@ export async function removeClass(slug: string, classId: string): Promise<SetupR
       const words = await wordsFor(actor);
       return {
         ok: false,
-        error: error.message?.includes("admission_applications") ? words.errors.hasApplications(name) : words.errors.hasSections(name),
+        error: error.message?.includes("admission_applications")
+          ? words.errors.hasApplications(name)
+          : error.message?.includes("responsibility_assignments")
+            ? words.errors.hadJob(name)
+            : words.errors.hasSections(name),
       };
     }
     if (kind === "not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };

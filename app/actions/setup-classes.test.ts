@@ -505,6 +505,28 @@ describe("removeClass", () => {
     expect(asked.filter((c) => c.method === "contains").map((c) => c.args)).toEqual([["class_level_ids", ["c4"]]]);
   });
 
+  it("says from which day the Class can go when what names it already has a last day ahead", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      "responsibility_assignments.select": { data: [{ staff_id: "st1", valid_to: "2099-03-31" }] },
+      "staff.select": { data: { full_name: "Sunita Test", email: null } },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "Sunita Test has a job for Class IV until 31 Mar 2099. Remove the Class after that." });
+    expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
+  });
+
+  it("names the job, not Sections, when the database refuses because a job holds the Class", async () => {
+    setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      "class_levels.delete": {
+        error: { code: "23503", message: 'violates foreign key constraint "responsibility_assignments_class_level_id_school_id_fkey" on table "responsibility_assignments"' },
+      },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "A job was given for Class IV, so it can't be removed." });
+  });
+
   it("says the same when the database's RESTRICT key refuses it", async () => {
     setup({
       "class_levels.select": { data: { id: "c4", name: "Class IV" } },
