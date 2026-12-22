@@ -92,7 +92,7 @@ type SideMenuProps = {
   writesRemarks: boolean;
   /** Someone who may write a notice to anyone (notice_audiences()): Notices appears. */
   writesNotices: boolean;
-  /** Someone who looks after salaries (schools_i_pay()): Salaries appears, every employee's pay (docs/pay.md). */
+  /** Someone who looks after or sees salaries (schools_i_see_pay()): Salaries appears, every employee's pay (docs/pay.md). */
   looksAfterSalaries: boolean;
   /** Someone who keeps fees, or the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees appears, every child's fees by Class and the school's fee plan (docs/fees.md). */
   keepsFees: boolean;

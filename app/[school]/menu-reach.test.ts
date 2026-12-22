@@ -86,14 +86,17 @@ describe("the side menu's places", () => {
     expect(await unread.reach).toMatchObject({ isAdmin: true, runsAdmissions: true, writesRemarks: true });
   });
 
-  it("gives Salaries to whoever looks after salaries at this school, as the database answers it, and to nobody for another school", async () => {
-    const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["pay.manage"] });
+  it("gives Salaries to whoever looks after or sees salaries at this school, as the database answers it, and to nobody for another school", async () => {
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_see_pay": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["pay.manage"] });
     expect(await here.reach).toMatchObject({ looksAfterSalaries: true });
-    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": { data: ["school-other"], error: null } }, { role: "custom", codes: ["pay.manage"] });
+    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_see_pay": { data: ["school-other"], error: null } }, { role: "custom", codes: ["pay.manage"] });
     expect(await elsewhere.reach).toMatchObject({ looksAfterSalaries: false });
     // The tick alone is not the answer: someone added before their joining day holds it but reads nobody's pay.
-    const notYet = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": NONE }, { role: "custom", codes: ["pay.manage"] });
+    const notYet = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_see_pay": NONE }, { role: "custom", codes: ["pay.manage"] });
     expect(await notYet.reach).toMatchObject({ looksAfterSalaries: false });
+    // Mrs Priya (principal) given "See salaries" by the admin (audit F-017, b22): the database's same answer puts Salaries in her menu.
+    const seeing = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_see_pay": { data: ["school-dev"], error: null } }, { role: "principal", codes: ["pay.see"] });
+    expect(await seeing.reach).toMatchObject({ looksAfterSalaries: true });
   });
 
   it("gives Fees to whoever keeps fees at this school with Rahat's fees on, as the database answers it, and to nobody for another school", async () => {
@@ -156,7 +159,7 @@ describe("the side menu's places", () => {
         "rpc.groups_i_see_published": SOME,
         "rpc.groups_i_teach": SOME,
         "rpc.notice_audiences": FAILED,
-        "rpc.schools_i_pay": FAILED,
+        "rpc.schools_i_see_pay": FAILED,
         "rpc.sections_i_arrange": FAILED,
         "rpc.sections_i_timetable": FAILED,
       },

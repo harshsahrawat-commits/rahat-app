@@ -3,7 +3,7 @@ purpose: Where Rahat's build stands and what comes next, so a fresh Claude Code 
 read_when: Starting a new Claude Code project or session on Rahat, or choosing what to build next
 kind: plan
 delete_when: Every must-have below is built, or the owner moves what is left into docs/build-plan.md
-verified: 2026-12-22 at 9aefec6
+verified: 2026-12-22 at b50b100
 ---
 
 # Hand-over
@@ -64,9 +64,9 @@ The families' items (the owner's lane E) overlap the office plan's step A2, "You
 
 Fees became a must-have on 21 December 2026 (the owner): the core (a fee plan by head, a payment recorded with a receipt, who has not paid and the principal's tile), plus the UPI QR payment built and ready to test with the owner's own QR, so a school only adds its own QR when it joins.
 
-### Should-have (35)
+### Should-have (34)
 
-Parents confirm details each session, Duty and training leave questions at onboarding, Every test has the day it was held, Several dated remarks per subject, Section allotment screen, Next year's Sections placed by the chosen teacher, Move a child to another Section mid-year, Long-leave plan by an AI model (F-279), Long-leave plan by an AI model, Leave approver for a department, Principal sees pay names per school, Admin account handed on when the admin leaves, Check the last leaving items one by one, Leaver access days set per school, Late payslip question climbs to the principal, Close an overdue family deadline without withdrawing, Parents' quiet hours follow the school (#707), Upload a paper consent signed in ink, Share by typing @name, Who may collect a child early, ID check, Ask the office for a certificate, Clubs, houses and teams, Medical room, Sports, Library, Transport departments, Board circulars each morning, Marks and tests defaults (F-268), Voice trial verdict (Sarvam), First run of the spoken request bank, Speak to the bar, switched on for schools, Ctrl+K opens the bar, checked on laptops, Fit my school: admin asks for changes in her words, Apply the school's plan, the rest, Week-two plan document, rest, Rehearsal on NextGen's contradicting papers, Gap list, as-built document, Mac walkthrough, Transport, homework and trips in version one.
+Parents confirm details each session, Duty and training leave questions at onboarding, Every test has the day it was held, Several dated remarks per subject, Section allotment screen, Next year's Sections placed by the chosen teacher, Move a child to another Section mid-year, Long-leave plan by an AI model (F-279), Long-leave plan by an AI model, Leave approver for a department, Admin account handed on when the admin leaves, Check the last leaving items one by one, Leaver access days set per school, Late payslip question climbs to the principal, Close an overdue family deadline without withdrawing, Parents' quiet hours follow the school (#707), Upload a paper consent signed in ink, Share by typing @name, Who may collect a child early, ID check, Ask the office for a certificate, Clubs, houses and teams, Medical room, Sports, Library, Transport departments, Board circulars each morning, Marks and tests defaults (F-268), Voice trial verdict (Sarvam), First run of the spoken request bank, Speak to the bar, switched on for schools, Ctrl+K opens the bar, checked on laptops, Fit my school: admin asks for changes in her words, Apply the school's plan, the rest, Week-two plan document, rest, Rehearsal on NextGen's contradicting papers, Gap list, as-built document, Mac walkthrough, Transport, homework and trips in version one.
 
 ### Later (35)
 

@@ -189,7 +189,7 @@
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
-     "when": "Whoever looks after salaries at the school today, and the admin (schools_i_pay(); the Accounts kind by default; #1051)",
+     "when": "Whoever looks after salaries at the school today, whoever the admin gave 'See salaries', and the admin (schools_i_see_pay(); the Accounts kind by default; #1051; b22)",
      "at": "components/app/SideMenu.tsx:225"
     },
     {
@@ -2721,7 +2721,7 @@
    "area": "Staff",
    "purpose": "A member of staff's own salary, month by month, as the school's accounts office records it on Rahat (docs/pay.md; the owner's decision 1b of 15 November 2026). From My pay in the side menu, everyone's, and 'My pay' on My details. Only their own pay: whoever looks after salaries sees everyone's on Salaries.",
    "shows": [
-    "'\u2190 Back home', the heading 'My pay' and 'Your salary month by month, as your school's accounts office records it on Rahat. Only you and whoever looks after salaries at your school see it.'",
+    "'\u2190 Back home', the heading 'My pay' and 'Your salary month by month, as your school's accounts office records it on Rahat. Only you, your school's admin, whoever looks after salaries and whoever the admin lets see salaries can see it.'",
     "A card for each month the accounts office recorded, newest first: 'October 2026', 'Paid on 1 November 2026' or 'Not paid yet', the net pay ('\u20b942,000') when the record has one, 'Does not add up' in red when the database found the lines, the totals and the net disagree, and 'See payslip'",
     "Each month's version in force (the highest), so a correction shows in place of the one it replaced",
     "With nothing recorded: 'Nothing here yet. When your school's accounts office records a month's salary on Rahat, it appears here.'"
@@ -2880,9 +2880,9 @@
    "route": "/[school]/salaries",
    "name": "Salaries",
    "area": "Staff",
-   "purpose": "Every employee's pay, month by month, for whoever looks after salaries and the school's admin (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026: 'Accounts sees everyone's'). From the side menu's Salaries row, which only they see. Each month leads to its list, where they tick people paid.",
+   "purpose": "Every employee's pay, month by month, for whoever looks after salaries, whoever the admin lets see them ('See salaries', b22, audit F-017) and the school's admin (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026: 'Accounts sees everyone's'). From the side menu's Salaries row, which only they see. Each month leads to its list, where whoever records ticks people paid.",
    "shows": [
-    "'\u2190 Back home', the heading 'Salaries' and 'Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries, and the school's admin, sees this page.'",
+    "'\u2190 Back home', the heading 'Salaries' and 'Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries, whoever the admin lets see them, and the school's admin see this page.'; for someone who only sees salaries, in its place, 'Every employee's pay, month by month, as whoever looks after salaries records it on Rahat. You can see it here, but not change it.'",
     "A card for this month and the month before, then every month with a save, newest first, up to two years: 'October 2026', '52 of 60 recorded, 50 paid' (the database's own pay_month_counts()) or 'Couldn't count this month just now.', and 'Open October 2026'",
     "'Other month', a month picker for any month up to this one, with 'Open' and 'Any month up to this one.'; a month that is not one, or one still to come (a browser that draws the picker as a plain box lets anything through), comes back with 'Choose a month up to November 2026, written like 2026-10.' in red"
    ],
@@ -2891,7 +2891,7 @@
      "label": "Open (another month)",
      "does": "Opens the chosen month's list; a month after this one stays on this page",
      "calls": null,
-     "at": "app/[school]/salaries/page.tsx:95"
+     "at": "app/[school]/salaries/page.tsx:97"
     }
    ],
    "leadsTo": [
@@ -2899,19 +2899,19 @@
      "label": "\u2190 Back home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/salaries/page.tsx:51"
+     "at": "app/[school]/salaries/page.tsx:53"
     },
     {
      "label": "Open October 2026 (on a month's card)",
      "to": "/[school]/salaries/[month]",
      "when": null,
-     "at": "app/[school]/salaries/page.tsx:70"
+     "at": "app/[school]/salaries/page.tsx:72"
     },
     {
      "label": "Open (another month)",
      "to": "/[school]/salaries/[month]",
      "when": "a month up to this one",
-     "at": "app/[school]/salaries/page.tsx:42"
+     "at": "app/[school]/salaries/page.tsx:44"
     }
    ],
    "access": [
@@ -2930,8 +2930,8 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/page.tsx:31",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; whoever the admin gave 'See salaries', who reads and records nothing (b22, audit F-017, migration 20261223070000); and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_see_pay() and schools_i_pay() before it reads anything.",
+     "at": "app/[school]/salaries/page.tsx:33",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -2943,8 +2943,8 @@
       "custom"
      ],
      "result": "not-found",
-     "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/page.tsx:32",
+     "note": "Everyone else of the school, the principal and the other kinds of staff included, unless the school gave them 'Look after salaries' or 'See salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
+     "at": "app/[school]/salaries/page.tsx:34",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3794,7 +3794,7 @@
    "route": "/[school]/salaries/[month]",
    "name": "A month's salaries",
    "area": "Staff",
-   "purpose": "One month for whoever looks after salaries and the school's admin (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026): '52 of 60 recorded, 50 paid', then the month's sheet to upload, everyone on the staff that month with their status, net pay and payslip, and Tick paid for several at once. The address names the month (/salaries/2026-10), up to this month: a month is recorded once it has come.",
+   "purpose": "One month for whoever looks after salaries and the school's admin, and to read only for whoever the admin gave 'See salaries' (b22, audit F-017) (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026): '52 of 60 recorded, 50 paid', then the month's sheet to upload, everyone on the staff that month with their status, net pay and payslip, and Tick paid for several at once. The address names the month (/salaries/2026-10), up to this month: a month is recorded once it has come.",
    "shows": [
     "'\u2190 Salaries', the heading 'October 2026 salaries' and '52 of 60 recorded, 50 paid'",
     "'Upload sheet', closed until opened: what it does ('Upload the salary sheet you already keep, as Excel (.xlsx) or CSV, one row a person. \u2026 It works out no pay: every amount is your sheet's own.'), 'Download template' with 'With this month's staff already filled in. Your own sheet works as well.', 'The sheet', 'Paid on' with its hint, and 'Check sheet'. Once checked: 'How Rahat read the columns', each heading with what it holds ('Name', 'An earning', 'Not used', \u2026); '12 people to save.', '3 are already so.' and '1 row has no amounts and is left out.'; '2 rows to fix first' with each row's reason ('Row 7: No one on the staff in October 2026 is \"Meena Joshi\". \u2026'); 'Saved as the sheet gives them' for rows that don't add up; and '2 people on the staff are not on the sheet' with their names",
@@ -3802,7 +3802,8 @@
     "'Choose everyone on the list' (the box in the heading) and 'Choose unpaid', with '3 people chosen'",
     "'Paid on', a day from 31 days before the month to today, starting on the 1st of the next month (today, for this month), and 'The day the money went: today or before, never after.'",
     "With nobody on the staff in the month: 'Nobody was on the staff in this month, as Rahat's staff list has it.'",
-    "Under the list, 'Leave without pay in October 2026': 'Days of unpaid leave, and of paid leave beyond the days each person has. Rahat only counts the days: any change to pay is made outside Rahat.', then one line a person with any ('Ritu Sharma: 2 days', 'Amit Verma: half a day'), by name; with none, 'No leave without pay recorded on Rahat for October 2026.'; on the month not yet over, also 'This month is not over: approved days still to come are counted too, and may change if leave is cancelled or someone comes back early.'; a read that failed says so in red"
+    "Under the list, 'Leave without pay in October 2026': 'Days of unpaid leave, and of paid leave beyond the days each person has. Rahat only counts the days: any change to pay is made outside Rahat.', then one line a person with any ('Ritu Sharma: 2 days', 'Amit Verma: half a day'), by name; with none, 'No leave without pay recorded on Rahat for October 2026.'; on the month not yet over, also 'This month is not over: approved days still to come are counted too, and may change if leave is cancelled or someone comes back early.'; a read that failed says so in red",
+    "For someone who only sees salaries (b22): under the counts, 'You can see this month but not record it: whoever looks after salaries records each month.'; no 'Upload sheet', no tick boxes, no 'Choose unpaid', 'Paid on', 'Tick paid' or 'Mark unpaid', and no 'Leave without pay' list, which stays with whoever records"
    ],
    "actions": [
     {
@@ -3833,19 +3834,19 @@
      "label": "Choose unpaid",
      "does": "Ticks the box of everyone on the list not paid yet",
      "calls": null,
-     "at": "app/[school]/salaries/[month]/TickPaid.tsx:168"
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:182"
     },
     {
      "label": "Tick paid",
      "does": "Records everyone chosen as paid on the chosen day, each as a new version of their month (a tick for someone with nothing recorded starts their month with no lines); then '2 changes saved. 1 was already so.' The database decides: only whoever looks after salaries at this school, a month that has come, a day not after today and not too far from the month, and only people on the staff that month (mark_pay()), each refusal in words. Someone ticked paid who no longer signs in to Rahat, their days after their last day over, gets the payslip by email, and the screen says who it reached or could not (L13)",
      "calls": "app/actions/pay.tickPay",
-     "at": "app/[school]/salaries/[month]/TickPaid.tsx:191"
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:205"
     },
     {
      "label": "Mark unpaid",
      "does": "Puts everyone chosen back to not paid yet, with no day, the same way",
      "calls": "app/actions/pay.tickPay",
-     "at": "app/[school]/salaries/[month]/TickPaid.tsx:194"
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:208"
     }
    ],
    "leadsTo": [
@@ -3853,13 +3854,13 @@
      "label": "\u2190 Salaries",
      "to": "/[school]/salaries",
      "when": null,
-     "at": "app/[school]/salaries/[month]/page.tsx:71"
+     "at": "app/[school]/salaries/[month]/page.tsx:74"
     },
     {
      "label": "See payslip (on a person's row)",
      "to": "/[school]/salaries/[month]/[staffId]",
      "when": "the person has a record for the month",
-     "at": "app/[school]/salaries/[month]/TickPaid.tsx:153"
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:165"
     }
    ],
    "access": [
@@ -3878,8 +3879,8 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/[month]/page.tsx:47",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; whoever the admin gave 'See salaries', who reads and records nothing (b22, audit F-017, migration 20261223070000); and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_see_pay() and schools_i_pay() before it reads anything.",
+     "at": "app/[school]/salaries/[month]/page.tsx:50",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -3891,8 +3892,8 @@
       "custom"
      ],
      "result": "not-found",
-     "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/[month]/page.tsx:48",
+     "note": "Everyone else of the school, the principal and the other kinds of staff included, unless the school gave them 'Look after salaries' or 'See salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
+     "at": "app/[school]/salaries/[month]/page.tsx:51",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3901,7 +3902,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a month, or a month after this one: 'This page doesn't exist.', before anything is asked.",
-     "at": "app/[school]/salaries/[month]/page.tsx:46",
+     "at": "app/[school]/salaries/[month]/page.tsx:49",
      "text": "if (!first || first > monthOf(today)) notFound();"
     },
     {
@@ -3930,11 +3931,11 @@
    "route": "/[school]/salaries/[month]/[staffId]",
    "name": "A person's month for Accounts",
    "area": "Staff",
-   "purpose": "One person's month for whoever looks after salaries and the school's admin (docs/pay.md; the owner's decision 3a of 15 November 2026), from 'See payslip' on the month's list: the payslip in force, drawn as the person sees it on My pay, and under it every earlier record of the month, each with its PDF. The person sees only the newest; the earlier ones stay on record for the accounts office.",
+   "purpose": "One person's month for whoever looks after salaries, whoever the admin gave 'See salaries' (b22, audit F-017) and the school's admin (docs/pay.md; the owner's decision 3a of 15 November 2026), from 'See payslip' on the month's list: the payslip in force, drawn as the person sees it on My pay, and under it every earlier record of the month, each with its PDF. The person sees only the newest; the earlier ones stay on record for the accounts office.",
    "shows": [
     "'\u2190 October 2026 salaries' and the heading 'Asha Verma, October 2026 payslip' ('No name yet' for someone not named)",
     "The payslip in force exactly as on A month's payslip: paid on or 'Not paid yet', the employee code, the net pay, 'Does not add up' where it applies, the earnings and the deductions with their totals, and 'Download PDF'",
-    "With nothing recorded for the person that month: 'Nothing is recorded for this person in this month yet. Tick them paid on the month's list, and their payslip starts here.'",
+    "With nothing recorded for the person that month: 'Nothing is recorded for this person in this month yet. Tick them paid on the month's list, and their payslip starts here.'; for someone who only sees salaries, 'Nothing is recorded for this person in this month yet.'",
     "'Earlier records of this month', when there are any: 'Each correction or tick is kept as a new record, and the newest is the one in force. The person sees only the newest; a download of an earlier one says it was replaced.', then a card for each: 'Recorded on 2 November 2026', paid on or 'Not paid yet', the net pay and 'Download PDF'"
    ],
    "actions": [
@@ -3942,7 +3943,7 @@
      "label": "Download PDF (on an earlier record)",
      "does": "The PDF of that earlier version, printed with 'Not the payslip in force' and the day of the correction at the top, as on A month's payslip",
      "calls": "GET /api/pay/[payslipId]/pdf",
-     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:82"
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:84"
     }
    ],
    "leadsTo": [
@@ -3950,7 +3951,7 @@
      "label": "\u2190 October 2026 salaries",
      "to": "/[school]/salaries/[month]",
      "when": null,
-     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:55"
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:57"
     }
    ],
    "access": [
@@ -3969,8 +3970,8 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:30",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; whoever the admin gave 'See salaries', who reads and records nothing (b22, audit F-017, migration 20261223070000); and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_see_pay() and schools_i_pay() before it reads anything.",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:32",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -3982,8 +3983,8 @@
       "custom"
      ],
      "result": "not-found",
-     "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:31",
+     "note": "Everyone else of the school, the principal and the other kinds of staff included, unless the school gave them 'Look after salaries' or 'See salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:33",
      "text": "if (!actor) return null;"
     },
     {
@@ -3992,7 +3993,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a month, a month after this one, an id that is not one, or someone who is not on this school's staff (an id from another school included): 'This page doesn't exist.'",
-     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:29",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:31",
      "text": "if (!first || first > monthOf(todayInIndia()) || !isUuid(staffId)) return null;"
     },
     {

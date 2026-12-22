@@ -211,10 +211,12 @@ describe("what the staff menu holds", () => {
     expect(layouts[0]).toMatch(/entersTimetable=\{entersTimetable\}/);
   });
 
-  it("gives whoever looks after salaries Salaries, after Admissions and before School set-up, as the database answers it", () => {
+  // Whoever the admin gives "See salaries" has the row too (should-have b22, audit F-017; schools_i_see_pay()
+  // answers both ticks, migration 20261223070000).
+  it("gives whoever looks after or sees salaries Salaries, after Admissions and before School set-up, as the database answers it", () => {
     expect(menu.indexOf("/salaries`")).toBeGreaterThan(menu.indexOf("/admissions`"));
     expect(menu.indexOf("/salaries`")).toBeLessThan(menu.indexOf("/admin`"));
-    expect(reach).toMatch(/supabase\.rpc\("schools_i_pay"\)/);
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_see_pay"\)/);
     expect(reach).toMatch(/const looksAfterSalaries = !paying\.error && \(paying\.data \?\? \[\]\)\.includes\(schoolId\);/);
     expect(layouts[0]).toMatch(/looksAfterSalaries=\{looksAfterSalaries\}/);
   });

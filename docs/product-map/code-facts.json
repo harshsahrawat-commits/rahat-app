@@ -91728,7 +91728,7 @@
      "kind": "link",
      "written": "/${school}/salaries/${monthSlug(first)}",
      "pattern": "/*/salaries/*",
-     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:57",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:59",
      "from": "screen",
      "targets": [
       "/[school]/salaries/[month]"
@@ -92207,12 +92207,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:47",
+     "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:49",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "lib/pay/salaries-reads.ts:35",
+     "at": "lib/pay/salaries-reads.ts:44",
      "from": "screen"
     },
     {
@@ -92582,14 +92582,14 @@
     {
      "kind": "link",
      "computed": "r.href",
-     "at": "app/[school]/salaries/[month]/TickPaid.tsx:153",
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:165",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/salaries",
      "pattern": "/*/salaries",
-     "at": "app/[school]/salaries/[month]/page.tsx:73",
+     "at": "app/[school]/salaries/[month]/page.tsx:76",
      "from": "screen",
      "targets": [
       "/[school]/salaries"
@@ -93068,12 +93068,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/[month]/page.tsx:46",
+     "at": "app/[school]/salaries/[month]/page.tsx:49",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/[month]/page.tsx:48",
+     "at": "app/[school]/salaries/[month]/page.tsx:51",
      "from": "screen"
     },
     {
@@ -93083,7 +93083,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/pay/salaries-reads.ts:35",
+     "at": "lib/pay/salaries-reads.ts:44",
      "from": "screen"
     },
     {
@@ -93365,7 +93365,7 @@
    "actions": [
     {
      "action": "pay.tickPay",
-     "at": "app/[school]/salaries/[month]/TickPaid.tsx:16",
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:21",
      "from": "screen"
     },
     {
@@ -93474,7 +93474,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/salaries/page.tsx:51",
+     "at": "app/[school]/salaries/page.tsx:53",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -93495,7 +93495,7 @@
      "kind": "link",
      "written": "/${school}/salaries/${monthSlug(month)}",
      "pattern": "/*/salaries/*",
-     "at": "app/[school]/salaries/page.tsx:70",
+     "at": "app/[school]/salaries/page.tsx:72",
      "from": "screen",
      "targets": [
       "/[school]/salaries/[month]"
@@ -93505,7 +93505,7 @@
      "kind": "redirect",
      "written": "/${school}/salaries/${monthSlug(first)}",
      "pattern": "/*/salaries/*",
-     "at": "app/[school]/salaries/page.tsx:42",
+     "at": "app/[school]/salaries/page.tsx:44",
      "from": "screen",
      "targets": [
       "/[school]/salaries/[month]"
@@ -93984,17 +93984,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/salaries/page.tsx:32",
+     "at": "app/[school]/salaries/page.tsx:34",
      "from": "screen"
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/salaries/page.tsx:42",
+     "at": "app/[school]/salaries/page.tsx:44",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "lib/pay/salaries-reads.ts:35",
+     "at": "lib/pay/salaries-reads.ts:44",
      "from": "screen"
     },
     {

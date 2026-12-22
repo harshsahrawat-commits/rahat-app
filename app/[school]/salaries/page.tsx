@@ -14,10 +14,12 @@ import { SALARIES_WORDS as words } from "@/lib/pay/salaries-words";
 // 60 recorded, 50 paid" and the way to the month's list; and a picker for an
 // older month.
 //
-// Only for whoever looks after salaries at this school today, and the
-// school's admin (salariesForPage(), the database's schools_i_pay(); #1051);
-// everyone else, the principal included, finds it not there. The [school]
-// layout above has already turned away anyone not of the school.
+// Only for whoever looks after salaries at this school today, whoever the
+// admin gave "See salaries" (audit F-017, b22), who reads it with its own
+// intro and records nothing, and the school's admin (salariesForPage(), the
+// database's schools_i_see_pay(); #1051); everyone else, a principal without
+// the tick included, finds it not there. The [school] layout above has
+// already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
 
 export default async function SalariesPage({
@@ -53,7 +55,7 @@ export default async function SalariesPage({
         </a>
       </p>
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.title}</h1>
-      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{words.intro}</p>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{actor.records ? words.intro : words.introSeeOnly}</p>
       <ul className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {months.map(({ month, counts }) => {
           const label = monthWords(month);
