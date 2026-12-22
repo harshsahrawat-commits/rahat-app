@@ -11960,13 +11960,13 @@
      "label": "\u2190 Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:210"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:221"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:235",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:246",
      "toNote": "that application's own page"
     },
     {
@@ -11979,26 +11979,26 @@
      "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:373"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:381"
     },
     {
      "label": "Open record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:454"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:462"
     },
     {
      "label": "Check claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:639",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:477",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:485",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -18683,16 +18683,15 @@
    "purpose": "What a school's QR code opens: a parent applies for admission, or joins the waiting list, without signing in, and can upload the child's documents. The parent picks the Class; the school's admissions settings decide whether that opens the admission form or the waiting list, and both take the same details. Nursery, KG or Class I in the school's published entry-level scheme takes the entry-level form instead, only while forms are open, with the claims that earn the child points and the group of seats they apply in (step 14).",
    "shows": [
     "The school's name, the heading 'Apply for admission' and, on the first step, a line that it takes about ten minutes and what is typed is kept on this phone until it is sent",
-    "'Step N of 7' with a bar, and the seven steps: the Class, the child, the parents, home, schooling so far, documents, then identity numbers, a check and the declaration; eight for an entry-level form, with 'Your points' before the documents",
+    "'Step N of 7' with a bar, and the seven steps: the Class, the child, the parents, home, schooling so far, documents, then a check and two ticks; eight for an entry-level form, with 'Your points' before the documents",
     "Step 1: the sessions when more than one is offered; the school's note for parents; when no session takes applications, 'The school isn't taking applications right now. You can still join the waiting list\u2026'; the Classes offered, each marked 'Admission form' or 'Waiting list'; for a waiting-list Class, why ('at capacity right now', seats not opened yet, or not taking applications); 'Transfer only' Classes explained (CBSE rules); the Class's age rule ('For children 3 years to under 4 years on 31 Mar 2026.'); a session with a published entry-level scheme is offered for its entry Classes even when it takes no other applications, and when no session takes applications the line becomes 'The school isn't taking applications for its other Classes right now\u2026'",
     "An entry Class in a published scheme says 'Admission form, until 26 Oct 2026', 'Forms open on 4 Dec 2026' or 'Forms closed on 27 Dec 2026'; chosen, a panel opens below: where forms stand ('Forms are open until \u2026', 'Forms open on \u2026, and the last day for forms is \u2026', or 'Forms closed on \u2026. The first list is on \u2026.'), 'How the school fills Nursery' (its seats, the quarter for the Directorate's lottery, the general seats and the set-aside groups with how each is filled, never the management quota), the points of each criterion and the most a child can get, the localities in each distance band, and the dates. Outside the window there is no Next: dates only; once forms have closed, 'Lists & notices \u2192'",
     "Step 2: first name (as on the birth certificate), last name (optional), date of birth with the child's age on the Class's reference date and, when outside the rule, that the school will decide; gender: Girl, Boy, Transgender",
-    "Step 4: address, locality (optional) and pincode; an entry-level form asks the locality on 'Your points' instead",
-    "Step 4: address, locality (optional) and pincode",
+    "Step 4: address and pincode; an entry-level form asks the locality on 'Your points'",
     "'Your points' (entry level only): the locality, chosen from the school's list with its band and points, or 'My locality isn't on the list' and typed (placed in a band by the school when it checks the address proof); 'Girl child: 5 points, from your child's details.' for a girl; 'What else applies to your child': each other criterion with its points (a tick, or First child / Second child / Neither), with its details when ticked (a brother's or sister's name and Section; which parent studied or works here and the year they left) and where its proof comes from; a group's claim that earns no points says so; 'Which seats is your child applying for?' with the general seats and each group the child now qualifies for; and 'Your points, if the school confirms them: 90 of 95.', with notes for a typed locality and for seats filled by lottery",
-    "Step 5: first school or not; if not, the current or last school, board, last Class, last result and whether the Transfer Certificate is issued or will come later; anything about the latest results (optional); Class X board, roll number, marks and stream for Class XI; the parent's transfer for a Class that takes only transferred families",
+    "Step 5: first school or not; if not, the current or last school, board, last Class, last result and whether the Transfer Certificate is issued or will come later; Class X board, roll number, marks and stream for Class XI; the parent's transfer for a Class that takes only transferred families",
     "Step 6, Documents (all optional; 'you can also bring them to the school'; files aren't kept if you leave the page): the child's photo, the birth certificate (up to two pages) and, for a child who has been to school, the latest report card (up to three) and the Transfer Certificate (up to two, 'it can come later'); each with 'Choose file' (then 'Add page'), the file's name and size, and 'Remove'; a file that isn't JPEG, PNG or PDF, or is over 10 MB, is refused at once in words; for an entry-level form, 'Proof for your points': proof of address, of a parent's studies, of first or second child, of single parenthood or of community, for each claim made, with the originals to bring later",
-    "Step 7: APAAR ID, PEN and Aadhaar, all optional, each with 'Rather not say'; the child, Class and session to check ('This is a waiting-list entry.' when it is), and how many documents will upload; the declaration; 'Send' or 'Join waiting list' ('Uploading (1 of 3)\u2026' while the files go); for an entry-level form, 'Points claimed: 90 of 95, in the seats for brothers and sisters.'",
+    "Step 7: the child, Class and session to check ('This is a waiting-list entry.' when it is), and how many documents will upload; two ticks, that what is written is true and that the parent or guardian agrees to the details and papers being used, with 'How we use them' under the second; 'Send' or 'Join waiting list' ('Uploading (1 of 3)\u2026' while the files go); for an entry-level form, 'Points claimed: 90 of 95, in the seats for brothers and sisters.'",
     "After sending: 'Application sent.' or 'You're on the waiting list.' with why, the reference number (ADM-XXXX-XXXX) to keep, whether a confirmation email went to the family's sign-in email, what happens next, a note when the age is outside the rule, 'Documents received: \u2026' (or that some didn't upload, with 'Retry upload', or that they couldn't be taken and should be brought to the school), and 'New application'; for an entry-level application, that the school checks each claim against the originals and the day of the first list",
     "Problems beside each field, such as 'Enter a 10-digit Indian mobile number.', 'Enter the 6-digit pincode.', 'Add an email for this person, or choose someone else.'; and after sending, 'Something in the form needs another look\u2026', 'This Class has just stopped taking applications\u2026', 'Too many forms from this phone just now\u2026', 'We couldn't check that you're a person\u2026' or 'Couldn't send just now\u2026'. On the last step, the 'I'm not a robot' check shows a box only when Cloudflare is unsure.",
     "No header and no links. For an unknown school, the app's 'page not found'; if the form can't be read, 'The form isn't available just now.'; with no session at all, 'The school isn't taking applications here yet.'",
@@ -18703,73 +18702,67 @@
      "label": "A session (step 1)",
      "does": "Chooses the session, when more than one is offered",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:486"
+     "at": "app/apply/[school]/ApplyForm.tsx:527"
     },
     {
      "label": "A Class (step 1)",
      "does": "Chooses the Class applied for; it decides between the admission form and the waiting list",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:501"
+     "at": "app/apply/[school]/ApplyForm.tsx:560"
     },
     {
      "label": "Next",
      "does": "Checks the step and moves on, or says beside each field what is missing",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:748"
+     "at": "app/apply/[school]/ApplyForm.tsx:789"
     },
     {
      "label": "Back",
      "does": "Goes to the step before, keeping what was typed",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:751"
+     "at": "app/apply/[school]/ApplyForm.tsx:793"
     },
     {
      "label": "Choose file / Add page (step 6)",
      "does": "Opens the phone's or computer's file picker for that document; a file that isn't JPEG, PNG or PDF, or is over 10 MB, is refused at once",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:824"
+     "at": "app/apply/[school]/ApplyForm.tsx:854"
     },
     {
      "label": "Remove (a chosen file)",
      "does": "Takes the file off the form before it is sent",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:801"
+     "at": "app/apply/[school]/ApplyForm.tsx:843"
     },
     {
-     "label": "Rather not say",
-     "does": "Declines an identity number; the box for it goes",
+     "label": "The two ticks",
+     "does": "Confirms the information is true, and agrees to the school and Rahat using the details and papers; both are needed to send",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:974"
-    },
-    {
-     "label": "The declaration",
-     "does": "Confirms the information is true; needed to send",
-     "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:732"
+     "at": "app/apply/[school]/ApplyForm.tsx:758"
     },
     {
      "label": "Send / Join waiting list",
      "does": "Checks every step, then sends the form; the server decides between the application and the waiting list from the Class's state at that moment, saves it, emails the family's sign-in address, and gives one-time upload links; the phone then uploads each chosen file straight to the private bucket and has what arrived recorded. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/apply/[school], then app/api/apply/[school]/documents",
-     "at": "app/apply/[school]/ApplyForm.tsx:786"
+     "at": "app/apply/[school]/ApplyForm.tsx:789"
     },
     {
      "label": "Start again",
      "does": "Clears what was kept on this phone from an earlier visit",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:434"
+     "at": "app/apply/[school]/ApplyForm.tsx:475"
     },
     {
      "label": "New application",
      "does": "Starts a new form, keeping the parents and home for a brother or sister",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:418"
+     "at": "app/apply/[school]/ApplyForm.tsx:458"
     },
     {
      "label": "Retry upload",
      "does": "Uploads again the files that didn't go, through the same one-time links, and has what arrived recorded",
      "calls": "app/api/apply/[school]/documents",
-     "at": "app/apply/[school]/ApplyForm.tsx:412"
+     "at": "app/apply/[school]/ApplyForm.tsx:452"
     }
    ],
    "leadsTo": [
@@ -18777,7 +18770,7 @@
      "label": "Lists & notices \u2192",
      "to": "/apply/[school]/lists",
      "when": "An entry Class (Nursery, KG or Class I) is chosen after its forms have closed",
-     "at": "app/apply/[school]/ApplyForm.tsx:1051"
+     "at": "app/apply/[school]/ApplyForm.tsx:1036"
     },
     {
      "label": "Check status \u2192",
@@ -18789,7 +18782,7 @@
      "label": "Check status \u2192",
      "to": "/apply/[school]/status",
      "when": "On the confirmation, with the reference filled in",
-     "at": "app/apply/[school]/ApplyForm.tsx:412"
+     "at": "app/apply/[school]/ApplyForm.tsx:411"
     }
    ],
    "access": [

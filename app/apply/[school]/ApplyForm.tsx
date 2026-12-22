@@ -768,7 +768,7 @@ export default function ApplyForm({
               <details className="text-[15px] leading-[1.55] text-text">
                 <summary className="cursor-pointer underline underline-offset-4 decoration-muted/60">{copy.finish.dataUse.label}</summary>
                 <ul className="mt-2 flex flex-col gap-1.5">
-                  {copy.finish.dataUse.lines.map((line) => (
+                  {[...copy.finish.dataUse.lines, ...(isEntry(klass) ? [copy.finish.dataUse.published] : [])].map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
