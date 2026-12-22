@@ -258,6 +258,7 @@
     "20261222120000_paying_fees_online.sql": "sha256:9313384bb348db253d7a59e3b8c88e212cd3d8436953abe3bb35e92d1820a6d5",
     "20261222130000_families_and_the_medical_room_record_health.sql": "sha256:b6c65cacfe69fb5d78c66f82a82eeb43f247f480091f7b8e824771e6ccd88aad",
     "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4",
+    "20261222150000_the_rahat_team_types_its_code_before_the_database_lets_it_in.sql": "sha256:dc85aa4383298633d39b541990e03c4079ff2bf2f86ddb2199c6fe651d878007",
     "20261222170000_office_types_a_childs_apaar_id_and_pen.sql": "sha256:61b4533553e46460f2b654337175d41f28d5a4fcc4348d0403a5da4472aa7398"
   }
 }
