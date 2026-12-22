@@ -15,7 +15,9 @@
 -- with how many of each kind will go. She confirms him, or keeps him with a
 -- reason ("Court case") and is asked again 90 days later. If she does
 -- neither, Mr Rao (principal) hears a number from 31 March, and from 30 April
--- Rahat's team sees "Sunrise School, 1 child" and calls the school.
+-- Rahat's team sees "Sunrise School, 1 child" and calls the school. She has 30
+-- days to answer before anyone else hears, also about a child who was already
+-- past his day when Rahat first asked her.
 --
 -- THIS MIGRATION DELETES NOTHING. The deletion is a migration of its own,
 -- after Harsh has settled what else goes; until it is live no screen offers
@@ -34,14 +36,20 @@
 --      or 'keep' (with the reason and the day Rahat asks again), who decided
 --      and when, and how it ended. One stands at a time; the others stay as a
 --      record. Read by the admin; written only through §4.
+--      leaver_details_asked, one row for each child who waits for the admin,
+--      with the night Rahat's clock first found him waiting. It is what
+--      lateness is counted from, and the clock takes it away once the admin
+--      has answered.
 --   §3 child_details_due_on(): the day a child's details are due. The latest
 --      of three: his last day and the school's months; seven days after his
---      family stops reading his pages; and twelve months after the last
---      message, staff note or health note written about him, so that nothing
---      written after he left goes inside its own year. Null while he is at
---      the school, so a child who comes back is on no list.
+--      family stops reading his pages; and twelve months after the last thing
+--      written about him (child_details_last_written(): a message, a staff
+--      note, his father's reply to a notice, a correction of his allergies),
+--      so that nothing written after he left goes inside its own year. Null
+--      while he is at the school, so a child who comes back is on no list.
 --      leaver_details_on(): a school's list on a day: every child due within
---      30 days or already due, and whether he is waiting, confirmed or kept.
+--      30 days or already due, whether he is waiting, confirmed or kept, and
+--      the day he counts as late from.
 --      A Confirm counts only for the last day and the due day the admin saw:
 --      when the office corrects his last day, or the school keeps details
 --      longer, he is asked about again.
@@ -49,16 +57,22 @@
 --      never the words.
 --   §4 confirm_leaver_details(), keep_leaver_details() and
 --      take_back_leaver_details(): the admin's alone. One press confirms every
---      child ticked or none, and a child who is not on the list is refused.
+--      child ticked or none. It carries the last day and the due day her page
+--      showed for each, and is refused when a child is no longer on the list
+--      or his days have changed since.
 --   §5 Reads for the screens: leaver_details_due() (the admin's list),
 --      leaver_details_waiting() (how many wait, for the admin from 30 days
---      before and for the principal from the day itself, with no name), and
+--      before and for the principal from the day it is late, with no name), and
 --      leaver_details_late_schools() (Rahat's team: the schools 30 days late,
---      with a number and no child's name).
+--      with a number and no child's name). And note_leaver_details_asked(),
+--      which Rahat's clock will call each night once the reminders are on the
+--      screens; nothing calls it yet.
+--   §6 Two indexes, so that a child's working documents and doubts are found
+--      by the child and not by reading the whole school's.
 --
--- SAFE FOR THE APP DEPLOYED BEFORE IT. It widens a check, and adds a table and
--- functions that the deployed app never reads. Nothing a screen uses today
--- changes.
+-- SAFE FOR THE APP DEPLOYED BEFORE IT. It widens a check, and adds two tables,
+-- two indexes and functions that the deployed app never reads. Nothing a screen
+-- uses today changes.
 --
 -- Its reverse, supabase/reverse/20261225150000_leavers_details_due_to_be_deleted.sql,
 -- deletes the setting's rows and every decision, puts
@@ -209,45 +223,147 @@ create policy leaver_details_decisions_read on public.leaver_details_decisions
   for select to authenticated
   using (school_id in (select public.schools_i_admin()));
 
+-- One row for each child who waits for the admin, from the night the clock first
+-- found him waiting. A child who was already past his day when Rahat first asked
+-- (the school shortened its time, his last day was entered late, a Keep ran out)
+-- would otherwise be months late before the admin had a day to answer.
+create table public.leaver_details_asked (
+  student_id uuid primary key,
+  school_id uuid not null references public.schools(id) on delete cascade,
+  asked_on date not null,
+  foreign key (student_id, school_id) references public.students(id, school_id) on delete cascade
+);
+comment on table public.leaver_details_asked is
+  'Since which day the admin has been asked about each child who has left and waits for Confirm or Keep: what lateness is counted from. Rahat''s clock keeps it (note_leaver_details_asked()) and takes a row away once the admin has answered; 20261225150000.';
+create index leaver_details_asked_student_idx on public.leaver_details_asked (student_id, school_id);
+create index leaver_details_asked_school_idx on public.leaver_details_asked (school_id);
+alter table public.leaver_details_asked enable row level security;
+-- No grant and no policy: only the functions below read it.
+
 -- ─── §3 when a child is due, and what is held ────────────────────────────────
+
+-- The last moment anyone wrote something about him that goes with him. Rahat's
+-- own workings (its lines and patterns drawn from the notes) are not counted:
+-- they follow what a person wrote. Each table is found by the child, so a
+-- school's other rows are never read. A new table whose line in
+-- docs/leavers-details.md says it goes, in full or in part, is added here, or
+-- npm test fails (lib/leaving/stays-or-goes.test.ts). plpgsql, as the two that
+-- follow it are, because the list asks it once for each leaver and only plpgsql
+-- keeps the plan: 400 leavers in half a second, against 18 seconds.
+create function public.child_details_last_written(s uuid, stu uuid) returns timestamptz
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select max(written.at)
+    from (
+      -- Messages with his family, and between staff about him.
+      select max(greatest(r.sent_at, said.at)) as at
+      from (
+        select q.id from public.requests q where q.asker_student_id = stu and q.school_id = s
+        union
+        select q.id from public.requests q where q.about_student_id = stu and q.school_id = s
+        union
+        select rr.request_id from public.request_recipients rr where rr.student_id = stu and rr.school_id = s
+      ) his
+      join public.requests r on r.id = his.id
+      left join lateral (
+        select max(m.sent_at) as at from public.request_messages m where m.request_id = r.id and m.side <> 'rahat'
+      ) said on true
+      union all
+      select max(greatest(n.sent_at, nr.done_at, nr.replied_at))
+      from public.notice_recipients nr join public.notices n on n.id = nr.notice_id
+      where nr.student_id = stu and nr.school_id = s
+      union all
+      select max(f.given_at) from public.notice_files f where f.student_id = stu and f.school_id = s
+      union all
+      select max(c.answered_at) from public.meeting_cant_come c where c.student_id = stu and c.school_id = s
+      union all
+      -- Notes about him, and what his family was told of them.
+      select max(n.noted_at) from public.record_notes n where n.student_id = stu and n.school_id = s
+      union all
+      select max(greatest(t.sent_at, t.decided_at, t.wrong_at)) from public.note_tellings t where t.student_id = stu and t.school_id = s
+      union all
+      select max(greatest(t.sent_at, t.decided_at, t.wrong_at)) from public.pattern_tellings t where t.student_id = stu and t.school_id = s
+      union all
+      select max(greatest(r.written_at, r.changed_at, r.shared_at)) from public.remarks r where r.student_id = stu and r.school_id = s
+      union all
+      select max(greatest(p.noted_at, p.done_at)) from public.personal_memory p where p.student_id = stu and p.school_id = s
+      union all
+      select max(greatest(r.created_at, r.changed_at)) from public.rahat_reminders r where r.student_id = stu and r.school_id = s
+      union all
+      -- His health details.
+      select max(h.updated_at) from public.student_health h where h.student_id = stu and h.school_id = s
+      union all
+      select max(h.noted_at) from public.student_health_notes h where h.student_id = stu and h.school_id = s
+      union all
+      select max(c.updated_at) from public.student_emergency_contacts c where c.student_id = stu and c.school_id = s
+      union all
+      -- His daily attendance, leaves and early collections.
+      select max(greatest(a.marked_at, a.updated_at)) from public.attendance a where a.student_id = stu and a.school_id = s
+      union all
+      select max(w.sent_at) from public.attendance_warnings w where w.student_id = stu and w.school_id = s
+      union all
+      select max(greatest(l.told_at, l.shortened_at, l.withdrawn_at, l.reason_given_at)) from public.student_leaves l where l.student_id = stu and l.school_id = s
+      union all
+      select max(greatest(e.added_at, e.removed_at)) from public.early_collection_people e where e.student_id = stu and e.school_id = s
+      union all
+      select max(greatest(e.collected_at, e.in_error_at)) from public.early_collections e where e.student_id = stu and e.school_id = s
+      union all
+      -- What his family and the office said about his details and his leaving.
+      select max(greatest(l.told_at, l.settled_at, l.taken_back_at)) from public.child_leaving_notices l where l.student_id = stu and l.school_id = s
+      union all
+      select max(c.changed_at) from public.family_detail_changes c where c.student_id = stu and c.school_id = s
+      union all
+      select max(c.asked_at) from public.family_detail_checks c where c.student_id = stu and c.school_id = s
+      union all
+      select max(c.confirmed_at) from public.family_confirmations c where c.student_id = stu and c.school_id = s
+      union all
+      select max(c.asked_at) from public.family_confirm_asks c where c.student_id = stu and c.school_id = s
+      union all
+      select max(c.updated_at) from public.student_claims c where c.student_id = stu and c.school_id = s
+      union all
+      select max(c.updated_at) from public.identity_claims c where c.student_id = stu and c.school_id = s
+      union all
+      select max(v.updated_at) from public.verification_tasks v where v.student_id = stu and v.school_id = s
+      union all
+      -- Working documents filed under him.
+      select max(w.updated_at) from public.workspace_documents w where w.student_id = stu and w.school_id = s
+      union all
+      select max(l.created_at) from public.document_links l where l.school_id = s and l.entity_type = 'student' and l.entity_id = stu
+    ) written
+  );
+end;
+$$;
+revoke execute on function public.child_details_last_written(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.child_details_last_written(uuid, uuid) is
+  'The last moment anyone wrote something about a child that is deleted with his details: a message, a notice''s reply, a staff note, a health detail, a day of attendance, a leave, a detail his family changed, a working document filed under him. For child_details_due_on(), so nothing goes inside a year of being written; 20261225150000.';
 
 -- Kept through this day; they go the night after it, once confirmed.
 create function public.child_details_due_on(s uuid, stu uuid) returns date
-language sql stable security definer set search_path = '' as $$
-  select case when left_school.last_day is not null then greatest(
-    (left_school.last_day + make_interval(months => public.leaver_details_months(s)))::date,
-    -- Seven days after his family stops reading his pages: 90 days after his
-    -- last day unless the school chose another number.
-    left_school.last_day
-      + coalesce(
-          (select (ss.value #>> '{}')::numeric::integer from public.school_settings ss
-            where ss.school_id = s and ss.key = 'family_leaver_access_days'),
-          90)
-      + 7,
-    -- A year after the last thing anyone wrote about him.
-    ((
-      select max(written.at)
-      from (
-        select max(m.sent_at) as at
-        from public.requests r
-        join public.request_messages m on m.request_id = r.id and m.side <> 'rahat'
-        where r.school_id = s
-          and (r.asker_student_id = stu or r.about_student_id = stu
-               or exists (select 1 from public.request_recipients rr where rr.request_id = r.id and rr.student_id = stu))
-        union all
-        select max(n.noted_at) from public.record_notes n where n.school_id = s and n.student_id = stu
-        union all
-        select max(h.noted_at) from public.student_health_notes h where h.school_id = s and h.student_id = stu
-      ) written
-    ) at time zone 'Asia/Kolkata' + interval '12 months')::date
-  ) end
-  from (select public.child_recorded_last_day(s, stu) as last_day) left_school;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select case when left_school.last_day is not null then greatest(
+      (left_school.last_day + make_interval(months => public.leaver_details_months(s)))::date,
+      -- Seven days after his family stops reading his pages: 90 days after his
+      -- last day unless the school chose another number.
+      left_school.last_day
+        + coalesce(
+            (select (ss.value #>> '{}')::numeric::integer from public.school_settings ss
+              where ss.school_id = s and ss.key = 'family_leaver_access_days'),
+            90)
+        + 7,
+      -- A year after the last thing anyone wrote about him.
+      (public.child_details_last_written(s, stu) at time zone 'Asia/Kolkata' + interval '12 months')::date
+    ) end
+    from (select public.child_recorded_last_day(s, stu) as last_day) left_school
+  );
+end;
 $$;
 revoke execute on function public.child_details_due_on(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.child_details_due_on(uuid, uuid) is
-  'The day the details of a child who has left are due to be deleted, in India: the latest of his last day and the school''s months (leaver_details_months()), seven days after his family stops reading his pages, and twelve months after the last message, staff note or health note written about him; null while he is at the school (Harsh, 22 December 2026). They are kept through that day. For the functions of 20261225150000 only.';
+  'The day the details of a child who has left are due to be deleted, in India: the latest of his last day and the school''s months (leaver_details_months()), seven days after his family stops reading his pages, and twelve months after the last thing written about him (child_details_last_written()); null while he is at the school (Harsh, 22 December 2026). They are kept through that day. For the functions of 20261225150000 only.';
 
-create function public.leaver_details_on(p_school uuid, p_day date)
+-- p_students: only these children, for §4; every child when null.
+create function public.leaver_details_on(p_school uuid, p_day date, p_students uuid[] default null)
 returns table (
   student_id uuid,
   student_name text,
@@ -258,9 +374,9 @@ returns table (
   due_on date,
   -- 'waiting' for the admin, 'confirmed' or 'kept'.
   status text,
-  -- The day it became late from: the due day, or the day a Keep ran out or
-  -- was taken back when that is later.
-  asked_from date,
+  -- The day he counts as late from while he waits: the due day, or 30 days
+  -- after the admin was first asked about him when that is later.
+  late_from date,
   decided_by_name text,
   decided_at timestamptz,
   keep_reason text,
@@ -272,8 +388,10 @@ language sql stable security definer set search_path = '' as $$
     select distinct a.student_id
     from public.student_admissions a
     where a.school_id = p_school and a.entered_in_error_at is null
+      and (p_students is null or a.student_id = any (p_students))
       and (a.left_on + make_interval(months => public.leaver_details_months(p_school)))::date - 30 <= p_day
-  ), due as (
+  ), due as materialized (
+    -- Worked out once for each child, though every line below reads it.
     select o.student_id,
            public.child_recorded_last_day(p_school, o.student_id) as last_day,
            public.child_details_due_on(p_school, o.student_id) as due_on
@@ -281,7 +399,7 @@ language sql stable security definer set search_path = '' as $$
   )
   select st.id, st.full_name, st.admission_no, place.class_name, place.section_name,
          due.last_day, due.due_on, now_is.status,
-         greatest(due.due_on, kept.until_day),
+         greatest(due.due_on, coalesce(asked.asked_on, p_day) + 30),
          case when d.decision = 'keep' or now_is.status = 'confirmed' then d.decided_by_name end,
          case when d.decision = 'keep' or now_is.status = 'confirmed' then d.decided_at end,
          d.reason, d.ask_again_on
@@ -295,11 +413,7 @@ language sql stable security definer set search_path = '' as $$
       else 'waiting'
     end as status
   ) now_is
-  left join lateral (
-    select max(least(k.ask_again_on, (k.ended_at at time zone 'Asia/Kolkata')::date)) as until_day
-    from public.leaver_details_decisions k
-    where k.student_id = st.id and k.school_id = p_school and k.decision = 'keep'
-  ) kept on true
+  left join public.leaver_details_asked asked on asked.student_id = st.id and asked.school_id = p_school
   left join lateral (
     -- The last Section he was in.
     select l.name as class_name, sec.name as section_name
@@ -312,54 +426,62 @@ language sql stable security definer set search_path = '' as $$
   ) place on true
   where due.due_on - 30 <= p_day;
 $$;
-revoke execute on function public.leaver_details_on(uuid, date) from public, anon, authenticated, service_role;
-comment on function public.leaver_details_on(uuid, date) is
-  'A school''s children who have left and whose details are due to be deleted within 30 days of a day, or were due before it, and whether each waits for the admin, is confirmed or is kept. A Confirm counts only for the last day and the due day the admin saw; a Keep until the day Rahat asks again. For the functions of 20261225150000 only.';
+revoke execute on function public.leaver_details_on(uuid, date, uuid[]) from public, anon, authenticated, service_role;
+comment on function public.leaver_details_on(uuid, date, uuid[]) is
+  'A school''s children who have left and whose details are due to be deleted within 30 days of a day, or were due before it, whether each waits for the admin, is confirmed or is kept, and the day he counts as late from. A Confirm counts only for the last day and the due day the admin saw; a Keep until the day Rahat asks again. For the functions of 20261225150000 only.';
 
 create function public.leaver_details_counts(s uuid, stu uuid) returns jsonb
-language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object(
-    'health',
-      coalesce((select num_nonnulls(nullif(btrim(h.blood_group), ''), nullif(btrim(h.conditions), ''), nullif(btrim(h.allergies), ''),
-                                    nullif(btrim(h.medicines), ''), nullif(btrim(h.notes), ''))
-                from public.student_health h where h.school_id = s and h.student_id = stu), 0)
-      + (select count(*) from public.student_health_notes n where n.school_id = s and n.student_id = stu)
-      + (select count(*) from public.student_emergency_contacts c where c.school_id = s and c.student_id = stu),
-    -- A note changed by its writer is one note.
-    'staff_notes',
-      (select count(distinct n.chain_id) from public.record_notes n where n.school_id = s and n.student_id = stu),
-    'messages',
-      (select count(*)
-       from public.requests r
-       join public.request_messages m on m.request_id = r.id and m.side <> 'rahat'
-       where r.school_id = s
-         and (r.asker_student_id = stu
-              or exists (select 1 from public.request_recipients rr where rr.request_id = r.id and rr.student_id = stu))),
-    'attendance_days',
-      (select count(distinct a.day) from public.attendance a where a.school_id = s and a.student_id = stu)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select jsonb_build_object(
+      'health',
+        coalesce((select num_nonnulls(nullif(btrim(h.blood_group), ''), nullif(btrim(h.conditions), ''), nullif(btrim(h.allergies), ''),
+                                      nullif(btrim(h.medicines), ''), nullif(btrim(h.notes), ''))
+                  from public.student_health h where h.school_id = s and h.student_id = stu), 0)
+        + (select count(*) from public.student_health_notes n where n.school_id = s and n.student_id = stu)
+        + (select count(*) from public.student_emergency_contacts c where c.school_id = s and c.student_id = stu),
+      -- A note changed by its writer is one note.
+      'staff_notes',
+        (select count(distinct n.chain_id) from public.record_notes n where n.school_id = s and n.student_id = stu),
+      'messages',
+        (select count(*)
+         from (
+           select q.id from public.requests q where q.asker_student_id = stu and q.school_id = s
+           union
+           select rr.request_id from public.request_recipients rr where rr.student_id = stu and rr.school_id = s
+         ) his
+         join public.request_messages m on m.request_id = his.id and m.side <> 'rahat'),
+      'attendance_days',
+        (select count(distinct a.day) from public.attendance a where a.school_id = s and a.student_id = stu)
+    )
   );
+end;
 $$;
 revoke execute on function public.leaver_details_counts(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.leaver_details_counts(uuid, uuid) is
   'How many of each kind Rahat holds about a child who has left, for the admin''s list, never the words: health (the details filled in, the health notes and the emergency contacts), staff_notes, messages (with his family) and attendance_days. The deletion''s own migration replaces it with everything that migration removes. For leaver_details_due() only; 20261225150000.';
 
 -- ─── §4 the admin's Confirm, Keep and Take back ──────────────────────────────
-create function public.confirm_leaver_details(p_school uuid, p_students uuid[]) returns integer
+
+-- p_children: [{"student_id": …, "last_day": "2027-03-31", "due_on": "2028-03-31"}],
+-- the days as the admin's page showed them when she pressed.
+create function public.confirm_leaver_details(p_school uuid, p_children jsonb) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_students uuid[];
   v_me uuid;
   v_name text;
-  v_listed integer;
-  v_done integer;
+  v_row record;
+  v_done integer := 0;
 begin
   if p_school is null or p_school not in (select public.schools_i_admin()) then
     raise exception 'only the school''s admin confirms that a leaver''s details are deleted'
       using errcode = 'insufficient_privilege';
   end if;
 
-  select array_agg(distinct x) into v_students from unnest(p_students) x where x is not null;
+  select array_agg(distinct c.student_id) into v_students
+  from jsonb_to_recordset(p_children) as c(student_id uuid) where c.student_id is not null;
   if v_students is null then
     raise exception 'tick at least one child' using errcode = 'invalid_parameter_value', hint = 'none';
   end if;
@@ -369,40 +491,45 @@ begin
   where st.id = any (v_students) and st.school_id = p_school
   order by st.id for no key update;
 
-  select count(*) into v_listed
-  from public.leaver_details_on(p_school, v_today) l where l.student_id = any (v_students);
-  if v_listed <> cardinality(v_students) then
-    raise exception 'one of these children is no longer on the list'
-      using errcode = 'check_violation', hint = 'not_due';
-  end if;
-
   v_me := public.my_staff_id(p_school);
   select coalesce(st.full_name, 'The admin') into v_name from public.staff st where st.id = v_me;
 
-  -- Those already confirmed stay as they are.
-  select array_agg(l.student_id) into v_students
-  from public.leaver_details_on(p_school, v_today) l
-  where l.student_id = any (v_students) and l.status <> 'confirmed';
-  if v_students is null then
-    return 0;
-  end if;
+  for v_row in
+    select c.student_id, l.last_day, l.due_on, l.status,
+           (c.last_day, c.due_on) is not distinct from (l.last_day, l.due_on) as as_shown
+    from (
+      select distinct x.student_id, x.last_day, x.due_on
+      from jsonb_to_recordset(p_children) as x(student_id uuid, last_day date, due_on date)
+      where x.student_id is not null
+    ) c
+    left join public.leaver_details_on(p_school, v_today, v_students) l on l.student_id = c.student_id
+    order by l.status nulls first, c.student_id
+  loop
+    if v_row.status is null then
+      raise exception 'one of these children is no longer on the list'
+        using errcode = 'check_violation', hint = 'not_due';
+    end if;
+    if not v_row.as_shown then
+      raise exception 'the days of one of these children have changed since the list was opened'
+        using errcode = 'check_violation', hint = 'changed';
+    end if;
+    -- One already confirmed stays as he is.
+    continue when v_row.status = 'confirmed';
 
-  update public.leaver_details_decisions d
-     set ended_at = clock_timestamp(), ended_because = 'decided_again', ended_by_staff_id = v_me, ended_by_name = v_name
-   where d.student_id = any (v_students) and d.school_id = p_school and d.ended_at is null;
-
-  insert into public.leaver_details_decisions (school_id, student_id, decision, last_day, due_on, decided_by_staff_id, decided_by_name)
-  select p_school, l.student_id, 'delete', l.last_day, l.due_on, v_me, v_name
-  from public.leaver_details_on(p_school, v_today) l
-  where l.student_id = any (v_students);
-  get diagnostics v_done = row_count;
+    update public.leaver_details_decisions d
+       set ended_at = clock_timestamp(), ended_because = 'decided_again', ended_by_staff_id = v_me, ended_by_name = v_name
+     where d.student_id = v_row.student_id and d.school_id = p_school and d.ended_at is null;
+    insert into public.leaver_details_decisions (school_id, student_id, decision, last_day, due_on, decided_by_staff_id, decided_by_name)
+    values (p_school, v_row.student_id, 'delete', v_row.last_day, v_row.due_on, v_me, v_name);
+    v_done := v_done + 1;
+  end loop;
   return v_done;
 end;
 $$;
-revoke execute on function public.confirm_leaver_details(uuid, uuid[]) from public, anon, service_role;
-grant execute on function public.confirm_leaver_details(uuid, uuid[]) to authenticated;
-comment on function public.confirm_leaver_details(uuid, uuid[]) is
-  'The school''s admin confirms that the details of these children who have left are deleted once due (Harsh, 22 December 2026): all of them or none, each on the list now (leaver_details_on()). Returns how many were newly confirmed; one already confirmed stays as it is. It deletes nothing itself; 20261225150000.';
+revoke execute on function public.confirm_leaver_details(uuid, jsonb) from public, anon, service_role;
+grant execute on function public.confirm_leaver_details(uuid, jsonb) to authenticated;
+comment on function public.confirm_leaver_details(uuid, jsonb) is
+  'The school''s admin confirms that the details of these children who have left are deleted once due (Harsh, 22 December 2026): all of them or none, each on the list now (leaver_details_on()) with the last day and the due day the admin''s page showed. Returns how many were newly confirmed; one already confirmed stays as it is. It deletes nothing itself; 20261225150000.';
 
 create function public.keep_leaver_details(p_student uuid, p_reason text) returns date
 language plpgsql security definer set search_path = '' as $$
@@ -427,7 +554,7 @@ begin
   end if;
 
   select l.last_day, l.due_on into v_listed
-  from public.leaver_details_on(v_school, v_today) l where l.student_id = p_student;
+  from public.leaver_details_on(v_school, v_today, array[p_student]) l;
   if v_listed.due_on is null then
     raise exception 'this child is no longer on the list' using errcode = 'check_violation', hint = 'not_due';
   end if;
@@ -491,7 +618,7 @@ returns table (
   last_day date,
   due_on date,
   status text,
-  asked_from date,
+  late_from date,
   decided_by_name text,
   decided_at timestamptz,
   keep_reason text,
@@ -500,7 +627,7 @@ returns table (
 )
 language sql stable security definer set search_path = '' as $$
   select l.student_id, l.student_name, l.admission_no, l.class_name, l.section_name, l.last_day, l.due_on, l.status,
-         l.asked_from, l.decided_by_name, l.decided_at, l.keep_reason, l.ask_again_on,
+         l.late_from, l.decided_by_name, l.decided_at, l.keep_reason, l.ask_again_on,
          public.leaver_details_counts(p_school, l.student_id)
   from public.leaver_details_on(p_school, (now() at time zone 'Asia/Kolkata')::date) l
   where p_school in (select public.schools_i_admin())
@@ -512,9 +639,9 @@ comment on function public.leaver_details_due(uuid) is
   'The admin''s list of children who have left and whose details are due to be deleted within 30 days or already are (leaver_details_on()), with how many of each kind will go (leaver_details_counts()); no row for anyone else; 20261225150000.';
 
 create function public.leaver_details_waiting(p_school uuid)
-returns table (reads_as text, children integer, asked_from date)
+returns table (reads_as text, children integer, late_from date)
 language sql stable security definer set search_path = '' as $$
-  select me.reads_as, count(*)::integer, min(l.asked_from)
+  select me.reads_as, count(*)::integer, min(l.late_from)
   from (
     select case
       when p_school in (select public.schools_i_admin()) then 'admin'
@@ -524,27 +651,55 @@ language sql stable security definer set search_path = '' as $$
   cross join lateral public.leaver_details_on(p_school, (now() at time zone 'Asia/Kolkata')::date) l
   where me.reads_as is not null
     and l.status = 'waiting'
-    and (me.reads_as = 'admin' or l.asked_from <= (now() at time zone 'Asia/Kolkata')::date)
+    and (me.reads_as = 'admin' or l.late_from <= (now() at time zone 'Asia/Kolkata')::date)
   group by me.reads_as;
 $$;
 revoke execute on function public.leaver_details_waiting(uuid) from public, anon, service_role;
 grant execute on function public.leaver_details_waiting(uuid) to authenticated;
 comment on function public.leaver_details_waiting(uuid) is
-  'How many leavers'' details wait for the admin''s Confirm or Keep, and since or from which day, for "Waiting for you": the admin''s from 30 days before the due day, the principal''s from the day itself, with no name; no row for anyone else or when none wait; 20261225150000.';
+  'How many leavers'' details wait for the admin''s Confirm or Keep, and the first day one counts as late, for "Waiting for you": the admin''s from 30 days before the due day, the principal''s from the day it is late, with no name; no row for anyone else or when none wait; 20261225150000.';
 
 create function public.leaver_details_late_schools()
-returns table (school_id uuid, name text, children integer, asked_from date)
+returns table (school_id uuid, name text, children integer, late_from date)
 language sql stable security definer set search_path = '' as $$
-  select sc.id, sc.name, count(*)::integer, min(l.asked_from)
+  select sc.id, sc.name, count(*)::integer, min(l.late_from)
   from public.schools sc
   cross join lateral public.leaver_details_on(sc.id, (now() at time zone 'Asia/Kolkata')::date) l
   where public.is_rahat_team()
     and l.status = 'waiting'
-    and l.asked_from + 30 <= (now() at time zone 'Asia/Kolkata')::date
+    and l.late_from + 30 <= (now() at time zone 'Asia/Kolkata')::date
   group by sc.id, sc.name
   order by 4, 2;
 $$;
 revoke execute on function public.leaver_details_late_schools() from public, anon, service_role;
 grant execute on function public.leaver_details_late_schools() to authenticated;
 comment on function public.leaver_details_late_schools() is
-  'For Rahat''s team only (is_rahat_team()): the schools where leavers'' details have waited 30 days or more for the admin''s Confirm or Keep, how many children and since which day, never a child''s name, so the team can call the school; 20261225150000.';
+  'For Rahat''s team only (is_rahat_team()): the schools where leavers'' details are 30 days late or more for the admin''s Confirm or Keep, how many children and late since which day, never a child''s name, so the team can call the school; 20261225150000.';
+
+create function public.note_leaver_details_asked(p_day date) returns integer
+language sql volatile security definer set search_path = '' as $$
+  with waiting as materialized (
+    select sc.id as school_id, l.student_id
+    from public.schools sc
+    cross join lateral public.leaver_details_on(sc.id, p_day) l
+    where l.status = 'waiting'
+  ), answered as (
+    -- Confirmed, kept, back at the school or not due any more: asked afresh if he waits again.
+    delete from public.leaver_details_asked a
+    where not exists (select 1 from waiting w where w.student_id = a.student_id)
+  ), first_asked as (
+    insert into public.leaver_details_asked (student_id, school_id, asked_on)
+    select w.student_id, w.school_id, p_day from waiting w
+    on conflict (student_id) do nothing
+    returning 1
+  )
+  select count(*)::integer from first_asked;
+$$;
+revoke execute on function public.note_leaver_details_asked(date) from public, anon, authenticated;
+grant execute on function public.note_leaver_details_asked(date) to service_role;
+comment on function public.note_leaver_details_asked(date) is
+  'For Rahat''s clock, once a night: notes the day the admin was first asked about each child who waits for Confirm or Keep, and forgets it once he no longer waits, so lateness is counted from when the admin could first answer. Returns how many are new; 20261225150000.';
+
+-- ─── §6 found by the child ───────────────────────────────────────────────────
+create index workspace_documents_student_idx on public.workspace_documents (student_id, school_id) where student_id is not null;
+create index verification_tasks_student_idx on public.verification_tasks (student_id, school_id) where student_id is not null;

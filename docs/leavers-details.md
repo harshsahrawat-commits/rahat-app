@@ -1,6 +1,6 @@
 ---
 purpose: What Rahat keeps about a child after he has left the school and what goes, the time each school sets for it, the admin's list of children who are due with Confirm and Keep, and the line every table that holds something about a child has in "Stays or goes"
-read_when: Adding a table that holds something about a child or his family (npm test fails until its line is here), changing the leaver_details_months setting, leaver_details_decisions, child_details_due_on(), child_details_kept_months() or the leaver_details functions, or building the deletion (#1715)
+read_when: Adding a table that holds something about a child or his family (npm test fails until its line is here), changing the leaver_details_months setting, leaver_details_decisions, leaver_details_asked, child_details_due_on(), child_details_last_written(), child_details_kept_months() or the leaver_details functions, or building the deletion (#1715)
 kind: living
 verified: 2026-12-22 at 4db6dd3
 ---
@@ -57,8 +57,13 @@ answers a parent who has not agreed yet.
 
 1. his last day and the school's months (31 March 2028 for Aarav);
 2. seven days after his family stops reading his pages;
-3. twelve months after the last message, staff note or health note written
-   about him, so nothing written after he left goes inside its own year.
+3. twelve months after the last thing written about him
+   (`child_details_last_written()`), so nothing written after he left goes
+   inside its own year. His father answers a notice on 20 June 2027, so
+   Aarav's day becomes 20 June 2028. It reads every table below that goes, in
+   full or in part; `npm test` fails when a new one is neither read there nor
+   named in `NOTHING_NEW_AFTER` (`lib/leaving/stays-or-goes.ts`) with the
+   reason nothing new can be written in it.
 
 The details are kept through that day. A child who is at the school has no
 such day: one who comes back leaves the list. So does one the office admitted
@@ -74,9 +79,11 @@ he is due, and how many of each kind would go (`health`, `staff_notes`,
 `messages`, `attendance_days`), never the words. Each child is one of three:
 
 - **waiting** for the admin;
-- **confirmed**: `confirm_leaver_details()` takes every child ticked, or none
-  if one of them is not on the list. A Confirm counts only for the last day
-  and the due day the admin saw: when either changes, Rahat asks again.
+- **confirmed**: `confirm_leaver_details()` takes every child ticked, or none.
+  The press carries the last day and the due day the admin's page showed for
+  each child, and is refused when a child has left the list or his days have
+  changed since the page was opened. A Confirm counts only for those days:
+  when either changes later, Rahat asks again.
 - **kept**: `keep_leaver_details()` needs a reason ("Court case") and holds
   for 90 days, after which Rahat asks again.
 
@@ -87,12 +94,22 @@ the database refuses them.
 
 ## When the admin does nothing
 
-Nothing goes. `leaver_details_waiting()` gives the number of children waiting
-to the admin from 30 days before the day and to the principal from the day
-itself, with no names. `leaver_details_late_schools()` gives Rahat's team the
-schools whose children have waited 30 days or more, as a name and a number,
-so the team can call. Whether anything more should happen waits for the owner
-(#1715).
+Nothing goes. The admin always has 30 days to answer before anyone else hears:
+a child counts as late from his due day, or from 30 days after the admin was
+first asked when that is later. That second day matters when a child is
+already past his day the first time Rahat asks, because the school shortened
+its time, his last day was entered late, or a Keep ran out. Rahat's clock
+notes each night who waits (`note_leaver_details_asked()`, one row a child in
+`leaver_details_asked`) and forgets it once the admin has answered; nothing
+calls it until the reminders are on the screens.
+
+- The admin: `leaver_details_waiting()` gives the number of children waiting,
+  from 30 days before the first is due.
+- The principal: the same number, with no names, from the day a child is late.
+- Rahat's team: `leaver_details_late_schools()` gives the schools that are 30
+  days late or more, as a name and a number, so the team can call.
+
+Whether anything more should happen waits for the owner (#1715).
 
 ## The check on the list below
 
@@ -149,6 +166,7 @@ emailed or downloaded, and papers sent to his new school.
 | identity_claims | part | The numbers that stand (APAAR ID, PEN, board registration) stay; earlier values and where each came from go. | our reading |
 | import_records | stays | Which Rahat record an imported child became, so a second import does not add him again. It holds no detail of his. | our reading |
 | issued_documents | stays | The transfer certificate, report cards and every other issued document. | the owner, 22 December 2026 |
+| leaver_details_asked | goes | Since which night the admin has been asked about him; it goes by itself once the admin has answered. | our reading |
 | leaver_details_decisions | stays | Who confirmed or kept, and when: how the school shows it did what it promised. | our reading |
 | marks | stays | His marks in every test. | the owner, 22 December 2026 |
 | meeting_cant_come | goes | His family's "I can't come" to a meeting. | with messages |

@@ -1,23 +1,30 @@
 -- Reverse of 20261225150000_leavers_details_due_to_be_deleted.sql: deletes
 -- every school's leaver_details_months setting, puts
 -- school_setting_is_valid() back as 20261222210000 left it, and drops the
--- table of what each admin decided with its functions. What the admins
--- confirmed or kept is lost; no child's details are touched.
+-- tables of what each admin decided and since when each was asked, with their
+-- functions and the two indexes. What the admins confirmed or kept is lost; no
+-- child's details are touched.
 
 set lock_timeout = '10s';
 
+drop index public.verification_tasks_student_idx;
+drop index public.workspace_documents_student_idx;
+
+drop function public.note_leaver_details_asked(date);
 drop function public.leaver_details_late_schools();
 drop function public.leaver_details_waiting(uuid);
 drop function public.leaver_details_due(uuid);
 drop function public.take_back_leaver_details(uuid);
 drop function public.keep_leaver_details(uuid, text);
-drop function public.confirm_leaver_details(uuid, uuid[]);
+drop function public.confirm_leaver_details(uuid, jsonb);
 drop function public.leaver_details_counts(uuid, uuid);
-drop function public.leaver_details_on(uuid, date);
+drop function public.leaver_details_on(uuid, date, uuid[]);
 drop function public.child_details_due_on(uuid, uuid);
+drop function public.child_details_last_written(uuid, uuid);
 drop function public.child_details_kept_months(uuid);
 drop function public.leaver_details_months(uuid);
 
+drop table public.leaver_details_asked;
 drop table public.leaver_details_decisions;
 
 delete from public.school_settings where key = 'leaver_details_months';

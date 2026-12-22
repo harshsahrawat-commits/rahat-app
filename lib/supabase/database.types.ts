@@ -8096,6 +8096,39 @@ export type Database = {
           },
         ]
       }
+      leaver_details_asked: {
+        Row: {
+          asked_on: string
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          asked_on: string
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          asked_on?: string
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leaver_details_asked_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaver_details_asked_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       leaver_details_decisions: {
         Row: {
           ask_again_on: string | null
@@ -15083,6 +15116,8 @@ export type Database = {
       child_details_due_on: { Args: { s: string; stu: string }; Returns: string }
       // Kept by hand: empty for whoever is neither the child's parent nor staff of his school.
       child_details_kept_months: { Args: { p_student: string }; Returns: number | null }
+      // Called only inside the leavers' list (no grant to anyone).
+      child_details_last_written: { Args: { s: string; stu: string }; Returns: string }
       child_emergency_card: {
         Args: { p_student: string }
         Returns: {
@@ -15328,7 +15363,7 @@ export type Database = {
       }
       confirm_cover: { Args: { p_items: Json; p_school: string }; Returns: string[] }
       confirm_entry_twins: { Args: { p_application_ids: string[] }; Returns: string }
-      confirm_leaver_details: { Args: { p_school: string; p_students: string[] }; Returns: number }
+      confirm_leaver_details: { Args: { p_children: Json; p_school: string }; Returns: number }
       correct_memory: {
         Args: { p_about_on?: string; p_body: string; p_due_on?: string; p_entry: string; p_key: string }
         Returns: string
@@ -16462,7 +16497,6 @@ export type Database = {
         Returns: {
           admission_no: string | null
           ask_again_on: string | null
-          asked_from: string
           class_name: string | null
           decided_at: string | null
           decided_by_name: string | null
@@ -16470,6 +16504,7 @@ export type Database = {
           goes: Json
           keep_reason: string | null
           last_day: string
+          late_from: string
           section_name: string | null
           status: string
           student_id: string
@@ -16479,8 +16514,8 @@ export type Database = {
       leaver_details_late_schools: {
         Args: Record<PropertyKey, never>
         Returns: {
-          asked_from: string
           children: number
+          late_from: string
           name: string
           school_id: string
         }[]
@@ -16490,17 +16525,17 @@ export type Database = {
       // Called only inside the leavers' list (no grant to anyone). Kept by
       // hand as nullable, as leaver_details_due above.
       leaver_details_on: {
-        Args: { p_day: string; p_school: string }
+        Args: { p_day: string; p_school: string; p_students?: string[] }
         Returns: {
           admission_no: string | null
           ask_again_on: string | null
-          asked_from: string
           class_name: string | null
           decided_at: string | null
           decided_by_name: string | null
           due_on: string
           keep_reason: string | null
           last_day: string
+          late_from: string
           section_name: string | null
           status: string
           student_id: string
@@ -16510,8 +16545,8 @@ export type Database = {
       leaver_details_waiting: {
         Args: { p_school: string }
         Returns: {
-          asked_from: string
           children: number
+          late_from: string
           reads_as: string
         }[]
       }
@@ -17034,6 +17069,8 @@ export type Database = {
         }
         Returns: string
       }
+      // Called only by Rahat's clock (service_role).
+      note_leaver_details_asked: { Args: { p_day: string }; Returns: number }
       note_visit: { Args: { p_school_id: string }; Returns: string | null }
       // Called only inside the tellings' functions (no grant to anyone).
       note_telling_section: {

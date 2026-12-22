@@ -58837,26 +58837,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       last_day: string;
       due_on: string;
       status: string;
-      asked_from: string;
+      late_from: string;
       decided_by_name: string | null;
       keep_reason: string | null;
       ask_again_on: string | null;
       goes: { health: number; staff_notes: number; messages: number; attendance_days: number };
     };
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
-    const LIST = `student_id, student_name, admission_no, class_name, section_name, last_day::text, due_on::text, status, asked_from::text,
+    const LIST = `student_id, student_name, admission_no, class_name, section_name, last_day::text, due_on::text, status, late_from::text,
                   decided_by_name, keep_reason, ask_again_on::text`;
     const rowOf = async <T extends QueryResultRow>(sql: string, params: unknown[] = []) => one(await client.query<T>(sql, params));
     /**
      * On the owner connection: the child left on this day, with the place that ended with it. A child due today left a
-     * year ago, before the made-up year 2026-27 began, so his admission and place are moved back with it; triggers are
-     * off for these writes only, as in yearReachesAhead().
+     * year ago, before the made-up year 2026-27 began, so his admission and place are moved back with it, and what this
+     * suite wrote about him minutes ago was written while he was at the school; triggers are off for these writes only,
+     * as in yearReachesAhead().
      */
     const leaves = async (day: string, student = s.stuPriA) => {
       await client.query("update students set full_name = 'Aarav Mehta' where id = $1", [s.stuPriA]);
       await client.query("set local session_replication_role = replica");
       await client.query("update student_admissions set admitted_on = least(admitted_on, $2::date - 200), left_on = $2::date, leaving_reason = 'Moved to Pune' where student_id = $1", [student, day]);
       await client.query("update enrollments set valid_from = least(valid_from, $2::date - 200), valid_to = $2::date, status = 'withdrawn' where student_id = $1", [student, day]);
+      await client.query("update attendance set marked_at = '2025-06-01', updated_at = '2025-06-01' where student_id = $1", [student]);
+      for (const table of ["student_health", "student_claims", "identity_claims", "verification_tasks"]) {
+        await client.query(`update ${table} set updated_at = '2025-06-01' where student_id = $1`, [student]);
+      }
+      await client.query("update document_links set created_at = '2025-06-01' where entity_type = 'student' and entity_id = $1", [student]);
       await client.query("set local session_replication_role = origin");
     };
     /** On the owner connection: the months the school chose, or none. */
@@ -58870,11 +58876,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     /** The list the signed-in person's page reads today. */
     const listed = async (school = S1) => (await client.query<Due>(`select ${LIST}, goes from leaver_details_due($1)`, [school])).rows;
     const waiting = async () =>
-      (await client.query<{ reads_as: string; children: number; asked_from: string }>("select reads_as, children, asked_from::text from leaver_details_waiting($1)", [S1])).rows;
+      (await client.query<{ reads_as: string; children: number; late_from: string }>("select reads_as, children, late_from::text from leaver_details_waiting($1)", [S1])).rows;
     const lateSchools = async () =>
-      (await client.query<{ school_id: string; name: string; children: number; asked_from: string }>("select school_id, name, children, asked_from::text from leaver_details_late_schools()")).rows;
-    const confirm = (students: string[], school = S1) =>
-      client.query<{ n: number }>("select confirm_leaver_details($1, $2) as n", [school, students]).then((r) => one(r).n);
+      (await client.query<{ school_id: string; name: string; children: number; late_from: string }>("select school_id, name, children, late_from::text from leaver_details_late_schools()")).rows;
+    type Ticked = { student_id: string; last_day: string; due_on: string };
+    /** What the signed-in person's page would send for these children: each with the days it shows now. */
+    const ticked = async (students: string[]): Promise<Ticked[]> => {
+      const shown = await listed();
+      return students.map((student_id) => {
+        const row = shown.find((r) => r.student_id === student_id);
+        return { student_id, last_day: row?.last_day ?? "2027-03-31", due_on: row?.due_on ?? "2028-03-31" };
+      });
+    };
+    const CONFIRM = "select confirm_leaver_details($1, $2::jsonb) as n";
+    const confirm = async (students: string[]) => one(await client.query<{ n: number }>(CONFIRM, [S1, JSON.stringify(await ticked(students))])).n;
+    /** On the owner connection: Rahat's clock, on the night of this day. */
+    const clockRuns = (on: string) => client.query("select note_leaver_details_asked($1::date)", [on]);
+    /** On the owner connection: the clock first found him waiting this many days ago. */
+    const askedSince = async (days: number) => {
+      await client.query("delete from leaver_details_asked");
+      await clockRuns(await day(`${TODAY} - ${days}`));
+    };
     const day = async (sql: string) => (await rowOf<{ d: string }>(`select (${sql})::date::text as d`)).d;
     // Cases that count from today use a school that keeps details for four years, so that a due day of 29 February has a
     // last day too, and the case holds on every day of the calendar.
@@ -58922,7 +58944,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     /** On the owner connection: a detail of each kind about Aarav, and no other, written while he was at the school. */
     const details = async (at = "2025-06-01 10:00+05:30") => {
       for (const table of ["student_health", "student_health_notes", "student_emergency_contacts"]) await client.query(`delete from ${table} where student_id = $1`, [s.stuPriA]);
-      await client.query("insert into student_health (school_id, student_id, allergies, blood_group) values ($1, $2, 'Peanuts', 'B+')", [S1, s.stuPriA]);
+      await client.query("insert into student_health (school_id, student_id, allergies, blood_group, updated_at) values ($1, $2, 'Peanuts', 'B+', $3)", [S1, s.stuPriA, at]);
       await healthNote(at);
       await staffNote(at);
       await familyMessages(at);
@@ -58946,7 +58968,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             last_day: "2027-03-31",
             due_on: "2028-03-31",
             status: "waiting",
-            asked_from: "2028-03-31",
+            late_from: "2028-03-31",
             decided_by_name: null,
             keep_reason: null,
             ask_again_on: null,
@@ -58982,7 +59004,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await leaves(await lastDayDueIn(26));
         const before = await heldAboutAarav();
         await as(ADM);
-        expect(await waiting()).toEqual([{ reads_as: "admin", children: 1, asked_from: await day(`${TODAY} + 26`) }]);
+        expect(await waiting()).toEqual([{ reads_as: "admin", children: 1, late_from: await day(`${TODAY} + 30`) }]);
         expect(await confirm([s.stuPriA])).toBe(1);
         const admin = (await rowOf<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [ADM, S1])).n;
         expect((await listed()).map((r) => [r.student_name, r.status, r.decided_by_name])).toEqual([["Aarav Mehta", "confirmed", admin]]);
@@ -59009,8 +59031,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const before = await heldAboutAarav();
         await client.query("update schools set name = 'Sunrise School' where id = $1", [S1]);
         await client.query("insert into rahat_team_members (user_id, full_name) values ($1, 'Rahat team') on conflict do nothing", [GPAR4]);
-        // The day before it is due: Mrs Kapoor only.
+        // She has been asked since the day he came on the list, 30 days before; the day before he is due, still only she is.
         await leaves(await lastDayDueIn(1));
+        await clockRuns(await day(`${TODAY} - 29`));
         await as(P1);
         expect(await waiting()).toEqual([]);
         await as(ADM);
@@ -59018,20 +59041,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // On the day: Mr Rao too, a number and no more.
         await as(null);
         await leaves(await lastDayDueIn(0));
+        await askedSince(30);
         await as(P1);
-        expect(await waiting()).toEqual([{ reads_as: "principal", children: 1, asked_from: await day(TODAY) }]);
+        expect(await waiting()).toEqual([{ reads_as: "principal", children: 1, late_from: await day(TODAY) }]);
         expect(await listed()).toEqual([]);
         await as(GPAR4);
         expect(await lateSchools()).toEqual([]);
         // 29 days late, then 30.
         await as(null);
         await leaves(await lastDayDueIn(-29));
+        await askedSince(59);
         await as(GPAR4);
         expect(await lateSchools()).toEqual([]);
         await as(null);
         await leaves(await lastDayDueIn(-30));
+        await askedSince(60);
         await as(GPAR4);
-        expect(await lateSchools()).toEqual([{ school_id: S1, name: "Sunrise School", children: 1, asked_from: await day(`${TODAY} - 30`) }]);
+        expect(await lateSchools()).toEqual([{ school_id: S1, name: "Sunrise School", children: 1, late_from: await day(`${TODAY} - 30`) }]);
         // Nobody else reads another school's lateness.
         for (const uid of [ADM, P1, TPRI, GPAR]) {
           await as(uid);
@@ -59087,8 +59113,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await waiting()).toEqual([]);
         await as(null);
         expect((await listOn(await day(`${TODAY} + 89`))).map((r) => r.status)).toEqual(["kept"]);
-        // Asked again on the 90th day, counted from that day, so nobody is told at once that it is 93 days late.
-        expect((await listOn(await day(`${TODAY} + 90`))).map((r) => [r.status, r.keep_reason, r.asked_from])).toEqual([["waiting", "Court case", await day(`${TODAY} + 90`)]]);
+        // Asked again on the 90th day, with 30 days to answer before anyone else hears, so nobody is told at once that it is 93 days late.
+        const again = await day(`${TODAY} + 90`);
+        await clockRuns(again);
+        for (const on of [again, await day(`${TODAY} + 95`)]) {
+          expect((await listOn(on)).map((r) => [r.status, r.keep_reason, r.late_from]), on).toEqual([["waiting", "Court case", await day(`${TODAY} + 120`)]]);
+        }
         expect(await heldAboutAarav()).toEqual(before);
       });
     });
@@ -59099,12 +59129,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await months(FOUR_YEARS);
         await leaves(await lastDayDueIn(5));
         await as(ADM);
+        const his = JSON.stringify(await ticked([s.stuPriA]));
         await confirm([s.stuPriA]);
         for (const uid of [P1, OFF, TPRI, GPAR, P2]) {
           await as(uid);
           expect(await listed(), uid).toEqual([]);
           expect((await client.query("select 1 from leaver_details_decisions")).rowCount, uid).toBe(0);
-          expect((await attempt("select confirm_leaver_details($1, $2)", [S1, [s.stuPriA]]))?.code, uid).toBe("42501");
+          expect((await attempt(CONFIRM, [S1, his]))?.code, uid).toBe("42501");
           expect((await attempt("select keep_leaver_details($1, 'Court case')", [s.stuPriA]))?.code, uid).toBe("42501");
           expect((await attempt("select take_back_leaver_details($1)", [s.stuPriA]))?.code, uid).toBe("42501");
         }
@@ -59128,10 +59159,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await leaves(await lastDayDueIn(8), s.stuPriB);
         await as(ADM);
         for (const stranger of [s.stuSec, s.stuS2, randomUUID()]) {
-          expect((await attempt("select confirm_leaver_details($1, $2)", [S1, [s.stuPriA, stranger]]))?.hint, stranger).toBe("not_due");
+          expect((await attempt(CONFIRM, [S1, JSON.stringify(await ticked([s.stuPriA, stranger]))]))?.hint, stranger).toBe("not_due");
         }
-        for (const nobody of [null, [], [null]]) {
-          expect((await attempt("select confirm_leaver_details($1, $2::uuid[])", [S1, nobody]))?.code, JSON.stringify(nobody)).toBe("22023");
+        for (const nobody of [null, "[]", "[null]", "{}", "[{}]"]) {
+          expect((await attempt(CONFIRM, [S1, nobody]))?.code, String(nobody)).toBe("22023");
         }
         expect((await client.query("select 1 from leaver_details_decisions")).rowCount).toBe(0);
         expect(await confirm([s.stuPriA, s.stuPriB, s.stuPriA])).toBe(2);
@@ -59160,6 +59191,68 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await months(60);
         expect(await listOn(due)).toEqual([]);
         expect((await listOn(await day(`${TODAY} + 7 + interval '12 months'`))).map((r) => r.status)).toEqual(["waiting"]);
+      });
+    });
+
+    it("Mrs Kapoor's page is open when the office corrects Aarav's last day: her Confirm is refused, because she never saw the new day, and nothing is confirmed", async () => {
+      await inTx(async (as) => {
+        await months(FOUR_YEARS);
+        await leaves(await lastDayDueIn(5));
+        await leaves(await lastDayDueIn(8), s.stuPriB);
+        await as(ADM);
+        const shown = await ticked([s.stuPriA, s.stuPriB]);
+        await as(null);
+        await leaves(await lastDayDueIn(7));
+        await as(ADM);
+        expect((await attempt(CONFIRM, [S1, JSON.stringify(shown)]))?.hint).toBe("changed");
+        // Nor does the right last day with another due day, or a child sent with no days at all.
+        const now = (await ticked([s.stuPriA]))[0]!;
+        for (const wrong of [{ ...now, due_on: shown[0]!.due_on }, { ...now, last_day: shown[0]!.last_day }, { student_id: s.stuPriA }]) {
+          expect((await attempt(CONFIRM, [S1, JSON.stringify([wrong])]))?.hint, JSON.stringify(wrong)).toBe("changed");
+        }
+        expect((await client.query("select 1 from leaver_details_decisions")).rowCount).toBe(0);
+        expect(await confirm([s.stuPriA, s.stuPriB])).toBe(2);
+      });
+    });
+
+    it("A school that shortens its time today finds a child who left long ago on its list: Mrs Kapoor has 30 days before Mr Rao hears, and 30 more before Rahat's team does", async () => {
+      await inTx(async (as) => {
+        await client.query("insert into rahat_team_members (user_id, full_name) values ($1, 'Rahat team') on conflict do nothing", [GPAR4]);
+        await months(FOUR_YEARS);
+        // Due 200 days ago by the school's new time.
+        await leaves(await lastDayDueIn(-200));
+        await as(ADM);
+        expect(await waiting()).toEqual([{ reads_as: "admin", children: 1, late_from: await day(`${TODAY} + 30`) }]);
+        for (const [askedFor, principal, team] of [
+          [0, 0, 0],
+          [29, 0, 0],
+          [30, 1, 0],
+          [59, 1, 0],
+          [60, 1, 1],
+        ] as const) {
+          await as(null);
+          await askedSince(askedFor);
+          // A later night does not start the count again.
+          await clockRuns(await day(TODAY));
+          await as(P1);
+          expect((await waiting()).length, `principal, ${askedFor} days`).toBe(principal);
+          await as(GPAR4);
+          expect((await lateSchools()).length, `team, ${askedFor} days`).toBe(team);
+        }
+        // A Confirm taken back, once a night has passed, is asked about afresh.
+        await as(ADM);
+        await confirm([s.stuPriA]);
+        await as(null);
+        await clockRuns(await day(TODAY));
+        expect((await client.query("select 1 from leaver_details_asked")).rowCount).toBe(0);
+        await as(ADM);
+        await client.query("select take_back_leaver_details($1)", [s.stuPriA]);
+        expect(await waiting()).toEqual([{ reads_as: "admin", children: 1, late_from: await day(`${TODAY} + 30`) }]);
+        // The clock's own table is nobody's to read.
+        for (const uid of [ADM, P1]) {
+          await as(uid);
+          expect((await attempt("select 1 from leaver_details_asked"))?.code, uid).toBe("42501");
+        }
       });
     });
 
@@ -59192,6 +59285,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await due()).toBe("2028-06-02");
         await healthNote("2027-06-09 10:00+05:30");
         expect(await due()).toBe("2028-06-09");
+        // The medical room corrects his allergies on 15 June.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update student_health set allergies = 'None', updated_at = '2027-06-15 10:00+05:30' where student_id = $1", [s.stuPriA]);
+        expect(await due()).toBe("2028-06-15");
+        // On 20 June, inside the 90 days his family still has, his father answers a notice sent in March.
+        const notice = await insId(
+          `insert into notices (school_id, request_key, audience, audience_label, student_id, title, body, asks_reply, level, sent_at, sent_on, sender_name, recipient_count)
+           values ($1, gen_random_uuid(), 'child', 'Aarav Mehta', $2, 'Library books', 'Please return two books.', true, 'waiting', '2027-03-20 10:00+05:30', '2027-03-20', 'Mrs Iyer', 1) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query("insert into notice_recipients (notice_id, school_id, student_id, on_rahat, reply_text, replied_at) values ($1, $2, $3, true, 'Returned today.', '2027-06-20 10:00+05:30')", [notice, S1, s.stuPriA]);
+        await client.query("set local session_replication_role = origin");
+        expect(await due()).toBe("2028-06-20");
         // Kabir's family still reads his pages for 365 days: seven days after the last of them.
         await leaves("2027-03-31", s.stuPriB);
         await client.query("alter table school_settings drop constraint school_settings_value_check");
@@ -59236,7 +59342,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.leaver_details_due(uuid)",
         "public.leaver_details_waiting(uuid)",
         "public.leaver_details_late_schools()",
-        "public.confirm_leaver_details(uuid, uuid[])",
+        "public.confirm_leaver_details(uuid, jsonb)",
         "public.keep_leaver_details(uuid, text)",
         "public.take_back_leaver_details(uuid)",
       ]) {
@@ -59247,11 +59353,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const fn of [
         "public.leaver_details_months(uuid)",
         "public.child_details_due_on(uuid, uuid)",
-        "public.leaver_details_on(uuid, date)",
+        "public.child_details_last_written(uuid, uuid)",
+        "public.leaver_details_on(uuid, date, uuid[])",
         "public.leaver_details_counts(uuid, uuid)",
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+      // Rahat's clock alone notes when the admin was first asked.
+      const clock = "public.note_leaver_details_asked(date)";
+      expect([await can("service_role", clock), await can("authenticated", clock), await can("anon", clock)]).toEqual([true, false, false]);
     });
   });
 

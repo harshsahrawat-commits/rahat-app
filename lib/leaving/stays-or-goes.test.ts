@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { liveTables, migrationsSql } from "./schema-people";
-import { readStaysOrGoes, staysOrGoesProblems, tablesNotSaid } from "./stays-or-goes";
+import { NOTHING_NEW_AFTER, readStaysOrGoes, staysOrGoesProblems, tablesNotDated, tablesNotSaid } from "./stays-or-goes";
 
 /** A document with the rows given, in the list's own layout. */
 function doc(rows: string[]): string {
@@ -89,8 +89,25 @@ describe("a line of the list is refused", () => {
   });
 });
 
+describe("nothing is deleted within a year of being written", () => {
+  const list = readStaysOrGoes(doc(["| notes | goes | His notes. | x |", "| visits | goes | Opening his page. | x |", "| remarks | part | Some of them. | x |", "| marks | stays | His marks. | x |"]));
+  const reads = (tables: string[]) =>
+    `create or replace function public.child_details_last_written(s uuid) returns timestamptz as $$\n${tables.map((t) => `select 1 from public.${t} x`).join(" union all ")};\n$$;\n`;
+
+  it("names a table that goes, in full or in part, when the due day does not wait for what is written in it", () => {
+    expect(tablesNotDated(list, reads(["notes"]), { visits: "nothing is written" })).toEqual(["remarks"]);
+    expect(tablesNotDated(list, reads(["notes", "remarks"]), {})).toEqual(["visits"]);
+  });
+
+  it("goes by the newest version of the function, and fails when there is none", () => {
+    expect(tablesNotDated(list, reads(["notes", "remarks", "visits"]) + reads(["remarks", "visits"]), {})).toEqual(["notes"]);
+    expect(() => tablesNotDated(list, "create table public.notes (id uuid);", {})).toThrow(/child_details_last_written/);
+  });
+});
+
 describe("Rahat's own database and its list of what stays and what goes", () => {
-  const tables = liveTables(migrationsSql(join(process.cwd(), "supabase", "migrations")));
+  const migrations = migrationsSql(join(process.cwd(), "supabase", "migrations"));
+  const tables = liveTables(migrations);
   const list = readStaysOrGoes(readFileSync(join(process.cwd(), "docs", "leavers-details.md"), "utf8"));
   const rule = (table: string) => list.find((r) => r.table === table)?.rule;
 
@@ -100,6 +117,11 @@ describe("Rahat's own database and its list of what stays and what goes", () => 
 
   it("has no line that is wrong, doubled or about a table that is gone", () => {
     expect(staysOrGoesProblems(list, tables)).toEqual([]);
+  });
+
+  it("waits a year after the last thing written about a child in every table that goes, or says why nothing new can be written there", () => {
+    expect(tablesNotDated(list, migrations)).toEqual([]);
+    for (const table of Object.keys(NOTHING_NEW_AFTER)) expect(["goes", "part"], table).toContain(rule(table));
   });
 
   it("keeps report cards and marks, the transfer certificate and other issued documents, and fee receipts, as the owner chose", () => {

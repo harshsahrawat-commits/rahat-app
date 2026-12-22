@@ -15,6 +15,12 @@
  * conversation, a receipt's line at its payment) goes or stays with that row
  * and has no line of its own.
  *
+ * tablesNotDated() keeps the other promise: nothing is deleted within a year
+ * of being written. The database works out the last thing written about a child
+ * (child_details_last_written(), migration 20261225150000), and a table whose
+ * line says it goes must be read there, or be named in NOTHING_NEW_AFTER with
+ * the reason it cannot hold anything new once he has left.
+ *
  * Pure: the caller reads the files.
  */
 
@@ -70,6 +76,28 @@ export function tablesAboutChildren(tables: Tables): string[] {
 export function tablesNotSaid(tables: Tables, list: readonly StaysOrGoesRow[]): string[] {
   const listed = new Set(list.map((r) => r.table));
   return tablesAboutChildren(tables).filter((t) => !listed.has(t));
+}
+
+/** Tables that go, in full or in part, and that child_details_last_written() does not read, with the reason. */
+export const NOTHING_NEW_AFTER: Readonly<Record<string, string>> = {
+  child_note_lines: "Rahat's own lines, which repeat notes that are read",
+  child_pattern_checks: "Rahat's own nightly look at notes that are read",
+  child_patterns: "Rahat's own patterns, drawn from notes that are read",
+  habit_visits: "someone opening his page writes nothing about him, and the visit goes after 90 days",
+  leaver_details_asked: "the clock's own row, which goes once the admin has answered",
+  meeting_invites: "a family that has left is invited to no meeting",
+  students: "his Aadhaar number is taken when he is admitted",
+};
+
+const LAST_WRITTEN = /create (?:or replace )?function public\.child_details_last_written\(/g;
+
+/** The tables whose line says they go, in full or in part, and whose rows the due day does not wait a year for. */
+export function tablesNotDated(list: readonly StaysOrGoesRow[], migrations: string, leftOut: Readonly<Record<string, string>> = NOTHING_NEW_AFTER): string[] {
+  const start = [...migrations.matchAll(LAST_WRITTEN)].at(-1)?.index;
+  if (start === undefined) throw new Error("supabase/migrations has no child_details_last_written()");
+  const body = migrations.slice(start, migrations.indexOf("$$;", start));
+  const read = new Set([...body.matchAll(/\b(?:from|join) public\.([a-z_]+)/g)].map((m) => m[1]!));
+  return list.filter((r) => (r.rule === "goes" || r.rule === "part") && !read.has(r.table) && !(r.table in leftOut)).map((r) => r.table);
 }
 
 /** What is wrong with the list's lines, in their order; an empty list means every line is sound. */

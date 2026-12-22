@@ -573,6 +573,7 @@ whose access has closed.
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_year_rules | set_by | staff | kept | A record of who did it, kept with their name. |  |
+| leaver_details_asked | student_id | child | kept | Since which night the admin has been asked about his details a year after he left. The clock removes the row once the admin has answered ([a leaver's details](leavers-details.md)). | `note_leaver_details_asked()` |
 | leaver_details_decisions | student_id | child | kept | What the admin decided about deleting his details a year after he left; a child who comes back is on no list, and what was decided stays as a record ([a leaver's details](leavers-details.md)). | `leaver_details_on()` |
 | leaver_details_decisions | decided_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
 | leaver_details_decisions | ended_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
