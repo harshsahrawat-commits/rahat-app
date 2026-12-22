@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { REMARK_TIDY_EFFORT, REMARK_TIDY_MODEL } from "@/lib/ai-models";
 import { maskName, tidyRemarkWith, type TidyClaude } from "./tidy";
 
 function claude(answer: (sent: string) => string) {
@@ -14,6 +15,12 @@ function claude(answer: (sent: string) => string) {
   };
   return { sent, client };
 }
+
+describe("the model Tidy runs on", () => {
+  it("is Opus 5.5 at low effort, as the owner picked from the test on 22 December 2026", () => {
+    expect([REMARK_TIDY_MODEL, REMARK_TIDY_EFFORT]).toEqual(["claude-opus-5-5", "low"]);
+  });
+});
 
 describe("tidying a remark about Aarav Mehta", () => {
   it("does not send the child's name to the model, and puts it back as the teacher wrote it", async () => {

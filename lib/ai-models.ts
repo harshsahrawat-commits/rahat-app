@@ -247,13 +247,13 @@ export const FILE_SORT_EFFORT = "medium";
 /**
  * The model that tidies the grammar and language of a teacher's remark when
  * they press Tidy (lib/remarks/tidy.ts; the owner, 5 December 2026, audit
- * F-074). A placeholder until the owner picks from the test on the bank of
- * remarks (`npm run remarks:tidy`): the button is off until then
- * (remarkTidyEnabled()).
+ * F-074). The owner picked it on 22 December 2026 from the test on the bank of
+ * remarks (`npm run remarks:tidy`): 48 of 50 in each of four runs, against 45
+ * to 47 for Haiku at any effort and 42 for Sonnet.
  */
-export const REMARK_TIDY_MODEL: string = DEFAULT_MODEL;
+export const REMARK_TIDY_MODEL: string = "claude-opus-5-5";
 
-/** Sent with REMARK_TIDY_MODEL: she waits for the answer, so "low" until the test says otherwise. */
+/** Sent with REMARK_TIDY_MODEL: she waits for the answer, about a second at "low". */
 export const REMARK_TIDY_EFFORT: "low" | "medium" | "high" = "low";
 
 /**

@@ -146,8 +146,8 @@ the paperwork pipeline (#210). The drafter's code was retired on 30 October
 owner). Decided by Harsh on 5 December 2026 (audit F-074): Rahat may only tidy
 a remark's grammar and language, keeping its meaning: the Tidy button on the
 write box, one direct model call whose answer code checks before the teacher
-sees it (`lib/remarks/tidy.ts`), off until the owner picks its model from the
-test on its bank of remarks. Persistent memory is built as rows in Rahat with a copy in
+sees it (`lib/remarks/tidy.ts`), on Opus 5.5 at low effort, which the owner
+picked from the test on its bank of remarks (22 December 2026). Persistent memory is built as rows in Rahat with a copy in
 Supermemory ([memory](memory.md)); communication between people is built
 ([requests](communication.md); audit F-288). The feature inventory and existing
 dependencies are in
