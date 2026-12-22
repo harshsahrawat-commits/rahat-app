@@ -62,6 +62,13 @@ describe("the fee pages", () => {
     expect(page).toMatch(/<Concessions school=\{school\} plan=\{plan\} \/>\s*<\/>\s*\)\}\s*<IncomeTax school=\{school\} sessions=\{taxHeads\} [^\n]*\/>\s*<\/div>/);
   });
 
+  it("the Fee plan: each fee sends what the page showed beside the answer, so Mr Arun's Save on an older page never undoes a colleague's Not counted (#1653)", () => {
+    const page = src(pages["the Fee plan"]);
+    // What was shown and the radio that shows it name the same head and say yes and no the same way round (markFeesForTax() compares them).
+    expect(page).toMatch(/<input type="hidden" name=\{`was-\$\{h\.id\}`\} value=\{h\.counts === null \? "" : h\.counts \? "yes" : "no"\} \/>/);
+    expect(page).toMatch(/<input type="radio" name=\{`head-\$\{h\.id\}`\} value=\{value\} defaultChecked=\{h\.counts === \(value === "yes"\)\}/);
+  });
+
   it("a child who left the school two years ago: Mr Arun, who keeps fees, still reaches the child's fees page, from the child's record", () => {
     const record = src(path.join("..", "students", "[studentId]", "page.tsx"));
     expect(record).toMatch(/keepsFeesAt\(actor\)/);
