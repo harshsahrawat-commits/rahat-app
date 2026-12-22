@@ -25650,6 +25650,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               "insert into sections (school_id, session_id, class_level_id, name, capacity) select school_id, session_id, class_level_id, $2, 40 from sections where id = $1 returning id",
               [s.secPriA, name],
             );
+          /** Inside inTx: as hintFrom, but the save is finished as a commit finishes it, so the checks kept for its
+           * end (a place ended while a move waits) run too, as whoever is signed in. */
+          const hintAtSave = async (sql: string, params: unknown[] = []) => {
+            await client.query("savepoint at_save");
+            try {
+              await client.query(sql, params);
+              await client.query("set constraints all immediate");
+              await client.query("set constraints all deferred");
+              await client.query("release savepoint at_save");
+              return "no error";
+            } catch (e) {
+              await client.query("rollback to savepoint at_save");
+              await client.query("set constraints all deferred");
+              return (e as PgError).hint ?? "no hint";
+            }
+          };
 
           it("Meera's move to 3-B planned for three days ahead changes nothing until then: her place stays in 3-A, the school's staff see the plan, her family and another school do not", async () => {
             await inYear(async (as) => {
@@ -25820,24 +25836,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             });
           });
 
-          it("at the moment of the move the database checks again: a child whose leaving is recorded or whose record is archived, a place changed since, or a school year ended calls the plan off with its reason, and she is not moved", async () => {
+          // A recorded leaving calls the plan off at once (the next cases but one); the job's own check catches an archived record.
+          it("at the moment of the move the database checks again: a child whose record is archived, a place changed since, or a school year ended calls the plan off with its reason, and she is not moved", async () => {
             const cases: {
               label?: string;
               reason: string;
               run: number;
               setUp: (as: (uid: string | null) => Promise<void>) => Promise<string>;
             }[] = [
-              {
-                reason: "left",
-                run: 3,
-                setUp: async (as) => {
-                  await asPlacer(as);
-                  const id = await plan(s.enrPriA, s.secPriB, 3);
-                  await as(null);
-                  await client.query(`select public.withdraw_student($1, ${TODAY} + 1, 'Moving to Pune')`, [s.stuPriA]);
-                  return id;
-                },
-              },
               {
                 label: "archived",
                 reason: "left",
@@ -26014,7 +26020,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             });
           });
 
-          it("while Meera's move to 3-B waits, someone placing in 3-A and 3-C only can neither end her place nor give her another, someone who places nowhere is refused as not theirs to do and told nothing of the plan, someone placing in 3-A and 3-B can end it, and the office can record that she leaves; nobody signed in gives a child a second place this year from a later day, while a new child's first place may start next week", async () => {
+          it("while Meera's move to 3-B waits, someone placing in 3-A and 3-C only can neither end her place nor give her another, someone who places nowhere is refused as not theirs to do and told nothing of the plan, someone placing in 3-A and 3-B can end it, and the office can record that she leaves but not end her place alone; nobody signed in gives a child a second place this year from a later day, while a new child's first place may start next week", async () => {
             await inYear(async (as) => {
               const secC = await newSection("C");
               await as(ADM);
@@ -26032,8 +26038,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               // A place written by hand for the same child and year, in a Section, from a day counted from today.
               const PLACE = `insert into enrollments (school_id, student_id, admission_id, section_id, valid_from)
                              select school_id, student_id, admission_id, $2, ${TODAY} + $3::int from enrollments where id = $1`;
+              // An ended place is checked at the end of the save, as a commit ends it.
               await as(TSEC);
-              expect(await hintFrom(END_TODAY, [s.enrPriA])).toBe("move_is_planned");
+              expect(await hintAtSave(END_TODAY, [s.enrPriA])).toBe("move_is_planned");
               // Her place in 3-A is open, so a second one is refused in the guard's own words.
               expect(await hintFrom(PLACE, [s.enrPriA, secC, 1])).toBe("already_placed");
 
@@ -26058,25 +26065,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               await client.query("savepoint could_call_off");
               await givePlacing(s.secPriB);
               await as(TSEC);
-              expect(await hintFrom(END_TODAY, [s.enrPriA])).toBe("no error");
+              expect(await hintAtSave(END_TODAY, [s.enrPriA])).toBe("no error");
               // Ending it does not call the plan off, so no new place is given her while it waits.
               expect(await hintFrom(PLACE, [s.enrPriA, secC, 1])).toBe("move_is_planned");
               await client.query("rollback to savepoint could_call_off");
 
-              // The office records that she leaves tomorrow; the job calls the plan off on its day.
-              await client.query("savepoint leaving");
+              // The office, who admits children but places none, may not end her place on its own while the plan
+              // waits; recording that she leaves tomorrow ends it, and calls the plan off there and then.
               await as(OFF);
-              expect(await hintFrom(`select public.withdraw_student($1, ${TODAY} + 1, 'Moving to Pune')`, [s.stuPriA])).toBe("no error");
-              await as(null);
-              expect(await runAt(3, "00:05")).toEqual({ done: 0, called_off: 1, kept: 0 });
+              expect(await hintAtSave(END_TODAY, [s.enrPriA])).toBe("move_is_planned");
+              await client.query("savepoint leaving");
+              expect(await hintAtSave(`select public.withdraw_student($1, ${TODAY} + 1, 'Moving to Pune')`, [s.stuPriA])).toBe("no error");
               expect(await planOf(first)).toMatchObject({ status: "called_off", reason: "left" });
+              await as(null);
+              expect(await runAt(3, "00:05")).toEqual({ done: 0, called_off: 0, kept: 0 });
               await client.query("rollback to savepoint leaving");
 
               // Once the plan is called off her place may be ended, but no place this year starts after today: that is a plan.
               await as(ADM);
               await client.query("select public.call_off_section_move($1)", [first]);
               await as(TSEC);
-              expect(await hintFrom(END_TODAY, [s.enrPriA])).toBe("no error");
+              expect(await hintAtSave(END_TODAY, [s.enrPriA])).toBe("no error");
               expect(await hintFrom(PLACE, [s.enrPriA, secC, 1])).toBe("move_ahead_is_planned");
 
               // A child admitted today is placed for the first time from next week.
@@ -26085,6 +26094,74 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               await client.query(`select public.admit_student($1, $2, ${TODAY})`, [newcomer, s.lvl3]);
               await as(OFF);
               expect(await hintFrom(`select public.place_student($1, $2, ${TODAY} + 5)`, [newcomer, s.secPriA])).toBe("no error");
+            });
+          });
+
+          it("the office records that Meera leaves today: her move to 3-B planned for three days ahead is called off at once, in the office's name; admitted again from tomorrow, she is given a place in 3-C from tomorrow by the teacher who places children in 3-C only, and the job makes nothing on the plan's day", async () => {
+            await inYear(async (as) => {
+              const secC = await newSection("C");
+              await as(ADM);
+              const first = await plan(s.enrPriA, s.secPriB, 3);
+              await as(OFF);
+              expect(await hintAtSave(`select public.withdraw_student($1, ${TODAY}, 'Moving to Pune')`, [s.stuPriA])).toBe("no error");
+              expect(await planOf(first)).toMatchObject({ status: "called_off", reason: "left" });
+              await as(null);
+              expect(
+                one(
+                  await client.query<{ n: number }>(
+                    `select count(*)::int as n from events
+                      where action = 'student.move_called_off' and payload->>'plan_id' = $1 and payload->>'reason' = 'left'
+                        and actor_id = (select id from staff where user_id = $2 and school_id = $3)`,
+                    [first, OFF, S1],
+                  ),
+                ).n,
+              ).toBe(1);
+              await client.query(
+                `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+                 values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.place', true, 'section', $3, '2026-04-01')`,
+                [S1, TSEC, secC],
+              );
+              await as(OFF);
+              await client.query(`select public.admit_student($1, $2, ${TODAY} + 1)`, [s.stuPriA, s.lvl3]);
+              // Her place from before the leaving was under the other admission: this is her first place of this one.
+              await as(TSEC);
+              expect(await hintAtSave(`select public.place_student($1, $2, ${TODAY} + 1)`, [s.stuPriA, secC])).toBe("no error");
+              await as(null);
+              expect(await runAt(3, "00:05")).toEqual({ done: 0, called_off: 0, kept: 0 });
+              expect(await placesOf(s.stuPriA)).toEqual([
+                [s.secPriA, "before", 0],
+                [secC, 1, null],
+              ]);
+            });
+          });
+
+          it("while Meera's move to 3-B waits this year, the admin gives her next year's Section from its first day: a plan for this year holds no place in another", async () => {
+            await inYear(async (as) => {
+              // School 1's 2027-28, made here when no earlier case has made it, from the day after this year (stretched
+              // to reach ahead) ends.
+              await client.query(
+                `insert into academic_sessions (school_id, name, starts_on, ends_on)
+                 select $1, '2027-28', cur.ends_on + 1, cur.ends_on + 366 from academic_sessions cur
+                  where cur.id = $2 and not exists (select 1 from academic_sessions where school_id = $1 and name = '2027-28')`,
+                [S1, s.sess1],
+              );
+              const next = one(
+                await client.query<{ id: string; starts: string }>(
+                  "select id, starts_on::text as starts from academic_sessions where school_id = $1 and name = '2027-28'",
+                  [S1],
+                ),
+              );
+              const nextYear = await insSection(S1, next.id, s.lvl3, "A");
+              await as(ADM);
+              const first = await plan(s.enrPriA, s.secPriB, 3);
+              expect(
+                await hintAtSave(
+                  `insert into enrollments (school_id, student_id, admission_id, section_id, valid_from)
+                   select school_id, student_id, admission_id, $2, $3::date from enrollments where id = $1`,
+                  [s.enrPriA, nextYear, next.starts],
+                ),
+              ).toBe("no error");
+              expect(await planOf(first)).toMatchObject({ status: "waiting" });
             });
           });
 

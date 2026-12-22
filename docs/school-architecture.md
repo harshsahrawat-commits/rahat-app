@@ -1245,9 +1245,8 @@ place changes before the day, so the family's pages show the Section the child
 is in, and the hourly `pg_cron` job `rahat-section-moves` makes it with
 `move_student()` at five past midnight in India on its day
 (`carry_out_section_moves()`). At that moment the database checks again: a
-child whose leaving is recorded or whose record is archived, a place changed
-since, or a school year that has ended calls the plan off, with the reason
-kept on it; a move it refuses (attendance already taken in the old Section
+child whose record is archived, a place changed since, or a school year that
+has ended calls the plan off, with the reason kept on it; a move it refuses (attendance already taken in the old Section
 that day) keeps waiting, with the refusal and the number of tries for its
 planner to see, and a later run makes it from its own day, while the other
 moves due that day are made. Removing the Section a plan waits for calls the
@@ -1255,19 +1254,23 @@ plan off at once (`section_gone`). Anyone who could plan it may call a waiting
 plan off before its day (`call_off_section_move()`), and only they may replace
 it with a second plan. While it waits, nobody signed in moves the child or
 gives them another place that school year until it is called off
-(`move_is_planned`), and the place it starts from is ended only by someone who
-could call it off, or by the office recording that the child leaves the
-school, after which the job calls it off on its day (`left`); so nobody else
-ends a plan they could not call off. These checks hold where places are
-written as well as in `move_student()` (`enrollments_keep_planned_moves`,
-after the guard on places, so a place outside the year or overlapping another
-is still refused in those words; a write the table rules refuse is left to
-them), and a move and a plan for the same child made at the same moment wait
-for each other (`enrollments_child_turn`). The school's staff read plans as they read places
+(`move_is_planned`; a place in another school year, such as next year's
+Section, is not held), and a save that ends the place it starts from is
+refused, at its end, unless whoever made it could call the plan off
+(`enrollments_place_ended_under_a_plan`); so nobody else ends a plan they could
+not call off. Recording that the child leaves the school calls the plan off at
+once (`left`), so the office's leaving goes through while the office ending the
+place alone does not, and a child admitted again before the plan's day is
+placed like any other. These checks hold where places are written as well as
+in `move_student()` (`enrollments_keep_planned_moves`, after the guard on
+places, so a place outside the year or overlapping another is still refused in
+those words; a write the table rules refuse is left to them), and a move and a
+plan for the same child made at the same moment wait for each other
+(`enrollments_child_turn`). The school's staff read plans as they read places
 (`section_move_plans`), never a family, and nobody signed in writes one
 directly, moves a child from a later day, or adds a second place in a school
 year from a later day (`move_ahead_is_planned`); a child's first place of a
-year may start on any day. No screen plans a move yet.
+year, or of an admission after coming back, may start on any day. No screen plans a move yet.
 
 ### Protecting the admin account
 
