@@ -114,7 +114,10 @@ export default function PaperSlip({ school, noticeId, studentId, name }: { schoo
           busy={busy}
           onClick={() => {
             if (busy) return;
+            // The photo box opens empty next time, so nothing chosen here may be saved later unseen.
             setOpen(false);
+            setFile(null);
+            setAnswer(null);
             setError(null);
           }}
         >

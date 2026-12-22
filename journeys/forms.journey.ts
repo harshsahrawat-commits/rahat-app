@@ -67,9 +67,17 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
 
   // Aarav's family returned the printed slip signed in ink. Tarun follows his class's answers, so he records it.
   const waiting = tarun.getByRole("region", { name: "Families who haven't done it" });
-  await step("Step 4: Beside Aarav under Families who haven't done it, Tarun presses Signed on paper, chooses the slip's photo and Gave consent, and saves", async () => {
-    await waiting.getByRole("button", { name: `Signed on paper: ${child}` }).click();
+  await step("Step 4: Beside Aarav under Families who haven't done it, Tarun presses Signed on paper, chooses a photo and cancels; opened again, the photo is gone, so Save asks for one; he chooses the slip's photo and Gave consent, and saves", async () => {
+    const open = waiting.getByRole("button", { name: `Signed on paper: ${child}` });
     const slip = waiting.getByRole("group", { name: `${child}'s slip signed in ink` });
+    // A photo chosen and then cancelled is not saved later for this child: Cancel clears it.
+    await open.click();
+    await slip.getByLabel("Photo").setInputFiles({ name: "wrong-slip.jpg", mimeType: "image/jpeg", buffer: SLIP_PHOTO });
+    await slip.getByRole("button", { name: "Cancel", exact: true }).click();
+    await open.click();
+    await slip.getByRole("radio", { name: "Gave consent" }).check();
+    await slip.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(slip.getByRole("alert")).toHaveText("Choose a photo or scan of the signed slip.");
     await slip.getByLabel("Photo").setInputFiles({ name: "slip.jpg", mimeType: "image/jpeg", buffer: SLIP_PHOTO });
     await slip.getByRole("radio", { name: "Gave consent" }).check();
     await slip.getByRole("button", { name: "Save", exact: true }).click();
