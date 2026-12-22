@@ -535,8 +535,15 @@ export const CHECK_WORDS = {
   number: "Number",
   issuedOn: "Issued on",
   replacedBy: "Replaced by",
-  // A leaving child's progress record and cover page are Rahat's own documents (docs/leaving.md), not a school format.
-  kinds: { report_card: "Report card", progress_record: "Progress record", transfer_cover: "School transfer package (cover page)", ...SCHOOL_DOCUMENT_KIND_NAMES } as Record<string, string>,
+  // A leaving child's progress record and cover page (docs/leaving.md), and a fee receipt and its cancellation (docs/fees.md), are Rahat's own documents, not a school format.
+  kinds: {
+    report_card: "Report card",
+    progress_record: "Progress record",
+    transfer_cover: "School transfer package (cover page)",
+    fee_receipt: "Fee receipt",
+    fee_cancellation: "Fee receipt cancellation",
+    ...SCHOOL_DOCUMENT_KIND_NAMES,
+  } as Record<string, string>,
   compare: "Compare this with the paper in front of you. If the number or the date differ, the paper is not the one the school issued.",
   askNewer: "Ask the family or the school for the newer document.",
   notFound: "Rahat has no issued document with this code. Check that you typed it as printed.",

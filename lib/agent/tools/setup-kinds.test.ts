@@ -189,7 +189,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     expect(await said({ person: "Sunita", ability: null })).toMatchObject({ notFound: "Ask the admin which ability." });
     expect(await said({ person: "Sunita", ability: "health.see", section: "9-Z" })).toMatchObject({ notFound: expect.stringContaining("9-Z") });
     // A feature not built is not an ability the bar can name.
-    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "fees.manage" })).toThrow();
+    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "transport.manage" })).toThrow();
   });
 
   it("ends one of a person's abilities on its last day", async () => {
