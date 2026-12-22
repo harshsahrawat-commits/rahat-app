@@ -241,6 +241,13 @@
     "20261221140000_last_years_teacher_takes_on_nothing.sql": "sha256:ea4f75c8bc51119be396958488f2c6cd835bbb959d697c4713f5bce43737d246",
     "20261221160000_holidays_inside_a_leave.sql": "sha256:55e2775f29ba5debb385b6921b4628173b688a3eafcf87131141d223209a6c09",
     "20261221200000_only_the_family_and_medical_room_change_a_childs_details.sql": "sha256:9dc669ec3ab01b808d719f91b3bcf8eb392d05732de688f5e4c6b4907c673ec9",
-    "20261222110000_families_change_their_childs_details.sql": "sha256:11c1462f0be98e5d3673437dd48e6c601d2d0559ba09017ea1412659f1a3d229"
+    "20261221220000_record_nothing_of_parents_visits.sql": "sha256:7c47910d47b4a6d1f2a37d5e43c2820a629f6062536b2e840e25115755c22072",
+    "20261221230000_issue_tick_for_each_document_kind.sql": "sha256:70f10163816f2164f650103abb30a978f5b7ca749397bc5b0d9f8b16035ce0a9",
+    "20261221233000_only_the_rahat_team_signs_in_with_a_password.sql": "sha256:29eb9f2393deb8233f7d42b5bebda8f1c9a5f420ca090fe8e69fda10c674b09f",
+    "20261221235000_school_rules_in_the_menu.sql": "sha256:ecfbddbfee3690bc76c87566a98542387a0c35ea34d5c091c8940c2f28b22633",
+    "20261222010000_fee_plan_and_what_each_child_owes.sql": "sha256:1d4040171cd3d70ed64acc778530fb8ab187e7d40f6a56cad8e9b5cf4bff59ef",
+    "20261222030000_fees_in_the_menu.sql": "sha256:2375318c680fa5cbf853a25f6bcdfba0b06f109812685da1c3edb33520beee81",
+    "20261222040000_teachers_see_health_without_recording_it.sql": "sha256:4d72054494827fc7f470a615d272d2041538f94c40e4fc7fbd350017a2046097",
+    "20261222110000_families_change_their_childs_details.sql": "sha256:e53ac5b01b2de7b0e6a21382dced7b6582097fa2f1b7be507135b9e66eec7184"
   }
 }

@@ -122,23 +122,26 @@ describe("what the Issue panel starts from for Mr Khan's relieving letter (L11b)
     createMockSupabase({
       user: { id: ME },
       responses: {
-        "rpc.is_admin": { data: isAdmin, error: null },
-        "rpc.documents_may_issue": { data: true, error: null },
+        "rpc.documents_may_issue_kind": { data: isAdmin, error: null },
+        "rpc.documents_kinds_i_issue": { data: ["certificate", "letter", "circular", "form", "other"], error: null },
         "staff.select": { data: { id: KHAN, full_name: "Imran Khan", email: null }, error: null },
       },
     });
 
-  it("check 2: a letter about Mr Khan, which the admin may issue", async () => {
+  it("check 2: a letter about Mr Khan, which whoever holds 'Issue relieving letters' may issue (by default the admin)", async () => {
     const db = relieving(true);
     expect(await readIssueStart(db as never, { schoolId: SCHOOL, layoutId: null, studentId: null, staffId: KHAN })).toEqual({
       mayIssue: true,
+      kinds: ["letter"],
       kind: "letter",
       layoutName: null,
       child: null,
       staff: { id: KHAN, name: "Imran Khan" },
     });
-    // Who may issue a letter about a member of staff is the admin alone (start_issue()), so the panel asks is_admin(), not who may issue for children.
-    expect(db.calls.some((c) => c.table === "rpc.documents_may_issue")).toBe(false);
+    // Who may issue a letter about a member of staff is whoever holds "Issue relieving letters" (start_issue(),
+    // 20261221230000), so the panel asks for that tick, not which kinds may be issued for children.
+    expect(db.callsFor("rpc.documents_may_issue_kind")[0]!.args[0]).toEqual({ s: SCHOOL, p_student: null, p_kind: "letter", p_about_staff: true });
+    expect(db.calls.some((c) => c.table === "rpc.documents_kinds_i_issue")).toBe(false);
   });
 
   it("the principal, who may issue the school's other documents, is not offered Issue for Mr Khan's relieving letter", async () => {
@@ -149,6 +152,15 @@ describe("what the Issue panel starts from for Mr Khan's relieving letter (L11b)
   it("a document about nobody starts as before, about no member of staff", async () => {
     const db = relieving(false);
     const start = await readIssueStart(db as never, { schoolId: SCHOOL, layoutId: null, studentId: null, staffId: null });
-    expect(start).toEqual({ mayIssue: true, kind: null, layoutName: null, child: null, staff: null });
+    expect(start).toEqual({ mayIssue: true, kinds: ["certificate", "letter", "circular", "form", "other"], kind: null, layoutName: null, child: null, staff: null });
+  });
+
+  it("check 4: Mr Verma (office), given only 'Issue certificates', is offered Issue as a certificate and nothing else; someone who may issue no kind is not offered Issue", async () => {
+    const only = (kinds: string[]) =>
+      createMockSupabase({ user: { id: ME }, responses: { "rpc.documents_kinds_i_issue": { data: kinds, error: null } } });
+    const verma = await readIssueStart(only(["certificate"]) as never, { schoolId: SCHOOL, layoutId: null, studentId: null, staffId: null });
+    expect(verma).toMatchObject({ mayIssue: true, kinds: ["certificate"] });
+    const nobody = await readIssueStart(only([]) as never, { schoolId: SCHOOL, layoutId: null, studentId: null, staffId: null });
+    expect(nobody).toMatchObject({ mayIssue: false, kinds: [] });
   });
 });

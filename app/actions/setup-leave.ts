@@ -425,3 +425,31 @@ export async function setLeaveYear(slug: string, choice: string): Promise<SetupR
   }
   return done();
 }
+
+/**
+ * Whether a holiday inside one leave counts as a day of it ("on" or "off";
+ * audit F-278 part 2, Harsh 9 December 2026). set_leave_holidays() decides
+ * when it holds, as set_leave_year() does: at once when no leave is counted,
+ * otherwise from the next leave year. It records the change itself.
+ */
+export async function setLeaveHolidays(slug: string, choice: string): Promise<SetupResult> {
+  const H = copy.year.errors;
+  const counts = choice === "on" ? true : choice === "off" ? false : undefined;
+  if (counts === undefined) return { ok: false, error: H.holidays, field: "value" };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const res = await actor.supabase.rpc("set_leave_holidays", { p_school: actor.schoolId, p_counts: counts });
+  if (res.error) {
+    switch (res.error.hint) {
+      case "leave_not_yours":
+        return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+      case "leave_holidays_choice":
+        return { ok: false, error: H.holidays, field: "value" };
+      default:
+        return failed("set_leave_holidays", res.error);
+    }
+  }
+  return done();
+}

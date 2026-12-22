@@ -716,14 +716,20 @@ language sql stable security definer set search_path = '' as $$
       -- The rest is the family's record.
       else who.admin or who.parent or who.family
     end
-    -- A line about a parent: the admin and pupils.family reach see it for
-    -- every link not denied, as child_family_contacts() shows them; the
-    -- family only for a parent whose link to the child is its own, so a
+    -- A line about a parent: the admin and pupils.family reach see it while
+    -- the parent's link to the child is not denied, as child_family_contacts()
+    -- shows them, so a parent who says "not mine" takes his lines with him;
+    -- the family only for a parent whose link to the child is its own, so a
     -- link the office made by mistake, or one still waiting for the parent's
     -- yes, shows the family nothing of that parent.
     and (
       f.guardian_id is null
-      or who.admin or who.family
+      or ((who.admin or who.family) and exists (
+        select 1
+        from public.student_guardians sg
+        where sg.student_id = p_student and sg.guardian_id = f.guardian_id
+          and sg.denied_at is null
+      ))
       or exists (
         select 1
         from public.student_guardians sg

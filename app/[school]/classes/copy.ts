@@ -124,6 +124,7 @@ export function classesWords(terms: Terms) {
     resultsLead: (subjects: number, tests: number) =>
       tests === 0 ? "None published yet" : `${subjects === 1 ? "1 subject" : `${subjects} subjects`}, ${tests === 1 ? "1 test" : `${tests} tests`}`,
     resultsLine: (latest: { subject: string; test: string } | null) => (latest ? `Latest: ${latest.subject}, ${latest.test}` : "A test shows once its teacher publishes it"),
+    // button-words-allow: the name Harsh gave this card (3 November 2026), kept whole
     termCard: "Attendance this term",
     termLead: (term: TermWords | null, percent: number | null) =>
       term === null ? "No term yet" : percent === null ? "Not taken yet" : `${shownPercent(percent)} present`,

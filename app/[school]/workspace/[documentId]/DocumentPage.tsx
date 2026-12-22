@@ -102,6 +102,7 @@ import type { LetterheadView } from "@/lib/documents/look";
 import type { Highlight } from "@/lib/documents/editor/highlights";
 import { RAHAT_WRITING, RAHAT_WROTE, type WritingDetail, type WroteDetail } from "@/lib/documents/rahat-writes";
 import { replaceableOf, type Replaceable } from "@/lib/documents/corrections";
+import { ISSUE_KINDS } from "@/lib/documents/issue";
 import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
 import type { SigningSuggestion } from "@/lib/admissions/leaving";
@@ -269,11 +270,15 @@ export default function DocumentPage({
   const [correctingId, setCorrectingId] = useState<string | null>(correcting?.id ?? null);
   // Once it is replaced, or no longer the person's to correct, the line about it goes.
   const correctingNow = mayIssue ? (replaceable.find((x) => x.id === correctingId) ?? null) : null;
-  // Everyone else who may edit a document sends it to be issued, unless it waits already.
-  // A letter about a member of staff (a relieving letter) is the admin's to issue, never sent to be issued (L11).
-  const maySend = canEdit && !mayIssue && !view.isTemplate && !view.staffId;
-  // Whoever may issue it, and did not send it, answers it.
-  const answering = waiting !== null && mayIssue && !waiting.sentByMe;
+  // Everyone else who may edit a document sends it to be issued, unless it waits already, and
+  // so does an issuer who may issue only some kinds (each kind has its own tick, migration 20261221230000).
+  // A letter about a member of staff (a relieving letter) is never sent to be issued (L11).
+  const issuesEveryKind = mayIssue && issueStart !== null && ISSUE_KINDS.every((k) => issueStart.kinds.includes(k));
+  const maySend = canEdit && !issuesEveryKind && !view.isTemplate && !view.staffId;
+  // Correct and Show family follow the copy's kind; a report card keeps the Section's own flow, as before.
+  const issuesKind = (kind: string) => kind === "report_card" || (issueStart?.kinds as readonly string[] | undefined)?.includes(kind) === true;
+  // Whoever may issue its kind, and did not send it, answers it.
+  const answering = waiting !== null && mayIssue && !waiting.sentByMe && issueStart !== null && issueStart.kinds.includes(waiting.kind);
   // A note sent back says where the document stands until it is sent again, or issued after all.
   const sentBack =
     request.sentBack && !issued.some((x) => x.printedAt && Date.parse(x.printedAt) > Date.parse(request.sentBack!.at)) ? request.sentBack : null;
@@ -740,7 +745,8 @@ export default function DocumentPage({
             </Button>
           ) : null}
           {/* The button stays while the panel is open, so the row beside the title keeps its place. */}
-          {mayIssue && issueStart && mode !== "stopped" && !collecting ? (
+          {/* While a request waits, only someone who issues its kind may issue the document (20261221230000). */}
+          {mayIssue && issueStart && mode !== "stopped" && !collecting && (waiting === null || answering) ? (
             <Button
               type="button"
               variant="secondary"
@@ -763,6 +769,7 @@ export default function DocumentPage({
               disabled={mode === "opening"}
               onClick={() => {
                 setSending(true);
+                setIssuing(false);
                 setLooking(null);
                 setNews(null);
               }}
@@ -981,12 +988,12 @@ export default function DocumentPage({
             <a href={`/api/issued/${entry.id}/pdf?school=${view.schoolId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
               {ISSUE_WORDS.download}
             </a>
-            {mayIssue && !entry.replacedBy && correctingNow?.id !== entry.id ? (
+            {mayIssue && issuesKind(entry.kind) && !entry.replacedBy && correctingNow?.id !== entry.id ? (
               <Button type="button" variant="secondary" onClick={() => startCorrecting(entry.id)}>
                 {ISSUE_WORDS.correct}
               </Button>
             ) : null}
-            {mayIssue && entry.studentId && !entry.shownToFamily && entry.kind !== "report_card" && askingShow !== entry.id ? (
+            {mayIssue && issuesKind(entry.kind) && entry.studentId && !entry.shownToFamily && entry.kind !== "report_card" && askingShow !== entry.id ? (
               <Button type="button" variant="secondary" onClick={() => setAskingShow(entry.id)}>
                 {ISSUE_WORDS.showFamily}
               </Button>

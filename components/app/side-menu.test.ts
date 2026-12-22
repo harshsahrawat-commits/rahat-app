@@ -219,6 +219,16 @@ describe("what the staff menu holds", () => {
     expect(layouts[0]).toMatch(/looksAfterSalaries=\{looksAfterSalaries\}/);
   });
 
+  it("gives whoever keeps fees, and the admin, Fees after Salaries and before School set-up, as the database answers it (the owner, 21 December 2026)", () => {
+    expect(menu).toMatch(/\{keepsFees \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/fees`\}[^>]*label=\{MENU_COPY\.fees\}/);
+    expect(menu.indexOf("/fees`")).toBeGreaterThan(menu.indexOf("/salaries`"));
+    expect(menu.indexOf("/fees`")).toBeLessThan(menu.indexOf("/admin`"));
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_keep_fees"\)/);
+    expect(reach).toMatch(/const keepsFees = !keeping\.error && \(keeping\.data \?\? \[\]\)\.includes\(schoolId\);/);
+    expect(layouts[0]).toMatch(/keepsFees=\{keepsFees\}/);
+    expect(MENU_COPY.fees).toBe("Fees");
+  });
+
   it("gives everyone My pay at the foot, after My memory and before My details", () => {
     // Not behind a condition: the comment before it is stripped to {}.
     expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/pay`\}/);
@@ -264,6 +274,14 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/workspace`\}/);
     expect(menu.indexOf("/workspace`")).toBeGreaterThan(menu.indexOf("/calendar`"));
     expect(menu.indexOf("/workspace`")).toBeLessThan(menu.indexOf("/admissions`"));
+  });
+
+  it("gives everyone School rules, after Leave and before Admissions (audit F-045; Harsh's answer a, 8 December 2026)", () => {
+    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/rules`\} icon=\{ScrollText\}/);
+    expect(menu.indexOf("/rules`")).toBeGreaterThan(menu.indexOf("/leave`"));
+    expect(menu.indexOf("/rules`")).toBeLessThan(menu.indexOf("/admissions`"));
+    expect(MENU_COPY.rules).toBe("School rules");
+    expect(currentPlace("/dev-school/rules", "dev-school")).toBe("rules");
   });
 
   it("offers the parent side to someone who is both, and never to the admin", () => {
@@ -324,7 +342,7 @@ describe("the bell beside the Rahat name (the owner, 26 October 2026)", () => {
 
   it("lists For your information under what is waiting, never in the count, and says when it couldn't be read", () => {
     expect(bell).toMatch(/\{!information \? \(\s*<p[^>]*>\{INFO_COPY\.failed\}/);
-    expect(bell).toMatch(/isNew=\{isNew \? isNew\(item\) : isNewTo\(item, information\.newSince\)\}/);
+    expect(bell).toMatch(/isNew=\{showDay \? false : isNewTo\(item, information\.newSince\)\}/);
     expect(bell).not.toMatch(/bellCount\([^)]*information/);
   });
 
@@ -375,10 +393,17 @@ describe("what the parents' menu holds", () => {
     expect(parentMenu).toMatch(/if \(read\.ok\) setFamily\(/);
   });
 
-  it("carries the bell too, read with the page's own lists, New by each school's last visit, cleared through the parent endpoint", () => {
+  it("shows each item of a parent's list by the day it arrived, with no New tag, since no visit of theirs is recorded (F-076)", () => {
+    const family = stripComments(readFileSync(path.join(here, "../../app/parent/FamilyLists.tsx"), "utf8"));
+    expect(family).toMatch(/<InformationCard[^>]*\bshowDay\b/);
+    expect(family).not.toMatch(/isNewTo|newSince/);
+  });
+
+  it("carries the bell too, read with the page's own lists, each item showing its day and no New tag, cleared through the parent endpoint", () => {
     expect(parentMenu).toMatch(/const \{ lists \} = useParentLists\(\)/);
     expect(parentMenu).toMatch(/lists === null \? null : \(\s*<Bell/);
-    expect(parentMenu).toMatch(/isNew=\{\(item\) => isNewTo\(item, read\?\.newSince\[schoolOf\(item\)\] \?\? null\)\}/);
+    expect(parentMenu).toMatch(/information=\{read \? \{ newSince: null, items: read\.information \} : null\}\s*showDay/);
+    expect(parentMenu).not.toMatch(/isNewTo/);
     expect(parentMenu).toMatch(/clearFor=\{\(item\) => \(\s*<ListClearButton/);
   });
 
