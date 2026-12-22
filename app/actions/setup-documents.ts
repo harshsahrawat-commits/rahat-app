@@ -24,6 +24,11 @@
  * The school's own slide theme's title colour is saved on its own, through
  * set_slides_heading_colour() (migration 20261112200000), as the admin: a
  * colour written #RRGGBB, or none for Rahat's navy (lib/slides/look.ts).
+ *
+ * So is each report-card stage's grades, from that stage's page, through
+ * set_grade_bands() (migration 20261222090000, #512): a list checked as the
+ * database checks it (lib/documents/grade-bands.ts), or CBSE's eight, which
+ * are saved as none so the stage follows Rahat's own.
  */
 
 import { revalidatePath } from "next/cache";
@@ -32,6 +37,8 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 import { recordEvent } from "@/lib/events";
 import { isDocumentFont } from "@/lib/documents/fonts";
+import { checkGradeBands, isCbse } from "@/lib/documents/grade-bands";
+import { isHpcStage } from "@/lib/documents/hpc";
 import { logoPictures } from "@/lib/documents/look-read";
 import { checkLetterhead, letterheadJson, normalisePrefix, PREFIX_PATTERN, type LetterheadInput } from "@/lib/documents/look";
 import { HEADING_COLOUR } from "@/lib/slides/look";
@@ -45,6 +52,7 @@ const words = documentsCopy();
 type Refusal = Extract<SetupResult, { ok: false }>;
 export type LogoUploadResult = { ok: true; fileId: string; src: string } | Refusal;
 export type DocumentLookResult = { ok: true } | Refusal;
+export type GradeBandsResult = { ok: true; own: boolean } | Refusal;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -188,6 +196,53 @@ export async function saveSlidesHeadingColour(slug: string, input: { colour: unk
   revalidatePath(`/${actor.slug}/admin`, "layout");
   revalidatePath(`/${actor.slug}/workspace`, "layout");
   return { ok: true };
+}
+
+/**
+ * Saves the grades one stage's report card prints (#512): the list the admin
+ * typed, highest first, or CBSE's eight for `bands: null` or a list that is
+ * CBSE's, which the stage then takes from Rahat. Cards issued before keep the
+ * grades they were printed with. Answers whether the stage now has the
+ * school's own grades.
+ */
+export async function saveGradeBands(slug: string, input: { stage: unknown; bands: unknown }): Promise<GradeBandsResult> {
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return { ok: false, error: gate.error };
+  const { actor } = gate;
+  const {
+    data: { user },
+  } = await actor.supabase.auth.getUser();
+  if (!user) return { ok: false, error: ADMIN_COPY.refusals.signIn };
+
+  const g = words.cards.grades.errors;
+  if (!isHpcStage(input?.stage)) return { ok: false, error: g.stage };
+  let bands = null;
+  if (input.bands !== null) {
+    const checked = checkGradeBands(input.bands);
+    if (!checked.ok) return { ok: false, error: g.problem(checked.problem, checked.row) };
+    bands = isCbse(checked.bands) ? null : checked.bands;
+  }
+  const { error } = await actor.supabase.rpc("set_grade_bands", {
+    p_school_id: actor.schoolId,
+    p_stage: input.stage,
+    p_bands: bands as Json,
+  });
+  if (error) {
+    if (error.hint === "documents_not_admin") return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+    if (error.hint === "documents_grades") return { ok: false, error: g.refused };
+    return failed("saving a stage's grades", error);
+  }
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "document_settings",
+    entityId: actor.schoolId,
+    action: "document_settings.grade_bands",
+    payload: { stage: input.stage, bands },
+  });
+  revalidatePath(`/${actor.slug}/admin`, "layout");
+  return { ok: true, own: bands !== null };
 }
 
 /**

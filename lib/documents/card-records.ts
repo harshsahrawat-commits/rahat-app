@@ -25,10 +25,11 @@
  * - Attendance: the term's school days so far, folded to one answer a day as
  *   the parents' page folds it (lib/parent/attendance.ts).
  * - Subjects: every subject the child studies in the session, its term's
- *   published tests added up with the grade (card-marks.ts; a test saved
- *   with no term belongs to the term its date falls in, testsOfTerm), and its
- *   teacher's latest remark of the term; the assessment record lists each
- *   test. The Class teacher's latest remark of the term is the card's.
+ *   published tests added up with the grade (card-marks.ts, on the bands of
+ *   the stage whose card the child's Class prints, grade-bands.ts; a test
+ *   saved with no term belongs to the term its date falls in, testsOfTerm),
+ *   and its teacher's latest remark of the term; the assessment record lists
+ *   each test. The Class teacher's latest remark of the term is the card's.
  * - Not kept by Rahat yet, so empty: learning area levels, the child's own
  *   words, the parent's feedback and the result of the year.
  *
@@ -37,8 +38,10 @@
  * Server-only.
  */
 
-import { cbseGrade, markNumber, marksInWords, termMarks, type TestMark } from "./card-marks";
+import { gradeOn, markNumber, marksInWords, termMarks, type GradeBand, type TestMark } from "./card-marks";
 import type { CardRecords, FilledValue } from "./fill";
+import { bandsFor, readSchoolGrades } from "./grade-bands";
+import { stageForLevel, type HpcStage } from "./hpc";
 import { percentDown, shownPercent } from "@/lib/attendance-rules/count";
 import { collapseToDays } from "@/lib/parent/attendance";
 import { dayInWords } from "@/lib/school/dates";
@@ -139,10 +142,16 @@ function parentsOf(details: AdmissionParents, links: GuardianLink[]): { guardian
   };
 }
 
+/**
+ * One child's records for a term. `stage` is the stage whose card they fill,
+ * whose grade bands the card prints (a Section's cards and issuing print the
+ * Section's stage, the admin's page its own); left out, as for one of the
+ * school's own documents, the stage of the Class the child was in.
+ */
 export async function readCardRecords(
   db: Db,
   schoolId: string,
-  input: { studentId: string; termId: string; today: string },
+  input: { studentId: string; termId: string; today: string; stage?: HpcStage | null },
 ): Promise<CardRecords | null> {
   const term = readData(
     await db.from("session_terms").select("id, name, starts_on, ends_on, session_id").eq("school_id", schoolId).eq("id", input.termId).maybeSingle(),
@@ -175,8 +184,8 @@ export async function readCardRecords(
   // The term so far: a card looked at mid-term counts the days marked until today.
   const until = input.today < term.ends_on ? input.today : term.ends_on;
 
-  const [section, teacher, principal, links, marked, studies, remarks] = await Promise.all([
-    db.from("sections").select("name, class_levels(name, short_name)").eq("school_id", schoolId).eq("id", place.section_id).maybeSingle(),
+  const [section, teacher, principal, links, marked, studies, remarks, grades] = await Promise.all([
+    db.from("sections").select("name, class_levels(name, short_name, standard_level)").eq("school_id", schoolId).eq("id", place.section_id).maybeSingle(),
     db
       .from("responsibility_assignments")
       .select("valid_from, staff(full_name)")
@@ -220,9 +229,11 @@ export async function readCardRecords(
       .eq("student_id", input.studentId)
       .gte("written_at", `${term.starts_on}T00:00:00+05:30`)
       .lte("written_at", `${term.ends_on}T23:59:59+05:30`),
+    readSchoolGrades(db, schoolId),
   ]);
 
   const sectionRow = readData(section);
+  const classLevel = (sectionRow?.class_levels ?? null) as ClassLevel | null;
   const studyRows = readData(studies) ?? [];
 
   // The term's published tests in the groups that teach the child, and the child's mark in each.
@@ -261,7 +272,7 @@ export async function readCardRecords(
     details,
     joined,
     rollNo: place.roll_no ?? null,
-    section: sectionRow ? { name: sectionRow.name, classLevel: sectionRow.class_levels as ClassLevel | null } : null,
+    section: sectionRow ? { name: sectionRow.name, classLevel } : null,
     classTeacher: ((readData(teacher) ?? [])[0]?.staff as { full_name: string | null } | null | undefined)?.full_name ?? null,
     principal: (readData(principal) ?? [])[0]?.full_name ?? null,
     links: readData(links) ?? [],
@@ -270,12 +281,14 @@ export async function readCardRecords(
     tests,
     marks,
     remarks: readData(remarks) ?? [],
+    // The grades of the card's stage: the one asked for, else the one the child's Class prints.
+    bands: bandsFor(grades, input.stage !== undefined ? input.stage : stageForLevel(classLevel?.standard_level ?? null)),
     today: input.today,
   });
 }
 
-/** The Class a Section belongs to, as a card prints it. */
-type ClassLevel = { name: string; short_name: string };
+/** The Class a Section belongs to, as a card prints it; its place in the standard list says which stage's grades it prints. */
+type ClassLevel = { name: string; short_name: string; standard_level?: number | null };
 
 /** The rows a card is made of, as the reads hand them over. */
 type StudyRow = { teaching_group_id: string | null; valid_from: string; valid_to: string | null; subjects: unknown };
@@ -320,6 +333,8 @@ export type CardParts = {
   tests: readonly TestRow[];
   marks: readonly MarkRow[];
   remarks: readonly RemarkRow[];
+  /** The grade bands of the stage whose card is printed (grade-bands.ts). */
+  bands: readonly GradeBand[];
   today: string;
 };
 
@@ -368,7 +383,7 @@ export function cardRecordsOf(p: CardParts): CardRecords {
       return {
         "subjects.name": s.name,
         "subjects.marks": total ? marksInWords(total) : null,
-        "subjects.grade": total ? cbseGrade(total.percent) : null,
+        "subjects.grade": total ? gradeOn(total.percent, p.bands) : null,
         "subjects.remark": newest(remarkRows.filter((r) => r.subject_id === s.id))?.body ?? null,
       };
     });

@@ -251,6 +251,7 @@
     "20261222050000_nobody_joins_the_office_by_themselves.sql": "sha256:abc7524af427c4612cb7a5780598d7de874025241d3ce9c101d5bb74ad94a956",
     "20261222060000_salary_questions_reach_only_who_sees_payslips.sql": "sha256:089cdaba1d29399835f518fc86d33bc45573b88ecb80ebb160388230ec22df98",
     "20261222070000_year_planner_erased_once_read_in.sql": "sha256:3649f7ad77f8205ccf872d34e9f4f88a3f3c7471e7d897894c382f6980d2671e",
-    "20261222080000_principal_switches_off_rahat_telling_families.sql": "sha256:3b65a6865e7844f5350b4b59b22b0a4f0bebe104b46d81d4bf1ace95dd513776"
+    "20261222080000_principal_switches_off_rahat_telling_families.sql": "sha256:3b65a6865e7844f5350b4b59b22b0a4f0bebe104b46d81d4bf1ace95dd513776",
+    "20261222090000_report_card_grade_bands.sql": "sha256:b9d45524a62ac2a2a4d90d903365c028a947140e57efd143aa27f969408ef251"
   }
 }

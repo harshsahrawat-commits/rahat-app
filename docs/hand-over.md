@@ -3,7 +3,7 @@ purpose: Where Rahat's build stands and what comes next, so a fresh Claude Code 
 read_when: Starting a new Claude Code project or session on Rahat, or choosing what to build next
 kind: plan
 delete_when: Every must-have below is built, or the owner moves what is left into docs/build-plan.md
-verified: 2026-12-22 at b5baeb8
+verified: 2026-12-22 at 97bb1b3
 ---
 
 # Hand-over
@@ -22,9 +22,9 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 
 Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
 
-### Must-have (32)
+### Must-have (31)
 
-Built since the sort: the 'See only' health ability for teachers, and the check that full health notes reach only the decided list (migration `20261222040000`), and the principal's switch for Rahat's messages to families (migration `20261222080000`). Rahat's judge of which notes reach parents turned out to be on in production since 11 November 2026.
+Built since the sort: the 'See only' health ability for teachers with the check that full health notes reach only the decided list (migration `20261222040000`), the principal's switch for Rahat's messages to families (migration `20261222080000`), and each stage's own report-card grades (migration `20261222090000`). Rahat's judge of which notes reach parents turned out to be on in production since 11 November 2026.
 
 | Area | Item | Needs first | Simulation | Videos |
 |---|---|---|---|---|
@@ -55,7 +55,6 @@ Built since the sort: the 'See only' health ability for teachers, and the check 
 | Testing | Documents checked on NextGen at full size | NextGen loader second half | yes |  |
 | Testing | Whole-school user journeys |  | yes |  |
 | Testing | Launch, demo and feature videos | NextGen runs as a school for several days |  | yes |
-| School work | School's own grade bands on report cards (#512) |  | yes | yes |
 | Fees | School's fee plan, what each child owes, concessions |  |  |  |
 | Fees | Record a payment with a receipt | School's fee plan, what each child owes, concessions |  |  |
 | Fees | Fees not paid, principal's tile, tax certificate | Record a payment with a receipt |  |  |
