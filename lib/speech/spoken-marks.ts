@@ -511,6 +511,17 @@ function fit(spoken: string[], child: string[]): "exact" | "spelling" | "other" 
   return kind;
 }
 
+/**
+ * How a name someone gave fits a child's name, by the marks sheet's own rule: "exact" when each word is one of the
+ * name's, "spelling" when a word is the same name with an a written as e (Mohammad for Mohammed), "other" when a word
+ * is another small slip `couldBe` allows (Sweta for Shweta), null when it does not fit. The Rahat bar uses it too, so
+ * a name is judged the same way in both places (#1550).
+ */
+export function nameFit(asked: string, name: string): "exact" | "spelling" | "other" | null {
+  const keys = nameWordsOf(asked);
+  return keys.length === 0 ? null : fit(keys, nameWordsOf(name));
+}
+
 /** A child's name as the words it is compared by: "Joel D'Souza" is joel and dsouza, "Mary-Ann" is mary and ann. */
 export function nameWordsOf(name: string): string[] {
   return name.split(/[\s\-‐‑–—]+/).map(nameKey).filter(Boolean);

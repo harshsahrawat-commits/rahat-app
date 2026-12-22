@@ -138,7 +138,11 @@ asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speak
 words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's register"
 opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
 (`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
-reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model.
+reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model. A child's
+name in a spoken request is found by the marks sheet's rule (section 3) on the bar's attendance and marks cards,
+over every child the teacher could mean unless they named the Section or are on its page, and its spelling counts
+as the speech service's guess: a Mohammad beside a Mohammed is asked about. The bar tells Rahat when no word of a
+question came from listening, and then a name counts as typed (`docs/rahat-bar.md`, "The register"; #1550).
 
 **The spoken request bank** (the voice plan's V6; `lib/agent/spoken-bank.ts`). Thirty-one requests said at the
 seeded dev school by its teacher or its principal, most of them the trial's thirty with its 8-B and its children's

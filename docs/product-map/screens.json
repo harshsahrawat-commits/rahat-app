@@ -277,7 +277,7 @@
      "label": "Continue (on the Your chats page)",
      "to": "/[school]/chats",
      "when": "The bar was opened on the Your chats page; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:382",
      "toNote": "Opens the bar's chat on the page instead of the panel"
     }
    ]
@@ -24163,7 +24163,7 @@
      "label": "Search chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/rahat/chats",
-     "at": "components/app/YourChats.tsx:251"
+     "at": "components/app/YourChats.tsx:252"
     },
     {
      "label": "Reply (Enter)",
@@ -24219,19 +24219,19 @@
      "label": "New chat",
      "to": "/[school]/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:245"
+     "at": "components/app/YourChats.tsx:246"
     },
     {
      "label": "All chats",
      "to": "/[school]/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:270"
+     "at": "components/app/YourChats.tsx:271"
     },
     {
      "label": "[a chat in the list]",
      "to": "/[school]/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:329"
+     "at": "components/app/YourChats.tsx:330"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
@@ -24251,14 +24251,14 @@
      "label": "[a chat] (From your chat:, under a card waiting above a new chat)",
      "to": "/[school]/chats",
      "when": "A card still waiting, from a chat that is still kept",
-     "at": "components/app/YourChats.tsx:435",
+     "at": "components/app/YourChats.tsx:436",
      "toNote": "opens that chat (?chat=)"
     },
     {
      "label": "What Rahat did for you (under the search)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:276",
+     "at": "components/app/YourChats.tsx:277",
      "toNote": "?view=done: every change Rahat made for the person in the last 30 days, the newest first, each with Undo for its 30 minutes"
     },
     {
@@ -24272,14 +24272,14 @@
      "label": "Scheduled tasks (under What Rahat did for you)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:288",
+     "at": "components/app/YourChats.tsx:289",
      "toNote": "?view=scheduled: what Rahat does for the person by itself at the times they asked, each with when, its next and last runs and Stop"
     },
     {
      "label": "Reminders (under Scheduled tasks)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:300",
+     "at": "components/app/YourChats.tsx:301",
      "toNote": "?view=reminders: what Rahat reminds the person of, each with when it goes off, when it shows next and Stop"
     },
     {
@@ -24368,7 +24368,7 @@
      "label": "Search chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/parent/rahat/chats",
-     "at": "components/app/YourChats.tsx:251"
+     "at": "components/app/YourChats.tsx:252"
     },
     {
      "label": "Reply (Enter)",
@@ -24406,19 +24406,19 @@
      "label": "New chat",
      "to": "/parent/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:245"
+     "at": "components/app/YourChats.tsx:246"
     },
     {
      "label": "All chats",
      "to": "/parent/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:270"
+     "at": "components/app/YourChats.tsx:271"
     },
     {
      "label": "[a chat in the list]",
      "to": "/parent/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:329"
+     "at": "components/app/YourChats.tsx:330"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
@@ -24438,19 +24438,19 @@
      "label": "What Rahat did for you (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only; a parent's one change, a note in their own diary, keeps its Undo on its card",
-     "at": "components/app/YourChats.tsx:276"
+     "at": "components/app/YourChats.tsx:277"
     },
     {
      "label": "Scheduled tasks (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only, as a parent keeps no scheduled tasks",
-     "at": "components/app/YourChats.tsx:288"
+     "at": "components/app/YourChats.tsx:289"
     },
     {
      "label": "Reminders (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only, as a parent keeps no reminders",
-     "at": "components/app/YourChats.tsx:300"
+     "at": "components/app/YourChats.tsx:301"
     }
    ],
    "access": [

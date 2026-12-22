@@ -23,13 +23,13 @@
 
 import { z } from "zod";
 import { MARKS_COPY } from "@/app/[school]/marks/copy";
-import { readGroupTests, readMarkGroups, readTestPage, type MarkGroup, type TestPage, type TestRow } from "@/app/[school]/marks/read";
+import { readGroupChildren, readGroupTests, readMarkGroups, readTestPage, type GroupChild, type MarkGroup, type TestPage, type TestRow } from "@/app/[school]/marks/read";
 import { formatMarks, parseMark, testState, type MarkValue } from "@/lib/marks/sheet";
 import { MARKS_ITEM_COPY } from "@/lib/waiting/marks-items";
 import { CARD_WAITING } from "../cards";
 import { MARKS_MAX, MARKS_TOOL, SheetMarks, marksTitle } from "../changes/marks";
-import type { StaffToolContext } from "./context";
-import { matchChild, type RosterChild } from "./register";
+import { onPageOf, sectionNamedIn, type StaffToolContext } from "./context";
+import { matchChild, type HowNamed, type RosterChild } from "./register";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** The newest tests of a group one read lists. */
@@ -42,6 +42,8 @@ export type MarksReads = {
   tests(ctx: StaffToolContext, groupId: string): Promise<TestRow[]>;
   /** One test's mark sheet, or null when the person may not read it. */
   page(ctx: StaffToolContext, testId: string): Promise<TestPage | null>;
+  /** The children of these groups on a day, for a name weighed over every group the person keeps (#1550). */
+  children(ctx: StaffToolContext, groupIds: readonly string[], day: string): Promise<GroupChild[]>;
 };
 
 const reader = (ctx: StaffToolContext) => ({ supabase: ctx.db, schoolId: ctx.schoolId });
@@ -50,6 +52,7 @@ export const REAL_MARKS_READS: MarksReads = {
   groups: (ctx) => readMarkGroups(reader(ctx)),
   tests: (ctx, groupId) => readGroupTests(reader(ctx), groupId),
   page: (ctx, testId) => readTestPage(reader(ctx), testId),
+  children: (ctx, groupIds, day) => readGroupChildren(reader(ctx), groupIds, day),
 };
 
 const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
@@ -183,6 +186,39 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
 
   type SaveAsk = { testId: string; marks: { child: string; mark: string }[] };
 
+  /**
+   * Every child the person could mean by a name on a marks card (the
+   * coordinator, 22 December 2026, for #1550): the test's own group's, and
+   * those of each other group they keep on the test's day, so "Sweta" is not
+   * taken for Shweta Mehta of Mathematics, 4-A while a Sweta Rao is in their
+   * Science, 4-B. Null, the sheet's alone, when they named one of the group's
+   * Sections or asked from the test's, the group's or a Section's page.
+   */
+  async function childrenTheyMayMean(
+    page: TestPage,
+    heard: string,
+    roster: readonly RosterChild[],
+  ): Promise<{ children: RosterChild[]; groupOf: Map<string, string> } | null> {
+    const group = page.group;
+    if (group.sections.some((s) => sectionNamedIn(heard, s.label)) || onPageOf(ctx, [page.test.id, group.id, ...group.sections.map((s) => s.id)])) return null;
+    const others = (await reads.groups(ctx)).filter((g) => g.id !== group.id);
+    if (others.length === 0) return null;
+    const labelOf = new Map(others.map((g) => [g.id, g.label] as const));
+    const rows = await reads.children(
+      ctx,
+      others.map((g) => g.id),
+      page.test.conductedOn ?? ctx.today,
+    );
+    const groupOf = new Map(roster.map((c) => [c.id, group.label] as const));
+    const children = [...roster];
+    for (const r of rows) {
+      if (groupOf.has(r.studentId) || !labelOf.has(r.groupId)) continue;
+      groupOf.set(r.studentId, labelOf.get(r.groupId)!);
+      children.push({ id: r.studentId, name: r.name, rollNo: r.rollNo, admissionNo: null });
+    }
+    return children.length === roster.length ? null : { children, groupOf };
+  }
+
   const saveMarks: RahatTool<SaveAsk> = {
     name: MARKS_TOOL,
     does: "draft",
@@ -200,7 +236,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         .max(MARKS_MAX)
         .describe("Each child the person named and their mark"),
     }),
-    async run({ testId, marks }) {
+    async run({ testId, marks }, _signal, turn) {
       if (marks.length === 0) return { output: { notProposed: "Name each child and their mark." }, line: "Nothing to propose" };
       const page = await reads.page(ctx, testId);
       if (!page) return noSuchTest(testId);
@@ -221,13 +257,25 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       }
 
       const roster: RosterChild[] = page.rows.map((r) => ({ id: r.studentId, name: r.name, rollNo: r.rollNo, admissionNo: null }));
+      const how: HowNamed = { typed: turn?.typed ?? null };
+      // In a chat, a name is judged over every child of the groups the person keeps (#1550), not this sheet's alone.
+      const pool = turn ? await childrenTheyMayMean(page, turn.heard, roster) : null;
+      const among = pool?.children ?? roster;
+      const onSheet = new Set(roster.map((c) => c.id));
+      const where = (c: RosterChild) => (pool ? `${named(c)} in ${pool.groupOf.get(c.id)}` : named(c));
       const unclear: { asked: string; children?: string[] }[] = [];
       const wrong: { child: string; mark: string; why: string }[] = [];
       const asked = new Map<string, { child: RosterChild; mark: string }>();
       for (const m of marks) {
-        const hit = matchChild(roster, m.child);
-        if (!("found" in hit)) {
-          unclear.push("several" in hit ? { asked: m.child, children: hit.several.map(named) } : { asked: m.child });
+        const hit = matchChild(among, m.child, how);
+        if (!("found" in hit) || !onSheet.has(hit.found.id)) {
+          // The child this sheet alone would give first, then the others the name fits.
+          const here = pool ? matchChild(roster, m.child, how) : null;
+          const fits = [
+            ...(here && "found" in here ? [here.found] : here && "several" in here ? here.several : []),
+            ...("found" in hit ? [hit.found] : "several" in hit ? hit.several : []),
+          ].filter((c, i, all) => all.findIndex((o) => o.id === c.id) === i);
+          unclear.push(fits.length > 0 ? { asked: m.child, children: fits.map(where) } : { asked: m.child });
           continue;
         }
         const why = markProblem(m.mark, t.maxMarks);

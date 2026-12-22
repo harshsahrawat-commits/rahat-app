@@ -135,6 +135,11 @@ export type AskInput = {
   place?: string | null;
   /** The browser's own key for this question, so a retried request starts one run, not two. */
   requestKey: string;
+  /**
+   * True when the person typed every word of this question; a name in it is then spelled as they meant. Absent or
+   * false when any of it was spoken, or the screen cannot tell: the speech service chose the spelling (#1550).
+   */
+  typed?: boolean;
   tools?: readonly AnyRahatTool[];
   signal?: AbortSignal;
   /**
@@ -543,6 +548,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         abortSignal: input.signal,
         onStep: keepStep,
         heard,
+        typed: input.typed === true ? words : null,
         stepStop: STEP_STOP,
       })) {
         while (cards.length > 0) yield { type: "card", card: cards.shift()! };

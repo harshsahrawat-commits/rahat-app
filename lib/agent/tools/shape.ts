@@ -96,6 +96,13 @@ export type RahatTool<I = unknown> = {
 export type ToolTurn = {
   /** What the person has said in this chat so far, this question included, one message a line. */
   heard: string;
+  /**
+   * This question's own words when the person typed every one of them, so a
+   * child's name in it is spelled as they meant; null or absent when they
+   * spoke any of it, or Rahat cannot tell, and the speech service chose the
+   * spelling (#1550).
+   */
+  typed?: string | null;
 };
 
 /** A tool of any input, as a list of them holds it. */

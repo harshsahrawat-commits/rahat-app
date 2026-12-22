@@ -85,6 +85,26 @@ export async function readSessionSections(db: ServerSupabase, schoolId: string):
  */
 const squash = (label: string) => label.normalize("NFC").toUpperCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 
+/**
+ * Whether the person's words name this Section: "4-A", "4A", "4 a" or "4 - A"
+ * for 4-A, as a word of its own ("14-A" and "4-AB" are other Sections). A
+ * name the bar hears is judged over every child the person could mean unless
+ * they named the Section (#1550).
+ */
+export function sectionNamedIn(words: string, label: string): boolean {
+  const parts = label.normalize("NFC").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  if (parts.length === 0) return false;
+  const escaped = parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const edge = "[\\p{L}\\p{M}\\p{N}]";
+  return new RegExp(`(?<!${edge})${escaped.join("[\\s\\-‐‑–—]*")}(?!${edge})`, "iu").test(words.normalize("NFC"));
+}
+
+/** Whether the person asked from a page of one of these (a Section's, a group's or a test's), by its id in the page's address. */
+export function onPageOf(ctx: Pick<StaffToolContext, "place">, ids: readonly string[]): boolean {
+  const parts = new Set((ctx.place ?? "").split(/[/?#&=]/));
+  return ids.some((id) => parts.has(id));
+}
+
 /** The Section the model named, or null when none (or more than one) is called that. */
 export function findSection(sections: readonly SectionRef[], asked: string): SectionRef | null {
   const key = squash(asked);

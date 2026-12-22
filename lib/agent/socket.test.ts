@@ -215,6 +215,24 @@ describe("Rahat's socket", () => {
     expect(heard).toEqual([{ heard: "Mark Aarav absent today" }, { heard: "Mark Aarav absent today\nAarav Mehta" }]);
   });
 
+  it("hands each tool this question's own words when the person typed every one of them, so a name counts as typed (#1550)", async () => {
+    const heard: unknown[] = [];
+    const listening: AnyRahatTool = {
+      name: "read_listening",
+      does: "read",
+      description: "Hears the chat.",
+      input: z.object({}),
+      run: async (_input: unknown, _signal: unknown, turn: unknown) => {
+        heard.push(turn);
+        return { output: {}, line: "Heard" };
+      },
+    };
+    const { mem, run } = setup([{ calls: [{ name: "read_listening", input: {} }] }, { text: "Which Mohammad?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
+    await run({ words: "Mark Mohammad absent today", typed: false, tools: [listening] });
+    await run({ chatId: mem.chats[0].id, words: "Mohammad Ali", typed: true, tools: [listening] });
+    expect(heard).toEqual([{ heard: "Mark Mohammad absent today" }, { heard: "Mark Mohammad absent today\nMohammad Ali", typed: "Mohammad Ali" }]);
+  });
+
   it("keeps a chat on the light model for a question Haiku can take", async () => {
     const { mem, run } = setup([{ text: "Yes." }], { read: "fact" });
     await run({ words: "Is Aarav here today?" });

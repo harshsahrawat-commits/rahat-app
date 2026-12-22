@@ -265,7 +265,11 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   const lastAsked = useRef<string | null>(null);
   // No words of this listening have come back yet.
   const firstWords = useRef(false);
+  // Words came back from listening since the last question went, so the question is not typed alone: the speech
+  // service chose how its names are spelled (#1550).
+  const spokenSinceSent = useRef(false);
   const onWords = useCallback((words: string) => {
+    spokenSinceSent.current = true;
     const field = panelOpen.current ? panelInput.current : barInput.current;
     const first = firstWords.current;
     firstWords.current = false;
@@ -530,7 +534,9 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   }, [where, onChatsPage, ask.endpoint, chatId, setChat, setTurns, forget, showPanel]);
 
   async function send(words: string) {
-    const ended = await chat.send(words, ask.body);
+    const spoken = spokenSinceSent.current;
+    spokenSinceSent.current = false;
+    const ended = await chat.send(words, { ...ask.body, spoken: spoken ? "yes" : "no" });
     if (!ended) return;
     if (panelOpen.current) panelInput.current?.focus();
     else barInput.current?.select();

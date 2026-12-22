@@ -13,7 +13,7 @@ const T: Outcome = "taken";
 const A: Outcome = "asked";
 
 // [what the teacher says, how the school writes the child, the bar when Rahat asks by the teacher's word, the bar when
-// Rahat asks by the school's spelling, the marks sheet]
+// Rahat asks by the school's spelling, the marks sheet], when the teacher spoke the name: the speech service chose its spelling]
 type Row = [heard: string, school: string, barByTeachersWord: Outcome, barBySchoolsSpelling: Outcome, marks: Outcome];
 
 // The same name, sounding the same once the usual spellings are smoothed (ee as i, oo as u, ksh as x, ph as f, th as
@@ -60,13 +60,13 @@ const SAME_SOUND: Row[] = [
   ["Bhavyaa", "Bhavya", T, T, T],
 ];
 
-// The same name written a letter apart. The marks sheet takes a one-letter slip on a name of five letters or more when
-// only one child fits (an a written as e, Mohammed and Mohammad; a letter left out, Sweta and Shweta); the bar does
-// not take slips yet and asks, which #1550 brings in line. Shorter or further apart, both ask.
+// The same name written a letter apart. Both places take a one-letter slip on a name of five letters or more when
+// only one child fits (an a written as e, Mohammed and Mohammad; a letter left out, Sweta and Shweta): one rule for
+// both (the coordinator, 22 December 2026, for #1550). Shorter or further apart, both ask.
 const A_LETTER_APART: Row[] = [
-  ["Mohammad", "Mohammed", A, A, T],
-  ["Ahmad", "Ahmed", A, A, T],
-  ["Sweta", "Shweta", A, A, T],
+  ["Mohammad", "Mohammed", T, T, T],
+  ["Ahmad", "Ahmed", T, T, T],
+  ["Sweta", "Shweta", T, T, T],
   ["Ria", "Riya", A, A, A],
   ["Jay", "Jai", A, A, A],
   ["Deva", "Dev", A, A, A],
@@ -92,10 +92,15 @@ const child = (id: string, name: string, roll: string): RosterChild => ({ id, na
 /** The Section: the child as the school writes them, and a child no one could mix up with them. */
 const sectionWith = (school: string): RosterChild[] => [child("c1", `${school} Mehta`, "1"), child("c2", "Zubin Rao", "2")];
 
-/** What the bar does when the teacher says "Mark <heard> absent today" and Rahat asks for `askedBy`. */
-function bar(heard: string, askedBy: string, section: RosterChild[], meant: string): Outcome | "wrong child" {
-  const m = barMatch(section, askedBy);
-  if (!("found" in m) || !saidBy(`Mark ${heard} absent today`, askedBy, m.found, section)) return "asked";
+/**
+ * What the bar does when the teacher says, or types, "Mark <heard> absent today" and Rahat asks for `askedBy`. A
+ * spoken name's spelling is the speech service's guess; a typed one is the teacher's own.
+ */
+function bar(heard: string, askedBy: string, section: RosterChild[], meant: string, how: "spoken" | "typed" = "spoken"): Outcome | "wrong child" {
+  const said = `Mark ${heard} absent today`;
+  const typed = how === "typed" ? said : null;
+  const m = barMatch(section, askedBy, { typed });
+  if (!("found" in m) || !saidBy(said, askedBy, m.found, section, typed)) return "asked";
   return m.found.id === meant ? "taken" : "wrong child";
 }
 
@@ -123,11 +128,37 @@ describe("a child's name written two ways, in the Rahat bar and on the marks she
     expect([bar(heard, heard, section, "c1"), bar(heard, school, section, "c1"), marks(heard, section, "c1")]).toEqual([byWord, bySchool, onSheet]);
   });
 
-  it("asks which child when both ways of writing one sounding name are two children of the Section, in both places", () => {
+  it("asks which child when both ways of writing one sounding name are two children of the Section and the name was spoken, in both places", () => {
     for (const [heard, school] of SAME_SOUND) {
       const section = [child("c1", `${heard} Mehta`, "1"), child("c3", `${school} Mehta`, "3")];
       expect([bar(heard, heard, section, "c1"), marks(heard, section, "c1")], `${heard} and ${school}`).toEqual([A, A]);
     }
+  });
+
+  it("takes the child whose name the teacher typed in the bar, spelled as typed, when the other way of writing it is another child of the Section", () => {
+    for (const [heard, school] of SAME_SOUND) {
+      const section = [child("c1", `${heard} Mehta`, "1"), child("c3", `${school} Mehta`, "3")];
+      expect(bar(heard, heard, section, "c1", "typed"), `${heard} and ${school}`).toBe(T);
+    }
+  });
+
+  // Both children of a pair a letter apart in one Section. Spoken, the bar does as the marks sheet does: an a written
+  // as e could be either child, so both ask (Mohammed and Mohammad: the speech service chose the spelling, not the
+  // teacher); another letter is another way the name is said, so the child whose name was said is taken, as today.
+  // Typed in the bar, the spelling typed counts (the coordinator, 22 December 2026, for #1550).
+  const BOTH_IN_THE_SECTION: [heard: string, other: string, spoken: Outcome, typed: Outcome][] = [
+    ["Mohammad", "Mohammed", A, T],
+    ["Ahmad", "Ahmed", A, T],
+    ["Sweta", "Shweta", T, T],
+    ["Ria", "Riya", T, T],
+    ["Jay", "Jai", T, T],
+    ["Deva", "Dev", T, T],
+    ["Ayesha", "Aisha", T, T],
+  ];
+
+  it.each(BOTH_IN_THE_SECTION)("judges \"%s\" with a child called %s in the Section too: the same in both places when spoken, as typed in the bar", (heard, other, spoken, typed) => {
+    const section = [child("c1", `${heard} Mehta`, "1"), child("c3", `${other} Mehta`, "3")];
+    expect([bar(heard, heard, section, "c1"), marks(heard, section, "c1"), bar(heard, heard, section, "c1", "typed")]).toEqual([spoken, spoken, typed]);
   });
 
   it("takes the child whose name was said when the other of two different children is in the Section too, in both places", () => {

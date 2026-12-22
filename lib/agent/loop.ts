@@ -97,6 +97,8 @@ export type LoopInput = {
   maxRetries?: number;
   /** What the person has said in this chat, handed to each tool (shape.ts, ToolTurn). */
   heard?: string;
+  /** This question's words when the person typed every one, handed to each tool with `heard` (ToolTurn.typed, #1550). */
+  typed?: string | null;
 };
 
 /** A short line for a tool's result that failed, never the error's own words; the race counts a step that ends with it (race-run.ts). */
@@ -158,7 +160,7 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
         const n = calls;
         let step: LoopStep;
         try {
-          const done = await tool.run(args, options.abortSignal, input.heard === undefined ? undefined : { heard: input.heard });
+          const done = await tool.run(args, options.abortSignal, input.heard === undefined ? undefined : { heard: input.heard, ...(input.typed ? { typed: input.typed } : {}) });
           step = { n, callId: options.toolCallId, tool: tool.name, does: tool.does, input: asObject(args), output: done.output, line: done.line, ok: true };
           if (done.card) step.card = done.card;
           if (done.links && done.links.length > 0) step.links = done.links;

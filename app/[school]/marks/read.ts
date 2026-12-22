@@ -203,6 +203,58 @@ async function readMemberships(actor: Reader, groupId: string): Promise<Membersh
   );
 }
 
+/** A child of one of a person's groups on a day, as the Rahat bar weighs a name over them all. */
+export type GroupChild = { groupId: string; studentId: string; name: string; rollNo: string | null };
+
+/**
+ * The children of these groups on a day, each with their roll number in
+ * their Section that day: the Rahat bar judges a name said for a mark over
+ * every group the teacher keeps, not only the test's own (the coordinator, 22
+ * December 2026, for #1550).
+ */
+export async function readGroupChildren(actor: Reader, groupIds: readonly string[], day: string): Promise<GroupChild[]> {
+  if (groupIds.length === 0) return [];
+  const { supabase, schoolId } = actor;
+  const memberships = (
+    await Promise.all(
+      chunks(groupIds).map(
+        async (ids) =>
+          readData(
+            await supabase
+              .from("subject_enrollments")
+              .select("teaching_group_id, student_id, valid_from, valid_to")
+              .eq("school_id", schoolId)
+              .in("teaching_group_id", ids)
+              .eq("status", "active"),
+          ) ?? [],
+      ),
+    )
+  ).flat();
+  const on = memberships.filter((r) => r.valid_from <= day && (r.valid_to === null || r.valid_to >= day));
+  const ids = [...new Set(on.map((r) => r.student_id))];
+  if (ids.length === 0) return [];
+  const nameOf = new Map<string, string>();
+  const rollOf = new Map<string, string | null>();
+  for (const part of chunks(ids)) {
+    const [students, places] = await Promise.all([
+      supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", part).is("archived_at", null),
+      supabase
+        .from("enrollments")
+        .select("student_id, roll_no")
+        .eq("school_id", schoolId)
+        .in("student_id", part)
+        .lte("valid_from", day)
+        .or(`valid_to.is.null,valid_to.gte.${day}`),
+    ]);
+    for (const s of readData(students) ?? []) nameOf.set(s.id, s.full_name);
+    for (const p of readData(places) ?? []) rollOf.set(p.student_id, p.roll_no);
+  }
+  return on.flatMap((r) => {
+    const name = nameOf.get(r.student_id);
+    return name === undefined || r.teaching_group_id === null ? [] : [{ groupId: r.teaching_group_id, studentId: r.student_id, name, rollNo: rollOf.get(r.student_id) ?? null }];
+  });
+}
+
 export type TestRow = {
   id: string;
   name: string;
