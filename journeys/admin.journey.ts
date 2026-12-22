@@ -14,7 +14,7 @@ const tooEarlyInTheYear = /^\d{4}-04-(0\d|1[0-3])$/.test(today());
 
 test("12. An attendance rule finds a child below it: Anita sets Class IV's least attendance at 98%, Priya sees Aarav below it, and Tarun can write to Aarav's family", async ({ cast }) => {
   test.skip(tooEarlyInTheYear, "Before 14 April the school year has fewer than 10 marked days, so Rahat gives no verdict yet.");
-  walks("/[school]/admin/attendance", "/[school]/cover", "/[school]", "/[school]/cover/month", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
+  walks("/[school]/admin", "/[school]/admin/attendance", "/[school]/cover", "/[school]", "/[school]/cover/month", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
 
   // Anita (admin) sets the school's own rule for Class IV (docs/attendance-rules.md).
   const anita = await cast.as("anita");
@@ -28,6 +28,17 @@ test("12. An attendance rule finds a child below it: Anita sets Class IV's least
     await anita.getByRole("button", { name: "Save rule" }).click();
     await expect(anita.getByRole("status").filter({ hasText: "Rule saved for Class IV." })).toBeVisible();
     await expect(anita.getByText("98%, counted up to the last day of the school year")).toBeVisible();
+  });
+
+  // Anita sees whether Rahat's clock is running on School set-up (should-have a13, docs/memory.md section 8): one
+  // of four states, and "Tell Rahat" whenever it is not running well, since she cannot restart it herself.
+  await step("Step 1a: Anita's School set-up says how Rahat's clock is doing, with Tell Rahat unless it is running", async () => {
+    await anita.goto(`${SCHOOL}/admin`);
+    const clock = anita.getByRole("region", { name: "Rahat's clock" });
+    await expect(clock.getByText(/^(Running|Behind|Stopped|Not started yet)\b/)).toBeVisible();
+    if (!(await clock.getByText(/^Running\./).isVisible())) {
+      await expect(clock.getByRole("link", { name: "Tell Rahat", exact: true })).toHaveAttribute("href", `${SCHOOL}/feedback`);
+    }
   });
 
   // Anita arranges substitutions too (the owner, 13 December 2026): Substitution
