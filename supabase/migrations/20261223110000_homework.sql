@@ -65,6 +65,9 @@ create table public.homework (
   body text not null,
   due_on date not null,
   set_by uuid not null,
+  -- The form's own key: one press sets a piece once for each class, also when
+  -- a slow connection sends it twice.
+  request_key uuid not null,
   created_at timestamptz not null default now(),
   -- The newest change of its words, its day or its worksheets. What it said
   -- before is in the events ledger (homework.changed).
@@ -78,6 +81,7 @@ create table public.homework (
   foreign key (set_by, school_id) references public.staff (id, school_id) on delete restrict,
   foreign key (changed_by, school_id) references public.staff (id, school_id) on delete restrict,
   foreign key (deleted_by, school_id) references public.staff (id, school_id) on delete restrict,
+  unique (set_by, request_key, teaching_group_id),
   constraint homework_body_check check (body = btrim(body) and char_length(body) between 1 and 2000),
   constraint homework_changed_check check ((changed_at is null) = (changed_by is null)),
   constraint homework_deleted_check check ((deleted_at is null) = (deleted_by is null))
@@ -94,6 +98,10 @@ create table public.homework_files (
   homework_id uuid not null,
   file_id uuid not null,
   position smallint not null,
+  -- As the file had them when it was put on, so whoever reads the piece can
+  -- name its worksheet without reading the file's own row.
+  name text not null,
+  content_type text not null,
   added_at timestamptz not null default now(),
   -- When a change took it off the piece.
   removed_at timestamptz,
@@ -205,16 +213,17 @@ begin
   update public.homework_files hf set position = o.ord
     from unnest(v_files) with ordinality as o(file_id, ord)
    where hf.homework_id = p_homework and hf.removed_at is null and hf.file_id = o.file_id and hf.position <> o.ord;
-  insert into public.homework_files (school_id, homework_id, file_id, position)
-  select p_school, p_homework, o.file_id, o.ord
+  insert into public.homework_files (school_id, homework_id, file_id, position, name, content_type)
+  select p_school, p_homework, o.file_id, o.ord, f.original_name, f.content_type
     from unnest(v_files) with ordinality as o(file_id, ord)
+    join public.files f on f.id = o.file_id and f.school_id = p_school
    where not (o.file_id = any (v_before));
   return true;
 end;
 $$;
 revoke execute on function public.homework_keep_files(uuid, uuid, uuid[]) from public, anon, authenticated, service_role;
 
-create or replace function public.set_homework(p_groups uuid[], p_body text, p_due_on date, p_files uuid[] default '{}')
+create or replace function public.set_homework(p_key uuid, p_groups uuid[], p_body text, p_due_on date, p_files uuid[] default '{}')
 returns uuid[]
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -225,6 +234,17 @@ declare
   v_id uuid;
   g record;
 begin
+  if p_key is null then
+    raise exception 'homework is set with the form''s own key' using errcode = 'check_violation';
+  end if;
+  -- Two presses at once take turns, so the second finds what the first set.
+  perform pg_advisory_xact_lock(hashtextextended('homework:' || p_key::text, 0));
+  select coalesce(array_agg(h.id order by array_position(p_groups, h.teaching_group_id)), '{}') into v_ids
+    from public.homework h
+   where h.request_key = p_key and h.set_by in (select me.staff_id from public.my_staffing() me);
+  if cardinality(v_ids) > 0 then
+    return v_ids;
+  end if;
   if coalesce(cardinality(p_groups), 0) not between 1 and 20
      or cardinality(p_groups) <> (select count(distinct x) from unnest(p_groups) as x) then
     raise exception 'homework is set for one class or more, each once'
@@ -254,8 +274,8 @@ begin
       raise exception 'that class has no children, so no family would read its homework'
         using errcode = 'check_violation', hint = 'homework_no_children';
     end if;
-    insert into public.homework (school_id, teaching_group_id, session_id, body, due_on, set_by)
-    values (g.school_id, g.id, g.session_id, v_body, p_due_on, public.my_staff_id(g.school_id))
+    insert into public.homework (school_id, teaching_group_id, session_id, body, due_on, set_by, request_key)
+    values (g.school_id, g.id, g.session_id, v_body, p_due_on, public.my_staff_id(g.school_id), p_key)
     returning id into v_id;
     perform public.homework_keep_files(v_id, g.school_id, p_files);
     insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
@@ -266,10 +286,10 @@ begin
   return v_ids;
 end;
 $$;
-revoke execute on function public.set_homework(uuid[], text, date, uuid[]) from public, anon, service_role;
-grant execute on function public.set_homework(uuid[], text, date, uuid[]) to authenticated;
-comment on function public.set_homework(uuid[], text, date, uuid[]) is
-  'Sets one piece of homework for each class named (all or none), by a teacher of each or its substitute today: the words, a due day after today that the class''s calendar has open, and up to five of the person''s own uploads (PDF, JPEG, PNG). Returns the pieces'' ids in the order of the classes. 20261223110000.';
+revoke execute on function public.set_homework(uuid, uuid[], text, date, uuid[]) from public, anon, service_role;
+grant execute on function public.set_homework(uuid, uuid[], text, date, uuid[]) to authenticated;
+comment on function public.set_homework(uuid, uuid[], text, date, uuid[]) is
+  'Sets one piece of homework for each class named (all or none), by a teacher of each or its substitute today: the words, a due day after today that the class''s calendar has open, and up to five of the person''s own uploads (PDF, JPEG, PNG). Returns the pieces'' ids in the order of the classes; the same key again returns the same pieces and sets nothing. 20261223110000.';
 
 -- The piece a change or a delete is about, locked, if the signed-in person may
 -- change it: a current teacher of its class, its substitute today, or the
@@ -372,10 +392,9 @@ language sql stable security definer set search_path = '' as $$
   with today as (select (now() at time zone 'Asia/Kolkata')::date as d)
   select h.id, h.teaching_group_id, subj.name, h.body, h.due_on, st.full_name, h.created_at, h.changed_at,
          coalesce((
-           select jsonb_agg(jsonb_build_object('id', hf.id, 'name', f.original_name, 'type', f.content_type)
+           select jsonb_agg(jsonb_build_object('id', hf.id, 'name', hf.name, 'type', hf.content_type)
                             order by hf.position, hf.added_at)
              from public.homework_files hf
-             join public.files f on f.id = hf.file_id and f.school_id = hf.school_id
             where hf.homework_id = h.id and hf.school_id = h.school_id and hf.removed_at is null
          ), '[]'::jsonb)
     from public.homework h
@@ -485,5 +504,166 @@ $$;
 revoke execute on function public.documents_file_in_use(uuid) from public, anon, authenticated, service_role;
 comment on function public.documents_file_in_use(uuid) is
   'Whether a working document, a layout, the school''s settings, an issued document, a signature image, a file given to a notice, a presentation''s picture or a piece of homework (until 30 days after it was deleted) refers to the file. Called only by the documents functions.';
+
+-- Homework joins the side menu for whoever sets it, so habits' suggested Quick
+-- links leave '/homework' out like the menu's other places: the function of
+-- 20261222030000_fees_in_the_menu.sql with '/homework' added to the menu's
+-- places (Harsh's choice (a), 1 November 2026: a second link to a page the
+-- menu already holds adds clutter and saves no tap).
+-- The suggested Quick links, after a night's summary: ended when their page
+-- is no longer a habit, is pinned, is already in the side menu, or has no
+-- place left; one new one at most a week, into an empty place, of a page the
+-- menu does not already hold.
+create or replace function public.habits_suggest_links(p_user uuid, p_school uuid, p_night date, p_habits jsonb, p_links jsonb)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  c_register constant text := '/sections/[sectionId]/attendance';
+  -- The pages the side menu's own links open (components/app/SideMenu.tsx);
+  -- lib/habits/quick-links.ts MENU_PLACES is the same list, and its test
+  -- holds the three together.
+  c_menu constant text[] := array[
+    '/', '/your-class', '/classes', '/students', '/staff', '/marks', '/homework', '/remarks', '/notices', '/messages',
+    '/calendar', '/workspace', '/cover', '/timetable', '/leave', '/rules', '/admissions', '/salaries', '/fees', '/admin', '/chats', '/memory', '/pay', '/feedback', '/me'
+  ];
+  v_pins integer;
+  v_suggested integer;
+  v_strict boolean;
+  v_pick record;
+begin
+  -- Either exit stops every change; "Stop changing my screens" has already
+  -- put the suggestions back.
+  if exists (
+    select 1 from public.habit_arrangement a
+     where a.user_id = p_user and a.school_id = p_school and a.kind = 'exit' and a.ended_at is null
+  ) then
+    return;
+  end if;
+
+  -- A suggestion goes once the person pinned its page (kept), or once no
+  -- shown habit leads to it, four weeks after they stopped opening it.
+  update public.habit_arrangement a
+     set ended_at = now(), ended_by = 'rahat',
+         value = a.value || jsonb_build_object('ended', case when exists (
+           select 1 from public.habit_arrangement p
+            where p.user_id = a.user_id and p.school_id = a.school_id
+              and p.kind = 'pin' and p.ended_at is null and 'link:' || p.key = a.key
+         ) then 'kept' else 'gone' end)
+   where a.user_id = p_user and a.school_id = p_school
+     and a.kind = 'change' and a.ended_at is null and a.value ->> 'slot' = 'link'
+     and (
+       exists (
+         select 1 from public.habit_arrangement p
+          where p.user_id = a.user_id and p.school_id = a.school_id
+            and p.kind = 'pin' and p.ended_at is null and 'link:' || p.key = a.key
+       )
+       or not exists (
+         select 1 from jsonb_array_elements(p_habits) h
+          where h ->> 'screen' = a.value ->> 'screen'
+            and (h ->> 'subject_id') is not distinct from (a.value ->> 'subject_id')
+       )
+     );
+
+  -- A page the menu already holds is never suggested (Harsh's choice (a),
+  -- 1 November 2026): a suggestion of one made before that ends now.
+  update public.habit_arrangement a
+     set ended_at = now(), ended_by = 'rahat', value = a.value || '{"ended": "in the menu"}'::jsonb
+   where a.user_id = p_user and a.school_id = p_school
+     and a.kind = 'change' and a.ended_at is null and a.value ->> 'slot' = 'link'
+     and a.value ->> 'screen' = any (c_menu);
+
+  -- A pin is never replaced: the suggestions keep only the places the pins
+  -- leave, and the newest gives way first.
+  select count(*) into v_pins from public.habit_arrangement a
+   where a.user_id = p_user and a.school_id = p_school and a.kind = 'pin' and a.ended_at is null;
+  update public.habit_arrangement a
+     set ended_at = now(), ended_by = 'rahat', value = a.value || '{"ended": "no place"}'::jsonb
+   where a.id in (
+     select s.id from public.habit_arrangement s
+      where s.user_id = p_user and s.school_id = p_school
+        and s.kind = 'change' and s.ended_at is null and s.value ->> 'slot' = 'link'
+      order by s.value ->> 'night', s.id
+     offset greatest(4 - v_pins, 0)
+   );
+
+  select count(*) into v_suggested from public.habit_arrangement a
+   where a.user_id = p_user and a.school_id = p_school
+     and a.kind = 'change' and a.ended_at is null and a.value ->> 'slot' = 'link';
+  if v_pins + v_suggested >= 4 then
+    return;
+  end if;
+  -- At most one new suggestion a week.
+  if exists (
+    select 1 from public.habit_arrangement a
+     where a.user_id = p_user and a.school_id = p_school
+       and a.kind = 'change' and a.value ->> 'slot' = 'link'
+       and (a.value ->> 'night')::date > p_night - 7
+  ) then
+    return;
+  end if;
+
+  -- After two suggestions put back, the bar rises from half the days to
+  -- three quarters.
+  v_strict := (
+    select count(*) from public.habit_arrangement a
+     where a.user_id = p_user and a.school_id = p_school
+       and a.kind = 'dismissed' and a.value ->> 'slot' = 'link'
+  ) >= 2;
+
+  select l.screen, l.subject_kind, l.subject_id, l.days, l."of",
+         l.screen || coalesce('|' || l.subject_kind || ':' || l.subject_id::text, '') as dest,
+         h.key as habit, h.hour, h.weekday
+    into v_pick
+    from jsonb_to_recordset(p_links) as l(screen text, subject_kind text, subject_id uuid, days integer, "of" integer)
+    cross join lateral (
+      select x ->> 'key' as key, (x ->> 'hour')::integer as hour, (x ->> 'weekday')::integer as weekday
+        from jsonb_array_elements(p_habits) x
+       where x ->> 'screen' = l.screen and (x ->> 'subject_id') is not distinct from l.subject_id::text
+       order by (x ->> 'days')::integer desc, x ->> 'key'
+       limit 1
+    ) h
+   where l.screen <> c_register
+     and l.screen <> all (c_menu)
+     -- A page about one record only with its record: a visit to a Workspace
+     -- document keeps no record of which (lib/habits/screens.ts), and a
+     -- link to "a document" could not be opened.
+     and (l.subject_id is not null or position('[' in l.screen) = 0)
+     and (not v_strict or l.days * 4 >= l."of" * 3)
+     and not exists (
+       select 1 from public.habit_arrangement p
+        where p.user_id = p_user and p.school_id = p_school and p.kind = 'pin' and p.ended_at is null
+          and p.key = l.screen || coalesce('|' || l.subject_kind || ':' || l.subject_id::text, '')
+     )
+     and not exists (
+       select 1 from public.habit_arrangement c
+        where c.user_id = p_user and c.school_id = p_school and c.kind = 'change' and c.ended_at is null
+          and c.key = 'link:' || l.screen || coalesce('|' || l.subject_kind || ':' || l.subject_id::text, '')
+     )
+     and not exists (
+       select 1 from public.habit_arrangement d
+        where d.user_id = p_user and d.school_id = p_school and d.kind = 'dismissed'
+          and d.key = 'link:' || l.screen || coalesce('|' || l.subject_kind || ':' || l.subject_id::text, '')
+          and (d.started_at at time zone 'Asia/Kolkata')::date > p_night - 28
+     )
+   order by l.days desc, l.screen, l.subject_id
+   limit 1;
+  if not found then
+    return;
+  end if;
+
+  insert into public.habit_arrangement (school_id, user_id, kind, key, value, because)
+  values (
+    p_school, p_user, 'change', 'link:' || v_pick.dest,
+    jsonb_strip_nulls(jsonb_build_object(
+      'slot', 'link', 'screen', v_pick.screen, 'subject_kind', v_pick.subject_kind, 'subject_id', v_pick.subject_id,
+      'habit', v_pick.habit, 'hour', v_pick.hour, 'weekday', v_pick.weekday, 'night', p_night
+    )),
+    format('Suggested because you opened it on %s of the %s days you used Rahat in the last three weeks', v_pick.days, v_pick."of")
+  );
+end;
+$$;
+revoke execute on function public.habits_suggest_links(uuid, uuid, date, jsonb, jsonb) from public, anon, authenticated, service_role;
+comment on function public.habits_suggest_links(uuid, uuid, date, jsonb, jsonb) is
+  'The suggested Quick links of a member of staff after a night''s summary (decision 9): a suggestion ends once its page is pinned, is no longer a habit, or a pin needs its place; one new suggestion at most a week, into an empty place of the four, from the night''s link scores, never the register, never a page the side menu already holds (one already suggested ends, "in the menu"), never a page about one record without its record, never a page put back in the last four weeks, at three quarters of the days after two put back; nothing while an exit is in force. Called only by the habits functions.';
 
 reset lock_timeout;

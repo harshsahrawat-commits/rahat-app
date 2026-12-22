@@ -29,6 +29,7 @@ import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
+import { dueDayProblem, dueDays } from "../lib/homework/due-days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
@@ -36747,6 +36748,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rows;
           expect(byClass.length).toBeGreaterThan(answers.length);
           expect(byClass.filter((r) => schoolDayIn(calendars, r.d, r.c).open !== r.open).map((r) => `${r.c} ${r.d}`), `${label}, by Class`).toEqual([]);
+          // 20261223110000: homework's due day, as the teacher's form works it out (lib/homework/due-days.ts).
+          const byGroup = (
+            await client.query<{ g: string; starts_on: string; c: string | null; d: string; open: boolean }>(
+              `select g.id::text as g, ses.starts_on::text, d::date::text as d, homework_due_day_open(g.id, d::date) as open,
+                      (select sec.class_level_id::text from teaching_group_sections gs join sections sec on sec.id = gs.section_id
+                        where gs.teaching_group_id = g.id limit 1) as c
+                 from teaching_groups g join academic_sessions ses on ses.id = g.session_id
+                      cross join generate_series($2::date, $3::date, interval '1 day') d
+                where g.id = any ($1::uuid[])`,
+              [[s.grpPriA, s.grpSec], FROM, TO],
+            )
+          ).rows;
+          expect(new Set(byGroup.map((r) => r.c)), label).toEqual(new Set([s.lvl3, s.lvl7]));
+          const forms = new Map([s.lvl3, s.lvl7].map((c) => [c, dueDays(calendars.find((y) => y.startsOn === byGroup[0]!.starts_on)!, c, "2026-03-31")] as const));
+          expect(byGroup.filter((r) => (dueDayProblem(forms.get(r.c!)!, r.d) === null) !== r.open).map((r) => `${r.c} ${r.d}`), `${label}, homework's due day`).toEqual([]);
           return answers;
         }
 
@@ -53990,7 +54006,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   // whoever a case needs), GPAR Aarav's mother and GPAR2 Riya's father. The plan's January days are the school's next open days here.
   describe("homework: a class's teacher sets it and its children's families read it (Harsh, 22 December 2026; 20261223110000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
-    const SET = "select set_homework($1::uuid[], $2, $3::date, $4::uuid[]) as ids";
+    const SET = "select set_homework(gen_random_uuid(), $1::uuid[], $2, $3::date, $4::uuid[]) as ids";
     const CHANGE = "select change_homework($1, $2, $3::date, $4::uuid[]) as changed";
     const DELETE = "select delete_homework($1)";
     type As = (uid: string | null) => Promise<void>;
@@ -54017,8 +54033,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     /** On the owner connection: a piece as it was set some days ago, which set_homework() refuses today. */
     const older = (group: string, body: string, due: string) =>
       insId(
-        `insert into homework (school_id, teaching_group_id, session_id, body, due_on, set_by, created_at)
-         values ($1, $2, $3, $4, $5::date, (select id from staff where user_id = $6 and school_id = $1), now() - interval '9 days') returning id`,
+        `insert into homework (school_id, teaching_group_id, session_id, body, due_on, set_by, request_key, created_at)
+         values ($1, $2, $3, $4, $5::date, (select id from staff where user_id = $6 and school_id = $1), gen_random_uuid(), now() - interval '9 days') returning id`,
         [S1, group, s.sess1, body, due, TPRI],
       );
     /** On the owner connection: whole-Section Maths for Class III, and 3-A's group of it, taught by nobody yet. */
@@ -54340,6 +54356,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("one press sets a piece once for each class, also when it arrives twice, and another teacher's same key sets her own", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const key = randomUUID();
+        const KEYED = "select set_homework($1, $2::uuid[], $3, $4::date) as ids";
+        const press = async (groups: string[]) => one(await client.query<{ ids: string[] }>(KEYED, [key, groups, "Read page 40", due])).ids;
+        const inMaths = await maths();
+        await teaches(TPRI, s.grpPriB);
+        await teaches(TSEC, inMaths);
+        await as(TPRI);
+        const first = await press([s.grpPriB, s.grpPriA]);
+        expect(first).toHaveLength(2);
+        expect(await press([s.grpPriB, s.grpPriA])).toEqual(first);
+        expect((await client.query("select id from homework")).rowCount).toBe(2);
+        expect(await hintFrom(KEYED, [null, [s.grpPriA], "Read page 40", due])).not.toBe("no error");
+        await as(TSEC);
+        const hers = await press([inMaths]);
+        expect(hers).toHaveLength(1);
+        expect(first).not.toContain(hers[0]);
+      });
+    });
+
     it("a child who left keeps the homework due in his last 30 days there, none due after it, until the 90th day after he left", async () => {
       for (const [daysAgo, sees] of [[90, true], [91, false]] as const) {
         await inTx(async (as) => {
@@ -54427,7 +54465,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
       const screens = [
         "groups_i_set_homework()",
-        "set_homework(uuid[],text,date,uuid[])",
+        "set_homework(uuid,uuid[],text,date,uuid[])",
         "change_homework(uuid,text,date,uuid[])",
         "delete_homework(uuid)",
         "parent_child_homework(uuid)",

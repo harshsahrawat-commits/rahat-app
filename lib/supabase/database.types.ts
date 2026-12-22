@@ -6693,6 +6693,7 @@ export type Database = {
           deleted_by: string | null
           due_on: string
           id: string
+          request_key: string
           school_id: string
           session_id: string
           set_by: string
@@ -6707,6 +6708,7 @@ export type Database = {
           deleted_by?: string | null
           due_on: string
           id?: string
+          request_key: string
           school_id: string
           session_id: string
           set_by: string
@@ -6721,6 +6723,7 @@ export type Database = {
           deleted_by?: string | null
           due_on?: string
           id?: string
+          request_key?: string
           school_id?: string
           session_id?: string
           set_by?: string
@@ -6767,27 +6770,33 @@ export type Database = {
       homework_files: {
         Row: {
           added_at: string
+          content_type: string
           file_id: string
           homework_id: string
           id: string
+          name: string
           position: number
           removed_at: string | null
           school_id: string
         }
         Insert: {
           added_at?: string
+          content_type: string
           file_id: string
           homework_id: string
           id?: string
+          name: string
           position: number
           removed_at?: string | null
           school_id: string
         }
         Update: {
           added_at?: string
+          content_type?: string
           file_id?: string
           homework_id?: string
           id?: string
+          name?: string
           position?: number
           removed_at?: string | null
           school_id?: string
@@ -15359,6 +15368,7 @@ export type Database = {
           deleted_by: string | null
           due_on: string
           id: string
+          request_key: string
           school_id: string
           session_id: string
           set_by: string
@@ -17385,7 +17395,7 @@ export type Database = {
       // Reachable only through the service-role client (Rahat's server records
       // JEV's level); a typed entry here is not a grant.
       set_homework: {
-        Args: { p_body: string; p_due_on: string; p_files?: string[]; p_groups: string[] }
+        Args: { p_body: string; p_due_on: string; p_files?: string[]; p_groups: string[]; p_key: string }
         Returns: string[]
       }
       set_leave_staff_days: {

@@ -1,0 +1,146 @@
+/**
+ * The reads behind Homework (the owner, 22 December 2026): the classes the
+ * signed-in person sets homework for, what is due in them, and one piece to
+ * change.
+ *
+ * Who sees what is the database's answer: groups_i_set_homework() names the
+ * classes (those the person teaches, and one whose lesson they take today as
+ * its substitute), and the read rule on homework hands back only the pieces
+ * the person may read. A failed read throws (readData), so a page never shows
+ * an empty list for a read that failed (#75).
+ *
+ * Server-only.
+ */
+
+import { addDays, type DatedCalendar } from "@/lib/calendar/days";
+import { dueDays, type DueDays } from "@/lib/homework/due-days";
+import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
+import { isAdminRole } from "@/lib/roles";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { readData } from "@/lib/supabase/read-guard";
+import { describeGroups, type MarkGroup } from "../marks/read";
+
+/** A class to set homework for: "Hindi, 4-A", with the days it can be due on; no days once its year is over. */
+export type HomeworkClass = { id: string; label: string; days: DueDays };
+
+export type HomeworkPiece = {
+  id: string;
+  groupId: string;
+  label: string;
+  body: string;
+  dueOn: string;
+  /** Null when the signed-in person set it. */
+  setBy: string | null;
+  setAt: string;
+  changedAt: string | null;
+};
+
+const COLUMNS = "id, teaching_group_id, body, due_on, set_by, created_at, changed_at, setter:staff!homework_set_by_school_id_fkey(full_name)";
+
+type Row = {
+  id: string;
+  teaching_group_id: string;
+  body: string;
+  due_on: string;
+  set_by: string;
+  created_at: string;
+  changed_at: string | null;
+  setter: { full_name: string | null } | null;
+};
+
+function piece(row: Row, label: string, staffId: string): HomeworkPiece {
+  return {
+    id: row.id,
+    groupId: row.teaching_group_id,
+    label,
+    body: row.body,
+    dueOn: row.due_on,
+    setBy: row.set_by === staffId ? null : (row.setter?.full_name ?? "a teacher"),
+    setAt: row.created_at,
+    changedAt: row.changed_at,
+  };
+}
+
+/** The classes with the days each can have homework due on, from its own year's calendar. */
+async function withDays(
+  actor: StaffActor,
+  groups: readonly MarkGroup[],
+  calendars: readonly DatedCalendar[],
+  today: string,
+): Promise<HomeworkClass[]> {
+  if (groups.length === 0) return [];
+  const years =
+    readData(
+      await actor.supabase
+        .from("academic_sessions")
+        .select("id, starts_on, ends_on")
+        .eq("school_id", actor.schoolId)
+        .in("id", [...new Set(groups.map((g) => g.sessionId))]),
+    ) ?? [];
+  return groups.flatMap((g) => {
+    const y = years.find((s) => s.id === g.sessionId);
+    const calendar = y ? calendars.find((c) => c.startsOn === y.starts_on && c.endsOn === y.ends_on) : undefined;
+    return calendar ? [{ id: g.id, label: g.label, days: dueDays(calendar, g.classLevelIds[0] ?? null, today) }] : [];
+  });
+}
+
+/** The classes whose homework the signed-in person sets today, in the school's order. */
+export async function readHomeworkClasses(actor: StaffActor, calendars: readonly DatedCalendar[], today: string): Promise<HomeworkClass[]> {
+  const ids = readData(await actor.supabase.rpc("groups_i_set_homework")) ?? [];
+  return withDays(actor, await describeGroups(actor, ids), calendars, today);
+}
+
+/** What those classes have been set: due today or later, soonest first, then the last 30 days, newest first. */
+export async function readHomework(
+  actor: StaffActor,
+  classes: readonly HomeworkClass[],
+  today: string,
+): Promise<{ ahead: HomeworkPiece[]; past: HomeworkPiece[] }> {
+  if (classes.length === 0) return { ahead: [], past: [] };
+  const label = new Map(classes.map((c) => [c.id, c.label] as const));
+  const place = new Map(classes.map((c, i) => [c.id, i] as const));
+  const rows =
+    readData(
+      await actor.supabase
+        .from("homework")
+        .select(COLUMNS)
+        .eq("school_id", actor.schoolId)
+        .in("teaching_group_id", [...label.keys()])
+        .gte("due_on", addDays(today, -HOMEWORK_PAST_DAYS))
+        .order("due_on")
+        .order("created_at"),
+    ) ?? [];
+  const pieces = rows
+    .map((r) => piece(r, label.get(r.teaching_group_id) ?? "", actor.staffId))
+    .sort(
+      (a, b) =>
+        a.dueOn.localeCompare(b.dueOn) || (place.get(a.groupId) ?? 0) - (place.get(b.groupId) ?? 0) || a.setAt.localeCompare(b.setAt),
+    );
+  return {
+    ahead: pieces.filter((p) => p.dueOn >= today),
+    past: pieces.filter((p) => p.dueOn < today).sort((a, b) => b.dueOn.localeCompare(a.dueOn)),
+  };
+}
+
+/**
+ * One piece the person may change, with its class: a teacher of the class,
+ * its substitute today, or the school's admin, as change_homework() asks
+ * again. Null for anyone else, also someone who may only read it.
+ */
+export async function readHomeworkToChange(
+  actor: StaffActor,
+  homeworkId: string,
+  calendars: readonly DatedCalendar[],
+  today: string,
+): Promise<{ piece: HomeworkPiece; of: HomeworkClass } | null> {
+  const row = readData(
+    await actor.supabase.from("homework").select(COLUMNS).eq("school_id", actor.schoolId).eq("id", homeworkId).maybeSingle(),
+  );
+  if (!row) return null;
+  const mine = readData(await actor.supabase.rpc("groups_i_set_homework")) ?? [];
+  if (!mine.includes(row.teaching_group_id) && !isAdminRole(actor.role)) return null;
+  // A class closed since keeps its homework, so it is named too.
+  const [of] = await withDays(actor, await describeGroups(actor, [row.teaching_group_id], { closedToo: true }), calendars, today);
+  if (!of) return null;
+  return { piece: piece(row, of.label, actor.staffId), of };
+}
