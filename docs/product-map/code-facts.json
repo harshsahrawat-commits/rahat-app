@@ -82739,7 +82739,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=done",
      "pattern": "/*/chats",
-     "at": "app/[school]/page.tsx:360",
+     "at": "app/[school]/page.tsx:370",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -82750,7 +82750,7 @@
      "kind": "link",
      "written": "/${school}/cover",
      "pattern": "/*/cover",
-     "at": "app/[school]/page.tsx:565",
+     "at": "app/[school]/page.tsx:576",
      "from": "screen",
      "targets": [
       "/[school]/cover"
@@ -82760,7 +82760,7 @@
      "kind": "link",
      "written": "/${school}/report-cards",
      "pattern": "/*/report-cards",
-     "at": "app/[school]/page.tsx:678",
+     "at": "app/[school]/page.tsx:689",
      "from": "screen",
      "targets": [
       "/[school]/report-cards"
@@ -82770,7 +82770,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:690",
+     "at": "app/[school]/page.tsx:701",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -82780,7 +82780,7 @@
      "kind": "link",
      "written": "/${school}/classes/attendance-rules",
      "pattern": "/*/classes/attendance-rules",
-     "at": "app/[school]/page.tsx:868",
+     "at": "app/[school]/page.tsx:911",
      "from": "screen",
      "targets": [
       "/[school]/classes/attendance-rules"
@@ -82790,7 +82790,7 @@
      "kind": "link",
      "written": "/${school}/sections/${r.sectionId}/attendance",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/page.tsx:900",
+     "at": "app/[school]/page.tsx:943",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -82800,7 +82800,7 @@
      "kind": "link",
      "written": "/${school}/circulars",
      "pattern": "/*/circulars",
-     "at": "app/[school]/page.tsx:947",
+     "at": "app/[school]/page.tsx:990",
      "from": "screen",
      "targets": [
       "/[school]/circulars"
@@ -82810,7 +82810,7 @@
      "kind": "link",
      "written": "/${school}/cover/month",
      "pattern": "/*/cover/month",
-     "at": "app/[school]/page.tsx:975",
+     "at": "app/[school]/page.tsx:1018",
      "from": "screen",
      "targets": [
       "/[school]/cover/month"
@@ -82819,37 +82819,37 @@
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:414",
+     "at": "app/[school]/page.tsx:425",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:438",
+     "at": "app/[school]/page.tsx:449",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "line.href",
-     "at": "app/[school]/page.tsx:492",
+     "at": "app/[school]/page.tsx:503",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:521",
+     "at": "app/[school]/page.tsx:532",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:1007",
+     "at": "app/[school]/page.tsx:1050",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "l.href",
-     "at": "app/[school]/page.tsx:1040",
+     "at": "app/[school]/page.tsx:1083",
      "from": "screen"
     },
     {
@@ -83460,27 +83460,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:168",
+     "at": "app/[school]/page.tsx:175",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:267",
+     "at": "app/[school]/page.tsx:277",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:167",
+     "at": "app/[school]/page.tsx:174",
      "from": "screen"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/page.tsx:181",
+     "at": "app/[school]/page.tsx:188",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:176",
+     "at": "app/[school]/page.tsx:183",
      "from": "screen"
     },
     {
@@ -83651,6 +83651,16 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/departments-tile.ts:31",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/find-child-tile.ts:36",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/find-child-tile.ts:38",
      "from": "screen"
     },
     {

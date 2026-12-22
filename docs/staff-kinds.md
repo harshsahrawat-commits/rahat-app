@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-22 at 6d6cda2
+verified: 2026-12-22 at 9aefec6
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -447,10 +447,12 @@ responsibilities, what they teach and their abilities), the same in every school
 from the post title ([build plan](build-plan.md), step 1). The owner put it the same way on 5
 December 2026 (audit F-160): one layout for every member of staff, with sections added by
 what each person does; the principal's adds the staff who work under her and any child or
-Class with how they are doing, in their studies and beyond. Not built yet: the staff who work
-under her, a Class's picture, and how a child is doing beyond their studies; today her extra
-section is "Your school at a glance", numbers only, which the admin's home page has too, with
-the same tiles (Harsh, 13 December 2026).
+Class with how they are doing, in their studies and beyond. Her extra section is "Your school
+at a glance", which the admin's home page has too, with the same tiles (Harsh, 13 December
+2026): first "Find child", a search box that opens any child's page, then numbers only. The
+staff under her and a Class's picture stay where her side menu already leads, People and
+Classes, so no tile repeats a menu row (Harsh's choice (a), 22 December 2026). Not built yet:
+how a child is doing beyond their studies (clubs, houses and teams are being built).
 
 **Built.** Migration `20261003120000_staff_presets_and_abilities.sql` seeds the presets
 below into every school, new and existing, and lays down the Classes an in-charge covers,
