@@ -7,9 +7,11 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * too (its rules are lib/school/admin-action.test.ts's). Here: a logo stored
  * in the school's logos folder and recorded by the service role, the checks
  * before saving, what set_document_settings() is sent, both logos checked
- * as in the school's logos folder, the ledger, and each refusal in words. The
+ * as in the school's logos folder, a stage's grades (#512) and what
+ * set_grade_bands() is sent, the ledger, and each refusal in words. The
  * database's own rules (only the admin; a prefix fixed once anything is
- * issued; the logo one of the school's pictures) are the RLS suite's.
+ * issued; the logo one of the school's pictures; a sound list of grades) are
+ * the RLS suite's.
  */
 
 const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockUpload, mockDownload } = vi.hoisted(() => ({
@@ -25,7 +27,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => admin.current }));
 
-import { clearSchoolSlidesTemplate, saveDocumentLook, saveSlidesHeadingColour, uploadDocumentLogo } from "./setup-documents";
+import { clearSchoolSlidesTemplate, saveDocumentLook, saveGradeBands, saveSlidesHeadingColour, uploadDocumentLogo } from "./setup-documents";
 import { documentsCopy } from "@/app/[school]/admin/documents/copy";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -263,6 +265,88 @@ describe("saveSlidesHeadingColour", () => {
     expect(await saveSlidesHeadingColour("sunrise", { colour: "#7A1F2B" })).toEqual({ ok: false, error: "Only your school's admin can change this." });
     setup({ "rpc.set_slides_heading_colour": { data: null, error: { code: "08006", message: "down" } } });
     expect(await saveSlidesHeadingColour("sunrise", { colour: "#7A1F2B" })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveGradeBands", () => {
+  const OWN = [
+    { grade: "A+", from: 90 },
+    { grade: "A", from: 75 },
+    { grade: "B", from: 50 },
+    { grade: "C", from: 0 },
+  ];
+  const CBSE = [
+    { grade: "A1", from: 91 },
+    { grade: "A2", from: 81 },
+    { grade: "B1", from: 71 },
+    { grade: "B2", from: 61 },
+    { grade: "C1", from: 51 },
+    { grade: "C2", from: 41 },
+    { grade: "D", from: 33 },
+    { grade: "E", from: 0 },
+  ];
+  const grades = documentsCopy().cards.grades;
+
+  it("saves the admin's grades for Classes 3 to 5's card, trimmed and as numbers, and says so in the ledger", async () => {
+    const supabase = setup({ "rpc.set_grade_bands": { data: null, error: null } });
+    const typed = [
+      { grade: " A+ ", from: "90" },
+      { grade: "A", from: 75 },
+      { grade: "B", from: " 50 " },
+      { grade: "C", from: 0 },
+    ];
+    expect(await saveGradeBands("sunrise", { stage: "preparatory", bands: typed })).toEqual({ ok: true, own: true });
+    expect(supabase.callsFor("rpc.set_grade_bands")[0]!.args[0]).toEqual({ p_school_id: SCHOOL, p_stage: "preparatory", p_bands: OWN });
+    expect(mockRecordEvent).toHaveBeenCalledWith(supabase, {
+      schoolId: SCHOOL,
+      actorId: STAFF,
+      entityType: "document_settings",
+      entityId: SCHOOL,
+      action: "document_settings.grade_bands",
+      payload: { stage: "preparatory", bands: OWN },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/admin", "layout");
+  });
+
+  it("puts CBSE's grades back for a stage when the admin saves CBSE's eight or none", async () => {
+    let supabase = setup({ "rpc.set_grade_bands": { data: null, error: null } });
+    expect(await saveGradeBands("sunrise", { stage: "middle", bands: CBSE })).toEqual({ ok: true, own: false });
+    expect(supabase.callsFor("rpc.set_grade_bands")[0]!.args[0]).toEqual({ p_school_id: SCHOOL, p_stage: "middle", p_bands: null });
+    supabase = setup({ "rpc.set_grade_bands": { data: null, error: null } });
+    expect(await saveGradeBands("sunrise", { stage: "middle", bands: null })).toEqual({ ok: true, own: false });
+    expect(supabase.callsFor("rpc.set_grade_bands")[0]!.args[0]).toEqual({ p_school_id: SCHOOL, p_stage: "middle", p_bands: null });
+  });
+
+  it("refuses, naming the row, grades that would leave a mark with no grade or two, before sending them", async () => {
+    const supabase = setup();
+    const cases: [unknown, string][] = [
+      [[{ grade: "A", from: 0 }], grades.errors.problem("count", null)],
+      [[{ grade: "A", from: 50 }, { grade: "B", from: 10 }], grades.errors.problem("last", 1)],
+      [[{ grade: "A", from: 50 }, { grade: "B", from: 60 }, { grade: "C", from: 0 }], grades.errors.problem("order", 1)],
+      [[{ grade: "A", from: 50 }, { grade: "a", from: 0 }], grades.errors.problem("repeated", 1)],
+      [[{ grade: "  ", from: 50 }, { grade: "B", from: 0 }], grades.errors.problem("grade", 0)],
+      [[{ grade: "A", from: 50.5 }, { grade: "B", from: 0 }], grades.errors.problem("from", 0)],
+      [[{ grade: "A", from: 101 }, { grade: "B", from: 0 }], grades.errors.problem("from", 0)],
+    ];
+    for (const [bands, error] of cases) {
+      expect(await saveGradeBands("sunrise", { stage: "middle", bands })).toEqual({ ok: false, error });
+    }
+    expect(grades.errors.problem("order", 1)).toBe("Row 2: start this grade below the one above it.");
+    expect(await saveGradeBands("sunrise", { stage: "class 6", bands: OWN })).toEqual({ ok: false, error: grades.errors.stage });
+    expect(supabase.callsFor("rpc.set_grade_bands")).toEqual([]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("is the admin's alone, and puts the database's refusals into words", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only your school's admin can change this." });
+    expect(await saveGradeBands("sunrise", { stage: "middle", bands: OWN })).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    setup({ "rpc.set_grade_bands": { data: null, error: { code: "42501", hint: "documents_not_admin" } } });
+    expect(await saveGradeBands("sunrise", { stage: "middle", bands: OWN })).toEqual({ ok: false, error: "Only your school's admin can change this." });
+    setup({ "rpc.set_grade_bands": { data: null, error: { code: "23514", hint: "documents_grades" } } });
+    expect(await saveGradeBands("sunrise", { stage: "middle", bands: OWN })).toEqual({ ok: false, error: grades.errors.refused });
+    setup({ "rpc.set_grade_bands": { data: null, error: { code: "08006", message: "down" } } });
+    expect(await saveGradeBands("sunrise", { stage: "middle", bands: OWN })).toEqual({ ok: false, error: TRY_AGAIN });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

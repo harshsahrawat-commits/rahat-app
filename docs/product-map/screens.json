@@ -12,42 +12,42 @@
    "id": "admin",
    "name": "Admin",
    "plain": "The school's own control account: sets the school up, manages staff and can do any of the school's work (#1025, #1051).",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "principal",
    "name": "Principal",
    "plain": "Staff on the Principal kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "teacher",
    "name": "Teacher",
    "plain": "Staff on the Teacher kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "office",
    "name": "Office",
    "plain": "Staff on the Office kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "counselor",
    "name": "Counsellor",
    "plain": "Staff on the Counsellor kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "custom",
    "name": "Other staff kinds",
    "plain": "Accounts, Medical, Library and laboratory, Transport, and any kind the school adds.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
@@ -1101,6 +1101,7 @@
     "Then 'Departments': how many messages are open in all the departments large ('5 open'), 'messages to the school's departments', and one line for each switched-on department in the school's order, such as 'Office: 3 open, the oldest for 2 days', 'Finance: 1 open, since today' or 'Library: nothing open'; with nothing open, 'Nothing is open in any department.'; a read that failed, 'Couldn't count the departments' work. Reload the page to try again.' in red. Numbers only, never a name or a word of a message",
     "Then 'Attendance rules': how many children are below a Class's attendance line large ('4 below'), 'close to the line' with how many ('9 close to the line', 'None close to the line'), and one line for each Class with either, such as 'Class 10: 3 below, 5 close'; each child counted once, at the worst of their Class's rules. Nobody below: no number, '1 close to the line'; nobody below or close, 'No child is below the line or close to it so far.' ('Too few days are marked to say yet.' early in the year, 'No child is counted under them yet.' with nobody placed); a read that failed, 'Couldn't count the children under the attendance rules. Reload the page to try again.' in red. With 'See list'. No tile while no Class has a rule this school year",
     "Then, at a CBSE school, 'CBSE circulars' for the principal who receives the board's circulars, tagged 'From Rahat': the circulars new in the last seven days large ('2'), 'new circulars this week' (or 'No new circulars this week'), how many still ask the school to act after the person's Done, those with no last date included ('1 needs action by 15 Dec 2026', '2 need action, the first by 10 Dec 2026', '1 needs action, no last date given', or 'Nothing to act on'), 'Rahat couldn't check CBSE's site today.' when this morning's check failed, 'Rahat reads CBSE's site each morning and says which circulars ask your school to act.', and 'All circulars'. A read that failed: 'Couldn't read the CBSE circulars. Reload the page to try again.'",
+    "Last, 'Rahat to families' (audit F-044, Harsh's answer (a) of 5 December 2026): 'On' large, 'Rahat tells families plain steps and attendance facts without asking a teacher.' and 'Turn off', which asks first ('Turn off Rahat's messages to families for the whole school? From now on every note waits for its writer's tap, and every attendance line for the Class teacher's. Families keep what they already read.', with 'Keep on' and 'Turn off'). Off: 'Off' large, 'Every note waits for its writer, and every attendance line for the Class teacher.', 'Off since Monday, 21 December 2026, by Priya Principal Test.' and 'Turn on', which asks first too ('Keep off' and 'Turn on'); once turned back on, 'On again since <day>, by <name>.' After something Rahat sent was marked 'Shouldn't have gone': 'Off', 'Stopped on <day>, when something Rahat sent was marked \"Shouldn't have gone\". It stays off.' and no button. A read that failed: 'Couldn't read this switch. Reload the page to try again.' in red. Not for a principal in charge of only some Classes",
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') A meeting or class today, the person's own or one that invites them, until it ends, unless they said they can't come: its name, 'Today, 4 pm to 5 pm' (', in Room 12'), 'Due today' and 'See it on your calendar'. An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs you'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "The day after a member of staff's last day, for the school's admin, one card for each leaver anything still points at that nobody has taken on (L14; the same for a Finance accountant as for a teacher): 'Sunita Gupta left on 31 December 2026: 2 things still point at them', 'Nobody has taken them on yet. Give each to someone on their page.', 'Reached you', with 'Their page', which opens the leaver's page in School set-up at what still points at them. Still there after the school's late-work step (one school day unless the school changes it), the principal has the same one card, 'Nobody has taken them on yet, and the admin has had it since the day after their last day.', with 'Ask admin' in place of the page; an in-charge of only some Classes never has it. A count, never a list of what. It goes the moment the last thing is taken on",
@@ -1169,7 +1170,7 @@
      "label": "Another Section",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:460"
+     "at": "app/[school]/page.tsx:466"
     },
     {
      "label": "Class (Choose a class)",
@@ -1260,6 +1261,12 @@
      "does": "For whoever takes a period today as a substitute: 'Substitution: Period 2, English, 3-A', 'Today, 8:40 am to 9:20 am, in Room 12 \u00b7 Substitute for Mrs Sharma' (or 'Supervision for \u2026'), due today and in the bell until the period ends; opens My calendar on the day, or the register, 'Take attendance', for the earliest substitution in a Section whose register the substitution opens to them",
      "calls": null,
      "at": "components/app/WaitingCard.tsx:111"
+    },
+    {
+     "label": "Turn off / Turn on (on the 'Rahat to families' tile under Your school at a glance, for the principal and the admin)",
+     "does": "Asks first in plain words (Keep on / Keep off to change nothing), then switches Rahat's direct messages to families off for the whole school, so every note waits for its writer's tap and every attendance line for the Class teacher, or back on; the tile then says Off since or On again since the day, by whom. Turn on is refused, and no button shows, once someone marked one of Rahat's messages 'Shouldn't have gone'",
+     "calls": "app/actions/direct-sending.setDirectSending",
+     "at": "app/[school]/DirectSendingSwitch.tsx:19"
     }
    ],
    "leadsTo": [
@@ -1287,14 +1294,14 @@
      "label": "Change date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:504",
+     "at": "app/[school]/page.tsx:510",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:495",
+     "at": "app/[school]/page.tsx:501",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1468,7 +1475,7 @@
      "label": "Read notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:931"
+     "at": "app/[school]/page.tsx:969"
     },
     {
      "label": "Open the register",
@@ -1480,38 +1487,38 @@
      "label": "[A family's message to the office] (The office today)",
      "to": "/[school]/messages/[requestId]",
      "when": "Someone in the Office department, for each family's open message to the office, with who is handling it beside it",
-     "at": "app/[school]/page.tsx:964"
+     "at": "app/[school]/page.tsx:1002"
     },
     {
      "label": "[and N more messages] (The office today)",
      "to": "/[school]/messages",
      "when": "Someone in the Office department, when more than eight families' open messages wait, as the box's last message line",
-     "at": "app/[school]/page.tsx:964"
+     "at": "app/[school]/page.tsx:1002"
     },
     {
      "label": "[N applications to decide] (The office today)",
      "to": "/[school]/admissions",
      "when": "Someone in the Office department who admits children, while new applications wait",
-     "at": "app/[school]/page.tsx:964",
+     "at": "app/[school]/page.tsx:1002",
      "toNote": "/[school]/admissions?status=submitted"
     },
     {
      "label": "[A child joins a Section on a day] (The office today)",
      "to": "/[school]/students/[studentId]",
      "when": "Someone in the Office department, for each child whose first day at the school is in the next seven days",
-     "at": "app/[school]/page.tsx:964"
+     "at": "app/[school]/page.tsx:1002"
     },
     {
      "label": "Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:661"
+     "at": "app/[school]/page.tsx:667"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:673"
+     "at": "app/[school]/page.tsx:679"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1577,14 +1584,14 @@
      "label": "Rahat's changes (N) (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:345",
+     "at": "app/[school]/page.tsx:350",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:655",
+     "at": "app/[school]/page.tsx:661",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1597,7 +1604,7 @@
      "label": "Arrange substitutions (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:548"
+     "at": "app/[school]/page.tsx:554"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1639,73 +1646,73 @@
      "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Once a Section's register is late: the principal, as the database counts them, while she takes that register today, and the admin, who takes every one",
-     "at": "app/[school]/page.tsx:824"
+     "at": "app/[school]/page.tsx:862"
     },
     {
      "label": "By teacher (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them, or the admin",
-     "at": "app/[school]/page.tsx:899"
+     "at": "app/[school]/page.tsx:937"
     },
     {
      "label": "See list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:792"
+     "at": "app/[school]/page.tsx:830"
     },
     {
      "label": "All circulars (the 'CBSE circulars' tile)",
      "to": "/[school]/circulars",
      "when": "The principal or the admin at a CBSE school, holding 'Receive the board's circulars'",
-     "at": "app/[school]/page.tsx:871"
+     "at": "app/[school]/page.tsx:909"
     },
     {
      "label": "Enter marks (a test of hers held and not yet published, in Before your last day)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:397"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "Write remarks (a class she teaches, for its next PTM)",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:397"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "Write remarks (her own Section as Class teacher, for its next PTM)",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:397"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "A document waiting for her signature",
      "to": "/[school]/signing/[signingId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:397"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "Open notice (one of hers still collecting answers)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A member of staff whose last day is saved, up to and including that day, in \"Before your last day\"",
-     "at": "app/[school]/page.tsx:397"
+     "at": "app/[school]/page.tsx:403"
     },
     {
      "label": "Leave to decide (one she can settle before she leaves)",
      "to": "/[school]/leave",
      "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
-     "at": "app/[school]/page.tsx:421"
+     "at": "app/[school]/page.tsx:427"
     },
     {
      "label": "A request that reached her (one she can settle before she leaves)",
      "to": "/[school]/messages/[requestId]",
      "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
-     "at": "app/[school]/page.tsx:421"
+     "at": "app/[school]/page.tsx:427"
     },
     {
      "label": "Ask (late work that reached her, one she can settle before she leaves)",
      "to": "/[school]/messages/new",
      "when": "A member of staff whose last day is more than a week away, under \"Your last day is coming. Please settle these before you leave.\" in \"Before your last day\" (#988 item 1)",
-     "at": "app/[school]/page.tsx:421"
+     "at": "app/[school]/page.tsx:427"
     },
     {
      "label": "Their page (the admin's day-after card in Waiting for you)",
@@ -1725,7 +1732,7 @@
      "label": "Open (Handed over to you)",
      "to": "/[school]/handover/[staffId]",
      "when": "Someone who took a part of a leaver's work, for their first 14 days with it",
-     "at": "app/[school]/page.tsx:475"
+     "at": "app/[school]/page.tsx:481"
     }
    ],
    "access": [
@@ -1762,7 +1769,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts for whoever takes a register today, as the database answers (lib/attendance/takers.ts, audit F-046, F-266; not the admin, who may take any register but is not asked to, #1051): today's register of each of their own classes in 'Waiting for you', a register named to them for the day or whose first lesson is theirs while nobody has taken it ('No one has taken 3-A's attendance yet'), and 'Another Section' listing the registers they take today",
-     "at": "app/[school]/page.tsx:172",
+     "at": "app/[school]/page.tsx:174",
      "text": "const takesToday = admin ? new Set<string>() : await registersITakeToday(supabase, today);"
     },
     {
@@ -1774,7 +1781,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link unless a register is open to them today (named for the day, a cover request taken on, or the day's first lesson), unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with 'Attendance today' (each late register a link to it when she takes that register today, else its words alone), the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
-     "at": "app/[school]/page.tsx:172",
+     "at": "app/[school]/page.tsx:174",
      "text": "const takesToday = admin ? new Set<string>() : await registersITakeToday(supabase, today);"
     },
     {
@@ -3000,31 +3007,63 @@
    "route": "/[school]/fees/children/[studentId]",
    "name": "A child's fees",
    "area": "Staff",
-   "purpose": "One child's fees for the current session, month by month and head by head, and their choices and concessions, for whoever keeps fees and the admin (docs/fees.md, part 2). From a child on a Section's fees.",
+   "purpose": "One child's fees for the current session, month by month and head by head with what stands paid, their choices and concessions, recording a payment with its printed receipt, and the session's payments, for whoever keeps fees and the admin (docs/fees.md, parts 2 and 4). From a child on a Section's fees.",
    "shows": [
-    "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', or the refusal in red",
+    "'\u2190 Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', after a payment 'Payment recorded. Receipt NGPS/FR/2026-27/0001 is in the child's documents, and the family sees it.' (or that its printing or showing failed), each said at the top of the page, or the refusal in red",
+    "'Record payment': each month still owed with a tick that ticks its heads, each head with 'Owed \u20b9\u2026', a tick and an amount starting at what is still owed, 'Total ticked: \u20b9\u2026' as boxes are ticked, then 'Received on', 'Paid by', 'Reference', 'Received from' and 'Record'; with nothing owed 'Nothing is owed for this session just now.'",
     "'Choices': each choice the child holds ('Transport: Band 2 \u00b7 From April 2026') with 'Remove', and for each head charged by choice a form with its choices and amounts, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no head charged by choice.'",
     "'Concessions': each concession the child holds with its months and 'Remove', and a form with the plan's concessions, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no concessions.'",
-    "'Month by month': each month with its total, and under it each head with its amount, the concession taken off, what is due and the due date (the database's fee_child_months()); with nothing, 'Nothing is charged for this child in this session yet.'"
+    "'Month by month': each month with its total due and paid, and under it each head with its amount, the concession taken off, what is due, what stands paid and the due date (the database's fee_child_months()); with nothing, 'Nothing is charged for this child in this session yet.'",
+    "'Payments': each payment of the session, the newest first, with its amount, day, way and reference and who paid, its receipt's number to download (or 'Not printed'), and its standing ('Received', 'Returned by the bank on \u2026' or 'Cancelled on \u2026: reason', with the cancellation's number); with none, 'No payments recorded for this session yet.'"
    ],
    "actions": [
+    {
+     "label": "Record",
+     "does": "Records the payment for the lines ticked, numbers its receipt and prints it into the child's documents, shown to the family",
+     "calls": "recordFeePayment",
+     "at": "app/[school]/fees/children/[studentId]/RecordPayment.tsx:73"
+    },
+    {
+     "label": "Returned, then Confirm",
+     "does": "Marks a cheque, draft, UPI, bank or card payment returned by the bank on a day, and prints the cancellation that replaces its receipt; those months are owed again",
+     "calls": "cancelFeePayment",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:413"
+    },
+    {
+     "label": "Cancel, then Confirm",
+     "does": "Cancels a payment recorded in error, with the reason, and prints the cancellation that replaces its receipt",
+     "calls": "cancelFeePayment",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:432"
+    },
+    {
+     "label": "Print again",
+     "does": "Prints a receipt or cancellation whose printing failed, ten minutes on, under a new number",
+     "calls": "printFeeReceiptAgain",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:387"
+    },
+    {
+     "label": "Show family",
+     "does": "Shows a printed receipt or cancellation to the family when showing it failed after printing, so it reaches their Documents",
+     "calls": "showFeeIssueToFamily",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:398"
+    },
     {
      "label": "Add (a choice)",
      "does": "Puts the child on a choice of a head from a month, until a month or open",
      "calls": "addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:138"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:222"
     },
     {
      "label": "Add (a concession)",
      "does": "Gives the child a concession from a month, until a month or open",
      "calls": "addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:191"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:275"
     },
     {
      "label": "Remove",
      "does": "Takes a choice or a concession away",
      "calls": "removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:123"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:207"
     }
    ],
    "leadsTo": [
@@ -3032,12 +3071,37 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:90"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:152"
+    },
+    {
+     "label": "A receipt's or cancellation's number (in 'Payments')",
+     "to": null,
+     "when": "Once it is printed",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:65",
+     "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Opens this page again after every save, with 'Saved.' or the refusal",
      "to": "/[school]/fees/children/[studentId]",
      "when": "after a save",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again after a refused payment, cancellation or Print again, with the refusal",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a refusal",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again when the receipt or cancellation could not be printed, saying to print it again in ten minutes",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a payment whose printing failed",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again with the receipt's or cancellation's number",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a payment, a cancellation or Print again",
      "at": "components/app/SaveForm.tsx:35"
     }
    ],
@@ -3058,7 +3122,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:114",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3071,7 +3135,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:74",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:115",
      "text": "if (!actor) notFound();"
     },
     {
@@ -5686,7 +5750,7 @@
      "label": "Open / Page N (the year planner)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admin/calendar/Planner.tsx:50",
+     "at": "app/[school]/admin/calendar/Planner.tsx:51",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -6353,6 +6417,7 @@
     "'Your school's own card' (not on an earlier version): 'Upload the card your school uses now. Rahat rebuilds it here as a draft, with Rahat's records in their places, for you to check before it is used.' and 'Show Rahat your card', which opens 'The card', 'One file, up to 10 MB: a PDF of the card, a photo of its page, or a Word file (.docx). \u2026', a file picker, 'Your changes not yet in use stay in Versions. \u2026' when a draft is open, 'Read card' and 'Cancel'; while it works, 'Uploading\u2026', then 'Reading\u2026' with 'Rahat is reading your card. This takes a minute or two.'; once read, 'Rahat rebuilt your card with 23 records in place, and 2 places for you to settle below.'",
     "On a draft rebuilt from the school's own card with places left: 'For you to place', 'Rahat left these places empty on the card. \u2026', each place with the card's own words for it, a note on where it is, 'Rahat has no record for this.' or 'It might be Present.', and 'Done'; 'Use changes' gives way to 'Settle each place under For you to place first.' until none is left",
     "'Versions': each version newest first, 'In use', 'Draft' or 'In use until 2 November 2026', 'Made on \u2026 \u00b7 Rahat's card as it is', '\u2026 \u00b7 Rahat's card with your changes' or '\u2026 \u00b7 From your school's own card', and 'Preview'; or 'No versions yet. Rahat's card is used until you choose one.'",
+    "'Grades': each grade and its marks, such as 'A1' and '91 to 100%', with 'This card prints CBSE's grades until you change them.' or 'This card prints your school's grades.', 'A card already issued keeps the grades it was printed with.' and 'Change'; on a card with no Grade place, 'This card has no Grade place. Add one with Add record to print these.'; after Change, a row for each grade with 'Grade', 'From %' and 'Remove', 'Add grade', 'Save', 'Cancel', 'CBSE grades' and 'Highest first. Each grade starts at the lowest whole percentage that earns it, and the last starts at 0.'; a refusal in words, such as 'Row 2: start this grade below the one above it.'",
     "After putting a card in use: 'In use. Report cards for this stage are made from it now.'; after starting again: 'Started again from Rahat's card.'; a refusal in words, such as 'That version is in use or was used before, so it can't change. Press Make changes to start new changes.'"
    ],
    "actions": [
@@ -6360,19 +6425,19 @@
      "label": "Make changes",
      "does": "Opens a draft of the card in use, or of Rahat's card when none is; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-layouts.startReportCardChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:483"
     },
     {
      "label": "Use card",
      "does": "Puts Rahat's card in use as it is, while the stage has no card in use",
      "calls": "app/actions/setup-layouts.chooseRahatsReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:482"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:487"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:232"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:237"
     },
     {
      "label": "Add record, then a record",
@@ -6384,19 +6449,19 @@
      "label": "Use changes, then Use changes",
      "does": "Saves what is left, then makes the draft the card in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:457"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:462"
     },
     {
      "label": "Reset card, then Reset card",
      "does": "Replaces the draft's page with Rahat's card for the stage",
      "calls": "app/actions/setup-layouts.putRahatsCardBack",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:468"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
     },
     {
      "label": "Use again",
      "does": "On an earlier version, makes it the card in use again",
      "calls": "app/actions/setup-layouts.activateReportCard",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
     },
     {
      "label": "Show Rahat your card, then a file and Read card",
@@ -6408,7 +6473,13 @@
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft straight away without it; the draft can be put in use once no place is left",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:509"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:514"
+    },
+    {
+     "label": "Change, then the grades and Save (Grades)",
+     "does": "Checks the list on the page first (2 to 12 grades, highest first, the last from 0), then sets the stage's grades through set_grade_bands(); CBSE's eight, or CBSE grades then Save, puts CBSE's back. Report cards filled or issued from then on print them; an issued card keeps its own (#512)",
+     "calls": "app/actions/setup-documents.saveGradeBands",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/GradeBands.tsx:64"
     }
    ],
    "leadsTo": [
@@ -6416,27 +6487,27 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:627"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:634"
     },
     {
      "label": "Preview (a version)",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:552",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:557",
      "toNote": "/[school]/admin/documents/report-cards/<stage>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:410",
      "toNote": "the stage's own page, which opens the draft"
     },
     {
      "label": "After Rahat changed the draft from the bar, on an earlier version",
      "to": "/[school]/admin/documents/report-cards/[stage]",
      "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:327",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
      "toNote": "the stage's own page, which opens the draft Rahat made"
     },
     {
@@ -6558,7 +6629,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, for one of the four stages.",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:50",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:52",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -6567,7 +6638,7 @@
      ],
      "result": "not-found",
      "note": "An address that names no stage: the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:51",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:53",
      "text": "if (!isHpcStage(stage)) notFound();"
     },
     {
@@ -6576,7 +6647,7 @@
      ],
      "result": "not-found",
      "note": "A version of another stage's card asked for by its id: the same set-up not-found message.",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:71",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/page.tsx:74",
      "text": "if (!opened || opened.stage !== stage) notFound();"
     },
     {
@@ -6636,13 +6707,13 @@
      "label": "Make changes",
      "does": "Opens the document's draft, or makes one from the version in use; a draft already there is opened rather than a second made",
      "calls": "app/actions/setup-school-documents.startSchoolDocumentChanges",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:483"
     },
     {
      "label": "Typing in a draft",
      "does": "Saves the page 1.2 seconds after typing stops, one save at a time; a page naming a record Rahat doesn't know is refused",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:232"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:237"
     },
     {
      "label": "Add record, then a record",
@@ -6654,13 +6725,13 @@
      "label": "Use changes, then Use changes",
      "does": "Saves what is left, then makes the draft the version in use; the version it replaces is kept under Versions",
      "calls": "app/actions/setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:457"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:462"
     },
     {
      "label": "Use again",
      "does": "On an earlier version, makes it the version in use again",
      "calls": "app/actions/setup-school-documents.activateSchoolDocument",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:473"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:478"
     },
     {
      "label": "Filled for a child, then a child",
@@ -6678,7 +6749,7 @@
      "label": "Done (a place for you to place)",
      "does": "Takes the place off the list at once and saves the draft without it",
      "calls": "app/actions/setup-layouts.saveReportCardDraft",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:509"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:514"
     }
    ],
    "leadsTo": [
@@ -6686,27 +6757,27 @@
      "label": "School set-up \u203a Documents (back)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:627"
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:634"
     },
     {
      "label": "Preview (a version)",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Under Versions, for each version not on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:552",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:557",
      "toNote": "/[school]/admin/documents/school-documents/<id>?version=<id>"
     },
     {
      "label": "After Make changes on an earlier version",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Make changes pressed while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:405",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:410",
      "toNote": "the document's own page, which opens the draft"
     },
     {
      "label": "After Rahat changed the draft from the bar, on an earlier version",
      "to": "/[school]/admin/documents/school-documents/[layoutId]",
      "when": "Rahat made the draft from the bar (change_layout) while an earlier version (?version=) is on screen",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:327",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:332",
      "toNote": "the document's own page, which opens the draft Rahat made"
     },
     {
@@ -13411,9 +13482,10 @@
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
     "Arriving from 'Admit a child' into a Section (?teacher=), for whoever admits children, a line under the heading: 'Their Class teacher was emailed about the new child.', 'Their Section has no Class teacher yet, so nobody was emailed about the new child.', or 'Couldn't email their Class teacher about the new child. Tell them another way.' (#324)",
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
-    "'In an emergency', for every member of staff of the school while the child is at it (child_emergency_card(); Harsh, 14 December 2026, in place of audit F-003's readers for these facts): Blood group, Conditions, Allergies and Main contact ('Pooja Parent Test (Mother), 9800000001', a parent with a phone first), a dash for what is not recorded, then 'For any member of staff helping Aarav when hurt or unwell.'; never the health notes or the family's emails. Left out once the child has left or the record is archived",
-    "'Personal details': Date of birth, written as '21 Oct 2013', for those it reaches",
-    "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone and email) or 'None recorded yet.', for those it reaches",
+    "'In an emergency', for every member of staff of the school while the child is at it (child_emergency_card(); Harsh, 14 December 2026, in place of audit F-003's readers for these facts): Blood group, Conditions, Allergies and Main contact ('Pooja Parent Test (Mother), 9800000001', a parent with a phone first), then Medicines and the family's Emergency contacts, one per line ('Ravi Mehta (Uncle), 9811111111'), a dash for what is not recorded, then 'For any member of staff helping Aarav when hurt or unwell.'; never the health notes or the family's emails. Left out once the child has left or the record is archived",
+    "'Personal details': Date of birth, written as '21 Oct 2013', Aadhaar in groups of four ('2345 6789 0123') and the family's Address, as the family keeps them, for those it reaches",
+    "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone, email, and 'PAN ABCDE1234F' and 'Blood group B+' when the family gave them) or 'None recorded yet.', for those it reaches",
+    "'Changes by the family', for whoever reads the child's personal details or family: 'The family keeps these details and changes them from their own page. Newest first.', then each change in the family's own words ('Address: 14 Civil Lines, Jaipur 302006', 'Was: \u2026', 'Updated by Pooja Parent Test (mother), 21 December'), each line only to whoever reads that detail (child_detail_changes()), or 'The family hasn't changed anything yet.'; nothing there can be changed",
     "'Parent's sign-in', for whoever admits children and for the admin: 'One parent signs in to Rahat for Anika, and sees Anika only after confirming that Anika is their child.', then 'No parent signs in to Rahat for Anika yet.' when none does, and each parent on the record with their relation ('Pooja Parent Test (Mother, main contact)') and 'Signs in to Rahat with parent@dev-school.test.' (the sign-in's own address) or 'Doesn't sign in to Rahat.', and what they have answered: 'Hasn't confirmed that Anika is their child yet.', 'Confirmed Anika on 6 Oct, 9:10 am.' or 'Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.'",
     "Arriving from 'Admit a child' (?signIn=), the part first says what admitting did: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.', 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', or 'Rahat couldn't give the sign-in when the child was admitted. Give it below.'",
     "Asked once more in place, under the parent: an email field ('Sign-in email', with 'Rahat sends it a welcome email saying how to sign in. There is no link in it.') and what it will change, brothers and sisters included: 'The old address then no longer sees Anika or Aarav Test (4-A). The new one confirms Anika first.', 'Pooja Parent Test then no longer signs in for Anika.', 'The sign-in also covers Aarav Test (4-A), once Vikram confirms them.' or 'Pooja Parent Test then no longer signs in for Anika. Their name, phone and email stay on the record.'",
@@ -13692,7 +13764,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:177",
+     "at": "app/[school]/students/[studentId]/page.tsx:178",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -13706,7 +13778,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:190",
+     "at": "app/[school]/students/[studentId]/page.tsx:191",
      "text": "if (!student) notFound();"
     },
     {
@@ -13720,12 +13792,12 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:176",
+     "at": "app/[school]/students/[studentId]/page.tsx:177",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
    "differences": "Everyone on staff sees the name, admission number, Class and Section, and the 'In an emergency' box (Harsh, 14 December 2026). The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line and the 'In an emergency' box only. 'What colleagues know' and 'What the numbers show' follow the details rule like the notes, and a pattern line shows only to whoever reads every mark or attendance record behind it, so a teacher who reaches the page reads its attendance lines (every teacher reads every Section's attendance register) but a marks line only for a subject she teaches the child. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show family only to whoever may issue for the child (the principal and the admin).",
-   "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
+   "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, Aadhaar, the family's address, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself; the family changes them from their own page, and the database refuses the office and the admin (20261222110000). Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
    "route": "/[school]/students/[studentId]/attendance",
@@ -19694,16 +19766,16 @@
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
     "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
-    "'Details': Date of birth, Father's name, Mother's name, Admission number, School, with 'Not recorded' where empty. Then 'Something wrong here? Your school can fix it \u2014 corrections from this screen come in a later update.'",
+    "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
    ],
    "actions": [
     {
      "label": "(page opens)",
-     "does": "Loads the child's details, then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
-     "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
-     "at": "app/parent/ChildDashboard.tsx:79"
+     "does": "Loads the child's details and the family's details with their changes (app/api/parent/children/[studentId]/details), then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
+     "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/details, app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
+     "at": "app/parent/ChildDashboard.tsx:80"
     },
     {
      "label": "(page opens, the lists)",
@@ -19769,7 +19841,7 @@
      "label": "Children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:109"
+     "at": "app/parent/ChildDashboard.tsx:135"
     },
     {
      "label": "Sign out (side menu)",
@@ -19788,6 +19860,28 @@
      "does": "Ends every other sign-in and keeps this one",
      "calls": "app/actions/auth.signOutOtherDevices",
      "at": "components/app/SignOutButton.tsx:115"
+    },
+    {
+     "label": "Change (a detail under Details)",
+     "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day; a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
+     "calls": "app/api/parent/children/[studentId]/details",
+     "at": "app/parent/DetailsSection.tsx:337"
+    },
+    {
+     "label": "Add, Change or Remove (an emergency contact)",
+     "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'Remove Ramesh Mehta?' with Save and Cancel. Each is saved as a change, in the visit's parent's name",
+     "calls": "app/api/parent/children/[studentId]/details",
+     "at": "app/parent/DetailsSection.tsx:590"
+    },
+    {
+     "label": "Switch",
+     "does": "Forgets which parent this visit speaks as, so the next change asks 'Who is this?' again",
+     "at": "app/parent/DetailsSection.tsx:231"
+    },
+    {
+     "label": "Show all",
+     "does": "Shows every change, not only the newest five",
+     "at": "app/parent/DetailsSection.tsx:293"
     }
    ],
    "leadsTo": [
@@ -19801,7 +19895,7 @@
      "label": "Children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:104"
+     "at": "app/parent/ChildDashboard.tsx:135"
     },
     {
      "label": "Ask Ritu Sharma / Ask office",
@@ -19933,7 +20027,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Not on your list' and 'That child isn't on your list.'",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20042,7 +20136,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the guide of each school where they have one.",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20142,7 +20236,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only the notices that reached their own confirmed children.",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20262,7 +20356,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own notes.",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20363,7 +20457,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only what they themselves sent from the parent side.",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20520,7 +20614,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Not on your list' and 'That notice wasn't sent to your family.'",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20632,7 +20726,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, with the family's conversations at every school of their children.",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20766,7 +20860,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a conversation that isn't their family's, or none, the page still opens but shows 'Not on your list' and 'That conversation isn't yours.'",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20880,7 +20974,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. Only the family's own children can be chosen, and only the people the child's address book offers (request_people()); sending checks both again.",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -23289,7 +23383,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the days of their children's Classes only.",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -23735,7 +23829,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own chats with Rahat.",
-     "at": "app/parent/parent-view.ts:263",
+     "at": "app/parent/parent-view.ts:238",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -23950,7 +24044,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:200"
+     "at": "app/[school]/messages/[requestId]/page.tsx:201"
     },
     {
      "label": "Hand over",
@@ -23981,7 +24075,7 @@
      "label": "Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they pressed Accept (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:223",
+     "at": "app/[school]/messages/[requestId]/page.tsx:224",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -24001,13 +24095,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:270"
+     "at": "app/[school]/messages/[requestId]/page.tsx:271"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:273"
+     "at": "app/[school]/messages/[requestId]/page.tsx:274"
     }
    ],
    "access": [
@@ -24049,7 +24143,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or anyone in the department it went to, and the admin, for a department's (row-level security, requests_i_see(), migrations 20261110150000 and 20261121180000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:134",
+     "at": "app/[school]/messages/[requestId]/page.tsx:135",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -24063,7 +24157,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal included, and the admin for a conversation that is not a department's), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:134",
+     "at": "app/[school]/messages/[requestId]/page.tsx:135",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],

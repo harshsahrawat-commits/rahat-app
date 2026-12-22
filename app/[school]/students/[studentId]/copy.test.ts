@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ERROR_DAYS } from "@/lib/admissions/entered-in-error";
-import { emergencyRows, ERROR_COPY, joinNames, LEAVING_COPY, relationWord, SIGN_IN_COPY } from "./copy";
+import { emergencyRows, ERROR_COPY, familyChangeLines, joinNames, LEAVING_COPY, relationWord, SIGN_IN_COPY } from "./copy";
 
 describe("the words of a child's parent sign-in", () => {
   it("names relations as people say them", () => {
@@ -106,13 +106,32 @@ describe("the In an emergency box on a child's page (Harsh, 14 December 2026)", 
     contact_phone: "9800000001",
   };
 
-  it("shows Aarav's blood group, conditions, allergies and his mother's name and phone", () => {
+  // Medicines and the family's two emergency contacts joined the box with the family's own details (the
+  // families-own-details plan, reading 7; Harsh's list of the family's details, audit F-025; child_emergency_card(),
+  // 20261222110000): a card that holds neither shows a dash for each.
+  it("shows Aarav's blood group, conditions, allergies and his mother's name and phone, then his medicines and emergency contacts", () => {
     expect(emergencyRows(card)).toEqual([
       { label: "Blood group", value: "O+" },
       { label: "Conditions", value: "Asthma" },
       { label: "Allergies", value: "Peanuts" },
       { label: "Main contact", value: "Meera Mehta (Mother), 9800000001" },
+      { label: "Medicines", value: null },
+      { label: "Emergency contacts", value: null },
     ]);
+  });
+
+  it("lists Aarav's inhaler and the family's two emergency contacts, one per line, in the family's order", () => {
+    const rows = emergencyRows({
+      ...card,
+      medicines: "Salbutamol inhaler when wheezy",
+      emergency_contacts: [
+        { full_name: " Ravi Mehta ", relation: "uncle", phone: "9811111111" },
+        { full_name: "Asha Rao", relation: "neighbour", phone: null },
+        { full_name: "", relation: "aunt", phone: "1" },
+      ],
+    });
+    expect(rows[4]).toEqual({ label: "Medicines", value: "Salbutamol inhaler when wheezy" });
+    expect(rows[5]).toEqual({ label: "Emergency contacts", value: "Ravi Mehta (Uncle), 9811111111\nAsha Rao (Neighbour)" });
   });
 
   it("keeps a contact with no phone, and leaves the contact empty when the family has none", () => {
@@ -122,5 +141,52 @@ describe("the In an emergency box on a child's page (Harsh, 14 December 2026)", 
 
   it("never names the health notes", () => {
     expect(emergencyRows(card).map((r) => r.label)).not.toContain("Notes");
+  });
+});
+
+describe("Changes by the family on a child's page, for the staff who read those details (the families-own-details plan, P2b)", () => {
+  const SUNITA = "00000000-0000-4000-8000-0000000000a1";
+  const RAJESH = "00000000-0000-4000-8000-0000000000a2";
+  const parents = [
+    { guardian_id: SUNITA, full_name: "Sunita Mehta" },
+    { guardian_id: RAJESH, full_name: "Rajesh Mehta" },
+  ];
+  const row = {
+    id: "c1",
+    field: "date_of_birth",
+    guardian_id: null,
+    position: null,
+    old_value: "2016-05-14",
+    new_value: "2016-05-04",
+    changed_by_name: "Sunita Mehta",
+    changed_by_relation: "mother",
+    changed_at: "2026-12-05T10:00:00+05:30",
+  };
+
+  it("names what Sunita changed, what it was, and who changed it on which day, as the family's own page does", () => {
+    expect(familyChangeLines([row], parents, "2026-12-21")).toEqual([
+      { id: "c1", what: "Birth date: 4 May 2016", was: "Was: 14 May 2016", by: "Updated by Sunita Mehta (mother), 5 December" },
+    ]);
+  });
+
+  it("names the parent whose phone changed, an emergency contact by its number, and a detail taken away", () => {
+    const lines = familyChangeLines(
+      [
+        { ...row, id: "c2", field: "parent_phone", guardian_id: RAJESH, old_value: null, new_value: "9800000002" },
+        { ...row, id: "c3", field: "emergency_contact", position: 2, old_value: "Asha Rao (neighbour), 9800000009", new_value: null },
+        { ...row, id: "c4", field: "aadhaar", old_value: null, new_value: "234567890123" },
+        { ...row, id: "c5", field: "parent_pan", guardian_id: "00000000-0000-4000-8000-0000000000ff", old_value: null, new_value: "ABCDE1234F" },
+      ],
+      parents,
+      "2026-12-21",
+    );
+    expect(lines.map((l) => l.what)).toEqual([
+      "Rajesh Mehta's phone: 9800000002",
+      "Emergency contact 2: Removed",
+      "Aadhaar: 2345 6789 0123",
+      "A parent's PAN: ABCDE1234F",
+    ]);
+    expect(lines[0].was).toBeNull();
+    expect(lines[1].was).toBe("Was: Asha Rao (neighbour), 9800000009");
   });
 });

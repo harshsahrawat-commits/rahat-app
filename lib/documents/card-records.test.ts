@@ -7,8 +7,8 @@ import { readCardRecords, readCardTerms, readChildRecords, readSchoolRecords } f
  * 9, part 2), with the database mocked: what each read asks for, and how the
  * answers become the card's records. The term's place is the one held during
  * it; attendance counts the days marked until the term's end (or today); a
- * subject's tests are added up out of their total with CBSE's grade, an
- * absence counted as nothing; the newest remark of the term is the one
+ * subject's tests are added up out of their total with the grade of the
+ * card's stage (the school's own, else CBSE's), an absence counted as nothing; the newest remark of the term is the one
  * printed; the confirmed parents come first, else the admission's names. Who
  * may read which records (the admin, every child; published marks only) is
  * the database's own rule, proven in the RLS suite.
@@ -224,6 +224,41 @@ describe("readCardRecords", () => {
         ["in", "teaching_group_id", ["g-maths", "g-english", "g-hindi"]],
       ]),
     );
+  });
+
+  it("prints the grades of the card's stage: the school's own for Class 6's Middle stage, the stage asked for, CBSE's for a Class off the list (#512)", async () => {
+    // Middle stage at this school: A from 75, B from 50, C below. Mathematics is 98 / 120 (82%), English 40 / 100.
+    const middle = [
+      { grade: "A", from: 75 },
+      { grade: "B", from: 50 },
+      { grade: "C", from: 0 },
+    ];
+    const school = (level: number | null) =>
+      createMockSupabase({
+        responses: responses({
+          "sections.select": { data: { name: "B", class_levels: { name: "Class 6", short_name: "6", standard_level: level } } },
+          "document_settings.select": { data: { grade_bands: { middle } } },
+        }),
+      });
+    const grades = (records: Awaited<ReturnType<typeof readCardRecords>>) => records!.lists.subjects.map((s) => [s["subjects.name"], s["subjects.grade"]]);
+    const db = school(6);
+    expect(grades(await read(db))).toEqual([
+      ["English", "C"],
+      ["Hindi", null],
+      ["Mathematics", "A"],
+    ]);
+    expect(db.callsFor("document_settings").some((c) => c.method === "eq" && c.args[0] === "school_id" && c.args[1] === SCHOOL)).toBe(true);
+    // The Secondary stage's card, asked for by its page, prints the Secondary stage's grades: CBSE's here.
+    expect(grades(await readCardRecords(school(6) as unknown as Db, SCHOOL, { studentId: CHILD, termId: TERM, today: "2026-11-03", stage: "secondary" }))).toEqual([
+      ["English", "D"],
+      ["Hindi", null],
+      ["Mathematics", "A2"],
+    ]);
+    expect(grades(await read(school(null)))).toEqual([
+      ["English", "D"],
+      ["Hindi", null],
+      ["Mathematics", "A2"],
+    ]);
   });
 
   it("names the parents from the admission when the school has confirmed none", async () => {

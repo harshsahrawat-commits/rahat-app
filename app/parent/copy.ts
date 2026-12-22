@@ -83,8 +83,43 @@ export const PARENT_COPY = {
     /** The way out of a child's page that would not open. */
     home: "Children",
     details: "Details",
-    correction:
-      "Something wrong here? Your school can fix it — corrections from this screen come in a later update.",
+  },
+
+  /**
+   * A child's details on the family's page (the families-own-details plan,
+   * P2): the family changes them, a change applies when it is saved, and the
+   * page keeps who changed what (audit F-004, F-007, F-008, F-010).
+   */
+  childDetails: {
+    intro: "These are yours to keep right. A change applies when you save it, and the school sees it at once.",
+    introAfterLastDay: "You can read these details. They can't be changed after the last day.",
+    address: "Address",
+    addressHint: "The family's address: the same on all your children's pages.",
+    parents: "Parents",
+    ownSignIn: "Changes their own details from their own sign-in.",
+    emergency: "Emergency contacts",
+    emergencyHint: "Up to two people other than the parents the school can call.",
+    emergencyName: "Name",
+    emergencyRelation: "Relation",
+    emergencyPhone: "Phone",
+    who: "Who is this?",
+    whoHint: "So the record says who made each change.",
+    savingAs: "Saving as ",
+    changes: "Changes",
+    noChanges: "No changes yet.",
+    was: "Was ",
+    removed: "Removed",
+    admissionNo: "Admission number",
+    school: "School",
+    schoolKeeps: "The school keeps these.",
+    change: "Change",
+    add: "Add",
+    remove: "Remove",
+    save: "Save",
+    saving: "Saving",
+    cancel: "Cancel",
+    switchWho: "Switch",
+    showAll: "Show all",
   },
 
   /**

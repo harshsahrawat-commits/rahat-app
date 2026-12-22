@@ -494,6 +494,18 @@ export async function readMyDepartments(db: Db, schoolId: string, staffId: strin
 export type DepartmentPerson = { staffId: string; userId: string; name: string };
 
 /**
+ * Whom "Hand to" may offer on a department's open request, by the
+ * database's rule (request_hand_to_today(), migration 20261222060000): the
+ * people hand_request() takes, so a salary question offers only those who
+ * look after salaries (audit F-129). Empty unless the signed-in person heads
+ * the department today or is the admin. A failed read throws.
+ */
+export async function readHandToToday(db: Db, requestId: string): Promise<Set<string>> {
+  const rows = readData(await db.rpc("request_hand_to_today", { p_request_id: requestId })) ?? [];
+  return new Set(rows.filter((id): id is string => typeof id === "string"));
+}
+
+/**
  * Who is in a department today and on Rahat, by the database's rule
  * (department_people_today(), migration 20261121180000): a place whose days
  * cover today, of someone who signs in, has joined and has not left. These

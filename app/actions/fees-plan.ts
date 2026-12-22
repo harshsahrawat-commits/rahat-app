@@ -32,6 +32,7 @@ type Outcome = { ok: true } | { ok: false; error: FeePlanError };
 /** The database's refusals, as the page's words. */
 function refused(error: { code?: string; hint?: string | null }, what: string): Outcome {
   if (error.hint === "fees_choice_in_use") return { ok: false, error: "choice_in_use" };
+  if (error.hint === "fees_head_paid") return { ok: false, error: "head_paid" };
   if (error.hint === "fees_head_kind" || error.hint === "fees_rate_kind") return { ok: false, error: "head_kind" };
   if (error.code === "23505") return { ok: false, error: "name_taken" };
   if (error.code === "42501") return { ok: false, error: "not_yours" };
