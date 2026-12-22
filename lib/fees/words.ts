@@ -218,16 +218,17 @@ export const FEES_PAY_WORDS = {
   // After recording.
   recorded: (number: string) => `Payment recorded. Receipt ${number} is in the child's documents, and the family sees it.`,
   recordedNotShown: (number: string) =>
-    `Payment recorded with receipt ${number}, but Rahat couldn't show it to the family. The admin can show it from the child's documents.`,
+    `Payment recorded with receipt ${number}, but Rahat couldn't show it to the family. Press Show family beside it under Payments.`,
   recordedNotPrinted:
     "Payment recorded, but Rahat couldn't print its receipt just now. Print it again from Payments below in ten minutes; it gets a new number.",
   cancelled: (number: string) => `Done. Cancellation ${number} replaces the receipt, and those months are owed again.`,
   cancelledNotShown: (number: string) =>
-    `Done, with cancellation ${number}, but Rahat couldn't show it to the family. The admin can show it from the child's documents.`,
+    `Done, with cancellation ${number}, but Rahat couldn't show it to the family. Press Show family beside it under Payments.`,
   cancelledNotPrinted: "Done, but Rahat couldn't print the cancellation just now. Print it again from Payments below in ten minutes.",
   printed: (number: string) => `Printed as ${number}.`,
-  printedNotShown: (number: string) => `Printed as ${number}, but Rahat couldn't show it to the family. The admin can show it from the child's documents.`,
+  printedNotShown: (number: string) => `Printed as ${number}, but Rahat couldn't show it to the family. Press Show family beside it under Payments.`,
   printFailed: "Rahat couldn't print it just now. Print it again in ten minutes; it gets a new number.",
+  shownNow: (number: string) => `Done. ${number} is in the family's Documents now.`,
 
   // Payments.
   paymentsTitle: "Payments",
@@ -249,6 +250,8 @@ export const FEES_PAY_WORDS = {
   on: "On",
   why: "Why",
   confirm: "Confirm",
+  showFamily: "Show family",
+  showFamilyHint: (number: string) => `The family can't see ${number} yet, because showing it to them failed.`,
 
   // Refusals.
   signIn: "Sign in again to record a payment.",
@@ -268,6 +271,7 @@ export const FEES_PAY_WORDS = {
   badCancelDay: "Choose a day from when it was received up to today.",
   badNote: "Say why it is cancelled, in up to 300 letters.",
   notDue: "It is printed already, or its printing started under ten minutes ago. Wait a little and reload the page.",
+  notShown: "Rahat couldn't show it to the family just now. Try again in a minute.",
 } as const;
 
 export const FEES_PAY_ERRORS = {
@@ -291,6 +295,7 @@ export const FEES_PAY_ERRORS = {
   not_printed: FEES_PAY_WORDS.recordedNotPrinted,
   cancel_not_printed: FEES_PAY_WORDS.cancelledNotPrinted,
   print_failed: FEES_PAY_WORDS.printFailed,
+  not_shown: FEES_PAY_WORDS.notShown,
 } as const;
 
 export type FeesPayError = keyof typeof FEES_PAY_ERRORS;

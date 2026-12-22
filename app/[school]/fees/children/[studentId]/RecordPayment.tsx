@@ -22,8 +22,8 @@ import { amountBox, lineKey, linesTotal } from "@/lib/fees/payment-form";
 import { PAYMENT_WAYS, WAY_WORDS } from "@/lib/fees/receipt-page";
 import { FEES_PAY_WORDS as words } from "@/lib/fees/words";
 import { formatRupees } from "@/lib/pay/payslip";
+import type { OwedMonth } from "@/lib/fees/owed";
 
-export type OwedMonth = { month: string; label: string; lines: { headId: string; head: string; owed: number }[] };
 
 const BOX =
   "min-h-[44px] rounded-md border border-edge bg-bg px-4 py-2 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";

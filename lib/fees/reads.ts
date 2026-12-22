@@ -289,8 +289,12 @@ export async function readChildFees(
 
 // ─── A child's payments (docs/fees.md, parts 3 and 4) ───────────────────────
 
-/** A receipt or cancellation as the payments list shows it: printed or not, and since when it has been numbered. */
-export type FeeIssue = { id: string; number: string; printed: boolean; numberedAt: string };
+/**
+ * A receipt or cancellation as the payments list shows it: printed or not,
+ * whether the family can see it yet (Show family, when showing it failed),
+ * and since when it has been numbered.
+ */
+export type FeeIssue = { id: string; number: string; printed: boolean; shown: boolean; numberedAt: string };
 
 export type FeePayment = {
   id: string;
@@ -326,9 +330,9 @@ export async function readChildPayments(
     ) ?? [];
   const ids = rows.flatMap((r) => [r.receipt_id, r.cancellation_id]).filter((id): id is string => id !== null);
   const issues = ids.length
-    ? (readData(await supabase.from("issued_documents").select("id, number, pdf_file_id, issued_at").eq("school_id", schoolId).in("id", ids)) ?? [])
+    ? (readData(await supabase.from("issued_documents").select("id, number, pdf_file_id, family_visible_from, issued_at").eq("school_id", schoolId).in("id", ids)) ?? [])
     : [];
-  const byId = new Map(issues.map((i) => [i.id, { id: i.id, number: i.number, printed: i.pdf_file_id !== null, numberedAt: i.issued_at }]));
+  const byId = new Map(issues.map((i) => [i.id, { id: i.id, number: i.number, printed: i.pdf_file_id !== null, shown: i.family_visible_from !== null, numberedAt: i.issued_at }]));
   return rows.map((r) => ({
     id: r.id,
     receivedOn: r.received_on,
@@ -342,6 +346,11 @@ export async function readChildPayments(
     receipt: byId.get(r.receipt_id) ?? null,
     cancellation: r.cancellation_id ? (byId.get(r.cancellation_id) ?? null) : null,
   }));
+}
+
+/** A receipt or cancellation that is printed and filed but that the family can't see, because showing it failed: Show family offers it. */
+export function mayShowFamily(issue: FeeIssue | null): issue is FeeIssue {
+  return !!issue && issue.printed && !issue.shown;
 }
 
 /**

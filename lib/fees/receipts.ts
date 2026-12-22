@@ -38,8 +38,8 @@ export type NumberedFeeIssue = { id: string; number: string; issued_on: string; 
 
 /**
  * "printed" once the PDF is filed and shown to the family; "not_shown" when
- * it is filed but showing it failed three times (the admin can still show it
- * from the child's documents); "failed" when it was never filed.
+ * it is filed but showing it failed three times (Show family on the child's
+ * fees page shows it later); "failed" when it was never filed.
  */
 export type FeePrintOutcome = "printed" | "not_shown" | "failed";
 

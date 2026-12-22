@@ -124,7 +124,13 @@ it in the school's look with the check strip (`printIssue()`), files it
 (`finish_issue()`) and shows it to the family (`fees_issue_shown()`), as the
 transfer package's clock does. A receipt whose printing fails stays numbered
 and unprinted, the payment stands, and Payments offers Print again ten
-minutes on, under a new number.
+minutes on, under a new number. A receipt or cancellation that is printed
+but that the family could not be shown (three tries failed) gets Show family
+beside it under Payments: whoever keeps fees presses it, Rahat's server checks
+that it is a printed fee receipt or cancellation of this child at this school
+(`app/actions/fees-payment.ts`) and shows it (`fees_issue_shown()`). Without
+it the family would never see that receipt, because Print again refuses a
+printed one and the documents' own Show family takes no fee kinds.
 
 Payments lists the session's payments, the newest first, each with its
 receipt to download, its standing, and, while it stands, Returned (not for

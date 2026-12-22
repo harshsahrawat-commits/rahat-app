@@ -6,12 +6,12 @@ import { formatRupees, monthSlug, monthWords } from "@/lib/pay/payslip";
 import {
   feesForPage,
   mayPrintAgain,
+  mayShowFamily,
   readChildFees,
   readChildPayments,
   readCurrentSession,
   readFeePlan,
   type FeeIssue,
-  type FeeLine,
   type FeePayment,
 } from "@/lib/fees/reads";
 import { paidBy } from "@/lib/fees/receipt-page";
@@ -21,9 +21,10 @@ import { dayInWords } from "@/lib/school/dates";
 import { onlyThisPlan } from "@/lib/fees/this-plan";
 import { isUuid } from "@/lib/school/sessions";
 import { addChildChoice, addChildConcession, removeChildChoice, removeChildConcession } from "@/app/actions/fees-child";
-import { cancelFeePayment, printFeeReceiptAgain, recordFeePayment } from "@/app/actions/fees-payment";
+import { cancelFeePayment, printFeeReceiptAgain, recordFeePayment, showFeeIssueToFamily } from "@/app/actions/fees-payment";
 import Outcome from "./Outcome";
-import RecordPayment, { type OwedMonth } from "./RecordPayment";
+import RecordPayment from "./RecordPayment";
+import { byMonth, owedMonths } from "@/lib/fees/owed";
 
 // One child's fees (docs/fees.md, parts 2 and 4; the office and Accounts
 // plan's B2): what Kabir owes month by month and head by head and what stands
@@ -34,7 +35,7 @@ import RecordPayment, { type OwedMonth } from "./RecordPayment";
 // and the session's payments, each with its receipt and any cancellation.
 // Each form is a SaveForm, which opens the page again as a full page load
 // (#252) with ?saved or ?error, a payment's with ?recorded, ?cancelled,
-// ?printed or ?pay_error.
+// ?printed, ?shown_now or ?pay_error.
 //
 // For whoever keeps fees and the admin only (feesForPage()); a child of
 // another school is not found. The family, the Class teacher and the
@@ -47,39 +48,6 @@ const BUTTON =
   "inline-flex min-h-[44px] items-center justify-center rounded-md border border-edge bg-bg px-5 py-3 text-[15px] font-medium text-text hover:border-muted";
 const LABEL = "text-[15px] font-medium text-text";
 const REMOVE = "min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error";
-
-/** The lines grouped by month, in the order the database gives them, with what each month is due and has paid. */
-function byMonth(lines: readonly FeeLine[]): { month: string; lines: FeeLine[]; total: number; paid: number }[] {
-  const months: { month: string; lines: FeeLine[]; total: number; paid: number }[] = [];
-  for (const line of lines) {
-    let m = months.find((x) => x.month === line.month);
-    if (!m) {
-      m = { month: line.month, lines: [], total: 0, paid: 0 };
-      months.push(m);
-    }
-    m.lines.push(line);
-    m.total = Math.round(m.total * 100 + line.due * 100) / 100;
-    m.paid = Math.round(m.paid * 100 + line.paid * 100) / 100;
-  }
-  return months.sort((a, b) => a.month.localeCompare(b.month));
-}
-
-/**
- * What can still be paid, month by month: each line's due less what stands
- * paid of it. The database refuses a payment over this (fees_pay_too_much);
- * this only starts each amount box at it.
- */
-function owedMonths(lines: readonly FeeLine[]): OwedMonth[] {
-  return byMonth(lines)
-    .map((m) => ({
-      month: m.month,
-      label: monthWords(m.month),
-      lines: m.lines
-        .map((l) => ({ headId: l.headId, head: l.choice ? `${l.head} · ${l.choice}` : l.head, owed: Math.round((l.due - l.paid) * 100) / 100 }))
-        .filter((l) => l.owed > 0),
-    }))
-    .filter((m) => m.lines.length > 0);
-}
 
 const day = (iso: string | null) => (iso ? (dayInWords(iso) ?? iso) : "");
 
@@ -139,7 +107,7 @@ export default async function ChildFeesPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ saved?: string; error?: string; pay_error?: string; recorded?: string; cancelled?: string; printed?: string; shown?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; pay_error?: string; recorded?: string; cancelled?: string; printed?: string; shown?: string; shown_now?: string }>;
 }) {
   const { school, studentId } = await params;
   if (!isUuid(studentId)) notFound();
@@ -167,7 +135,9 @@ export default async function ChildFeesPage({
         ? notShown
           ? pay.printedNotShown(asked.printed)
           : pay.printed(asked.printed)
-        : null;
+        : asked.shown_now
+          ? pay.shownNow(asked.shown_now)
+          : null;
   const today = todayInIndia();
   const now = new Date();
   const owed = owedMonths(child.lines);
@@ -424,6 +394,16 @@ export default async function ChildFeesPage({
                       <span className="text-[14px] text-muted">{pay.printAgainHint}</span>
                     </SaveForm>
                   ) : null}
+                  {[p.receipt, p.cancellation].filter(mayShowFamily).map((issue) => (
+                    <SaveForm key={issue.id} action={showFeeIssueToFamily.bind(null, school)} className="mt-3 flex flex-wrap items-center gap-3">
+                      <input type="hidden" name="student" value={studentId} />
+                      <input type="hidden" name="issue" value={issue.id} />
+                      <button type="submit" className={BUTTON}>
+                        {pay.showFamily}
+                      </button>
+                      <span className="text-[14px] text-muted">{pay.showFamilyHint(issue.number)}</span>
+                    </SaveForm>
+                  ))}
                   {p.status === "received" ? (
                     <div className="mt-3 flex flex-wrap gap-6">
                       {p.way !== "cash" ? (

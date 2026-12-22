@@ -11,7 +11,7 @@
  * (fees_cancel_payment()), and those months are owed again.
  *
  * Each answers the address of the child's page with what
- * happened, which the page's SaveForm opens as a full page load (#252) (?recorded=<number>, ?cancelled=<number> or ?printed=<number>, with &shown=no when the family could not be shown it) or ?pay_error=<word>
+ * happened, which the page's SaveForm opens as a full page load (#252) (?recorded=<number>, ?cancelled=<number> or ?printed=<number>, with &shown=no when the family could not be shown it, or ?shown_now=<number> after Show family) or ?pay_error=<word>
  * (lib/fees/words.ts, FEES_PAY_ERRORS). The database holds every rule
  * (migration 20261222100000): who may record (schools_i_keep_fees()), a line
  * the child owes, never more than is still owed, one payment for a child at
@@ -29,7 +29,7 @@ import { hashCheckCode, makeCheckCode } from "@/lib/documents/issue-print";
 import { fileServerPdf, printIssue } from "@/lib/documents/issuing";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { cancelFrom, paymentFrom } from "@/lib/fees/payment-form";
-import { readCurrentSession } from "@/lib/fees/reads";
+import { keepsFeesAt, readCurrentSession } from "@/lib/fees/reads";
 import { printFeeIssue, type FeePrintDeps, type FeePrintOutcome } from "@/lib/fees/receipts";
 import type { FeesPayError } from "@/lib/fees/words";
 import { isUuid } from "@/lib/school/sessions";
@@ -79,7 +79,7 @@ function idFrom(form: FormData, name: string): string | null {
  * SaveForm that sent the save opens it as a full page load (#252). `n` is new
  * on every save, so the page opens again even when nothing else changed.
  */
-function answer(slug: string, student: string | null, outcome: Outcome, done: "recorded" | "cancelled" | "printed"): string {
+function answer(slug: string, student: string | null, outcome: Outcome, done: "recorded" | "cancelled" | "printed" | "shown_now"): string {
   const page = student ? `/${slug}/fees/children/${student}` : `/${slug}/fees`;
   revalidatePath(page);
   const mark = { n: saveMark() };
@@ -188,4 +188,43 @@ async function again(slug: string, student: string | null, form: FormData): Prom
     { id: made.id, number: made.number, issued_on: made.issued_on, code },
   );
   return { ok: true, number: made.number, print };
+}
+
+/**
+ * Show family: shows a printed receipt or cancellation to the family when
+ * showing it failed after it was printed (the page said so and offers the
+ * button beside it under Payments). Without this the receipt would stay
+ * hidden from the family for good: Print again refuses a printed receipt,
+ * and the documents' own Show family takes no fee kinds.
+ */
+export async function showFeeIssueToFamily(slug: string, form: FormData): Promise<string> {
+  const student = idFrom(form, "student");
+  return answer(slug, student, await show(slug, student, form), "shown_now");
+}
+
+async function show(slug: string, student: string | null, form: FormData): Promise<Outcome> {
+  const me = await who(slug);
+  if (!me.ok) return me;
+  const issue = idFrom(form, "issue");
+  if (!student || !issue) return { ok: false, error: "try_again" };
+  // fees_issue_shown() is Rahat's server's alone and asks nothing of who
+  // pressed it, so the person and the issue are checked here first: whoever
+  // keeps fees at this school, and a printed receipt or cancellation of this
+  // child at this school, read as the person (who may read it, fee_child_readable()).
+  if (!(await keepsFeesAt(me.actor))) return { ok: false, error: "not_yours" };
+  const { data, error } = await me.actor.supabase
+    .from("issued_documents")
+    .select("id, number, kind, student_id, pdf_file_id")
+    .eq("id", issue)
+    .eq("school_id", me.actor.schoolId)
+    .maybeSingle();
+  if (error) return refused(error, "reading a receipt to show");
+  const isFee = data?.kind === "fee_receipt" || data?.kind === "fee_cancellation";
+  if (!data || !isFee || data.student_id !== student || !data.pdf_file_id) return { ok: false, error: "try_again" };
+  const shown = await createAdminClient().rpc("fees_issue_shown", { p_issue: issue });
+  if (shown.error) {
+    console.error("[fees] showing a receipt to the family failed:", shown.error.code, shown.error.message);
+    return { ok: false, error: "not_shown" };
+  }
+  return { ok: true, number: data.number, print: "printed" };
 }

@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
-import { mayPrintAgain } from "./reads";
+import { mayPrintAgain, mayShowFamily } from "./reads";
 import { printFeeIssue, type FeePrintDeps } from "./receipts";
 
 type Call = { fn: string; args: Record<string, unknown> };
@@ -119,9 +119,16 @@ describe("Rahat prints a fee receipt once it is numbered", () => {
 
   it("offers Print again only for an unprinted receipt numbered more than ten minutes ago, as fees_print_again() decides", () => {
     const now = new Date("2026-12-21T10:30:00Z");
-    expect(mayPrintAgain({ id: "a", number: "n", printed: false, numberedAt: "2026-12-21T10:19:59Z" }, now)).toBe(true);
-    expect(mayPrintAgain({ id: "a", number: "n", printed: false, numberedAt: "2026-12-21T10:20:00Z" }, now)).toBe(false);
-    expect(mayPrintAgain({ id: "a", number: "n", printed: true, numberedAt: "2026-12-21T09:00:00Z" }, now)).toBe(false);
+    expect(mayPrintAgain({ id: "a", number: "n", printed: false, shown: false, numberedAt: "2026-12-21T10:19:59Z" }, now)).toBe(true);
+    expect(mayPrintAgain({ id: "a", number: "n", printed: false, shown: false, numberedAt: "2026-12-21T10:20:00Z" }, now)).toBe(false);
+    expect(mayPrintAgain({ id: "a", number: "n", printed: true, shown: true, numberedAt: "2026-12-21T09:00:00Z" }, now)).toBe(false);
     expect(mayPrintAgain(null, now)).toBe(false);
+  });
+
+  it("offers Show family only for a printed receipt the family can't see yet, because showing it failed", () => {
+    expect(mayShowFamily({ id: "a", number: "DEV/FR/2026-27/0007", printed: true, shown: false, numberedAt: "2026-12-21T10:00:00Z" })).toBe(true);
+    expect(mayShowFamily({ id: "a", number: "DEV/FR/2026-27/0007", printed: true, shown: true, numberedAt: "2026-12-21T10:00:00Z" })).toBe(false);
+    expect(mayShowFamily({ id: "a", number: "DEV/FR/2026-27/0007", printed: false, shown: false, numberedAt: "2026-12-21T10:00:00Z" })).toBe(false);
+    expect(mayShowFamily(null)).toBe(false);
   });
 });
