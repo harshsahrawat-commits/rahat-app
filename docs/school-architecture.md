@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at e8baf77
+verified: 2026-12-22 at 0326f11
 ---
 
 # How Rahat understands a school
@@ -1862,6 +1862,20 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   note". The family changes the facts under "Health" on its own page; on the
   child's page "Health" shows the facts and the dated notes, with "Change"
   for the medical room and "Add note" for those the rule allows.
+  Each visit to the medical room (Harsh, 22 Dec 2026) is a row of
+  `medical_visits` since migration `20261223200000`: when the child came, why,
+  what was given, and back to class or sent home (no ending: still there).
+  Only the medical room writes one (`staff_may_add_medical_visit()`), for
+  today, while the child is at the school; nobody rewrites or deletes one, a
+  visit still open is finished once, and one written on the wrong child stays,
+  marked as a wrong entry. The staff read them as the health is read; the
+  family through `family_medical_visits()`. The nurse can keep a visit from
+  the family: it then learns of it only if the child was sent home, without
+  the reason. The child's Class teacher hears of each visit in "For your
+  information" (`medical_visits_to_tell_me()`), without the reason where the
+  nurse kept it from the family; she still reads it on the child's page. A
+  kept visit is also kept from the child's own parent who works at the school. A
+  visit changes nothing in the attendance register. No screen uses these yet.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
