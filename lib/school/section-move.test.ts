@@ -285,6 +285,8 @@ describe("what the child's record shows about a move", () => {
     };
     expect(await read("cancelled")).toBeNull();
     expect(await read("place_changed")).not.toBeNull();
+    // Called off by the year's end, it is still said once the child has a Section in the new year.
+    expect(await read("year_ended")).not.toBeNull();
   });
 
   it("says a child is leaving only to whoever may read the child's admission", () => {
