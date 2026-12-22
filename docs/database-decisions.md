@@ -198,9 +198,9 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    since `20261222170000` is two functions for a child's APAAR ID and PEN:
    `child_ids()` reads the standing ones for the admin, whoever holds
    `pupils.admit` and the child's confirmed family, and `set_child_id()` lets
-   the first two type one or correct it, closing the old claim (`valid_to`) and
-   adding a new one, so nothing is rewritten (the families-own-details plan,
-   P6).
+   the first two type one, correct it or take it off, closing the old claim
+   (`valid_to`) and adding a new one when there is one, so nothing is
+   rewritten (the families-own-details plan, P6).
 
    Making reads wide split the one `for all` policy on `students` into a read
    policy and separate write policies (`20260704120000`). Later migrations call

@@ -50,6 +50,13 @@ describe("Mrs Gupta (office) saves Aarav's APAAR ID", () => {
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
+  it("an empty box sent on a number typed on the wrong child is answered removed, and his page is drawn again", async () => {
+    const supabase = setup({ "rpc.set_child_id": { data: "removed", error: null } });
+    expect(await saveChildId("ngps", { studentId: AARAV, kind: "apaar", value: "" })).toEqual({ ok: true, outcome: "removed" });
+    expect(sent(supabase)).toEqual([{ p_school: SCHOOL, p_student: AARAV, p_kind: "apaar", p_value: "" }]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/ngps/students/${AARAV}`);
+  });
+
   it("a number another child of the school holds comes back in words that say so", async () => {
     setup({ "rpc.set_child_id": { data: null, error: { message: "another child of the school has this number", hint: "child_id_taken" } } });
     expect(await saveChildId("ngps", { studentId: AARAV, kind: "apaar", value: "111122223333" })).toEqual({

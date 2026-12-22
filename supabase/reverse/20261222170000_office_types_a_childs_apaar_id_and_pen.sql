@@ -9,9 +9,11 @@
 -- reset nor db push runs it, and it has no checksum entry.
 --
 -- WHAT IT LOSES. Nothing is deleted: every APAAR ID and PEN the office typed
--- stays in identity_claims, corrected ones closed (valid_to). The cover page
--- prints a child's newest claim again, closed or not, which is the number the
--- office typed last. It STOPS, changing nothing, while one number sits on two
+-- stays in identity_claims, corrected and taken-off ones closed (valid_to).
+-- The cover page prints a child's newest claim again, closed or not, which is
+-- the number the office typed last, even one it took off, and a number typed
+-- after the cover page was printed no longer makes Rahat print it again. It
+-- STOPS, changing nothing, while one number sits on two
 -- claims (a mistyped number corrected off one child and typed on the one it
 -- belongs to): the old unique rule cannot come back over them, and which claim
 -- to keep is a choice for a person, not this file.
@@ -98,3 +100,38 @@ revoke execute on function public.transfer_cover_data(uuid, uuid) from public, a
 grant execute on function public.transfer_cover_data(uuid, uuid) to service_role;
 comment on function public.transfer_cover_data(uuid, uuid) is
   'What a leaving child''s transfer package cover page prints (L8): his name, date of birth, admission number, Class and Section, APAAR ID and PEN, the school''s name, board, affiliation number and UDISE code, and the package''s documents his family has (transfer_cover_parts(): TC and character certificate from this stay, report cards, this leaving''s progress record) with their numbers. Service role only.';
+
+-- transfer_cover_wanted() as 20261202120000 left it.
+create or replace function public.transfer_cover_wanted(p_school uuid, p_student uuid)
+returns table (wanted boolean, replaces uuid)
+language sql stable security definer set search_path = '' as $$
+  with d as (
+    select * from public.transfer_last_day(p_school, p_student)
+  ),
+  covers as (
+    select i.* from public.issued_documents i, d
+     where i.school_id = p_school and i.student_id = p_student and i.kind = 'transfer_cover'
+       and i.issued_on >= d.last_day
+  ),
+  printed as (
+    select c.* from covers c
+     where c.pdf_file_id is not null
+       and not exists (select 1 from public.issued_documents n where n.replaces_id = c.id and n.pdf_file_id is not null)
+     order by c.issued_at desc limit 1
+  )
+  select
+    exists (select 1 from public.issued_documents i, d
+             where i.school_id = p_school and i.student_id = p_student and i.kind = 'progress_record'
+               and i.issued_on >= d.last_day and i.pdf_file_id is not null)
+    and not exists (select 1 from covers c where c.pdf_file_id is null and c.issued_at > now() - interval '1 hour')
+    and (not exists (select 1 from printed)
+         or exists (select 1 from public.transfer_cover_parts(p_school, p_student) x, printed
+                     where x.shown_at > printed.issued_at)),
+    -- Only a printed correction holds the name (issued_documents_one_correction),
+    -- so a try whose printing failed does not stop the next one replacing it.
+    (select printed.id from printed
+      where not exists (select 1 from public.issued_documents n where n.replaces_id = printed.id and n.pdf_file_id is not null));
+$$;
+revoke execute on function public.transfer_cover_wanted(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.transfer_cover_wanted(uuid, uuid) is
+  'Whether a leaving child''s transfer package cover page is due (L8): once this leaving''s progress record is printed, while no cover is printed, or again when a document the cover lists reached his family after the printed one; with that printed cover, which the new one replaces. An unprinted try in the last hour holds it. Called only by the transfer package functions.';

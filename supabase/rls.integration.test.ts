@@ -28609,6 +28609,86 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        it("Mrs Gupta takes Kabir's APAAR ID off Aarav, who has none of his own, with an empty box; it stays on record closed and goes on Kabir", async () => {
+          await inTx(async (as) => {
+            await as(OFF);
+            expect(await setId("apaar", "111122223333")).toBe("added");
+            expect(await setHint("apaar", "111122223333", s.stuPriB)).toBe("child_id_taken");
+            expect(await setId("apaar", " ")).toBe("removed");
+            expect(await ids()).toEqual([{ apaar_id: null, pen: null }]);
+            // Nothing standing: an empty box writes nothing more.
+            expect(await setId("apaar", "")).toBe("unchanged");
+            expect(await setId("apaar", "111122223333", s.stuPriB)).toBe("added");
+            await as(null);
+            expect((await claims("apaar")).map((c) => [c.value, c.closed])).toEqual([["111122223333", true]]);
+            expect(
+              (await client.query<{ p: Record<string, unknown> }>("select payload as p from events where school_id = $1 and entity_id = $2 and action = 'child_id.set' order by created_at, id", [S1, s.stuPriA])).rows.map((r) => r.p),
+            ).toEqual(expect.arrayContaining([{ kind: "apaar", removed: true }]));
+          });
+        });
+
+        it("a record taken back as entered in error gives Aarav's APAAR ID back, as it gives its admission number back; a child admitted for real keeps his", async () => {
+          await inTx(async (as) => {
+            const today = await dayIs(0);
+            // Aarav admitted a second time by mistake, his APAAR ID typed on that record.
+            await as(null);
+            const twin = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Test') returning id", [S1]);
+            await as(OFF);
+            await client.query("select public.admit_student($1, $2, $3::date)", [twin, s.lvl3, today]);
+            await client.query("select public.place_student($1, $2, $3::date)", [twin, s.secPriB, today]);
+            expect(await setId("apaar", "777788889999", twin)).toBe("added");
+            expect(await setHint("apaar", "777788889999")).toBe("child_id_taken");
+            // The office takes the mistaken admission back (#575): the number is free for the real Aarav.
+            await client.query("select enter_admission_in_error($1, null)", [twin]);
+            expect(await setId("apaar", "777788889999")).toBe("added");
+            expect(await ids()).toEqual([{ apaar_id: "777788889999", pen: null }]);
+            await as(null);
+            expect((await claims("apaar", twin)).map((c) => [c.value, c.closed])).toEqual([["777788889999", true]]);
+            const line = one(await client.query<{ p: Record<string, unknown> }>("select payload as p from events where school_id = $1 and entity_id = $2 and action = 'child_id.set'", [S1, s.stuPriA])).p;
+            expect(line).toEqual({ kind: "apaar", corrected: false, released_from: twin });
+          });
+        });
+
+        it("Aarav's cover page, printed before Mrs Gupta typed his APAAR ID, is due again, and the office's send waits for it, as the clock does", async () => {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await recordLeaving(as, await dayIs(-1));
+            await rahatIssues("progress_record");
+            const printed = await rahatIssues("transfer_cover");
+            // Printed an hour ago, as the clock does at 6 PM on his last day.
+            await backdate(printed.id, "issued_at = issued_at - interval '1 hour'");
+            await as(null);
+            for (const d of (await client.query<{ id: string }>("select id from issued_documents where school_id = $1 and student_id = $2 and id <> $3", [S1, s.stuPriA, printed.id])).rows) {
+              await backdate(d.id, "family_visible_from = now() - interval '2 hours', issued_at = issued_at - interval '2 hours'");
+            }
+            // What the office's send weighs (app/actions/transfer-package.ts) against what the clock weighs (transfer_cover_wanted()).
+            const both = async () => {
+              await as(OFF);
+              const rows = (await client.query<PackageRow>(
+                "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package($1, $2)",
+                [S1, s.stuPriA],
+              )).rows;
+              const read = (await client.query<SendIssue>(
+                "select id, kind, number, title, to_json(issued_at) #>> '{}' as issued_at, to_json(family_visible_from) #>> '{}' as family_visible_from from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+                [S1, s.stuPriA],
+              )).rows;
+              const changed = one(await client.query<{ c: string | null }>("select to_json(changed_at) #>> '{}' as c from child_ids($1)", [s.stuPriA])).c;
+              await asServer();
+              const d = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+              await as(null);
+              const wanted = one(await client.query<{ wanted: boolean }>("select wanted from transfer_cover_wanted($1, $2)", [S1, s.stuPriA])).wanted;
+              return [packageProblem(rows, read, d.documents.map((x) => x.number), changed), wanted];
+            };
+            expect(await both()).toEqual([null, false]);
+            await as(OFF);
+            expect(await setId("apaar", "123456789012")).toBe("added");
+            expect(await both()).toEqual(["cover_behind", true]);
+            await asServer();
+            expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1 and kind = 'transfer_cover'", [s.stuPriA])).rowCount).toBe(1);
+          });
+        });
+
         it("the admin types a PEN too; a teacher, the counsellor, another child's family and another school's principal and admin neither read nor type Aarav's numbers", async () => {
           await inTx(async (as) => {
             await as(ADM);
@@ -28640,7 +28720,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               ["apaar", "1234567890123"],
               ["apaar", "ABCD56789012"],
               ["pen", "123456789012"],
-              ["pen", ""],
+              // An empty box takes a number off (the self-check of 22 December 2026), so it is no format to refuse.
+              ["pen", "1234567890-X"],
             ]) {
               expect(await setHint(kind, value), `${kind} ${value}`).toBe("child_id_format");
             }

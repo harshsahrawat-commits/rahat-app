@@ -7,7 +7,8 @@
  * looks like, and that another child does not hold it (set_child_id(),
  * migration 20261222170000); its refusal is put in words
  * (lib/admissions/child-ids.ts). A correction keeps the old number in the
- * record, closed. The school comes from the address (#34).
+ * record, closed, and an empty box takes the number off (one typed on the
+ * wrong child). The school comes from the address (#34).
  */
 
 import { revalidatePath } from "next/cache";
@@ -38,7 +39,7 @@ export async function saveChildId(slug: string, input: { studentId: string; kind
     if (!error.hint?.startsWith("child_id_")) console.error("[child-ids] set_child_id failed:", error);
     return { ok: false, error: childIdRefusal(error.hint, input.kind) };
   }
-  const outcome: ChildIdOutcome = data === "added" || data === "changed" ? data : "unchanged";
+  const outcome: ChildIdOutcome = data === "added" || data === "changed" || data === "removed" ? data : "unchanged";
   if (outcome !== "unchanged") revalidatePath(`/${slug}/students/${input.studentId}`);
   return { ok: true, outcome };
 }

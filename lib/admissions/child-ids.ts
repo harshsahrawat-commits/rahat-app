@@ -18,8 +18,8 @@ export function isChildIdKind(value: unknown): value is ChildIdKind {
   return value === "apaar" || value === "pen";
 }
 
-/** What set_child_id() answers on a save. */
-export type ChildIdOutcome = "added" | "changed" | "unchanged";
+/** What set_child_id() answers on a save: an empty box takes the number off ("removed"). */
+export type ChildIdOutcome = "added" | "changed" | "removed" | "unchanged";
 
 export const CHILD_ID_WORDS = {
   label: { apaar: "APAAR ID", pen: "PEN" } satisfies Record<ChildIdKind, string>,
@@ -29,12 +29,13 @@ export const CHILD_ID_WORDS = {
   change: "Change",
   save: "Save",
   cancel: "Cancel",
-  /** Beside "Change": what a correction leaves behind. */
-  correctionNote: "A correction keeps the old number in the record.",
+  /** Beside "Change": how to take a number off, typed on the wrong child, and what a correction leaves behind. */
+  correctionNote: "Save it empty to take it off. A correction keeps the old number in the record.",
   done(outcome: ChildIdOutcome, kind: ChildIdKind, first: string): string {
     const label = CHILD_ID_WORDS.label[kind];
     if (outcome === "added") return `${label} saved.`;
     if (outcome === "changed") return `${label} corrected.`;
+    if (outcome === "removed") return `${label} taken off.`;
     return `That is already ${first}'s ${label}.`;
   },
   errors: {

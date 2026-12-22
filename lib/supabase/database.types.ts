@@ -13638,6 +13638,7 @@ export type Database = {
           // Kept by hand as nullable: a function's columns carry no "may be empty".
           apaar_id: string | null
           pen: string | null
+          changed_at: string | null
         }[]
       }
       child_record: {

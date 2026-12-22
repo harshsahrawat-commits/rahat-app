@@ -21,18 +21,24 @@
 --      the old rule an APAAR ID typed on the wrong child could never go on the
 --      right one. And a child has at most one standing APAAR ID and one
 --      standing PEN.
---   §2 child_ids(child): the child's standing APAAR ID and PEN, for
---      the admin, whoever holds pupils.admit (the office) and the child's
---      confirmed family; no row for anyone else, teachers included.
+--   §2 child_ids(child): the child's standing APAAR ID and PEN, and when one
+--      of them last changed, for the admin, whoever holds pupils.admit (the
+--      office) and the child's confirmed family; no row for anyone else,
+--      teachers included.
 --   §3 set_child_id(school, child, kind, value): the admin or whoever holds
 --      pupils.admit types the child's APAAR ID (12 digits) or PEN (11 digits),
 --      as the admission form checks them. A correction closes the standing
 --      claim (valid_to, the day in India) and adds a new one, with who typed it
---      (verified_by). A number another child holds standing is refused. One
---      ledger line, without the number.
---   §4 The cover page prints the standing claim, and the office's package
---      card asks for a number only while there is none standing
---      (transfer_cover_data(), transfer_ids_missing()).
+--      (verified_by); an empty value closes it and adds none, so a number typed
+--      on the wrong child can be taken off. A number another child holds
+--      standing is refused, unless that child's record was taken back as
+--      entered in error (#575), which gives the number back as it gives its
+--      admission number back. One ledger line, without the number.
+--   §4 The cover page prints the standing claim, the office's package card
+--      asks for a number only while there is none standing
+--      (transfer_cover_data(), transfer_ids_missing()), and a cover page
+--      printed before an APAAR ID or PEN was added, corrected or taken off is
+--      due again, so Rahat reprints it (transfer_cover_wanted()).
 --
 -- The table stays parked: no grant comes back to anon, authenticated or
 -- service_role, and the two new functions are security definer with
@@ -48,8 +54,9 @@
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Nothing the deployed app runs writes
 -- identity_claims; it reads it only through transfer_cover_data() and
 -- transfer_ids_missing(), which keep their names, arguments and answers for a
--- child with no correction. The two new functions are unused until the app
--- that calls them is deployed.
+-- child with no correction, and the clock's transfer_cover_wanted() answers as
+-- before while nobody types a number. The two new functions are unused until
+-- the app that calls them is deployed.
 
 set lock_timeout = '5s';
 
@@ -74,7 +81,7 @@ comment on index public.identity_claims_one_standing_id_key is
 -- ─── §2 who reads a child's APAAR ID and PEN ────────────────────────────────
 
 create or replace function public.child_ids(p_student uuid)
-returns table (apaar_id text, pen text)
+returns table (apaar_id text, pen text, changed_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select
     (select c.value from public.identity_claims c
@@ -82,7 +89,12 @@ language sql stable security definer set search_path = '' as $$
         and c.claim_type = 'apaar' and c.valid_to is null),
     (select c.value from public.identity_claims c
       where c.school_id = st.school_id and c.student_id = st.id
-        and c.claim_type = 'pen' and c.valid_to is null)
+        and c.claim_type = 'pen' and c.valid_to is null),
+    -- A claim is added (created_at) or closed (updated_at, by its trigger); the
+    -- newest of those is when the cover page's two lines last changed.
+    (select max(greatest(c.created_at, c.updated_at)) from public.identity_claims c
+      where c.school_id = st.school_id and c.student_id = st.id
+        and c.claim_type in ('apaar', 'pen'))
   from public.students st
   where st.id = p_student
     and (public.is_admin(st.school_id)
@@ -92,7 +104,7 @@ $$;
 revoke execute on function public.child_ids(uuid) from public, anon;
 grant execute on function public.child_ids(uuid) to authenticated;
 comment on function public.child_ids(uuid) is
-  'A child''s standing APAAR ID and PEN (identity_claims, valid_to is null), each null when none stands. One row for the admin of the child''s school, whoever holds pupils.admit there and the child''s confirmed family; no row for anyone else (the families-own-details plan, P6; 20261222170000).';
+  'A child''s standing APAAR ID and PEN (identity_claims, valid_to is null), each null when none stands, and when one of them was last added, corrected or taken off (changed_at; null when never), which the office''s send compares with the printed cover page. One row for the admin of the child''s school, whoever holds pupils.admit there and the child''s confirmed family; no row for anyone else (the families-own-details plan, P6; 20261222170000).';
 
 -- ─── §3 the office types or corrects one ────────────────────────────────────
 
@@ -102,6 +114,9 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_value text;
   v_standing text;
+  v_holder uuid;
+  v_holder_claim uuid;
+  v_released uuid;
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
 begin
   if p_school is null or p_student is null
@@ -114,8 +129,9 @@ begin
       using errcode = 'check_violation', hint = 'child_id_kind';
   end if;
   -- Spaces and dashes are how people group the digits; the number is the digits.
+  -- Nothing at all takes the standing number off (below).
   v_value := regexp_replace(coalesce(p_value, ''), '[[:space:]-]', '', 'g');
-  if (p_kind = 'apaar' and v_value !~ '^[0-9]{12}$') or (p_kind = 'pen' and v_value !~ '^[0-9]{11}$') then
+  if v_value <> '' and ((p_kind = 'apaar' and v_value !~ '^[0-9]{12}$') or (p_kind = 'pen' and v_value !~ '^[0-9]{11}$')) then
     raise exception 'an APAAR ID is 12 digits and a PEN 11'
       using errcode = 'check_violation', hint = 'child_id_format';
   end if;
@@ -130,15 +146,41 @@ begin
     from public.identity_claims c
    where c.school_id = p_school and c.student_id = p_student
      and c.claim_type = p_kind and c.valid_to is null;
-  if v_standing = v_value then
+  if v_standing is not distinct from nullif(v_value, '') then
     return 'unchanged';
   end if;
-  if exists (select 1 from public.identity_claims c
-              where c.school_id = p_school and c.claim_type = p_kind
-                and c.value = v_value and c.valid_to is null
-                and c.student_id <> p_student) then
-    raise exception 'another child of the school has this number'
-      using errcode = 'unique_violation', hint = 'child_id_taken';
+
+  -- Taking a number off: the claim is closed and kept, and nothing replaces it.
+  if v_value = '' then
+    update public.identity_claims c
+       set valid_to = v_today
+     where c.school_id = p_school and c.student_id = p_student
+       and c.claim_type = p_kind and c.valid_to is null;
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (p_school, public.my_staff_id(p_school), 'student', p_student, 'child_id.set',
+            jsonb_build_object('kind', p_kind, 'removed', true));
+    return 'removed';
+  end if;
+
+  select c.id, c.student_id into v_holder_claim, v_holder
+    from public.identity_claims c
+   where c.school_id = p_school and c.claim_type = p_kind
+     and c.value = v_value and c.valid_to is null
+     and c.student_id <> p_student;
+  if v_holder is not null then
+    -- A record taken back as entered in error (#575: every admission it had
+    -- was a mistake) gives the number back, as it gave its admission number
+    -- back; any other child keeps it.
+    if exists (select 1 from public.student_admissions a
+                where a.school_id = p_school and a.student_id = v_holder and a.entered_in_error_at is not null)
+       and not exists (select 1 from public.student_admissions a
+                        where a.school_id = p_school and a.student_id = v_holder and a.entered_in_error_at is null) then
+      update public.identity_claims c set valid_to = v_today where c.id = v_holder_claim;
+      v_released := v_holder;
+    else
+      raise exception 'another child of the school has this number'
+        using errcode = 'unique_violation', hint = 'child_id_taken';
+    end if;
   end if;
 
   update public.identity_claims c
@@ -158,14 +200,15 @@ begin
 
   insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
   values (p_school, public.my_staff_id(p_school), 'student', p_student, 'child_id.set',
-          jsonb_build_object('kind', p_kind, 'corrected', v_standing is not null));
+          jsonb_build_object('kind', p_kind, 'corrected', v_standing is not null)
+            || case when v_released is null then '{}'::jsonb else jsonb_build_object('released_from', v_released) end);
   return case when v_standing is null then 'added' else 'changed' end;
 end;
 $$;
 revoke execute on function public.set_child_id(uuid, uuid, text, text) from public, anon;
 grant execute on function public.set_child_id(uuid, uuid, text, text) to authenticated;
 comment on function public.set_child_id(uuid, uuid, text, text) is
-  'The office''s "Save" for a child''s APAAR ID (apaar, 12 digits) or PEN (pen, 11 digits), spaces and dashes left out: adds the claim, or closes the standing one (valid_to, today in India) and adds the new one, with who typed it. Answers added, changed or unchanged. Refuses a number another child of the school holds standing (child_id_taken). The admin and whoever holds pupils.admit (the families-own-details plan, P6; 20261222170000).';
+  'The office''s "Save" for a child''s APAAR ID (apaar, 12 digits) or PEN (pen, 11 digits), spaces and dashes left out: adds the claim, or closes the standing one (valid_to, today in India) and adds the new one, with who typed it; an empty value closes the standing one and adds none. Answers added, changed, removed or unchanged. Refuses a number another child of the school holds standing (child_id_taken), unless that child''s record was taken back as entered in error, whose claim it closes. The admin and whoever holds pupils.admit (the families-own-details plan, P6; 20261222170000).';
 
 -- ─── §4 the transfer package reads the standing claims ──────────────────────
 -- Each is its version of 20261202120000 with "and c.valid_to is null" added.
@@ -241,3 +284,46 @@ revoke execute on function public.transfer_cover_data(uuid, uuid) from public, a
 grant execute on function public.transfer_cover_data(uuid, uuid) to service_role;
 comment on function public.transfer_cover_data(uuid, uuid) is
   'What a leaving child''s transfer package cover page prints (L8): his name, date of birth, admission number, Class and Section, his standing APAAR ID and PEN (standing since 20261222170000), the school''s name, board, affiliation number and UDISE code, and the package''s documents his family has (transfer_cover_parts(): TC and character certificate from this stay, report cards, this leaving''s progress record) with their numbers. Service role only.';
+
+-- Its version of 20261202120000 with one more reason a printed cover page is
+-- behind: the numbers it prints changed after it was printed.
+create or replace function public.transfer_cover_wanted(p_school uuid, p_student uuid)
+returns table (wanted boolean, replaces uuid)
+language sql stable security definer set search_path = '' as $$
+  with d as (
+    select * from public.transfer_last_day(p_school, p_student)
+  ),
+  covers as (
+    select i.* from public.issued_documents i, d
+     where i.school_id = p_school and i.student_id = p_student and i.kind = 'transfer_cover'
+       and i.issued_on >= d.last_day
+  ),
+  printed as (
+    select c.* from covers c
+     where c.pdf_file_id is not null
+       and not exists (select 1 from public.issued_documents n where n.replaces_id = c.id and n.pdf_file_id is not null)
+     order by c.issued_at desc limit 1
+  )
+  select
+    exists (select 1 from public.issued_documents i, d
+             where i.school_id = p_school and i.student_id = p_student and i.kind = 'progress_record'
+               and i.issued_on >= d.last_day and i.pdf_file_id is not null)
+    and not exists (select 1 from covers c where c.pdf_file_id is null and c.issued_at > now() - interval '1 hour')
+    and (not exists (select 1 from printed)
+         or exists (select 1 from public.transfer_cover_parts(p_school, p_student) x, printed
+                     where x.shown_at > printed.issued_at)
+         -- An APAAR ID or PEN added, corrected or taken off after it was printed
+         -- (a claim's created_at, or its updated_at when set_child_id() closed it;
+         -- child_ids().changed_at gives the office the same moment).
+         or exists (select 1 from public.identity_claims c, printed
+                     where c.school_id = p_school and c.student_id = p_student
+                       and c.claim_type in ('apaar', 'pen')
+                       and greatest(c.created_at, c.updated_at) > printed.issued_at)),
+    -- Only a printed correction holds the name (issued_documents_one_correction),
+    -- so a try whose printing failed does not stop the next one replacing it.
+    (select printed.id from printed
+      where not exists (select 1 from public.issued_documents n where n.replaces_id = printed.id and n.pdf_file_id is not null));
+$$;
+revoke execute on function public.transfer_cover_wanted(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.transfer_cover_wanted(uuid, uuid) is
+  'Whether a leaving child''s transfer package cover page is due (L8): once this leaving''s progress record is printed, while no cover is printed, or again when a document the cover lists reached his family after the printed one, or his APAAR ID or PEN was added, corrected or taken off after it (20261222170000); with that printed cover, which the new one replaces. An unprinted try in the last hour holds it. Called only by the transfer package functions.';
