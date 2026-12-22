@@ -256,6 +256,28 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
       });
     });
 
+    it("counts what two of Sunita's Leave approver rows hold together: Class I and Class IV both held is refused, and only Class II is asked about", async () => {
+      const two = holding(forClassI, at(87, 62, "leave_approver", { classIds: [uid(14)] }));
+      expect((await give({ classes: ["Class I", "Class IV"] }, two)).output).toEqual({ notProposed: "Sunita Teacher Test already holds Leave approver (Class I) and Leave approver (Class IV)." });
+      expect((await give({ classes: ["Class I", "Class II", "Class IV"] }, two)).output).toEqual({
+        notProposed: "Sunita Teacher Test already holds Leave approver (Class I) and Leave approver (Class IV): ask the admin whether to give it for Class II alone.",
+      });
+    });
+
+    it("refuses the school's own Quiz club for Class I and Mathematics while Sunita holds it for all of Class I", async () => {
+      const club = holding(at(87, 62, "quiz_club", { classId: uid(11) }));
+      expect((await give({ responsibility: "Quiz club", className: "Class I", subject: "Maths" }, club)).output).toEqual({ notProposed: "Sunita Teacher Test already holds Quiz club (Class I)." });
+      expect((await give({ responsibility: "Quiz club", className: "Class IV" }, club)).card).toMatchObject({ proposal: { classId: uid(14) } });
+    });
+
+    it("refuses the school's own Quiz club in 4-A for another subject while Sunita holds it in 4-A, as the database keeps one per Section", async () => {
+      const subjects = vi.fn(async () => [...SUBJECTS, { id: uid(73), name: "English", shortName: "Eng", archived: false }]);
+      const inSection = { subjects, held: vi.fn(async () => [...HELD, at(87, 62, "quiz_club", { sectionId: uid(41), subjectId: uid(71) })]) };
+      const again = await give({ responsibility: "Quiz club", section: "4-A", subject: "English" }, inSection);
+      expect(again.card).toBeUndefined();
+      expect(again.output).toEqual({ notProposed: "Sunita Teacher Test already holds Quiz club (4-A, Mathematics)." });
+    });
+
     it("counts only what she still holds on the day it would start: one ended before then is no reason to refuse", async () => {
       const ended = at(86, 62, "leave_approver", { classIds: [uid(11)], to: "2026-11-01" });
       expect((await give({ className: "Class I" }, holding(ended))).card).toMatchObject({ proposal: { classIds: [uid(11)] } });

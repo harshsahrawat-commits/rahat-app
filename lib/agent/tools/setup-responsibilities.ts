@@ -452,29 +452,38 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       // A second Class, department or subject is a second one, as the Staff page
       // and the database save it: only what they already hold it for is refused,
       // and the refusal says what that is (#1564). A job given for Classes reaches
-      // its list and departments alone, none being the whole school (#1578);
-      // any other reaches its one Class and subject together.
+      // its list and departments alone, none being the whole school (#1578), and
+      // what a person's rows reach together counts; any other reaches its one Class
+      // and subject together, a place left empty reaching every one.
       const open = r.held.filter((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day) && h.sectionId === (section?.id ?? null));
+      const holds = (rows: DutyHeld[]) => `${p.name} already holds ${andWords(rows.map(r.what))}`;
+      // In a Section the database keeps one of a job a person holds, whatever else it names.
+      if (section && open.length > 0) return not(`${holds(open)}.`, "Already holds it");
       if (open.length > 0) {
         const placesOf = (h: DutyHeld): (string | null)[] => (forClasses ? [...(h.classIds ?? []), ...(h.departmentIds ?? [])] : [h.classId, h.subjectId]);
         const asked: (string | null)[] = forClasses ? [...classes.map((c) => c.id), ...departments.map((d) => d.id)] : [klass?.id ?? null, subject?.id ?? null];
         const none = (places: readonly (string | null)[]) => places.every((x) => x === null);
-        const holds = (h: DutyHeld) => `${p.name} already holds ${r.what(h)}`;
-        const same = forClasses
-          ? open.find((h) => placesOf(h).length === 0 || (asked.length > 0 && asked.every((x) => placesOf(h).includes(x))))
-          : open.find((h) => none(placesOf(h)) || placesOf(h).every((x, i) => x === asked[i]));
-        if (same) return not(`${holds(same)}.`, "Already holds it");
-        // Some of what was asked is held already: the rest is asked about, never given twice.
-        const part = forClasses ? open.find((h) => asked.some((x) => placesOf(h).includes(x))) : undefined;
-        if (part) {
-          const name = new Map([...classes, ...departments].map((x) => [x.id, x.name] as const));
-          const rest = asked.filter((x) => !placesOf(part).includes(x)).map((x) => name.get(x!) ?? "");
-          return not(`${holds(part)}: ask the admin whether to give it for ${andWords(rest)} alone.`, "Already holds it");
+        if (forClasses) {
+          const whole = open.find((h) => placesOf(h).length === 0);
+          if (whole) return not(`${holds([whole])}.`, "Already holds it");
+          const reached = new Set(open.flatMap(placesOf));
+          // The rows that hold any of what was asked, named in the reply.
+          const holding = open.filter((h) => placesOf(h).some((x) => asked.includes(x)));
+          if (asked.length > 0 && asked.every((x) => reached.has(x))) return not(`${holds(holding)}.`, "Already holds it");
+          // Some of it is held already: the rest is asked about, never given twice.
+          if (holding.length > 0) {
+            const name = new Map([...classes, ...departments].map((x) => [x.id, x.name] as const));
+            const rest = asked.filter((x) => !reached.has(x)).map((x) => name.get(x!) ?? "");
+            return not(`${holds(holding)}: ask the admin whether to give it for ${andWords(rest)} alone.`, "Already holds it");
+          }
+        } else {
+          const wider = open.find((h) => placesOf(h).every((x, i) => x === null || x === asked[i]));
+          if (wider) return not(`${holds([wider])}.`, "Already holds it");
         }
         // Nothing named while they hold it somewhere: which other ones, never the whole school instead (#1557).
         if (none(asked)) {
           const which = forClasses ? (k.code === "leave_approver" ? "Classes or departments" : "Classes") : k.scope === "subject" ? "subject" : "Class or subject";
-          return not(`${p.name} already holds ${andWords(open.map(r.what))}: ask the admin which other ${which}, or end ${open.length > 1 ? "those" : "that one"} first to give it for the whole school.`, "Already holds it");
+          return not(`${holds(open)}: ask the admin which other ${which}, or end ${open.length > 1 ? "those" : "that one"} first to give it for the whole school.`, "Already holds it");
         }
       }
       const c = ResponsibilityGive.safeParse({
