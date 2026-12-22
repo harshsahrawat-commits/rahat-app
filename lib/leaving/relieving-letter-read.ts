@@ -6,12 +6,15 @@
  *     written in the Workspace and every issue of one, being signed or
  *     issued;
  *   * on "Your time at the school", the leaver's own issued letters, those no
- *     correction has replaced, to download.
+ *     correction has replaced, to download;
+ *   * on the Workspace page, for whoever issues the school's relieving
+ *     letters (audit F-062), the staff whose last day is saved, each with
+ *     the letter that stands for them or the one being written.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { todayInIndia } from "@/lib/attendance/register";
+import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { readData } from "@/lib/supabase/read-guard";
 import { standingLetters, type IssuedLetter } from "./relieving-letter";
 
@@ -120,4 +123,65 @@ export async function readRelievingSigners(db: Db, r: { schoolId: string; staffI
     db.from("staff").select("user_id").eq("id", r.staffId).eq("school_id", r.schoolId).maybeSingle().then(readData),
   ]);
   return { principal: (principal ?? [])[0]?.user_id ?? null, leaver: leaver?.user_id ?? null };
+}
+
+/** A member of staff on the Workspace page's "Relieving letters": their last day, and the letter that stands for them or the one being written. */
+export type LeaverToRelieve = { staffId: string; name: string; lastDay: string; issued: string | null; writingId: string | null };
+
+/** How far back the Workspace page's "Relieving letters" reaches: a last day in the past year, or one still to come. */
+export const LEAVERS_LOOK_BACK_DAYS = 365;
+
+/**
+ * For whoever issues the school's relieving letters, on the Workspace page:
+ * the school's staff whose last day is saved, in the past year or still to
+ * come, the latest last day first. For each, the newest printed letter no
+ * correction replaced, else a letter about them being written in a Workspace
+ * the person reads, not issued yet. Someone with neither name nor email is
+ * left out, as "Make letter" refuses them.
+ */
+export async function readLeaversToRelieve(db: Db, schoolId: string, today: string): Promise<LeaverToRelieve[]> {
+  const staff =
+    (await db
+      .from("staff")
+      .select("id, full_name, email, left_on")
+      .eq("school_id", schoolId)
+      .not("left_on", "is", null)
+      .gte("left_on", addDays(today, -LEAVERS_LOOK_BACK_DAYS))
+      .order("left_on", { ascending: false })
+      .then(readData)) ?? [];
+  const people = staff.flatMap((p) => {
+    const name = p.full_name?.trim() || p.email?.trim() || "";
+    return name && p.left_on ? [{ staffId: p.id, name, lastDay: p.left_on }] : [];
+  });
+  if (people.length === 0) return [];
+  const ids = people.map((p) => p.staffId);
+  const [issued, writing] = await Promise.all([
+    db
+      .from("issued_documents")
+      .select("id, number, title, issued_on, replaces_id, source_document_id, staff_id")
+      .eq("school_id", schoolId)
+      .in("staff_id", ids)
+      .not("pdf_file_id", "is", null)
+      .then(readData),
+    db
+      .from("workspace_documents")
+      .select("id, staff_id")
+      .eq("school_id", schoolId)
+      .in("staff_id", ids)
+      .eq("is_template", false)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .then(readData),
+  ]);
+  const printed = issued ?? [];
+  const issuedFrom = new Set(printed.map((i) => i.source_document_id).filter((x): x is string => x !== null));
+  return people.map((p) => {
+    const standing = standingLetters(
+      printed
+        .filter((i) => i.staff_id === p.staffId)
+        .map((i) => ({ id: i.id, number: i.number, title: i.title, issuedOn: i.issued_on, replacesId: i.replaces_id })),
+    );
+    const draft = (writing ?? []).find((d) => d.staff_id === p.staffId && !issuedFrom.has(d.id));
+    return { ...p, issued: standing[0]?.number ?? null, writingId: draft?.id ?? null };
+  });
 }

@@ -167,8 +167,17 @@ function dayAfter(day: string): string {
   return next.toISOString().slice(0, 10);
 }
 
-test("17. A leaver's notes reach whoever takes her work: Anita saves today as Sunita's last day and gives her classes to Neha Kapoor, a new teacher; Sunita leaves a note for Hindi, 4-A; Anita reads it on Sunita's handover and in its PDF; Neha's part opens to her only from tomorrow", async ({ cast }) => {
-  walks("/[school]/admin/staff", "/[school]/admin/staff/add", "/[school]/admin/staff/people", "/[school]/admin/staff/[staffId]", "/[school]", "/[school]/handover/[staffId]");
+test("17. A leaver's notes reach whoever takes her work: Anita saves today as Sunita's last day, gives her classes to Neha Kapoor, a new teacher, and makes Sunita's relieving letter from her Workspace; Sunita leaves a note for Hindi, 4-A; Anita reads it on Sunita's handover and in its PDF; Neha's part opens to her only from tomorrow", async ({ cast }) => {
+  walks(
+    "/[school]/admin/staff",
+    "/[school]/admin/staff/add",
+    "/[school]/admin/staff/people",
+    "/[school]/admin/staff/[staffId]",
+    "/[school]/workspace",
+    "/[school]/workspace/[documentId]",
+    "/[school]",
+    "/[school]/handover/[staffId]",
+  );
   const sunita = "Sunita Teacher Test";
   const neha = { name: "Neha Kapoor", email: "neha.kapoor@dev-school.test" };
   const note = "Chapter 7 is half-done. The poem recitation marks are in the Hindi register in the staff room.";
@@ -207,6 +216,21 @@ test("17. A leaver's notes reach whoever takes her work: Anita saves today as Su
     await expect(plan.getByText(`Given to ${neha.name}.`)).toBeVisible();
     await expect(plan.getByText(`Hindi, 4-A: ${neha.name} from ${from}`)).toBeVisible();
     await expect(plan.getByText(`Class teacher of 8-A: ${neha.name} from ${from}`)).toBeVisible();
+  });
+
+  // Whoever issues the school's relieving letters makes them, from the Workspace (audit F-062; Harsh, 5 December 2026);
+  // Anita holds "Issue relieving letters" as the admin always does. That a holder from the office makes one too is
+  // checked on a real database ("once the admin gives Mr Verma (office) 'Issue relieving letters', he makes ...").
+  await step("Step 3b: in her Workspace, under Relieving letters, Anita finds Sunita with her last day and makes her letter, which opens titled with Sunita's name", async () => {
+    // Step 5 picks up again on Sunita's page, so Anita returns to it at the end.
+    const sunitaPage = anita.url();
+    await anita.goto(`${SCHOOL}/workspace`);
+    const letters = anita.getByRole("region", { name: "Relieving letters" });
+    const row = letters.getByRole("listitem").filter({ hasText: sunita });
+    await expect(row.getByText(new RegExp(`^Last day ${Number(today().slice(8))} `))).toBeVisible();
+    await row.getByRole("button", { name: `Make letter, ${sunita}` }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: `Relieving letter: ${sunita}` })).toBeVisible({ timeout: testLimit(30_000) });
+    await anita.goto(sunitaPage);
   });
 
   // Sunita, on her last day, finds what only she can finish on her home page.

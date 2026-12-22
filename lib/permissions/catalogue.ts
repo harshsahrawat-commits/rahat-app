@@ -131,11 +131,12 @@ export const PERMISSIONS = [
   { code: "documents.issue_forms", sentence: "Issue forms, such as a consent form." },
   { code: "documents.issue_other", sentence: "Issue the school's other documents." },
   // A letter about a member of staff who leaves (the leaving plan, L11;
-  // docs/leaving.md, "The relieving letter"). Staff, not children, so it is
+  // docs/leaving.md, "The relieving letter"), made and issued by its holder
+  // (audit F-062, migration 20261223160000). Staff, not children, so it is
   // given or taken for the whole school only (staff_abilities_relieving_whole_school).
   {
     code: "documents.issue_relieving",
-    sentence: "Issue relieving letters to staff who leave.",
+    sentence: "Make and issue relieving letters to staff who leave.",
     wholeSchool: true,
   },
   // Salaries (docs/pay.md; the owner, 15 November 2026): whoever holds it

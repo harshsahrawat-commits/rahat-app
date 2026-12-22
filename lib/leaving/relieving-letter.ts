@@ -52,7 +52,24 @@ export const RELIEVING_WORDS = {
     replacedBy: (number: string) => `Replaced by ${number}`,
     issuedOn: (number: string, day: string) => `${number}, issued on ${day}`,
     download: "Download",
-    onlyAdminAndThem: (name: string) => `Once issued, only the school's admin and ${name} can read it.`,
+    /** Who reads it: the admin, whoever holds "Issue relieving letters" (20261221230000, §5) and the person. */
+    whoReads: (name: string) => `Once issued, only the school's admin, those who issue relieving letters and ${name} can read it.`,
+  },
+  /**
+   * The Workspace page's "Relieving letters", for whoever issues the school's
+   * relieving letters, who makes them too (audit F-062; Harsh, 5 December
+   * 2026: a responsibility each school gives to any member of staff).
+   */
+  workspace: {
+    heading: "Relieving letters",
+    intro:
+      "Staff whose last day is saved, in the past year or still to come. Make letter has Rahat write one in your Workspace, with their post, the day they joined and their last day, for you to check and send for the principal's signature.",
+    lastDay: (day: string) => `Last day ${day}`,
+    issued: (number: string) => `Issued as ${number}`,
+    writing: "Being written",
+    open: "Open",
+    make: "Make letter",
+    making: "Making…",
   },
   /** "Your time at the school". */
   yours: {
@@ -63,12 +80,12 @@ export const RELIEVING_WORDS = {
   },
   /** The Issue panel, for a letter about a member of staff. */
   issue: {
-    hint: (name: string) => `A letter about ${name}. Only the admin and ${name} can read it once it is issued.`,
+    hint: (name: string) => `A letter about ${name}. Only the admin, those who issue relieving letters and ${name} can read it once it is issued.`,
   },
   errors: {
     noLastDay: "Save the last day first: the relieving letter names it.",
     noName: "Add the person's name first: the relieving letter names them.",
-    notAdmin: "Only the school's admin can make a relieving letter.",
+    notIssuer: "Only those who issue the school's relieving letters can make one.",
     notFound: "This member of staff is not on the school's list.",
     tryAgain: "Rahat couldn't make the letter just now. Please try again.",
   },

@@ -49349,6 +49349,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("once the admin gives Mr Verma (office) 'Issue relieving letters', he makes Mr Khan's relieving letter himself, in his own Workspace and about Mr Khan, from the facts on Mr Khan's record, and issues it; before, he could not make one, and Mrs Kapoor (principal) still cannot (audit F-062)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const khan = await joins(as, KHAN, "Imran Khan", "khan");
+        await lastDay(as, khan, 3);
+        // What "Make letter" asks before it calls the database (staffForAction()'s my_codes).
+        const mine = async () => one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c.includes("documents.issue_relieving");
+        await as(ADM);
+        expect(await mine()).toBe(true);
+        await as(OFF);
+        expect(await mine()).toBe(false);
+        expect(await hintFrom(MAKE_LETTER, [S1, khan, JSON.stringify(BODY)])).toBe("documents_not_issuer");
+        await as(null);
+        await giveAbility(OFF, "documents.issue_relieving");
+        await as(OFF);
+        expect(await mine()).toBe(true);
+        await as(P1);
+        expect(await hintFrom(MAKE_LETTER, [S1, khan, JSON.stringify(BODY)])).toBe("documents_not_issuer");
+        await as(OFF);
+        // What "Make letter" reads first (app/actions/relieving-letter.ts) and the Workspace list shows.
+        expect(
+          one(
+            await client.query<{ full_name: string; joined_on: string; left_on_set: boolean }>(
+              "select full_name, joined_on::text as joined_on, left_on is not null as left_on_set from staff where id = $1 and school_id = $2",
+              [khan, S1],
+            ),
+          ),
+        ).toEqual({ full_name: "Imran Khan", joined_on: "2020-06-01", left_on_set: true });
+        // Still only for someone whose last day is saved, and only this school's staff.
+        expect(await hintFrom(MAKE_LETTER, [S1, randomUUID(), JSON.stringify(BODY)])).toBe("documents_staff_letter");
+        const letter = await makeLetter(khan);
+        await as(null);
+        expect(
+          one(await client.query<{ owner_id: string; staff_id: string }>("select owner_id, staff_id from workspace_documents where id = $1", [letter])),
+        ).toEqual({ owner_id: OFF, staff_id: khan });
+        await as(OFF);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [letter])).a).toBe("own");
+        const issue = await startLetter(letter, randomUUID());
+        await as(null);
+        expect(one(await client.query<{ staff_id: string; kind: string }>("select staff_id::text as staff_id, kind from issued_documents where id = $1", [issue.id]))).toEqual({
+          staff_id: khan,
+          kind: "letter",
+        });
+        // Taken away again, he makes no new one.
+        await client.query("delete from staff_abilities where code = 'documents.issue_relieving'");
+        await as(OFF);
+        expect(await hintFrom(MAKE_LETTER, [S1, khan, JSON.stringify(BODY)])).toBe("documents_not_issuer");
+      });
+    });
+
     it("once the admin gives Mr Verma (office) 'Issue relieving letters', he reads and downloads Mr Khan's relieving letter the admin issued, so he can correct it rather than issue a second; before, he could not", async () => {
       await inTx(async (as) => {
         await as(null);

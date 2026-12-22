@@ -105510,6 +105510,26 @@
     },
     {
      "kind": "link",
+     "written": "/${school}/workspace/${p.writingId}",
+     "pattern": "/*/workspace/*",
+     "at": "app/[school]/workspace/RelievingLetters.tsx:73",
+     "from": "screen",
+     "targets": [
+      "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "push",
+     "written": "/${school}/workspace/${result.documentId}",
+     "pattern": "/*/workspace/*",
+     "at": "app/[school]/workspace/RelievingLetters.tsx:43",
+     "from": "screen",
+     "targets": [
+      "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/workspace/${r.id}",
      "pattern": "/*/workspace/*",
      "at": "app/[school]/workspace/WorkspaceList.tsx:416",
@@ -106021,17 +106041,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/workspace/page.tsx:46",
+     "at": "app/[school]/workspace/page.tsx:53",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/workspace/page.tsx:50",
+     "at": "app/[school]/workspace/page.tsx:57",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/workspace/page.tsx:45",
+     "at": "app/[school]/workspace/page.tsx:52",
      "from": "screen"
     },
     {
@@ -106329,6 +106349,11 @@
     {
      "action": "documents.FormatChild",
      "at": "app/[school]/workspace/FormatStart.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "relieving-letter.makeRelievingLetter",
+     "at": "app/[school]/workspace/RelievingLetters.tsx:22",
      "from": "screen"
     },
     {

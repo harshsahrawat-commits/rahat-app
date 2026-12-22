@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
-import { readMyRelievingLetters, readRelievingLetters } from "./relieving-letter-read";
+import { readLeaversToRelieve, readMyRelievingLetters, readRelievingLetters } from "./relieving-letter-read";
 
 /**
  * The relieving letters a page lists (L11b), with Supabase mocked: what is
@@ -81,5 +81,64 @@ describe("the relieving letter on Mr Khan's page in School set-up", () => {
       ["NGPS/LT/2026-27/0002", "withdrawn", null],
       ["NGPS/LT/2026-27/0001", "issued", "NGPS/LT/2026-27/0003"],
     ]);
+  });
+});
+
+describe("the Workspace page's Relieving letters, for whoever issues them (audit F-062)", () => {
+  const list = (staff: unknown[], issued: unknown[] = [], writing: unknown[] = []) =>
+    createMockSupabase({
+      user: { id: "iyer-user" },
+      responses: {
+        "staff.select": { data: staff, error: null },
+        "issued_documents.select": { data: issued, error: null },
+        "workspace_documents.select": { data: writing, error: null },
+      },
+    });
+
+  it("on Tuesday 22 December 2026 lists Mr Khan (last day 16 November), Mrs Rao (30 December, still to come) and Ms Das (2 January), latest last day first as the database orders it, and reaches back to 22 December 2025, a year", async () => {
+    const db = list([
+      { id: "rao", full_name: "Sunita Rao", email: null, left_on: "2026-12-30" },
+      { id: "khan", full_name: "Imran Khan", email: "khan@school.test", left_on: "2026-11-16" },
+      { id: "das", full_name: "  ", email: "das@school.test", left_on: "2026-01-02" },
+      { id: "nobody", full_name: null, email: null, left_on: "2026-06-01" },
+    ]);
+    expect(await readLeaversToRelieve(db as never, SCHOOL, "2026-12-22")).toEqual([
+      { staffId: "rao", name: "Sunita Rao", lastDay: "2026-12-30", issued: null, writingId: null },
+      { staffId: "khan", name: "Imran Khan", lastDay: "2026-11-16", issued: null, writingId: null },
+      { staffId: "das", name: "das@school.test", lastDay: "2026-01-02", issued: null, writingId: null },
+    ]);
+    const chain = db.callsFor("staff").map((c) => [c.method, ...c.args]);
+    expect(chain).toContainEqual(["eq", "school_id", SCHOOL]);
+    expect(chain).toContainEqual(["not", "left_on", "is", null]);
+    expect(chain).toContainEqual(["gte", "left_on", "2025-12-22"]);
+    expect(chain).toContainEqual(["order", "left_on", { ascending: false }]);
+  });
+
+  it("shows Mr Khan's letter that stands, the correction NGPS/LT/2026-27/0002 in place of 0001, and Mrs Rao's letter still being written, not the one already issued from", async () => {
+    const db = list(
+      [
+        { id: "rao", full_name: "Sunita Rao", email: null, left_on: "2026-12-30" },
+        { id: "khan", full_name: "Imran Khan", email: null, left_on: "2026-11-16" },
+      ],
+      [
+        { id: "i1", number: "NGPS/LT/2026-27/0001", title: "Relieving letter: Imran Khan", issued_on: "2026-11-16", replaces_id: null, source_document_id: "d1", staff_id: "khan" },
+        { id: "i2", number: "NGPS/LT/2026-27/0002", title: "Relieving letter: Imran Khan", issued_on: "2026-11-18", replaces_id: "i1", source_document_id: "d2", staff_id: "khan" },
+      ],
+      [
+        { id: "d1", staff_id: "khan" },
+        { id: "d3", staff_id: "rao" },
+      ],
+    );
+    expect(await readLeaversToRelieve(db as never, SCHOOL, "2026-12-22")).toEqual([
+      { staffId: "rao", name: "Sunita Rao", lastDay: "2026-12-30", issued: null, writingId: "d3" },
+      { staffId: "khan", name: "Imran Khan", lastDay: "2026-11-16", issued: "NGPS/LT/2026-27/0002", writingId: null },
+    ]);
+    expect(db.callsFor("issued_documents").map((c) => [c.method, ...c.args])).toContainEqual(["not", "pdf_file_id", "is", null]);
+  });
+
+  it("asks nothing more when nobody's last day is saved", async () => {
+    const db = list([]);
+    expect(await readLeaversToRelieve(db as never, SCHOOL, "2026-12-22")).toEqual([]);
+    expect(db.callsFor("issued_documents")).toEqual([]);
   });
 });
