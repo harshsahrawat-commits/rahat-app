@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-22 at cbf203e
+verified: 2026-12-22 at 3b79cd9
 ---
 # The user journeys
 
@@ -36,7 +36,7 @@ the product map (`walks()` in `journeys/kit.ts`).
 | 3 | Naming a teacher for a day: Sunita names Tarun to take 8-A's attendance register today (Arun, Accounts, is not offered: only teachers may be named); Tarun finds it under Waiting for you and saves it; Anita (admin) sees what he saved | `journeys/leave.journey.ts` | Yes |
 | 4 | A test's marks reach families only when shared: Tarun adds "Unit test 3" out of 25 for 4-A Mathematics; Pooja sees no mark until Publish and Share, then Aarav's; Priya sees the test on 4-A's page | `journeys/teachers.journey.ts` | Yes |
 | 5 | A notice reaches the right families: Tarun sends 4-A's parents a notice with a deadline; Pooja finds it under Waiting for you and opens it; 8-A's notices under Classes do not show it | `journeys/families.journey.ts` | Yes |
-| 6 | A parent's message and the teacher's reply: Pooja asks Tarun for another worksheet; Tarun replies under Messages; Pooja sees the reply; Sunita does not see the conversation | `journeys/families.journey.ts` | Yes |
+| 6 | A parent's message and the teacher's reply: Pooja asks Tarun for another worksheet; Tarun replies under Messages; Pooja sees the reply; Sunita does not see the conversation. A member of staff who is also a parent is not walked, because the sample school has none: their own family's question stays off their staff lists, with no Decline when opened by its link, and Rahat prepares no reply to it (#934, the coordinator's choice of 22 December 2026); `lib/requests/staff-lists.test.ts`, `app/[school]/requests-reads.test.ts`, `lib/agent/tools/requests-real-reads.test.ts`, `lib/agent/prepare-deps.test.ts` and `lib/requests/staff-reader.test.ts` cover it | `journeys/families.journey.ts` | Yes |
 | 7 | A new family applies and the office admits the child: Omkar (office; admits children) opens this session's admission form to parents; the Guptas apply on the public form for Vihaan, Class IV, and get a reference and a private code; Omkar admits him into 4-A from Applications; the Guptas' application page says Admitted; Vihaan is on 4-A's class attendance page for Tarun | `journeys/welcome.journey.ts` | Yes |
 | 8 | Salaries reach each person's own payslip: Sunita's My pay says last month is not paid yet; Arun (Accounts; looks after salaries) ticks her paid; her My pay says paid and her payslip opens; Tarun cannot open hers | `journeys/accounts.journey.ts` | Yes |
 | 9 | An issued document can be checked by anyone: Anita (admin) sets the number prefix; Priya writes a bonafide certificate for Aarav (child in 4-A) in her Workspace and issues it; the PDF carries its check code; a visitor types the code on Check a school document and reads that it is genuine, issued by Dev School today, with nothing about the child | `journeys/principal.journey.ts` | Yes |

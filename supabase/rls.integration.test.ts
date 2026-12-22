@@ -31,6 +31,7 @@ import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
+import { sideOf, staffMeFrom } from "../lib/requests/read";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
 import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-contents";
@@ -28254,6 +28255,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           claimed_by: null,
           claimed_at: null,
         });
+      });
+    });
+
+    it("A clerk and a teacher whose own child is at the school each read their family's question to the office as its asker on the staff side, as request_side_of_me() says (#934)", async () => {
+      await inTx(async (as) => {
+        await people();
+        const parentOfAarav = async (uid: string, label: string) => {
+          const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, $2, $3) returning id", [S1, label, uid]);
+          await client.query(
+            `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+             values ($1, $2, $3, 'mother', now(), $4)`,
+            [S1, s.stuPriA, guardian, uid],
+          );
+        };
+        // A clerk in the office, and a teacher of 7-A, are each a confirmed parent of Aarav (3-A).
+        for (const [uid, label] of [
+          [OFF, "Clerk Parent"],
+          [TSEC, "Teacher Parent"],
+        ] as const) {
+          await as(null);
+          await parentOfAarav(uid, label);
+          const staffId = await staffOf(uid);
+          await as(uid);
+          const request = (await send("parent", "office", null, { student: s.stuPriA })).request_id;
+          const children = (await client.query<{ student_id: string }>("select student_id from parent_children_display()")).rows;
+          const row = one(
+            await client.query<{ asker_kind: string; asker_staff_id: string | null; asker_student_id: string | null }>(
+              "select asker_kind, asker_staff_id, asker_student_id from requests where id = $1",
+              [request],
+            ),
+          );
+          // request_side_of_me() is the database's own helper, which no signed-in person may call: the owner
+          // connection calls it with the person's sign-in still set, so it answers for them.
+          await client.query("reset role");
+          const database = one(await client.query<{ side: string }>("select request_side_of_me($1) as side", [request])).side;
+          await client.query("set local role authenticated");
+          expect(database).toBe("asker");
+          // The staff side's pages now agree with the database.
+          expect(sideOf(row, staffMeFrom(staffId, children))).toBe(database);
+          // What they read before #934, with no children counted: the office answering it.
+          expect(sideOf(row, { staffId, childIds: new Set() })).toBe("recipient");
+        }
       });
     });
 
