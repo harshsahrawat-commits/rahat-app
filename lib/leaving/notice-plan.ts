@@ -247,8 +247,10 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
   const weeks: ColleagueWeek[] = [...new Set([...planGiven.keys(), ...swapGiven.keys()])]
     .map((staffId) => {
       const c = colleagueOf.get(staffId)!;
-      const withPlan = c.busy.size + (planGiven.get(staffId) ?? 0);
-      return { staffId, name: c.name, periodsNow: c.busy.size, periodsWithPlan: withPlan, periodsWithSwaps: withPlan + (swapGiven.get(staffId) ?? 0) };
+      // The periods they teach: `busy` also holds the ones they are booked in as a substitute.
+      const now = new Set(during.filter((l) => l.staffId === staffId).map(slotKey)).size;
+      const withPlan = now + (planGiven.get(staffId) ?? 0);
+      return { staffId, name: c.name, periodsNow: now, periodsWithPlan: withPlan, periodsWithSwaps: withPlan + (swapGiven.get(staffId) ?? 0) };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en") || a.staffId.localeCompare(b.staffId));
 

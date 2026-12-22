@@ -279,6 +279,18 @@ describe("the plan for one long leave", () => {
     expect(await taker(booked("l1"))).toBe("verma");
   });
 
+  it("reads the substitutions of the days still to be handed over: from her first day, or from tomorrow once she is away, to her last", async () => {
+    const asked = async (today: string) => {
+      const a = actor(TIMETABLE);
+      await readLongLeavePlan(a, SHARMA, today, []);
+      const calls = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("substitutions");
+      // The plan's own read is the last of the two; the other counts the month's substitutions.
+      return ["gte", "lte"].map((m) => calls.filter((c) => c.method === m && c.args[0] === "on_date").at(-1)?.args[1]);
+    };
+    expect(await asked(TODAY)).toEqual(["2026-12-01", "2027-03-31"]);
+    expect(await asked("2027-01-12")).toEqual(["2027-01-13", "2027-03-31"]);
+  });
+
   it("gives her class to someone free in its periods who teaches its Section, stands them in as Class teacher, and leaves nothing over", async () => {
     const a = actor(TIMETABLE);
     expect(await readLongLeavePlan(a, SHARMA, TODAY, [])).toEqual({

@@ -208,6 +208,9 @@ export function planLongLeave(
 /**
  * The periods of the week colleagues are booked in as substitutes. One for a
  * class of hers is called off as Apply hands that class over, so it books nobody.
+ * A booking counts whichever of the days it falls on: where a lesson of hers
+ * ends part way through her leave, the plan may pass over a colleague Apply
+ * would have taken, never suggest one it refuses.
  */
 export function bookedFor(
   herStaffId: string,
