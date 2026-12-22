@@ -3203,13 +3203,13 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": "whoever keeps fees, the admin included",
-     "at": "app/[school]/fees/ways/page.tsx:56"
+     "at": "app/[school]/fees/ways/page.tsx:53"
     },
     {
      "label": "\u2190 Home",
      "to": "/[school]",
      "when": "the principal who does not keep fees",
-     "at": "app/[school]/fees/ways/page.tsx:56"
+     "at": "app/[school]/fees/ways/page.tsx:53"
     }
    ],
    "access": [
@@ -3228,7 +3228,7 @@
      ],
      "result": "opens",
      "note": "The admin, while the school uses Rahat's fees: the form, and Changes. Only she may save (the database's schools_i_admin(), which fees_set_pay_ways() asks).",
-     "at": "app/[school]/fees/ways/page.tsx:62",
+     "at": "app/[school]/fees/ways/page.tsx:59",
      "text": "{admin ? <PayWaysForm action={saveFeePayWays.bind(null, school)} values={values} /> : <PayWaysSeen values={values} />}"
     },
     {
@@ -3238,7 +3238,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, while the school uses Rahat's fees, and the principal: the ways as they stand, read-only. The principal also sees Changes.",
-     "at": "app/[school]/fees/ways/page.tsx:34",
+     "at": "app/[school]/fees/ways/page.tsx:31",
      "text": "if (!keeps && !principal) notFound();"
     },
     {
@@ -3250,7 +3250,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees' or they are its principal, and everyone but the principal while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/ways/page.tsx:34",
+     "at": "app/[school]/fees/ways/page.tsx:31",
      "text": "if (!keeps && !principal) notFound();"
     },
     {

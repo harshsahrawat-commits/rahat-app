@@ -23,11 +23,13 @@ export async function isAdminAt(reader: Reader): Promise<boolean> {
 
 /**
  * The school's kept changes, the newest first: since `since` (an ISO time)
- * when given, leaving out the ones `notBy` (a sign-in) made, at most `limit`.
+ * when given, leaving out the ones `notBy` (a sign-in) made, at most `limit`
+ * when given, and every one otherwise (the page lists them all: a school
+ * changes its details rarely, and its first UPI ID must stay findable).
  */
 export async function readWaysChanges(
   reader: Reader,
-  { since, notBy, limit = 50 }: { since?: string; notBy?: string; limit?: number } = {},
+  { since, notBy, limit }: { since?: string; notBy?: string; limit?: number } = {},
 ): Promise<WaysChange[]> {
   let query = reader.supabase
     .from("fee_pay_ways_changes")
@@ -36,7 +38,8 @@ export async function readWaysChanges(
   if (since) query = query.gte("changed_at", since);
   // A change whose maker's sign-in is gone is still told: "not equal" alone would drop it.
   if (notBy) query = query.or(`changed_by.is.null,changed_by.neq.${notBy}`);
-  const rows = readData(await query.order("changed_at", { ascending: false }).limit(limit)) ?? [];
+  const ordered = query.order("changed_at", { ascending: false });
+  const rows = readData(await (limit === undefined ? ordered : ordered.limit(limit))) ?? [];
   const staffIds = [...new Set(rows.map((r) => r.changed_by_staff).filter((id): id is string => id !== null))];
   const names = new Map<string, string>();
   if (staffIds.length > 0) {

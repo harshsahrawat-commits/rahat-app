@@ -23,9 +23,6 @@ import PayWaysForm, { type PayWaysValues } from "./PayWaysForm";
 // "Pay" (check 8). Everyone else finds the page not there.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
 
-/** Changes shown on the page, the newest first. */
-const CHANGES_SHOWN = 20;
-
 export default async function FeeWaysPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
   const actor = await staffForPage(school);
@@ -46,8 +43,8 @@ export default async function FeeWaysPage({ params }: { params: Promise<{ school
     ifsc: row?.bank_ifsc ?? "",
     bankName: row?.bank_name ?? "",
   };
-  // The database shows the changes to the admin and the principal only.
-  const changes = admin || principal ? await readWaysChanges(actor, { limit: CHANGES_SHOWN }) : null;
+  // The database shows the changes to the admin and the principal only, every one of them (review of #1555).
+  const changes = admin || principal ? await readWaysChanges(actor) : null;
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>

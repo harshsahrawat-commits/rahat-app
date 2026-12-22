@@ -54380,6 +54380,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("once the school switches fees off, nobody reads or sets NextGen's UPI and bank details, or reads a kept change: not Mrs Rao, the admin, and not Mrs Kapoor, the principal (review of #1555)", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        await setWays(as, { ...NEXTGEN_UPI, upiId: "nextgen@hdfcbank" });
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        for (const uid of [ADM, P1]) {
+          await as(uid);
+          expect(await hintFrom("select * from fees_pay_ways($1, null)", [S1]), uid).toBe("fees_not_yours");
+          expect(await waysChanges(), uid).toEqual([]);
+        }
+        await as(ADM);
+        expect(await hintFrom("select fees_set_pay_ways($1, true, 'rao@ybl', 'Mrs Rao', null, false, null, null, null, null)", [S1])).toBe("fees_not_yours");
+        await as(null);
+        expect(await waysChanges()).toHaveLength(2);
+      });
+    });
+
+    it("two Saves of the school's first ways to pay at the same moment take turns: Mrs Rao's first Save, before any ways are kept, holds the school's lock until it is done, so a second one waits and reads what it left (review of #1555)", async () => {
+      // Another connection asks for the same lock fees_set_pay_ways() takes,
+      // while the first Save's transaction is still open (inTx never commits).
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const free = async () =>
+        one(await other.query<{ free: boolean }>("select pg_try_advisory_xact_lock(hashtextextended('fees_set_pay_ways ' || $1::text, 0)) as free", [S1])).free;
+      try {
+        await inTx(async (as) => {
+          await feesOn();
+          expect(await free()).toBe(true);
+          await as(ADM);
+          await client.query("select fees_set_pay_ways($1, true, 'nextgen.school@okaxis', 'NextGen Public School', null, false, null, null, null, null)", [S1]);
+          expect(await free()).toBe(false);
+        });
+        expect(await free()).toBe(true);
+      } finally {
+        await other.end();
+      }
+    });
+
     it("the paying functions are for signed-in people and the helpers are for nobody", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;

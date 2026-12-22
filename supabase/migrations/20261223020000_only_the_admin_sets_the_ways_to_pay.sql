@@ -48,8 +48,8 @@ grant select on public.fee_pay_ways_changes to authenticated;
 create policy fee_pay_ways_changes_admin_principal_read on public.fee_pay_ways_changes for select
   to authenticated
   using (
-    school_id in (select public.schools_i_admin())
-    or school_id in (select public.schools_i_principal())
+    (school_id in (select public.schools_i_admin()) or school_id in (select public.schools_i_principal()))
+    and public.fees_on(school_id)
   );
 
 create or replace function public.fee_pay_ways_changes_guard() returns trigger
@@ -91,7 +91,9 @@ declare
   v_after jsonb;
   v_changed text[];
 begin
-  if p_school is null or p_school not in (select public.schools_i_admin()) then
+  -- The admin alone, and only while the school has fees on: while off,
+  -- nobody reads or writes a fee (docs/fees.md).
+  if p_school is null or p_school not in (select public.schools_i_admin()) or not public.fees_on(p_school) then
     raise exception 'only the admin sets the ways to pay'
       using errcode = 'insufficient_privilege', hint = 'fees_not_yours';
   end if;
@@ -133,7 +135,11 @@ begin
     'upi_on', coalesce(p_upi_on, false), 'upi_id', v_upi_id, 'upi_name', v_upi_name, 'upi_merchant_code', v_mc,
     'bank_on', coalesce(p_bank_on, false), 'bank_holder', v_holder, 'bank_account', v_account,
     'bank_ifsc', v_ifsc, 'bank_name', v_bank);
-  -- Locked, so two Saves at once each see what the other left.
+  -- Two Saves at once take turns, so each sees what the other left. The lock
+  -- is the school's own, not the settings row's: before a school's first
+  -- Save there is no row to lock, and two first Saves would each read
+  -- nothing before.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('fees_set_pay_ways ' || p_school::text, 0));
   select jsonb_build_object(
            'upi_on', f.upi_on, 'upi_id', f.upi_id, 'upi_name', f.upi_name, 'upi_merchant_code', f.upi_merchant_code,
            'bank_on', f.bank_on, 'bank_holder', f.bank_holder, 'bank_account', f.bank_account,
@@ -192,7 +198,8 @@ returns table (
 )
 language plpgsql stable security definer set search_path = '' as $$
 declare
-  v_keeper boolean := s in (select public.schools_i_keep_fees()) or s in (select public.schools_i_principal());
+  v_keeper boolean := s in (select public.schools_i_keep_fees())
+    or (s in (select public.schools_i_principal()) and public.fees_on(s));
 begin
   if not (v_keeper or (p_student is not null and public.fee_child_readable(s, p_student))) then
     raise exception 'not yours to see'

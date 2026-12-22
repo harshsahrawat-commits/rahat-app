@@ -206,7 +206,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     supabase.rpc("family_changes_to_tell_me", { p_since: since }).then(readData),
     // The admin and the principal are told of each change someone else made to the school's UPI and bank details (Harsh, 22 December 2026); the database shows the changes to nobody else.
     (isAdminRole(actor.role) ? Promise.resolve(true) : isThePrincipal(actor)).then((told) =>
-      told ? readWaysChanges(actor, { since, notBy: actor.userId }) : [],
+      told ? readWaysChanges(actor, { since, notBy: actor.userId, limit: 50 }) : [],
     ),
   ]);
   const newSince = readData(visit) ?? null;
