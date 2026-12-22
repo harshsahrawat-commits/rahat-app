@@ -7378,6 +7378,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "fee_payments",
           "issued_documents",
           "marks",
+          // A child's line on next year's list of their Class, kept once made (20261224230000).
+          "next_year_list_children",
           // What a family was told about a note on the child (20261111040000).
           "note_tellings",
           // A family's upload in answer to a notice (20261111060000).
@@ -27311,6 +27313,1040 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+    });
+  });
+
+  // In March the school decides where each child sits next year. Whoever holds Section allotment for a Class
+  // arranges its list for next year (the coordinator's reading of the owner's words of 22 December 2026), Rahat
+  // fills it the school's own way (keep together, F-172 a; or spread by this year's results, the owner,
+  // 14:54Z), no principal approves it (14:44Z), and only a saved list moves children, on the first day
+  // (20261225010000). Sunrise is school 1; Lotus, which spreads by results, is school 2.
+  describe("next year's Sections are arranged as lists before the year begins (20261224230000)", () => {
+    const RAO = "00000000-2424-2424-2424-000000000001"; // Mrs Rao: teacher; Section allotment for Class IV (Sunrise)
+    const IYER = "00000000-2424-2424-2424-000000000002"; // Mrs Iyer: teacher; Class teacher of next year's 4-A
+    const SEN = "00000000-2424-2424-2424-000000000003"; // Mr Sen: accountant; Section allotment for Class VI (Lotus)
+    // Mr Das is TSEC: teacher; Section allotment for Class III (Sunrise), given in each case.
+    const OPEN = "select public.open_next_year_list($1, $2) as id";
+    const SET = "select public.set_next_year_place($1, $2, $3, $4)";
+    const SAVE = "select public.save_next_year_list($1)";
+    const staffOf = (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+
+    /** Inside inTx, on the owner connection: the school's 2027-28, starting the day after this year (stretched to
+     * reach ahead) ends, made here when no earlier case has made it. */
+    async function nextYearOf(school: string, thisYear: string): Promise<string> {
+      await client.query(
+        `insert into academic_sessions (school_id, name, starts_on, ends_on)
+         select $1, '2027-28', cur.ends_on + 1, cur.ends_on + 366 from academic_sessions cur
+          where cur.id = $2 and not exists (select 1 from academic_sessions where school_id = $1 and name = '2027-28')`,
+        [school, thisYear],
+      );
+      return insId("select id from academic_sessions where school_id = $1 and name = '2027-28'", [school]);
+    }
+    /** Inside inTx, on the owner connection: a Class placed in the school's own order. An earlier case may have
+     * left a Class of that name (step 3's Class IV, first in its school's order, with no children): it is moved
+     * to this place for the case instead, and the case's rollback puts it back. */
+    async function newClass(school: string, name: string, short: string, order: number, level: number): Promise<string> {
+      const moved = await client.query<{ id: string }>(
+        `update class_levels set sort_order = $3, standard_level = $4
+          where school_id = $1 and lower(name) = lower($2) returning id`,
+        [school, name, order, level],
+      );
+      if (moved.rows.length === 1) return moved.rows[0].id;
+      return insId(
+        `insert into class_levels (school_id, name, short_name, sort_order, standard_level)
+         values ($1, $2, $3, $4, $5) returning id`,
+        [school, name, short, order, level],
+      );
+    }
+    async function newPerson(uid: string, school: string, label: string, kind: string): Promise<string> {
+      await client.query("insert into auth.users (id, email) values ($1, $2)", [uid, `${label}@example.test`]);
+      return insId(
+        `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+         values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = $3), $4, $5)
+         returning id`,
+        [school, uid, kind, label, `${label}@example.test`],
+      );
+    }
+    async function responsibility(
+      uid: string,
+      school: string,
+      code: string,
+      extra: { classes?: string[]; section?: string; from?: string },
+    ): Promise<void> {
+      await client.query(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, class_level_ids, valid_from)
+         values ($1, $2, $3, $4, $5, $6::date)`,
+        [school, await staffOf(uid, school), code, extra.section ?? null, extra.classes ?? null, extra.from ?? "2026-04-01"],
+      );
+    }
+
+    /** Inside inTx, on the owner connection: Sunrise's 2027-28 with Class IV after Class III, 3-A and 3-B of
+     * Class III and 4-A and 4-B of Class IV for next year, Mrs Rao arranging Class IV, Mr Das Class III, and
+     * Mrs Iyer next year's Class teacher of 4-A. Meera is in 3-A (stuPriA) and Kabir in 3-B (stuPriB) this year. */
+    async function sunrise() {
+      const next = await nextYearOf(S1, s.sess1);
+      const four = await newClass(S1, "Class IV", "4", 14, 4);
+      const fx = {
+        next,
+        four,
+        n3A: await insSection(S1, next, s.lvl3, "A"),
+        n3B: await insSection(S1, next, s.lvl3, "B"),
+        n4A: await insSection(S1, next, four, "A"),
+        n4B: await insSection(S1, next, four, "B"),
+      };
+      await newPerson(RAO, S1, "rao", "teacher");
+      await newPerson(IYER, S1, "iyer", "teacher");
+      await responsibility(RAO, S1, "section_allotment", { classes: [four] });
+      await responsibility(TSEC, S1, "section_allotment", { classes: [s.lvl3] });
+      const starts = one(await client.query<{ d: string }>("select starts_on::text as d from academic_sessions where id = $1", [next])).d;
+      await responsibility(IYER, S1, "class_teacher", { section: fx.n4A, from: starts });
+      return fx;
+    }
+    /** Inside inTx: open a list as whoever is signed in, and answer its id. */
+    const open = async (level: string, year: string) => one(await client.query<{ id: string }>(OPEN, [level, year])).id;
+    /** Inside inTx: every child on a list, as whoever is signed in reads it. */
+    const linesOf = async (list: string) =>
+      (
+        await client.query<{
+          student_id: string;
+          line_id: string | null;
+          outcome: string | null;
+          to_section_id: string | null;
+          filled_by: string | null;
+          set_by: string | null;
+        }>("select * from public.next_year_list_lines($1)", [list])
+      ).rows;
+    const lineOf = async (list: string, child: string) => (await linesOf(list)).find((l) => l.student_id === child);
+    /** Inside inTx: how many of a table's rows whoever is signed in reads. */
+    const seen = async (table: string) => one(await client.query<{ n: number }>(`select count(*)::int as n from ${table}`)).n;
+    /** Inside inTx, on the owner connection: a list's status and when it was saved. */
+    const statusOf = async (list: string) =>
+      one(
+        await client.query<{ status: string; saved_at: string | null }>("select status, saved_at from next_year_lists where id = $1", [
+          list,
+        ]),
+      );
+    /** Inside inTx, on the owner connection: the ledger lines saying a list was opened again, for this reason and child. */
+    /** Inside inTx, on the owner connection: a Section of a Class this year, the one an earlier case left (step 3's
+     * Class IV has its 4-A) or a new A. */
+    const thisYearSection = async (level: string) =>
+      insId(
+        `with made as (
+           insert into sections (school_id, session_id, class_level_id, name, capacity)
+           select $1, $2, $3, 'A', 40
+            where not exists (select 1 from sections where session_id = $2 and class_level_id = $3)
+           returning id
+         )
+         select id from made
+         union all
+         select id from sections where session_id = $2 and class_level_id = $3
+         order by id
+         limit 1`,
+        [S1, s.sess1, level],
+      );
+    /** Inside inTx, on the owner connection: a child's Class this year corrected, as the office moves a child put
+     * in the wrong Section: the old place ends yesterday and the new one starts today. */
+    const correctThisYear = async (child: string, from: string, to: string) => {
+      await client.query(
+        `update enrollments set valid_to = (now() at time zone 'Asia/Kolkata')::date - 1, status = 'withdrawn'
+          where student_id = $1 and section_id = $2 and valid_to is null`,
+        [child, from],
+      );
+      await client.query(
+        `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+         select $1, e.student_id, e.admission_id, $2, $3, (now() at time zone 'Asia/Kolkata')::date
+           from enrollments e where e.student_id = $4 and e.section_id = $5`,
+        [S1, to, s.sess1, child, from],
+      );
+    };
+    const reopened = async (list: string, reason: string, child: string) =>
+      one(
+        await client.query<{ n: number }>(
+          `select count(*)::int as n from events where action = 'next_year_list.reopened' and entity_id = $1
+              and payload->>'reason' = $2 and payload->>'student_id' = $3`,
+          [list, reason, child],
+        ),
+      ).n;
+
+    it("Sunrise keeps Sections together: when Mrs Rao (teacher; Section allotment for Class IV) opens Class IV's list for 2027-28, Meera in 3-A is in 4-A and Kabir in 3-B is in 4-B, kept together by Rahat, and neither child's place changes", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const list = await open(fx.four, fx.next);
+        expect(await lineOf(list, s.stuPriA)).toMatchObject({ outcome: "placed", to_section_id: fx.n4A, filled_by: "kept_together" });
+        expect(await lineOf(list, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: fx.n4B, filled_by: "kept_together" });
+        // Opening it again hands back the same list and fills nothing again.
+        expect(await open(fx.four, fx.next)).toBe(list);
+        await as(null);
+        expect(one(await client.query<{ status: string }>("select status from next_year_lists where id = $1", [list])).status).toBe("open");
+        // Nothing about a child's place changes until the first day: no place in a Section of next year.
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              "select count(*)::int as n from enrollments where section_id = any($1::uuid[])",
+              [[fx.n3A, fx.n3B, fx.n4A, fx.n4B]],
+            ),
+          ).n,
+        ).toBe(0);
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              `select count(*)::int as n from events where action = 'next_year_list.opened' and entity_id = $1
+                  and actor_id = $2 and payload->>'way' = 'keep_together'`,
+              [list, await staffOf(RAO)],
+            ),
+          ).n,
+        ).toBe(1);
+      });
+    });
+
+    it("Lotus spreads children by results: when Mr Sen (accountant; Section allotment for Class VI) opens Class VI's list, Class V's 60 children go 20 to each of 6-A, 6-B and 6-C, each with a like share of high, middle and low results, and the four children with no published marks are spread too", async () => {
+      await inTx(async () => {
+        const next = await nextYearOf(S2, s.sess2);
+        await client.query(
+          `insert into school_settings (school_id, key, value) values ($1, 'next_year_sections_way', '"spread_by_results"')`,
+          [S2],
+        );
+        const five = await newClass(S2, "Class V", "5", 15, 5);
+        const six = await newClass(S2, "Class VI", "6", 16, 6);
+        const vA = await insSection(S2, s.sess2, five, "A");
+        const vB = await insSection(S2, s.sess2, five, "B");
+        await client.query(
+          `insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
+           values ($1, $2, $3, $4, 'whole_section')`,
+          [S2, s.sess2, five, s.subjS2],
+        );
+        const groups = [await groupOf(vA, s.subjS2), await groupOf(vB, s.subjS2)];
+        const sections = {
+          [await insSection(S2, next, six, "A")]: "A",
+          [await insSection(S2, next, six, "B")]: "B",
+          [await insSection(S2, next, six, "C")]: "C",
+        };
+        await newPerson(SEN, S2, "sen", "accounts");
+        await responsibility(SEN, S2, "section_allotment", { classes: [six] });
+        // Sixty children, thirty in each Section of Class V. Child i scored 100 - i of 100 in its published test;
+        // the last four have no published mark. A draft test, never published, says the opposite and counts for
+        // nothing.
+        const children: string[] = [];
+        for (let i = 0; i < 60; i++) {
+          const child = await insStudent(S2, `Lotus ${i}`);
+          await admitAndPlace(child, i < 30 ? vA : vB);
+          children.push(child);
+        }
+        const published = [await insAssessment(S2, groups[0]), await insAssessment(S2, groups[1])];
+        const draft = [await insAssessment(S2, groups[0]), await insAssessment(S2, groups[1])];
+        for (let i = 0; i < 56; i++) {
+          const g = i < 30 ? 0 : 1;
+          for (const [asm, got] of [
+            [published[g], 100 - i],
+            [draft[g], 45 + i],
+          ] as const) {
+            await client.query(
+              `insert into marks (school_id, assessment_id, student_id, obtained_marks, status)
+               values ($1, $2, $3, $4, 'submitted')`,
+              [S2, asm, children[i], got],
+            );
+          }
+        }
+        await client.query("update assessments set published_at = now() where id = any($1::uuid[])", [published]);
+
+        await as_(SEN);
+        const list = await open(six, next);
+        const lines = await linesOf(list);
+        const sectionOf = (child: string) => sections[lines.find((l) => l.student_id === child)?.to_section_id ?? ""];
+        // 20 children to each Section.
+        for (const name of ["A", "B", "C"]) {
+          expect(children.filter((c) => sectionOf(c) === name), name).toHaveLength(20);
+        }
+        // The three highest results open the three Sections, in the order of their names.
+        expect([0, 1, 2].map((i) => sectionOf(children[i]))).toEqual(["A", "B", "C"]);
+        // Each Section's share of the top third, the middle third and the last third is 6 or 7.
+        for (const third of [children.slice(0, 20), children.slice(20, 40), children.slice(40)]) {
+          for (const name of ["A", "B", "C"]) {
+            const n = third.filter((c) => sectionOf(c) === name).length;
+            expect(n >= 6 && n <= 7, `${name}: ${n}`).toBe(true);
+          }
+        }
+        // The four with no published marks are dealt after the rest, never all to one Section.
+        expect(children.slice(56).map(sectionOf).sort()).toEqual(["A", "B", "C", "C"]);
+        expect(lines.every((l) => l.filled_by === "spread_by_results")).toBe(true);
+      });
+
+      /** Inside the case: sign in. */
+      async function as_(uid: string) {
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: uid, role: "authenticated", aal: "aal2" }),
+        ]);
+      }
+    });
+
+    it("Ishaan repeats and Rohan leaves: when Mrs Rao marks Ishaan (3-A) as repeating, he goes to Class III's 2027-28 list, not yet placed, for Mr Das (teacher; Section allotment for Class III) to place; Rohan (3-B) leaves school; and Mrs Rao's list no longer shows Ishaan", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+        expect(await hintFrom(SET, [four, s.stuPriB, "leaves", null])).toBe("no error");
+        expect(await lineOf(four, s.stuPriA)).toBeUndefined();
+        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "leaves", to_section_id: null, filled_by: "by_hand" });
+        await as(TSEC);
+        const three = await open(s.lvl3, fx.next);
+        expect(await lineOf(three, s.stuPriA)).toMatchObject({ outcome: null, to_section_id: null });
+        expect(await hintFrom(SET, [three, s.stuPriA, "placed", fx.n3A])).toBe("no error");
+        expect(await lineOf(three, s.stuPriA)).toMatchObject({
+          outcome: "placed",
+          to_section_id: fx.n3A,
+          filled_by: "by_hand",
+          set_by: await staffOf(TSEC),
+        });
+      });
+    });
+
+    it("Mrs Rao cannot save Class IV's list while Sara, who joined 3-A after it was filled, is not yet placed, and the refusal names Sara; once Sara is placed she saves it with no one's approval, and the admin and the principal read it while next year's Class teacher Mrs Iyer, Meera's family, the office and another school read nothing", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const list = await open(fx.four, fx.next);
+        await as(null);
+        const sara = await insStudent(S1, "Sara");
+        await admitAndPlace(sara, s.secPriA);
+        await as(RAO);
+        expect(await lineOf(list, sara)).toMatchObject({ line_id: null, outcome: null });
+        const refused = await attempt(SAVE, [list]);
+        expect([refused?.hint, (refused as { detail?: string } | null)?.detail]).toEqual(["next_year_child_unplaced", sara]);
+        expect(await hintFrom(SET, [list, sara, "placed", fx.n4A])).toBe("no error");
+        expect(await hintFrom(SAVE, [list])).toBe("no error");
+        await as(null);
+        expect(
+          one(
+            await client.query<{ status: string; mine: boolean }>(
+              "select status, saved_by = $2 as mine from next_year_lists where id = $1",
+              [list, await staffOf(RAO)],
+            ),
+          ),
+        ).toEqual({ status: "saved", mine: true });
+        for (const uid of [ADM, P1]) {
+          await as(uid);
+          expect([uid, await seen("next_year_lists"), await seen("next_year_list_children"), (await linesOf(list)).length]).toEqual([
+            uid,
+            1,
+            3,
+            3,
+          ]);
+        }
+        for (const uid of [IYER, GPAR, OFF, P2]) {
+          await as(uid);
+          expect([uid, await seen("next_year_lists"), await seen("next_year_list_children"), (await linesOf(list)).length]).toEqual([
+            uid,
+            0,
+            0,
+            0,
+          ]);
+        }
+        // Nobody, the admin included, writes a list but through Rahat's own steps.
+        await as(ADM);
+        expect((await attempt("update next_year_lists set status = 'open' where id = $1", [list]))?.code).toBe("42501");
+        expect((await attempt("delete from next_year_list_children where list_id = $1", [list]))?.code).toBe("42501");
+        expect(
+          (
+            await attempt(
+              `insert into next_year_list_children (school_id, session_id, list_id, student_id, admission_id, filled_by)
+               select school_id, session_id, list_id, student_id, admission_id, 'by_hand' from next_year_list_children limit 1`,
+            )
+          )?.code,
+        ).toBe("42501");
+      });
+    });
+
+    it("the office cannot open Class IV's list and Mrs Rao cannot change or save Class III's, while the admin can do both; the principal reads a list but never opens, changes or saves one; Mrs Rao places a child only in a Section of Class IV, and only a child on her list, never Arjun (7-A) from Class VII's own list", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(OFF);
+        expect((await attempt(OPEN, [fx.four, fx.next]))?.code).toBe("42501");
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        await as(P1);
+        expect((await linesOf(four)).length).toBe(2);
+        expect((await attempt(OPEN, [fx.four, fx.next]))?.code).toBe("42501");
+        expect((await attempt(SET, [four, s.stuPriA, "placed", fx.n4B]))?.code).toBe("42501");
+        expect((await attempt(SAVE, [four]))?.code).toBe("42501");
+        await as(RAO);
+        expect(await hintFrom(SET, [four, s.stuPriA, "placed", fx.n3A])).toBe("next_year_section_not_in_class");
+        expect(await hintFrom(SET, [four, s.stuSec, "placed", fx.n4A])).toBe("next_year_not_on_list");
+        // Arjun is on Class VII's own list, leaving school: still not hers to take.
+        await as(null);
+        await insSection(S1, fx.next, s.lvl7, "A");
+        await as(ADM);
+        expect(await lineOf(await open(s.lvl7, fx.next), s.stuSec)).toMatchObject({ outcome: "leaves" });
+        await as(RAO);
+        expect(await hintFrom(SET, [four, s.stuSec, "placed", fx.n4A])).toBe("next_year_not_on_list");
+        // Meera repeats, so she is on Class III's list, which Mr Das arranges.
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+        await as(TSEC);
+        const three = await open(s.lvl3, fx.next);
+        await as(RAO);
+        expect((await attempt(SET, [three, s.stuPriA, "placed", fx.n3B]))?.code).toBe("42501");
+        expect((await attempt(SAVE, [three]))?.code).toBe("42501");
+        await as(ADM);
+        expect(await hintFrom(SET, [three, s.stuPriA, "placed", fx.n3B])).toBe("no error");
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("no error");
+        expect(await hintFrom(SAVE, [four])).toBe("no error");
+      });
+    });
+
+    it("each line says what filled it: Meera moved by hand to 4-B by Mrs Rao names her and when, Kabir's still says kept together by Rahat", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const list = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [list, s.stuPriA, "placed", fx.n4B])).toBe("no error");
+        expect(await lineOf(list, s.stuPriA)).toMatchObject({
+          outcome: "placed",
+          to_section_id: fx.n4B,
+          filled_by: "by_hand",
+          set_by: await staffOf(RAO),
+        });
+        expect(await lineOf(list, s.stuPriB)).toMatchObject({ to_section_id: fx.n4B, filled_by: "kept_together" });
+        await as(null);
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              `select count(*)::int as n from events where action = 'student.next_year_place_set' and entity_id = $1
+                  and payload->>'to_section_id' = $2`,
+              [s.stuPriA, fx.n4B],
+            ),
+          ).n,
+        ).toBe(1);
+      });
+    });
+
+    it("4-B over its seats is counted and still saves: with 2 children placed in a 4-B of 1 seat, the seat count shows 2 of 1 and Mrs Rao's list saves", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await client.query("update sections set capacity = 1 where id = $1", [fx.n4B]);
+        await as(RAO);
+        const list = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [list, s.stuPriA, "placed", fx.n4B])).toBe("no error");
+        const seats = (
+          await client.query<{ section_id: string; capacity: number; on_lists: number }>(
+            "select section_id, capacity, on_lists from public.next_year_seats($1)",
+            [fx.next],
+          )
+        ).rows;
+        expect(seats.find((r) => r.section_id === fx.n4B)).toMatchObject({ capacity: 1, on_lists: 2 });
+        expect(seats.find((r) => r.section_id === fx.n4A)).toMatchObject({ on_lists: 0 });
+        // She places children in Class IV only, so Class III's Sections are not hers to count.
+        expect(seats.some((r) => r.section_id === fx.n3A)).toBe(false);
+        expect(await hintFrom(SAVE, [list])).toBe("no error");
+      });
+    });
+
+    it("when next year's 4-A is removed, Meera, placed in it, is on Class IV's list again as not yet placed, and Mrs Rao's saved list is open again", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const list = await open(fx.four, fx.next);
+        expect(await hintFrom(SAVE, [list])).toBe("no error");
+        await as(null);
+        await client.query("delete from responsibility_assignments where section_id = $1", [fx.n4A]);
+        await client.query("delete from sections where id = $1", [fx.n4A]);
+        expect(await statusOf(list)).toEqual({ status: "open", saved_at: null });
+        expect(await reopened(list, "section_removed", s.stuPriA)).toBe(1);
+        await as(RAO);
+        expect(await lineOf(list, s.stuPriA)).toMatchObject({ outcome: null, to_section_id: null });
+        expect(await hintFrom(SAVE, [list])).toBe("next_year_child_unplaced");
+      });
+    });
+
+    it("once the first day has made a list's places, nobody changes or saves it, hands it a repeater or takes one back from it; and no list opens for an archived school year", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const list = await open(fx.four, fx.next);
+        await as(null);
+        await client.query("update next_year_lists set status = 'done', saved_at = now() where id = $1", [list]);
+        for (const uid of [RAO, ADM]) {
+          await as(uid);
+          expect(await hintFrom(SET, [list, s.stuPriA, "placed", fx.n4B]), uid).toBe("next_year_list_done");
+          expect(await hintFrom(SAVE, [list]), uid).toBe("next_year_list_done");
+        }
+      });
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriB, "repeats", null])).toBe("no error");
+        await as(null);
+        await client.query("update next_year_lists set status = 'done', saved_at = now() where class_level_id = $1", [s.lvl3]);
+        await as(RAO);
+        // Class III's places are made: Kabir is not taken back from it, and Meera is not handed to it.
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4B])).toBe("next_year_list_done");
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("next_year_list_done");
+        // No list opens for an archived school year, the admin's included.
+        await as(null);
+        await client.query("update academic_sessions set archived_at = now() where id = $1", [fx.next]);
+        await as(ADM);
+        expect(await hintFrom(OPEN, [s.lvl3, fx.next])).toBe("next_year_archived");
+      });
+    });
+
+    it("Mrs Rao marks Meera (3-A) as repeating by mistake and takes her back: Meera leaves Class III's list, where Mr Das no longer sees her, and is in 4-B on Class IV's list", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+        expect(await lineOf(four, s.stuPriA)).toBeUndefined();
+        // Only placing or leaving takes a child back: repeating again is not this list's to do.
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("next_year_not_on_list");
+        expect(await hintFrom(SET, [four, s.stuPriA, "placed", fx.n4B])).toBe("no error");
+        expect(await lineOf(four, s.stuPriA)).toMatchObject({ outcome: "placed", to_section_id: fx.n4B, filled_by: "by_hand" });
+        await as(TSEC);
+        expect(await lineOf(await open(s.lvl3, fx.next), s.stuPriA)).toBeUndefined();
+      });
+    });
+
+    it("a saved list given a child marked as repeating is open again: Mr Das saves Class III's list, Mrs Rao marks Meera as repeating, and Class III's list cannot be saved until Mr Das places her", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(TSEC);
+        const three = await open(s.lvl3, fx.next);
+        expect(await hintFrom(SAVE, [three])).toBe("no error");
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+        await as(null);
+        expect(
+          one(await client.query<{ status: string; saved_at: string | null }>("select status, saved_at from next_year_lists where id = $1", [three])),
+        ).toEqual({ status: "open", saved_at: null });
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              `select count(*)::int as n from events where action = 'next_year_list.reopened' and entity_id = $1
+                  and actor_id = $2 and payload->>'reason' = 'repeater_handed_in' and payload->>'student_id' = $3`,
+              [three, await staffOf(RAO), s.stuPriA],
+            ),
+          ).n,
+        ).toBe(1);
+        await as(TSEC);
+        expect(await hintFrom(SAVE, [three])).toBe("next_year_child_unplaced");
+        expect(await hintFrom(SET, [three, s.stuPriA, "placed", fx.n3A])).toBe("no error");
+        expect(await hintFrom(SAVE, [three])).toBe("no error");
+      });
+    });
+
+    it("a Class the school no longer runs changes no list: with an old Prep Class, with no Section this year or next, between Class III and Class IV, Meera and Kabir are still on Class IV's list; and with an old Class after Class VII, Class VII's own children still leave school", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await client.query("update class_levels set sort_order = 15 where id = $1", [fx.four]);
+        await newClass(S1, "Old Prep", "OP", 14, 4);
+        await newClass(S1, "Old Senior", "OS", 18, 12);
+        await insSection(S1, fx.next, s.lvl7, "A");
+        await as(ADM);
+        const four = await open(fx.four, fx.next);
+        expect(await lineOf(four, s.stuPriA)).toMatchObject({ outcome: "placed", to_section_id: fx.n4A });
+        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: fx.n4B });
+        expect(await lineOf(await open(s.lvl7, fx.next), s.stuSec)).toMatchObject({ outcome: "leaves", to_section_id: null });
+      });
+    });
+
+    it("a list never holds its school year: once Class IV's list is saved, 2027-28 can still be removed once its Sections are, and the list goes with it", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const list = await open(fx.four, fx.next);
+        expect(await hintFrom(SAVE, [list])).toBe("no error");
+        await as(null);
+        await client.query("delete from responsibility_assignments where section_id = any($1::uuid[])", [[fx.n4A]]);
+        await client.query("delete from sections where session_id = $1", [fx.next]);
+        expect(await attempt("delete from academic_sessions where id = $1", [fx.next])).toBeNull();
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from next_year_lists where id = $1", [list])).n).toBe(0);
+        expect(
+          one(await client.query<{ n: number }>("select count(*)::int as n from next_year_list_children where list_id = $1", [list])).n,
+        ).toBe(0);
+      });
+    });
+
+    it("a child who leaves this year's Section without leaving school, or already has next year's place, is on no list and fills no seat: Kabir's 3-B place ended by hand takes him off Class IV's list and 4-B's count, and Meera, given a place in 4-A for 2027-28, counts there only as already placed", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const list = await open(fx.four, fx.next);
+        await as(null);
+        await client.query(
+          `update enrollments set valid_to = (now() at time zone 'Asia/Kolkata')::date, status = 'withdrawn'
+            where student_id = $1 and section_id = $2 and valid_to is null`,
+          [s.stuPriB, s.secPriB],
+        );
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+           select $1, e.student_id, e.admission_id, $2, $3, ses.starts_on
+             from enrollments e, academic_sessions ses
+            where e.student_id = $4 and e.section_id = $5 and ses.id = $3`,
+          [S1, fx.n4A, fx.next, s.stuPriA, s.secPriA],
+        );
+        await as(RAO);
+        expect(await linesOf(list)).toEqual([]);
+        const seats = (await client.query<{ section_id: string; on_lists: number; already_placed: number }>(
+          "select section_id, on_lists, already_placed from public.next_year_seats($1)",
+          [fx.next],
+        )).rows;
+        expect(seats.find((r) => r.section_id === fx.n4A)).toEqual({ section_id: fx.n4A, on_lists: 0, already_placed: 1 });
+        expect(seats.find((r) => r.section_id === fx.n4B)).toEqual({ section_id: fx.n4B, on_lists: 0, already_placed: 0 });
+      });
+    });
+
+    it("a school takes one of the two ways, keep together or spread by results, and a school with none keeps Sections together", async () => {
+      await inTx(async () => {
+        const way = (value: string) =>
+          attempt("insert into school_settings (school_id, key, value) values ($1, 'next_year_sections_way', $2::jsonb)", [S1, value]);
+        expect((await way('"mix_evenly"'))?.constraint).toBe("school_settings_value_check");
+        expect(one(await client.query<{ w: string }>("select public.next_year_sections_way($1) as w", [S1])).w).toBe("keep_together");
+        expect(await way('"spread_by_results"')).toBeNull();
+        expect(one(await client.query<{ w: string }>("select public.next_year_sections_way($1) as w", [S1])).w).toBe(
+          "spread_by_results",
+        );
+      });
+    });
+
+    it("a saved list is open again when one of its own children is marked repeating: the admin saves Class VII's list with Arjun (7-A) leaving school, then marks him repeating; and Meera, handed to Class III's list and placed and saved there by Mr Das (teacher; Section allotment for Class III), is marked repeating there again", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        const n7A = await insSection(S1, fx.next, s.lvl7, "A");
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuSec)).toMatchObject({ outcome: "leaves" });
+        expect(await hintFrom(SAVE, [seven])).toBe("no error");
+        expect(await hintFrom(SET, [seven, s.stuSec, "repeats", null])).toBe("no error");
+        expect(await lineOf(seven, s.stuSec)).toMatchObject({ outcome: null, to_section_id: null });
+        await as(null);
+        expect(await statusOf(seven)).toEqual({ status: "open", saved_at: null });
+        expect(await reopened(seven, "repeats_on_own_list", s.stuSec)).toBe(1);
+        await as(ADM);
+        expect(await hintFrom(SAVE, [seven])).toBe("next_year_child_unplaced");
+        expect(await hintFrom(SET, [seven, s.stuSec, "placed", n7A])).toBe("no error");
+        expect(await hintFrom(SAVE, [seven])).toBe("no error");
+
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+        await as(TSEC);
+        const three = await open(s.lvl3, fx.next);
+        expect(await hintFrom(SET, [three, s.stuPriA, "placed", fx.n3A])).toBe("no error");
+        expect(await hintFrom(SAVE, [three])).toBe("no error");
+        expect(await hintFrom(SET, [three, s.stuPriA, "repeats", null])).toBe("no error");
+        await as(null);
+        expect(await statusOf(three)).toEqual({ status: "open", saved_at: null });
+        expect(await reopened(three, "repeats_on_own_list", s.stuPriA)).toBe(1);
+        await as(TSEC);
+        expect(await lineOf(three, s.stuPriA)).toMatchObject({ outcome: null, to_section_id: null });
+        expect(await hintFrom(SAVE, [three])).toBe("next_year_child_unplaced");
+      });
+    });
+
+    it("Mrs Rao cannot mark Meera as repeating while Class III has no Section in 2027-28, so no list is made that nobody can open, and Meera stays in 4-A", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await client.query("delete from sections where id = any($1::uuid[])", [[fx.n3A, fx.n3B]]);
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("next_year_no_sections");
+        expect(await lineOf(four, s.stuPriA)).toMatchObject({ outcome: "placed", to_section_id: fx.n4A });
+        await as(null);
+        expect(
+          one(await client.query<{ n: number }>("select count(*)::int as n from next_year_lists where class_level_id = $1", [s.lvl3])).n,
+        ).toBe(0);
+      });
+    });
+
+    it("a growing school's top Class moves up once its new Class is made: Arjun (7-A), filled as leaving on Class VII's list, is in 8-A on Class VIII's list once the admin makes Class VIII and next year's 8-A, while Tara (7-A), whom the admin marked as leaving by hand, still leaves", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await insSection(S1, fx.next, s.lvl7, "A");
+        const tara = await insStudent(S1, "Tara");
+        await admitAndPlace(tara, s.secSec);
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuSec)).toMatchObject({ outcome: "leaves", filled_by: "kept_together" });
+        expect(await hintFrom(SET, [seven, tara, "leaves", null])).toBe("no error");
+        await as(null);
+        const eight = await newClass(S1, "Class VIII", "8", 18, 8);
+        const n8A = await insSection(S1, fx.next, eight, "A");
+        await as(ADM);
+        expect(await lineOf(seven, s.stuSec)).toBeUndefined();
+        const list8 = await open(eight, fx.next);
+        expect(await lineOf(list8, s.stuSec)).toMatchObject({ outcome: "placed", to_section_id: n8A, filled_by: "kept_together" });
+        expect(await lineOf(list8, tara)).toBeUndefined();
+        expect(await lineOf(seven, tara)).toMatchObject({ outcome: "leaves", filled_by: "by_hand" });
+        expect(await hintFrom(SAVE, [list8])).toBe("no error");
+        expect(await hintFrom(SAVE, [seven])).toBe("no error");
+      });
+    });
+
+    it("a child whose Class is corrected during the year moves to the right list: Kabir, filled into 4-B, is placed in 7-A this year instead, so Class IV's list and 4-B's seats no longer count him, Mrs Rao cannot place him, and he is on Class VII's list, not yet placed, for its holder to take over", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await insSection(S1, fx.next, s.lvl7, "A");
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: fx.n4B });
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        await as(null);
+        await client.query(
+          `update enrollments set valid_to = (now() at time zone 'Asia/Kolkata')::date - 1, status = 'withdrawn'
+            where student_id = $1 and section_id = $2 and valid_to is null`,
+          [s.stuPriB, s.secPriB],
+        );
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+           select $1, e.student_id, e.admission_id, $2, $3, (now() at time zone 'Asia/Kolkata')::date
+             from enrollments e where e.student_id = $4 and e.section_id = $5`,
+          [S1, s.secSec, s.sess1, s.stuPriB, s.secPriB],
+        );
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
+        const seats = (
+          await client.query<{ section_id: string; on_lists: number }>("select section_id, on_lists from public.next_year_seats($1)", [
+            fx.next,
+          ])
+        ).rows;
+        expect(seats.find((r) => r.section_id === fx.n4B)).toMatchObject({ on_lists: 0 });
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("next_year_not_on_list");
+        expect(await hintFrom(SAVE, [four])).toBe("no error");
+        await as(ADM);
+        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ line_id: null, outcome: null });
+        expect(await hintFrom(SET, [seven, s.stuPriB, "leaves", null])).toBe("no error");
+        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "leaves", filled_by: "by_hand" });
+      });
+    });
+
+    it("a child placed by hand whose Class is then corrected does not repeat a year nobody chose: Mrs Rao moves Kabir (3-B) to 4-A, his Class this year is corrected to Class IV, and he is no longer on Class IV's list but on Class VII's, kept together in 7-A", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        const n7A = await insSection(S1, fx.next, s.lvl7, "A");
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("no error");
+        await as(null);
+        await correctThisYear(s.stuPriB, s.secPriB, await thisYearSection(fx.four));
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: n7A, filled_by: "kept_together" });
+      });
+    });
+
+    it("a child Rahat listed as leaving school whose Class is then corrected is not left leaving: Arjun, filled as leaving on Class VII's list, is corrected to Class IV this year, and Class VII's list shows him not yet placed and does not save without him", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await insSection(S1, fx.next, s.lvl7, "A");
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuSec)).toMatchObject({ outcome: "leaves", filled_by: "kept_together" });
+        await as(null);
+        await correctThisYear(s.stuSec, s.secSec, await thisYearSection(fx.four));
+        await as(ADM);
+        expect(await lineOf(seven, s.stuSec)).toMatchObject({ line_id: null, outcome: null });
+        expect(await hintFrom(SAVE, [seven])).toBe("next_year_child_unplaced");
+      });
+    });
+
+    it("a leaving a person marked by hand stays when the school adds a Class between: Mrs Rao marks Meera (3-A) as leaving on Class IV's list, the admin adds a Bridge Class between Class III and Class IV and opens its list, and Meera is not on it but still leaves on Class IV's list", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "leaves", null])).toBe("no error");
+        await as(null);
+        await client.query("update class_levels set sort_order = 15 where id = $1", [fx.four]);
+        const bridge = await newClass(S1, "Bridge Class", "BR", 14, 4);
+        await insSection(S1, fx.next, bridge, "A");
+        await as(ADM);
+        const list = await open(bridge, fx.next);
+        expect(await lineOf(list, s.stuPriA)).toBeUndefined();
+        expect(await lineOf(list, s.stuPriB)).toBeDefined();
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriA)).toMatchObject({ outcome: "leaves", filled_by: "by_hand" });
+      });
+    });
+
+    it("a child marked as repeating is back on the list they come up to once their own Class has no Section next year: Mrs Rao marks Meera as repeating, the admin then removes next year's 3-A and 3-B, and Meera is on Class IV's list, not yet placed, and on Class III's no longer", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+        expect(await lineOf(four, s.stuPriA)).toBeUndefined();
+        await as(null);
+        const three = one(
+          await client.query<{ id: string }>("select id from next_year_lists where session_id = $1 and class_level_id = $2", [
+            fx.next,
+            s.lvl3,
+          ]),
+        ).id;
+        await client.query("delete from sections where id = any($1::uuid[])", [[fx.n3A, fx.n3B]]);
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriA)).toMatchObject({ line_id: null, outcome: null });
+        await as(ADM);
+        expect(await lineOf(three, s.stuPriA)).toBeUndefined();
+      });
+    });
+
+    it("changing a child on a saved list keeps it saved: Mrs Rao saves Class IV's list, then moves Kabir from 4-B to 4-A and marks Meera as leaving, and the list stays saved with no line saying it was opened again", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SAVE, [four])).toBe("no error");
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("no error");
+        expect(await hintFrom(SET, [four, s.stuPriA, "leaves", null])).toBe("no error");
+        await as(null);
+        expect(await statusOf(four)).toMatchObject({ status: "saved" });
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              "select count(*)::int as n from events where action = 'next_year_list.reopened' and entity_id = $1",
+              [four],
+            ),
+          ).n,
+        ).toBe(0);
+      });
+    });
+
+    it("a child placed by hand goes with the others when the school adds a Class between: Mrs Rao moves Kabir (3-B) to 4-A, the admin adds a Bridge Class between Class III and Class IV, and Kabir is no longer on Class IV's list but on the Bridge Class's, kept together in its B", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("no error");
+        await as(null);
+        await client.query("update class_levels set sort_order = 15 where id = $1", [fx.four]);
+        const bridge = await newClass(S1, "Bridge Class", "BR", 14, 4);
+        await insSection(S1, fx.next, bridge, "A");
+        const bB = await insSection(S1, fx.next, bridge, "B");
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
+        await as(ADM);
+        const list = await open(bridge, fx.next);
+        expect(await lineOf(list, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: bB, filled_by: "kept_together" });
+      });
+    });
+
+    it("a child whose Class is corrected to the school's last Class is listed as leaving when that Class's list is first opened: Kabir is on Class IV's list, his Class this year is corrected to Class VII, and the admin opens Class VII's list, which has him leaving, kept together by Rahat", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await insSection(S1, fx.next, s.lvl7, "A");
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: fx.n4B });
+        await as(null);
+        await correctThisYear(s.stuPriB, s.secPriB, s.secSec);
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "leaves", filled_by: "kept_together" });
+        await as(RAO);
+        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
+      });
+    });
+
+    it("a child whose Class is corrected is dealt out on the right list in a school that spreads by results: Kabir is on Class IV's list, his Class this year is corrected to Class IV, and the admin opens Class VII's list, which places him in 7-A, spread by results", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        const n7A = await insSection(S1, fx.next, s.lvl7, "A");
+        await client.query(
+          `insert into school_settings (school_id, key, value) values ($1, 'next_year_sections_way', '"spread_by_results"')`,
+          [S1],
+        );
+        await as(RAO);
+        const four = await open(fx.four, fx.next);
+        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "placed", filled_by: "spread_by_results" });
+        await as(null);
+        await correctThisYear(s.stuPriB, s.secPriB, await thisYearSection(fx.four));
+        await as(ADM);
+        const seven = await open(s.lvl7, fx.next);
+        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: n7A, filled_by: "spread_by_results" });
+      });
+    });
+
+    it("a Class the school adds between two others takes the children coming up: with a new Bridge Class between Class III and Class IV next year, Class IV's list, opened first, has neither Meera nor Kabir, and the Bridge Class's list has Meera in its A and Kabir in its B", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await client.query("update class_levels set sort_order = 15 where id = $1", [fx.four]);
+        const bridge = await newClass(S1, "Bridge Class", "BR", 14, 4);
+        const bA = await insSection(S1, fx.next, bridge, "A");
+        const bB = await insSection(S1, fx.next, bridge, "B");
+        await as(RAO);
+        expect(await linesOf(await open(fx.four, fx.next))).toEqual([]);
+        await as(ADM);
+        const list = await open(bridge, fx.next);
+        expect(await lineOf(list, s.stuPriA)).toMatchObject({ outcome: "placed", to_section_id: bA });
+        expect(await lineOf(list, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: bB });
+      });
+    });
+
+    it("children wait when the Class after theirs has no Section next year yet: with Class IV running this year but no 4-A or 4-B made for 2027-28, Meera and Kabir are on no list, and the admin and the principal, and no one else, see them waiting for Class IV, as they see Arjun (7-A) waiting for Class VIII, which runs this year and not next; Class V's list never takes them; once the admin makes next year's 4-A they are on Class IV's list", async () => {
+      await inTx(async (as) => {
+        const fx = await sunrise();
+        await client.query("delete from responsibility_assignments where section_id = $1", [fx.n4A]);
+        await client.query("delete from sections where id = any($1::uuid[])", [[fx.n4A, fx.n4B]]);
+        // Class IV and Class VIII run this year. Step 3's Class IV and Class VIII, when an earlier case left
+        // them, already have a Section this year, so one is made only where there is none.
+        const runsThisYear = (level: string) =>
+          client.query(
+            `insert into sections (school_id, session_id, class_level_id, name, capacity)
+             select $1, $2, $3, 'A', 40
+              where not exists (select 1 from sections where session_id = $2 and class_level_id = $3)`,
+            [S1, s.sess1, level],
+          );
+        await runsThisYear(fx.four);
+        const five = await newClass(S1, "Class V", "5", 15, 5);
+        await insSection(S1, fx.next, five, "A");
+        const eight = await newClass(S1, "Class VIII", "8", 18, 8);
+        await runsThisYear(eight);
+        const waiting = async () =>
+          (
+            await client.query<{ student_id: string; waits: string }>(
+              "select student_id, waits_for_class_level_id as waits from public.next_year_children_waiting($1)",
+              [fx.next],
+            )
+          ).rows
+            .map((r) => `${r.student_id} ${r.waits}`)
+            .sort();
+        const all = [`${s.stuPriA} ${fx.four}`, `${s.stuPriB} ${fx.four}`, `${s.stuSec} ${eight}`].sort();
+        for (const uid of [ADM, P1]) {
+          await as(uid);
+          expect([uid, await waiting()]).toEqual([uid, all]);
+        }
+        for (const uid of [RAO, TSEC, OFF, IYER, GPAR, P2]) {
+          await as(uid);
+          expect([uid, await waiting()]).toEqual([uid, []]);
+        }
+        await as(ADM);
+        expect(await linesOf(await open(five, fx.next))).toEqual([]);
+        await as(null);
+        const n4A = await insSection(S1, fx.next, fx.four, "A");
+        await as(ADM);
+        const four = await open(fx.four, fx.next);
+        expect(await lineOf(four, s.stuPriA)).toMatchObject({ outcome: "placed", to_section_id: n4A });
+        // Next year's Class IV has no B yet, so Kabir is on it not yet placed.
+        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: null, to_section_id: null });
+        expect(await waiting()).toEqual([`${s.stuSec} ${eight}`]);
+      });
+    });
+
+    it("spread by results counts each test as a share of its full marks, and only this year's published tests that are not archived: Bela, Asha and Charu of Class V go to 6-A, 6-B and 6-C in the order of their results", async () => {
+      await inTx(async () => {
+        const next = await nextYearOf(S2, s.sess2);
+        await client.query(
+          `insert into school_settings (school_id, key, value) values ($1, 'next_year_sections_way', '"spread_by_results"')`,
+          [S2],
+        );
+        const subject = (year: string, level: string) =>
+          client.query(
+            `insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to)
+             values ($1, $2, $3, $4, 'whole_section')`,
+            [S2, year, level, s.subjS2],
+          );
+        // Last year the three were in Class III; this year they are in 5-A.
+        const past = await insId(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id",
+          [S2],
+        );
+        const pastSec = await insSection(S2, past, s.lvlS2, "A");
+        await subject(past, s.lvlS2);
+        const five = await newClass(S2, "Class V", "5", 15, 5);
+        const vA = await insSection(S2, s.sess2, five, "A");
+        await subject(s.sess2, five);
+        const six = await newClass(S2, "Class VI", "6", 16, 6);
+        const sections = {
+          [await insSection(S2, next, six, "A")]: "A",
+          [await insSection(S2, next, six, "B")]: "B",
+          [await insSection(S2, next, six, "C")]: "C",
+        };
+        await newPerson(SEN, S2, "sen", "accounts");
+        await responsibility(SEN, S2, "section_allotment", { classes: [six] });
+        const [asha, bela, charu] = [await insStudent(S2, "Asha"), await insStudent(S2, "Bela"), await insStudent(S2, "Charu")];
+        for (const child of [asha, bela, charu]) {
+          await client.query("select public.admit_student($1, null, '2025-04-01', $2, '1')", [child, pastSec]);
+          await client.query("select public.place_student($1, $2, '2026-04-01')", [child, vA]);
+        }
+        const test = (group: string, max: number, day: string) =>
+          insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+             values ($1, $2, 'Unit test', $3, $4) returning id`,
+            [S2, group, max, day],
+          );
+        const thisYear = await groupOf(vA, s.subjS2);
+        // Out of 100 and out of 20: as shares, Bela 0.775, Asha 0.70, Charu 0.65. Counted as raw marks, Asha
+        // would come first. The archived test would put Charu first, and last year's test Asha.
+        const marks: [string, number[]][] = [
+          [await test(thisYear, 100, "2026-05-01"), [90, 60, 30]],
+          [await test(thisYear, 20, "2026-06-01"), [10, 19, 20]],
+          [await test(thisYear, 100, "2026-07-01"), [0, 0, 100]],
+          [await test(await groupOf(pastSec, s.subjS2), 100, "2025-09-01"), [100, 0, 0]],
+        ];
+        for (const [asm, got] of marks) {
+          for (const [i, child] of [asha, bela, charu].entries()) {
+            await client.query(
+              `insert into marks (school_id, assessment_id, student_id, obtained_marks, status)
+               values ($1, $2, $3, $4, 'submitted')`,
+              [S2, asm, child, got[i]],
+            );
+          }
+        }
+        // All four published; the third taken away (archived) as it is published.
+        await client.query(
+          `update assessments set published_at = now(), archived_at = case when id = $2 then now() end
+            where id = any($1::uuid[])`,
+          [marks.map(([asm]) => asm), marks[2][0]],
+        );
+
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({ sub: SEN, role: "authenticated", aal: "aal2" }),
+        ]);
+        const list = await open(six, next);
+        const sectionOf = async (child: string) => sections[(await lineOf(list, child))?.to_section_id ?? ""];
+        expect([await sectionOf(bela), await sectionOf(asha), await sectionOf(charu)]).toEqual(["A", "B", "C"]);
+      });
+    });
+
+    it("its inner steps are Rahat's own: a signed-in person runs only opening, changing, saving and reading a list", async () => {
+      const inner = [
+        "next_year_sections_way(uuid)",
+        "next_year_list_arranger(uuid,uuid,uuid)",
+        "next_year_year_before(uuid)",
+        "class_before(uuid,uuid)",
+        "class_after(uuid,uuid)",
+        "next_year_children_here(uuid)",
+        "next_year_start_class(uuid,uuid)",
+        "next_year_children_lines(uuid)",
+        "next_year_list_members(uuid)",
+        "next_year_list_children_section_gone()",
+      ];
+      const outer = [
+        "open_next_year_list(uuid,uuid)",
+        "set_next_year_place(uuid,uuid,text,uuid)",
+        "save_next_year_list(uuid)",
+        "next_year_list_lines(uuid)",
+        "next_year_seats(uuid)",
+        "next_year_list_visible(uuid,uuid,uuid)",
+        "next_year_children_waiting(uuid)",
+      ];
+      for (const role of ["anon", "authenticated", "service_role"]) {
+        for (const fn of inner) {
+          const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+          expect([role, fn, ok]).toEqual([role, fn, false]);
+        }
+        for (const fn of outer) {
+          const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+          expect([role, fn, ok]).toEqual([role, fn, role === "authenticated"]);
+        }
+      }
     });
   });
 
