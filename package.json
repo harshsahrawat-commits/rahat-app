@@ -26,6 +26,7 @@
     "circulars:read": "SKIP_CIRCULAR_READING=0 vitest run lib/board-circulars/reader.live.test.ts",
     "layouts:read": "SKIP_LAYOUT_READING=0 vitest run lib/adapting/student-layout.live.test.ts",
     "files:sort": "SKIP_FILE_SORT=0 vitest run lib/leaving/file-sort.live.test.ts",
+    "heard-names:bank": "SKIP_HEARD_NAMES=0 vitest run lib/speech/meant.live.test.ts",
     "test:rls": "vitest run supabase/rls.integration.test.ts scripts/school-import/school-import.integration.test.ts scripts/wipe-school-data.integration.test.ts lib/habits/nightly.integration.test.ts lib/habits/demo-month.integration.test.ts lib/agent/skill-offers.integration.test.ts supabase/seed.integration.test.ts lib/requests/gate.integration.test.ts lib/adapting/apply-db.integration.test.ts lib/adapting/apply-lists.integration.test.ts lib/staff-page/staff-page.integration.test.ts lib/speech/heard-names.integration.test.ts lib/documents/stored-size.integration.test.ts lib/adapting/apply-calendar.integration.test.ts",
     "plan:apply": "SKIP_PLAN_APPLY=0 PLAN_STEP=apply vitest run lib/adapting/apply.live.test.ts",
     "plan:put-back": "SKIP_PLAN_APPLY=0 PLAN_STEP=put-back vitest run lib/adapting/apply.live.test.ts",

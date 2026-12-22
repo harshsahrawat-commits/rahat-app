@@ -17087,7 +17087,7 @@
     "'\u2190 Mathematics, 8-B' for whoever keeps the group's marks (its teacher), '\u2190 Results, 4-A' for anyone else who came from a Section's results (the admin and the principal from Classes), or '\u2190 Marks', then the test's name as the heading",
     "'Mathematics, 8-B \u00b7 Held on 12 Nov 2026 \u00b7 Out of 25 \u00b7 Marks due by 19 Nov 2026' (the due day only while marks are being entered), then 'Class average: 17.4 out of 25' or 'The class average shows once 5 marks are in.'",
     "For whoever keeps the group's marks while unpublished (its teacher): 'Edit test', opening the same fields as 'Add test' with 'Save changes' and 'Cancel'",
-    "For whoever keeps the group's marks while unpublished (its teacher), on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches \u2026', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next'",
+    "For whoever keeps the group's marks while unpublished (its teacher), on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches \u2026', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next', until a mark is said whose child Rahat could not settle: then no row is, and a mark said with no name is asked about ('Didn't catch whose mark \"forty\" is. Say the name and the mark.') until the teacher names a child or answers the question",
     "The mark sheet: Roll, Name and Mark for every child in the group on the day of the test, each mark a number box ('Mark for Aarav Test, out of 25') with an 'Absent' button, saved as the teacher leaves the box; 'Add note' / 'Change note' beside a mark, 'Only you see it.'; '12 marked \u00b7 2 absent \u00b7 3 still to do' or '\u2026 everyone done'. With no children: 'No children were in this class on the day of the test.'",
     "On a server where voice is on (Sarvam's key is set), under an open note: 'Speak', which adds what is said at the end of the note, as on a remark, with the child's name sent; Save note waits for words still being written down, and Cancel drops words still on their way",
     "Publish: 'Publish' (and, when everyone has a mark, 'Publish and share with parents' first) with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; until everyone has a mark or Absent: '3 children have no mark yet. Give a mark or Absent to everyone to publish.'",
@@ -17102,31 +17102,31 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:310"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:312"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children a name that fits none may mean ('Did you mean Souvik Das?'), and only a tap on the child saves the mark. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:128"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:130"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:446"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:448"
     },
     {
      "label": "Speak / Stop listening (in a note)",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:575"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:582"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
      "does": "Takes the step; the database refuses Publish while a child has no mark or Absent, and writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:202"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:204"
     },
     {
      "label": "Save changes",
@@ -17140,19 +17140,19 @@
      "label": "\u2190 the group",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Whoever keeps the group's marks (its teacher)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:87"
     },
     {
      "label": "\u2190 Marks",
      "to": "/[school]/marks",
      "when": "Someone reading a published test who does not keep the group's marks and did not come from a Section's results",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:87"
     },
     {
      "label": "\u2190 Results, 4-A",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": "Someone reading a published test who does not keep the group's marks, come from a Section's results: the admin and the principal from Classes (audit F-073)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:86"
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:87"
     },
     {
      "label": "(adding a test)",
@@ -17207,7 +17207,7 @@
      ],
      "result": "opens",
      "note": "The group's teacher who enters marks, while the test is being marked and after; the seed has no tests, so the map's screenshots open one only when a test has been added first",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "text": "if (!found) notFound();"
     },
     {
@@ -17216,7 +17216,7 @@
      ],
      "result": "opens",
      "note": "The school's admin, once the test is published, read-only, with every child's mark; before it is published it doesn't exist for the admin (audit F-028, F-073, in place of #1051)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "text": "if (!found) notFound();"
     },
     {
@@ -17227,7 +17227,7 @@
      ],
      "result": "opens",
      "note": "Once the test is published, read-only, for those who see published results (assessments_read, marks_read; #64), with the marks of the children within their reach; a Class teacher of a Section the group draws on reads it the same way",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "text": "if (!found) notFound();"
     },
     {
@@ -17241,7 +17241,7 @@
      ],
      "result": "not-found",
      "note": "A test the database does not let them read (not their group, and not published or not within their reach), a test of another school, or an address that is not a test's id: 'This page doesn't exist.' beside the side menu (#228)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "text": "if (!found) notFound();"
     }
    ],
@@ -22770,21 +22770,21 @@
    "actions": [
     {
      "label": "Speak / Stop listening",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:108"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:111"
     },
     {
      "label": "Save",
      "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:78"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:81"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:91"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:94"
     }
    ],
    "leadsTo": [
@@ -22792,21 +22792,21 @@
      "label": "\u2190 (where the teacher came from)",
      "to": "/[school]/remarks",
      "when": "Everyone",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:69",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:70",
      "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
     },
     {
      "label": "Save (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:83",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:86",
      "toNote": "back to the list the teacher came from"
     },
     {
      "label": "Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is deleted",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:96",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:99",
      "toNote": "back to the list the teacher came from"
     },
     {
@@ -22858,7 +22858,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:305",
+     "at": "app/[school]/remarks/read.ts:345",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {
@@ -22870,7 +22870,7 @@
      ],
      "result": "opens",
      "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:77",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:78",
      "text": "if (page.kind === \"refused\") {"
     },
     {
@@ -22884,7 +22884,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:65",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:66",
      "text": "if (!page) notFound();"
     }
    ]
