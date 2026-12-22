@@ -197,9 +197,8 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
         daysWrong: "Days are whole or half, from 0 to 366, such as 12 or 7.5.",
         gone: "That person or kind of leave is no longer here. Reload the page.",
         // The database did not take the leave year the page sent: the year
-        // changed since the page was read, or today falls between two
-        // sessions whose April the last session still holds (#875).
-        year: "These days couldn't be saved for this leave year. Reload the page. If today falls between two academic sessions, set them once the next session has begun.",
+        // changed since the page was read.
+        year: "These days couldn't be saved for this leave year. Reload the page.",
       },
     },
 

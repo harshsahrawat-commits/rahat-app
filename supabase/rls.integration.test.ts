@@ -39193,7 +39193,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       one(await client.query<{ s: string; e: string; share: number }>("select starts_on::text as s, ends_on::text as e, share::float8 as share from leave_year_of($1, $2::date)", [S1, day]));
     const pad = (n: number) => String(n).padStart(2, "0");
 
-    it("a school that sets nothing keeps today's rules: the leave year is its academic session (or April to March), every year is a full one, and a leave needs a plan from 15 days", async () => {
+    it("a school that sets nothing keeps today's rules: the leave year is its academic session, every year is a full one, and a leave needs a plan from 15 days", async () => {
       await inTx(async (as) => {
         await people();
         const today = await todayIs();
@@ -39244,6 +39244,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         expect(await yearOn(gap, "2025-03-01")).toBe("2025-01-05 to 2026-01-04");
         expect(await yearOn(gap, "2026-06-01")).toBe("2026-01-05 to 2027-01-03");
+        // A next session that starts a few days past a year never leaves a leave year a few days long.
+        const late = await school("late-school", [
+          ["2026-06-10", "2027-04-30"],
+          ["2028-06-14", "2029-04-30"],
+        ]);
+        expect(await yearOn(late, "2028-06-12")).toBe("2027-06-10 to 2028-06-13");
         // A school with no session at all has no dates to follow: April to March.
         const none = await school("new-school", []);
         expect(await yearOn(none, "2027-01-15")).toBe("2026-04-01 to 2027-03-31");

@@ -709,9 +709,7 @@ principal approves all leave"):
   Below, the people with their own days this leave year (emptying both
   boxes keeps the row, so it no longer counts them). When the database does
   not take the leave year the page sent, the save says so in its own words
-  and not that the person is gone: between two sessions, at a school whose
-  last session still holds that 1 April, nobody's days can be saved until
-  the next session begins (#875).
+  and not that the person is gone.
 - **Words made in the browser:** the page hands its three interactive parts
   the school's words for Class and Section (`terms`), and each makes its own
   copy with `leaveSetupCopy(terms)`, as the other School set-up pages do. The

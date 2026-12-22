@@ -7,14 +7,15 @@
 -- session starts on 10 June, Mrs Sharma's (teacher; Class teacher of 3-A)
 -- leave days would start again on 1 April in the middle of her year.
 --
--- WHAT IT DOES. A leave year by the sessions now runs from a session's first
--- day to the day before the next session's first day, so a break belongs to
--- the year before it. With no next session recorded (or none for 18 months),
--- the session's year lasts a year, or to its last day if that is later, and
--- the years after it, like the years before the first session, begin on the
--- same day of the year. Only a school with no session at all, which has no
--- dates to follow, keeps April to March. A month the admin chose for the leave
--- year (leave_year_rules) is untouched.
+-- WHAT IT DOES. A leave year by the sessions begins on a session's first day.
+-- It lasts a year, or to the session's last day if that is later, and the
+-- years after it, like the years before the first session, begin on the same
+-- day of the year. The next recorded session cuts it off: whatever stretch is
+-- shorter than six months before that session joins the year before it, so a
+-- break belongs to the year it follows and no year is a few days long. Only a
+-- school with no session at all, which has no dates to follow, keeps April to
+-- March. A month the admin chose for the leave year (leave_year_rules) is
+-- untouched. It also ends the overlap of #875.
 --
 -- leave_session_year_start() and leave_session_year_end() keep their shapes,
 -- so everything that counts leave follows with no other change.
@@ -28,8 +29,9 @@ declare
   s record;
   v_next date;
   v_first date;
+  v_base date;
   v_after date;
-  k integer;
+  k integer := 0;
 begin
   select a.starts_on, a.ends_on into s from public.academic_sessions a
    where a.school_id = p_school and a.starts_on <= p_day
@@ -38,21 +40,20 @@ begin
   if found then
     select min(a.starts_on) into v_next from public.academic_sessions a
      where a.school_id = p_school and a.starts_on > s.starts_on;
-    if v_next < s.starts_on + interval '18 months' then
-      starts := s.starts_on;
-      ends := v_next - 1;
-      return;
-    end if;
     -- The first day after the session's own year.
-    v_after := greatest(s.ends_on + 1, (s.starts_on + interval '1 year')::date);
-    if p_day < v_after then
-      starts := s.starts_on;
-      ends := least(v_after - 1, v_next - 1);
-      return;
+    v_base := greatest(s.ends_on + 1, (s.starts_on + interval '1 year')::date);
+    starts := s.starts_on;
+    v_after := v_base;
+    -- A later year begins only when at least six months of it fit before the next session.
+    while v_after <= p_day and (v_next is null or (v_after + interval '6 months')::date <= v_next) loop
+      starts := v_after;
+      k := k + 1;
+      v_after := (v_base + make_interval(years => k))::date;
+    end loop;
+    ends := v_after - 1;
+    if v_next < (v_after + interval '6 months')::date then
+      ends := v_next - 1;
     end if;
-    k := extract(year from age(p_day::timestamp, v_after::timestamp))::int;
-    starts := (v_after + make_interval(years => k))::date;
-    ends := least((v_after + make_interval(years => k + 1))::date - 1, v_next - 1);
     return;
   end if;
 
