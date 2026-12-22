@@ -17020,31 +17020,31 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:304"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:310"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name that fits two children or none saves nothing until the teacher chooses",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:122"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:128"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:440"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:446"
     },
     {
      "label": "Speak / Stop listening (in a note)",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard a little off is written as the school writes it when only one name fits, with a line under Speak saying so",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:569"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:575"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
      "does": "Takes the step; the database refuses Publish while a child has no mark or Absent, and writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:196"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:202"
     },
     {
      "label": "Save changes",
@@ -22680,21 +22680,21 @@
    "actions": [
     {
      "label": "Speak / Stop listening",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does)",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard a little off, such as 'Kabeer' for Kabir, is written as the school writes it when only one name fits, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:105"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:107"
     },
     {
      "label": "Save",
      "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:75"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:77"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:88"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:90"
     }
    ],
    "leadsTo": [
@@ -22709,14 +22709,14 @@
      "label": "Save (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:80",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:82",
      "toNote": "back to the list the teacher came from"
     },
     {
      "label": "Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is deleted",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:93",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:95",
      "toNote": "back to the list the teacher came from"
     },
     {
@@ -22768,7 +22768,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:268",
+     "at": "app/[school]/remarks/read.ts:295",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {
