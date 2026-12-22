@@ -247,10 +247,14 @@ export default async function StudentRecordPage({
   // below stays with those who care for the child.
   const emergency = (readData(await supabase.rpc("child_emergency_card", { p_student: studentId })) ?? [])[0] ?? null;
   // The full Health part: his standing facts and the dated notes beside them
-  // (the families-own-details plan, P3), and whether the person works in the
-  // medical room, who alone changes the facts here (schools_i_record_health(),
-  // 20261221200000; the family changes them from their own page).
-  const [health, healthNotes, recordsHealth] = sees.health
+  // (the families-own-details plan, P3); whether the person works in the
+  // medical room, who alone changes the facts here (schools_i_record_health()
+  // with health.manage for him, as student_health_update decides,
+  // 20261221200000; the family changes them from their own page); and whether
+  // the database would save a note of theirs (staff_may_add_health_note(),
+  // 20261222135000), asked rather than worked out here, because the medical
+  // room cannot read his last day.
+  const [health, healthNotes, recordsHealth, mayNoteHealth] = sees.health
     ? await Promise.all([
         supabase
           .from("student_health")
@@ -269,8 +273,9 @@ export default async function StudentRecordPage({
         codes.includes("health.manage")
           ? supabase.rpc("schools_i_record_health").then((r) => (readData(r) ?? []).includes(schoolId))
           : Promise.resolve(false),
+        supabase.rpc("staff_may_add_health_note", { p_student: studentId }).then((r) => readData(r) === true),
       ])
-    : [null, null, false];
+    : [null, null, false, false];
 
   const section = placeNow?.sections?.class_levels
     ? sectionLabel(
@@ -637,10 +642,11 @@ export default async function StudentRecordPage({
             studentId={studentId}
             facts={health ?? null}
             notes={(healthNotes ?? []).map((n) => ({ id: n.id, body: n.body, byName: n.written_by_name, when: receivedAt(n.noted_at) }))}
-            // After his last day nothing is recorded or added, as the database says (child_still_at_school()).
-            records={recordsHealth && !student.archived_at && !(leaving?.leftOn && leaving.leftOn < today)}
-            // The admin sees health and records none (audit F-003).
-            mayNote={!isAdmin && !student.archived_at && !(leaving?.leftOn && leaving.leftOn < today)}
+            // Both as the database decides: the facts as student_health_update
+            // lets the medical room, a note as staff_may_add_health_note() says
+            // (none by the admin, none once he is archived or past his last day).
+            records={recordsHealth}
+            mayNote={mayNoteHealth}
           />
         ) : null}
 

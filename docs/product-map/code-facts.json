@@ -65026,12 +65026,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -65887,12 +65887,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {

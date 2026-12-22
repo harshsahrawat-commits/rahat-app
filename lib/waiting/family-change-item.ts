@@ -67,3 +67,12 @@ export function familyChangeItem(slug: string, change: FamilyChangeToTell): Info
     action: FAMILY_CHANGE_COPY.action,
   };
 }
+
+/**
+ * The items of this school's "For your information": family_changes_to_tell_me()
+ * answers for every school the person works at, so a teacher at two schools
+ * reads each change only on the school it belongs to.
+ */
+export function familyChangeItems(slug: string, schoolId: string, changes: readonly FamilyChangeToTell[]): InfoItem[] {
+  return changes.filter((c) => c.school_id === schoolId).map((c) => familyChangeItem(slug, c));
+}

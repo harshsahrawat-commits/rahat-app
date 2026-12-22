@@ -137,7 +137,7 @@ import { staffBoardCircularsForLists } from "./circulars-read";
 import { noticeConfirmedInfoItem } from "@/lib/leaving/notice";
 import { readSettledStaffNotices } from "./leaving-notice-reads";
 import { isThePrincipal } from "./cover/month-read";
-import { familyChangeItem } from "@/lib/waiting/family-change-item";
+import { familyChangeItems } from "@/lib/waiting/family-change-item";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -239,7 +239,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...testLeaveItems(slug, testLeaves ?? []),
     ...shortageInfoItems(slug, shortage, today),
     ...leavers.map((n) => noticeConfirmedInfoItem(slug, n)),
-    ...(familyChanges ?? []).filter((c) => c.school_id === schoolId).map((c) => familyChangeItem(slug, c)),
+    ...familyChangeItems(slug, schoolId, familyChanges ?? []),
     // A note stays 30 days from the closure, as every item does, while the deadline is still to come.
     ...deadlinesClosed.filter((n) => Date.parse(n.closure.since) >= Date.parse(since)).map((n) => noticeNoteItem(slug, n)),
     // A note stays 30 days from the group's closing, while the meeting still has a day to come after it.

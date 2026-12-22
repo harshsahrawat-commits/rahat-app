@@ -134,33 +134,34 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
   });
 });
 
-test("20. A family keeps a child's health right: Pooja adds dust to Aarav's allergies, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
+test("20. A family keeps a child's health right: Pooja adds Aarav's inhaler to his regular medicines, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
-  const allergies = "Peanuts and dust";
+  // His medicines, not his allergies: journey 16 reads Aarav's allergies in the emergency box as the sample school has them.
+  const medicines = "Inhaler before games";
 
   // Pooja (parent; mother of Aarav in 4-A) keeps his standing health facts, with the medical room (audit F-002 b, F-003).
   const pooja = await cast.as("pooja");
   const details = pooja.getByRole("region", { name: "Details" });
-  await step("Step 1: Pooja changes Aarav's allergies under Health on his page", async () => {
+  await step("Step 1: Pooja changes Aarav's medicines under Health on his page", async () => {
     await pooja.goto("/parent");
-    await details.getByRole("group", { name: "Allergies" }).getByRole("button", { name: "Change" }).click();
-    await details.getByRole("textbox", { name: "Allergies" }).fill(allergies);
+    await details.getByRole("group", { name: "Medicines" }).getByRole("button", { name: "Change" }).click();
+    await details.getByRole("textbox", { name: "Medicines" }).fill(medicines);
     await details.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(details.getByRole("group", { name: "Allergies" }).getByText(allergies)).toBeVisible();
-    await expect(details.getByRole("list", { name: "Changes" }).getByRole("listitem").filter({ hasText: `Allergies: ${allergies}` })).toBeVisible();
+    await expect(details.getByRole("group", { name: "Medicines" }).getByText(medicines)).toBeVisible();
+    await expect(details.getByRole("list", { name: "Changes" }).getByRole("listitem").filter({ hasText: `Medicines: ${medicines}` })).toBeVisible();
   });
 
   // Harsh, 21 December 2026 (Q1 a): a health change puts a line in For your information for the child's Class teacher
   // and the medical room. Tarun (teacher; Class teacher of 4-A) reads it on his home page.
   const tarun = await cast.as("tarun");
-  await step("Step 2: Tarun's For your information says Pooja changed Aarav's allergies, with the new allergies and his class", async () => {
+  await step("Step 2: Tarun's For your information says Pooja changed Aarav's regular medicines, with the new medicines and his class", async () => {
     await tarun.goto(SCHOOL);
     const line = tarun
       .getByRole("region", { name: "For your information" })
       .getByRole("listitem")
       .filter({ hasText: `${PEOPLE.pooja.name} (mother) changed` })
-      .filter({ hasText: "allergies" });
-    await expect(line.getByText(`Now: ${allergies} · Your class`)).toBeVisible();
+      .filter({ hasText: "regular medicines" });
+    await expect(line.getByText(`Now: ${medicines} · Your class`)).toBeVisible();
     await line.getByRole("link", { name: /^Open record:/ }).click();
   });
 
@@ -168,8 +169,8 @@ test("20. A family keeps a child's health right: Pooja adds dust to Aarav's alle
   // medical room change the standing facts, so Tarun has no Change there.
   const note = "Inhaler used at 10:40 after games";
   const health = tarun.getByRole("region", { name: "Health" });
-  await step("Step 3: On Aarav's page Tarun reads the new allergies under Health, with no Change for him", async () => {
-    await expect(health.getByRole("group", { name: "Allergies" }).getByText(allergies, { exact: true })).toBeVisible();
+  await step("Step 3: On Aarav's page Tarun reads the new medicines under Health, with no Change for him", async () => {
+    await expect(health.getByRole("group", { name: "Medicines" }).getByText(medicines, { exact: true })).toBeVisible();
     await expect(health.getByRole("button", { name: "Change" })).toHaveCount(0);
   });
   await step("Finish: Tarun adds a dated note, and it shows under Dated notes with his name", async () => {

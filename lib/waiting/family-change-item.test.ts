@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { familyChangeItem, type FamilyChangeToTell } from "./family-change-item";
+import { familyChangeItem, familyChangeItems, type FamilyChangeToTell } from "./family-change-item";
 
 /**
  * The words of a family's change in "For your information" (the
@@ -47,5 +47,12 @@ describe("a family's change in For your information", () => {
     const item = familyChangeItem("dev", row({ field: "conditions", new_value: `Asthma.\n${"Uses an inhaler before games. ".repeat(10)}` }));
     expect(item.detail?.split(" · ")[0].length).toBeLessThanOrEqual(85);
     expect(item.detail).toMatch(/^Now: Asthma\. Uses an inhaler.*… · Your class$/);
+  });
+
+  it("A teacher who works at two schools reads each family's change only on its own school's list", () => {
+    const changes = [row({ id: "c1", school_id: "s1" }), row({ id: "c2", school_id: "s2", student_name: "Riya Shah" })];
+    expect(familyChangeItems("dev", "s1", changes).map((i) => i.key)).toEqual(["family-change:c1"]);
+    expect(familyChangeItems("other", "s2", changes).map((i) => [i.key, i.href])).toEqual([["family-change:c2", "/other/students/kid-1"]]);
+    expect(familyChangeItems("dev", "s3", changes)).toEqual([]);
   });
 });
