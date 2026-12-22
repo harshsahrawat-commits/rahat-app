@@ -67878,13 +67878,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -68298,13 +68298,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
