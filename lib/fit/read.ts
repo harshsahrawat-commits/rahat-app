@@ -13,7 +13,7 @@ import { CARD_COLUMNS, type CardRow, type ShownCard } from "@/lib/agent/cards";
 import { withChanges } from "@/lib/agent/chat-read";
 import type { ServerSupabase } from "@/lib/agent/tools/context";
 import { readData } from "@/lib/supabase/read-guard";
-import { answerDueBy, dueWords, isFitRule, sentDay, shownState, withTheTeam } from "./rules";
+import { answerDueBy, dueWords, isFitRule, sentDay, shownState, waitsForHerAnswer, withTheTeam } from "./rules";
 import { FIT_WORDS, type FitRule, type FitState } from "./words";
 
 /** The newest requests the page shows. */
@@ -94,7 +94,7 @@ export async function readFitRequests(db: ServerSupabase, schoolId: string, now:
       }),
       answers: said,
       canWithdraw: open,
-      canAnswer: state === "question",
+      canAnswer: waitsForHerAnswer(state),
     };
   });
 }

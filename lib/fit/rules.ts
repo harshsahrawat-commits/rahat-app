@@ -53,6 +53,11 @@ export function withTheTeam(state: FitState): boolean {
   return state === "sent" || state === "to_prepare";
 }
 
+/** Whether the Rahat team's question on a request waits for her, so the page offers Answer. */
+export function waitsForHerAnswer(state: FitState): boolean {
+  return state === "question";
+}
+
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The hour, India time, by which the Rahat team's nightly answers are ready (the plan, section 5). */

@@ -82,6 +82,8 @@ import { isCbse } from "../lib/attendance-rules/setup";
 import { reviewView } from "../app/team/review-view";
 import { ANSWERS } from "../app/team/review-copy";
 import { forSaving } from "../lib/feedback/clock";
+import { needsReading, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
+import { FIT_STATES } from "../lib/fit/words";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
 const rlsDescribe = DB_URL ? describe : describe.skip;
@@ -54308,6 +54310,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const uid of [P1, TPRI, P2]) {
           await as(uid);
           expect((await client.query("select id from fit_request_answers")).rows, uid).toEqual([]);
+        }
+      });
+    });
+
+    it("Fit my school's page offers Withdraw, Answer and Rahat's reading on exactly the requests the database lets the admin withdraw, answer and have read", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        const run = await runFor(ADM);
+        /** Puts the request in a state, tries one function as the admin, and undoes both. */
+        const tryAt = async (state: string, sql: string, params: unknown[]) => {
+          await client.query("savepoint fit_state");
+          try {
+            await as(null);
+            await client.query("update fit_requests set state = $2 where id = $1", [id, state]);
+            await as(ADM);
+            return await hintFrom(sql, params);
+          } finally {
+            await client.query("rollback to savepoint fit_state");
+          }
+        };
+        for (const state of FIT_STATES) {
+          const withdraw = await tryAt(state, "select withdraw_fit_request($1)", [id]);
+          expect(withdraw, `Withdraw when ${state}`).toBe(withTheTeam(state) ? "no error" : "fit_not_open");
+          const answer = await tryAt(state, "select answer_fit_question($1, 'From 1 January.')", [id]);
+          expect(answer, `Answer when ${state}`).toBe(waitsForHerAnswer(state) ? "no error" : "fit_not_open");
+          const reading = await tryAt(state, READ, [id, run, [], null, "I understood it as this."]);
+          expect(reading, `reading when ${state}`).toBe(withTheTeam(state) ? "no error" : "fit_not_open");
+          // The page asks Rahat to read a request only when the database will keep the reading.
+          if (needsReading({ state, readings: 0, answers: 0 })) expect(reading, `needsReading when ${state}`).toBe("no error");
         }
       });
     });
