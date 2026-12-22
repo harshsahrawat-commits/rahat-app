@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_crew or bus_places, set_bus_crew(), place_child_on_bus(), take_child_off_bus() or child_bus(), the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-22 at 0326f11
+verified: 2026-12-22 at 0d5cfc7
 ---
 # Transport
 
