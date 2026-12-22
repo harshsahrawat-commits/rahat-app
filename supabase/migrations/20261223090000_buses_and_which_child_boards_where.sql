@@ -667,6 +667,17 @@ revoke execute on function public.bus_riders(uuid, uuid) from public, anon, auth
 
 -- ─── §6 the one way a change with days is made ──────────────────────────────
 
+-- One change at a time to a school's buses, so nobody overfills one, and what
+-- a family is told is what that change did, never half of another's. A child
+-- or a member of staff whose own row a change needs is locked before this,
+-- always in that order, because their last day or joining day comes here with
+-- that row held. Callable by no one.
+create or replace function public.bus_one_at_a_time(p_school uuid) returns void
+language sql security definer set search_path = '' as $$
+  select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('transport:' || p_school::text, 0));
+$$;
+revoke execute on function public.bus_one_at_a_time(uuid) from public, anon, authenticated, service_role;
+
 -- From p_from until the last day beside it (or for good), each value is the
 -- one given, or nothing when it is null. One rule for the four tables that
 -- hold days: which bus runs a route, when the bus is at a stop, who has a job
@@ -678,8 +689,8 @@ revoke execute on function public.bus_riders(uuid, uuid) from public, anon, auth
 -- Days that follow each other with the same value become one row again, except
 -- a turn that begins on the person's joining day: the one before it is from an
 -- earlier stay at the school. It answers what those days held and what they
--- hold now, for the log. The caller has checked access and holds the lock on
--- the route, stop, bus or child.
+-- hold now, for the log. The caller has checked access and waited its
+-- turn (bus_one_at_a_time()).
 -- p_days is a list such as [{"whose": a child, "part": "to_school", "value":
 -- a stop, "until": a day or null}], each whose and part once: a plan for the
 -- whole school is a handful of statements, not a handful for each child.
@@ -844,10 +855,26 @@ $$;
 revoke execute on function public.bus_route_overfull(uuid, date) from public, anon, authenticated, service_role;
 
 -- ─── §7 what a bus, a route and a stop hold to ──────────────────────────────
--- Every change locks from the outside in, a route before its bus and before
--- its stops, so two people saving at once wait for each other and neither
--- overfills a bus. Each change made straight to a row is logged here; one made
--- by a function of §8 is logged there.
+-- Each change made straight to a row is logged here; one made by a function of
+-- §8 is logged there.
+
+-- A change made straight to a row waits its turn before it takes any row, so
+-- it never holds one that the change before it still needs.
+create or replace function public.bus_edits_one_at_a_time() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.bus_one_at_a_time(mine.school_id)
+     from (select k as school_id from public.schools_i_keep_transport() as k order by k) mine;
+  return null;
+end;
+$$;
+revoke execute on function public.bus_edits_one_at_a_time() from public, anon, authenticated, service_role;
+create trigger buses_one_at_a_time before update on public.buses
+  for each statement execute function public.bus_edits_one_at_a_time();
+create trigger bus_routes_one_at_a_time before update on public.bus_routes
+  for each statement execute function public.bus_edits_one_at_a_time();
+create trigger bus_stops_one_at_a_time before update on public.bus_stops
+  for each statement execute function public.bus_edits_one_at_a_time();
 
 create or replace function public.buses_guard() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -1004,7 +1031,8 @@ declare
 begin
   perform public.bus_keeper_check(p_school);
   perform public.bus_days_check(p_from, p_until);
-  perform 1 from public.buses b where b.id = p_bus and b.school_id = p_school and b.removed_at is null for share;
+  perform public.bus_one_at_a_time(p_school);
+  perform 1 from public.buses b where b.id = p_bus and b.school_id = p_school and b.removed_at is null;
   if not found then
     raise exception 'that bus is not one of the school''s (bus %)', p_bus
       using errcode = 'check_violation', hint = 'transport_removed';
@@ -1039,7 +1067,8 @@ begin
   if p_to_school is null and p_to_home is null then
     raise exception 'when is the bus there?' using errcode = 'check_violation', hint = 'bus_stop_no_time';
   end if;
-  select r.removed_at into v_removed from public.bus_routes r where r.id = p_route for share;
+  perform public.bus_one_at_a_time(v_school);
+  select r.removed_at into v_removed from public.bus_routes r where r.id = p_route;
   if v_removed is not null then
     raise exception 'that route was removed (route %)', p_route
       using errcode = 'check_violation', hint = 'transport_removed';
@@ -1086,8 +1115,8 @@ begin
   if p_from < v_today then
     raise exception 'from today, or a later day' using errcode = 'check_violation', hint = 'bus_day';
   end if;
-  perform 1 from public.bus_routes r where r.id = v_stop.route_id for no key update;
-  perform 1 from public.bus_stops st where st.id = p_stop and st.removed_at is null for no key update;
+  perform public.bus_one_at_a_time(v_stop.school_id);
+  perform 1 from public.bus_stops st where st.id = p_stop and st.removed_at is null;
   if not found then
     raise exception 'this stop was removed (stop %)', p_stop
       using errcode = 'check_violation', hint = 'transport_removed';
@@ -1134,13 +1163,14 @@ begin
   if p_from < v_today then
     raise exception 'from today, or a later day' using errcode = 'check_violation', hint = 'bus_day';
   end if;
-  perform 1 from public.bus_routes r where r.id = p_route and r.removed_at is null for no key update;
+  perform public.bus_one_at_a_time(v_school);
+  perform 1 from public.bus_routes r where r.id = p_route and r.removed_at is null;
   if not found then
     raise exception 'this route was removed (route %)', p_route
       using errcode = 'check_violation', hint = 'transport_removed';
   end if;
   if p_bus is not null then
-    perform 1 from public.buses b where b.id = p_bus and b.school_id = v_school and b.removed_at is null for share;
+    perform 1 from public.buses b where b.id = p_bus and b.school_id = v_school and b.removed_at is null;
     if not found then
       raise exception 'that bus is not one of the school''s (bus %)', p_bus
         using errcode = 'check_violation', hint = 'transport_removed';
@@ -1209,7 +1239,9 @@ begin
     raise exception 'a bus has a driver and a marshal' using errcode = 'check_violation', hint = 'bus_job';
   end if;
   perform public.bus_days_check(p_from, p_until);
-  perform 1 from public.buses b where b.id = p_bus and b.removed_at is null for no key update;
+  perform 1 from public.staff st where st.id = p_staff and st.school_id = v_school for no key update;
+  perform public.bus_one_at_a_time(v_school);
+  perform 1 from public.buses b where b.id = p_bus and b.removed_at is null;
   if not found then
     raise exception 'this bus was removed (bus %)', p_bus
       using errcode = 'check_violation', hint = 'transport_removed';
@@ -1223,12 +1255,10 @@ begin
   end if;
 
   if p_staff is not null then
-    -- One person's turns change one at a time, whichever bus they are on.
     select st.left_on into v_left from public.staff st
       where st.id = p_staff and st.school_id = v_school
         and (st.joined_on is null or st.joined_on <= p_from)
-        and (st.left_on is null or st.left_on >= p_from)
-        for no key update;
+        and (st.left_on is null or st.left_on >= p_from);
     if not found then
       raise exception 'they do not work at the school that day (staff %)', p_staff
         using errcode = 'check_violation', hint = 'bus_crew_not_here';
@@ -1311,16 +1341,9 @@ begin
       using errcode = 'insufficient_privilege', hint = 'transport_not_yours';
   end if;
 
-  -- One change at a time to a child's places and admissions. Then the routes,
-  -- so two children never take a last seat together; then the buses that run
-  -- them, whose seats must not change meanwhile; then the stops.
   perform 1 from public.students st where st.id = any(v_students) order by st.id for no key update;
+  perform public.bus_one_at_a_time(p_school);
   select array_agg(distinct st.route_id) into v_routes from public.bus_stops st where st.id = any(v_stops) and st.school_id = p_school;
-  perform 1 from public.bus_routes r where r.id = any(v_routes) order by r.id for no key update;
-  perform 1 from public.buses b
-    where b.id in (select rb.bus_id from public.bus_route_buses rb where rb.route_id = any(v_routes) and (rb.valid_to is null or rb.valid_to >= v_today))
-    order by b.id for share;
-  perform 1 from public.bus_stops st where st.id = any(v_stops) order by st.id for share;
 
   select named.id into v_bad from unnest(v_stops) as named(id)
     left join public.bus_stops st on st.id = named.id and st.school_id = p_school and st.removed_at is null
@@ -1442,12 +1465,14 @@ begin
   end if;
   perform public.bus_days_check(p_last + 1, p_until);
   perform 1 from public.students st where st.id = p_student for no key update;
-  -- The admission p_last falls in, or the next one when it falls between two.
+  perform public.bus_one_at_a_time(v_school);
+  -- The admission the first day off the bus falls in; with none, the one
+  -- p_last falls in, or the next when it falls between two.
   select a.left_on into v_left
     from public.student_admissions a
    where a.student_id = p_student and a.school_id = v_school and a.entered_in_error_at is null
      and (a.left_on is null or a.left_on >= p_last)
-   order by a.admitted_on limit 1;
+   order by (a.admitted_on <= p_last + 1 and (a.left_on is null or a.left_on > p_last)) desc, a.admitted_on limit 1;
   v_until := least(p_until, v_left);
   if not exists (
     select 1 from public.bus_places p
@@ -1483,18 +1508,37 @@ comment on function public.take_child_off_bus(uuid, text[], date, date, text) is
 
 -- ─── §9 a last day at the school, and a joining day ─────────────────────────
 
+-- What either ends on the buses for good is in the log. One that only cuts a
+-- turn short is read from the person's own record (bus_crew_dated()), changes
+-- nothing here, and so is not.
+
 -- A child's last day is recorded once and never moved
 -- (student_admissions_guard()), so nothing is ever to be given back. An
 -- admission entered in error never stood, and neither did a place on a bus.
+-- The family knows of the last day, so no change of bus is told to them.
 create or replace function public.student_admissions_left_ends_bus() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  v_from date := case when new.entered_in_error_at is null then new.left_on + 1 else new.admitted_on end;
+  v_trips text[];
+  v_trip text;
+  v_days record;
+  v_was jsonb := '{}';
+  v_becomes jsonb := '{}';
 begin
-  delete from public.bus_places
-   where student_id = new.student_id and school_id = new.school_id
-     and valid_from > case when new.entered_in_error_at is null then new.left_on else new.admitted_on - 1 end;
-  update public.bus_places set valid_to = new.left_on
-   where student_id = new.student_id and school_id = new.school_id
-     and (valid_to is null or valid_to > new.left_on);
+  select array_agg(distinct p.trip) into v_trips from public.bus_places p
+   where p.student_id = new.student_id and p.school_id = new.school_id and (p.valid_to is null or p.valid_to >= v_from);
+  if v_trips is null then
+    return null;
+  end if;
+  perform public.bus_one_at_a_time(new.school_id);
+  foreach v_trip in array v_trips loop
+    select d.was, d.becomes into v_days
+      from public.bus_days_set('bus_places', new.school_id, new.student_id, v_trip, null, v_from, null) d;
+    v_was := v_was || jsonb_build_object(v_trip, v_days.was);
+    v_becomes := v_becomes || jsonb_build_object(v_trip, v_days.becomes);
+  end loop;
+  perform public.bus_change_logged(new.school_id, 'child_taken_off', v_was, v_becomes, v_from, p_student => new.student_id);
   return null;
 end;
 $$;
@@ -1510,26 +1554,37 @@ create trigger student_admissions_left_ends_bus
 -- A driver's or marshal's last day needs nothing here: bus_crew_dated() reads
 -- it. But one who left and comes back on the same record begins afresh: their
 -- turn stays ended on the last day they had, and none starts again by itself.
--- And when a joining day moves later, a turn still to come that would be over
--- before it goes.
+-- And when a joining day moves later, a turn that would be over before it has
+-- no day still to come; the days already driven stay as they were.
 create or replace function public.staff_joining_day_moves_bus() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  v_returns boolean := coalesce(new.joined_on > old.left_on, false);
+  v_from date := case when v_returns then old.left_on + 1 else (now() at time zone 'Asia/Kolkata')::date end;
+  v_turn record;
 begin
-  if new.joined_on > old.left_on then
-    delete from public.bus_crew where staff_id = new.id and school_id = new.school_id and valid_from > old.left_on;
-    update public.bus_crew set valid_to = old.left_on
-     where staff_id = new.id and school_id = new.school_id and (valid_to is null or valid_to > old.left_on);
-  else
-    delete from public.bus_crew
-     where staff_id = new.id and school_id = new.school_id
-       and valid_to < new.joined_on and valid_from >= (now() at time zone 'Asia/Kolkata')::date;
-  end if;
+  perform public.bus_one_at_a_time(new.school_id);
+  for v_turn in
+    select c.id, c.bus_id, c.job, c.valid_from, c.valid_to
+      from public.bus_crew c
+      join public.buses b on b.id = c.bus_id and b.school_id = c.school_id and b.removed_at is null
+     where c.staff_id = new.id and c.school_id = new.school_id and (c.valid_to is null or c.valid_to >= v_from)
+       and (v_returns or c.valid_to < new.joined_on)
+     order by c.valid_from
+  loop
+    delete from public.bus_crew c where c.id = v_turn.id and c.valid_from >= v_from;
+    update public.bus_crew c set valid_to = v_from - 1 where c.id = v_turn.id;
+    perform public.bus_change_logged(new.school_id, 'crew',
+      jsonb_build_object(v_turn.job, jsonb_build_array(jsonb_build_object(
+        'staff_id', new.id, 'from', greatest(v_turn.valid_from, v_from), 'to', v_turn.valid_to))),
+      jsonb_build_object(v_turn.job, jsonb '[]'), greatest(v_turn.valid_from, v_from), v_turn.valid_to, p_bus => v_turn.bus_id);
+  end loop;
   return null;
 end;
 $$;
 revoke execute on function public.staff_joining_day_moves_bus() from public, anon, authenticated, service_role;
 comment on function public.staff_joining_day_moves_bus() is
-  'Trigger only: a driver or marshal who left and returns has no turn on a bus until one is given; a turn still to come that ends before a joining day moved later goes (docs/transport.md).';
+  'Trigger only: a driver or marshal who left and returns has no turn on a bus until one is given; a turn that ends before a joining day moved later has no day still to come (docs/transport.md).';
 create trigger staff_joining_day_moves_bus
   after update of joined_on on public.staff
   for each row

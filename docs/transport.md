@@ -105,16 +105,23 @@ the log, and the families it reaches read it.
 - **A day that has begun is history.** A place or a turn that began earlier
   than today is never written over by a change dated before it.
 - **Seats are counted on every day from the start day,** for each journey, so
-  a seat promised to a child from the 16th is not given away on the 10th. Two
-  people saving at once wait for each other. A correction dated back is not
-  held to the seats of days already ridden.
+  a seat promised to a child from the 16th is not given away on the 10th. A
+  correction dated back is not held to the seats of days already ridden.
+- **One change at a time in a school.** Two people saving at once wait for each
+  other (`bus_one_at_a_time()`), so no bus is overfilled and no family hears of
+  a change to a bus their child was leaving at that moment. A new function
+  locks the child's or the staff member's own row first and only then waits
+  its turn, as every present one does.
 - **A child's last day at the school ends the place that day**
   (`student_admissions_left_ends_bus()`), and one still to begin goes, but one
   saved for the child's return under a later admission stays. A driver's or
   marshal's last day ends the turn, a joining day moved later begins it later,
   and a day taken back gives it back (`bus_crew_dated()`). One who left and
-  comes back on the same record has no bus until given one
-  (`staff_joining_day_moves_bus()`).
+  comes back on the same record has no bus until given one, and a turn that
+  would be over before a later joining day has no day still to come
+  (`staff_joining_day_moves_bus()`). A place or a turn that goes for good this
+  way is in the log under whoever saved the day; a turn that is only read
+  shorter is not, because the person's own record says it.
 
 ### Who sees what
 
