@@ -41636,6 +41636,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the list the admin reads before saving Mr Arun's last day says where his salary question goes: to the clerk, the one other person who looks after salaries, though Mr Arun recorded the latest pay save; to Finance once it is on; never to the office, where an ordinary question to him still goes (#1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await giveSalaries(w.aru);
+        await giveSalaries(w.clk);
+        await client.query(
+          "insert into pay_batches (school_id, month, source, recorded_by, saved, unchanged) values ($1, date_trunc('month', now())::date, 'ticks', $2, 1, 0)",
+          [S4, w.aru],
+        );
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        const plain = await askPerson(w.aru, null);
+        const where = async () => {
+          await as(A1);
+          const rows = (
+            await client.query<{ ref: string; dept_id: string | null; takers: string[] }>(
+              `select ref, dept_id, takers from staff_leaving_stands($1, $2, ${TODAY} + 3) where item = 'request'`,
+              [S4, w.aru],
+            )
+          ).rows;
+          await as(null);
+          return Object.fromEntries(rows.map((r) => [r.ref === pay ? "pay" : r.ref === plain ? "plain" : r.ref, { dept_id: r.dept_id, takers: r.takers }]));
+        };
+        expect(await where()).toEqual({
+          pay: { dept_id: null, takers: [w.clk] },
+          plain: { dept_id: w.office, takers: [] },
+        });
+        // Finance switched on again, with Ms Kapoor, who can see payslips: it goes to Finance.
+        await client.query("update departments set is_on = true where id = $1", [w.finance]);
+        expect((await where()).pay).toEqual({ dept_id: w.finance, takers: [] });
+      });
+    });
+
     it("\"I'll do it\" goes with whoever is handling it: let go, handed on or freed by the clock, it is offered to everyone again; while a colleague handles it, nobody else says it (20261122050000, #948)", async () => {
       await inTx(async (as) => {
         const w = await school();

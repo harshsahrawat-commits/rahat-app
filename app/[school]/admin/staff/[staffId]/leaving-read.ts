@@ -103,7 +103,13 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         break;
       case "request":
         // A substitution request left open reads by its day once that day has passed, as on every screen (#753).
-        items.push({ kind: "request", title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request", takers: who(r.takers) });
+        // With nobody to take it on, it goes to a department: the office, or Finance for a salary question (#1561).
+        items.push({
+          kind: "request",
+          title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request",
+          takers: who(r.takers),
+          ...(r.takers.length === 0 && r.dept_id ? { dept: dept(r.dept_id) } : {}),
+        });
         break;
       case "handling":
         items.push({ kind: "handling", title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request", dept: dept(r.dept_id) });
