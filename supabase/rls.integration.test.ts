@@ -15315,15 +15315,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await reach()).slice().sort()).toEqual([s.secSec, sevenB].sort());
         expect(await tryMove(s.secPriB, addDays(placeFrom, 1))).toMatch(/row-level security/i);
 
-        // The first day offered on the day the place began is the day after, which the database takes, and not that day.
-        const opening = moveDays({ placeFrom, sessionEnds: endsOn, today: placeFrom })!;
-        expect(opening.earliest).toBe(addDays(placeFrom, 1));
-        expect(await tryMove(sevenB, opening.earliest)).toBe("moved");
+        // A move starts today, for now (the coordinator's order of 22 December, after the review of #1541).
+        // On the day the place began no day is offered, and the database refuses that day too.
+        expect(moveDays({ placeFrom, sessionEnds: endsOn, today: placeFrom })).toBeNull();
         expect(await tryMove(sevenB, placeFrom)).toBe("move_date");
-        // The last day offered near the year's end is its last day, which the database takes, and not the day after.
-        const closing = moveDays({ placeFrom, sessionEnds: endsOn, today: addDays(endsOn, -5) })!;
-        expect(closing.latest).toBe(endsOn);
-        expect(await tryMove(sevenB, closing.latest)).toBe("moved");
+        // The day after, that day is offered, and the database takes it.
+        const nextDay = moveDays({ placeFrom, sessionEnds: endsOn, today: addDays(placeFrom, 1) })!;
+        expect([nextDay.earliest, nextDay.latest]).toEqual([addDays(placeFrom, 1), addDays(placeFrom, 1)]);
+        expect(await tryMove(sevenB, nextDay.earliest)).toBe("moved");
+        // On the year's last day that day is offered and taken; the day after, none is offered and the database refuses it.
+        const lastDay = moveDays({ placeFrom, sessionEnds: endsOn, today: endsOn })!;
+        expect([lastDay.earliest, lastDay.latest]).toEqual([endsOn, endsOn]);
+        expect(await tryMove(sevenB, lastDay.latest)).toBe("moved");
+        expect(moveDays({ placeFrom, sessionEnds: endsOn, today: addDays(endsOn, 1) })).toBeNull();
         expect(await tryMove(sevenB, addDays(endsOn, 1))).toBe("place_outside_session");
       });
     });
