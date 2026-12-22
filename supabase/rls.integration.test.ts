@@ -55593,6 +55593,41 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mr Khan moves the school gate and takes it off; only he and the principal read where it was", async () => {
+        await inTx(async (as) => {
+          await mapPeople(as);
+          await client.query(GATE_AT, [S1, ...GATE]);
+          await client.query(GATE_AT, [S1, ...ACROSS]);
+          // The same place again changes nothing.
+          await client.query(GATE_AT, [S1, ...ACROSS]);
+          const gates = async () => one(await client.query<{ n: number }>("select count(*)::int as n from bus_map_points where stop_id is null")).n;
+          for (const [uid, n] of [[KHAN, 2], [P1, 2], [RAMESH, 1], [LATA, 1], [TPRI, 1], [GPAR, 0]] as const) {
+            await as(uid);
+            expect(await pointsOf(), uid).toEqual(n ? ["the gate: 28.7283, 77.0694"] : []);
+            expect(await gates(), uid).toBe(n);
+          }
+          await as(KHAN);
+          await client.query(GATE_AT, [S1, null, null]);
+          expect(await pointsOf()).toEqual([]);
+        });
+      });
+
+      it("Kavita, marshal of Bus 4 until yesterday and its driver from today, saves no place", async () => {
+        await inTx(async (as) => {
+          const { p, four } = await mapPeople(as);
+          await client.query(CREW, [four.bus, "marshal", null, day(0)]);
+          await client.query(CREW, [four.bus, "driver", p.kavita, day(0)]);
+          await as(KAVITA);
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...MARKET])).toBe("transport_not_yours");
+          // Its marshal again from tomorrow: still not today.
+          await as(KHAN);
+          await client.query(CREW, [four.bus, "driver", null, day(1)]);
+          await client.query(CREW, [four.bus, "marshal", p.kavita, day(1)]);
+          await as(KAVITA);
+          expect(await hintFrom(STOP_AT, [four.stops[0], ...MARKET])).toBe("transport_not_yours");
+        });
+      });
+
       it("Mr Khan's move of a stop, begun a moment before Kavita (marshal) saved its place, is saved after hers, and the record reads in that order", async () => {
         // Committed for real, on two connections, then removed: in one transaction every moment is the same.
         const other = new Client({ connectionString: DB_URL });
@@ -55614,8 +55649,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await signIn(client, KHAN);
           await signIn(other, KAVITA);
           await other.query(STOP_AT, [four.stops[0], ...MARKET]);
+          // He moves it while hers is not saved yet, so he waits for his turn.
+          const his = client.query(STOP_AT, [four.stops[0], ...ACROSS]);
+          await other.query("select pg_sleep(0.3)");
           await other.query("commit");
-          await client.query(STOP_AT, [four.stops[0], ...ACROSS]);
+          await his;
           await client.query("commit");
           expect(
             (
@@ -55628,6 +55666,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             { placed: "Kavita", inUse: false, offAfterOn: true },
             { placed: "Mr Khan", inUse: true, offAfterOn: null },
           ]);
+          // The school gate the same way, first put on the map by the admin.
+          await signIn(client, KHAN);
+          await signIn(other, ADM);
+          await other.query(GATE_AT, [S1, ...GATE]);
+          const gate = client.query(GATE_AT, [S1, ...ACROSS]);
+          await other.query("select pg_sleep(0.3)");
+          await other.query("commit");
+          await gate;
+          expect(await pointsOf()).toContain("the gate: 28.7283, 77.0694");
+          await client.query("commit");
         } finally {
           await other.query("rollback").catch(() => undefined);
           await client.query("rollback").catch(() => undefined);
