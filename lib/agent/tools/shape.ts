@@ -111,8 +111,6 @@ export type ToolTurn = {
    * read one message a line, the last typed when `typed` says so.
    */
   said?: readonly SaidMessage[];
-  /** Rahat's last message in this chat, when the person's words answer it: "yes" to "Did you mean Vinay Kumar?" picks Vinay. */
-  rahatAsked?: string | null;
 };
 
 /** One of the person's messages in a chat, and whether they typed every word of it (#1550). */

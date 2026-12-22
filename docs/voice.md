@@ -153,8 +153,7 @@ opens it, and a Section's number said as a word is read as its figure ("open the
 (`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
 reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model. A child's
 name in a spoken request is found by the marks sheet's rule (section 3) on the bar's attendance and marks cards,
-over every child the teacher could mean unless they named the Section in that message or a later one, or named it
-earlier and answer Rahat's question about that Section alone, or are on its page, and its spelling counts as the speech service's guess: a Mohammad beside a Mohammed, or a Riya beside a Ria, is
+over every child the teacher could mean unless they named the Section in that message or a later one, or are on its page, and its spelling counts as the speech service's guess: a Mohammad beside a Mohammed, or a Riya beside a Ria, is
 asked about. The bar tells Rahat when no word of a question came from listening, and each message is judged on its
 own, so a name said and then answered with a typed "yes" still counts as spoken (`docs/rahat-bar.md`, "The register";
 #1550; the review of #1636).

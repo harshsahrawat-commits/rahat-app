@@ -212,7 +212,7 @@ describe("Rahat's socket", () => {
     const { mem, run } = setup([{ calls: [{ name: "read_listening", input: {} }] }, { text: "Which Aarav?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
     await run({ words: "Mark Aarav absent today", tools: [listening] });
     await run({ chatId: mem.chats[0].id, words: "Aarav Mehta", tools: [listening] });
-    // With each message and whether it was typed, and Rahat's question the second answers (the review of #1636).
+    // With each message and whether it was typed (the review of #1636).
     expect(heard).toEqual([
       { heard: "Mark Aarav absent today", said: [{ words: "Mark Aarav absent today", typed: false }] },
       {
@@ -221,7 +221,6 @@ describe("Rahat's socket", () => {
           { words: "Mark Aarav absent today", typed: false },
           { words: "Aarav Mehta", typed: false },
         ],
-        rahatAsked: "Which Aarav?",
       },
     ]);
   });
@@ -250,7 +249,6 @@ describe("Rahat's socket", () => {
           { words: "Mark Mohammad absent today", typed: false },
           { words: "Mohammad Ali", typed: true },
         ],
-        rahatAsked: "Which Mohammad?",
       },
     ]);
   });
@@ -277,7 +275,6 @@ describe("Rahat's socket", () => {
           { words: "Mark Mohammad absent today", typed: true },
           { words: "4-A", typed: false },
         ],
-        rahatAsked: "Which Section is Mohammad in?",
       },
     ]);
     expect(mem.messages.filter((m) => m.author === "person").map((m) => m.parts)).toEqual([[{ type: "typed" }], []]);

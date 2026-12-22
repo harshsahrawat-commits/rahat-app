@@ -423,7 +423,7 @@ export function namedByNobody(
   last: string = heard,
 ): string[] {
   const unsaid = [
-    ...new Set(picked.filter((p) => !p.answered && !saidBy(heard, p.asked, p.child, p.among ?? roster, p.typed !== undefined ? p.typed : typed)).map((p) => p.child.name)),
+    ...new Set(picked.filter((p) => !saidBy(heard, p.asked, p.child, p.among ?? roster, p.typed !== undefined ? p.typed : typed)).map((p) => p.child.name)),
   ];
   if (DEVANAGARI.test(heard)) return wholeSection && !eachMarkSaid(last, picked) ? unsaid : [];
   return unsaid;
@@ -472,11 +472,10 @@ export function lastMessage(turn: ToolTurn): string {
 
 /**
  * A child a card would hold, by the name Rahat asked for: with the children that name was judged over (`among`, the
- * card's own when absent), the words it was typed in (null when spoken; `namedByNobody`'s `typed` when absent), and
- * whether the person's answer to Rahat's own offer picked the child ("yes" to "Did you mean Vinay Kumar?"), and, on a
- * marks card, the child's mark.
+ * card's own when absent), the words it was typed in (null when spoken; `namedByNobody`'s `typed` when absent), and, on
+ * a marks card, the child's mark.
  */
-export type PickedChild = { asked: string; child: RosterChild; among?: readonly RosterChild[]; typed?: string | null; answered?: boolean; mark?: string };
+export type PickedChild = { asked: string; child: RosterChild; among?: readonly RosterChild[]; typed?: string | null; mark?: string };
 
 /** The person's messages in this chat, oldest first: `said`, or for a caller that sends only `heard`, one a line, the last typed when `typed` holds it. */
 function messagesOf(turn: ToolTurn): readonly SaidMessage[] {
@@ -489,7 +488,6 @@ function messagesOf(turn: ToolTurn): readonly SaidMessage[] {
   return turn.heard.split("\n").map((words) => ({ words, typed: false }));
 }
 
-const ROLL_ASKED = /^(?:roll\s*(?:no\.?|number)?\s*)?(\d+)$/i;
 const NOT_A_NAME = new Set(["roll", "no", "number"]);
 const LETTERS = /^\p{L}{3,}$/u;
 
@@ -500,32 +498,17 @@ function hasWordOf(words: string, asked: string): boolean {
   return wanted.some((w) => said.some((s) => s === w || (LETTERS.test(s) && LETTERS.test(w) && softSlip(nameKey(s), nameKey(w)))));
 }
 
-/** Words that make a message a new request of the person's, not an answer to Rahat's question ("Mark Sweta absent today"). */
-const NEW_REQUEST = new Set(["mark", "put", "enter", "add", "set", "change", "show", "was", "मार्क", "लगाओ", "लगाइए", "लगाएं", "डालो"].map((w) => w.normalize("NFC")));
-
-/** Words by which a question of Rahat's points back to the one before it: "Shall I mark him absent?", "Or Vinay Rao?" */
-const BACK = new Set(["him", "her", "them", "उसे", "उन्हें", "इसे", "इन्हें"].map((w) => w.normalize("NFC")));
-const pointsBack = (question: string) => {
-  const words = tokens(question);
-  return words[0] === "or" || words.some((w) => BACK.has(w));
-};
-
 /** How one name Rahat asked by is to be judged, from the message it came in. */
 export type NameInChat = { how: HowNamed; sectionNamed: (label: string) => boolean };
 
 /**
  * One name Rahat asked by, read from the chat (the review of #1636). It came in the latest of the person's messages
- * with a word of it, or the latest message when none has (a name in another script, or Rahat's spelling of a
- * "yes"). It counts as typed when that message was typed: "Mark Mohammad absent" typed, then "4-A" typed to Rahat's
- * question, is a typed Mohammad. A Section settles which child it is when that message or one after it, the person's
- * answers to Rahat about it, names the Section; "Who was absent in 4-A yesterday?" before "Mark Sweta absent today"
- * says nothing of which Sweta. It settles it too when the name came in the last message, the person named the
- * Section earlier, and the question Rahat ended its last message with, which that message answers, names that
- * Section and none other of `labels`: "Mark 4-A's attendance today", "Who is absent in 4-A?", "Sweta is absent"
- * (the second reading of #1636). A message that makes a new request answers no question of Rahat's: "Would you like to
- * see the rest of 4-A's week?" then "Mark Sweta absent today" says nothing of which Sweta (the third reading of #1636).
+ * with a word of it, or the latest message when none has (a name in another script). It counts as typed when that
+ * message was typed: "Mark Mohammad absent" typed, then "4-A" typed to Rahat's question, is a typed Mohammad. A
+ * Section settles which child it is when that message or one after it, the person's answers to Rahat about it, names
+ * the Section; "Who was absent in 4-A yesterday?" before "Mark Sweta absent today" says nothing of which Sweta.
  */
-export function nameInChat(turn: ToolTurn, asked: string, labels: readonly string[] = []): NameInChat {
+export function nameInChat(turn: ToolTurn, asked: string): NameInChat {
   const messages = messagesOf(turn);
   let at = messages.length - 1;
   while (at > 0 && !hasWordOf(messages[at]!.words, asked)) at -= 1;
@@ -533,91 +516,8 @@ export function nameInChat(turn: ToolTurn, asked: string, labels: readonly strin
   const from = messages[at]!;
   return {
     how: { typed: from.typed ? from.words : null },
-    sectionNamed: (label) =>
-      messages.slice(at).some((m) => sectionNamedIn(m.words, label)) ||
-      (at === messages.length - 1 &&
-        at > 0 &&
-        !tokens(from.words).some((w) => NEW_REQUEST.has(w)) &&
-        askedAboutAlone(turn.rahatAsked, label, labels) &&
-        messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))),
+    sectionNamed: (label) => messages.slice(at).some((m) => sectionNamedIn(m.words, label)),
   };
-}
-
-/**
- * What Rahat's last question asks: the last sentence of its message that ends with "?", and the items of a list
- * straight after it ("Which Sweta do you mean?" then "- Sweta Rao (roll 4) in 4-B"), with the questions before it that
- * it points back to ("Did you mean Vinay Kumar (roll 8)? Shall I mark him absent?"; "… Or Vinay Rao (roll 3)?"). A
- * sentence that asks nothing ("Vinay Kumar was absent yesterday.") is not one, nor a list before the question, nor an
- * earlier question about something else ("Was Vinay Kumar (roll 8) away yesterday? Shall I mark today's attendance for
- * 4-A?"; the third reading of #1636).
- */
-function questionsIn(rahatAsked: string): string[] {
-  const asks: string[][] = [];
-  let underQuestion = false;
-  for (const line of rahatAsked.split("\n")) {
-    if (line.trim() === "") continue;
-    if (/^\s*(?:[-*•]|\d+[.)])\s+/.test(line)) {
-      if (underQuestion) asks.at(-1)!.push(line.trim());
-      continue;
-    }
-    const sentences = line.split(/(?<=[.!?\u0964])\s+/).map((q) => q.trim()).filter(Boolean);
-    asks.push(...sentences.filter((q) => q.endsWith("?")).map((q) => [q]));
-    underQuestion = sentences.at(-1)?.endsWith("?") ?? false;
-  }
-  let at = asks.length - 1;
-  while (at > 0 && pointsBack(asks[at]![0]!)) at -= 1;
-  return asks.slice(Math.max(at, 0)).flat();
-}
-
-/** Whether the question Rahat ended its last message with names this Section and none other of `labels`. */
-function askedAboutAlone(rahatAsked: string | null | undefined, label: string, labels: readonly string[]): boolean {
-  const last = (rahatAsked ?? "").trim().split(/(?<=[.!?\u0964])\s+|\n+/).at(-1)?.trim() ?? "";
-  if (!last.endsWith("?") || !sectionNamedIn(last, label)) return false;
-  return labels.every((other) => squash(other) === squash(label) || !sectionNamedIn(last, other));
-}
-
-/**
- * Words that only say yes, and those that may stand beside them ("yes please", "haan ji", "yes, that one", "Yes,
- * that's right", "Yes ma'am"), written without their apostrophes.
- */
-const YES = new Set(["yes", "yeah", "yep", "yup", "ya", "haan", "han", "haa", "ha", "ji", "hanji", "correct", "right", "exactly", "sure", "ok", "okay", "हाँ", "हां", "हा", "जी"]);
-const BESIDE_YES = new Set(["please", "sir", "maam", "madam", "that", "thats", "one", "him", "her", "he", "she", "it", "its", "is", "the", "same", "do", "thanks", "thank", "you", "rahat"]);
-
-/**
- * The children Rahat's last question offered by their whole name, as it writes them ("Did you mean
- * Vinay Kumar (roll 8)?"): a name in a sentence that asks nothing ("Vinay Kumar (roll 8) was absent yesterday.") is
- * not offered, so a "yes" to the question after it never picks that child (the second reading of #1636).
- */
-export function offeredBy(rahatAsked: string | null | undefined, children: readonly RosterChild[]): RosterChild[] {
-  if (!rahatAsked) return [];
-  const said = ` ${questionsIn(rahatAsked).map((q) => tokens(q).join(" ")).join(" | ")} `;
-  return children.filter((c) => {
-    const name = tokens(c.name).join(" ");
-    return name.length > 0 && said.includes(` ${name} `);
-  });
-}
-
-/**
- * The child the person's last message picks out of those Rahat just offered (the review of #1636): the one offered,
- * when they only said yes to it, maybe with words of the child's own name ("yes, Vinay"); or, when Rahat asks by a
- * roll number the person said in that message, the one offered with that roll ("roll 4" after "Shweta Mehta (roll 1)
- * of 4-A or Sweta Rao (roll 4) of 4-B?"), though another Section has a roll 4 too. A roll they did not say picks
- * nobody, though Rahat's question listed it (the second reading of #1636).
- */
-export function answerTo(turn: ToolTurn, asked: string, offered: readonly RosterChild[]): RosterChild | null {
-  if (offered.length === 0) return null;
-  const last = messagesOf(turn).at(-1)!;
-  if (offered.length === 1) {
-    const said = tokens(last.words.replace(/['\u2018\u2019`]/g, ""));
-    const own = new Set(namingWords(offered[0]!.name));
-    if (said.some((w) => YES.has(w)) && said.every((w) => YES.has(w) || BESIDE_YES.has(w) || own.has(w))) return offered[0]!;
-  }
-  const roll = ROLL_ASKED.exec(asked.trim())?.[1];
-  if (roll !== undefined && numbersSaid(last.words).includes(roll)) {
-    const hit = matchChild(offered, asked);
-    if ("found" in hit) return hit.found;
-  }
-  return null;
 }
 
 export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL_REGISTER_READS): AnyRahatTool[] {
@@ -836,24 +736,21 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       // In a chat, a name is judged over every child the person could mean (#1550), not this Section's alone, unless
       // they named the Section with it; and by the message it came in, typed or spoken (the review of #1636).
       const pool = turn ? await childrenTheyMayMean(found, day, roster) : null;
-      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : [];
       const inSection = new Set(roster.map((c) => c.id));
       const unclear: { asked: string; children?: string[] }[] = [];
       let wideUnclear = false;
       const asked = new Map<string, { child: RosterChild; status: AttendanceStatus }>();
       const picked: PickedChild[] = [];
       for (const m of children) {
-        const inChat = turn ? nameInChat(turn, m.child, sections.map((s) => s.label)) : null;
+        const inChat = turn ? nameInChat(turn, m.child) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !inChat.sectionNamed(found.label) ? pool : null;
         const among = wide?.children ?? roster;
         const where = (c: RosterChild) => (wide ? `${named(c)} in ${wide.sectionOf.get(c.id)}` : named(c));
         const hit = matchChild(among, m.child, how);
-        // The child the person's answer to Rahat's own offer picks ("yes", "roll 4"), when the name fits it.
-        const answer = turn ? answerTo(turn, m.child, offered.filter((c) => among.some((o) => o.id === c.id))) : null;
         if ("found" in hit && inSection.has(hit.found.id)) {
           asked.set(hit.found.id, { child: hit.found, status: m.status });
-          picked.push({ asked: m.child, child: hit.found, among, typed: how.typed ?? null, answered: answer?.id === hit.found.id });
+          picked.push({ asked: m.child, child: hit.found, among, typed: how.typed ?? null });
           continue;
         }
         // The child this Section's list alone would give first, then the others the name fits.
@@ -862,11 +759,6 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
           ...(here && "found" in here ? [here.found] : here && "several" in here ? here.several : []),
           ...("found" in hit ? [hit.found] : "several" in hit ? hit.several : []),
         ].filter((c, i, all) => all.findIndex((o) => o.id === c.id) === i);
-        if (answer && inSection.has(answer.id) && fits.some((c) => c.id === answer.id)) {
-          asked.set(answer.id, { child: answer, status: m.status });
-          picked.push({ asked: m.child, child: answer, among, typed: how.typed ?? null, answered: true });
-          continue;
-        }
         if (wide) wideUnclear = true;
         unclear.push(fits.length > 0 ? { asked: m.child, children: fits.map(where) } : { asked: m.child });
       }
