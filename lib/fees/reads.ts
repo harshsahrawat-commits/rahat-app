@@ -35,15 +35,15 @@ export const feesForPage = cache(async (slug: string): Promise<StaffActor | null
   return (await keepsFeesAt(actor)) ? actor : null;
 });
 
-export type CurrentSession = { id: string; name: string };
+export type CurrentSession = { id: string; name: string; startsOn: string };
 
 /** The school's current session, or null while it has none. */
 export async function readCurrentSession(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<CurrentSession | null> {
   const school = readData(await actor.supabase.from("schools").select("current_session_id").eq("id", actor.schoolId).maybeSingle());
   const id = school?.current_session_id;
   if (!id) return null;
-  const session = readData(await actor.supabase.from("academic_sessions").select("id, name").eq("id", id).eq("school_id", actor.schoolId).maybeSingle());
-  return session ? { id: session.id, name: session.name } : null;
+  const session = readData(await actor.supabase.from("academic_sessions").select("id, name, starts_on").eq("id", id).eq("school_id", actor.schoolId).maybeSingle());
+  return session ? { id: session.id, name: session.name, startsOn: session.starts_on } : null;
 }
 
 export type FeeHead = { id: string; name: string; chargedBy: "class" | "choice"; months: number[]; dueDay: number };

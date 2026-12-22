@@ -1,7 +1,7 @@
 // The Fee plan page's boxes (lib/fees/plan-form.ts): what Mr Arun types,
 // read the way the database will keep it, so a mistake comes back in words.
 import { describe, expect, it } from "vitest";
-import { amountFrom, dueDayFrom, monthsFrom, monthsWords, nameFrom, percentFrom, saveMark } from "./plan-form";
+import { amountFrom, dueDayFrom, firstMonthOf, monthsFrom, monthsWords, nameFrom, percentFrom, saveMark, yearMonths } from "./plan-form";
 
 describe("the Fee plan page's boxes", () => {
   it("reads tuition ₹5,000 typed any usual way, and refuses what is not an amount", () => {
@@ -34,15 +34,25 @@ describe("the Fee plan page's boxes", () => {
   });
 
   it("keeps transport's months in the school's year order, and needs at least one", () => {
-    expect(monthsFrom(["1", "4", "12", "4"])).toEqual([4, 12, 1]);
+    // The order the page lists them in, the school's own year, is kept.
+    expect(monthsFrom(["6", "12", "1", "6"])).toEqual([6, 12, 1]);
     expect(monthsFrom([])).toBeNull();
     expect(monthsFrom(["13"])).toBeNull();
   });
 
   it("says transport not charged in June as every month but June", () => {
-    expect(monthsWords([4, 5, 7, 8, 9, 10, 11, 12, 1, 2, 3])).toBe("Every month but Jun");
-    expect(monthsWords([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])).toBe("Every month");
-    expect(monthsWords([4, 10])).toBe("Apr, Oct");
+    expect(monthsWords([4, 5, 7, 8, 9, 10, 11, 12, 1, 2, 3], 4)).toBe("Every month but Jun");
+    expect(monthsWords([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 6)).toBe("Every month");
+  });
+
+  // Harsh, 22 December 2026: a school's session need not start on 1 April.
+  it("lists the months from the month the school's session starts", () => {
+    expect(yearMonths(6)).toEqual([6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5]);
+    expect(yearMonths(1)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(monthsWords([4, 10], 4)).toBe("Apr, Oct");
+    expect(monthsWords([4, 10], 6)).toBe("Oct, Apr");
+    expect(monthsWords([6, 7, 8, 9, 10, 11, 12, 1], 6)).toBe("Jun, Jul, Aug, Sep, Oct, Nov, Dec, Jan");
+    expect(firstMonthOf("2026-06-15")).toBe(6);
   });
 
   it("trims a head's name and refuses an empty one or one past 60 letters", () => {
