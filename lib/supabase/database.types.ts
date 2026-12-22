@@ -1541,11 +1541,15 @@ export type Database = {
       calendar_files: {
         Row: {
           content_type: string
+          erase_tries: number
+          erased_at: string | null
+          erasing_since: string | null
           file_id: string
           id: string
           n: number
           school_id: string
           session_id: string
+          sha256: string | null
           size_bytes: number
           storage_path: string
           uploaded_at: string
@@ -1553,11 +1557,15 @@ export type Database = {
         }
         Insert: {
           content_type: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
           file_id: string
           id?: string
           n: number
           school_id: string
           session_id: string
+          sha256?: string | null
           size_bytes: number
           storage_path: string
           uploaded_at?: string
@@ -1565,11 +1573,15 @@ export type Database = {
         }
         Update: {
           content_type?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
           file_id?: string
           id?: string
           n?: number
           school_id?: string
           session_id?: string
+          sha256?: string | null
           size_bytes?: number
           storage_path?: string
           uploaded_at?: string
@@ -10328,6 +10340,7 @@ export type Database = {
       requests: {
         Row: {
           about_on: string | null
+          about_pay: boolean
           about_section_id: string | null
           about_student_id: string | null
           asker_kind: string
@@ -10356,6 +10369,7 @@ export type Database = {
         }
         Insert: {
           about_on?: string | null
+          about_pay?: boolean
           about_section_id?: string | null
           about_student_id?: string | null
           asker_kind: string
@@ -10384,6 +10398,7 @@ export type Database = {
         }
         Update: {
           about_on?: string | null
+          about_pay?: boolean
           about_section_id?: string | null
           about_student_id?: string | null
           asker_kind?: string
@@ -13481,8 +13496,21 @@ export type Database = {
         Args: { p_class_level_id: string; p_scheme_id: string }
         Returns: string
       }
+      calendar_claim_read_planners: {
+        Args: { p_limit?: number }
+        Returns: {
+          page_id: string
+          storage_path: string
+        }[]
+      }
       // Called only inside the calendar's functions (no grant to anyone).
       calendar_closes_lesson: { Args: { p_day: string; p_lesson: string }; Returns: boolean }
+      calendar_planner_pages_erased: { Args: { p_pages: Json }; Returns: number }
+      calendar_planner_pages_read: { Args: { p_pages: Json }; Returns: number }
+      calendar_unrecorded_planner_pages: {
+        Args: { p_limit?: number }
+        Returns: string[]
+      }
       calendar_session_for_admin: {
         Args: { p_session: string }
         Returns: { ends_on: string; school_id: string; starts_on: string }[]
@@ -15272,7 +15300,6 @@ export type Database = {
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
-      office_takes_new_clerks: { Args: { p_staff: string; s: string }; Returns: undefined }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
@@ -15783,6 +15810,7 @@ export type Database = {
       rahat_stop_skill: { Args: { p_skill: string }; Returns: undefined }
       rahat_stop_task: { Args: { p_task: string }; Returns: undefined }
       rahat_take_back_reminder: { Args: { p_id: string }; Returns: boolean }
+      reads_salary_questions_today: { Args: { p_staff: string; s: string }; Returns: boolean }
       recheck_all: { Args: Record<PropertyKey, never>; Returns: Json }
       recheck_covers: { Args: { p_school: string }; Returns: Json }
       record_application_documents: {
@@ -16147,6 +16175,8 @@ export type Database = {
       }
       // Called only inside the requests' functions (no grant to anyone).
       // Kept by hand: empty when the signed-in person is neither side.
+      // Whom "Hand to" may offer on a department's open request (20261222060000).
+      request_hand_to_today: { Args: { p_request_id: string }; Returns: string[] }
       request_side_of_me: { Args: { p_request_id: string }; Returns: string | null }
       // Called only inside the requests' functions (no grant to anyone).
       request_staff_today: {
@@ -16183,6 +16213,7 @@ export type Database = {
       }
       // Kept by hand: the day counted up to, "close" and the source may be
       // left empty (the school year's last day, 5 days, none).
+      salary_question_contact: { Args: { p_asker: string; s: string }; Returns: string }
       save_attendance_rule: {
         Args: {
           p_class_level: string

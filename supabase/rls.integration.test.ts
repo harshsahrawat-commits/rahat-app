@@ -584,6 +584,16 @@ async function seedAll(): Promise<Seeded> {
   // owner connection with no signed-in caller, which staff_role_write_guard
   // exempts, exactly as the Rahat team creates a school's first admin.
   await addStaff(ADM, S1, "admin", "adm");
+  // Nobody joins the Office by themselves (audit F-167, 20261222050000): the
+  // admin adds each clerk, as Mrs Rao adds Mrs Gupta. School One's clerk is in
+  // its Office, which every case below that reads the office's work relies on.
+  await client.query(
+    `insert into department_members (school_id, department_id, staff_id)
+     select $1, d.id, st.id from departments d
+     join staff st on st.school_id = d.school_id and st.user_id = $2
+     where d.school_id = $1 and d.built_in_key = 'office'`,
+    [S1, OFF],
+  );
 
   // ── the shipped role vocabulary NO LONGER CONTAINS 'parent' ────────────────
   // Migration 20260801220000 deletes the global 'parent' role row and installs
@@ -18093,6 +18103,200 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mrs Rao's year planner is erased once she saves its days, and one never saved 30 days after it arrived; each page keeps its record with the fingerprint, never its contents (audit F-096, 20261222070000)", async () => {
+      await inTx(async (as) => {
+        const folder = `${S1}/calendars/${s.sess1}/`;
+        const put = (name: string, type: string, size: number) =>
+          client.query("insert into storage.objects (bucket_id, name, metadata) values ('school-guides', $1, $2)", [
+            name,
+            JSON.stringify({ mimetype: type, size }),
+          ]);
+        const saved = randomUUID(); // Mrs Rao's planner of 10 Dec, two pages: she saves its days
+        const later = randomUUID(); // read today, its days not saved yet
+        const old = randomUUID(); // arrived 40 days ago, its days never saved
+        const aged = randomUUID(); // arrived 30 days 12 hours ago, its days never saved: just past the 30 days
+        const young = randomUUID(); // arrived 29 days 12 hours ago, its days never saved: just inside the 30 days
+        await as(null);
+        await put(`${folder}${saved}-1.pdf`, "application/pdf", 90000);
+        await put(`${folder}${saved}-2.png`, "image/png", 3000);
+        await put(`${folder}${later}-1.pdf`, "application/pdf", 5000);
+        await put(`${folder}${old}-1.jpg`, "image/jpeg", 4000);
+        await put(`${folder}${aged}-1.pdf`, "application/pdf", 4000);
+        await put(`${folder}${young}-1.pdf`, "application/pdf", 4000);
+        await as(ADM);
+        for (const f of [saved, later, old, aged, young]) await rowOf("select record_calendar_file($1, $2) as n", [s.sess1, f]);
+        await startWeek();
+        const [diwali] = await saveDays([day()], saved);
+        await as(null);
+        // The guard keeps a page's arrival fixed: the test steps round it to make one 40 days old.
+        await client.query("alter table calendar_files disable trigger calendar_files_guard");
+        await client.query("update calendar_files set uploaded_at = now() - interval '40 days' where file_id = $1", [old]);
+        await client.query("update calendar_files set uploaded_at = now() - interval '30 days 12 hours' where file_id = $1", [aged]);
+        await client.query("update calendar_files set uploaded_at = now() - interval '29 days 12 hours' where file_id = $1", [young]);
+        await client.query("alter table calendar_files enable trigger calendar_files_guard");
+        const page = async (file: string, n = 1) =>
+          (await rowOf<{ id: string }>("select id from calendar_files where file_id = $1 and n = $2", [file, n])).id;
+        const CLAIM = "select page_id, storage_path from calendar_claim_read_planners()";
+        const claim = async () =>
+          (await client.query<{ storage_path: string }>(CLAIM)).rows.map((r) => r.storage_path).sort();
+        // Only the planner whose days were saved and those more than 30 days old (30 and a half, 40, not 29 and a half);
+        // asked again before their bytes are confirmed gone, the same pages.
+        const due = [`${folder}${saved}-1.pdf`, `${folder}${saved}-2.png`, `${folder}${old}-1.jpg`, `${folder}${aged}-1.pdf`].sort();
+        expect(await claim()).toEqual(due);
+        expect(await claim()).toEqual(due);
+        // Nobody signed in claims or confirms, the admin included.
+        await as(ADM);
+        expect((await attempt(CLAIM))?.message).toMatch(/permission denied/i);
+        expect((await attempt("select calendar_planner_pages_erased('[]'::jsonb)"))?.message).toMatch(/permission denied/i);
+        // The admin still reads every page's record, and sees which are being erased.
+        const mine = await client.query<{ file_id: string; claimed: boolean }>(
+          "select file_id, erasing_since is not null as claimed from calendar_files where session_id = $1",
+          [s.sess1],
+        );
+        expect(mine.rows.filter((r) => r.claimed).map((r) => r.file_id).sort()).toEqual([saved, saved, old, aged].sort());
+        expect(mine.rows.find((r) => r.file_id === later)?.claimed).toBe(false);
+        expect(mine.rows.find((r) => r.file_id === young)?.claimed).toBe(false);
+        await as(null);
+        // Rahat's server confirms what it removed, each page with the fingerprint of its bytes;
+        // a page already gone comes with none. A page not claimed, a bad fingerprint and
+        // anything that is not a page are passed over.
+        const fp1 = "a".repeat(64);
+        const fp2 = "0123456789abcdef".repeat(4);
+        // The fingerprint is recorded as the bytes are read, before they are removed, once only: a
+        // page not claimed, a bad fingerprint, a page already recorded and anything else is passed over.
+        const READ = "select calendar_planner_pages_read($1::jsonb) as n";
+        const recorded = [
+          { page: await page(saved, 1), sha256: fp1 },
+          { page: await page(saved, 2), sha256: fp2 },
+          { page: await page(later), sha256: fp1 },
+          { page: await page(old), sha256: "not-a-fingerprint" },
+          { page: "not-a-page", sha256: fp1 },
+          "x",
+        ];
+        expect((await rowOf<{ n: number }>(READ, [JSON.stringify(recorded)])).n).toBe(2);
+        expect((await rowOf<{ n: number }>(READ, [JSON.stringify([{ page: await page(saved, 1), sha256: fp2 }])])).n).toBe(0);
+        await as(ADM);
+        expect((await attempt(READ, [JSON.stringify([])]))?.message).toMatch(/permission denied/i);
+        await as(null);
+        const ERASED = "select calendar_planner_pages_erased($1::jsonb) as n";
+        // The confirming call may come with another fingerprint or none: the one recorded first stays.
+        const pages = [
+          { page: await page(saved, 1), sha256: "b".repeat(64) },
+          { page: await page(saved, 2), sha256: null },
+          { page: await page(old), sha256: null },
+          { page: await page(aged), sha256: null },
+          { page: await page(later), sha256: fp1 },
+          { page: "not-a-page", sha256: fp1 },
+          "x",
+        ];
+        expect((await rowOf<{ n: number }>(ERASED, [JSON.stringify(pages)])).n).toBe(4);
+        expect((await rowOf<{ n: number }>(ERASED, [JSON.stringify(pages)])).n).toBe(0);
+        expect(await claim()).toEqual([]);
+        // The record stays: which page, its type and size, when and by whom, and the fingerprint.
+        const kept = await client.query<{ n: number; content_type: string; size_bytes: number; by: boolean; erased: boolean; sha256: string | null }>(
+          `select n, content_type, size_bytes, uploaded_by is not null as by, erased_at is not null as erased, sha256
+             from calendar_files where file_id = any($1) order by file_id = $2 desc, n`,
+          [[saved, old], saved],
+        );
+        expect(kept.rows).toEqual([
+          { n: 1, content_type: "application/pdf", size_bytes: 90000, by: true, erased: true, sha256: fp1 },
+          { n: 2, content_type: "image/png", size_bytes: 3000, by: true, erased: true, sha256: fp2 },
+          { n: 1, content_type: "image/jpeg", size_bytes: 4000, by: true, erased: true, sha256: null },
+        ]);
+        // And the days read from the planner stay in the calendar.
+        expect((await rowOf<{ f: string }>("select source_file_id as f from calendar_days where id = $1", [diwali])).f).toBe(saved);
+        // An erased page never changes again, and a page is claimed only whole, for everyone, the owner included.
+        const fixed = [
+          ["update calendar_files set sha256 = $2 where id = $1", [await page(saved, 1), fp2]],
+          ["update calendar_files set sha256 = $2 where id = $1", [await page(later), fp2]],
+          ["update calendar_files set erased_at = now() where id = $1", [await page(saved, 1)]],
+          ["update calendar_files set erasing_since = null where id = $1", [await page(old)]],
+          ["update calendar_files set erased_at = now() where id = $1", [await page(later)]],
+          ["update calendar_files set erasing_since = now(), size_bytes = 1 where id = $1", [await page(later)]],
+        ] as const;
+        for (const [sql, params] of fixed) expect((await attempt(sql, [...params]))?.hint, sql).toBe("calendar_row_fixed");
+        // Mrs Rao saves the days of the planner she read today: it goes on the next run.
+        await as(ADM);
+        await saveDays([day({ name: "Holi", starts_on: "2027-03-22", ends_on: "2027-03-22" })], later);
+        await as(null);
+        expect(await claim()).toEqual([`${folder}${later}-1.pdf`]);
+      });
+    });
+
+    it("a planner page that keeps failing to erase never holds the others back, and a page that reached the folder but was never recorded is removed 30 days after it arrived (audit F-096, 20261222070000)", async () => {
+      await inTx(async (as) => {
+        const folder = `${S1}/calendars/${s.sess1}/`;
+        const put = (name: string, bucket = "school-guides", daysAgo = 0) =>
+          client.query(
+            "insert into storage.objects (bucket_id, name, metadata, created_at) values ($1, $2, $3, now() - $4::numeric * interval '1 day')",
+            [bucket, name, JSON.stringify({ mimetype: "application/pdf", size: 5000 }), daysAgo],
+          );
+        const [a, b, c] = [randomUUID(), randomUUID(), randomUUID()];
+        await as(null);
+        for (const f of [a, b, c]) await put(`${folder}${f}-1.pdf`, "school-guides", 40);
+        await as(ADM);
+        for (const f of [a, b, c]) await rowOf("select record_calendar_file($1, $2) as n", [s.sess1, f]);
+        await as(null);
+        await client.query("alter table calendar_files disable trigger calendar_files_guard");
+        await client.query("update calendar_files set uploaded_at = now() - interval '40 days' where file_id = any($1)", [[a, b, c]]);
+        await client.query("alter table calendar_files enable trigger calendar_files_guard");
+        const tries = async () =>
+          Object.fromEntries(
+            (await client.query<{ file_id: string; erase_tries: number }>("select file_id, erase_tries from calendar_files where file_id = any($1)", [[a, b, c]])).rows.map(
+              (r) => [r.file_id, r.erase_tries],
+            ),
+          );
+        const one = async () =>
+          (await rowOf<{ storage_path: string }>("select storage_path from calendar_claim_read_planners(1)")).storage_path;
+        // The first run claims all three and answers one; the next runs answer the pages tried
+        // least, so a page whose removal keeps failing does not come back until the others had a go.
+        const first = await one();
+        const second = await one();
+        const third = await one();
+        expect(new Set([first, second, third]).size).toBe(3);
+        expect(Object.values(await tries()).sort()).toEqual([1, 1, 1]);
+        expect(await one()).toBe(first);
+        expect(Object.values(await tries()).sort()).toEqual([1, 1, 2]);
+        // A try is counted only on a claimed page not yet erased, one at a time and nothing
+        // else with it, for everyone, the owner included.
+        const later = randomUUID();
+        await put(`${folder}${later}-1.pdf`);
+        await as(ADM);
+        await rowOf("select record_calendar_file($1, $2) as n", [s.sess1, later]);
+        await as(null);
+        const idOf = async (file: string) => (await rowOf<{ id: string }>("select id from calendar_files where file_id = $1", [file])).id;
+        await rowOf("select calendar_planner_pages_erased($1::jsonb) as n", [JSON.stringify([{ page: await idOf(a), sha256: null }])]);
+        const refused = [
+          ["update calendar_files set erase_tries = erase_tries + 1 where id = $1", [await idOf(later)]],
+          ["update calendar_files set erase_tries = erase_tries + 1 where id = $1", [await idOf(a)]],
+          ["update calendar_files set erase_tries = erase_tries + 2 where id = $1", [await idOf(b)]],
+          ["update calendar_files set erase_tries = erase_tries - 1 where id = $1", [await idOf(b)]],
+          ["update calendar_files set erase_tries = erase_tries + 1, size_bytes = 1 where id = $1", [await idOf(b)]],
+        ] as const;
+        for (const [sql, params] of refused) expect((await attempt(sql, [...params]))?.hint, sql).toBe("calendar_row_fixed");
+        // Pages in the session's folder that were never recorded: an upload that stopped before
+        // Rahat read it (40 days ago), one still arriving (today), and the recorded pages.
+        // Only the 40- and 30.5-day-old ones are listed: never one recorded, one under 30 days old (29.5 or today), the welcome
+        // guide's files, or another bucket's.
+        const stray = `${folder}${randomUUID()}-1.pdf`;
+        await put(stray, "school-guides", 40);
+        const justPast = `${folder}${randomUUID()}-1.pdf`; // 30 and a half days: listed too
+        await put(justPast, "school-guides", 30.5);
+        await put(`${folder}${randomUUID()}-3.pdf`, "school-guides", 29.5); // 29 and a half days: not yet
+        await put(`${folder}${randomUUID()}-2.png`);
+        await put(`${S1}/guide/book-list.pdf`, "school-guides", 40);
+        await put(`${S1}/calendars/notes.pdf`, "workspace-files", 40);
+        const UNRECORDED = "select calendar_unrecorded_planner_pages() as name";
+        expect((await client.query<{ name: string }>(UNRECORDED)).rows.map((r) => r.name).sort()).toEqual([stray, justPast].sort());
+        // Once the clock removed them through the Storage API, they are listed no more.
+        await client.query("delete from storage.objects where name = any($1)", [[stray, justPast]]);
+        expect((await client.query(UNRECORDED)).rowCount).toBe(0);
+        // Nobody signed in asks for the list, the admin included.
+        await as(ADM);
+        expect((await attempt(UNRECORDED))?.message).toMatch(/permission denied/i);
+      });
+    });
+
     it("the school's staff read the whole calendar; another school's staff and parents read none of its tables; anon reads nothing", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -18208,6 +18412,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
       for (const fn of ["calendar_row_guard()", "calendar_session_for_admin(uuid)", "calendar_started(uuid)"]) {
         for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+      // Erasing a planner read in (20261222070000): Rahat's server alone.
+      for (const fn of ["calendar_claim_read_planners(integer)", "calendar_planner_pages_read(jsonb)", "calendar_planner_pages_erased(jsonb)", "calendar_unrecorded_planner_pages(integer)"]) {
+        expect(await can("service_role", fn), fn).toBe(true);
+        expect(await can("authenticated", fn), fn).toBe(false);
+        expect(await can("anon", fn), fn).toBe(false);
       }
     });
   });
@@ -36362,14 +36572,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     };
 
     type World = { adm: string; clk: string; acc: string; acc2: string; office: string; finance: string; hr: string };
-    /** On the owner connection inside inTx: the school, its admin, a clerk and two teachers. */
+    /**
+     * On the owner connection inside inTx: the school, its admin, a clerk and two teachers. The admin then adds the
+     * clerk to the Office, because nobody joins it by themselves (audit F-167, 20261222050000).
+     */
     async function school(): Promise<World> {
       await client.query("insert into schools (id, slug, name) values ($1, 'departments', 'Department School')", [S3]);
       await addStaff(A1, S3, "admin", "d1adm");
       await addStaff(CLK, S3, "office", "d1clk");
       await addStaff(ACC, S3, "teacher", "d1acc");
       await addStaff(ACC2, S3, "teacher", "d1acc2");
-      return {
+      const w = {
         adm: await staffOf(A1),
         clk: await staffOf(CLK),
         acc: await staffOf(ACC),
@@ -36378,6 +36591,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         finance: await dept("finance"),
         hr: await dept("hr"),
       };
+      await client.query("insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3)", [S3, w.office, w.clk]);
+      return w;
     }
     const ADD = "insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3) returning id";
     const add = (department: string, staff: string) => insId(ADD, [S3, department, staff]);
@@ -36391,7 +36606,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ]);
     const switchOn = (department: string) => client.query("update departments set is_on = true where id = $1", [department]);
     /**
-     * On the owner connection: the clerk, who joined the Office with their kind (20261122040000), is taken out, so the
+     * On the owner connection: the clerk, whom the admin added to the Office in school(), is taken out, so the
      * admin is its only member. Set-up, not a removal: it leaves no line in the ledger (department_member_removed_line),
      * so a case may still delete the school, which the append-only ledger would refuse once it held a line.
      */
@@ -36401,22 +36616,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("alter table department_members enable trigger department_members_removed_line");
     };
 
-    it("every school starts with Rahat's nine, all off but the Office once it has an admin, who is in it; a later admin joins it too", async () => {
-      await inTx(async () => {
+    it("every school starts with Rahat's nine, all off but the Office once it has an admin, who is in it; nobody else joins the Office by themselves (audit F-167, 20261222050000)", async () => {
+      await inTx(async (as) => {
         // The two schools made before any staff existed: the list is there for both.
         for (const sch of [S1, S2]) {
           const rows = (await client.query<{ built_in_key: string }>("select built_in_key from departments where school_id = $1 order by sort_order", [sch])).rows;
           expect(rows.map((r) => r.built_in_key), sch).toEqual(KEYS);
         }
-        // School 1's admin was added after its office clerk: both are in the Office, and it is on.
+        // School 1's admin is in its Office, and it is on.
         const office1 = await dept("office", S1);
         expect(await isOn(office1)).toBe(true);
-        expect(await membersOf(office1)).toEqual(expect.arrayContaining([await staffOf(ADM, S1), await staffOf(OFF, S1)]));
-        // School 2 has no admin and nobody who admits children yet: its Office waits, switched off, never empty and on.
+        expect(await membersOf(office1)).toContain(await staffOf(ADM, S1));
+        // School 2 has no admin yet: its Office waits, switched off, never empty and on.
         const office2 = await dept("office", S2);
         expect([await isOn(office2), await membersOf(office2)]).toEqual([false, []]);
 
-        const w = await school();
+        // A new school, its admin, a clerk and two teachers, before the admin adds anyone to the Office.
+        await client.query("insert into schools (id, slug, name) values ($1, 'departments', 'Department School')", [S3]);
+        // An admin who has already left, loaded first (as a school's import loads its leavers): the Office,
+        // still off, takes nobody who has gone and stays off, and loading them goes through.
+        const GONE = "00000000-d1d1-d1d1-d1d1-000000000010";
+        await client.query("insert into auth.users (id, email) values ($1, 'd1gone@example.test')", [GONE]);
+        await client.query(
+          `insert into staff (id, school_id, user_id, role, full_name, email, joined_on, left_on)
+           values (gen_random_uuid(), $1, $2, 'admin', 'd1gone', 'd1gone@example.test', ${TODAY} - 100, ${TODAY} - 10)`,
+          [S3, GONE],
+        );
+        expect([await isOn(await dept("office")), await membersOf(await dept("office"))]).toEqual([false, []]);
+        await addStaff(A1, S3, "admin", "d1adm");
+        await addStaff(CLK, S3, "office", "d1clk");
+        await addStaff(ACC, S3, "teacher", "d1acc");
+        await addStaff(ACC2, S3, "teacher", "d1acc2");
+        const [adm, clk, acc, office, finance] = [await staffOf(A1), await staffOf(CLK), await staffOf(ACC), await dept("office"), await dept("finance")];
         const all = (
           await client.query<{ built_in_key: string; name: string; is_on: boolean; work_goes_to: string | null }>(
             "select built_in_key, name, is_on, work_goes_to from departments where school_id = $1 order by sort_order",
@@ -36427,30 +36658,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(all.map((d) => d.name)).toEqual(["Office", "Finance", "HR", "Medical", "Sports", "Exam cell", "Transport", "Library", "IT"]);
         expect(all.filter((d) => d.is_on).map((d) => d.built_in_key)).toEqual(["office"]);
         expect(all.every((d) => d.work_goes_to === null)).toBe(true);
-        // The admin is in the Office from the day they became one, and the clerk, added after on a kind that
-        // admits children, joins it too (20261122040000, #929); the teachers do not. Finance ships its
-        // "Payslips" job, held by nobody yet.
-        expect(await membersOf(w.office)).toEqual([w.adm, w.clk].sort());
+        // The first admin is in the Office from the day they became one. The clerk, though their kind admits
+        // children, is not: the admin adds each clerk. Finance ships its "Payslips" job, held by nobody yet.
+        expect(await membersOf(office)).toEqual([adm]);
         expect(
-          (await client.query("select built_in_key, name, retired_at from department_jobs where department_id = $1", [w.finance])).rows,
+          (await client.query("select built_in_key, name, retired_at from department_jobs where department_id = $1", [finance])).rows,
         ).toEqual([{ built_in_key: "payslips", name: "Payslips", retired_at: null }]);
         expect((await client.query("select 1 from department_member_jobs where school_id = $1", [S3])).rowCount).toBe(0);
-        // A second admin joins the Office. Nobody else is added with them: once the Office is on, who is in it
-        // is the admin's to decide.
+        // A second admin is not added either: once the Office is on, who is in it is the admin's to decide.
         await addStaff(A2, S3, "admin", "d1adm2");
         const adm2 = await staffOf(A2);
-        expect(await membersOf(w.office)).toEqual([w.adm, w.clk, adm2].sort());
-        // The admin takes the clerk out of the Office...
-        await client.query("delete from department_members where department_id = $1 and staff_id = $2", [w.office, w.clk]);
-        expect(await membersOf(w.office)).toEqual([w.adm, adm2].sort());
-        // ...and a teacher made an admin later joins without bringing the clerk back. Their kind is what
-        // changes: the role follows it.
-        await client.query("update staff set kind_id = (select id from staff_kinds where school_id = $2 and built_in_key = 'admin') where id = $1", [w.acc, S3]);
-        expect(one(await client.query<{ role: string }>("select role from staff where id = $1", [w.acc])).role).toBe("admin");
-        expect(await membersOf(w.office)).toEqual([w.adm, adm2, w.acc].sort());
-        // An admin already in the Office is not added twice when their row is written again.
-        await client.query("update staff set full_name = 'Renamed' where id = $1", [w.acc]);
-        expect((await membersOf(w.office)).filter((id) => id === w.acc)).toHaveLength(1);
+        expect(await membersOf(office)).toEqual([adm]);
+        // Nor is a teacher made an admin later. Their kind is what changes: the role follows it.
+        await client.query("update staff set kind_id = (select id from staff_kinds where school_id = $2 and built_in_key = 'admin') where id = $1", [acc, S3]);
+        expect(one(await client.query<{ role: string }>("select role from staff where id = $1", [acc])).role).toBe("admin");
+        expect(await membersOf(office)).toEqual([adm]);
+        // So the first admin hands the Office over by hand: while she is its only member, her last day is refused,
+        // though two other admins stay, because the Office would have nobody from the day after.
+        const leaves = `update staff set left_on = ${TODAY} + 5 where id = $1`;
+        await as(A1);
+        expect(await refusal(leaves, [adm])).toEqual({ hint: "department_would_be_empty", department: "Office", from: await day(6) });
+        await as(null);
+        // The admin adds the clerk and the second admin, and they are in it.
+        await client.query("insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3), ($1, $2, $4)", [S3, office, clk, adm2]);
+        expect(await membersOf(office)).toEqual([adm, clk, adm2].sort());
+        // With them in it, the same last day goes through, and the Office stays on.
+        await as(A1);
+        await client.query(leaves, [adm]);
+        await as(null);
+        expect(await isOn(office)).toBe(true);
+        // The first admin's row written again adds nobody and nobody twice.
+        await client.query("update staff set full_name = 'Renamed' where id = $1", [adm]);
+        expect(await membersOf(office)).toEqual([adm, clk, adm2].sort());
       });
     });
 
@@ -36887,12 +37126,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("staff who admit children join the Office when they arrive or their kind changes to one that does; someone the admin took out stays out (20261122040000, #929)", async () => {
+    it("nobody joins the Office by themselves: the admin adds each clerk, who from then on reads families' messages to the office (audit F-167, 20261222050000)", async () => {
       await inTx(async (as) => {
+        // Mrs Rao (admin, A1) and the clerk she already added to the Office, with two teachers.
         const w = await school();
         const kind = (key: string) => insId("select id from staff_kinds where school_id = $1 and built_in_key = $2", [S3, key]);
-        const office = await kind("office");
-        const teacher = await kind("teacher");
         const setKind = (staff: string, k: string) => client.query("update staff set kind_id = $2 where id = $1", [staff, k]);
         const placesOf = async (staff: string) =>
           (await client.query<{ valid_from: string; valid_to: string | null }>(
@@ -36901,59 +37139,90 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           )).rows;
         const today = await day(0);
 
-        // The clerk joined from the day they were added; the teachers did not.
-        expect(await placesOf(w.clk)).toEqual([{ valid_from: today, valid_to: null }]);
+        // Mrs Gupta joins the staff on the Office kind, which admits children: Rahat does not add her to the Office.
+        const GUP = "00000000-d1d1-d1d1-d1d1-000000000006";
+        await addStaff(GUP, S3, "office", "d1gupta");
+        const gupta = await staffOf(GUP);
+        expect(await placesOf(gupta)).toEqual([]);
+        // Mrs Rao gives her "admit children" by hand: still not.
+        await client.query(
+          "insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pupils.admit', true, 'school', $3)",
+          [S3, gupta, today],
+        );
+        expect(await placesOf(gupta)).toEqual([]);
+        // Nor does a teacher moved to the Office kind join, nor one on a kind of the school's own once it is given
+        // "admits children".
+        await setKind(w.acc, await kind("office"));
         expect(await placesOf(w.acc)).toEqual([]);
-        // A teacher moved to the Office kind joins from that day; a kind change that does not admit children adds nobody.
-        await setKind(w.acc, office);
-        expect(await placesOf(w.acc)).toEqual([{ valid_from: today, valid_to: null }]);
-        await setKind(w.acc2, await kind("counselor"));
+        const admissions = await insId("insert into staff_kinds (school_id, name, codes) values ($1, 'Admissions', '{pupils.details}') returning id", [S3]);
+        await setKind(w.acc2, admissions);
+        await client.query("update staff_kinds set codes = array['pupils.details', 'pupils.admit'] where id = $1", [admissions]);
         expect(await placesOf(w.acc2)).toEqual([]);
 
-        // A place the admin ended keeps them out: back to a teacher and to the Office again adds no second place.
-        await client.query("update department_members set valid_to = $3 where department_id = $1 and staff_id = $2", [w.office, w.acc, today]);
-        await setKind(w.acc, teacher);
-        await setKind(w.acc, office);
-        expect(await placesOf(w.acc)).toEqual([{ valid_from: today, valid_to: today }]);
+        // A parent asks the office which bus her daughter takes. The clerk in the Office reads it; Mrs Gupta does not.
+        const PARG = "00000000-d1d1-d1d1-d1d1-00000000000a";
+        await addParentUser(PARG, "d1parent");
+        const child = await insId("insert into students (school_id, full_name) values ($1, 'D1 Child') returning id", [S3]);
+        const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'D1 Parent', $2) returning id", [S3, PARG]);
+        await client.query(
+          "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+          [S3, child, guardian, PARG],
+        );
+        await as(PARG);
+        const question = one(
+          await client.query<{ request_id: string }>(
+            "select * from send_request($1, gen_random_uuid(), 'parent', 'office', null, 'question', 'The bus', 'Which bus does my daughter take?', $2, null, null, null, null, false)",
+            [S3, child],
+          ),
+        ).request_id;
+        const reads = async (uid: string) => {
+          await as(uid);
+          const n = (await client.query("select 1 from requests where id = $1", [question])).rowCount;
+          await as(null);
+          return n;
+        };
+        expect([await reads(CLK), await reads(GUP)]).toEqual([1, 0]);
+        // Mrs Rao adds Mrs Gupta to the Office on the Departments page: from today she is in it and reads the question.
+        await as(A1);
+        await add(w.office, gupta);
+        await as(null);
+        expect(await placesOf(gupta)).toEqual([{ valid_from: today, valid_to: null }]);
+        expect(await reads(GUP)).toBe(1);
 
-        // A place removed before it began (Remove on the Departments page, as the admin) leaves its line in the
-        // events ledger, written by the database in the same transaction, with who removed it...
+        // Another clerk joining the staff adds nobody, and those already in the Office stay.
+        const before = await membersOf(w.office);
+        expect(before).toEqual([w.adm, w.clk, gupta].sort());
+        await addStaff("00000000-d1d1-d1d1-d1d1-000000000007", S3, "office", "d1clk3");
+        expect(await membersOf(w.office)).toEqual(before);
+        // A school whose Office is still off: its clerk arrives first and waits; its first admin switches the Office on
+        // and is its only member, until the admin adds the clerk.
+        await addStaff("00000000-d1d1-d1d1-d1d1-000000000008", S2, "office", "d1clk4");
+        const office2 = await dept("office", S2);
+        expect([await isOn(office2), await membersOf(office2)]).toEqual([false, []]);
+        await addStaff("00000000-d1d1-d1d1-d1d1-000000000009", S2, "admin", "d1adm4");
+        expect([await isOn(office2), await membersOf(office2)]).toEqual([true, [await staffOf("00000000-d1d1-d1d1-d1d1-000000000009", S2)]]);
+
+        // A place the admin removes (Remove on the Departments page) still leaves its line in the events ledger,
+        // written by the database in the same transaction, with who removed it.
         const removedLines = (staff: string) =>
           client.query<{ actor_id: string | null; payload: Record<string, unknown> }>(
             "select actor_id, payload from events where school_id = $1 and action = 'department.member_removed' and payload->>'staffId' = $2",
             [S3, staff],
           );
-        const clkPlace = await insId("select id from department_members where department_id = $1 and staff_id = $2", [w.office, w.clk]);
+        const guptaPlace = await insId("select id from department_members where department_id = $1 and staff_id = $2", [w.office, gupta]);
         await as(A1);
-        expect((await client.query("delete from department_members where id = $1", [clkPlace])).rowCount).toBe(1);
+        expect((await client.query("delete from department_members where id = $1", [guptaPlace])).rowCount).toBe(1);
         await as(null);
-        expect((await removedLines(w.clk)).rows).toEqual([
-          { actor_id: w.adm, payload: { departmentId: w.office, staffId: w.clk, from: today, to: null } },
+        expect((await removedLines(gupta)).rows).toEqual([
+          { actor_id: w.adm, payload: { departmentId: w.office, staffId: gupta, from: today, to: null } },
         ]);
-        // ...and that keeps them out too...
-        await setKind(w.clk, teacher);
-        await setKind(w.clk, office);
-        expect(await placesOf(w.clk)).toEqual([]);
-        // ...while a removal of a place in another department does not count against the Office.
-        const CLK2 = "00000000-d1d1-d1d1-d1d1-000000000006";
-        await client.query("update staff set kind_id = $2 where id = $1", [w.acc2, teacher]);
-        const financePlace = await addFrom(w.finance, w.acc2, await day(5));
-        await client.query("delete from department_members where id = $1", [financePlace]);
-        expect((await removedLines(w.acc2)).rows).toEqual([
-          { actor_id: null, payload: { departmentId: w.finance, staffId: w.acc2, from: await day(5), to: null } },
-        ]);
-        await setKind(w.acc2, office);
-        expect(await placesOf(w.acc2)).toHaveLength(1);
-        // Only the database writes that line: a member of staff cannot write one through the API to keep a colleague
-        // out (the reviewer's case on #959), while any other line still goes in, and the colleague joins with their kind.
-        const target = await insId(
-          "insert into staff (school_id, full_name, role, kind_id) values ($1, 'Kept Out', 'teacher', $2) returning id",
-          [S3, teacher],
-        );
+        expect(await reads(GUP)).toBe(0);
+        // Only the database writes that line: a member of staff cannot write one through the API (the reviewer's
+        // case on #959), while any other line still goes in.
         await as(ACC);
         const forged = await attempt(
           "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'department_member', gen_random_uuid(), 'department.member_removed', jsonb_build_object('departmentId', $2::uuid, 'staffId', $3::uuid))",
-          [S3, w.office, target],
+          [S3, w.office, w.acc2],
         );
         expect([forged?.code, forged?.message]).toEqual(["42501", "only the database records that a place in a department was removed"]);
         expect(
@@ -36963,75 +37232,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ),
         ).toBeNull();
         await as(null);
-        expect((await removedLines(target)).rows).toEqual([]);
-        await setKind(target, office);
-        expect(await placesOf(target)).toEqual([{ valid_from: today, valid_to: null }]);
-
-        // Someone added before their joining day, and someone whose last day is already set, both join today.
-        const later = await insId(
-          "insert into staff (school_id, full_name, role, kind_id, joined_on) values ($1, 'Joins Later', 'office', $2, $3) returning id",
-          [S3, office, await day(10)],
-        );
-        // The place begins today with no last day, as one added by hand does; the person counts from their joining day.
-        expect(await placesOf(later)).toEqual([{ valid_from: today, valid_to: null }]);
-        const leaving = await insId(
-          "insert into staff (school_id, full_name, role, kind_id, joined_on, left_on) values ($1, 'Leaves Soon', 'office', $2, $3, $4) returning id",
-          [S3, office, await day(-30), await day(9)],
-        );
-        expect(await placesOf(leaving)).toEqual([{ valid_from: today, valid_to: null }]);
-        // Their joining day moved earlier and their last day put back: the place needs no change, as they count by
-        // those days (the self-check's case: a place that copied the days kept the old ones).
-        await client.query("update staff set joined_on = $2 where id = $1", [later, today]);
-        await client.query("update staff set left_on = null where id = $1", [leaving]);
-        expect(await placesOf(later)).toEqual([{ valid_from: today, valid_to: null }]);
-        expect(await placesOf(leaving)).toEqual([{ valid_from: today, valid_to: null }]);
-        // A last day set later still ends the place, as for anyone (staff_left_ends_departments).
-        await client.query("update staff set left_on = $2 where id = $1", [leaving, await day(5)]);
-        expect(await placesOf(leaving)).toEqual([{ valid_from: today, valid_to: await day(5) }]);
-
-        // Someone whose admitting is taken away for the whole school does not join, nor does someone who has left.
-        await addStaff(CLK2, S3, "teacher", "d1clk2");
-        const clk2 = await staffOf(CLK2);
-        await client.query(
-          "insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pupils.admit', false, 'school', $3)",
-          [S3, clk2, today],
-        );
-        await setKind(clk2, office);
-        expect(await placesOf(clk2)).toEqual([]);
-        const gone = await insId(
-          "insert into staff (school_id, full_name, role, joined_on, left_on) values ($1, 'Left Before', 'teacher', $2, $3) returning id",
-          [S3, await day(-30), await day(-1)],
-        );
-        await setKind(gone, office);
-        expect(await placesOf(gone)).toEqual([]);
-
-        // A kind of the school's own given "admits children" brings the people on it, once; one that already had it does nothing more.
-        const admissions = await insId("insert into staff_kinds (school_id, name, codes) values ($1, 'Admissions', '{pupils.details}') returning id", [S3]);
-        const ADM3 = "00000000-d1d1-d1d1-d1d1-000000000009";
-        await addStaff(ADM3, S3, "teacher", "d1adm3");
-        const adm3 = await staffOf(ADM3);
-        await setKind(adm3, admissions);
-        expect(await placesOf(adm3)).toEqual([]);
-        await client.query("update staff_kinds set codes = array['pupils.details', 'pupils.admit'] where id = $1", [admissions]);
-        expect(await placesOf(adm3)).toEqual([{ valid_from: today, valid_to: null }]);
-        await client.query("update department_members set valid_to = $3 where department_id = $1 and staff_id = $2", [w.office, adm3, today]);
-        await client.query("update staff_kinds set codes = array['pupils.admit'] where id = $1", [admissions]);
-        expect(await placesOf(adm3)).toEqual([{ valid_from: today, valid_to: today }]);
-
-        // The catch-up joins someone already on such a kind who never had a place, and nobody else.
-        await client.query("alter table staff disable trigger staff_clerk_joins_office_insert");
-        await addStaff("00000000-d1d1-d1d1-d1d1-000000000007", S3, "office", "d1clk3");
-        await client.query("alter table staff enable trigger staff_clerk_joins_office_insert");
-        const clk3 = await staffOf("00000000-d1d1-d1d1-d1d1-000000000007");
-        expect(await placesOf(clk3)).toEqual([]);
-        const before = await membersOf(w.office);
-        await client.query("select public.office_takes_new_clerks($1, null)", [S3]);
-        expect(await membersOf(w.office)).toEqual([...before, clk3].sort());
-
-        // A school whose Office is still off gains nobody: it waits for its first admin, as before.
-        await addStaff("00000000-d1d1-d1d1-d1d1-000000000008", S2, "office", "d1clk4");
-        const office2 = await dept("office", S2);
-        expect([await isOn(office2), await membersOf(office2)]).toEqual([false, []]);
+        expect((await removedLines(w.acc2)).rows).toEqual([]);
       });
     });
   });
@@ -37365,7 +37566,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         finance: await dept("finance"),
         hr: await dept("hr"),
       };
-      // The clerk joined the Office with their kind (20261122040000, #929).
+      // The admin adds the clerk to the Office: nobody joins it by themselves (audit F-167, 20261222050000).
+      await add(w.office, w.clk);
       await add(w.finance, w.kap);
       await client.query("update departments set is_on = true where id = $1", [w.finance]);
       return w;
@@ -37726,15 +37928,235 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, aruPlace, payslips]);
         await as(TCH);
         expect((await recipientOf((await sendTo(w.finance, { job: "payslips" })).request_id)).claimed_by).toBeNull();
-        // Finance off, its work going to HR: HR has no Payslips, so everyone in HR sees it.
+        // Finance off, its work going to HR. A salary question reaches only those who can see payslips (audit F-129,
+        // 20261222060000), and nobody in HR can: it is refused, and the page names the one person Rahat gives for pay.
         await as(null);
         await add(w.hr, w.clk);
         await client.query("update departments set is_on = true where id = $1", [w.hr]);
         await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.hr]);
         await as(TCH);
+        expect(await sendToHint(w.finance, { job: "payslips" })).toBe("request_nobody");
+        // The clerk given "Look after salaries" on the Staff page: HR has no Payslips, so it waits for everyone there who can.
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S4, w.clk],
+        );
+        await as(TCH);
         expect(await recipientOf((await sendTo(w.finance, { job: "payslips" })).request_id)).toMatchObject({
           kind: "department", name: "HR", label: null, department_id: w.hr, claimed_by: null,
         });
+      });
+    });
+
+    it("a salary question reaches only the Finance members who can see payslips, and the admin: Ms Kapoor reads, opens and is handed it; Mr Arun, whose payslip view is taken off, never sees it (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // Mr Arun is in Finance with his payslip view taken off: his place no longer carries "Look after salaries".
+        const aruPlace = await add(w.finance, w.aru);
+        await client.query("update department_members set carries_access = false where id = $1", [aruPlace]);
+        const reads = async (request: string) =>
+          one(
+            await client.query<{ r: boolean; m: boolean }>(
+              "select exists (select 1 from requests where id = $1) as r, exists (select 1 from request_messages where request_id = $1) as m",
+              [request],
+            ),
+          );
+        // Mrs Sharma (the teacher) asks Finance about her November salary, for its Payslips job: a salary question.
+        await as(TCH);
+        const pay = (await sendTo(w.finance, { job: "payslips", kind: "question" })).request_id;
+        const plain = (await sendTo(w.finance, { kind: "question" })).request_id;
+        await as(null);
+        expect((await client.query("select id, about_pay from requests where id in ($1, $2) order by about_pay", [plain, pay])).rows).toEqual([
+          { id: plain, about_pay: false },
+          { id: pay, about_pay: true },
+        ]);
+        // Ms Kapoor, the admin and Mrs Sharma read it and its messages; Mr Arun does not, nor the clerk outside Finance.
+        for (const uid of [KAP, A1, TCH]) {
+          await as(uid);
+          expect(await reads(pay), uid).toEqual({ r: true, m: true });
+        }
+        for (const uid of [ARU, CLK]) {
+          await as(uid);
+          expect(await reads(pay), uid).toEqual({ r: false, m: false });
+        }
+        // An ordinary question to Finance still reaches everyone in it, Mr Arun included.
+        await as(ARU);
+        expect(await reads(plain)).toEqual({ r: true, m: true });
+        // Nor can he open it, answer it or be handed it.
+        expect(await hintFrom(CLAIM, [pay])).toBe("request_not_yours");
+        expect(await hintFrom("select reply_to_request($1, gen_random_uuid(), 'Checking with the bank.', null, false)", [pay])).toBe("request_not_yours");
+        const HAND = "select hand_request($1, $2)";
+        const handTo = async (request: string) =>
+          (await client.query<{ id: string }>("select request_hand_to_today($1) as id", [request])).rows.map((r) => r.id).sort();
+        // "Hand to" offers the admin exactly whom hand_request() takes: Ms Kapoor, never Mr Arun; on the ordinary question, both.
+        await as(A1);
+        expect(await handTo(pay)).toEqual([w.kap]);
+        expect(await handTo(plain)).toEqual([w.aru, w.kap].sort());
+        for (const who of [w.aru, w.kap]) expect((await hintFrom(HAND, [pay, who])) === "no error", who).toBe(who === w.kap);
+        expect((await recipientOf(pay)).claimed_by).toBe(w.kap);
+        // Nobody but the department's head or the admin is offered anyone to hand it to.
+        for (const uid of [KAP, ARU, TCH]) {
+          await as(uid);
+          expect(await handTo(pay), uid).toEqual([]);
+        }
+        // His place ticked again, he reads it; salaries taken away on the Staff page win over the tick.
+        await as(null);
+        await client.query("update department_members set carries_access = true where id = $1", [aruPlace]);
+        await as(ARU);
+        expect(await reads(pay)).toEqual({ r: true, m: true });
+        await as(null);
+        const takeAway = (staff: string) =>
+          client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', false, 'school', ${TODAY})`,
+            [S4, staff],
+          );
+        await takeAway(w.aru);
+        await as(ARU);
+        expect(await reads(pay)).toEqual({ r: false, m: false });
+        // Ms Kapoor's taken away too while she handles it: the clock gives it back, and she no longer reads it.
+        await as(null);
+        await takeAway(w.kap);
+        await upkeep();
+        expect((await recipientOf(pay)).claimed_by).toBeNull();
+        expect(
+          one(await client.query("select payload ->> 'reason' as reason from events where entity_id = $1 and action = 'request.released'", [pay])),
+        ).toEqual({ reason: "no_pay_view" });
+        // Nobody else in Finance can see payslips, nor anyone on the Staff page: rather than wait unseen in Finance, it
+        // goes to the admin, who reads every salary question, as a question to one person, with Rahat's line.
+        expect(await recipientOf(pay)).toMatchObject({ kind: "staff", via: "person", name: "d3adm", department_id: null, claimed_by: null });
+        expect(one(await client.query("select staff_id from request_recipients where request_id = $1 and current", [pay]))).toEqual({ staff_id: w.adm });
+        expect((await client.query("select body from request_messages where request_id = $1 and line = 'moved'", [pay])).rows).toEqual([
+          { body: "Rahat moved this to d3adm." },
+        ]);
+        expect(
+          one(await client.query("select payload from events where entity_id = $1 and action = 'request.moved'", [pay])),
+        ).toEqual({ payload: { reason: "no_pay_view", to: "staff" } });
+        await as(A1);
+        expect(await reads(pay)).toEqual({ r: true, m: true });
+        await as(KAP);
+        expect(await reads(pay)).toEqual({ r: false, m: false });
+        // Nobody in Finance can see payslips now: a salary question is refused there, so the page names the one
+        // person Rahat gives for pay instead, as before; an ordinary question still goes.
+        await as(TCH);
+        expect(await sendToHint(w.finance, { job: "payslips" })).toBe("request_nobody");
+        expect(await sendToHint(w.finance)).toBe("no error");
+      });
+    });
+
+    it("Payslips first only for a holder who can see payslips: Mr Arun, holding it with his payslip view taken off, is passed over, and as head cannot hand it (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const aruPlace = await add(w.finance, w.aru);
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, aruPlace, payslips]);
+        await client.query("update department_members set carries_access = false where id = $1", [aruPlace]);
+        // He alone holds Payslips: it is nobody's yet, waiting for Ms Kapoor, who can see payslips.
+        await as(TCH);
+        expect((await recipientOf((await sendTo(w.finance, { job: "payslips" })).request_id)).claimed_by).toBeNull();
+        // Ms Kapoor holds it too: she is the one holder who can, so it is already with her.
+        await as(null);
+        const kapPlace = await insId("select id from department_members where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, kapPlace, payslips]);
+        await as(TCH);
+        const asked = (await sendTo(w.finance, { job: "payslips" })).request_id;
+        expect((await recipientOf(asked)).claimed_by).toBe(w.kap);
+        // Ms Kapoor asking about her own salary: nobody else in Finance can see payslips, so it is refused.
+        await as(KAP);
+        expect(await sendToHint(w.finance, { job: "payslips" })).toBe("request_nobody");
+        // Made Finance's head, Mr Arun still cannot hand or let go a salary question: to him it is not Finance's.
+        await as(null);
+        await client.query("update department_members set is_head = true, head_from = valid_from where id = $1", [aruPlace]);
+        await as(ARU);
+        expect(await hintFrom("select hand_request($1, $2)", [asked, w.kap])).toBe("request_not_department");
+        expect(await hintFrom("select release_request($1)", [asked])).toBe("request_not_department");
+      });
+    });
+
+    it("a salary question left where nobody can see payslips goes to the person Rahat names for pay: Finance switched off with its work going to HR, Mrs Sharma's question moves on to Mr Arun, who looks after salaries, with Rahat's line each time (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // HR is on with only the clerk, who cannot see payslips; Mr Arun, in no department, is given "Look after salaries" on the Staff page.
+        await add(w.hr, w.clk);
+        await client.query("update departments set is_on = true where id = $1", [w.hr]);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S4, w.aru],
+        );
+        // Mrs Sharma (the teacher) asks Finance about her salary, and asks it something ordinary too.
+        await as(TCH);
+        const pay = (await sendTo(w.finance, { job: "payslips", kind: "question" })).request_id;
+        const plain = (await sendTo(w.finance, { kind: "question" })).request_id;
+        // The admin switches Finance off, its work going to HR.
+        await as(null);
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.hr]);
+        await upkeep();
+        // The ordinary question waits in HR for the clerk, as before.
+        expect(await recipientOf(plain)).toMatchObject({ kind: "department", name: "HR", department_id: w.hr });
+        // The salary question does not wait there, where nobody can read it: it goes on to the one person Rahat names
+        // for Mrs Sharma's pay (pay_contact(), the name her own page gives), Mr Arun.
+        await as(TCH);
+        const named = one(
+          await client.query<{ staff_id: string }>(`select staff_id from pay_contact($1, date_trunc('month', ${TODAY})::date)`, [S4]),
+        ).staff_id;
+        expect(named).toBe(w.aru);
+        await as(null);
+        expect(await recipientOf(pay)).toMatchObject({ kind: "staff", via: "person", name: "d3aru", department_id: null });
+        expect(one(await client.query("select staff_id from request_recipients where request_id = $1 and current", [pay]))).toEqual({ staff_id: named });
+        expect((await client.query("select body from request_messages where request_id = $1 and line = 'moved' order by sent_at", [pay])).rows.map((r) => r.body)).toEqual([
+          "Rahat moved this to HR.",
+          "Rahat moved this to d3aru.",
+        ]);
+        expect(
+          (await client.query("select payload ->> 'reason' as reason from events where entity_id = $1 and action = 'request.moved' order by id", [pay])).rows,
+        ).toEqual([{ reason: "department_off" }, { reason: "no_pay_view" }]);
+        // Mr Arun reads it; the clerk in HR never does.
+        await as(ARU);
+        expect(await seenIds()).toContain(pay);
+        await as(CLK);
+        expect(await seenIds()).not.toContain(pay);
+        // The next run leaves it with him.
+        await as(null);
+        await upkeep();
+        expect(one(await client.query("select count(*)::int as n from request_recipients where request_id = $1", [pay]))).toEqual({ n: 3 });
+      });
+    });
+
+    it("a salary question is never sent back to the one who asked it: Ms Kapoor recorded the school's latest pay save and asks about her own pay, Rahat names Mr Arun, who also looks after salaries, and never her (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S4, w.aru],
+        );
+        await client.query(
+          "insert into pay_batches (school_id, month, source, recorded_by, saved, unchanged) values ($1, date_trunc('month', now())::date, 'ticks', $2, 1, 0)",
+          [S4, w.kap],
+        );
+        const contactFor = async (asker: string) =>
+          one(await client.query<{ c: string | null }>("select public.salary_question_contact($1, $2) as c", [S4, asker])).c;
+        // For someone else's question, the one who recorded the latest save is named; for her own, not her.
+        expect(await contactFor(w.adm)).toBe(w.kap);
+        expect(await contactFor(w.kap)).toBe(w.aru);
+        // Mr Arun asking about his own pay: Ms Kapoor, who recorded it, is named, never Mr Arun.
+        expect(await contactFor(w.aru)).toBe(w.kap);
+      });
+    });
+
+    it("a salary question waits with nobody who is only its asker: Ms Kapoor asks about her own pay while Mr Arun can see payslips, then his view is taken off; the clock moves it to the admin instead of leaving it with her (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const aruPlace = await add(w.finance, w.aru);
+        await as(KAP);
+        const pay = (await sendTo(w.finance, { job: "payslips", kind: "question" })).request_id;
+        // Mr Arun's payslip view is taken off: only she, the asker, can still see payslips in Finance.
+        await as(null);
+        await client.query("update department_members set carries_access = false where id = $1", [aruPlace]);
+        await upkeep();
+        expect(one(await client.query("select staff_id from request_recipients where request_id = $1 and current", [pay]))).toEqual({ staff_id: w.adm });
+        expect(
+          one(await client.query("select payload ->> 'reason' as reason from events where entity_id = $1 and action = 'request.moved'", [pay])),
+        ).toEqual({ reason: "no_pay_view" });
       });
     });
 
@@ -39940,12 +40362,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
     type Sent = { request_id: string };
     /** As whoever is signed in: something to do for a person or a department, needed by tomorrow. */
-    const ask = async (o: { toStaff?: string; toDepartment?: string; section?: string | null; kind?: string }) =>
+    const ask = async (o: { toStaff?: string; toDepartment?: string; section?: string | null; kind?: string; job?: string }) =>
       one(
         await client.query<Sent>(
           `select * from send_request($1, gen_random_uuid(), 'staff', $2, $3, $4, 'October payslip question', 'My payslip has not come.',
-                                      null, $5, null, ${TODAY} + 1, null, false, $6, null)`,
-          [S5, o.toDepartment ? "department" : "staff", o.toStaff ?? null, o.kind ?? "task", o.section ?? null, o.toDepartment ?? null],
+                                      null, $5, null, ${TODAY} + 1, null, false, $6, $7)`,
+          [S5, o.toDepartment ? "department" : "staff", o.toStaff ?? null, o.kind ?? "task", o.section ?? null, o.toDepartment ?? null, o.job ?? null],
         ),
       ).request_id;
     /** On the owner connection: the request's needed-by day moved back so that today is `late` school days after it. */
@@ -40116,6 +40538,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await upkeep();
         expect((await steps(second)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.ad, reached_as: "admin", school_days_late: 2 }]);
         expect((await lateFor(as, AD)).map((r) => [r.request_id, r.reached_as, r.opens])).toEqual([[second, "admin", true]]);
+      });
+    });
+
+    it("a late salary question is listed only to those who may open it: Mr Arun, whose payslip view is taken off, is not reminded, and the principal is not shown it (audit F-129, 20261222060000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update department_members set carries_access = false where department_id = $1 and staff_id = $2", [w.finance, w.ar]);
+        await as(SH);
+        const request = await ask({ toDepartment: w.finance, job: "payslips" });
+        await as(null);
+        // 1 school day late: Mrs Iyer, who can see payslips, is reminded; Mr Arun, in Finance too, is not.
+        await lateBy(request, 1);
+        await upkeep();
+        expect(await lateFor(as, HD)).toEqual([
+          { request_id: request, reached_as: "holder", holder_name: null, department_name: "Finance", school_days_late: 1, opens: true },
+        ]);
+        expect(await lateFor(as, AR)).toEqual([]);
+        // 3: it climbs to the principal, who cannot see payslips, so it is not listed to him or the vice principal.
+        await lateBy(request, 2);
+        await upkeep();
+        await lateBy(request, 3);
+        await upkeep();
+        expect((await steps(request)).map((r) => r.reached_as)).toContain("principal");
+        for (const uid of [PR, VP, AR]) expect(await lateFor(as, uid), uid).toEqual([]);
+        expect((await lateFor(as, HD)).map((r) => r.request_id)).toContain(request);
       });
     });
 
@@ -40423,6 +40870,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         finance: await dept("finance"),
         hr: await dept("hr"),
       };
+      // The admin adds the clerk to the Office: nobody joins it by themselves (audit F-167, 20261222050000).
+      await client.query("insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3)", [S7, w.office, w.clk]);
       await client.query("insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3)", [S7, w.finance, w.kap]);
       await client.query(`insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, true, ${TODAY})`, [S7, w.finance, w.aru]);
       await client.query("update departments set is_on = true where id = $1", [w.finance]);
@@ -52106,6 +52555,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A freed paid day goes to a later emergency (20261121210000).
         "leave_give_freed_sick_days(uuid,uuid,date,uuid)",
         "leave_plan_end(uuid,date,uuid)",
+        // Who reads a salary question, asked only inside the request functions (20261222060000, audit F-129).
+        "reads_salary_questions_today(uuid,uuid)",
+        "salary_question_contact(uuid,uuid)",
         // Departments (20261120220000): the never-empty rules, the starting list and the Office's people.
         "department_first_empty_day(uuid)",
         "department_must_stay_staffed(uuid)",
@@ -52120,11 +52572,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A hand-over that stands until its person writes (20261121211000).
         "request_recipients_hand_stands()",
         "request_messages_hand_answered()",
-        // Staff who admit children join the Office, and a removal leaves its line in the ledger (20261122040000).
-        "office_takes_new_clerks(uuid,uuid)",
+        // A removal from a department leaves its line in the ledger (20261122040000; the rest of that migration,
+        // staff who admit children joining the Office by themselves, went with 20261222050000, audit F-167).
         "department_member_removed_line()",
-        "staff_clerk_joins_office()",
-        "staff_kind_clerks_join_office()",
         "department_member_removed_line_guard()",
         "request_recipients_acceptance_follows_handler()",
       ];
