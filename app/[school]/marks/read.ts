@@ -334,6 +334,13 @@ export type SheetRow = {
   rollNo: string | null;
   mark: MarkValue;
   note: string | null;
+  /**
+   * The database names this child as left blank on this published test
+   * (blank_marks_i_see), so a read-only sheet says "No mark yet"; a child
+   * with no mark it does not name is out of the reader's reach, and reads as
+   * a dash (Harsh, 22 December 2026, audit F-268).
+   */
+  blank: boolean;
 };
 
 export type ReleaseLine = { step: ReleaseStep; by: string | null; at: string };
@@ -386,9 +393,9 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
   // The group's children on the test's day, and anyone with a mark who has
   // since left the group: a mark is never hidden by a later move.
   const ids = [...new Set([...membersOn(memberships, day), ...marks.map((m) => m.student_id)])];
-  const [studentsRes, placesRes] =
+  const [studentsRes, placesRes, blanksRes] =
     ids.length === 0
-      ? [null, null]
+      ? [null, null, null]
       : await Promise.all([
           supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", ids),
           supabase
@@ -398,7 +405,14 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
             .in("student_id", ids)
             .lte("valid_from", day)
             .or(`valid_to.is.null,valid_to.gte.${day}`),
+          // Only a published test has children left blank on it; the database tells them from marks out of reach.
+          // Asked for this test alone: the function answers for every published test of these children, and one answer stops at 1,000 rows.
+          test.published_at ? supabase.rpc("blank_marks_i_see", { p_students: ids }).eq("test_id", testId) : null,
         ]);
+  // This sheet keeps its own test's blanks (the filter above already asks for no other).
+  const blank = new Set(
+    (blanksRes ? (readData(blanksRes) ?? []) : []).filter((b) => b.test_id === testId).map((b) => b.student_id),
+  );
   const nameOf = new Map((studentsRes ? (readData(studentsRes) ?? []) : []).map((s) => [s.id, s.full_name] as const));
   const rollOf = new Map<string, string | null>();
   for (const p of placesRes ? (readData(placesRes) ?? []) : []) rollOf.set(p.student_id, p.roll_no);
@@ -409,6 +423,7 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
       rollNo: rollOf.get(id) ?? null,
       mark: markValue(markOf.get(id)),
       note: markOf.get(id)?.notes ?? null,
+      blank: blank.has(id),
     }))
     .sort(compareRoll);
 

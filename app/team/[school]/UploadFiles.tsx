@@ -20,7 +20,7 @@ import CheckChip from "@/app/[school]/admin/ui/CheckChip";
 import { FieldFrame, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { useRefreshPage } from "@/components/app/use-refresh-page";
 import { FINDINGS_PICTURE_TYPES } from "@/lib/adapting/case-findings";
-import { UPLOAD_ACCEPT, WORKSPACE_BUCKET, uploadProblem, uploadTypeOf, type UploadType } from "@/lib/documents/rules";
+import { UPLOAD_ACCEPT, WORKSPACE_BUCKET, fileAs, uploadProblem, uploadTypeOf, type UploadType } from "@/lib/documents/rules";
 import { createClient } from "@/lib/supabase/client";
 import { CASE_COPY } from "./case-view";
 import { useCaseDay } from "./useCaseDay";
@@ -85,7 +85,8 @@ export default function UploadFiles({ slug, people, today: serverToday, drawnAt 
     const notSent = new Set<string>();
     const problems: string[] = [];
     for (const [i, link] of start.value.entries()) {
-      const { file, type } = typed[i]!;
+      const { file: chosen, type } = typed[i]!;
+      const file = fileAs(chosen, type);
       all.push({ fileId: link.fileId, type, name: file.name });
       try {
         const { error } = await storage.uploadToSignedUrl(link.path, link.token, file, { contentType: type });

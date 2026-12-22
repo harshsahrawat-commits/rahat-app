@@ -17,7 +17,8 @@
  */
 
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import MoveOn from "@/components/app/MoveOn";
 import { RECENT_COPY } from "@/lib/habits/copy";
 import { screensAdapt } from "@/lib/habits/adapts";
 import { readLastOpened } from "@/lib/habits/recent";
@@ -43,9 +44,9 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
   const writes = writesRemarks(actor);
   const [groups, sections] = writes ? await Promise.all([readRemarkGroups(actor), readMyClassSections(actor)]) : [[], []];
   const onlyGroup = groups.length === 1 && sections.length === 0 ? groups[0] : undefined;
-  if (onlyGroup) redirect(`/${school}/remarks/groups/${onlyGroup.id}`);
+  if (onlyGroup) return <MoveOn href={`/${school}/remarks/groups/${onlyGroup.id}`} />;
   const onlySection = sections.length === 1 && groups.length === 0 ? sections[0] : undefined;
-  if (onlySection) redirect(`/${school}/remarks/sections/${onlySection.id}`);
+  if (onlySection) return <MoveOn href={`/${school}/remarks/sections/${onlySection.id}`} />;
   // "Last opened" on a card, but never for the admin, whose screens Rahat does not arrange (audit F-254).
   const last =
     groups.length + sections.length > 1 && screensAdapt(actor.role)

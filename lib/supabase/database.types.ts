@@ -8307,6 +8307,7 @@ export type Database = {
           created_at: string
           id: string
           mark_changed_at: string | null
+          mark_first_given_at: string | null
           notes: string | null
           obtained_marks: number | null
           school_id: string
@@ -8319,6 +8320,7 @@ export type Database = {
           created_at?: string
           id?: string
           mark_changed_at?: string | null
+          mark_first_given_at?: string | null
           notes?: string | null
           obtained_marks?: number | null
           school_id: string
@@ -8331,6 +8333,7 @@ export type Database = {
           created_at?: string
           id?: string
           mark_changed_at?: string | null
+          mark_first_given_at?: string | null
           notes?: string | null
           obtained_marks?: number | null
           school_id?: string
@@ -14818,6 +14821,7 @@ export type Database = {
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
       belongs_to_school: { Args: { s: string }; Returns: boolean }
+      blank_marks_i_see: { Args: { p_students: string[] }; Returns: { test_id: string; student_id: string }[] }
       boards_i_follow: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand: a child may have no relation, phone or email recorded;
       // Postgres records no nullability for a RETURNS TABLE column.
@@ -15470,6 +15474,7 @@ export type Database = {
       }
       delete_document: { Args: { p_document: string }; Returns: undefined }
       delete_remark: { Args: { p_remark: string }; Returns: undefined }
+      delete_test: { Args: { p_test: string }; Returns: number }
       // Called only inside department_gives() (no grant to anyone); kept by
       // hand as nullable: a department that carries no access has no code.
       department_access_code: { Args: { p_key: string }; Returns: string | null }
@@ -18744,6 +18749,7 @@ export type Database = {
           marks_entered: number
         }[]
       }
+      test_blanks: { Args: { p_test: string }; Returns: number }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       transfer_cover_data: { Args: { p_school: string; p_student: string }; Returns: Json }

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at 939df48
+verified: 2026-12-22 at 7b57f67
 ---
 
 # How Rahat understands a school
@@ -896,12 +896,27 @@ after its onboarding week. Not built yet.
   (`app/[school]/marks/`), publish and share them from the test's page, and a
   Class teacher reads their Section's results in "Your Class"
   (`app/[school]/your-class/`); step 1's marks flow, October 2026.
-- **Publish needs every child marked** (step 1's marks flow, migration
-  `20261030120000`): a teacher's Publish is refused while a child of the group,
-  on the test's day, has neither a mark nor "absent" (`publish_needs_every_mark`).
-  This was a default the owner had not chosen; on 5 December 2026 he asked to
-  be asked about it (audit F-268), and it stays as built until he answers.
-  Rahat's own loads of past tests are not held to it.
+- **Publish with gaps, after a warning** (Harsh, 22 December 2026, audit
+  F-268, pick b; migration `20261223045000`): Publish goes ahead while a child
+  of the group has no mark, once the teacher answers "Publish anyway?" on the
+  test's page ("3 children have no mark. Publish anyway?"). The database
+  counts them just before publishing (`test_blanks`), so a blank the open
+  page did not know of (a save that failed, a colleague who cleared a mark)
+  brings the question back with its number. Those children
+  stay blank, never a zero: "No mark yet" on the test's sheet and in the
+  Section's results (a dash there still means the child was not in the
+  test's group that day), left out of the class average and of a report
+  card's totals. The staff's page for the child shows the test with "No mark
+  yet" too, so a Class teacher looking at one child does not miss it; the
+  database names each blank only to those who see that child's marks
+  (`blank_marks_i_see`). The parent's page has no line for it until there is
+  a mark (`parent_child_results`, which leaves out a row with only the
+  teacher's note). A mark given later follows the rule for
+  any published test: unpublish, correct, publish again; the parent then
+  reads it as a first mark, from the share that brought it, never as
+  "corrected" (`marks.mark_first_given_at`). Until then Publish
+  waited for every mark or "absent" (`publish_needs_every_mark`, migration
+  `20261030120000`).
 - **Every test has the day it was held** (Harsh, 5 December 2026, audit
   F-164): the database refuses a test without one, for everyone (migration
   `20261222190000`), as the marks form and the school loader already did. The
@@ -932,8 +947,9 @@ after its onboarding week. Not built yet.
   written by the database to `assessment_releases`, with who and when, and never
   changed, so unpublishing no longer loses when parents first saw a test.
   When a mark (a number, or absent) last changed is stamped on it
-  (`marks.mark_changed_at`), so a parent can be told a shared mark was
-  corrected.
+  (`marks.mark_changed_at`), and when the child's mark was first given
+  (`marks.mark_first_given_at`, migration `20261223045000`), so a parent is
+  told a mark they saw was corrected, and only that.
 - **The class average** comes from the database for the whole group:
   `test_average(test)` for staff who read the test, and, for a confirmed parent,
   `parent_child_results(child)`, which adds when parents first saw each test and
@@ -1544,11 +1560,15 @@ Attendance, tests and marks:
   attendance marks and the two mark statuses (a mark given, or absent), so it
   can no longer accept a mark the app would refuse or drop
   ([part 10](#10-what-the-admin-controls); #88). Built in 5a.
-- **Tests are not deleted.** A test cannot be deleted, and marks cannot be lost
-  by removing their test. Only a teacher of the test's teaching group, or staff
-  who see every child's records, can add or change its tests (#73). Built in
-  5a. That a test is never deleted was a default the owner had not chosen; he
-  is to be asked about it (audit F-268).
+- **A test is deleted only before it was ever published** (Harsh, 22
+  December 2026, audit F-268, pick c: "any time before it's published"):
+  the test's own teacher deletes it from its page, after a question that
+  names how many marks go with it ("Delete Unit test 2? Its 12 marks go with
+  it, for good."), and its marks go too (`delete_test()`, migration
+  `20261223045000`). A test that was ever published, even if unpublished
+  since to correct a mark, is kept for good (hint `test_was_published`), and
+  no other path deletes a test or loses its marks. Only a teacher of the
+  test's teaching group can add or change its tests (#73).
 - **Notes.** The attendance and marks screens let a teacher add a short note.
   Saving without a note keeps the note already there (#99). Built for
   attendance on the register (PR #199): a note is saved on its own, so a tap
@@ -1874,11 +1894,12 @@ The owner's decisions:
   and a corrected mark shows to parents at once; parents see the teacher's name
   under a remark. On 5 December 2026 (audit F-268) the owner asked to be
   asked again, one at a time, about the marks defaults he had not chosen
-  himself, whether shown at approval or taken without asking him: the average
-  hidden below five marks, a test never deleted, Publish needing every mark or
-  "absent", parents never seeing a teacher's notes, and only the Class
-  teacher told when a test is published. Until he answers, they stay as
-  built.
+  himself, and answered on 22 December 2026: the average stays hidden below
+  five marks; a test is deleted only before it was ever published, its marks
+  with it (pick c); Publish goes ahead with gaps after a warning, the gaps
+  left blank (pick b); parents never see a teacher's notes; and only the
+  Class teacher is told when a test is published (pick a), parents hearing
+  of it when the teacher shares it with them.
 
 Parents read their child's attendance through a narrow database function that
 first checks the parent's confirmed link to the child (`parent_child_attendance`),

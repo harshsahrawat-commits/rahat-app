@@ -239,7 +239,7 @@ const sheet = (children: RosterChild[]): TestPage => ({
   group: MATHS_4A,
   test: testRow(),
   mine: true,
-  rows: children.map((c) => ({ studentId: c.id, name: c.name, rollNo: c.rollNo, mark: { kind: "none" }, note: null })),
+  rows: children.map((c) => ({ studentId: c.id, name: c.name, rollNo: c.rollNo, mark: { kind: "none" }, note: null, blank: false })),
   steps: [],
   average: { entered: 0, value: null },
   terms: [],
