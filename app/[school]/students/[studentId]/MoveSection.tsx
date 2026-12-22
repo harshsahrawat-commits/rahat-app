@@ -11,21 +11,24 @@
  * day and which can be called off until then (app/actions/section-move.ts,
  * PlannedMove.tsx).
  * Each Section says how full it is, as the admit page does, and a full one
- * says so without refusing.
+ * says so without refusing. Once a Section and a day are chosen, the form
+ * shows which of the child's groups end and which begin, and any reason the
+ * move can't happen that day, before anyone confirms (the office release's
+ * A4; the database works it out, app/actions/section-move.ts, previewMove).
  *
  * The page leaves the part out for everyone else, for a child whose place
  * already has a last day, and while a planned move waits; a move recorded
  * ahead or planned shows beside the child's Section instead.
  */
 
-import { useState } from "react";
-import { moveToSection } from "@/app/actions/section-move";
+import { useEffect, useState } from "react";
+import { moveToSection, previewMove } from "@/app/actions/section-move";
 import Button from "@/components/ui/Button";
 import { isFull } from "@/lib/admissions/sections";
 import { COULDNT_REACH } from "@/lib/documents/words";
 import { isValidISODate } from "@/lib/dates";
 import { dayWithWeekday } from "@/lib/school/dates";
-import type { SectionMove } from "@/lib/school/section-move";
+import type { MovePreview, SectionMove } from "@/lib/school/section-move";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import type { Terms } from "@/lib/terms";
 import { TextButton } from "../../admin/ui/buttons";
@@ -34,6 +37,10 @@ import { moveCopy } from "./copy";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const ALERT = "rounded-md bg-error px-4 py-3 text-[15px] text-on-error";
+/** How long the form waits after the last change before it asks what the move would do. */
+const PREVIEW_WAIT_MS = 300;
+
+type Preview = { key: string; result: { ok: true; preview: MovePreview } | { ok: false; error: string } };
 
 export default function MoveSection({
   school,
@@ -62,6 +69,27 @@ export default function MoveSection({
   const suggested = move.targets.find((t) => t.id === move.suggested) ?? null;
   // A later first day saves a plan for Rahat to make on that day.
   const later = isValidISODate(firstDay) && firstDay > today;
+  // What the move would do to the child's groups, for the Section and day now chosen.
+  const previewKey = asking && to && isValidISODate(firstDay) && firstDay >= move.earliest && firstDay <= move.latest ? `${to.id}|${firstDay}` : null;
+  const [preview, setPreview] = useState<Preview | null>(null);
+  useEffect(() => {
+    if (!previewKey) return;
+    const [toSectionId, day] = previewKey.split("|");
+    let stale = false;
+    const timer = setTimeout(() => {
+      void previewMove(school, { studentId, toSectionId, firstDay: day })
+        .catch(() => null)
+        .then((result) => {
+          if (!stale) setPreview({ key: previewKey, result: result ?? { ok: false, error: COULDNT_REACH } });
+        });
+    }, PREVIEW_WAIT_MS);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [previewKey, school, studentId]);
+  const shown = preview && preview.key === previewKey ? preview.result : null;
+  const day = dayWithWeekday(firstDay) ?? firstDay;
 
   async function confirm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -152,6 +180,27 @@ export default function MoveSection({
             readOnly={busy}
             width={WIDTH.short}
           />
+          {to && previewKey ? (
+            <div aria-live="polite" className="flex flex-col gap-3 text-[15px] leading-[1.5] text-text">
+              {!shown ? (
+                <p className="text-muted">{w.checking}</p>
+              ) : !shown.ok ? (
+                <p className={ALERT}>{shown.error}</p>
+              ) : (
+                <>
+                  {shown.preview.ends.length === 0 && shown.preview.begins.length === 0 ? <p>{w.same(first)}</p> : null}
+                  {shown.preview.ends.length > 0 ? <GroupList lead={w.leaves(first, day)} groups={shown.preview.ends} /> : null}
+                  {shown.preview.begins.length > 0 ? (
+                    <GroupList
+                      lead={w.joins(first, day)}
+                      groups={shown.preview.begins.map((g) => (g.from === firstDay ? g.label : w.joinsLater(g.label, dayWithWeekday(g.from) ?? g.from)))}
+                    />
+                  ) : null}
+                  {shown.preview.withoutGroup.length > 0 ? <p>{w.withoutGroup(shown.preview.withoutGroup, first, to.label)}</p> : null}
+                </>
+              )}
+            </div>
+          ) : null}
           {to ? (
             <p className="text-[15px] leading-[1.5] text-text">
               {later ? w.sureLater(first, move.fromLabel, to.label, dayWithWeekday(firstDay) ?? firstDay) : w.sure(first, move.fromLabel, to.label)}
@@ -186,5 +235,19 @@ export default function MoveSection({
         </div>
       )}
     </section>
+  );
+}
+
+/** A lead-in line and the groups under it, one to a line, since a group's name can hold a comma ("Hindi, 6-A"). */
+function GroupList({ lead, groups }: { lead: string; groups: string[] }) {
+  return (
+    <div>
+      <p>{lead}</p>
+      <ul className="mt-1 list-disc pl-6">
+        {groups.map((g, i) => (
+          <li key={`${i}:${g}`}>{g}</li>
+        ))}
+      </ul>
+    </div>
   );
 }

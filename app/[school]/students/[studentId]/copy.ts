@@ -156,6 +156,17 @@ export function moveCopy(t: Terms) {
     /** For a later day: a plan, which Rahat makes at five past midnight in India that day (migration 20261222215000). */
     sureLater: (child: string, from: string, to: string, day: string) =>
       `${child} stays in ${from} until then. Rahat moves ${child} to ${to} and its groups at the start of ${day}, and ${from}'s Class teacher, ${to}'s Class teacher and the family are told. Until then the move can be called off here.`,
+    /** What the move does to the child's groups, worked out by the database before Confirm (the office release's A4). */
+    checking: "Checking which groups change…",
+    leaves: (child: string, day: string) => `From ${day}, ${child} leaves these groups:`,
+    joins: (child: string, day: string) => `From ${day}, ${child} joins these groups:`,
+    /** A group the child joins only from a later day: one they were ticked into from then, which the move follows. */
+    joinsLater: (group: string, day: string) => `${group}, from ${day}`,
+    same: (child: string) => `${child}'s groups stay as they are.`,
+    withoutGroup: (subjects: string[], child: string, to: string) =>
+      subjects.length === 1
+        ? `${subjects[0]} stays among ${child}'s subjects with no group in ${to} yet. The office can give ${child} one.`
+        : `${subjects.slice(0, -1).join(", ")} and ${subjects[subjects.length - 1]} stay among ${child}'s subjects with no group in ${to} yet. The office can give ${child} one for each.`,
     confirm: "Confirm move",
     plan: "Plan move",
     moving: "Saving…",

@@ -20,9 +20,10 @@ import { revalidatePath } from "next/cache";
 import { moveCopy } from "@/app/[school]/students/[studentId]/copy";
 import { todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
-import { cleanRollNo, moveProblem } from "@/lib/school/section-move";
+import { sectionLabel } from "@/lib/school/labels";
+import { byLabel, cleanRollNo, groupLabel, labelOrder, moveProblem, previewIds, type MovePreview } from "@/lib/school/section-move";
 import { isUuid } from "@/lib/school/sessions";
-import { staffForAction } from "@/lib/school/staff-actor";
+import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 import { DEFAULT_TERMS } from "@/lib/terms";
 
 const words = moveCopy(DEFAULT_TERMS).errors;
@@ -54,11 +55,31 @@ function refusal(error: DbError): string {
   return words.tryAgain;
 }
 
-export async function moveToSection(
+type Checked =
+  | {
+      ok: true;
+      supabase: StaffActor["supabase"];
+      schoolId: string;
+      studentId: string;
+      /** Today in India, as the checks read it: a later first day is planned rather than made. */
+      today: string;
+      place: { id: string };
+      to: { id: string };
+    }
+  | { ok: false; error: string };
+
+/**
+ * Everything a move is checked against before the database is asked, for the
+ * move and for its preview alike: the form's own limits, a person who places
+ * children, the child's place today with no last day, another Section of the
+ * same Class and session from a day after the place began, and both Sections
+ * within the person's reach for placing children, as the table rule on places
+ * asks.
+ */
+async function checkMove(
   slug: string,
-  /** `plan` is true when the screen offered to plan the move ("Plan move") rather than make it. */
   input: { studentId: string; toSectionId: string; firstDay: string; rollNo: string; plan?: boolean },
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<Checked> {
   if (!isUuid(input?.studentId)) return { ok: false, error: words.notPlaced };
   const today = todayInIndia();
   const problem = moveProblem({ firstDay: input.firstDay, toSectionId: input.toSectionId, rollNo: input.rollNo }, today);
@@ -111,7 +132,17 @@ export async function moveToSection(
   const { data: scope, error: scopeError } = await supabase.rpc("sections_in_scope_list", { p_code: "pupils.place" });
   if (scopeError) return { ok: false, error: refusal(scopeError) };
   if (!scope?.includes(place.section_id) || !scope.includes(to.id)) return { ok: false, error: words.notAllowed };
+  return { ok: true, supabase, schoolId, studentId, today, place, to };
+}
 
+export async function moveToSection(
+  slug: string,
+  /** `plan` is true when the screen offered to plan the move ("Plan move") rather than make it. */
+  input: { studentId: string; toSectionId: string; firstDay: string; rollNo: string; plan?: boolean },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const checked = await checkMove(slug, input);
+  if (!checked.ok) return checked;
+  const { supabase, studentId, today, place, to } = checked;
   const rollNo = cleanRollNo(input.rollNo);
   const args = { p_enrollment_id: place.id, p_to_section_id: to.id, p_on: input.firstDay, ...(rollNo ? { p_roll_no: rollNo } : {}) };
   // The form is not offered while a plan waits, so one found here was saved after the page opened: keep it.
@@ -148,4 +179,73 @@ export async function callOffMove(slug: string, input: { studentId: string; plan
   if (error) return { ok: false, error: refusal(error) };
   revalidatePath(`/${slug}/students/${input.studentId.toLowerCase()}`);
   return { ok: true };
+}
+
+/**
+ * What the move would do to the child's groups, for the form to show before
+ * "Confirm move" (the office release's A4, approved by the owner on 2
+ * December 2026). move_preview() makes the move as move_student() would and
+ * puts it back, so the groups that end and begin are the database's own
+ * answer, and so is any refusal (attendance already marked in the old
+ * Section from that day, a mark on a later test), which the form then says
+ * before anyone confirms. Nothing is recorded. The groups are named as the
+ * marks pages name them (lib/school/section-move.ts, groupLabel()).
+ */
+export async function previewMove(
+  slug: string,
+  input: { studentId: string; toSectionId: string; firstDay: string },
+): Promise<{ ok: true; preview: MovePreview } | { ok: false; error: string }> {
+  const checked = await checkMove(slug, { ...input, rollNo: "" });
+  if (!checked.ok) return checked;
+  const { supabase, schoolId, place, to } = checked;
+  const { data, error } = await supabase.rpc("move_preview", { p_enrollment_id: place.id, p_to_section_id: to.id, p_on: input.firstDay });
+  if (error) return { ok: false, error: refusal(error) };
+  const ids = previewIds(data);
+  if (!ids) {
+    console.error("[section-move] move_preview gave an answer Rahat can't read");
+    return { ok: false, error: words.tryAgain };
+  }
+  const groupIds = [...new Set([...ids.ends, ...ids.begins.map((b) => b.group)])];
+  const [groupsRead, linksRead, subjectsRead] = await Promise.all([
+    groupIds.length
+      ? supabase.from("teaching_groups").select("id, kind, name, subjects(name)").eq("school_id", schoolId).in("id", groupIds)
+      : Promise.resolve({ data: [], error: null }),
+    groupIds.length
+      ? supabase
+          .from("teaching_group_sections")
+          .select("teaching_group_id, sections(name, class_levels(name, short_name))")
+          .eq("school_id", schoolId)
+          .in("teaching_group_id", groupIds)
+      : Promise.resolve({ data: [], error: null }),
+    ids.withoutGroup.length
+      ? supabase.from("subjects").select("id, name").eq("school_id", schoolId).in("id", ids.withoutGroup)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const failed = groupsRead.error ?? linksRead.error ?? subjectsRead.error;
+  if (failed) return { ok: false, error: refusal(failed) };
+  const sectionsOf = new Map<string, string[]>();
+  for (const link of (linksRead.data ?? []) as { teaching_group_id: string; sections: { name: string | null; class_levels: { name: string; short_name: string } | null } | null }[]) {
+    const s = link.sections;
+    if (!s?.class_levels) continue;
+    const label = sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name);
+    sectionsOf.set(link.teaching_group_id, [...(sectionsOf.get(link.teaching_group_id) ?? []), label]);
+  }
+  const labelOf = new Map(
+    ((groupsRead.data ?? []) as { id: string; kind: string; name: string | null; subjects: { name: string } | null }[]).map((g) => [
+      g.id,
+      groupLabel({ kind: g.kind, name: g.name, subject: g.subjects?.name ?? "", sections: sectionsOf.get(g.id) ?? [] }),
+    ]),
+  );
+  const subjectOf = new Map(((subjectsRead.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name]));
+  // A group or subject that can't be read is never dropped from the lists: they would then show fewer changes than the move makes.
+  const unread = groupIds.some((g) => !labelOf.get(g)) || ids.withoutGroup.some((sj) => !subjectOf.get(sj));
+  if (unread) {
+    console.error("[section-move] a group or subject move_preview named can't be read");
+    return { ok: false, error: words.tryAgain };
+  }
+  const named = (list: string[], names: Map<string, string>) => byLabel(list.map((id) => names.get(id)!));
+  const begins = ids.begins
+    .map((b) => ({ label: labelOf.get(b.group)!, from: b.from }))
+    .sort((x, y) => labelOrder(x.label, y.label));
+  return { ok: true, preview: { ends: named(ids.ends, labelOf), begins, withoutGroup: named(ids.withoutGroup, subjectOf) } };
 }
