@@ -124,8 +124,9 @@ when that is the only name near it, and a line under Speak says so ("Names writt
 and so are everyday capitalised words (days, months, languages, subjects, places, festivals, and English words a
 slip away from a common name, and "Rahat" itself: `lib/speech/everyday-words.ts`), so "Sunday" never becomes Sundar. The school's names
 are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written, and two heard
-words are joined into one name ("Lal Remruata") only when neither fits a child by itself, so "8-A Aadya" keeps its
-"A" (the review of #1586). The names it checks against are only ones the teacher's page already shows
+words are joined into one name ("Lal Remruata", "Subha Shree") when only one child fits the joined word, even if one
+half is another child's name ("Shri Harsha" beside a Harsh), but a single letter never starts one, so "8-A Aadya"
+keeps its "A" (the review of #1586). The names it checks against are only ones the teacher's page already shows
 her: the child and the classmates in the child's Section today for a remark (`readKnownNames`, which reads
 through her own access), the sheet's children for a note. What is sent to Sarvam is unchanged.
 Saving while words are still on their way stops listening and does not save yet ("Your last words are still being

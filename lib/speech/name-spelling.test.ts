@@ -50,6 +50,12 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("In 8-A Siddarth led the team.")).toBe("In 8-A Siddharth led the team.");
   });
 
+  it("joins a name heard as two words even when one half is another child's name: Subha Shree, Shri Harsha, Om Prakaash", () => {
+    expect(spell("Subha Shree sang.")).toBe("Subhashree sang.");
+    expect(spell("Shri Harsha led the team.", ["Sriharsha Reddy", "Harsh Verma"])).toBe("Sriharsha led the team.");
+    expect(spell("Om Prakaash led.", ["Omprakash Rao", "Prakash Jha"])).toBe("Omprakash led.");
+  });
+
   it("never mixes up Aadhya and Aditya", () => {
     for (const heard of ["Aadhya", "Aadya", "Adhya", "Adya"]) expect(spell(`${heard} spoke well.`)).toBe("Aadhya spoke well.");
     for (const heard of ["Aditya", "Adithya", "Aaditya", "Adittya"]) expect(spell(`${heard} spoke well.`)).toBe("Aditya spoke well.");
