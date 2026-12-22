@@ -39,6 +39,7 @@ describe("whether the person's words name a Section", () => {
     ["Sweta came at 4 a.m. today", "4-A"],
     ["Mark Sweta absent in 4-A1 today", "4-A"],
     ["Mark Sweta absent in 14-A today", "4-A"],
+    ["Mark Sweta absent in B4-A today", "4-A"],
     ["Mark Sweta absent in 4-AB today", "4-A"],
     ["Mark Sweta absent in 4-A today", "14-A"],
     ["Mark Sweta absent in 4-B today", "4-A"],

@@ -35,4 +35,17 @@ describe("the children of the groups a teacher keeps, as the Rahat bar reads the
     expect(reads).toEqual(expect.arrayContaining([{ table: "subject_enrollments", method: "lte", args: ["valid_from", DAY] }]));
     expect(reads).toEqual(expect.arrayContaining([{ table: "subject_enrollments", method: "or", args: [`valid_to.is.null,valid_to.gte.${DAY}`] }]));
   });
+
+  it("reads only active memberships and children who are not archived, so a child who has left is never a child the teacher may mean (the review of #1636)", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "subject_enrollments.select": () => ({ data: [{ teaching_group_id: "g1", student_id: kid(1) }] }),
+        "students.select": () => ({ data: [{ id: kid(1), full_name: "Aarav Mehta" }] }),
+        "enrollments.select": () => ({ data: [{ student_id: kid(1), roll_no: "3" }] }),
+      },
+    });
+    await readGroupChildren({ supabase: supabase as never, schoolId: "s1" }, ["g1"], DAY);
+    expect(supabase.callsFor("subject_enrollments")).toEqual(expect.arrayContaining([{ table: "subject_enrollments", method: "eq", args: ["status", "active"] }]));
+    expect(supabase.callsFor("students")).toEqual(expect.arrayContaining([{ table: "students", method: "is", args: ["archived_at", null] }]));
+  });
 });

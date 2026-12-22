@@ -10,7 +10,7 @@ import { registerChange, type RegisterMarks } from "../changes/register";
 import type { SheetMarks } from "../changes/marks";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import { marksTools, type MarksReads } from "./marks";
-import { registerTools, type RegisterReads, type RosterChild } from "./register";
+import { registerTools, saidBy, type RegisterReads, type RosterChild } from "./register";
 import type { AnyRahatTool, ToolTurn } from "./shape";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -403,5 +403,76 @@ describe("a whole sheet said in Hindi on the Rahat bar's marks card (the review 
     const done = await saveAll(reads, [{ child: AARAV.name, mark: "18" }, { child: DIYA.name, mark: "22" }, { child: KABIR.name, mark: "20" }], spoken("आरव 18, दीया 22"));
     expect(done.card).toBeUndefined();
     expect(done.output).toMatchObject({ notNamedByThem: expect.arrayContaining([KABIR.name]) });
+  });
+});
+
+// Rules of the two cards that the review of #1636 broke one at a time without a test failing: each has its own case.
+describe("the rules for a child's name that each need their own case on the Rahat bar's cards (the review of #1636)", () => {
+  const AARAV_MEHTA = kid(20, "Aarav Mehta", "20");
+  const AARAV_SHAH = kid(21, "Aarav Shah", "21");
+  const SWATI = kid(22, "Swati Rao", "22");
+  const PUJA_MEHTA = kid(23, "Puja Mehta", "23");
+  const PUJA_SHAH = kid(24, "Puja Shah", "24");
+
+  it("never puts Sweta Rao of 4-B on 4-A's attendance card, nor on Mathematics, 4-A's marks card, when the model passes her name for them", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, ZUBIN], [SEC_4B.id]: [SWETA_RAO] });
+    const register = await markAbsent(reads, "Sweta Rao", spoken("Mark Sweta Rao absent today"));
+    expect(register.card).toBeUndefined();
+    expect(register.output).toMatchObject({ unclear: [{ asked: "Sweta Rao", children: ["Sweta Rao (roll 4) in 4-B"] }] });
+    const marks = await saveMark(marksReads([SHWETA, ZUBIN], [SWETA_RAO]), "Sweta Rao", spoken("Unit Test 2 marks: Sweta Rao 18"));
+    expect(marks.card).toBeUndefined();
+    expect(marks.output).toMatchObject({ namesNotClear: [{ asked: "Sweta Rao", children: ["Sweta Rao (roll 4) in Science, 4-B"] }] });
+  });
+
+  it("asks the teacher to name the child when they say \"Aarav\" and the model passes Aarav Mehta of 4-A, while Aarav Shah is in 4-B, on both cards", async () => {
+    const register = await markAbsent(registerReads({ [SEC_4A.id]: [AARAV_MEHTA, ZUBIN], [SEC_4B.id]: [AARAV_SHAH] }), AARAV_MEHTA.name, spoken("Mark Aarav absent today"));
+    expect(register.card).toBeUndefined();
+    expect(register.output).toMatchObject({ notNamedByThem: [AARAV_MEHTA.name] });
+    const marks = await saveMark(marksReads([AARAV_MEHTA, ZUBIN], [AARAV_SHAH]), AARAV_MEHTA.name, spoken("Unit Test 2 marks: Aarav 18"));
+    expect(marks.card).toBeUndefined();
+    expect(marks.output).toMatchObject({ notNamedByThem: [AARAV_MEHTA.name] });
+  });
+
+  it("takes Shweta Mehta for yesterday's attendance when the teacher says \"Sweta\": 4-B, where Sweta Rao is, was theirs to mark for today alone", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, ZUBIN], [SEC_4B.id]: [SWETA_RAO] }, { takes: [SEC_4A.id], coversToday: [SEC_4B.id] });
+    const yesterday = await tool(registerTools(context(), reads), "mark_register").run(
+      { section: "4-A", day: "2026-11-03", children: [{ child: "Sweta", status: "absent" }] },
+      undefined,
+      spoken("Mark Sweta absent yesterday"),
+    );
+    expect(yesterday.card?.proposal).toMatchObject({ day: "2026-11-03", marks: [{ studentId: SHWETA.id }] });
+  });
+
+  it("asks the teacher to name the child when they say \"Sweta\" in 4-A and the model passes Shweta Mehta, while Swati Rao is in 4-A too: the slip could be either name", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, SWATI], [SEC_4B.id]: [KABIR] });
+    const done = await markAbsent(reads, SHWETA.name, spoken("Mark Sweta absent in 4-A today"));
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: [SHWETA.name] });
+  });
+
+  it("gives no card for Riya Kaur when the teacher typed \"Mark Riya Das absent in 4-A today\", with Reeya Das in 4-A too: Das was typed, Kaur was not", async () => {
+    const REEYA = kid(25, "Reeya Das", "25");
+    const reads = registerReads({ [SEC_4A.id]: [RIYA, REEYA], [SEC_4B.id]: [KABIR] });
+    const done = await markAbsent(reads, RIYA.name, typed("Mark Riya Das absent in 4-A today"));
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: [RIYA.name] });
+  });
+
+  it("does not count \"Puja\" typed as naming Puja Mehta when Puja Shah is in the Section too", () => {
+    expect(saidBy("Mark Puja absent", "Puja", PUJA_MEHTA, [PUJA_MEHTA, PUJA_SHAH], "Mark Puja absent")).toBe(false);
+    expect(saidBy("Mark Puja absent", "Puja", PUJA_MEHTA, [PUJA_MEHTA, ZUBIN], "Mark Puja absent")).toBe(true);
+  });
+
+  it("takes Shweta Mehta on the marks card when the teacher says \"Sweta\" on Mathematics, 4-A's group page or on Your Class for 4-A, though Sweta Rao is in their Science group", async () => {
+    const reads = marksReads([SHWETA, ZUBIN], [SWETA_RAO]);
+    for (const place of [`/dev-school/marks/groups/${MATHS_4A.id}`, `/dev-school/your-class?section=${SEC_4A.id}`]) {
+      const done = await saveMark(reads, "Sweta", spoken("Unit Test 2 marks: Sweta 18"), place);
+      expect(done.card?.proposal).toMatchObject({ marks: [{ studentId: SHWETA.id }] });
+    }
+  });
+
+  it("takes Shweta Mehta on the marks card when she is in two of the teacher's groups, Mathematics, 4-A and Science, 4-B, and no other child is called Sweta", async () => {
+    const done = await saveMark(marksReads([SHWETA, ZUBIN], [SHWETA, KABIR]), "Sweta", spoken("Unit Test 2 marks: Sweta 18"));
+    expect(done.card?.proposal).toMatchObject({ marks: [{ studentId: SHWETA.id }] });
   });
 });
