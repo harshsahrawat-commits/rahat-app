@@ -29,10 +29,10 @@ import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { longLeavePlanEnabled } from "@/lib/feature-flags";
 import { coversByStaff } from "@/lib/timetable/cover-count";
-import { isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules, type PlanTimetable } from "@/lib/leave/long-leave-plan";
+import { isLongLeave, partlyFreeGroups, planInputs, planLongLeave, type LongLeavePlan, type PlanRules, type PlanTimetable } from "@/lib/leave/long-leave-plan";
 import { allPages, inPieces, monthOf, readCountedCovers, readGroupLabels, readSession, readStaff, sectionsIAmRemindedOf, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
 import { readPlanFacts, readRahatPlan, type PlanBase, type RahatPlanView } from "./rahat-plan-read";
-import type { MadeFrom, PlanFacts } from "@/lib/leave/rahat-plan";
+import { handedPerDay, type MadeFrom, type PlanFacts } from "@/lib/leave/rahat-plan";
 import type { PlanNewsRow } from "./plan-news";
 import type { ShortenedRow } from "./shortened-news";
 import { readLongLeavesIApprove, type LeavePerson, type LongLeave } from "./read";
@@ -210,6 +210,8 @@ export type LongLeavePlanPage =
       from: string;
       /** Rahat's plan for what is not handed over yet. */
       plan: LongLeavePlan;
+      /** The groups nobody is suggested for that a colleague is free for in some periods, never in all. */
+      partlyFree: string[];
       groupWords: Record<string, GroupWords>;
       /** Each planned group's Sections, so the page and Apply keep to the Sections the person arranges. */
       groupSections: Record<string, string[]>;
@@ -244,7 +246,10 @@ export async function readLongLeavePlan(
   const { page, base } = await readPlanAndBase(actor, leave, today, calendars);
   if (page.kind !== "plan" || !base || !longLeavePlanEnabled()) return page;
   const { view, plan } = await readRahatPlan(actor, base, calendars, today);
-  return { ...page, plan: plan ?? page.plan, rahat: view };
+  if (!plan) return { ...page, rahat: view };
+  // Rahat's plan gives a class only to someone who teaches its subject, so only their free periods count here.
+  const partlyFree = partlyFreeGroups(plan, base.left.groups, base.left.colleagues, base.rules, { subjectOnly: true, already: handedPerDay(base.handed) });
+  return { ...page, plan, partlyFree, rahat: view };
 }
 
 /** Everything Rahat's model is given to write one leave's plan (app/api/leave/plan/route.ts); null when there is nothing left to plan. */
@@ -273,23 +278,26 @@ async function readPlanAndBase(
 
   const month = monthOf(today);
   const firstDay = from > session.startsOn ? from : session.startsOn;
+  // What Rahat's own plan was made from is compared over all of her leave, never from today, so no day passing changes it.
+  const wholeLeave = longLeavePlanEnabled();
+  const wholeDay = leave.startsOn > session.startsOn ? leave.startsOn : session.startsOn;
   // Who else is on leave: staff_on_leave() answers at most 63 days. By the school's rules, the first 63 from the plan's
   // first day; for Rahat's own plan, every day of her leave, so a leave known already never comes into view later.
   const asked: [string, string][] = [];
   const upTo = (day: string) => (leave.endsOn < addDays(day, 62) ? leave.endsOn : addDays(day, 62));
-  if (!longLeavePlanEnabled()) asked.push([firstDay, upTo(firstDay)]);
+  if (!wholeLeave) asked.push([firstDay, upTo(firstDay)]);
   else for (let day = leave.startsOn; day <= leave.endsOn; day = addDays(day, 63)) asked.push([day, upTo(day)]);
   const [data, staff, classTeachers, onLeave, monthCovers, settings, appliedRows] = await Promise.all([
-    readSession(supabase, schoolId, session, firstDay, true),
+    readSession(supabase, schoolId, session, wholeLeave ? wholeDay : firstDay, true),
     readStaff(supabase, schoolId, today),
     allPages((a, b) =>
       supabase
         .from("responsibility_assignments")
-        .select("staff_id, section_id")
+        .select("staff_id, section_id, valid_from, valid_to")
         .eq("school_id", schoolId)
         .eq("code", "class_teacher")
-        .lte("valid_from", firstDay)
-        .or(`valid_to.is.null,valid_to.gte.${firstDay}`)
+        .lte("valid_from", wholeLeave ? leave.endsOn : firstDay)
+        .or(`valid_to.is.null,valid_to.gte.${wholeLeave ? wholeDay : firstDay}`)
         .order("id")
         .range(a, b),
     ),
@@ -316,6 +324,7 @@ async function readPlanAndBase(
 
   const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
   const herLastDay = staff.find((s) => s.id === leave.staffId)?.leftOn ?? null;
+  const posts = classTeachers.flatMap((c) => (c.section_id ? [{ staffId: c.staff_id, sectionId: c.section_id, from: c.valid_from, to: c.valid_to }] : []));
   const timetable: PlanTimetable = {
     staffId: leave.staffId,
     startsOn: firstDay,
@@ -325,7 +334,7 @@ async function readPlanAndBase(
     groupLabels: data.labels.lessons,
     sectionLabels: data.labels.sections,
     staff,
-    classTeachers: classTeachers.flatMap((c) => (c.section_id ? [{ staffId: c.staff_id, sectionId: c.section_id }] : [])),
+    classTeachers: posts.filter((c) => c.from <= firstDay && (c.to === null || c.to >= firstDay)),
     away: new Set(onLeave.filter((l) => l.ends_on >= firstDay).map((l) => l.staff_id)),
     coversThisMonth: coversByStaff(monthCovers),
   };
@@ -337,6 +346,9 @@ async function readPlanAndBase(
   const handedPosts = new Set(handed.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [r.section_id] : [])));
   inputs.groups = inputs.groups.filter((g) => !handedGroups.has(g.groupId));
   inputs.sections = inputs.sections.filter((sec) => !handedPosts.has(sec.sectionId));
+  // Whoever took a post of hers is Class teacher of it already, though it begins only tomorrow: they stand in for no other.
+  const standInOf = new Map(handed.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [[r.section_id, r.staff_id] as const] : [])));
+  inputs.colleagues = inputs.colleagues.map((c) => ({ ...c, classTeacherOf: new Set([...c.classTeacherOf, ...[...standInOf].flatMap(([section, staff]) => (staff === c.staffId ? [section] : []))]) }));
   if (inputs.groups.length === 0 && inputs.sections.length === 0 && handed.length === 0) return { page: { kind: "nothing", leave }, base: null };
 
   const nameOf = new Map(staff.map((p) => [p.id, p.name] as const));
@@ -364,13 +376,15 @@ async function readPlanAndBase(
   const leavesOn = herLastDay !== null && herLastDay <= leave.endsOn ? herLastDay : null;
   // Before Apply: a class handed over still counts as hers, so handing one over never makes the rest's plan out of date.
   const takerOf = new Map(handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [[r.teaching_group_id, r.staff_id] as const] : [])));
-  const standInOf = new Map(handed.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [[r.section_id, r.staff_id] as const] : [])));
-  const whole = planInputs({
+  const beforeApply = (startsOn: string, classTeachers: PlanTimetable["classTeachers"]) => planInputs({
     ...timetable,
+    startsOn,
     lessons: timetable.lessons.map((l) => (takerOf.get(l.groupId) === l.staffId ? { ...l, staffId: leave.staffId } : l)),
-    classTeachers: timetable.classTeachers.map((c) => (standInOf.get(c.sectionId) === c.staffId ? { ...c, staffId: leave.staffId } : c)),
+    classTeachers: classTeachers.map((c) => (standInOf.get(c.sectionId) === c.staffId ? { ...c, staffId: leave.staffId } : c)),
     away: new Set(),
   });
+  const whole = beforeApply(wholeDay, posts);
+  const nowBefore = beforeApply(firstDay, timetable.classTeachers);
   const base: PlanBase = {
     leave,
     from: firstDay,
@@ -387,19 +401,21 @@ async function readPlanAndBase(
       subjectId: data.groups.find((g) => g.id === groupId)?.subjectId ?? "",
       staffId,
       name: nameOf.get(staffId) ?? "",
-      slots: whole.groups.find((g) => g.groupId === groupId)?.slots ?? [],
+      slots: nowBefore.groups.find((g) => g.groupId === groupId)?.slots ?? [],
     })),
     handedPosts: standInOf,
     classOf: data.classOf,
     sectionLabels: data.labels.sections,
     periodNames: new Map(data.periods.map((p) => [p.id, p.name] as const)),
   };
+  const plan = planLongLeave(inputs.groups, inputs.sections, inputs.colleagues, rules);
   const page: LongLeavePlanPage = {
     kind: "plan",
     leave,
     session: { name: session.name, endsOn: session.endsOn },
     from: firstDay,
-    plan: planLongLeave(inputs.groups, inputs.sections, inputs.colleagues, rules),
+    plan,
+    partlyFree: partlyFreeGroups(plan, inputs.groups, inputs.colleagues, rules),
     groupWords,
     groupSections: Object.fromEntries(inputs.groups.map((g) => [g.groupId, [...g.sectionIds]])),
     rules,

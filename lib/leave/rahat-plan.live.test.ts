@@ -6,7 +6,7 @@ import { LONG_LEAVE_PLAN_CANDIDATES, LONG_LEAVE_PLAN_EFFORT, LONG_LEAVE_PLAN_MOD
 import { testLimit } from "@/lib/test-time";
 import type { KeptPlan } from "./rahat-plan";
 import { BANK, rulesPlan, scorePlan, type BankCase, type CaseScore } from "./rahat-plan-bank";
-import { PLAN_MAX_TOKENS, PLAN_SYSTEM_PROMPT, planText, writeRahatPlan } from "./rahat-plan-writer";
+import { PLAN_MAX_TOKENS, planSystemPrompt, planText, writeRahatPlan } from "./rahat-plan-writer";
 
 /**
  * Rahat's plan for the bank of made-up long leaves (./rahat-plan-bank.ts;
@@ -74,7 +74,7 @@ function earlier(): Row[] {
 /** The most one plan may cost before it is asked: two askings, each at its whole max_tokens. */
 function worstUsd(c: BankCase, use: Candidate): number {
   const price = MODEL_PRICES[use.model]!;
-  const tokensIn = Math.ceil((planText(c.facts).length + PLAN_SYSTEM_PROMPT.length) / 3) + 3_000;
+  const tokensIn = Math.ceil((planText(c.facts).length + planSystemPrompt(c.facts.rules.order).length) / 3) + 3_000;
   return (2 * (tokensIn * price.in + PLAN_MAX_TOKENS * price.out) + PLAN_MAX_TOKENS * price.in) / 1_000_000;
 }
 

@@ -315,6 +315,73 @@ describe("the kept plan on the page", () => {
     for (const day of [TODAY, "2027-01-20", "2027-02-24", "2027-03-29"]) expect((await open(kept, day)).rahat, day).toMatchObject({ state: "written", stops: [], since: [] });
   });
 
+  it("a lesson, a post and a duty that run out by their own dates during her leave never make the plan out of date as the days pass", async () => {
+    const dated = {
+      // Mr Nair teaches English only by a lesson until 31 January; Mrs Rao's Monday, Period 2 is hers until then too.
+      "lessons.select": once([...LESSONS.filter((l) => l.id !== "l5" && l.id !== "l4"), { ...lesson("l5", "nair", "e6a", 2, "p1"), valid_to: "2027-01-31" }, { ...lesson("l4", "rao", "e5a", 1, "p2"), valid_to: "2027-01-31" }]),
+      "responsibility_assignments.select": (chain: CallRecord[]) => {
+        const [code, staff] = [arg(chain, "eq", "code")?.[1], arg(chain, "eq", "staff_id")?.[1]];
+        const rows = [...DUTIES, { ...held, id: "r5", staff_id: "sharma", code: "exam_duty", section_id: null, valid_to: "2027-01-31" }, { ...held, id: "r6", staff_id: "rao", code: "class_teacher", section_id: "s5a", valid_to: "2027-01-31" }];
+        return once(rows.filter((d) => (!code || d.code === code) && (!staff || d.staff_id === staff)))(chain);
+      },
+    };
+    const { facts, from } = (await readLongLeaveFacts(actor(dated), SHARMA, TODAY, CALENDARS))!;
+    expect(facts.duties.map((d) => d.id)).toEqual(["r5", "m1:head", "r2"]);
+    const plan = { ...PLAN, duties: [...PLAN.duties, { duty: "r5", staff: null, reason: "" }] };
+    const kept = { ...(await row({ plan, made_from: madeFromText(from) })), ...dated };
+    for (const day of [TODAY, "2027-01-20", "2027-02-01", "2027-03-29"]) {
+      const page = await open(kept, day);
+      expect(page.rahat, day).toMatchObject({ state: "written", stops: [], since: [] });
+      expect(takers(page), day).toEqual(["English, 3-A: Ravi Nair", "English, 3-B: Ravi Nair"]);
+    }
+    // A change somebody makes on 1 February still stops it.
+    const changed = { ...kept, "lessons.select": once([...LESSONS, { ...lesson("l8", "nair", "e6a", 1, "p2"), valid_from: "2027-02-02" }]) };
+    expect((await open(changed, "2027-02-01")).rahat).toMatchObject({ state: "outdated", stops: ["timetable"] });
+  });
+
+  it("Mr Verma took 3-A today, from tomorrow: neither plan stands him in for 3-B as well", async () => {
+    const day = "2027-01-18";
+    const both: MockResponses = {
+      "responsibility_assignments.select": (chain) => {
+        const [code, staff] = [arg(chain, "eq", "code")?.[1], arg(chain, "eq", "staff_id")?.[1]];
+        const rows = [
+          { ...DUTIES[0]!, valid_to: day },
+          { ...held, id: "r7", staff_id: "sharma", code: "class_teacher", section_id: "s3b" },
+          { ...held, id: "r8", staff_id: "verma", code: "class_teacher", section_id: "s3a", valid_from: "2027-01-19", valid_to: "2027-03-31" },
+          ...DUTIES.slice(1),
+        ];
+        return once(rows.filter((d) => (!code || d.code === code) && (!staff || d.staff_id === staff)))(chain);
+      },
+      "lessons.select": once([...LESSONS, lesson("l9", "verma", "m3b", 4, "p1")]),
+      "teaching_groups.select": once([group("e3a", "english"), group("e3b", "english"), group("e5a", "english"), group("e6a", "english"), group("m3a", "maths"), group("m3b", "maths")]),
+      "teaching_group_sections.select": once([
+        { teaching_group_id: "e3a", section_id: "s3a" },
+        { teaching_group_id: "e3b", section_id: "s3b" },
+        { teaching_group_id: "e5a", section_id: "s5a" },
+        { teaching_group_id: "e6a", section_id: "s6a" },
+        { teaching_group_id: "m3a", section_id: "s3a" },
+        { teaching_group_id: "m3b", section_id: "s3b" },
+      ]),
+      "leave_plan_changes.select": once([{ id: "c3", kind: "class_teacher", teaching_group_id: null, section_id: "s3a", staff_id: "verma", from_on: "2027-01-19", to_on: "2027-03-31", applied_by: "verma", applied_at: "2027-01-18T05:30:00+00:00", ended_on: null }]),
+    };
+    const { facts } = (await readLongLeaveFacts(actor(both), SHARMA, day, CALENDARS))!;
+    expect(facts.sections.map((s) => s.label)).toEqual(["3-B"]);
+    expect(planText(facts)).toContain("- 3-B. Can stand in:\n  - nobody");
+    expect((await open(both, day)).plan.classTeacher).toEqual([{ sectionId: "s3b", label: "3-B", standIn: null }]);
+  });
+
+  it("nobody is free for all of 3-A, but Mr Nair is on Monday: the page says so of both plans, whatever Rahat's words are", async () => {
+    // Mr Nair teaches 6-A on Wednesday, Period 1, and Mrs Rao 5-A then too.
+    const busy = { "lessons.select": once([...LESSONS, lesson("l7", "nair", "e6a", 3, "p1"), lesson("l8", "rao", "e5a", 3, "p1"), lesson("l9", "verma", "m3a", 3, "p1")]) };
+    const plan = { ...PLAN, groups: [{ group: "e3a", staff: null, reason: "Nobody is free for English, 3-A." }, PLAN.groups[1]], papers: [{ group: "e3a", staff: null, reason: "" }, PLAN.papers[1]] };
+    const page = await open({ ...(await row({ plan, made_from: await madeAt(busy) })), ...busy });
+    expect(page.rahat).toMatchObject({ state: "written" });
+    expect(page.partlyFree).toEqual(["e3a"]);
+    expect((await open(busy)).partlyFree).toEqual(["e3a"]);
+    // The class given whole is never named.
+    expect((await open(await row())).partlyFree).toEqual([]);
+  });
+
   it("the plan is found by the leave itself, which the database names for her and the first day, and by nothing else", async () => {
     const a = actor(await row());
     await readLongLeavePlan(a, SHARMA, TODAY, CALENDARS);

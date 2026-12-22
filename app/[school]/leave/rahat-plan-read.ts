@@ -16,7 +16,7 @@
 import type { DatedCalendar } from "@/lib/calendar/days";
 import { reaches } from "@/lib/calendar/days";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
-import { headshipOn } from "@/lib/school/departments";
+import { headDays } from "@/lib/school/departments";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import type { HerGroup, HerSection, LongLeavePlan, PlanColleague, PlanRules } from "@/lib/leave/long-leave-plan";
@@ -59,7 +59,7 @@ export type PlanBase = {
   rules: PlanRules;
   /** What is still to plan, and who is at work all through it. */
   left: { groups: HerGroup[]; sections: HerSection[]; colleagues: PlanColleague[] };
-  /** The same with nothing handed over yet and nobody else away (madeFrom()). */
+  /** Over all of her leave, past days included, with nothing handed over yet and nobody else away (madeFrom()). */
   whole: { groups: HerGroup[]; sections: HerSection[]; colleagues: PlanColleague[] };
   /** Whoever is on leave on any day of hers, past days included, so that no day passing changes it (madeFrom()). */
   awayEver: ReadonlySet<string>;
@@ -99,40 +99,47 @@ export function eventsDuring(base: Pick<PlanBase, "leave" | "sessionEndsOn" | "w
   return [...out.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id));
 }
 
-/** Everyone's responsibilities on a day besides teaching and Class teacher, or one person's: "Leave approver (Class 3)", "Head of Finance". */
-async function readDuties({ supabase, schoolId }: Reader, day: string, onlyStaffId?: string): Promise<Map<string, HerDuty[]>> {
+type DatedDuty = HerDuty & { from: string; to: string | null };
+
+/** Everyone's responsibilities on some day of these besides teaching and Class teacher, or one person's: "Leave approver (Class 3)", "Head of Finance". */
+async function readDuties({ supabase, schoolId }: Reader, from: string, to: string, onlyStaffId?: string): Promise<Map<string, DatedDuty[]>> {
   const [kinds, places] = await Promise.all([
     readResponsibilityKinds(supabase, schoolId),
     allPages((a, b) => {
       const query = supabase
         .from("department_members")
-        .select("id, staff_id, valid_to, is_head, head_from, head_to, departments(name, is_on), department_member_jobs(department_jobs(id, name, retired_at))")
+        .select("id, staff_id, valid_from, valid_to, is_head, head_from, head_to, departments(name, is_on), department_member_jobs(department_jobs(id, name, retired_at))")
         .eq("school_id", schoolId)
-        .lte("valid_from", day)
-        .or(`valid_to.is.null,valid_to.gte.${day}`);
+        .lte("valid_from", to)
+        .or(`valid_to.is.null,valid_to.gte.${from}`);
       return (onlyStaffId ? query.eq("staff_id", onlyStaffId) : query).order("id").range(a, b);
     }),
   ]);
   const work = await readStaffWork(supabase, schoolId, new Map(kinds.map((k) => [k.code, k.label] as const)), onlyStaffId);
-  const out = new Map<string, HerDuty[]>();
-  const add = (staffId: string, duty: HerDuty) => out.set(staffId, [...(out.get(staffId) ?? []), duty]);
+  const out = new Map<string, DatedDuty[]>();
+  const add = (staffId: string, duty: DatedDuty) => {
+    if (runsIn(duty, from, to)) out.set(staffId, [...(out.get(staffId) ?? []), duty]);
+  };
   for (const [staffId, w] of work) {
     for (const d of w.duties) {
-      if (isBuiltInResponsibility(d.code) || d.from > day || (d.to !== null && d.to < day)) continue;
-      add(staffId, { id: d.id, label: d.where ? `${d.label} (${d.where})` : d.label });
+      if (isBuiltInResponsibility(d.code)) continue;
+      add(staffId, { id: d.id, label: d.where ? `${d.label} (${d.where})` : d.label, from: d.from, to: d.to });
     }
   }
   for (const m of places) {
     if (!m.departments?.is_on) continue;
     const department = m.departments.name;
-    if (headshipOn({ to: m.valid_to, isHead: m.is_head, headFrom: m.head_from, headTo: m.head_to }, day) === "now") add(m.staff_id, { id: `${m.id}:head`, label: `Head of ${department}` });
+    const head = headDays({ to: m.valid_to, isHead: m.is_head, headFrom: m.head_from, headTo: m.head_to });
+    if (head) add(m.staff_id, { id: `${m.id}:head`, label: `Head of ${department}`, ...head });
     for (const h of m.department_member_jobs) {
-      if (h.department_jobs && h.department_jobs.retired_at === null) add(m.staff_id, { id: `${m.id}:${h.department_jobs.id}`, label: `${h.department_jobs.name} (${department})` });
+      if (h.department_jobs && h.department_jobs.retired_at === null) add(m.staff_id, { id: `${m.id}:${h.department_jobs.id}`, label: `${h.department_jobs.name} (${department})`, from: m.valid_from, to: m.valid_to });
     }
   }
   for (const duties of out.values()) duties.sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }) || a.id.localeCompare(b.id));
   return out;
 }
+
+const runsIn = (d: { from: string; to: string | null }, from: string, to: string) => d.from <= to && (d.to === null || d.to >= from);
 
 async function readTests({ supabase, schoolId }: Reader, leave: LongLeave): Promise<PlanTest[]> {
   void schoolId; // The database reads her school from the leave itself.
@@ -146,10 +153,13 @@ async function readTests({ supabase, schoolId }: Reader, leave: LongLeave): Prom
  * ones too, so that no day passing makes a plan out of date.
  */
 async function readRest(actor: Reader, base: PlanBase, calendars: readonly DatedCalendar[], everyone: boolean) {
-  const [dutiesOf, tests] = await Promise.all([readDuties(actor, base.from, everyone ? undefined : base.leave.staffId), readTests(actor, base.leave)]);
+  const { startsOn, endsOn } = base.leave;
+  const [ever, tests] = await Promise.all([readDuties(actor, startsOn, endsOn, everyone ? undefined : base.leave.staffId), readTests(actor, base.leave)]);
   const events = eventsDuring(base, calendars);
+  // Those of the days still to plan; one that ran out since the leave began needs nobody.
+  const dutiesOf = new Map([...ever].map(([staffId, all]) => [staffId, all.filter((d) => runsIn(d, base.from, endsOn)).map(({ id, label }): HerDuty => ({ id, label }))] as const));
   const duties = dutiesOf.get(base.leave.staffId) ?? [];
-  const now = madeFrom(base.whole, { rules: base.rules, duties, events, tests, endsOn: base.leave.endsOn, leavesOn: base.leavesOn, away: base.awayEver });
+  const now = madeFrom(base.whole, { rules: base.rules, duties: ever.get(base.leave.staffId) ?? [], events, tests, endsOn: base.leave.endsOn, leavesOn: base.leavesOn, away: base.awayEver });
   return { dutiesOf, duties, events, tests, now };
 }
 
@@ -201,6 +211,21 @@ export type RahatPlanView = {
   events: { id: string; name: string; startsOn: string; endsOn: string; who: string | null; what: string }[];
 };
 
+/** A colleague with whatever they taught on any day of the leave: a lesson of theirs that ran out by its own date takes no class from them. */
+const asKnownAllLeave = ({ whole }: Pick<PlanBase, "whole">) => {
+  const ever = new Map(whole.colleagues.map((c) => [c.staffId, c] as const));
+  return (c: PlanColleague): PlanColleague => {
+    const all = ever.get(c.staffId);
+    if (!all) return c;
+    return {
+      ...c,
+      subjects: new Set([...all.subjects, ...c.subjects]),
+      sections: new Set([...all.sections, ...c.sections]),
+      periodsInSection: new Map([...all.periodsInSection, ...c.periodsInSection]),
+    };
+  };
+};
+
 /** The kept plan's row, by the leave the database names for her and her first day (a sickness may begin the same day). */
 async function readKeptRow({ supabase, schoolId }: Reader, leave: LongLeave) {
   const id = readData(await supabase.rpc("long_leave_i_plan_from", { p_staff: leave.staffId, p_starts_on: leave.startsOn }));
@@ -233,7 +258,7 @@ export async function readRahatPlan(
   }
 
   const changed = planChanges(row.made_from, rest.now);
-  const plan = changed.stops.length === 0 ? planFromKept(kept, { ...base.left, rules: base.rules, handed: base.handed }) : null;
+  const plan = changed.stops.length === 0 ? planFromKept(kept, { ...base.left, colleagues: base.left.colleagues.map(asKnownAllLeave(base)), rules: base.rules, handed: base.handed }) : null;
   // The same timetable, yet someone can no longer take what the plan still gives them: they are on leave themselves, else the timetable moved under it.
   const given = [
     ...base.left.groups.map((g) => kept.groups.find((x) => x.group === g.groupId)?.staff),

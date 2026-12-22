@@ -271,7 +271,7 @@ describe("the plan for one long leave", () => {
       { id: "office", full_name: "Office", email: null, role: "admin", left_on: null },
     ]),
     "responsibility_assignments.select": (chain) =>
-      once(arg(chain, "eq", "code")?.[1] === "class_teacher" ? [{ staff_id: "sharma", section_id: "s3a" }] : [])(chain),
+      once(arg(chain, "eq", "code")?.[1] === "class_teacher" ? [{ staff_id: "sharma", section_id: "s3a", valid_from: "2026-04-01", valid_to: null }] : [])(chain),
     "rpc.staff_on_leave": { data: [{ staff_id: "nair", full_name: "Ravi Nair", starts_on: "2026-11-20", ends_on: "2027-01-10", half: false }] },
     "substitutions.select": once([]),
     "school_settings.select": { data: [] },
@@ -289,6 +289,7 @@ describe("the plan for one long leave", () => {
         classTeacher: [{ sectionId: "s3a", label: "3-A", standIn: { staffId: "verma", name: "Amit Verma", periodsAWeek: 2 } }],
         periodsLeft: 0,
       },
+      partlyFree: [],
       groupWords: { g3a: { subject: "English", sections: "3-A" } },
       groupSections: { g3a: ["s3a"] },
       rules: { maxADay: 2, principal: "never", order: "knows_the_class" },

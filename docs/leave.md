@@ -1088,7 +1088,8 @@ tenant-isolation suite compares). A new length holds at once.
   the leave together: who takes each class, who stands in as Class teacher,
   who sets and marks the papers of each exam and test, who could hold their
   other responsibilities, and what each meeting or event needs, with a line
-  of reason for each and a short summary. While it writes, and when it
+  of reason for each and a short summary. Someone who opens the page meanwhile
+  sees it as soon as it is written. While it writes, and when it
   fails, the rules' plan shows, and the page says which it is.
   - **What it is sent** is `planText()` and nothing else: names of staff,
     classes, periods, dates, and the school's names of exams, tests, events
@@ -1108,7 +1109,8 @@ tenant-isolation suite compares). A new length holds at once.
     written (a colleague back from leave later leaves it standing). Words
     that say or guess why the teacher is away are refused too; a name of the
     school's ("Medical check-up day") may be written, and lends its words to
-    nothing beside it. An answer that breaks this is never kept.
+    nothing beside it but the line on that very event, paper or
+    responsibility ("collects the medical forms"). An answer that breaks this is never kept.
   - **Only suggested:** Apply hands over classes and Class teacher posts as
     below and nothing else. Naming someone for a paper gives them no access
     to papers or marks, and the admin moves a responsibility in School
@@ -1121,8 +1123,15 @@ tenant-isolation suite compares). A new length holds at once.
     nothing, leaves it standing. So does a class or post handed over to
     someone else than the plan said, by the rules' plan applied while Rahat
     was writing: the page says so, and the class's papers go with whoever has
-    it. It weighs who is on leave on every day of the leave, not the first 63.
-  - **How it is tested:** `npm run leave-plan:bank` puts sixteen made-up
+    it. It weighs who is on leave, the timetable, the Class teachers and her
+    responsibilities over every day of the leave, never from today, so a
+    lesson that runs out by its own date changes nothing.
+  - **Free for part of it:** where nobody is suggested for a class but a
+    colleague could take some of its periods, the page says that nobody is
+    free for every period and that colleagues are free for some
+    (`partlyFreeGroups()`, worked out by the code for both plans). It names
+    nobody and suggests no sharing: the school decides (22 December 2026).
+  - **How it is tested:** `npm run leave-plan:bank` puts seventeen made-up
     leaves (`lib/leave/rahat-plan-bank.ts`) to each model in the running and
     to the rules, and scores each plan on what a good one must hold. It makes
     paid calls and stops at US$8.

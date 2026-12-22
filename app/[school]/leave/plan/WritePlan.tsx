@@ -28,9 +28,14 @@ type Props = {
   saidFailed: boolean;
   /** The page above says already that Rahat is writing it. */
   saidWriting: boolean;
+  /** Rahat is writing one now, asked for here or by someone else. */
+  beingWritten: boolean;
 };
 
-export default function WritePlan({ slug, staffId, startsOn, atOnce, again, saidFailed, saidWriting }: Props) {
+/** How often a page whose plan someone else asked for looks whether it is written. */
+const LOOK_AGAIN_MS = 5_000;
+
+export default function WritePlan({ slug, staffId, startsOn, atOnce, again, saidFailed, saidWriting, beingWritten }: Props) {
   const [writing, setWriting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refresh = useRefreshPage();
@@ -58,6 +63,13 @@ export default function WritePlan({ slug, staffId, startsOn, atOnce, again, said
     // Once, as the page opens: `write` is made anew on every draw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [atOnce]);
+  // Asked for from another tab, or by a colleague: nothing answers here, so the page is read again until it is written or
+  // given up (after five minutes, readRahatPlan()).
+  useEffect(() => {
+    if (!beingWritten || writing) return;
+    const timer = setInterval(refresh, LOOK_AGAIN_MS);
+    return () => clearInterval(timer);
+  }, [beingWritten, writing, refresh]);
   if (atOnce || writing) {
     return (
       <div className="mt-2" role="status">

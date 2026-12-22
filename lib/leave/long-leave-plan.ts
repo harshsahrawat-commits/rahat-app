@@ -245,6 +245,42 @@ export function planLongLeave(
   return { groups: inOrder, classTeacher, periodsLeft: inOrder.filter((g) => g.takenBy === null).reduce((n, g) => n + g.periodsAWeek, 0) };
 }
 
+/**
+ * The groups a plan leaves with nobody though a colleague could take some of
+ * their periods: free then, after what the plan gives them, and within the
+ * school's extra periods a day. "Nobody is free" would send the school away
+ * without looking, so the page says that nobody is free for all of it.
+ * A class someone could take whole is not among them: whoever wrote the plan
+ * had a reason of its own. It names no colleague and suggests no sharing: the school decides (the
+ * owner, 22 December 2026). `options` as groupCandidates().
+ */
+export function partlyFreeGroups(
+  plan: Pick<LongLeavePlan, "groups">,
+  groups: readonly HerGroup[],
+  colleagues: readonly PlanColleague[],
+  rules: PlanRules,
+  options: { subjectOnly?: boolean; already?: ReadonlyMap<string, ReadonlyMap<number, number>> } = {},
+): string[] {
+  const takenBy = new Map(plan.groups.map((g) => [g.groupId, g.takenBy?.staffId ?? null] as const));
+  return groups
+    .filter((g) => takenBy.get(g.groupId) === null)
+    .filter((g) => {
+      const canTake = colleagues.map((c) => {
+        const k = knows(c, g);
+        if (!k || (options.subjectOnly && k === "section") || (c.isPrincipal && rules.principal !== "last")) return "none";
+        const theirs = groups.filter((x) => takenBy.get(x.groupId) === c.staffId).flatMap((x) => x.slots);
+        const given = new Set(theirs.map(slotKey));
+        const perDay = periodsPerDay(theirs);
+        const extra = (day: number) => (options.already?.get(c.staffId)?.get(day) ?? 0) + (perDay.get(day) ?? 0);
+        const free = g.slots.filter((s) => !c.busy.has(slotKey(s)) && !given.has(slotKey(s)) && extra(s.weekday) + 1 <= rules.maxADay);
+        const all = free.length === g.slots.length && [...periodsPerDay(g.slots)].every(([day, n]) => extra(day) + n <= rules.maxADay);
+        return all ? "all" : free.length > 0 ? "some" : "none";
+      });
+      return canTake.includes("some") && !canTake.includes("all");
+    })
+    .map((g) => g.groupId);
+}
+
 /** Everything the plan is made from, as the reads find it (app/[school]/leave/plan-read.ts). */
 export type PlanTimetable = {
   /** Her staff row, and the days of her leave. */

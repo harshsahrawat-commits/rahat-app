@@ -20,18 +20,30 @@ import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { LONG_LEAVE_PLAN_EFFORT, LONG_LEAVE_PLAN_MODEL } from "@/lib/ai-models";
-import { periodsPerDay, standInCandidates, type PlanColleague, type PlanSlot } from "./long-leave-plan";
+import { periodsPerDay, standInCandidates, type PlanColleague, type PlanRules, type PlanSlot } from "./long-leave-plan";
 import { classCandidates, eventsToAnswer, groupsWithPapers, paperCandidates, planProblems, weekdayName, type KeptPlan, type PlanFacts } from "./rahat-plan";
 
 const NOBODY = "Nobody";
 
-/** What Claude is told. Never shown on a screen. */
+/** Whom to prefer for a class, by the school's own order (School set-up, cover_order), so that the instructions never say the opposite of planText(). */ // cover-word-allow: the setting's name
+const PREFERS: Record<PlanRules["order"], { who: string; spread: string }> = {
+  knows_the_class: {
+    who: "Everyone listed teaches the subject; prefer someone who teaches this Section too.",
+    spread: "Spread the work: prefer someone with fewer periods of their own and fewer substitutions this month when both know the class equally well.",
+  },
+  fewest_covers: {
+    who: "Everyone listed teaches the subject.",
+    spread: "Spread the work first, as this school asks: prefer whoever has the fewest substitutions this month and extra periods in your plan together; only when two have the same, prefer someone who teaches this Section too.",
+  },
+};
+
+/** What Claude is told, for the school's order. Never shown on a screen. */
 // cover-word-allow: it tells the model never to write the word
-export const PLAN_SYSTEM_PROMPT = `You plan how an Indian school carries on while a teacher is away on a long leave. The school's Substitution in Charge reads your plan and decides; you only suggest.
+export const planSystemPrompt = (order: PlanRules["order"]) => `You plan how an Indian school carries on while a teacher is away on a long leave. The school's Substitution in Charge reads your plan and decides; you only suggest.
 
 You are given the teacher's classes with the colleagues who are free for each, the Sections they are Class teacher of, their other responsibilities, and the exams, tests and events during the leave. Think about all of it together, then answer:
 
-- classes: for every class, one colleague listed under it, or "${NOBODY}". A class keeps one person for the whole leave. Everyone listed teaches the subject; prefer someone who teaches this Section too. Use "${NOBODY}" when nobody is listed, or when the people listed are needed more for the teacher's other classes; the reason then says plainly that nobody is free for it, and what happens to those lessons is the school's to decide. Never suggest a way out yourself: no temporary, guest or outside teacher, no hiring, and no class shared or split between people. Give the principal a class only when nobody else listed under it is left. Never give two classes with the same period to one person, and never more extra periods on one day, over all the classes you give them and those they have already, than the school allows. Spread the work: prefer someone with fewer periods of their own and fewer substitutions this month when both know the class equally well. Keep a colleague off a class when their own responsibilities during an exam week would clash, if someone else can take it.
+- classes: for every class, one colleague listed under it, or "${NOBODY}". A class keeps one person for the whole leave. ${PREFERS[order].who} Use "${NOBODY}" when nobody is listed, or when the people listed are needed more for the teacher's other classes; the reason then says plainly that nobody is free for it, and what happens to those lessons is the school's to decide. Never suggest a way out yourself: no temporary, guest or outside teacher, no hiring, and no class shared or split between people. Give the principal a class only when nobody else listed under it is left. Never give two classes with the same period to one person, and never more extra periods on one day, over all the classes you give them and those they have already, than the school allows. ${PREFERS[order].spread} Keep a colleague off a class when their own responsibilities during an exam week would clash, if someone else can take it.
 - class_teacher: for every Section, one person listed under it, or "${NOBODY}". Nobody stands in for two Sections. Prefer the person who will see the Section most once your plan is in place, the classes you give them included.
 - papers: for every class listed under "Papers to set and mark" and no other class, who sets and marks them: whoever you give the class, or another teacher of the subject when that person does not teach it. "${NOBODY}" only when nobody takes the class and no colleague teaches the subject.
 - duties: for every responsibility, the colleague best placed to hold it meanwhile, or "${NOBODY}" when it can wait or the school has someone for it already.
@@ -249,7 +261,7 @@ export async function writeRahatPlan(facts: PlanFacts, use: PlanUse = { model: L
       const response = await client.messages.parse({
         model: use.model,
         max_tokens: PLAN_MAX_TOKENS,
-        system: PLAN_SYSTEM_PROMPT,
+        system: planSystemPrompt(facts.rules.order),
         messages: [{ role: "user", content: `${text}${before}` }],
         output_config: { effort: use.effort, format: zodOutputFormat(ANSWER) },
       });

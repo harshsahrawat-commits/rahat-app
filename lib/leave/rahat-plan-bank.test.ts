@@ -46,8 +46,8 @@ function best(c: BankCase): number {
 }
 
 describe("the bank of made-up long leaves", () => {
-  it("has sixteen leaves, each named once", () => {
-    expect(new Set(BANK.map((c) => c.id)).size).toBe(16);
+  it("has seventeen leaves, each named once", () => {
+    expect(new Set(BANK.map((c) => c.id)).size).toBe(17);
   });
 
   it.each(BANK.map((c) => [c.id, c] as const))("%s: some allowed plan answers the whole key", (_id, c) => {

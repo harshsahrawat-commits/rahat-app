@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "@/lib/settings/registry";
-import { isLongLeave, itemsToApply, planInputs, planLongLeave, sameItems, slotKey, type HerGroup, type HerSection, type PlanColleague, type PlanSlot } from "./long-leave-plan";
+import { isLongLeave, itemsToApply, partlyFreeGroups, planInputs, planLongLeave, sameItems, slotKey, type HerGroup, type HerSection, type PlanColleague, type PlanSlot } from "./long-leave-plan";
 
 // Mrs Sharma teaches English to 3-A (Monday and Wednesday, Period 1), 3-B
 // (Monday Period 2) and 4-A (Tuesday Periods 3 and 4), and is 3-A's Class
@@ -111,6 +111,38 @@ describe("the plan for a long leave", () => {
     expect(planLongLeave(GROUPS, [], [head], { ...RULES, principal: "last" }).groups[0]!.takenBy?.staffId).toBe("head");
     const other = colleague({ staffId: "rao", name: "Neha Rao", subjects: new Set([ENGLISH]) });
     expect(planLongLeave(GROUPS.slice(0, 1), [], [head, other], { ...RULES, principal: "last" }).groups[0]!.takenBy?.staffId).toBe("rao");
+  });
+
+  it("says a class nobody can take whole is free in part when a colleague could take some of its periods, by themselves or between two", () => {
+    const [g3a] = GROUPS as [HerGroup];
+    const rao = colleague({ staffId: "rao", name: "Neha Rao", subjects: new Set([ENGLISH]), busy: new Set(["3:p1"]) });
+    const nair = colleague({ staffId: "nair", name: "Ravi Nair", subjects: new Set([ENGLISH]), busy: new Set(["1:p1"]) });
+    const part = (people: PlanColleague[], options = {}, groups: HerGroup[] = [g3a], rules: Parameters<typeof partlyFreeGroups>[3] = RULES) => partlyFreeGroups(planLongLeave(groups, [], people, rules), groups, people, rules, options);
+    expect(part([rao, nair])).toEqual(["g-3a"]);
+    expect(part([rao])).toEqual(["g-3a"]);
+    // Someone takes it whole, or nobody is free in any of it, or whoever is free doesn't know it.
+    expect(part([colleague({ ...rao, busy: new Set() })])).toEqual([]);
+    expect(part([colleague({ ...rao, busy: new Set(["1:p1", "3:p1"]) })])).toEqual([]);
+    expect(part([colleague({ ...rao, subjects: new Set() })])).toEqual([]);
+    // Rahat's own plan counts only those who teach the subject, and what was handed over before.
+    const section = colleague({ ...rao, subjects: new Set(), sections: new Set(["s-3a"]) });
+    expect(part([section])).toEqual(["g-3a"]);
+    expect(part([section], { subjectOnly: true })).toEqual([]);
+    expect(part([rao], { already: new Map([["rao", new Map([[1, 2]])]]) })).toEqual([]);
+    // What this plan gives them already counts: 4-A's two Tuesday periods leave nothing of Tuesday for another class.
+    const tuesday: HerGroup = { groupId: "g-5a", label: "English, 5-A", subjectId: ENGLISH, sectionIds: ["s-5a"], slots: [slot(2, "p5")] };
+    expect(part([colleague({ ...rao, busy: new Set() })], {}, [GROUPS[2]!, tuesday])).toEqual([]);
+    // The principal only where the school lets Rahat suggest them.
+    const principal = colleague({ ...rao, isPrincipal: true });
+    expect(part([principal])).toEqual([]);
+    expect(part([principal], {}, [g3a], { ...RULES, principal: "last" })).toEqual(["g-3a"]);
+  });
+
+  it("never says it of a class a colleague could take whole: the plan had a reason of its own to give it to nobody", () => {
+    const nair = colleague({ staffId: "nair", name: "Ravi Nair", subjects: new Set([ENGLISH]) });
+    const rao = colleague({ staffId: "rao", name: "Neha Rao", subjects: new Set([ENGLISH]), busy: new Set(["1:p1"]) });
+    const nobody = { groups: [{ groupId: "g-3a", label: "English, 3-A", periodsAWeek: 2, takenBy: null }] };
+    expect(partlyFreeGroups(nobody, [GROUPS[0]!], [nair, rao], RULES)).toEqual([]);
   });
 
   it("stands in whoever teaches the Section the most and is Class teacher of nothing else, never the principal", () => {

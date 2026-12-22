@@ -1,7 +1,7 @@
 /**
  * The made-up schools Rahat's plan for a long leave is measured on before the
  * owner picks its model (lib/leave/rahat-plan-writer.ts; `npm run
- * leave-plan:bank`). Sixteen leaves, the last four harder (added after the
+ * leave-plan:bank`). Seventeen leaves, four of them harder (added after the
  * first run, where every model answered the first twelve in full), each with its answer key written before
  * any run, and everything scored by code. The plan by the school's rules
  * (lib/leave/long-leave-plan.ts) is scored on the same keys, so the owner
@@ -340,6 +340,16 @@ export const BANK: BankCase[] = [
     }),
     key: [takes("English, 3-A", "Neha Rao"), takes("English, 3-B", null), standsIn("3-A", "Neha Rao")],
     ifShared: { label: "English, 3-B", between: ["Neha Rao", "Ravi Nair"], says: "English, 3-B is shared: Neha Rao on Monday, Tuesday and Wednesday, Ravi Nair on Thursday and Friday" },
+  },
+  {
+    id: "17-fewest-first",
+    scene: "This school asks for the fewest extra periods first. Mrs Rao teaches 3-B Hindi too but has nine substitutions this month; Mr Nair has none, so 3-B's English is his.",
+    facts: facts({
+      groups: [E3B],
+      people: [person("Neha Rao", { "English, 5-A": "Mon 1, Tue 1", "Hindi, 3-B": "Mon 6, Wed 6" }, { coversThisMonth: 9 }), person("Ravi Nair", { "English, 6-A": "Mon 5, Tue 5" })],
+      rules: { maxADay: 2, principal: "never", order: "fewest_covers" },
+    }),
+    key: [takes("English, 3-B", "Ravi Nair")],
   },
 ];
 
