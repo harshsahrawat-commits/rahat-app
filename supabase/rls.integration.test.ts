@@ -54241,6 +54241,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect((await attempt("select early_collection_in_error($1)", [yesterday]))?.code, uid).toBe("42501");
         }
+        // Once the recorder's staff row is gone (her record kept with no one behind it), a teacher or the office still cannot; the admin still can.
+        await as(null);
+        const orphan = await insId(
+          `insert into early_collections (school_id, student_id, collected_on, collector_guardian_id, collector_name, collector_relation, id_checked, recorded_by_staff_id, recorded_by_name)
+           values ($1, $2, ${TODAY}, $3, 'Rajesh Kumar', 'father', 'parent_card', null, 'Mrs Gupta') returning id`,
+          [S1, s.stuPriA, s.gdnS1],
+        );
+        for (const uid of [TPRI, OFF]) {
+          await as(uid);
+          expect((await attempt("select early_collection_in_error($1)", [orphan]))?.code, uid).toBe("42501");
+        }
+        await as(ADM);
+        await client.query("select early_collection_in_error($1)", [orphan]);
       });
     });
 

@@ -518,7 +518,10 @@ begin
   if v_row.id is null
      or v_row.collected_on <> (now() at time zone 'Asia/Kolkata')::date
      or v_me is null
-     or not (v_row.recorded_by_staff_id = v_me or v_row.school_id in (select public.schools_i_admin()))
+     -- coalesce: once the recorder's staff row is gone, recorded_by_staff_id
+     -- is null, and a null here must refuse, never let anyone through.
+     or not (coalesce(v_row.recorded_by_staff_id = v_me, false)
+             or v_row.school_id in (select public.schools_i_admin()))
   then
     raise exception 'only whoever recorded it, or the admin, says it was recorded in error, on the same day'
       using errcode = 'insufficient_privilege';
