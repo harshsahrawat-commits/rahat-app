@@ -12,6 +12,10 @@
  * A plan with a student list also needs the stack's API to open the list's
  * file (NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY, from .env.local or
  * the environment, never printed), and that is refused off this machine too.
+ * A plan with lines about a setting ("The pass mark is 40 percent.") also
+ * needs PLAN_SETTINGS=<file.json>, the exact change for each of them
+ * (./apply-settings.ts shows the shape); without it the command lists the
+ * lines and applies nothing.
  * Applying prints each record it wrote, what the Rahat team should know and
  * the count; putting back prints what went back and what was left as it is,
  * and why. A refusal says why in plain words and writes nothing.
@@ -49,6 +53,23 @@ async function fetchFile(path: string): Promise<Buffer> {
   return Buffer.from(await got.data.arrayBuffer());
 }
 
+/** The exact change for each setting line, from the file PLAN_SETTINGS names; undefined where none is named. */
+function writtenSettings(): unknown {
+  const path = process.env.PLAN_SETTINGS;
+  if (!path) return undefined;
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    throw new Error(`the file PLAN_SETTINGS names cannot be opened: ${path}`);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`the file PLAN_SETTINGS names is not JSON: ${path}`);
+  }
+}
+
 const SKIP = process.env.SKIP_PLAN_APPLY !== "0";
 const STEP = process.env.PLAN_STEP === "put-back" ? "put-back" : "apply";
 const say = (what: string) => console.log(`[plan ${STEP}] ${what}`);
@@ -60,7 +81,7 @@ describe.skipIf(SKIP)(`the week-two plan: ${STEP} (local only)`, () => {
     const db = await connectLocal(process.env.DATABASE_URL);
     try {
       if (STEP === "apply") {
-        const out = await applyPlan(db, slug, todayInIndia(), { fetchFile });
+        const out = await applyPlan(db, slug, todayInIndia(), { fetchFile, settings: writtenSettings() });
         if (!out.ok) throw new Error(out.why);
         say(`Applied version ${out.batch.version} of the plan to /${slug}:`);
         for (const line of out.changes) say(`  ${line}`);
