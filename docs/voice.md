@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-26 at 5aedc26
+verified: 2026-12-26 at f21423a
 ---
 # Rahat's voice
 
@@ -46,8 +46,15 @@ clipped, the pause itself is not sent (so it is not paid for), and a click or a 
 Sarvam's latest and recommended model, in Indian English (`en-IN`), at ₹0.49 a minute before GST. It is told the
 names on the page as "keyterms" (up to 50 terms of up to 64 characters; "Rahat" and each name as the register
 spells it, or the separate words of the names when the full names do not fit), so "Lalremruata" comes back spelt
-as the register has it. A piece goes to Sarvam's one-request speech-to-text (`https://api.sarvam.ai/speech-to-text`,
-under 30 seconds of audio each), which lists keyterms for Saaras v4; the live way goes to its realtime WebSocket
+as the register has it. For a member of staff, the school's own words follow the names while room is left: its
+subjects with their short names, its Classes and the names of its newest 200 tests, as that person can already see
+them (`lib/speech/school-words.ts`, read as the person and kept ten minutes), so "EVS", "UKG" or "UT-2" comes back as
+the school writes it. They never include a person's name or anything else about a person, and a failed read leaves
+the piece told the names alone. The echo check (`lib/speech/echo.live.test.ts`, `SKIP_ECHO_CHECK=0 npx vitest
+run` on it; run on the Mac on 22 December 2026 for about ₹0.29) sent Saaras v4 silence, a room's hiss, a fan, a
+cough and three knocks, told the 40 trial names and told nothing: it wrote nothing back for any of them, so a list
+of words told to Sarvam does not come back on its own. A piece goes to Sarvam's one-request speech-to-text
+(`https://api.sarvam.ai/speech-to-text`, under 30 seconds of audio each), which lists keyterms for Saaras v4; the live way goes to its realtime WebSocket
 (`wss://api.sarvam.ai/speech-to-text-realtime/ws`), where Sarvam's own pages disagree on whether keyterms work, and
 `npm run speech:check` settles it. Either way the key goes in a header from Rahat's server and never reaches a
 browser: Sarvam has no short-lived pass for one, and its live connection would take the whole key from the
@@ -57,7 +64,7 @@ browser, which is why the screens send pieces through Rahat's server instead.
 in `lib/speech/hear.ts`) as a form: the school's id, the side (staff or parent), the page, the names on it as a
 JSON list and the piece as a 16 kHz WAV under 25 seconds. It answers only a signed-in person, by cookie or bearer
 token, who belongs to that school on that side today (`memory_side_open`, asked as them), at most 40 pieces a
-minute each (a failed piece counts too, so a screen that keeps resending stops there); it sends Sarvam the piece and the names with the key it holds, and the words go back to the page.
+minute each (a failed piece counts too, so a screen that keeps resending stops there); it sends Sarvam the piece, the names and, for staff, the school's own words, with the key it holds, and the words go back to the page.
 Rahat keeps no recording. A form with no declared length, or one too big to be a piece, is refused unread.
 Without `SARVAM_API_KEY` it answers "Voice isn't switched on for Rahat yet." (503).
 Sarvam's one-request speech-to-text takes 60 pieces a minute for the whole of Rahat on the pay-as-you-go plan
