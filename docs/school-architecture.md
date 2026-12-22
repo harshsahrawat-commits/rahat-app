@@ -1234,7 +1234,12 @@ and the family's records since the access rule's tidy-up (migration
 `20261003230000_access_rule_tidy_up.sql`). The office admits a child on the
 "Admit a child" page ([admissions.md](admissions.md), step 1); whoever holds
 the Section allotment responsibility for the Class, or the admin, moves a child
-to another Section mid-year with "Move" on the child's record.
+to another Section mid-year with "Move" on the child's record. For now a move
+starts today (`MOVE_DAYS_AHEAD` in `lib/school/section-move.ts`): a move
+recorded for a later day waits until the family's own pages show the Section
+the child is in today and a leaving before the move's day can call it off,
+both database changes (the coordinator's order of 22 December 2026, after the
+review of #1541).
 
 ### Protecting the admin account
 

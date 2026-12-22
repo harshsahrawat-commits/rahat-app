@@ -7,7 +7,9 @@ import { DEFAULT_TERMS } from "@/lib/terms";
  * "Move" on a child's record (docs/build-plan.md, 4.1), as a server action
  * with Supabase and "who is asking" mocked: only whoever places children,
  * and only into another Section of the same Class this school year that
- * their reach covers, from today to two months ahead; the database's
+ * their reach covers, from today (for now, the coordinator's order of 22
+ * December 2026 after #1541's review: a later day waits for a database
+ * change); the database's
  * refusals in words; the child's record refreshed. What move_student() ends
  * and begins, and who the table rule on places lets run it, is the
  * database's (migration 20261001120000, the tenant-isolation suite).
@@ -33,8 +35,8 @@ const SEVEN_A = id(6);
 const SESSION = id(7);
 const SIX = id(8);
 const w = moveCopy(DEFAULT_TERMS).errors;
-// Rohan Verma (6-B) moves to 6-A from Monday 16 November.
-const INPUT = { studentId: CHILD, toSectionId: SIX_A, firstDay: "2026-11-16", rollNo: " 32 " };
+// Rohan Verma (6-B) moves to 6-A from today, Wednesday 11 November.
+const INPUT = { studentId: CHILD, toSectionId: SIX_A, firstDay: "2026-11-11", rollNo: " 32 " };
 
 const PLACE_ROW = { id: PLACE, section_id: SIX_B, session_id: SESSION, valid_from: "2026-04-01", valid_to: null, sections: { class_level_id: SIX } };
 const SIX_A_ROW = { id: SIX_A, class_level_id: SIX, session_id: SESSION, academic_sessions: { ends_on: "2027-03-31" } };
@@ -66,10 +68,10 @@ beforeEach(() => {
 });
 
 describe("moving a child to another Section from their record", () => {
-  it("moves Rohan from 6-B to 6-A from Monday as the person, with the roll number tidied, and refreshes his record", async () => {
+  it("moves Rohan from 6-B to 6-A from today as the person, with the roll number tidied, and refreshes his record", async () => {
     const db = setup();
     expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: true });
-    expect(moves(db)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2026-11-16", p_roll_no: "32" }]);
+    expect(moves(db)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2026-11-11", p_roll_no: "32" }]);
     expect(db.callsFor("students")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
     expect(db.callsFor("enrollments")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${CHILD}`);
@@ -78,7 +80,7 @@ describe("moving a child to another Section from their record", () => {
   it("leaves the roll number to the database when none is given", async () => {
     const db = setup();
     expect(await moveToSection("sunrise", { ...INPUT, rollNo: "  " })).toEqual({ ok: true });
-    expect(moves(db)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2026-11-16" }]);
+    expect(moves(db)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2026-11-11" }]);
   });
 
   it("is only for whoever places children: the office, who admits them, moves no one", async () => {
@@ -95,11 +97,11 @@ describe("moving a child to another Section from their record", () => {
     expect([...moves(db), ...moves(fromOnly)]).toEqual([]);
   });
 
-  it("asks for a day from today to two months ahead, a Section and a short roll number before anything is sent", async () => {
+  it("asks for today as the first day, a Section and a short roll number before anything is sent", async () => {
     const db = setup();
     expect(await moveToSection("sunrise", { ...INPUT, firstDay: "16/11/2026" })).toEqual({ ok: false, error: w.day });
     expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-10" })).toEqual({ ok: false, error: w.past });
-    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2027-01-11" })).toEqual({ ok: false, error: w.ahead });
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-12" })).toEqual({ ok: false, error: w.ahead });
     expect(await moveToSection("sunrise", { ...INPUT, toSectionId: "" })).toEqual({ ok: false, error: w.section });
     expect(await moveToSection("sunrise", { ...INPUT, rollNo: "12345678901234567" })).toEqual({ ok: false, error: w.rollTooLong });
     expect(await moveToSection("sunrise", { ...INPUT, studentId: "not-a-child" })).toEqual({ ok: false, error: w.notPlaced });
@@ -107,15 +109,16 @@ describe("moving a child to another Section from their record", () => {
     expect(mockStaffForAction).not.toHaveBeenCalled();
   });
 
-  it("takes today and the day two months ahead as first days", async () => {
-    setup();
-    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-11" })).toEqual({ ok: true });
-    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2027-01-10" })).toEqual({ ok: true });
-  });
-
   it("refuses a child of another school, an archived child, or one with no Section today", async () => {
     const db = setup({ "students.select": { data: null, error: null } });
     expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notPlaced });
+    // Kabir's record is archived: the stand-in finds him unless the read leaves archived children out, as the database would.
+    const archived = setup({
+      "students.select": (chain) =>
+        chain.some((c) => c.method === "is" && c.args[0] === "archived_at" && c.args[1] === null) ? { data: null, error: null } : { data: { id: CHILD }, error: null },
+    });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notPlaced });
+    expect(moves(archived)).toEqual([]);
     const unplaced = setup({ "enrollments.select": { data: null, error: null } });
     expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notPlaced });
     expect([...moves(db), ...moves(unplaced)]).toEqual([]);
@@ -141,10 +144,10 @@ describe("moving a child to another Section from their record", () => {
     }
   });
 
-  it("refuses a first day on the day the place began, or after the school year ends", async () => {
-    const early = setup({ "enrollments.select": { data: { ...PLACE_ROW, valid_from: "2026-11-16" }, error: null } });
+  it("refuses a move on the day the place began, or after the school year ends", async () => {
+    const early = setup({ "enrollments.select": { data: { ...PLACE_ROW, valid_from: "2026-11-11" }, error: null } });
     expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.tooEarly });
-    const late = setup({ "sections.select": { data: { ...SIX_A_ROW, academic_sessions: { ends_on: "2026-11-15" } }, error: null } });
+    const late = setup({ "sections.select": { data: { ...SIX_A_ROW, academic_sessions: { ends_on: "2026-11-10" } }, error: null } });
     expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.afterSession });
     expect([...moves(early), ...moves(late)]).toEqual([]);
   });
@@ -166,6 +169,11 @@ describe("moving a child to another Section from their record", () => {
       expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: words });
     }
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  // The coordinator, 22 December 2026: where the child's attendance is already marked today, say plainly that the move can be made tomorrow morning before attendance.
+  it("tells the person to move the child tomorrow morning, before attendance, when attendance is already marked in the old Section today", () => {
+    expect(w.attendanceAfter).toBe("Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.");
   });
 
   it("says when the sign-in has ended", async () => {

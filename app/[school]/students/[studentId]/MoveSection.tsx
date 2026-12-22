@@ -5,8 +5,9 @@
  * whoever places children in the child's Section and another of the Class
  * this school year (the Section allotment teacher for the Class, or the
  * admin; lib/school/section-move.ts) picks the Section, the first day there
- * and, if they like, a roll number, then confirms once, because the child's
- * place in the old Section ends the day before (app/actions/section-move.ts).
+ * (for now always today, so the day is said rather than asked) and, if they
+ * like, a roll number, then confirms once, because the child's place in the
+ * old Section ends the day before (app/actions/section-move.ts).
  * Each Section says how full it is, as the admit page does, and a full one
  * says so without refusing.
  *
@@ -104,21 +105,31 @@ export default function MoveSection({
             ))}
           </SelectField>
           {to && isFull(to) ? <p className="text-[15px] leading-[1.5] text-text">{w.full(to.label, to.children, to.capacity!)}</p> : null}
-          <TextField
-            id="move-first-day"
-            type="date"
-            label={w.firstDay}
-            value={firstDay}
-            min={move.earliest}
-            max={move.latest}
-            onChange={(e) => {
-              setFirstDay(e.target.value);
-              setError(null);
-            }}
-            after={dayWithWeekday(firstDay)}
-            readOnly={busy}
-            width={WIDTH.date}
-          />
+          {move.earliest === move.latest ? (
+            // Only one day can be chosen (for now, today: lib/school/section-move.ts, MOVE_DAYS_AHEAD), so it is said, not asked.
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[15px] font-medium text-text">{w.firstDay}</p>
+              <p id="move-first-day" className="text-[15px] leading-[1.5] text-text">
+                {w.today(dayWithWeekday(firstDay) ?? firstDay)}
+              </p>
+            </div>
+          ) : (
+            <TextField
+              id="move-first-day"
+              type="date"
+              label={w.firstDay}
+              value={firstDay}
+              min={move.earliest}
+              max={move.latest}
+              onChange={(e) => {
+                setFirstDay(e.target.value);
+                setError(null);
+              }}
+              after={dayWithWeekday(firstDay)}
+              readOnly={busy}
+              width={WIDTH.date}
+            />
+          )}
           <TextField
             id="move-roll-no"
             label={w.rollNo}

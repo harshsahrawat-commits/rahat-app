@@ -18,44 +18,35 @@ const SIX_C = id(6);
 const SESSION = id(7);
 const SIX = id(8);
 
-describe("the days a move may start on", () => {
-  it("runs from today to two months ahead, and starts the form on tomorrow", () => {
+// A move starts today for now: the coordinator's order of 22 December 2026, after #1541's review, until
+// the database shows families the Section a child is in today and lets a leaving call off a move ahead.
+describe("the day a move may start on", () => {
+  it("is today, and only today, for a child placed before today", () => {
     expect(moveDays({ placeFrom: "2026-04-01", sessionEnds: "2027-03-31", today: "2026-11-11" })).toEqual({
       earliest: "2026-11-11",
-      latest: "2027-01-10",
-      firstDay: "2026-11-12",
+      latest: "2026-11-11",
+      firstDay: "2026-11-11",
     });
   });
 
-  it("starts after the day the place began, for a child who joined today", () => {
-    expect(moveDays({ placeFrom: "2026-11-11", sessionEnds: "2027-03-31", today: "2026-11-11" })).toEqual({
-      earliest: "2026-11-12",
-      latest: "2027-01-10",
-      firstDay: "2026-11-12",
-    });
+  it("offers no day for a child who joined today: a move starts after the place began", () => {
+    expect(moveDays({ placeFrom: "2026-11-11", sessionEnds: "2027-03-31", today: "2026-11-11" })).toBeNull();
   });
 
-  it("ends with the school year, and offers nothing once its last day has come", () => {
-    expect(moveDays({ placeFrom: "2026-04-01", sessionEnds: "2027-03-31", today: "2027-03-10" })).toEqual({
-      earliest: "2027-03-10",
-      latest: "2027-03-31",
-      firstDay: "2027-03-11",
-    });
+  it("is still today on the school year's last day, and offers nothing once the year has ended", () => {
     expect(moveDays({ placeFrom: "2026-04-01", sessionEnds: "2027-03-31", today: "2027-03-31" })).toEqual({
       earliest: "2027-03-31",
       latest: "2027-03-31",
       firstDay: "2027-03-31",
     });
-    expect(moveDays({ placeFrom: "2027-03-31", sessionEnds: "2027-03-31", today: "2027-03-31" })).toBeNull();
+    expect(moveDays({ placeFrom: "2026-04-01", sessionEnds: "2027-03-31", today: "2027-04-01" })).toBeNull();
   });
 });
 
 describe("what is checked before a move is sent", () => {
-  const ok = { firstDay: "2026-11-16", toSectionId: SIX_A, rollNo: "32" };
-  it("takes a real day from today to two months ahead, a Section, and a roll number of up to 16 characters", () => {
+  const ok = { firstDay: "2026-11-11", toSectionId: SIX_A, rollNo: "32" };
+  it("takes today as the first day, a Section, and a roll number of up to 16 characters", () => {
     expect(moveProblem(ok, "2026-11-11")).toBeNull();
-    expect(moveProblem({ ...ok, firstDay: "2026-11-11" }, "2026-11-11")).toBeNull();
-    expect(moveProblem({ ...ok, firstDay: "2027-01-10" }, "2026-11-11")).toBeNull();
     expect(moveProblem({ ...ok, rollNo: "" }, "2026-11-11")).toBeNull();
     expect(moveProblem({ ...ok, rollNo: "1234567890123456" }, "2026-11-11")).toBeNull();
   });
@@ -64,7 +55,7 @@ describe("what is checked before a move is sent", () => {
     expect(moveProblem({ ...ok, firstDay: "2026-02-30" }, "2026-11-11")).toBe("day");
     expect(moveProblem({ ...ok, firstDay: 20261116 }, "2026-11-11")).toBe("day");
     expect(moveProblem({ ...ok, firstDay: "2026-11-10" }, "2026-11-11")).toBe("past");
-    expect(moveProblem({ ...ok, firstDay: "2027-01-11" }, "2026-11-11")).toBe("ahead");
+    expect(moveProblem({ ...ok, firstDay: "2026-11-12" }, "2026-11-11")).toBe("ahead");
     expect(moveProblem({ ...ok, toSectionId: "6-A" }, "2026-11-11")).toBe("section");
     expect(moveProblem({ ...ok, rollNo: "12345678901234567" }, "2026-11-11")).toBe("rollTooLong");
   });
@@ -134,8 +125,8 @@ describe("what the child's record shows about a move", () => {
       preselected: null,
       suggested: SIX_A,
       earliest: "2026-11-11",
-      latest: "2027-01-10",
-      firstDay: "2026-11-12",
+      latest: "2026-11-11",
+      firstDay: "2026-11-11",
     });
     expect(supabase.callsFor("rpc.sections_in_scope_list").map((c) => c.args)).toEqual([[{ p_code: "pupils.place" }]]);
   });
@@ -153,6 +144,40 @@ describe("what the child's record shows about a move", () => {
     const office = db([SIX_A, SIX_B, SIX_C]);
     expect(await readSectionMove(office as never, { schoolId: SCHOOL, place: PLACE, today: "2026-11-11", mayPlace: false })).toEqual({ pending: null, move: null });
     expect(office.callsFor("rpc.sections_in_scope_list")).toEqual([]);
+  });
+
+  // #1541's review: the stand-in holds what a database would, and answers the read's own filters.
+  it("offers only Sections of the child's own Class: 7-A, which the admin also reaches, is not offered for a Class 6 child", async () => {
+    const SEVEN_A = id(11);
+    const supabase = db([SIX_A, SIX_B, SEVEN_A], {
+      "sections.select": (chain: { method: string; args: unknown[] }[]) => {
+        const all = [
+          { id: SIX_B, name: "B", capacity: 35, class_level_id: SIX, class_levels: CLASS_6 },
+          { id: SIX_A, name: "A", capacity: 35, class_level_id: SIX, class_levels: CLASS_6 },
+          { id: SEVEN_A, name: "A", capacity: 40, class_level_id: id(12), class_levels: { name: "Class 7", short_name: "7" } },
+        ];
+        const level = chain.find((c) => c.method === "eq" && c.args[0] === "class_level_id")?.args[1];
+        return { data: level === undefined ? all : all.filter((s) => s.class_level_id === level), error: null };
+      },
+    });
+    const got = await readSectionMove(supabase as never, { schoolId: SCHOOL, place: PLACE, today: "2026-11-11", mayPlace: true });
+    expect(got.move?.targets.map((t) => t.label)).toEqual(["6-A"]);
+  });
+
+  it("counts in each Section's seats only the children with no last day there: Aarav, who left 6-A, is not counted", async () => {
+    const supabase = db([SIX_A, SIX_B], {
+      "enrollments.select": (chain: { method: string; args: unknown[] }[]) => {
+        if (!chain.some((c) => c.method === "range" && c.args[0] === 0)) return { data: [], error: null };
+        const all = [
+          { section_id: SIX_A, roll_no: "30", valid_to: null },
+          { section_id: SIX_A, roll_no: "31", valid_to: "2026-10-31" },
+        ];
+        const open = chain.some((c) => c.method === "is" && c.args[0] === "valid_to" && c.args[1] === null);
+        return { data: open ? all.filter((r) => r.valid_to === null) : all, error: null };
+      },
+    });
+    const got = await readSectionMove(supabase as never, { schoolId: SCHOOL, place: PLACE, today: "2026-11-11", mayPlace: true });
+    expect(got.move?.targets).toEqual([{ id: SIX_A, label: "6-A", capacity: 35, children: 1, nextRoll: "31" }]);
   });
 
   it("offers nothing when the Class has no other Section the person reaches", async () => {

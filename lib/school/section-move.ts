@@ -16,11 +16,15 @@
  * rule the database enforces, sections_in_scope('pupils.place'), so it offers
  * only Sections the person may place children in.
  *
- * WHEN. From today, never back-dated, and never on the day the old place
- * began (a move starts after it); up to two months ahead and no later than
- * the session's last day. A move recorded ahead shows on the record as
- * "Moves to 6-A from Monday 7 December" for everyone who opens it, because
- * every member of staff reads places.
+ * WHEN. From today, for now, and never on the day the old place began (a
+ * move starts after it) or after the session's last day. A move recorded
+ * for a later day waits for two database changes (the coordinator's order,
+ * 22 December 2026, after the review of #1541): the family's own pages must
+ * show the Section the child is in today rather than the one they are
+ * moving to, and a leaving recorded before the move's day must call the move
+ * off. Until then MOVE_DAYS_AHEAD is 0. A move recorded ahead by other means
+ * still shows on the record as "Moves to 6-A from Monday 7 December" for
+ * everyone who opens it, because every member of staff reads places.
  *
  * The rules are pure; the one read goes through the signed-in person's own
  * client, so row-level security decides what comes back. A failed read
@@ -39,8 +43,13 @@ import { FIELD_LIMITS } from "@/lib/text-input";
 
 type Db = SupabaseClient<Database>;
 
-/** How far ahead a move may be recorded: a family's request for next month, not a guess at next term. */
-export const MOVE_DAYS_AHEAD = 60;
+/**
+ * How far ahead a move may be recorded: none for now, so a move starts
+ * today (see WHEN above). The owner's scene picks the day ("Mrs Gupta picks
+ * 6-A and the day", the office release's A4), and later days come back with
+ * the database change that makes them safe.
+ */
+export const MOVE_DAYS_AHEAD = 0;
 
 /** A Section the child can move to: its seats, as the admit page shows them, and the next roll number there. */
 export type MoveTarget = SectionSeats & { nextRoll: string };
@@ -78,10 +87,11 @@ export type PlaceToday = {
 
 /**
  * The days a move may start on: from today, and after the day the place
- * began; to two months ahead, and no later than the session's last day. The
- * form starts on tomorrow, so one press never moves a child whose attendance
- * is already being marked today. Null when no day is left (the session ends
- * today, or the place began today and the session ends with it).
+ * began; up to MOVE_DAYS_AHEAD days ahead, and no later than the session's
+ * last day. The form starts on tomorrow when it may, so one press never
+ * moves a child whose attendance is already being marked today; while moves
+ * start today only, that day is today. Null when no day is left (the
+ * session has ended, or the place began today).
  */
 export function moveDays(input: { placeFrom: string; sessionEnds: string; today: string }): { earliest: string; latest: string; firstDay: string } | null {
   const { placeFrom, sessionEnds, today } = input;
@@ -106,8 +116,8 @@ export function cleanRollNo(rollNo: unknown): string | null {
 
 /**
  * What is wrong with a move before anything is sent: a first day that is not
- * a real calendar day, one in the past or more than two months away, no
- * Section, or a roll number too long to keep. The database checks the rest
+ * a real calendar day, one in the past or further ahead than MOVE_DAYS_AHEAD,
+ * no Section, or a roll number too long to keep. The database checks the rest
  * (the session's last day, the day the place began, the Section's Class).
  */
 export function moveProblem(input: { firstDay: unknown; toSectionId: unknown; rollNo: unknown }, today: string): MoveProblem | null {
