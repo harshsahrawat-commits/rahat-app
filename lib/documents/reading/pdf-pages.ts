@@ -17,6 +17,8 @@ import type { PdfPage, Rule, Spot, TextPiece } from "./pdf-layout";
 
 /** PDF.js's names for a page's drawing steps (its OPS). */
 export type PdfSteps = Record<string, number>;
+/** A canvas of this size. */
+export type MakeCanvas = (width: number, height: number) => HTMLCanvasElement;
 
 type Matrix = [number, number, number, number, number, number];
 
@@ -56,8 +58,38 @@ function outlines(path: ArrayLike<number>): { points: [number, number][]; curved
 
 type Drawn = { rules: Rule[]; pictures: Spot[]; dots: Spot[]; shapes: number; hiddenWords: "all" | "some" | "none"; fonts: Set<string> };
 
+/** The picture drawn next, when it has a mask of its own: PDF.js puts any other mask aside right before it. */
+function maskedPicture(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSteps, i: number): string | null {
+  const set = steps.argsArray[i] as [[string, unknown][]] | undefined;
+  if (steps.fnArray[i] !== OPS.setGState || set?.[0].length !== 1 || set[0][0]![0] !== "SMask" || set[0][0]![1]) return null;
+  const at = steps.fnArray[i + 1] === OPS.beginMarkedContentProps ? i + 2 : i + 1;
+  return steps.fnArray[at] === OPS.paintImageXObject ? ((steps.argsArray[at] as unknown[])[0] as string) : null;
+}
+
+/** Whether a masked picture lets the page show through it. Some scanners add a mask that hides nothing; null when it cannot be told. */
+async function throughMask(page: PDFPageProxy, id: string, canvas: MakeCanvas): Promise<"thin" | "solid" | null> {
+  const objs = id.startsWith("g_") ? page.commonObjs : page.objs;
+  const image = await new Promise<{ bitmap?: ImageBitmap; data?: ArrayLike<number>; width: number; height: number } | null>((done) => {
+    const late = setTimeout(done, 3000, null);
+    objs.get(id, (got: never) => {
+      clearTimeout(late);
+      done(got);
+    });
+  });
+  let data = image?.data;
+  if (image?.bitmap) {
+    const small = canvas(32, 32).getContext("2d");
+    small?.drawImage(image.bitmap, 0, 0, 32, 32);
+    data = small?.getImageData(0, 0, 32, 32).data;
+  } else if (image && data?.length !== image.width * image.height * 4) return null;
+  if (!data) return null;
+  let hides = 0;
+  for (let k = 3; k < data.length; k += 4) if (data[k]! > 200) hides += 1;
+  return hides >= (data.length / 4) * 0.9 ? "solid" : "thin";
+}
+
 /** The lines and pictures of a page, from the steps PDF.js would draw it with. */
-function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSteps, start: Matrix, width: number, height: number): Drawn {
+function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSteps, start: Matrix, width: number, height: number, masks: Map<string, "thin" | "solid">): Drawn {
   const rules: Rule[] = [];
   const pictures: Spot[] = [];
   const dots: Spot[] = [];
@@ -65,7 +97,7 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
   let matrix = start;
   let mode = 0;
   // Whether what is drawn now lets the page show through it, as a watermark does.
-  let look = { thin: false, blended: false, masked: false };
+  let look: { thin: boolean; blended: boolean; masked: Spot["faint"] } = { thin: false, blended: false, masked: undefined };
   const kept: { matrix: Matrix; mode: number; look: typeof look }[] = [];
   let inNote = false;
   let words = 0;
@@ -73,12 +105,12 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
   const fonts = new Set<string>();
 
   const picture = (m: Matrix, stencil = false) => {
-    const faint = look.thin || look.blended || look.masked;
+    const faint: Spot["faint"] = look.thin || look.blended ? "thin" : look.masked;
     const corners = [at(m, 0, 0), at(m, 1, 0), at(m, 0, 1), at(m, 1, 1)];
     const xs = corners.map((c) => c[0]);
     const ys = corners.map((c) => c[1]);
     const [x, y] = [Math.max(0, Math.min(...xs)), Math.max(0, Math.min(...ys))];
-    const spot = { x, y, w: Math.min(width, Math.max(...xs)) - x, h: Math.min(height, Math.max(...ys)) - y, ...(faint ? { faint: true } : {}) };
+    const spot = { x, y, w: Math.min(width, Math.max(...xs)) - x, h: Math.min(height, Math.max(...ys)) - y, ...(faint ? { faint } : {}) };
     // Smaller is a dot, a bullet or a line drawn as a picture.
     if (spot.w < 8 || spot.h < 8) return;
     pictures.push(spot);
@@ -108,12 +140,14 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
     } else if (fn === OPS.setTextRenderingMode) mode = args[0] as number;
     else if (fn === OPS.setFont) fonts.add(args[0] as string);
     else if (fn === OPS.setGState) {
-      const next = steps.fnArray[i + 1];
       for (const [key, value] of args[0] as [string, unknown][]) {
         if (key === "ca") look = { ...look, thin: Number(value) < 1 };
         else if (key === "BM") look = { ...look, blended: value !== "source-over" };
-        // PDF.js puts the mask aside right before it draws a picture that has one of its own.
-        else if (key === "SMask") look = { ...look, masked: Boolean(value) || next === OPS.paintImageXObject || next === OPS.beginMarkedContentProps };
+        else if (key === "SMask") {
+          const own = maskedPicture(steps, OPS, i);
+          const seen = own === null ? undefined : masks.get(own);
+          look = { ...look, masked: value || (own !== null && !seen) ? "masked" : seen === "thin" ? "thin" : undefined };
+        }
       }
     } else if (fn === OPS.showText || fn === OPS.showSpacedText || fn === OPS.nextLineShowText || fn === OPS.nextLineSetSpacingShowText) {
       // A run of nothing but spaces is not words: some programs leave hidden ones behind.
@@ -193,6 +227,7 @@ function joined(pictures: Spot[]): Spot[] {
     if (!next) made.push({ ...p });
     else {
       if (!p.faint) delete next.faint;
+      else if (next.faint && p.faint === "masked") next.faint = "masked";
       const [x, y] = [Math.min(next.x, p.x), Math.min(next.y, p.y)];
       Object.assign(next, { x, y, w: Math.max(next.x + next.w, p.x + p.w) - x, h: Math.max(next.y + next.h, p.y + p.h) - y });
     }
@@ -223,11 +258,16 @@ function typedIn(notes: Note[], turn: Matrix): TextPiece[] {
   });
 }
 
-export async function piecesOf(page: PDFPageProxy, OPS: PdfSteps): Promise<PdfPage> {
+export async function piecesOf(page: PDFPageProxy, OPS: PdfSteps, canvas: MakeCanvas): Promise<PdfPage> {
   const view = page.getViewport({ scale: 1 });
   const turn = view.transform as Matrix;
   const [steps, content, notes] = await Promise.all([page.getOperatorList(), page.getTextContent(), page.getAnnotations({ intent: "display" })]);
-  const drawn = drawnOn(steps, OPS, turn, view.width, view.height);
+  const masks = new Map<string, "thin" | "solid">();
+  for (const id of new Set(steps.fnArray.flatMap((_, i) => maskedPicture(steps, OPS, i) ?? []))) {
+    const seen = await throughMask(page, id, canvas);
+    if (seen) masks.set(id, seen);
+  }
+  const drawn = drawnOn(steps, OPS, turn, view.width, view.height, masks);
   await Promise.all([...drawn.fonts].map((font) => fontReady(page, font)));
 
   let oldHindiFont = false;

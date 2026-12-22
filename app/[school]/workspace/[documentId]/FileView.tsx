@@ -399,6 +399,7 @@ function pdfLines(report: PdfReport): string[] {
     scans.length > 0 ? words.scanPages(scans) : null,
     scrambled.length > 0 ? words.scrambledPages(scrambled) : null,
     report.scannerWords.length > 0 ? words.scannerPages(report.scannerWords) : null,
+    report.overPicture.length > 0 ? words.overPicturePages(report.overPicture) : null,
     report.partly.length > 0 ? words.partlyPages(report.partly) : null,
     report.pagesLeftOut.length > 0 ? words.pagesLeftOut(report.pagesLeftOut) : null,
     report.picturesLeftOut > 0 ? words.pdfPicturesLeftOut(report.picturesLeftOut) : null,

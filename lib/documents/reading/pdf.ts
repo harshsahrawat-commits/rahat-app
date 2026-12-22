@@ -17,10 +17,10 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { PICTURE_MAX_CHARS, PICTURE_MAX_WIDTH } from "@/components/documents/editor/picture";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
-import { BODY_MAX_BYTES } from "@/lib/documents/rules";
+import { BODY_MAX_BYTES, storedBytes } from "@/lib/documents/rules";
 import { PDF_PAGES_SHOWN } from "./kinds";
 import { layoutOf, type Block, type PdfPage, type PictureToCut } from "./pdf-layout";
-import { piecesOf, type PdfSteps } from "./pdf-pages";
+import { piecesOf, type MakeCanvas, type PdfSteps } from "./pdf-pages";
 
 /** The longest PDF read into one document: as many pages as Rahat shows of one. */
 export const PDF_PAGES_READ = PDF_PAGES_SHOWN;
@@ -34,6 +34,8 @@ export type PdfReport = {
   scrambled: number[];
   /** Pages whose words a scanner read, which may have mistakes. */
   scannerWords: number[];
+  /** Pages with a few words typed over a picture of the whole page, kept both as words and as a picture. */
+  overPicture: number[];
   /** Pages where some words are not as they are printed: struck out, slanted, or a sign with no name. */
   partly: number[];
   /** Pages that should have come as a picture, which could not be drawn or had no room. */
@@ -46,7 +48,7 @@ export type PdfReading = { ok: true; body: { type: "doc"; content: Block[] }; re
 export type PdfTools = {
   OPS: PdfSteps;
   /** A canvas of this size, to draw a page on. */
-  canvas: (width: number, height: number) => HTMLCanvasElement;
+  canvas: MakeCanvas;
   /** Called as each page is read, for the page to show. */
   onPage?: (page: number, pages: number) => void;
   signal?: AbortSignal;
@@ -140,7 +142,7 @@ function withoutEmptyPictures(blocks: Block[]): Block[] {
 /** How large the document is as Rahat stores it: with every attribute its rules fill in, which short paragraphs gain most from. */
 function sizeOf(body: unknown): number {
   const stored = checkDocumentBody(body);
-  return new TextEncoder().encode(JSON.stringify(stored.ok ? stored.body : body)).length;
+  return storedBytes(stored.ok ? stored.body : body);
 }
 
 export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Promise<PdfReading> {
@@ -161,7 +163,7 @@ export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Pr
     for (let n = 1; n <= doc.numPages; n += 1) {
       tools.onPage?.(n, doc.numPages);
       const page = await wait(doc.getPage(n));
-      pages.push(await wait(piecesOf(page, tools.OPS)));
+      pages.push(await wait(piecesOf(page, tools.OPS, tools.canvas)));
       page.cleanup();
       if (tools.signal?.aborted) return stopped;
     }
@@ -188,13 +190,16 @@ export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Pr
       }
       body = { type: "doc", content: withoutEmptyPictures(read.blocks) };
     }
+    // A page whose words came across has lost only a picture.
+    const pageLost = (p: PictureToCut) => p.whole && !read.overPicture.includes(p.page);
     const report: PdfReport = {
       scans: read.scans,
       scrambled: read.scrambled,
       scannerWords: read.scannerWords,
+      overPicture: read.overPicture.filter((n) => !lost.some((p) => p.whole && p.page === n)),
       partly: read.partly,
-      pagesLeftOut: lost.filter((p) => p.whole).map((p) => p.page).sort((a, b) => a - b),
-      picturesLeftOut: read.picturesLeftOut + lost.filter((p) => !p.whole).length,
+      pagesLeftOut: lost.filter(pageLost).map((p) => p.page).sort((a, b) => a - b),
+      picturesLeftOut: read.picturesLeftOut + lost.filter((p) => !pageLost(p)).length,
     };
     return sizeOf(body) <= BODY_MAX_BYTES ? { ok: true, body, report } : { ok: false, problem: "too_large" };
   } catch (e) {

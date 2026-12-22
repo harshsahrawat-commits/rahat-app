@@ -377,6 +377,10 @@ export const FILE_WORDS = {
       ? `The letters on page ${pages[0]} don't read out right, so its words can't be edited. It is in the document as a picture.`
       : `The letters on ${pageList(pages).toLowerCase()} don't read out right, so their words can't be edited. They are in the document as pictures.`,
   scannerPages: (pages: number[]) => `The words of ${pageList(pages).toLowerCase()} were read by a scanner. Check them against the PDF before you use them.`,
+  overPicturePages: (pages: number[]) =>
+    pages.length === 1
+      ? `Page ${pages[0]} has a few words over a picture of the whole page. The document has both the words and the picture, so delete the one you don't need.`
+      : `${pageList(pages)} have a few words over a picture of the whole page. The document has both the words and the pictures, so delete the ones you don't need.`,
   partlyPages: (pages: number[]) => `Some words or signs on ${pageList(pages).toLowerCase()} are not as they are printed, such as words struck out or set at a slant. Check them against the PDF.`,
   pagesLeftOut: (pages: number[]) =>
     pages.length === 1

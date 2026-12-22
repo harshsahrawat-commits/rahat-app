@@ -34,8 +34,8 @@ export type TextPiece = {
 };
 /** A straight line, level or upright. */
 export type Rule = { x1: number; y1: number; x2: number; y2: number };
-/** `faint` on a picture the page shows through: a watermark. */
-export type Spot = { x: number; y: number; w: number; h: number; faint?: boolean };
+/** `faint` on a picture: drawn thinly, so the page shows through it (a watermark), or through a mask Rahat could not look into, which may hide much or nothing. */
+export type Spot = { x: number; y: number; w: number; h: number; faint?: "thin" | "masked" };
 export type PdfPage = {
   number: number;
   width: number;
@@ -69,6 +69,8 @@ export type PdfLayout = {
   scrambled: number[];
   /** Pages whose words a scanner read. */
   scannerWords: number[];
+  /** Pages with a few words over a picture of the whole page, kept both as words and as a picture. */
+  overPicture: number[];
   /** Pages where some words are not as they are printed: struck out, slanted, or a sign with no name. */
   partly: number[];
   /** Pictures behind the words, which stay in the file. */
@@ -127,10 +129,13 @@ function scrambledText(text: TextPiece[]): boolean {
   return (all.match(/[\u0590-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/g)?.length ?? 0) >= 20;
 }
 
+/** Not in the strip along the top or bottom, where a footer is. */
+const inBody = (p: PdfPage, t: TextPiece) => t.y > p.height * 0.1 && t.y < p.height * 0.9;
+
 /** Whether the words printed on a page make lines of writing of their own, and not only a footer, a stamp or the answers on a form. */
 function holdsWriting(p: PdfPage): boolean {
   const lines: { y: number; size: number; letters: number }[] = [];
-  for (const t of p.text.filter((x) => !x.typed && x.y > p.height * 0.1 && x.y < p.height * 0.9).sort((a, b) => a.y - b.y)) {
+  for (const t of p.text.filter((x) => !x.typed && inBody(p, x)).sort((a, b) => a.y - b.y)) {
     const last = lines[lines.length - 1];
     if (last && t.y - last.y < 3) last.letters += lettersIn(t.str);
     else lines.push({ y: t.y, size: t.size, letters: lettersIn(t.str) });
@@ -145,21 +150,25 @@ function holdsWriting(p: PdfPage): boolean {
   });
 }
 
-type Kind = "words" | "scan" | "scrambled" | "scanner" | "blank";
+type Kind = "words" | "both" | "scan" | "scrambled" | "scanner" | "blank";
+
+/** How much of the page its pictures take up, leaving out those the page shows through. */
+const covered = (p: PdfPage, counts: (s: Spot) => boolean) => p.pictures.reduce((sum, s) => sum + (counts(s) ? s.w * s.h : 0), 0) / (p.width * p.height);
 
 function kindOf(p: PdfPage): Kind {
   const letters = lettersIn(p.text.map((t) => t.str).join(""));
-  const covered = p.pictures.reduce((sum, s) => sum + s.w * s.h, 0) / (p.width * p.height);
+  const solid = covered(p, (s) => !s.faint) > 0.6;
   // A scanning app prints its own name under the photo ("Scanned with CamScanner"), so a few words do not make a page of words.
-  if (covered > 0.6 && letters < 60) return "scan";
+  if (solid && letters < 60) return "scan";
   // A map or a figure drawn with lines has no words to edit either.
   if (letters === 0) return p.pictures.length + p.rules.length + p.dots.length + p.shapes === 0 ? "blank" : "scan";
   if (p.oldHindiFont || scrambledText(p.text)) return "scrambled";
-  if (covered > 0.6 && p.hiddenWords === "all") return "scanner";
-  // The page's words are in its picture, and those typed over it are too few to stand for them. A watermark holds none.
-  const solid = p.pictures.reduce((sum, s) => sum + (s.faint ? 0 : s.w * s.h), 0) / (p.width * p.height);
-  if (solid > 0.6 && !holdsWriting(p)) return "scan";
-  return "words";
+  if (covered(p, () => true) > 0.6 && p.hiddenWords === "all") return "scanner";
+  if (covered(p, (s) => s.faint !== "thin") <= 0.6 || holdsWriting(p)) return "words";
+  // The page's own words may be in its picture. A footer, a stamp or a form's typed answers do not stand for them.
+  if (solid && lettersIn(p.text.filter((t) => !t.typed && inBody(p, t)).map((t) => t.str).join("")) < 60) return "scan";
+  // A short circular on a printed design, or answers typed over a scanned form: nothing here tells them apart, so nothing is left out.
+  return "both";
 }
 
 // ── Lines and tables ──────────────────────────────────────────────────────
@@ -829,7 +838,7 @@ const cutsFor = (g: Grid, t: TextPiece) =>
 export function layoutOf(read: PdfPage[]): PdfLayout {
   const pages = read.map((p) => ({ ...p, text: p.text.map((t) => ({ ...t, str: plain(t.str) })) }));
   const kinds = pages.map(kindOf);
-  const readable = (k: Kind) => k === "words" || k === "scanner";
+  const readable = (k: Kind) => k === "words" || k === "both" || k === "scanner";
   // Past this point a character that is not writing goes: the database keeps no empty character, and one that turns text round could make a line read as another.
   const partly = new Set(pages.flatMap((p) => (p.text.some((t) => /[\u0000-\u0008\uFFFD\uE000-\uF8FF]/.test(t.str)) ? [p.number] : [])));
   for (const p of pages) for (const t of p.text) t.str = t.str.replace(NOT_WRITING, "").toWellFormed();
@@ -840,14 +849,14 @@ export function layoutOf(read: PdfPage[]): PdfLayout {
   pages.forEach((page, i) => {
     const kind = kinds[i]!;
     if (kind === "blank") return;
-    if (!readable(kind)) {
+    const wholePage = () => {
       const block: Block = { type: "image", attrs: { alt: `Page ${page.number} of the PDF`, width: PAGE_PIXELS } };
       pictures.push({ page: page.number, spot: { x: 0, y: 0, w: page.width, h: page.height }, whole: true, block });
       pieces.push({ kind: "block", block });
-      return;
-    }
+    };
+    if (!readable(kind)) return wholePage();
     // A scanner's own picture of the page stays in the file; its words come across.
-    const own = kind === "scanner" ? { ...page, pictures: [], rules: [] } : page;
+    const own = kind === "scanner" ? { ...page, pictures: [], rules: [] } : kind === "both" ? { ...page, pictures: [] } : page;
     // A scan between two pages of words does not make the letterhead new again.
     const before = pages.findLast((_, n) => n < i && readable(kinds[n]!)) ?? null;
     const after = pages.find((_, n) => n > i && readable(kinds[n]!)) ?? null;
@@ -871,11 +880,12 @@ export function layoutOf(read: PdfPage[]): PdfLayout {
       made.pieces.shift();
     }
     pieces.push(...made.pieces);
+    if (kind === "both") wholePage();
   });
   // The size of the words themselves: a large table is often in smaller print, and must not make headings of ordinary words.
   const usualSize = commonSize(loose.reduce((n, t) => n + lettersIn(t.str), 0) >= 60 ? loose : pages.flatMap((p, i) => (readable(kinds[i]!) ? p.text : [])));
   const named = (kind: Kind) => pages.flatMap((p, i) => (kinds[i] === kind ? [p.number] : []));
-  return { blocks: toBlocks(pieces, usualSize), pictures, scans: named("scan"), scrambled: named("scrambled"), scannerWords: pages.flatMap((p, i) => (readable(kinds[i]!) && p.hiddenWords !== "none" ? [p.number] : [])), partly: [...partly].filter((n) => readable(kinds[pages.findIndex((p) => p.number === n)]!)).sort((a, b) => a - b), picturesLeftOut };
+  return { blocks: toBlocks(pieces, usualSize), pictures, scans: named("scan"), scrambled: named("scrambled"), overPicture: named("both"), scannerWords: pages.flatMap((p, i) => (readable(kinds[i]!) && p.hiddenWords !== "none" ? [p.number] : [])), partly: [...partly].filter((n) => readable(kinds[pages.findIndex((p) => p.number === n)]!)).sort((a, b) => a - b), picturesLeftOut };
 }
 
 /** A table that runs on over the page: the next page opens with one whose columns are as wide. */

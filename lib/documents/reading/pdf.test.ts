@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
 import { checkDocumentBody, documentText } from "@/lib/documents/editor/schema";
 import { colour, pdfFile, prose, sportsDayCircular, type OnPage } from "@/lib/test-utils/pdf-file";
-import { BODY_MAX_BYTES } from "@/lib/documents/rules";
+import { BODY_MAX_BYTES, storedBytes } from "@/lib/documents/rules";
 import { testLimit } from "@/lib/test-time";
 import { PDF_PAGES_READ, readPdf, type PdfReading, type PdfTools } from "./pdf";
 import { layoutOf, type Block, type PdfPage } from "./pdf-layout";
@@ -36,8 +36,8 @@ async function made(file: Uint8Array) {
   // Every answer must be one the server's own check takes.
   const checked = checkDocumentBody(got.body);
   expect(checked).toMatchObject({ ok: true });
-  // And it fits as it is stored, with every attribute the document's rules fill in.
-  if (checked.ok) expect(new TextEncoder().encode(JSON.stringify(checked.body)).length).toBeLessThanOrEqual(BODY_MAX_BYTES);
+  // And it fits as the database measures it, with every attribute the document's rules fill in.
+  if (checked.ok) expect(storedBytes(checked.body)).toBeLessThanOrEqual(BODY_MAX_BYTES);
   return { blocks: got.body.content, report: got.report, text: documentText(got.body) };
 }
 
@@ -77,7 +77,7 @@ describe("Mrs Sharma (teacher; Class teacher of 3-A) makes a document from the S
       ["8:15 AM", "March past"],
       ["9:00 AM", "100 metres race"],
     ]);
-    expect(report).toEqual({ scans: [], scrambled: [], scannerWords: [], partly: [], pagesLeftOut: [], picturesLeftOut: 0 });
+    expect(report).toEqual({ scans: [], scrambled: [], scannerWords: [], overPicture: [], partly: [], pagesLeftOut: [], picturesLeftOut: 0 });
   });
 });
 
@@ -210,7 +210,7 @@ const borders = (xs: number[], ys: number[]): OnPage[] => [
 ];
 const oneOf = async (page: OnPage[]) => made(pdfFile([page]));
 
-describe("what a school's PDF really holds, found by a cold reading of this change on 22 December 2026", () => {
+describe("fee receipts, newsletters, worksheets, forms and tables as schools print them", () => {
   it("keeps the title and the labels of every fee receipt, one for each child", async () => {
     const receipt = (rows: string[][]) => [{ text: "Fee receipt", x: 60, y: 60, size: 18, bold: true } as OnPage, ...table(rows, { xs: [60, 200, 400], y: 90 })];
     const { text } = await made(
@@ -443,7 +443,7 @@ describe("a long PDF", () => {
   });
 });
 
-describe("what the second reading of this change found on 22 December 2026", () => {
+describe("stopping midway, scans with typed words over them, watermarks, page numbers, emoji and a document that is too large", () => {
   it("stops at once while a page is still being read or drawn, and never leaves Stop waiting", async () => {
     // PDF.js never answers for a page it was still reading when the file is put away.
     const never = new Promise<never>(() => {});
@@ -485,6 +485,30 @@ describe("what the second reading of this change found on 22 December 2026", () 
     expect(report).toMatchObject({ scans: [], picturesLeftOut: 1 });
   });
 
+  it("keeps both the words and the picture of a short circular printed on a full-page design, and names the page", async () => {
+    const circular: OnPage[] = ["Dear Parents,", "The school will be closed on Monday,", "26 January, for Republic Day.", "Principal"].map((text, i) => ({ text, x: 60, y: 200 + i * 20 }));
+    const { blocks, report, text } = await oneOf([scanned, ...circular]);
+    for (const line of ["Dear Parents,", "The school will be closed on Monday,", "26 January, for Republic Day.", "Principal"]) expect(text).toContain(line);
+    expect(blocks.at(-1)).toMatchObject({ type: "image", attrs: { alt: "Page 1 of the PDF" } });
+    expect(report).toMatchObject({ overPicture: [1], scans: [], picturesLeftOut: 0, pagesLeftOut: [] });
+  });
+
+  it("never loses a scan that carries a mask, when only an address or an app's name is typed over it", async () => {
+    const page = (typed: string): OnPage[] => [{ ...scanned, faint: "clear" } as OnPage, { text: typed, x: 60, y: 400 }];
+    const { blocks, report, text } = await made(pdfFile([letter(80), page("House 14, Pocket B, Sector 12, Dwarka, New Delhi 110078, near the metro station"), page("Scanned with CamScanner")]));
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "paragraph", "image", "image"]);
+    expect(text).toContain("near the metro station");
+    expect(report).toMatchObject({ overPicture: [2], scans: [3], picturesLeftOut: 0, pagesLeftOut: [] });
+  });
+
+  it("reads a notice of a few words under a watermark as words", async () => {
+    for (const faint of ["thin", "mask"] as const) {
+      const { text, report } = await oneOf([{ text: "No school on Monday.", x: 60, y: 200 }, { ...scanned, faint } as OnPage]);
+      expect(text).toBe("No school on Monday.");
+      expect(report).toMatchObject({ scans: [], overPicture: [], picturesLeftOut: 1 });
+    }
+  });
+
   it("keeps each cell under its own heading when a border stops short lower down in the table", async () => {
     // "Monday" stands over 3-A and 4-B; the short line under "Hindi" ends nothing else.
     const xs = [60, 180, 300, 420];
@@ -518,10 +542,13 @@ describe("what the second reading of this change found on 22 December 2026", () 
 
   it("leaves pictures in the PDF, rather than refuse it, when the words grow as Rahat stores them", async () => {
     // Short paragraphs: each is stored with its alignment, which makes it more than half as long again.
-    const words = Array.from({ length: 95 }, (_, p) => Array.from({ length: 75 }, (_, i): OnPage => ({ text: `${p}.${i} Yes.`, x: 40, y: 45 + i * 10, size: 7 })));
-    const { report, text } = await made(pdfFile([...words, ...Array.from({ length: 5 }, speckled)]));
-    expect(text).toContain("94.74 Yes.");
-    expect(report.pagesLeftOut.length).toBeGreaterThan(0);
+    // With 75 lines a page it is too large as its words are typed; with 62, only as the database counts it.
+    for (const lines of [75, 62]) {
+      const words = Array.from({ length: 95 }, (_, p) => Array.from({ length: lines }, (_, i): OnPage => ({ text: `${p}.${i} Yes.`, x: 40, y: 45 + i * (750 / lines), size: 7 })));
+      const { report, text } = await made(pdfFile([...words, ...Array.from({ length: 5 }, speckled)]));
+      expect(text).toContain(`94.${lines - 1} Yes.`);
+      expect(report.pagesLeftOut).toEqual([98, 99, 100]);
+    }
   }, testLimit(20_000));
 
   it("reads a typed page under a watermark as typed words, never as a scanner's or as a picture", async () => {
