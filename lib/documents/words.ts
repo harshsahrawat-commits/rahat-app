@@ -89,6 +89,7 @@ export const DOCUMENTS_WORDS = {
     waiting: "This document is waiting to be issued, so it can't be changed. Press Take back to change it.",
     signing: "This document was sent for signing, so it can't be changed while signatures are collected. To change it, withdraw the signing and send the new version.",
     picture: "A picture on these slides isn't one you can open. Remove it, then add it again from your computer or your Workspace.",
+    letter_being_written: "Someone else is now writing a relieving letter about this person, so this one can't come back. Ask them to share theirs with you.",
     try_again: COULDNT_REACH,
   } satisfies Record<DocumentsRefusal, string>,
 } as const;
