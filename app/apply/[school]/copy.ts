@@ -174,7 +174,7 @@ export function applyCopy(t: Terms) {
         // button-words-allow: the name the owner agreed for this link (22 December 2026).
         label: "How we use them",
         // Added for an entry-level form, whose lists are public (step 17).
-        published: `The school publishes a list of the children applying for this ${t.Class} on its public lists page: each child's name, reference number, the seats applied for and points, what each claim for points is for (such as single parent or community), even a claim the school does not accept, a twin applying too, the child's place on the list, and where the child came in any draw of lots held on screen.`,
+        published: `The school publishes a list of the children applying for this ${t.Class} on its public lists page: each child's name, reference number, the seats applied for, any points and what each claim for points is for (such as single parent or community), even a claim the school does not accept, a twin applying too, the child's place on the list, and where the child came in any draw of lots held on screen.`,
         lines: [
           "What is kept: what you typed on this form and the papers you attach.",
           "Why: to decide this admission and, if your child joins, to start their school record.",
