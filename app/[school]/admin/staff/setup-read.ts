@@ -11,6 +11,7 @@
 import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
 import { createClient } from "@/lib/supabase/server";
+import { oneClassNamed } from "@/lib/school/presets";
 import { readData } from "@/lib/supabase/read-guard";
 import type { Terms } from "@/lib/terms";
 import { readSectionsWithLabels, readSessions, readTeachableStaff } from "../structure-reads";
@@ -21,7 +22,7 @@ import type { KindView } from "./KindsManager";
 import { readAllStaff, readOpenNotices, readResponsibilities, readResponsibilityKinds } from "./read";
 import type { DutyOption, TitleOption } from "./options";
 import { readRolesContext } from "./roles-read";
-import { doesLine, oneClassNamed, readStaffWork } from "./work-read";
+import { doesLine, readStaffWork } from "./work-read";
 
 /**
  * Rahat's default kinds first, in the catalogue's order (Admin, Principal,

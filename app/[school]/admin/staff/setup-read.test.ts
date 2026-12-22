@@ -51,6 +51,8 @@ const school = () =>
         row("whole", {}),
         row("one column only", { class_level_id: "c4" }),
         row("own kind", { code: "quiz_club", class_level_id: "c4" }),
+        // As the old page saved it: a Section picked too. The database reaches the Class.
+        row("section beside", { code: "in_charge", section_id: "s1", class_level_id: "c4", class_level_ids: ["c4"] }),
       ]),
     },
   });
@@ -65,6 +67,7 @@ const said = [
   ["one column only", null],
   // A school's own job is not given for Classes: its one Class is still named.
   ["own kind", "Class IV"],
+  ["section beside", "Class IV"],
 ];
 
 describe("what the Staff pages say a responsibility reaches", () => {
