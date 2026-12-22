@@ -158,6 +158,8 @@ export function moveCopy(t: Terms) {
       `${child} stays in ${from} until then. Rahat moves ${child} to ${to} and its groups at the start of ${day}, and ${from}'s Class teacher, ${to}'s Class teacher and the family are told. Until then the move can be called off here.`,
     /** What the move does to the child's groups, worked out by the database before Confirm (the office release's A4). */
     checking: "Checking which groups change…",
+    checkFailed: "Rahat couldn't check which groups change.",
+    checkAgain: "Try again",
     leaves: (child: string, day: string) => `From ${day}, ${child} leaves these groups:`,
     joins: (child: string, day: string) => `From ${day}, ${child} joins these groups:`,
     /** A group the child joins only from a later day: one they were ticked into from then, which the move follows. */

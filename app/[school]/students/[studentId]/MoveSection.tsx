@@ -72,6 +72,8 @@ export default function MoveSection({
   // What the move would do to the child's groups, for the Section and day now chosen.
   const previewKey = asking && to && isValidISODate(firstDay) && firstDay >= move.earliest && firstDay <= move.latest ? `${to.id}|${firstDay}` : null;
   const [preview, setPreview] = useState<Preview | null>(null);
+  // Counts the person's "Try again" presses after a check that failed.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!previewKey) return;
     const [toSectionId, day] = previewKey.split("|");
@@ -86,14 +88,16 @@ export default function MoveSection({
     return () => {
       stale = true;
       clearTimeout(timer);
+      // An answer never outlives the choice it was for, so choosing the same again asks again.
+      setPreview(null);
     };
-  }, [previewKey, school, studentId]);
+  }, [previewKey, attempt, school, studentId]);
   const shown = preview && preview.key === previewKey ? preview.result : null;
   const day = dayWithWeekday(firstDay) ?? firstDay;
 
   async function confirm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || !to) return;
+    if (busy || !to || !shown?.ok) return;
     setBusy(true);
     setError(null);
     const done = await moveToSection(school, { studentId, toSectionId: to.id, firstDay, rollNo, plan: later }).catch(() => null);
@@ -185,7 +189,12 @@ export default function MoveSection({
               {!shown ? (
                 <p className="text-muted">{w.checking}</p>
               ) : !shown.ok ? (
-                <p className={ALERT}>{shown.error}</p>
+                <div className="flex flex-col items-start gap-2">
+                  <p className={ALERT}>{shown.error === w.errors.tryAgain ? w.checkFailed : shown.error}</p>
+                  <TextButton type="button" disabled={busy} onClick={() => setAttempt((n) => n + 1)}>
+                    {w.checkAgain}
+                  </TextButton>
+                </div>
               ) : (
                 <>
                   {shown.preview.ends.length === 0 && shown.preview.begins.length === 0 ? <p>{w.same(first)}</p> : null}
@@ -212,7 +221,7 @@ export default function MoveSection({
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" busy={busy} disabled={!to || firstDay === ""}>
+            <Button type="submit" busy={busy} disabled={!to || firstDay === "" || !shown?.ok}>
               {busy ? w.moving : later ? w.plan : w.confirm}
             </Button>
             <TextButton

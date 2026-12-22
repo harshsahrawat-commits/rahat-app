@@ -142,7 +142,7 @@ export async function moveToSection(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const checked = await checkMove(slug, input);
   if (!checked.ok) return checked;
-  const { supabase, studentId, today, place, to } = checked;
+  const { supabase, schoolId, studentId, today, place, to } = checked;
   const rollNo = cleanRollNo(input.rollNo);
   const args = { p_enrollment_id: place.id, p_to_section_id: to.id, p_on: input.firstDay, ...(rollNo ? { p_roll_no: rollNo } : {}) };
   // The form is not offered while a plan waits, so one found here was saved after the page opened: keep it.
