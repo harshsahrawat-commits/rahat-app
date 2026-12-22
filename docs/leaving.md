@@ -426,8 +426,11 @@ whose access has closed.
 | attendance_warnings | student_id | child | kept | Warnings sent about him are kept. |  |
 | attendance_warnings | sent_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | attendance_warnings | sent_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
-| bus_crew | staff_id | staff | ends | Driving a bus, or being its marshal, ends on their last day, and a turn still to begin goes; a last day taken back gives it back. | `bus_crew_dated()` |
+| bus_changes | student_id | child | kept | The log of the changes to his bus is kept. |  |
+| bus_changes | changed_by | staff | kept | A record of who did it, kept with their name. |  |
+| bus_crew | staff_id | staff | ends | Driving a bus, or being its marshal, ends on their last day, and a turn still to begin is not theirs; a last day taken back gives it back. One who comes back on the same record has no bus until given one. | `bus_crew_dated()`, `staff_joining_day_moves_bus()` |
 | bus_places | student_id | child | ends | His place on the bus ends on his last day, for the journey to school and home, and one still to begin goes. His fees are not touched. | `student_admissions_left_ends_bus()` |
+| bus_ride_changes | student_id | child | kept | What his family was told about his bus is kept. |  |
 | calendar_announcements | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | calendar_days | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | calendar_days | removed_by | staff | kept | A record of who did it, kept with their name. |  |

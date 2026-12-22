@@ -6,9 +6,9 @@
 -- It is not a migration: it lives outside supabase/migrations, so neither db
 -- reset nor db push runs it, and it has no checksum entry.
 --
--- WHAT IT LOSES. Every school's buses, routes, stops, drivers, marshals and
--- children's places on a bus, and the transport module with every school's
--- switch for it. The ledger's lines about them stay.
+-- WHAT IT LOSES. Every school's buses, routes, stops, times, drivers, marshals
+-- and children's places on a bus, the log of every change to them, and the
+-- transport module with every school's switch for it.
 --
 -- HOW TO USE IT: deploy application code that no longer reads transport
 -- first; then copy this file to a new timestamped migration and promote it
@@ -16,22 +16,50 @@
 
 set lock_timeout = '10s';
 
+drop trigger staff_joining_day_moves_bus on public.staff;
+drop function public.staff_joining_day_moves_bus();
 drop trigger student_admissions_left_ends_bus on public.student_admissions;
 drop function public.student_admissions_left_ends_bus();
+drop function public.bus_rides_changed(uuid, timestamptz);
+drop function public.bus_rides_differ(jsonb, jsonb);
 drop function public.child_bus(uuid, uuid);
-drop function public.take_child_off_bus(uuid, text[], date);
-drop function public.place_child_on_bus(uuid, uuid, text[], date);
-drop function public.set_bus_crew(uuid, text, uuid, date);
+drop function public.take_child_off_bus(uuid, text[], date, date, text);
+drop function public.place_child_on_bus(uuid, uuid, text[], date, date, text);
+drop function public.place_children_on_buses(uuid, jsonb, date, date, text);
+drop function public.set_bus_crew(uuid, text, uuid, date, date, text);
+drop function public.bus_crew_days(uuid, uuid, text, date, date);
+drop function public.set_route_bus(uuid, uuid, date, date, text);
+drop function public.set_bus_stop_times(uuid, jsonb, date, date, text);
+drop function public.add_bus_stop(uuid, text, time, time, date, date, text);
+drop function public.add_bus_route(uuid, text, uuid, date, date, text);
+drop function public.bus_keeper_check(uuid);
 drop function public.bus_crew_of(uuid);
+drop table public.bus_ride_changes;
+drop table public.bus_changes;
 drop table public.bus_places;
 drop table public.bus_crew;
+drop table public.bus_stop_times;
 drop table public.bus_stops;
+drop table public.bus_route_buses;
 drop table public.bus_routes;
 drop table public.buses;
+drop function public.bus_stops_changed();
 drop function public.bus_stops_guard();
 drop function public.bus_routes_guard();
+drop function public.buses_changed();
 drop function public.buses_guard();
-drop function public.bus_route_most(uuid, date);
+drop function public.bus_route_overfull(uuid, date);
+drop function public.bus_runs_route(uuid, date, date);
+drop function public.bus_stops_there(uuid, text, date, date);
+drop function public.bus_days_check(date, date);
+drop function public.bus_days_set(text, uuid, uuid, text, text, date, date);
+drop function public.bus_days_set_many(text, uuid, date, jsonb);
+drop function public.bus_riders(uuid, uuid);
+drop function public.bus_rides_after(uuid[]);
+drop function public.bus_rides_before(uuid[], text);
+drop function public.bus_rides_ahead(uuid[]);
+drop function public.bus_rides_of(uuid[]);
+drop function public.bus_change_logged(uuid, text, jsonb, jsonb, date, date, text, uuid, uuid, uuid, uuid);
 drop function public.stops_i_ride();
 drop function public.bus_crew_dated(uuid);
 drop function public.children_in_my_section_today();

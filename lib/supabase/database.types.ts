@@ -1356,6 +1356,100 @@ export type Database = {
         }
         Relationships: []
       }
+      bus_changes: {
+        Row: {
+          becomes: Json
+          bus_id: string | null
+          changed_at: string
+          changed_by: string | null
+          id: string
+          reason: string | null
+          route_id: string | null
+          school_id: string
+          stop_id: string | null
+          student_id: string | null
+          valid_from: string | null
+          valid_to: string | null
+          was: Json
+          what: string
+        }
+        Insert: {
+          becomes: Json
+          bus_id?: string | null
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          reason?: string | null
+          route_id?: string | null
+          school_id: string
+          stop_id?: string | null
+          student_id?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+          was: Json
+          what: string
+        }
+        Update: {
+          becomes?: Json
+          bus_id?: string | null
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          reason?: string | null
+          route_id?: string | null
+          school_id?: string
+          stop_id?: string | null
+          student_id?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+          was?: Json
+          what?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_changes_bus_id_school_id_fkey"
+            columns: ["bus_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "buses"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_changes_changed_by_school_id_fkey"
+            columns: ["changed_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_changes_route_id_school_id_fkey"
+            columns: ["route_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_routes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_changes_stop_id_school_id_fkey"
+            columns: ["stop_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_stops"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_changes_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       bus_crew: {
         Row: {
           bus_id: string
@@ -1472,9 +1566,108 @@ export type Database = {
           },
         ]
       }
-      bus_routes: {
+      bus_ride_changes: {
+        Row: {
+          becomes: Json | null
+          changed_at: string
+          id: string
+          reason: string | null
+          school_id: string
+          student_id: string
+          was: Json
+        }
+        Insert: {
+          becomes?: Json | null
+          changed_at?: string
+          id?: string
+          reason?: string | null
+          school_id: string
+          student_id: string
+          was: Json
+        }
+        Update: {
+          becomes?: Json | null
+          changed_at?: string
+          id?: string
+          reason?: string | null
+          school_id?: string
+          student_id?: string
+          was?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_ride_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_ride_changes_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_route_buses: {
         Row: {
           bus_id: string
+          created_at: string
+          id: string
+          route_id: string
+          school_id: string
+          updated_at: string
+          valid_from: string
+          valid_to: string | null
+        }
+        Insert: {
+          bus_id: string
+          created_at?: string
+          id?: string
+          route_id: string
+          school_id: string
+          updated_at?: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          bus_id?: string
+          created_at?: string
+          id?: string
+          route_id?: string
+          school_id?: string
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_route_buses_bus_id_school_id_fkey"
+            columns: ["bus_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "buses"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_route_buses_route_id_school_id_fkey"
+            columns: ["route_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_routes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_route_buses_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bus_routes: {
+        Row: {
           created_at: string
           id: string
           name: string
@@ -1483,7 +1676,6 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          bus_id: string
           created_at?: string
           id?: string
           name: string
@@ -1492,7 +1684,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          bus_id?: string
           created_at?: string
           id?: string
           name?: string
@@ -1502,18 +1693,62 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "bus_routes_bus_id_school_id_fkey"
-            columns: ["bus_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "buses"
-            referencedColumns: ["id", "school_id"]
-          },
-          {
             foreignKeyName: "bus_routes_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      bus_stop_times: {
+        Row: {
+          at: string
+          created_at: string
+          id: string
+          school_id: string
+          stop_id: string
+          trip: string
+          updated_at: string
+          valid_from: string
+          valid_to: string | null
+        }
+        Insert: {
+          at: string
+          created_at?: string
+          id?: string
+          school_id: string
+          stop_id: string
+          trip: string
+          updated_at?: string
+          valid_from: string
+          valid_to?: string | null
+        }
+        Update: {
+          at?: string
+          created_at?: string
+          id?: string
+          school_id?: string
+          stop_id?: string
+          trip?: string
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_stop_times_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_stop_times_stop_id_school_id_fkey"
+            columns: ["stop_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_stops"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -1525,8 +1760,6 @@ export type Database = {
           removed_at: string | null
           route_id: string
           school_id: string
-          to_home_at: string | null
-          to_school_at: string | null
           updated_at: string
         }
         Insert: {
@@ -1536,8 +1769,6 @@ export type Database = {
           removed_at?: string | null
           route_id: string
           school_id: string
-          to_home_at?: string | null
-          to_school_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -1547,8 +1778,6 @@ export type Database = {
           removed_at?: string | null
           route_id?: string
           school_id?: string
-          to_home_at?: string | null
-          to_school_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -14001,6 +14230,30 @@ export type Database = {
       }
       accept_request: { Args: { p_request_id: string }; Returns: undefined }
       activate_layout: { Args: { p_layout: string }; Returns: undefined }
+      add_bus_route: {
+        Args: {
+          p_bus: string
+          p_from: string
+          p_name: string
+          p_reason?: string
+          p_school: string
+          p_until?: string
+        }
+        Returns: string
+      }
+      // A time is null when the bus does not stop there on that journey.
+      add_bus_stop: {
+        Args: {
+          p_from: string
+          p_name: string
+          p_reason?: string
+          p_route: string
+          p_to_home: string | null
+          p_to_school: string | null
+          p_until?: string
+        }
+        Returns: string
+      }
       // add_rahat_team_member and end_rahat_team_member are reachable ONLY
       // through the service role: Rahat's own tools put an account on the
       // Rahat team or take it off (npm run team:add). A typed entry here is
@@ -14226,8 +14479,24 @@ export type Database = {
         Args: { p_class_level_id: string; p_scheme_id: string }
         Returns: string
       }
-      // Called only inside the transport functions (no grant to anyone); valid_to
-      // is null while a turn has no last day.
+      // Called only inside the transport functions (no grant to anyone).
+      bus_change_logged: {
+        Args: {
+          p_becomes: Json
+          p_bus?: string
+          p_from?: string
+          p_reason?: string
+          p_route?: string
+          p_school: string
+          p_stop?: string
+          p_student?: string
+          p_until?: string
+          p_was: Json
+          p_what: string
+        }
+        Returns: undefined
+      }
+      // Called only inside the transport functions (no grant to anyone).
       bus_crew_dated: {
         Args: { s: string }
         Returns: {
@@ -14238,6 +14507,18 @@ export type Database = {
           valid_to: string | null
         }[]
       }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_crew_days: {
+        Args: {
+          p_bus: string
+          p_from: string
+          p_job: string
+          p_school: string
+          p_until: string | null
+        }
+        Returns: Json
+      }
+      // valid_to is null while a turn has no last day.
       bus_crew_of: {
         Args: { p_school: string }
         Returns: {
@@ -14248,7 +14529,102 @@ export type Database = {
           valid_to: string | null
         }[]
       }
-      bus_route_most: { Args: { p_from: string; p_route: string }; Returns: number }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_days_check: { Args: { p_from: string; p_until: string | null }; Returns: undefined }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_days_set: {
+        Args: {
+          p_from: string
+          p_of: string
+          p_part: string | null
+          p_school: string
+          p_table: string
+          p_until: string | null
+          p_value: string | null
+        }
+        Returns: { becomes: Json; was: Json }
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_days_set_many: {
+        Args: { p_days: Json; p_from: string; p_school: string; p_table: string }
+        Returns: { becomes: Json; part: string | null; was: Json; whose: string }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_keeper_check: { Args: { p_school: string }; Returns: undefined }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_riders: { Args: { p_route: string; p_stop?: string }; Returns: string[] }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_rides_after: { Args: { p_students: string[] }; Returns: undefined }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_rides_ahead: {
+        Args: { p_students: string[] }
+        Returns: { rides: Json; student_id: string }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_rides_before: {
+        Args: { p_reason: string | null; p_students: string[] }
+        Returns: undefined
+      }
+      // The was_ columns are null on days the child had no place, bus, stop and at
+      // on days they have none, valid_to when the change has no last day.
+      bus_rides_changed: {
+        Args: { p_school: string; p_since: string }
+        Returns: {
+          at: string | null
+          bus: string | null
+          changed_at: string
+          reason: string | null
+          stop: string | null
+          student_id: string
+          trip: string
+          valid_from: string
+          valid_to: string | null
+          was_at: string | null
+          was_bus: string | null
+          was_stop: string | null
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_rides_differ: {
+        Args: { p_becomes: Json | null; p_was: Json }
+        Returns: {
+          at: string | null
+          bus: string | null
+          stop: string | null
+          trip: string
+          valid_from: string
+          valid_to: string | null
+          was_at: string | null
+          was_bus: string | null
+          was_stop: string | null
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_rides_of: {
+        Args: { p_students: string[] }
+        Returns: {
+          at: string
+          bus: string
+          bus_id: string
+          stop: string
+          student_id: string
+          trip: string
+          valid_from: string
+          valid_to: string | null
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_route_overfull: { Args: { p_from: string; p_route: string }; Returns: boolean }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_runs_route: {
+        Args: { p_from: string; p_route: string; p_until: string | null }
+        Returns: boolean
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_stops_there: {
+        Args: { p_from: string; p_stop: string; p_trip: string; p_until: string | null }
+        Returns: boolean
+      }
       calendar_claim_read_planners: {
         Args: { p_limit?: number }
         Returns: {
@@ -14389,6 +14765,18 @@ export type Database = {
           student_id: string
         }[]
       }
+      // valid_to is null while a place has no last day.
+      child_bus: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          at: string
+          bus: string
+          stop: string
+          trip: string
+          valid_from: string
+          valid_to: string | null
+        }[]
+      }
       child_emergency_card: {
         Args: { p_student: string }
         Returns: {
@@ -14414,18 +14802,6 @@ export type Database = {
           pan: string | null
           phone: string | null
           relation: string | null
-        }[]
-      }
-      // valid_to is null while a place has no last day.
-      child_bus: {
-        Args: { p_school: string; p_student: string }
-        Returns: {
-          at: string
-          bus: string
-          stop: string
-          trip: string
-          valid_from: string
-          valid_to: string | null
         }[]
       }
       child_detail_changes: {
@@ -16664,7 +17040,24 @@ export type Database = {
         }[]
       }
       place_child_on_bus: {
-        Args: { p_from: string; p_stop: string; p_student: string; p_trips: string[] }
+        Args: {
+          p_from: string
+          p_reason?: string
+          p_stop: string
+          p_student: string
+          p_trips: string[]
+          p_until?: string
+        }
+        Returns: undefined
+      }
+      place_children_on_buses: {
+        Args: {
+          p_from: string
+          p_places: Json
+          p_reason?: string
+          p_school: string
+          p_until?: string
+        }
         Returns: undefined
       }
       place_student: {
@@ -17460,8 +17853,26 @@ export type Database = {
         Args: { p_code_hash: string; p_reference: string; p_replace: boolean; p_slug: string }
         Returns: Json
       }
+      // p_staff null: nobody has the job.
       set_bus_crew: {
-        Args: { p_bus: string; p_from: string; p_job: string; p_staff: string | null }
+        Args: {
+          p_bus: string
+          p_from: string
+          p_job: string
+          p_reason?: string
+          p_staff: string | null
+          p_until?: string
+        }
+        Returns: undefined
+      }
+      set_bus_stop_times: {
+        Args: {
+          p_from: string
+          p_reason?: string
+          p_stop: string
+          p_times: Json
+          p_until?: string
+        }
         Returns: undefined
       }
       set_child_id: {
@@ -17506,6 +17917,17 @@ export type Database = {
           p_level: string
           p_model: string
           p_notice_id: string
+        }
+        Returns: undefined
+      }
+      // p_bus null: the route does not run.
+      set_route_bus: {
+        Args: {
+          p_bus: string | null
+          p_from: string
+          p_reason?: string
+          p_route: string
+          p_until?: string
         }
         Returns: undefined
       }
@@ -17826,7 +18248,16 @@ export type Database = {
       take_back_child_leaving: { Args: { p_notice: string }; Returns: undefined }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
       take_back_leaving_notice: { Args: { p_notice: string }; Returns: undefined }
-      take_child_off_bus: { Args: { p_last: string; p_student: string; p_trips: string[] }; Returns: undefined }
+      take_child_off_bus: {
+        Args: {
+          p_last: string
+          p_reason?: string
+          p_student: string
+          p_trips: string[]
+          p_until?: string
+        }
+        Returns: undefined
+      }
       tap_to_complete: {
         Args: { p_signing: string }
         Returns: undefined

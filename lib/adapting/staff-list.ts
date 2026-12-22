@@ -231,8 +231,8 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   { pattern: /\blibrary (assistant|asst|attendant|attender|helper|clerk)\b|\blibrar|\blab(oratory)? (assistant|asst|attendant|attender|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
   // On record only until Driver and Marshal are user types of their own (the
   // owner, 22 December 2026; docs/transport.md): the Transport kind keeps every child's bus, so it is the
-  // in-charge's. Before "transport": a "Transport Driver" drives.
-  { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|attender|helper|marshal)\b/, kind: "support" },
+  // in-charge's. Before "transport": a "Transport Driver" drives and a "Transport Marshal" rides along.
+  { pattern: /\bdriver\b|\bconductor\b|\bmarshall?\b|\bbus (attendant|attender|helper)\b/, kind: "support" },
   { pattern: /\btransport\b/, kind: "transport" },
   { pattern: /\bnurse\b|\bmedical\b|\bdoctor\b|\bcompounder\b|\binfirmary\b/, kind: "medical" },
   // Support before accounts and the office: an "Office Boy" or an "Accounts
@@ -253,7 +253,7 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
  * the whole post accounts for its words: "Lab Attendant" is one job. "Security" is not among them: a "Cyber Security
  * Teacher" teaches.
  */
-const SUPPORT_WORDS = /\bdriver\b|\bconductor\b|\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\battender\b|\bhelper\b|\bchaprasi\b|\bsafai\b|\bcook\b/;
+const SUPPORT_WORDS = /\bdriver\b|\bconductor\b|\bmarshall?\b|\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\battender\b|\bhelper\b|\bchaprasi\b|\bsafai\b|\bcook\b/;
 
 /** A department's words that say where its people belong, for a post Rahat cannot place by itself. */
 const DEPARTMENTS: { pattern: RegExp; kind: StaffKind }[] = [
