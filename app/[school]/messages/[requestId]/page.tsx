@@ -27,6 +27,7 @@ import { quietWarning } from "@/lib/requests/quiet";
 import {
   readConfirmedParentUsers,
   readConversation,
+  staffMe,
   readDepartmentPeopleToday,
   readHandToToday,
   type DepartmentPerson,
@@ -131,7 +132,8 @@ export default async function ConversationPage({
     data: { user },
   } = await actor.supabase.auth.getUser();
   if (!user || !isId(requestId)) notFound();
-  const conversation = await readConversation(actor.supabase, requestId, { staffId: actor.staffId, childIds: new Set() });
+  // A question the person's own family wrote from the parent side opens as theirs: never claimed, declined or answered as the office (#934).
+  const conversation = await readConversation(actor.supabase, requestId, await staffMe(actor.supabase, actor.staffId));
   if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();
 
   const r = conversation.request;

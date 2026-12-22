@@ -11,7 +11,7 @@ import {
   waitingCount,
   type InboxView,
 } from "@/lib/requests/messages";
-import { readMyDepartments, readRequests, type RequestSummary } from "@/lib/requests/read";
+import { readMyDepartments, readRequests, staffMe, type RequestSummary } from "@/lib/requests/read";
 import { isAdminRole } from "@/lib/roles";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { familiesWaitingForOffice, OFFICE_TODAY_WORDS } from "@/lib/school/office-today";
@@ -63,7 +63,8 @@ export default async function MessagesPage({
 
   const today = todayInIndia();
   const [requests, myDepartments] = await Promise.all([
-    readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() }),
+    // Their own family's questions, written from the parent side, are theirs here too (#934).
+    staffMe(actor.supabase, actor.staffId).then((me) => readRequests(actor.supabase, [actor.schoolId], me)),
     readMyDepartments(actor.supabase, actor.schoolId, actor.staffId, today),
   ]);
   const admin = isAdminRole(actor.role);

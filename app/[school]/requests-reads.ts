@@ -18,7 +18,7 @@ import { cache } from "react";
 import { todayInIndia } from "@/lib/attendance/register";
 import { requestNews, staffRequestHref, type RequestInfoItem, type RequestWaitingItem } from "@/lib/requests/news";
 import { isDepartmentRequest } from "@/lib/requests/messages";
-import { readMyDepartments, readRequests } from "@/lib/requests/read";
+import { readMyDepartments, readRequests, staffMe } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import type { LateWorkRow } from "@/lib/requests/late";
@@ -29,7 +29,8 @@ export type StaffRequestNews = { waiting: RequestWaitingItem[]; information: Req
 export const staffRequestNews = cache(async (slug: string): Promise<StaffRequestNews | null> => {
   const actor = await staffForPage(slug);
   if (!actor) return null;
-  const requests = await readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() });
+  // A question their own family wrote from the parent side never waits for them here as one to answer (#934).
+  const requests = await readRequests(actor.supabase, [actor.schoolId], await staffMe(actor.supabase, actor.staffId));
   const today = todayInIndia();
   const departments = requests.some(isDepartmentRequest)
     ? await readMyDepartments(actor.supabase, actor.schoolId, actor.staffId, today)

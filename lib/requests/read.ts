@@ -176,6 +176,24 @@ export function sideOf(row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "
   return "recipient";
 }
 
+/**
+ * Who a member of staff is, for telling their side of a request: their staff
+ * id, and the children they confirmed as a parent (parent_children_display(),
+ * as the family side reads them, lib/requests/family.ts). A member of staff
+ * whose own child is at the school may write to the office from the parent
+ * side; that question stays theirs on the staff side too, as
+ * request_side_of_me() says, so they are never shown it as one to answer
+ * (#934). A failed read throws, rather than showing it to them that way.
+ */
+export async function staffMe(db: Db, staffId: string): Promise<Me> {
+  return staffMeFrom(staffId, readData(await db.rpc("parent_children_display")) ?? []);
+}
+
+/** The same, from rows of parent_children_display() already read. */
+export function staffMeFrom(staffId: string, children: readonly { student_id: string }[]): Me {
+  return { staffId, childIds: new Set(children.map((c) => c.student_id)) };
+}
+
 function toRecipient(row: RecipientRow): RequestRecipient {
   return {
     kind: row.kind as RequestToKind,

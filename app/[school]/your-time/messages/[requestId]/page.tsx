@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { questionStatus, YOUR_TIME_WORDS as words } from "@/lib/leaving/your-time-words";
 import { isId } from "@/lib/requests/compose";
-import { readConversation } from "@/lib/requests/read";
+import { readConversation, staffMe } from "@/lib/requests/read";
 import { leaverForPage } from "@/lib/school/leaver-actor";
 import { ReplyForm } from "../../YourTimeForms";
 
@@ -24,7 +24,7 @@ export default async function YourTimeConversationPage({ params }: { params: Pro
   const actor = await leaverForPage(school);
   if (!actor) notFound();
 
-  const conversation = await readConversation(actor.supabase, requestId, { staffId: actor.staffId, childIds: new Set() });
+  const conversation = await readConversation(actor.supabase, requestId, await staffMe(actor.supabase, actor.staffId));
   if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();
   const { request, messages } = conversation;
 

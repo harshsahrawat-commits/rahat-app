@@ -42,6 +42,7 @@ import {
 } from "@/lib/requests/messages";
 import {
   readConversation,
+  staffMe,
   readMyDepartments,
   readRequestDepartments,
   readRequestPeople,
@@ -102,8 +103,9 @@ export const REAL_REQUEST_READS: RequestReads = {
     const row = readData(await ctx.db.from("staff").select("id").eq("school_id", ctx.schoolId).eq("user_id", ctx.userId).maybeSingle());
     return row?.id ?? null;
   },
-  list: (ctx, staffId) => readRequests(ctx.db, [ctx.schoolId], { staffId, childIds: new Set() }),
-  conversation: (ctx, requestId, staffId) => readConversation(ctx.db, requestId, { staffId, childIds: new Set() }),
+  // A question the person's own family wrote from the parent side is theirs here too (#934).
+  list: async (ctx, staffId) => readRequests(ctx.db, [ctx.schoolId], await staffMe(ctx.db, staffId)),
+  conversation: async (ctx, requestId, staffId) => readConversation(ctx.db, requestId, await staffMe(ctx.db, staffId)),
   people: (ctx, studentId) => readRequestPeople(ctx.db, ctx.schoolId, "staff", studentId),
   writeToDepartments: (ctx) => readRequestDepartments(ctx.db, ctx.schoolId),
   async children(ctx, search) {
