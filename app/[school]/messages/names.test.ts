@@ -37,6 +37,7 @@ function conversation(i: number): RequestSummary {
     expiresOn: "2026-11-30",
     closedAt: null,
     closedSide: null,
+    closedBy: null,
     declineReason: null,
     declineWords: null,
   };
