@@ -5,7 +5,9 @@ import { readChildCollect } from "./read";
 /**
  * The read behind early collection on a child's record (docs/early-collection.md),
  * with Supabase mocked: what the person may do comes from child_collect_rule()
- * right by right, and the parents' names are asked only for whoever may record.
+ * right by right (the right to mark a wrong entry outlasts the right to record
+ * when early collection is turned off on the day), and the parents' names are
+ * asked only for whoever may record.
  * Who gets which right is the database's (migration 20261222210000, the
  * tenant-isolation suite).
  */
@@ -32,21 +34,21 @@ function read(rule: Record<string, unknown>, responses: MockResponses = {}) {
 const asked = (db: ReturnType<typeof createMockSupabase>) => db.calls.filter((c) => c.method === "rpc").map((c) => c.table);
 
 describe("What Aarav's record lets each person do about collecting him early", () => {
-  it("Mrs Gupta (office), who may record but not mark a wrong entry, sees his parents to choose from and no Wrong entry", async () => {
-    const { db, result } = read({ may_record: true, may_mark_wrong: false });
+  it("Mrs Gupta (office) at a school on Office list may record and mark a wrong entry, and is offered his parents", async () => {
+    const { db, result } = read({ may_add: true, may_record: true, may_mark_wrong: true });
     const { data } = await result;
-    expect(data).toMatchObject({ mayRecord: true, mayMarkWrong: false, parents: [{ id: FATHER, name: "Rajesh Kumar", relation: "father" }] });
+    expect(data).toMatchObject({ mayAdd: true, mayRecord: true, mayMarkWrong: true, parents: [{ id: FATHER, name: "Rajesh Kumar", relation: "father" }] });
     expect(asked(db)).toEqual(["rpc.child_collect_rule", "rpc.child_collect_parents"]);
   });
 
-  it("Mr Singh (admin), who may mark a wrong entry but not record, gets Wrong entry and is never sent his parents' names", async () => {
-    const { db, result } = read({ may_record: false, may_mark_wrong: true });
+  it("after the admin turns early collection off with today's collection on record, Mrs Gupta (office) still gets Wrong entry but no Collect early and no parents' names", async () => {
+    const { db, result } = read({ rule: null, keeps_list: null, may_record: false, may_mark_wrong: true });
     const { data } = await result;
-    expect(data).toMatchObject({ mayRecord: false, mayMarkWrong: true, parents: [] });
+    expect(data).toMatchObject({ rule: null, mayRecord: false, mayMarkWrong: true, parents: [] });
     expect(asked(db)).toEqual(["rpc.child_collect_rule"]);
   });
 
-  it("Mrs Rao (Class teacher of 8-B), who may only read, gets neither right and no parents' names", async () => {
+  it("Aarav's mother (family) at a school on Office list reads his collections with neither right and no parents' names", async () => {
     const { db, result } = read({});
     const { data } = await result;
     expect(data).toMatchObject({ mayAdd: false, mayRecord: false, mayMarkWrong: false, parents: [] });
