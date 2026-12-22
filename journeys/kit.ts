@@ -107,8 +107,8 @@ const ROBOT_CHECK_STAND_IN = `window.turnstile = { _o: {}, _n: 0,
 
 type MailSummary = { ID: string; Created: string };
 
-/** The six-digit code the test mailbox received for `email` after `since`. */
-async function codeFor(email: string, since: number): Promise<string> {
+/** The six digits in the newest email to `email` since `since` (ms), from the test mailbox: a sign-in code, or any code Rahat emails. */
+export async function codeFor(email: string, since: number): Promise<string> {
   for (let i = 0; i < 60; i++) {
     const res = await fetch(`${MAILBOX}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
     const list = (await res.json()) as { messages?: MailSummary[] };
@@ -121,6 +121,18 @@ async function codeFor(email: string, since: number): Promise<string> {
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`No sign-in code reached the test mailbox for ${email}.`);
+}
+
+/** The words of the email with this subject that reached `email` since `since` (ms), from the test mailbox. */
+export async function mailTo(email: string, subject: string, since: number): Promise<string> {
+  for (let i = 0; i < 60; i++) {
+    const res = await fetch(`${MAILBOX}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
+    const list = (await res.json()) as { messages?: (MailSummary & { Subject: string })[] };
+    const mail = (list.messages ?? []).find((m) => m.Subject === subject && new Date(m.Created).getTime() >= since);
+    if (mail) return ((await (await fetch(`${MAILBOX}/api/v1/message/${mail.ID}`)).json()) as { Text?: string }).Text ?? "";
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`No email "${subject}" reached the test mailbox for ${email}.`);
 }
 
 /** Signs a person in on the sign-in page with the code from the test mailbox. */
@@ -313,14 +325,23 @@ function keepFamilyPace(page: Page, who: string): void {
     const key = `${who} ${path}`;
     familyReads.set(key, [...(familyReads.get(key) ?? []), Date.now()]);
   });
-  const goto = page.goto.bind(page);
-  page.goto = async (url, options) => {
+  const pace = async (what: string) => {
     const wait = Math.max(0, ...PACED_PATHS.map((path) => paceWait(familyReads.get(`${who} ${path}`) ?? [], Date.now())));
     if (wait > 0) {
-      console.log(`Waiting ${Math.ceil(wait / 1000)} s before ${who} opens ${url}: their last minute already holds the family pages' reads the server allows (#1524).`);
+      console.log(`Waiting ${Math.ceil(wait / 1000)} s before ${who} ${what}: their last minute already holds the family pages' reads the server allows (#1524).`);
       await new Promise((r) => setTimeout(r, wait));
     }
+  };
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    await pace(`opens ${url}`);
     return goto(url, options);
+  };
+  // A reload reads the family's pages again just as opening one does (journey 6 reloads Pooja's).
+  const reload = page.reload.bind(page);
+  page.reload = async (options) => {
+    await pace("reloads the page");
+    return reload(options);
   };
 }
 

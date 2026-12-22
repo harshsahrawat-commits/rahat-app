@@ -16,12 +16,13 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth, fro
 vi.mock("@/lib/email/resend", () => ({ sendEmail: mockSendEmail }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+import { MY_DETAILS_COPY as COPY } from "@/components/app/my-details-copy";
 import { confirmEmailChange, requestEmailChange, updateMyDetails } from "./my-details";
 
 /** A query that answers `result` however it is chained. */
 function answering(result: unknown) {
   const q: Record<string, unknown> = {};
-  for (const m of ["update", "select", "eq", "in", "not"]) q[m] = vi.fn(() => q);
+  for (const m of ["update", "select", "eq", "in", "not", "limit"]) q[m] = vi.fn(() => q);
   q.then = (resolve: (v: unknown) => void) => resolve(result);
   return q;
 }
@@ -55,11 +56,21 @@ describe("updateMyDetails", () => {
 describe("changing the sign-in email", () => {
   it("sends a code to the new address only, and refuses the same address", async () => {
     auth.updateUser.mockResolvedValue({ error: null });
+    from.mockReturnValue(answering({ data: [{ id: "s1" }], error: null }));
     expect(await requestEmailChange("Old@School.test")).toMatchObject({ ok: false, field: "email" });
     expect(await requestEmailChange("not an email")).toMatchObject({ ok: false, field: "email" });
     expect(await requestEmailChange(" New@School.test ")).toEqual({ ok: true });
     expect(auth.updateUser).toHaveBeenCalledWith({ email: "new@school.test" });
     expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  it("Aarav's mother, who has no staff row, is not sent a code: the office keeps the email she signs in with (audit F-011 b; the families plan, check 5)", async () => {
+    auth.updateUser.mockResolvedValue({ error: null });
+    const staff = answering({ data: [], error: null });
+    from.mockReturnValue(staff);
+    expect(await requestEmailChange("priya.new@mail.test")).toEqual({ ok: false, error: COPY.email.officeKeeps });
+    expect(staff.eq).toHaveBeenCalledWith("user_id", "u1");
+    expect(auth.updateUser).not.toHaveBeenCalled();
   });
 
   it("changes nothing on a wrong code", async () => {

@@ -39,6 +39,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { familyEmailFor } from "@/lib/parent/contact-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
@@ -150,17 +151,20 @@ async function parentName(db: Db, userId: string, schoolId: string): Promise<str
 /**
  * Step 1: a fresh code emailed to the parent for their family's next
  * signature on the form. Their family's signed copy is started first, so the
- * code is tied to it.
+ * code is tied to it. It goes to the family's contact email when they set
+ * one, else to the email they sign in with (the families plan, reading 5;
+ * 20261222175000); the answer says which, so the page can.
  */
 export async function requestFamilyCode(
   db: Db,
   input: { noticeId: string; studentId: string; userId: string; email: string | null },
   couldntReach: string,
-): Promise<FamilyOutcome> {
+): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
   const open = await openFor(db, input.noticeId, input.studentId, couldntReach, "open");
   if (!open.ok) return open;
   const { view } = open;
-  if (!input.email) return { ok: false, error: e.codeNotSent };
+  const to = await familyEmailFor(input.userId, view.schoolId, input.email);
+  if (!to) return { ok: false, error: e.codeNotSent };
 
   let copyId = view.copyId;
   if (!copyId) {
@@ -196,9 +200,9 @@ export async function requestFamilyCode(
     // The email still goes, greeting them without a name.
     console.error("[documents/signing/family] reading the parent's name failed:", error);
   }
-  const sent = await sendSigningCode({ to: input.email, name, code, number: view.number, title: view.title, school: view.schoolName });
+  const sent = await sendSigningCode({ to, name, code, number: view.number, title: view.title, school: view.schoolName });
   if (!sent.ok) return { ok: false, error: e.codeNotSent };
-  return { ok: true };
+  return { ok: true, email: to };
 }
 
 /** The name a family's signed copy downloads under: the form's number and title, then the child. */

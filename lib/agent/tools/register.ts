@@ -37,6 +37,7 @@ import { readSectionChildren } from "@/app/[school]/students/read";
 import { ATTENDANCE_COPY } from "@/app/[school]/sections/[sectionId]/attendance/copy";
 import { ATTENDANCE_STATUSES, addDays, compareRoll, countDay, isAttendanceStatus, isChangeable, type AttendanceStatus } from "@/lib/attendance/register";
 import { readData } from "@/lib/supabase/read-guard";
+import { soundsLike, soundWords } from "@/lib/speech/heard-names";
 import { CARD_WAITING } from "../cards";
 import { REGISTER_MAX, REGISTER_TOOL, RegisterMarks, registerTitle } from "../changes/register";
 import { findSection, noSuchSection, type SectionRef, type StaffToolContext } from "./context";
@@ -184,17 +185,25 @@ function daysIn(from: string, to: string): number {
 
 const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 
-/** Who among the Section's children the person meant: by admission number, roll number, whole name, or a name that only one child has. */
+/**
+ * Who among the Section's children the person meant: by admission number,
+ * roll number, whole name, or a name that only one child has. A name is also
+ * taken as it sounds, as marks dictation takes it (lib/speech/heard-names.ts):
+ * the speech service wrote Kabir as "Kabeer" (#1536). A name that sounds like
+ * two children's, whichever spelling was heard, names both, so Rahat asks.
+ */
 export function matchChild(roster: readonly RosterChild[], asked: string): { found: RosterChild } | { several: RosterChild[] } | { none: true } {
   const key = squash(asked);
   if (key.length === 0) return { none: true };
   const roll = /^(?:roll\s*(?:no\.?|number)?\s*)?(\d+)$/.exec(key)?.[1];
+  const said = soundWords(asked);
+  const sound = (name: string) => soundWords(name)?.join(" ") ?? null;
   const tries: ((c: RosterChild) => boolean)[] = [
     (c) => c.admissionNo !== null && squash(c.admissionNo) === key,
     (c) => roll !== undefined && c.rollNo !== null && squash(c.rollNo) === roll,
-    (c) => squash(c.name) === key,
-    // One of the names ("Aarav", "Mehta"), or how the name begins ("Aarav M").
-    (c) => squash(c.name).split(" ").includes(key) || squash(c.name).startsWith(key),
+    (c) => squash(c.name) === key || (said !== null && sound(c.name) === said.join(" ")),
+    // One of the names ("Aarav", "Mehta"), or how the name begins ("Aarav M"), or words of the name as they sound ("Kabeer Kumar" for Kabir Kumar Shah).
+    (c) => squash(c.name).split(" ").includes(key) || squash(c.name).startsWith(key) || soundsLike(asked, c.name),
   ];
   for (const t of tries) {
     const hits = roster.filter(t);
@@ -230,10 +239,55 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
     const words = namingWords(child.admissionNo);
     return words.length > 0 && words.every((w) => said.has(w));
   }
-  const heardOfName = namingWords(child.name).filter((w) => said.has(w));
-  if (heardOfName.length === 0) return false;
-  return !roster.some((other) => other.id !== child.id && heardOfName.every((w) => namingWords(other.name).includes(w)));
+  // Each part of the name the person said: as written ("Shah", "D'Souza"), or, as matchChild takes it, by a word
+  // that sounds like a word Rahat asked for, however either is spelled ("Kabeer" names Kabir, asked as "Kabir
+  // Test", #1536). A word shorter than five letters counts by its sound only when it is the very word Rahat asked
+  // by ("Puja", asked as "Puja", names Pooja), because so many everyday ones sound like a name ("week" is Vik, "Wed"
+  // Ved, "too" Tu) and only Rahat's reading of the sentence says which word was the name.
+  const askedSounds = new Set(nameChunks(asked).flatMap((chunk) => soundsOfPart(chunk)));
+  const askedWords = new Set(namingWords(asked));
+  const byItsSound = (w: string) =>
+    w.replace(/[^\p{L}\p{N}]/gu, "").length >= HEARD_BY_SOUND_FROM || (namingWords(w).length > 0 && namingWords(w).every((x) => askedWords.has(x)));
+  const heardSounds = new Set(nameChunks(heard).flatMap((chunk) => soundsOfPart(chunk, byItsSound)));
+  const heardChunks = nameChunks(heard).map((chunk) => tokens(chunk).join(" "));
+  const heardParts = nameChunks(child.name)
+    .map((part) => {
+      const hits = new Set(namingWords(part).filter((w) => said.has(w)).map(soundOf));
+      if (heardChunks.includes(tokens(part).join(" "))) hits.add(soundOf(part));
+      for (const sound of soundsOfPart(part)) if (heardSounds.has(sound) && askedSounds.has(sound)) hits.add(sound);
+      // A lone letter is never the part heard: the "A" of Kavya A is also the "A" of 4-A.
+      return [...hits].filter((hit) => hit.length > 1);
+    })
+    .filter((hits) => hits.length > 0);
+  if (heardParts.length === 0) return false;
+  // Another child the same words could name ("Souza" is Maria Souza's name too, "Arif" Arif Shah's) means asking.
+  return !roster.some((other) => {
+    if (other.id === child.id) return false;
+    const theirs = new Set(nameChunks(other.name).flatMap((chunk) => soundsOfPart(chunk)));
+    return heardParts.every((hits) => hits.every((h) => theirs.has(h)));
+  });
 }
+
+/** What a person wrote, cut where a name's words are cut (lib/speech/heard-names.ts), so "D'Souza" stays one word. */
+const nameChunks = (s: string) => s.normalize("NFC").split(/[\s\-‐‑–—]+/).filter(Boolean);
+
+/** A word of a name as it sounds ("D'Souza" is dsouza), or as written when the smoothing cannot read it (Devanagari). */
+const soundOf = (part: string) => soundWords(part)?.[0] ?? squash(part);
+
+/**
+ * How a part of a name, or a word a person said, may be heard: whole as it
+ * sounds ("D'Souza" is dsouza) and each of its words that can name a child
+ * ("souza"), so "Kabeer's" is heard as Kabeer and "Kabeer,Diya" as both. A
+ * lone letter is never a sound, as it is never a naming word; `keep` leaves
+ * out the words it refuses.
+ */
+function soundsOfPart(part: string, keep: (word: string) => boolean = () => true): string[] {
+  const words = [part, ...namingWords(part)].filter(keep);
+  return [...new Set(words.map(soundOf))].filter((s) => s.length > 1);
+}
+
+/** The fewest letters a word the person said needs to name a child by its sound alone, whatever Rahat asked by ("Kabeer" for Kabir Test). */
+const HEARD_BY_SOUND_FROM = 5;
 
 /**
  * The children on a register card whom the person never named (#631):
