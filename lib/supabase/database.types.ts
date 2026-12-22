@@ -8302,6 +8302,168 @@ export type Database = {
           },
         ]
       }
+      next_year_list_children: {
+        Row: {
+          admission_id: string
+          filled_by: string
+          id: string
+          list_id: string
+          outcome: string | null
+          school_id: string
+          session_id: string
+          set_at: string
+          set_by: string | null
+          student_id: string
+          to_section_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admission_id: string
+          filled_by: string
+          id?: string
+          list_id: string
+          outcome?: string | null
+          school_id: string
+          session_id: string
+          set_at?: string
+          set_by?: string | null
+          student_id: string
+          to_section_id?: string | null
+        }
+        Update: {
+          admission_id?: string
+          filled_by?: string
+          id?: string
+          list_id?: string
+          outcome?: string | null
+          school_id?: string
+          session_id?: string
+          set_at?: string
+          set_by?: string | null
+          student_id?: string
+          to_section_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "next_year_list_children_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_list_id_session_id_school_id_fkey"
+            columns: ["list_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "next_year_lists"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_set_by_school_id_fkey"
+            columns: ["set_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_to_section_id_session_id_school_id_fkey"
+            columns: ["to_section_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+        ]
+      }
+      next_year_lists: {
+        Row: {
+          class_level_id: string
+          filled_at: string | null
+          id: string
+          opened_at: string
+          opened_by: string | null
+          saved_at: string | null
+          saved_by: string | null
+          school_id: string
+          session_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_level_id: string
+          filled_at?: string | null
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          saved_at?: string | null
+          saved_by?: string | null
+          school_id: string
+          session_id: string
+          status?: string
+        }
+        Update: {
+          class_level_id?: string
+          filled_at?: string | null
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          saved_at?: string | null
+          saved_by?: string | null
+          school_id?: string
+          session_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "next_year_lists_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_lists_opened_by_school_id_fkey"
+            columns: ["opened_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_lists_saved_by_school_id_fkey"
+            columns: ["saved_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_lists_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "next_year_lists_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       note_tellings: {
         Row: {
           answers: Json | null
@@ -14882,6 +15044,10 @@ export type Database = {
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
+      // Called only by the next-year list functions (no grant to anyone).
+      class_after: { Args: { p_class_level: string; p_year: string }; Returns: string }
+      // Called only by the next-year list functions (no grant to anyone).
+      class_before: { Args: { p_class_level: string; p_year: string }; Returns: string }
       // Kept by hand: a notice's text can be empty and the reminder not yet
       // sent; Postgres records no nullability for a RETURNS TABLE column.
       class_family_notices: {
@@ -16527,6 +16693,68 @@ export type Database = {
         Args: { p_day: string; p_section: string; p_staff: string | null }
         Returns: undefined
       }
+      // Called only by the next-year list functions (no grant to anyone).
+      next_year_children_here: {
+        Args: { p_session: string }
+        Returns: {
+          admission_id: string
+          class_level_id: string
+          place_id: string
+          section_id: string
+          student_id: string
+        }[]
+      }
+      // Called only by the next-year list functions (no grant to anyone).
+      next_year_list_arranger: {
+        Args: { p_class_level: string; p_school: string; p_session: string }
+        Returns: boolean
+      }
+      // Kept by hand: a child with no line yet (not yet placed) has every line
+      // field empty, and a placed child's line can name nobody who set it.
+      next_year_list_lines: {
+        Args: { p_list: string }
+        Returns: {
+          filled_by: string | null
+          line_id: string | null
+          outcome: string | null
+          set_at: string | null
+          set_by: string | null
+          student_id: string
+          this_year_class_level_id: string
+          this_year_section_id: string
+          to_section_id: string | null
+        }[]
+      }
+      // Called only by the next-year list functions (no grant to anyone).
+      next_year_list_members: {
+        Args: { p_list: string }
+        Returns: {
+          admission_id: string
+          line_id: string
+          place_id: string
+          student_id: string
+          this_year_class_level_id: string
+          this_year_section_id: string
+        }[]
+      }
+      next_year_list_visible: {
+        Args: { p_class_level: string; p_school: string; p_session: string }
+        Returns: boolean
+      }
+      next_year_seats: {
+        Args: { p_session: string }
+        Returns: {
+          already_placed: number
+          capacity: number
+          class_level_id: string
+          on_lists: number
+          section_id: string
+        }[]
+      }
+      // Called only inside open_next_year_list() (no grant to anyone).
+      next_year_sections_way: { Args: { p_school: string }; Returns: string }
+      // Called only by the next-year list functions (no grant to anyone).
+      next_year_year_before: { Args: { p_session: string }; Returns: string }
       normalize_admission_no: { Args: { raw: string }; Returns: string }
       not_a_promise: { Args: { p_entry: string }; Returns: string[] }
       // Kept by hand: section, grade and subject can be empty (an unnamed
@@ -16696,6 +16924,7 @@ export type Database = {
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
+      open_next_year_list: { Args: { p_class_level: string; p_session: string }; Returns: string }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
@@ -17708,6 +17937,7 @@ export type Database = {
         }
         Returns: string
       }
+      save_next_year_list: { Args: { p_list: string }; Returns: undefined }
       save_signature_image: {
         Args: { p_file_id: string; p_school_id: string }
         Returns: string
@@ -17931,6 +18161,10 @@ export type Database = {
       }
       set_leave_holidays: { Args: { p_counts: boolean; p_school: string }; Returns: string | null }
       set_leave_year: { Args: { p_month: number | null; p_school: string }; Returns: string | null }
+      set_next_year_place: {
+        Args: { p_list: string; p_outcome: string; p_student: string; p_to_section?: string }
+        Returns: undefined
+      }
       set_notice_level: {
         Args: {
           p_confidence: number
