@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at ac5a13b
+verified: 2026-12-22 at cf9d1e1
 ---
 
 # How Rahat understands a school
@@ -1758,8 +1758,14 @@ The owner's decisions:
   lists every change as "Updated by Sunita Mehta (mother), 3 January"; a
   parent who signs in separately changes their own details from their own
   sign-in. The admission number and the school are the school's and have no
-  "Change". Not built yet: confirming again each session, and the office's
-  screen for the APAAR ID and PEN after admission.
+  "Change". On the child's page the staff who read his personal details see
+  his Aadhaar and the family's address beside his date of birth, those who
+  read his family see each parent's PAN and blood group, every member of
+  staff sees his medicines and the emergency contacts in "In an emergency",
+  and "Changes by the family" lists the same changes, each to whoever reads
+  that detail; nothing there can be changed. Not built yet: confirming again
+  each session, and the office's screen for the APAAR ID and PEN after
+  admission.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
