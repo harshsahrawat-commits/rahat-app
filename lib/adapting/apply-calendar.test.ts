@@ -156,9 +156,11 @@ describe("a day of the year planner the school has on other dates or for other C
   it("puts Sports Day in once, on the newest planner's 19 December, where an older one says 12 December, and tells the team to ask", () => {
     const out = calendarToAdd([told(planner([SPORTS, DIWALI])), told(planner([{ ...SPORTS, startsOn: "2026-12-19", endsOn: "2026-12-19" }]))], held());
     expect(lines(out)).toEqual(["Diwali break 2026-11-06 whole school", "Sports Day 2026-12-19 whole school"]);
-    expect(out.notes).toEqual([
-      "The school's year planners of 2026-27 do not agree on Sports Day: the newest reading says 19 December 2026, which is in the calendar, and another says 12 December 2026. Ask the school which is right.",
-    ]);
+    const ask = "The school's year planners of 2026-27 do not agree on Sports Day: the newest reading says 19 December 2026, which is in the calendar, and another says 12 December 2026. Ask the school which is right.";
+    expect(out.notes).toEqual([ask]);
+    // A school with no Classes in Rahat yet is asked the same.
+    const early = calendarToAdd([told(planner([SPORTS])), told(planner([on(SPORTS, "2026-12-19")]))], held({ classes: [] }));
+    expect(early.notes).toContain(ask);
   });
 
   it("adds a PTM the calendar has for Class IV only for Class VIII, so no parent sees it twice", () => {
@@ -314,6 +316,88 @@ describe("a day of the year planner the school has on other dates or for other C
     expect(week.notes).toEqual([CALENDAR_WORDS.twoDates("2026-27", "PTM", "17 October 2026", "10 October 2026", " for Class IV and Class VIII")]);
     const kept = calendarToAdd([told(planner(year("2026-07-11", "2026-10-17", "2026-12-05")))], mine([there(all[1]!)]));
     expect(kept.notes).toEqual([CALENDAR_WORDS.moved("PTM", "10 October 2026", "17 October 2026", " for Class IV and Class VIII")]);
+  });
+
+  it("asks nothing about a PTM the newest planner has for the whole school in July and names Class by Class in August", () => {
+    const ptm = (date: string, classes: string[] = []) => ({ ...on(PTM, date), wholeSchool: classes.length === 0, classes });
+    const newest = planner([ptm("2026-07-25"), ptm("2026-08-30", ["class-4", "class-8"])]);
+    const planners = calendarToAdd([told(planner([ptm("2026-08-30")])), told(newest)], held());
+    expect(planners.days.map((d) => d.startsOn).sort()).toEqual(["2026-07-25", "2026-08-30"]);
+    expect(planners.notes).toEqual([]);
+    // The calendar has August's for the whole school.
+    const has = calendarToAdd([told(newest)], mine([there({ ...PTM, startsOn: "2026-08-30", endsOn: "2026-08-30" }, { wholeSchool: true, classLevelIds: [] })]));
+    expect(has.days.map((d) => d.startsOn)).toEqual(["2026-07-25"]);
+    expect(has.notes).toEqual([CALENDAR_WORDS.already(1)]);
+  });
+
+  it("does not say that August's PTM was not added where Class VIII gets it and Class IV has a newer date", () => {
+    const ptm = (date: string, classes: string[] = []) => ({ ...on(PTM, date), wholeSchool: classes.length === 0, classes });
+    const out = calendarToAdd([told(planner([ptm("2026-07-24")])), told(planner([ptm("2026-07-11", ["class-4", "class-8"]), ptm("2026-08-04")])), told(planner([ptm("2026-07-01"), ptm("2026-07-29", ["class-4"])]))], held());
+    expect(lines(out)).toEqual(["PTM 2026-08-04 row-8", "PTM 2026-07-01 whole school", "PTM 2026-07-29 row-4"]);
+    const not = (newest: string, older: string, who: string) => CALENDAR_WORDS.twoDates("2026-27", "PTM", newest, older, ` for ${who}`);
+    // Nor does it ask twice about July's where the newer planner has it for each Class on the 11th.
+    const two = calendarToAdd([told(planner([ptm("2026-07-24")])), told(planner([ptm("2026-07-11", ["class-4", "class-8"]), ptm("2026-08-04")]))], held());
+    expect(two.notes).toEqual([not("11 July 2026", "24 July 2026", "Class IV and Class VIII")]);
+    expect(out.notes).toEqual([
+      not("1 July 2026", "11 July 2026", "Class IV and Class VIII"),
+      not("1 July 2026", "24 July 2026", "Class IV and Class VIII"),
+      not("29 July 2026", "4 August 2026", "Class IV"),
+    ]);
+  });
+
+  it("names both PTMs the calendar has within two weeks of the planner's one", () => {
+    const out = calendarToAdd([told(planner([on(PTM, "2026-10-23")]))], mine([there(on(PTM, "2026-10-14")), there(on(PTM, "2026-11-01"))]));
+    expect(out.days).toEqual([]);
+    expect(out.notes).toEqual([CALENDAR_WORDS.moved("PTM", "14 October 2026 and 1 November 2026", "23 October 2026", " for Class IV and Class VIII")]);
+    // Also where the later of the two is nearer to a PTM the planner and the calendar both have.
+    const both = calendarToAdd([told(planner([on(PTM, "2026-10-23"), on(PTM, "2026-11-05")]))], mine(["2026-10-14", "2026-11-01", "2026-11-05"].map((date) => there(on(PTM, date)))));
+    expect(both.notes).toContain(CALENDAR_WORDS.moved("PTM", "14 October 2026 and 1 November 2026", "23 October 2026", " for Class IV and Class VIII"));
+    // One that shares a date with the planner's is the same day, so the other is not named.
+    const exams = calendarToAdd([told(planner([EXAMS]))], mine([there(EXAMS, { endsOn: "2026-09-24" }), there(EXAMS, { startsOn: "2026-10-05", endsOn: "2026-10-09" })]));
+    expect(exams.notes).toEqual([CALENDAR_WORDS.moved("Half-yearly exams", "14 September to 24 September 2026", "14 September to 25 September 2026", " for Class VIII")]);
+  });
+
+  it("names one date for each unit test of a planner that has them every week, each a day from the calendar's", () => {
+    const test = (date: string) => day({ kind: "exam", name: "Unit test", startsOn: date, wholeSchool: false, classes: ["class-8"] });
+    const out = calendarToAdd([told(planner(["2026-09-07", "2026-09-14", "2026-09-21"].map(test)))], mine(["2026-09-08", "2026-09-15", "2026-09-22"].map((date) => there(test(date)))));
+    expect(out.days).toEqual([]);
+    const moved = (inRahat: string, onPlanner: string) => CALENDAR_WORDS.moved("Unit test", inRahat, onPlanner, " for Class VIII");
+    expect(out.notes).toEqual([moved("8 September 2026", "7 September 2026"), moved("15 September 2026", "14 September 2026"), moved("22 September 2026", "21 September 2026")]);
+    // A date the calendar has is always named, also where another of the planner's days is nearer to it.
+    const one = calendarToAdd([told(planner(["2026-09-14", "2026-09-21"].map(test)))], mine([there(test("2026-09-15"))]));
+    expect(one.notes).toEqual([moved("15 September 2026", "14 September 2026"), moved("15 September 2026", "21 September 2026")]);
+  });
+
+  it("asks about a holiday's or a working day's two dates also where only the school itself, for its staff, has changed from one to the other", () => {
+    for (const kind of ["closed", "open"] as const) {
+      const founders = (date: string, classes: string[] = []) => ({ ...on(DIWALI, date), kind, name: "Founder's Day", wholeSchool: classes.length === 0, classes });
+      const out = calendarToAdd([told(planner([founders("2026-08-17"), founders("2026-08-30", ["class-4", "class-8"])])), told(planner([founders("2026-08-30")]))], held());
+      // The 17th is no longer the staff's too, so the team has to know.
+      expect(lines(out)).toEqual(["Founder's Day 2026-08-17 row-4 row-8", "Founder's Day 2026-08-30 whole school"]);
+      expect(out.notes).toEqual([CALENDAR_WORDS.twoDates("2026-27", "Founder's Day", "30 August 2026", "17 August 2026")]);
+    }
+  });
+
+  it("says that a holiday's older date is not the school's either where the newer one is left for the admin to settle", () => {
+    const founders = (date: string, classes: string[] = []) => ({ ...on(DIWALI, date), name: "Founder's Day", wholeSchool: classes.length === 0, classes });
+    const neither = CALENDAR_WORDS.olderDate("2026-27", "Founder's Day", "4 August 2026", "24 July 2026");
+    const out = calendarToAdd([told(planner([founders("2026-07-24")])), told(planner([founders("2026-07-11", ["class-4", "class-8"]), founders("2026-08-04")])), told(planner([founders("2026-07-29", ["class-4"])]))], held());
+    expect(out.notes).toContain(CALENDAR_WORDS.notWhole("Founder's Day (4 August 2026)", "closed"));
+    expect(out.notes).toContain(neither);
+    // Not where a Class has the newer date and is asked about the two.
+    const some = calendarToAdd([told(planner([founders("2026-08-17"), founders("2026-08-25", ["class-8"])])), told(planner([founders("2026-08-30")]))], mine([there(founders("2026-09-05", ["class-8"]))]));
+    expect(lines(some)).toEqual(["Founder's Day 2026-08-17 row-8", "Founder's Day 2026-08-30 row-4"]);
+    expect(some.notes.filter((n) => n.includes("17 August"))).toEqual([CALENDAR_WORDS.twoDates("2026-27", "Founder's Day", "30 August 2026", "17 August 2026", " for Class IV")]);
+  });
+
+  it("asks which of two dates is old also where the calendar has one of them twice, for the whole school and for the Classes", () => {
+    for (const kind of ["closed", "ptm"] as const) {
+      const founders = (date: string) => ({ ...on(DIWALI, date), kind, name: "Founder's Day" });
+      const twice = [there(founders("2026-09-03")), there(founders("2026-09-03"), { wholeSchool: false, classLevelIds: [IV.id, VIII.id] })];
+      const out = calendarToAdd([told(planner([founders("2026-08-15")]))], mine(twice));
+      expect(lines(out)).toEqual(["Founder's Day 2026-08-15 whole school"]);
+      expect(out.notes).toEqual([CALENDAR_WORDS.againOn("Founder's Day", ["15 August 2026", "3 September 2026"])]);
+    }
   });
 
   it("takes a PTM two weeks later for the same one moved, and one a day after that for another PTM", () => {
