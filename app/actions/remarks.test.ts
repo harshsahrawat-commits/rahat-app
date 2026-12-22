@@ -3,8 +3,8 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 
 /**
  * Remarks, with Supabase and "who is asking" mocked. The database's own rules
- * (who writes about which child, one open remark per writer, child and
- * subject, permanence once shared, only the Class teacher shares) are proven
+ * (who writes about which child, several remarks in one subject through the
+ * term, permanence once shared, only the Class teacher shares) are proven
  * in the tenant-isolation suite; here: the checks that come first, the
  * place-in-class check, which function is called with what, the refusals in
  * words, and "couldn't reach" when the person can't be read (#142).
@@ -100,7 +100,7 @@ describe("saveRemark", () => {
     const cases: [string, string][] = [
       ["remark_out_of_reach", "You don't write remarks about this child."],
       ["remark_subject", "You don't teach this child that subject today."],
-      ["remark_exists", "You've already written this remark. Open it from the list to change it."],
+      // No remark_exists any more: a teacher may write several remarks in one subject (Harsh, 5 December 2026, audit F-267).
       ["remark_shared", "This remark has been shared, so it can't be changed or deleted."],
       ["remark_not_yours", "This isn't a remark you wrote, or it has been deleted. Open the list again."],
     ];

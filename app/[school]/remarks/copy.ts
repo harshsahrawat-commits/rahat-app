@@ -45,24 +45,26 @@ export const REMARKS_COPY = {
   written: (n: number, total: number) => `${n} of ${total} written`,
   back: "Remarks",
 
-  status: { written: "Written", notYet: "Not written yet" },
+  /** A child's row: how many of the person's remarks are waiting for the meeting (several through the term, audit F-267). */
+  status: { written: (n: number) => `${n.toLocaleString("en-IN")} written`, notYet: "Not written yet" },
   write: "Write",
-  change: "Change",
+  /** Opens the child's remark page to write another, beside those already written. */
+  add: "Add",
   dash: "—",
 
   group: {
     tabTitle: (label: string) => `Remarks, ${label} — Rahat`,
-    hint: "One remark for each child, for the next parent-teacher meeting. You can change yours until the Class teacher shares them after the meeting.",
+    hint: "Remarks about each child for the next parent-teacher meeting, as many as you like through the term, each with the day you wrote it. You can change yours until the Class teacher shares them after the meeting.",
     none: "No children are in this class today.",
-    columns: { roll: "Roll no.", child: "Child", remark: "Your remark" },
+    columns: { roll: "Roll no.", child: "Child", remark: "Your remarks" },
   },
 
   section: {
     tabTitle: (label: string) => `Remarks, ${label} — Rahat`,
     title: (label: string) => `Remarks, ${label} (your Class)`,
-    hint: "Your remark about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.",
+    hint: "Your remarks about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.",
     none: "No children are in your Class today.",
-    columns: { roll: "Roll no.", child: "Child", yours: "Your remark", subjects: "Subject teachers" },
+    columns: { roll: "Roll no.", child: "Child", yours: "Your remarks", subjects: "Subject teachers" },
     subjectsWritten: (names: string) => `Written: ${names}`,
     subjectsNotYet: (names: string) => `Not yet: ${names}`,
     noSubjects: "None yet",
@@ -108,6 +110,21 @@ export const REMARKS_COPY = {
     hint: "Strengths, what to work on, and how home can help.",
     characters: (n: number) => `${n.toLocaleString("en-IN")} of ${REMARK_MAX.toLocaleString("en-IN")} characters`,
     keep: "You can change it until the Class teacher shares the meeting's remarks.",
+    /** Over the person's remarks in this subject still waiting for the meeting (audit F-267). */
+    yours: "Not shared yet",
+    yoursHint: "Write as many as you like through the term. Each keeps the day you wrote it, and the family sees that day.",
+    /** "Written 10 Dec 2026", the day as it was in India. */
+    writtenOn: (iso: string) => `Written ${formatDate(istDayOf(iso))}`,
+    /** Marks the remark open in the box, in place of its Change link. */
+    changing: "Open below",
+    /** Opens that remark in the box. */
+    change: "Change",
+    /** Leaves the remark being changed and opens an empty box for a new one. */
+    fresh: "New remark",
+    /** Beside Change or New remark when that box holds words she typed and has not saved (review of #1614). */
+    waiting: "holds your unsaved words",
+    /** Under the box when it opens with the words she left in it unsaved. */
+    restored: "Your unsaved words are back in the box. Save to keep them.",
     save: "Save",
     saving: "Saving…",
     remove: "Delete",
@@ -138,6 +155,8 @@ export const REMARKS_COPY = {
     notes: "Your notes",
     notesHint: "Only you see these.",
     noNotes: (first: string) => `You haven't written any notes about ${first}.`,
+    /** "Written 10 Dec 2026": several in one subject through the term each keep their day (audit F-267). */
+    writtenOn: (iso: string) => `Written ${formatDate(istDayOf(iso))}`,
     /** The day as it was in India: a remark shared at 1 am belongs to that day, not the one before. */
     sharedOn: (iso: string) => `Shared ${formatDate(istDayOf(iso))}`,
     family: "Brothers and sisters",
@@ -158,6 +177,8 @@ export const REMARKS_COPY = {
     sharedOn: (iso: string) => `Shared after the meeting, ${formatDate(istDayOf(iso))}`,
     whole: "About the child as a whole",
     by: (name: string, subject: string | null) => (subject ? `${name}, ${subject}` : name),
+    /** "10 Dec 2026": the day the remark was written, as it was in India (audit F-267). */
+    writtenOn: (iso: string) => formatDate(istDayOf(iso)),
     change: "Change",
     none: "No remarks yet.",
   },
@@ -179,7 +200,6 @@ export const REMARKS_COPY = {
     tooLong: `A remark is up to ${REMARK_MAX.toLocaleString("en-IN")} characters. Shorten it a little.`,
     rank: (phrase: string) => `A remark never says where a child stands in the class. Reword "${phrase}".`,
     subject: "You don't teach this child that subject today.",
-    exists: "You've already written this remark. Open it from the list to change it.",
     shared: "This remark has been shared, so it can't be changed or deleted.",
     notClassTeacher: "Only the Class teacher of this class shares its remarks.",
     cardTerm: "This term isn't one of the current session's. Reload the page.",
