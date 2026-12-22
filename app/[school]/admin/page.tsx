@@ -22,6 +22,7 @@ import { documentsCopy } from "./documents/copy";
 import { requireAdminSchool } from "./guard";
 import { schoolWords } from "./school-words";
 import { readSetupGaps } from "./setup-gaps";
+import { CLOCK_WORDS, clockLine, clockState, clockTimes } from "@/lib/school/clock-heartbeat";
 
 // Overview: what a school sets up in Rahat, in the order it is done, with each
 // built area's state in one line (step 3 built Session and terms, Classes and
@@ -39,6 +40,12 @@ import { readSetupGaps } from "./setup-gaps";
 // keeps its own order, never the admin's usual one, and there is no notice
 // that Rahat arranged something, since it never does for the admin (audit
 // F-254, lib/habits/adapts.ts).
+//
+// Under the intro, one line on Rahat's clock (should-have a13;
+// lib/school/clock-heartbeat.ts): running, behind, stopped or not started,
+// read through clock_last_run(), which answers the admin alone. When it is not
+// running well the line says what waits and leads to "Tell Rahat", since the
+// admin cannot restart it herself; it is never an item in "Waiting for you".
 export default async function AdminOverview({
   params,
 }: {
@@ -55,7 +62,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes, departmentsRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes, departmentsRes, clockRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -93,6 +100,8 @@ export default async function AdminOverview({
       .or(`valid_to.is.null,valid_to.gte.${waiting.today}`),
     // Departments (docs/departments.md): how many there are, and how many are switched on.
     supabase.from("departments").select("is_on").eq("school_id", found.id),
+    // Rahat's clock: when a run last started and when one last finished its work.
+    supabase.rpc("clock_last_run", { s: found.id }),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -105,6 +114,9 @@ export default async function AdminOverview({
   const leaveApprovers = readCount(leaveApproversRes);
   const departments = readData(departmentsRes) ?? [];
   const departmentsOn = departments.filter((d) => d.is_on).length;
+  const now = new Date();
+  const clock = clockState(clockTimes(readData(clockRes)), now);
+  const clockWell = clock.kind === "running";
   const guide = readData(guideRes);
   const partsWritten = guide ? GUIDE_PARTS.filter((p) => isWritten(guide[p])).length : 0;
   const classesWithLists = new Set((readData(bookListsRes) ?? []).map((r) => r.class_level_id)).size;
@@ -252,6 +264,30 @@ export default async function AdminOverview({
         {copy.title}
       </h1>
       <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro(terms)}</p>
+
+      <section aria-labelledby="rahat-clock" className={`mt-5 ${PROSE}`}>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] leading-[1.5]">
+          <span
+            aria-hidden="true"
+            className={`size-2 shrink-0 rounded-full ${clockWell ? "bg-muted" : "bg-error"}`}
+          />
+          <span className="font-semibold text-text">
+            <span id="rahat-clock">{CLOCK_WORDS.label}</span>:{" "}
+          </span>
+          <span className={clockWell ? "text-muted" : "font-semibold text-error"}>{clockLine(clock, now)}</span>
+        </p>
+        {clockWell ? null : (
+          <p className="mt-1 text-muted text-[15px] leading-[1.5]">
+            {CLOCK_WORDS.does}{" "}
+            <Link
+              href={`/${found.slug}/feedback`}
+              className="font-medium text-primary underline underline-offset-4 hover:text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            >
+              {CLOCK_WORDS.tell}
+            </Link>
+          </p>
+        )}
+      </section>
 
       <section aria-labelledby="waiting" className="mt-12">
         <h2 id="waiting" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
