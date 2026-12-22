@@ -126,7 +126,8 @@ whatever the admin's kind says.
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
 | `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
 | `marks.see_published` | See marks once the teacher has published them | by reach |
-| `health.manage` | See children's health information; the medical room also records it | by reach; also every child for anyone in Medical today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`). Decided by Harsh on 5 Dec 2026: a child's standing health facts (blood group, an allergy such as Aarav's asthma, a past injury) are entered by the parents and kept up to date by them and the medical room's teacher, nurse or doctor (audit F-002, F-003, F-025); staff may add dated notes, such as the nurse's "inhaler used at 10:40 on 3 December", and the Class teacher sees both (audit F-002); the admin sees a child's health but does not record it (audit F-003). Built (migration `20261221200000`): only the medical room writes it (Rahat's own Medical kind, or a place in Medical carrying its access, `schools_i_record_health()`); every other holder of this tick, and the admin, only reads it. Not built yet: no screen records health, and parents cannot record it yet |
+| `health.see` | See children's health information | by reach: the Principal, Teacher and Counsellor kinds by default, and the school's admin for every child (`admin_holds()`). Added by migration `20261222040000` (b37, audit F-003): until then those kinds held `health.manage` only to read, and the admin could let a teacher read a Section's health only by giving her the medical room's tick. Who reads full health notes is as Harsh kept it on 16 Dec 2026 (draft card D-0029, awaiting his tap; he chose to keep the code): the teachers who teach a child, his Class teacher, the principal (an in-charge for her Classes), the counsellor, the medical room and the admin; every other member of staff sees only the "In an emergency" box (`child_emergency_card()`, Harsh, 14 Dec 2026). The child's page asks the same question as the database (`seesFullHealth()`, `lib/school/health-readers.ts`), and `supabase/rls.integration.test.ts` compares the two for each kind of person |
+| `health.manage` | See children's health information; records it only in Medical | Rahat's Medical kind, and anyone in Medical today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`); by reach. Decided by Harsh on 5 Dec 2026: a child's standing health facts (blood group, an allergy such as Aarav's asthma, a past injury) are entered by the parents and kept up to date by them and the medical room's teacher, nurse or doctor (audit F-002, F-003, F-025); staff may add dated notes, such as the nurse's "inhaler used at 10:40 on 3 December", and the Class teacher sees both (audit F-002); the admin sees a child's health but does not record it (audit F-003). Built (migration `20261221200000`): only the medical room writes it (Rahat's own Medical kind, or a place in Medical carrying its access, `schools_i_record_health()`); anyone else given this tick only reads, and since migration `20261222040000` the see-only `health.see` is the tick to give them. A school's own kind that held this tick before keeps it, and so keeps reading. Not built yet: no screen records health, and parents cannot record it yet |
 | `remarks.write` | Write remarks about children for their parent-teacher meetings | by reach: the children a teacher teaches or looks after, every child for a `school` kind; a subject remark names only a subject the writer teaches the child. The child's Class teacher shares her Section's remarks after the meeting, and only then do parents read them. In the catalogue since 30 October 2026 (migration `20261030130000`); the Principal, Teacher and Counsellor kinds hold it since migration `20261030150000`, which came after an app that knows the tick, so the app deployed before never met a tick it could not save. Written from Remarks in the side menu (for a Class teacher or a teacher with a group), Your Class and a child's page (`app/[school]/remarks`) |
 | `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), and the school's admin for the whole school since #1051 (below), written on "Write notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`), and since D7 of the departments whoever leads all staff can also write to a department, and a department's head to their own (`docs/departments.md`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210). The owner confirmed on 5 December 2026 that the pipeline for a school's onboarding week stays on hold, and that it is separate from the everyday upload that lets any member of staff put an image, a PDF, a Word or an Excel file into Rahat for it to read, which needs no tick ([documents.md](documents.md), "Uploads and reading files"; audit F-095); there is no Tasks queue of documents Rahat could not read until the pilot (audit F-171) |
@@ -199,7 +200,7 @@ admin may do anything in their school, the admin also holds, for every child, th
 access rule lists for the admin (`admin_holds()`;
 [school-architecture.md](school-architecture.md#10-what-the-admin-controls)): admitting
 children since #1025, and since #1051 a child's record (`pupils.details`, `pupils.family`,
-`pupils.place`, `health.manage` and `remarks.write`, with notes on record), the register
+`pupils.place`, `health.see` (`health.manage` until migration `20261222040000`, which the admin no longer holds: audit F-003) and `remarks.write`, with notes on record), the register
 (`attendance.mark`, `attendance.see`) and published marks (`marks.see_published`; #1051 gave
 `marks.enter` too, which migration `20261208110000` took back: audit F-028, F-073); and the rest of
 the school's work (migration `20261125010000`): notices to the parents of the whole school, any
@@ -220,9 +221,9 @@ colleagues say to each other one to one, a person's own diary or her chats with 
 F-026), open a Workspace document of a colleague on the staff that she has not shared or sent to be
 issued (added by Harsh on 8 Dec 2026, audit F-041), read unpublished marks or
 unshared remarks (audit F-028), or add or change a mark at all (audit F-073); the marks
-exceptions are built (migration `20261208110000`). Not built yet: since #1051 the admin holds
-`pupils.details`, `pupils.family` and `health.manage` for every child, as the paragraph above
-says.
+exceptions are built (migration `20261208110000`), and so are personal details and health
+(migrations `20261221200000` and `20261222040000`): the admin reads `pupils.details`,
+`pupils.family` and `health.see` for every child and changes none of them.
 
 Every member of staff finds any child: name, admission number, Class and Section. That needs
 no tick (there is no "see names" code any more).
@@ -262,8 +263,8 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   correction reached them (migration `20261030120000`, which also keeps every Publish,
   Unpublish, Share and Un-share in `assessment_releases` and refuses a Publish while a child
   has neither a mark nor "absent").
-- **Health:** seen by the admin and whoever holds `health.manage` for the child; recorded
-  only by the medical room's staff among them (`schools_i_record_health()`, migration `20261221200000`), never
+- **Health:** seen by the admin and whoever holds `health.see` or `health.manage` for the child
+  (migration `20261222040000`); recorded only by the medical room's staff among the holders of `health.manage` (`schools_i_record_health()`, migration `20261221200000`), never
   the admin; never deleted. The parents are to record it too, from their own screen (the
   owner, 5 December 2026, audit F-002, F-003; section 3; not built yet).
 - **Staff whose last day has passed** get nothing from any of these rules. For two days after

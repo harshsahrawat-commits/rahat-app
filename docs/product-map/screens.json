@@ -13692,7 +13692,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:175",
+     "at": "app/[school]/students/[studentId]/page.tsx:177",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -13706,7 +13706,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:188",
+     "at": "app/[school]/students/[studentId]/page.tsx:190",
      "text": "if (!student) notFound();"
     },
     {
@@ -13720,7 +13720,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:174",
+     "at": "app/[school]/students/[studentId]/page.tsx:176",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
