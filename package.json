@@ -39,6 +39,7 @@
     "team:end": "node scripts/team/team-member.mjs end",
     "team:password": "node scripts/team/team-member.mjs password",
     "team:reset-app": "node scripts/team/team-member.mjs reset-app",
+    "copy:files-to-drive": "node scripts/copy-files-to-drive.mjs",
     "nextgen:day": "node scripts/nextgen/day.mjs",
     "nextgen:stack": "node scripts/nextgen/stack.mjs",
     "habits:demo": "SKIP_HABITS_DEMO=0 vitest run lib/habits/demo-month.live.test.ts",

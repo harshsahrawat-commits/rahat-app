@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-22 at a88777b
+verified: 2026-12-22 at faaae8f
 ---
 
 # Operations
@@ -86,7 +86,7 @@ Checked on 21 September 2026, in the Supabase dashboard (Database → Backups, D
 
 - **The database is backed up once a day**, at about 23:53 UTC, which is 05:23 in India, and the last seven backups are kept. They are physical backups: they can be restored, not downloaded. So the worst case is the loss of a whole school day (#43, now on the first-school checklist, #135).
 - **Point-in-time recovery is off.** It is a paid add-on that would replace the daily backups.
-- **Uploaded files are in no backup.** A restore brings back each file's entry but not the file, so restored documents cannot be opened (the drill below). A second copy at another company is built into Rahat's clock (`lib/file-copy/clock.ts`, `docs/second-copy-of-files-plan.md`) and does nothing until its nine `FILE_COPY_*` settings are set (`.env.example`); it is not running on hosted yet, so until it is, the files are in no backup (checklist #135, from #42).
+- **Uploaded files are in no backup.** A restore brings back each file's entry but not the file, so restored documents cannot be opened (the drill below). A second copy at another company is built into Rahat's clock (`lib/file-copy/clock.ts`, `docs/second-copy-of-files-plan.md`) and does nothing until its nine `FILE_COPY_*` settings are set (`.env.example`); it is not running on hosted yet, so until it is, the files are in no backup (checklist #135, from #42). The owner can also keep a copy on a drive of their own: with it plugged in, `npm run copy:files-to-drive -- /Volumes/<drive>/<folder>` adds every file the drive lacks (needs `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) and `SUPABASE_SECRET_KEY` in the shell, prints counts only and whether it read the local stack or the hosted project, never deletes or overwrites, counts a file that is short on the drive as failed, refuses a folder that is not there). Run it by hand; nothing schedules it.
 - **Every backup lives inside the project.** Deleting the project deletes them.
 - **"Restore to new project"** (Database → Backups) makes a separate project from any of the seven, without touching production. The new project costs money while it exists. It was rehearsed on 30 September 2026 (below).
 - Restoring in place makes the project unavailable while it runs. It has never been tried.

@@ -3,7 +3,7 @@ purpose: The plan for a second copy of every school's uploaded files, at Amazon 
 read_when: Building or changing the copy of uploaded files, or answering what happens to uploaded files if Supabase loses them
 kind: plan
 delete_when: The copy runs on hosted, a restore of a file from it has been tried, and "Backups and recovery" in docs/operations.md describes it as it is
-verified: 2026-12-21 at c05f76b
+verified: 2026-12-22 at faaae8f
 ---
 # A second copy of uploaded files (checklist #135, from #42)
 
@@ -16,6 +16,8 @@ Supabase backs up the database every day, but not the files in Storage: a restor
 - **Where:** one private Amazon S3 bucket in Hyderabad (`ap-south-2`), so the copy stays in India and in a different city from the Mumbai database. The code takes any S3-compatible store through nine settings, so the choice can change later by changing settings, with no code change. Copying the files again to a new place is a one-off job.
 - **Lock:** every copied file is kept 60 days (Object Lock, Governance mode, default retention on the bucket), left to Claude's default by the owner.
 - **Erased uploads stay in the copy** until someone removes them by hand after the lock ends. Rahat never deletes in the copy.
+- **When (22 December 2026):** the Amazon bucket and its keys are set up just before the first school's files go in, not before; production holds only made-up data until then.
+- **A copy on the owner's own drive too (22 December 2026):** a script the owner runs on the Mac with the drive plugged in (`npm run copy:files-to-drive -- /Volumes/<drive>/<folder>`, `scripts/copy-files-to-drive.mjs`). It reads Supabase Storage with the secret key from the Mac's shell, writes each file at `<folder>/<bucket>/<same path>`, only adds, never deletes or overwrites, and refuses a folder that does not exist (an unplugged drive). It is a third copy, a convenience: a drive must be remembered and can be lost with the Mac, so it does not replace Amazon once a real school is in.
 - **Compliance:** what India's rules ask of a school's software, and whether Hyderabad satisfies it, is being researched separately; this plan changes if that research says otherwise.
 
 ## The design
