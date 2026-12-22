@@ -289,9 +289,12 @@ const DEVANAGARI = /[\u0900-\u097F]/;
 
 /**
  * The numbers the person said as numbers of their own: the 4 of "roll 4" or "4 is absent", never the Class of a
- * Section written with it ("4-A", "4A", "4-A's"), so "4-A" said is not roll 4 (the second reading of #1636).
+ * Section written with it ("4-A", "4A", "4-A's"), so "4-A" said is not roll 4 (the second reading of #1636). Only one
+ * letter joined to the number is a Section, and never after "roll", "no." or "number": "roll 7 - absent", "7-absent"
+ * and "7 - A" keep their 7, as a teacher types an attendance list (the third reading of #1636).
  */
-const numbersSaid = (words: string) => tokens(words.normalize("NFC").replace(/\p{N}+\s*[-‐‑–—]\s*\p{L}+|\p{N}+\p{L}+/gu, " ")).filter((w) => /^\p{N}+$/u.test(w));
+const numbersSaid = (words: string) =>
+  tokens(words.normalize("NFC").replace(/(?<!\p{N}|\b(?:roll|no\.?|number)\s*)\p{N}+[-‐‑–—]\p{L}(?![\p{L}\p{M}])|\p{N}+\p{L}+/giu, " ")).filter((w) => /^\p{N}+$/u.test(w));
 
 /** The words that can name a child: a lone letter says nothing, since the "a" of "A-101" is also the "A" of "4-A". */
 const namingWords = (s: string) => tokens(s).filter((w) => w.length > 1 || /\p{N}/u.test(w));
@@ -430,16 +433,25 @@ export function namedByNobody(
 const NOT_BEFORE_A_MARK = new Set(["टेस्ट", "परीक्षा", "यूनिट", "पेपर", "टर्म", "कक्षा", "क्लास", "सेक्शन", "रोल"]);
 
 /**
+ * Words that say a child was absent, in Hindi or English ("दीया अनुपस्थित"). "ab" is not one: in Hinglish it is "now"
+ * ("ab आरव 18"), so a mark of absent nobody said is never taken from it.
+ */
+const ABSENT_SAID = new Set(["अनुपस्थित", "गैरहाजिर", "गैरहाज़िर", "ग़ैरहाज़िर", "ग़ैरहाजिर", "एब्सेंट", "एबसेंट", "अब्सेंट", "ऐबसेंट", "absent"].map((w) => w.normalize("NFC")));
+
+/**
  * Whether every child picked has a mark, and the person's message says each mark right after a word in Devanagari,
- * each mark said once for one child ("आरव 18, दीया 22, कबीर 20"; "आरव १८"). An attendance card has no marks, so
- * this never holds for it.
+ * each mark said once for one child ("आरव 18, दीया 22, कबीर 20"; "आरव १८"), with a colon, a dash, a comma, a bracket,
+ * "=", "।" or a new line between them ("आरव: 18", "आरव (18)"), and each absent child by a word that says absent, one
+ * for each ("दीया अनुपस्थित"; the third reading of #1636). An attendance card has no marks, so this never holds for it.
  */
 function eachMarkSaid(words: string, picked: readonly PickedChild[]): boolean {
   const figures = words.normalize("NFC").replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
-  const said = [...figures.matchAll(/([\u0900-\u0963\u0971-\u097F]+)[^\S\n]*([0-9]+(?:\.[0-9]+)?)/g)]
+  const said = [...figures.matchAll(/([\u0900-\u0963\u0971-\u097F]+)[\s:=,(।\-‐‑–—]*([0-9]+(?:\.[0-9]+)?)/g)]
     .filter((m) => !NOT_BEFORE_A_MARK.has(m[1]!))
     .map((m) => Number(m[2]));
+  let absent = tokens(words).filter((w) => ABSENT_SAID.has(w)).length;
   return picked.every((p) => {
+    if (p.mark === "absent") return absent-- > 0;
     if (p.mark === undefined || !/^[0-9]+(?:\.[0-9]+)?$/.test(p.mark)) return false;
     const at = said.indexOf(Number(p.mark));
     if (at < 0) return false;
@@ -448,9 +460,14 @@ function eachMarkSaid(words: string, picked: readonly PickedChild[]): boolean {
   });
 }
 
-/** The person's last message in the chat, where a name said in Devanagari is counted (namedByNobody). */
+/**
+ * The person's latest message in the chat that says a mark after a word in Devanagari, where a sheet said in Hindi is
+ * counted (namedByNobody), or their last message when none does: "हाँ" to Rahat after "आरव 18, दीया 22, कबीर 20" leaves
+ * the marks said (the third reading of #1636).
+ */
 export function lastMessage(turn: ToolTurn): string {
-  return messagesOf(turn).at(-1)?.words ?? turn.heard;
+  const messages = messagesOf(turn);
+  return (messages.findLast((m) => /[\u0900-\u097F][^\p{L}\p{N}]*\p{N}/u.test(m.words)) ?? messages.at(-1))?.words ?? turn.heard;
 }
 
 /**
@@ -483,6 +500,16 @@ function hasWordOf(words: string, asked: string): boolean {
   return wanted.some((w) => said.some((s) => s === w || (LETTERS.test(s) && LETTERS.test(w) && softSlip(nameKey(s), nameKey(w)))));
 }
 
+/** Words that make a message a new request of the person's, not an answer to Rahat's question ("Mark Sweta absent today"). */
+const NEW_REQUEST = new Set(["mark", "put", "enter", "add", "set", "change", "show", "was", "मार्क", "लगाओ", "लगाइए", "लगाएं", "डालो"].map((w) => w.normalize("NFC")));
+
+/** Words by which a question of Rahat's points back to the one before it: "Shall I mark him absent?", "Or Vinay Rao?" */
+const BACK = new Set(["him", "her", "them", "उसे", "उन्हें", "इसे", "इन्हें"].map((w) => w.normalize("NFC")));
+const pointsBack = (question: string) => {
+  const words = tokens(question);
+  return words[0] === "or" || words.some((w) => BACK.has(w));
+};
+
 /** How one name Rahat asked by is to be judged, from the message it came in. */
 export type NameInChat = { how: HowNamed; sectionNamed: (label: string) => boolean };
 
@@ -495,7 +522,8 @@ export type NameInChat = { how: HowNamed; sectionNamed: (label: string) => boole
  * says nothing of which Sweta. It settles it too when the name came in the last message, the person named the
  * Section earlier, and the question Rahat ended its last message with, which that message answers, names that
  * Section and none other of `labels`: "Mark 4-A's attendance today", "Who is absent in 4-A?", "Sweta is absent"
- * (the second reading of #1636).
+ * (the second reading of #1636). A message that makes a new request answers no question of Rahat's: "Would you like to
+ * see the rest of 4-A's week?" then "Mark Sweta absent today" says nothing of which Sweta (the third reading of #1636).
  */
 export function nameInChat(turn: ToolTurn, asked: string, labels: readonly string[] = []): NameInChat {
   const messages = messagesOf(turn);
@@ -507,29 +535,38 @@ export function nameInChat(turn: ToolTurn, asked: string, labels: readonly strin
     how: { typed: from.typed ? from.words : null },
     sectionNamed: (label) =>
       messages.slice(at).some((m) => sectionNamedIn(m.words, label)) ||
-      (at === messages.length - 1 && at > 0 && askedAboutAlone(turn.rahatAsked, label, labels) && messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))),
+      (at === messages.length - 1 &&
+        at > 0 &&
+        !tokens(from.words).some((w) => NEW_REQUEST.has(w)) &&
+        askedAboutAlone(turn.rahatAsked, label, labels) &&
+        messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))),
   };
 }
 
 /**
- * What Rahat's message asks, in order: its sentences ending with "?", and the items of a list straight after one
- * ("Which Sweta do you mean?" then "- Sweta Rao (roll 4) in 4-B"). A sentence that asks nothing ("Vinay Kumar was
- * absent yesterday.") is not one, nor a list before the question.
+ * What Rahat's last question asks: the last sentence of its message that ends with "?", and the items of a list
+ * straight after it ("Which Sweta do you mean?" then "- Sweta Rao (roll 4) in 4-B"), with the questions before it that
+ * it points back to ("Did you mean Vinay Kumar (roll 8)? Shall I mark him absent?"; "… Or Vinay Rao (roll 3)?"). A
+ * sentence that asks nothing ("Vinay Kumar was absent yesterday.") is not one, nor a list before the question, nor an
+ * earlier question about something else ("Was Vinay Kumar (roll 8) away yesterday? Shall I mark today's attendance for
+ * 4-A?"; the third reading of #1636).
  */
 function questionsIn(rahatAsked: string): string[] {
-  const asks: string[] = [];
+  const asks: string[][] = [];
   let underQuestion = false;
   for (const line of rahatAsked.split("\n")) {
     if (line.trim() === "") continue;
     if (/^\s*(?:[-*•]|\d+[.)])\s+/.test(line)) {
-      if (underQuestion) asks.push(line.trim());
+      if (underQuestion) asks.at(-1)!.push(line.trim());
       continue;
     }
     const sentences = line.split(/(?<=[.!?\u0964])\s+/).map((q) => q.trim()).filter(Boolean);
-    asks.push(...sentences.filter((q) => q.endsWith("?")));
+    asks.push(...sentences.filter((q) => q.endsWith("?")).map((q) => [q]));
     underQuestion = sentences.at(-1)?.endsWith("?") ?? false;
   }
-  return asks;
+  let at = asks.length - 1;
+  while (at > 0 && pointsBack(asks[at]![0]!)) at -= 1;
+  return asks.slice(Math.max(at, 0)).flat();
 }
 
 /** Whether the question Rahat ended its last message with names this Section and none other of `labels`. */
@@ -547,7 +584,7 @@ const YES = new Set(["yes", "yeah", "yep", "yup", "ya", "haan", "han", "haa", "h
 const BESIDE_YES = new Set(["please", "sir", "maam", "madam", "that", "thats", "one", "him", "her", "he", "she", "it", "its", "is", "the", "same", "do", "thanks", "thank", "you", "rahat"]);
 
 /**
- * The children a question of Rahat's last message offered by their whole name, as it writes them ("Did you mean
+ * The children Rahat's last question offered by their whole name, as it writes them ("Did you mean
  * Vinay Kumar (roll 8)?"): a name in a sentence that asks nothing ("Vinay Kumar (roll 8) was absent yesterday.") is
  * not offered, so a "yes" to the question after it never picks that child (the second reading of #1636).
  */

@@ -51,6 +51,7 @@ describe("whether the person's words name a Section", () => {
     ["Mark roll 4 a", "4-A"],
     ["can i a", "I-A"],
     ["Preparing for Unit Test 2", "Prep"],
+    ["Mark Sweta absent in LKG today", "KG"],
   ])("does not read \"%s\" as naming %s", (words, label) => {
     expect(sectionNamedIn(words, label)).toBe(false);
   });
