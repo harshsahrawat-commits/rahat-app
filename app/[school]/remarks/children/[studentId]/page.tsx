@@ -29,6 +29,7 @@ import AboutChild from "../../AboutChild";
 import { backTo } from "../../back";
 import { REMARKS_COPY as COPY } from "../../copy";
 import { readWritePage } from "../../read";
+import NudgedLink from "../../NudgedLink";
 import RemarkWriter from "../../RemarkWriter";
 
 type Search = { subject?: string | string[]; remark?: string | string[]; back?: string | string[] };
@@ -160,9 +161,9 @@ export default async function ChildRemarkPage({
                           {COPY.writer.changing}
                         </span>
                       ) : (
-                        <Link href={choiceHref(page.chosen.subjectId, r.id)} className={linkClass}>
+                        <NudgedLink href={choiceHref(page.chosen.subjectId, r.id)} className={linkClass}>
                           {COPY.writer.change}
-                        </Link>
+                        </NudgedLink>
                       )}
                     </p>
                     <p className="mt-1 whitespace-pre-line text-[18px] leading-[1.55] text-text">{r.body}</p>
@@ -170,9 +171,9 @@ export default async function ChildRemarkPage({
                 ))}
               </ul>
               {page.remark ? (
-                <Link href={choiceHref(page.chosen.subjectId)} className={`mt-4 inline-flex min-h-[44px] items-center text-[15px] ${linkClass}`}>
+                <NudgedLink href={choiceHref(page.chosen.subjectId)} className={`mt-4 inline-flex min-h-[44px] items-center text-[15px] ${linkClass}`}>
                   {COPY.writer.fresh}
-                </Link>
+                </NudgedLink>
               ) : null}
             </section>
           ) : null}
