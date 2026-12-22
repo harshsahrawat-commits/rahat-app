@@ -60536,7 +60536,7 @@
      "kind": "link",
      "written": "/api/issued/${issue.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:66",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:73",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -60546,11 +60546,31 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:153",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:164",
      "from": "screen",
      "targets": [
       "/[school]/fees",
       "/parent/fees"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/fees/plan#tax",
+     "pattern": "/*/fees/plan",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:494",
+     "from": "screen",
+     "targets": [
+      "/[school]/fees/plan"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/api/issued/${y.certificate.id}/pdf?school=${actor.schoolId}",
+     "pattern": "/api/issued/*/pdf",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:509",
+     "from": "screen",
+     "targets": [
+      "/[school]/[...rest]"
      ]
     },
     {
@@ -61038,27 +61058,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:114",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:121",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:116",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:123",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:118",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:125",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:120",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:127",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -61335,42 +61355,47 @@
    "actions": [
     {
      "action": "fees-child.addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:26",
      "from": "screen"
     },
     {
      "action": "fees-child.addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:26",
      "from": "screen"
     },
     {
      "action": "fees-child.removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:26",
      "from": "screen"
     },
     {
      "action": "fees-child.removeChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:26",
      "from": "screen"
     },
     {
      "action": "fees-payment.cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:25",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:27",
      "from": "screen"
     },
     {
      "action": "fees-payment.printFeeReceiptAgain",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:25",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:27",
      "from": "screen"
     },
     {
      "action": "fees-payment.recordFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:25",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:27",
      "from": "screen"
     },
     {
      "action": "fees-payment.showFeeIssueToFamily",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:25",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:27",
+     "from": "screen"
+    },
+    {
+     "action": "fees-tax.makeChildTaxCertificate",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:28",
      "from": "screen"
     },
     {
@@ -61485,6 +61510,13 @@
      "targets": [
       "/[school]/fees/to-confirm"
      ]
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -61947,13 +61979,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -61974,7 +61999,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -62403,6 +62428,13 @@
      ]
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -62863,13 +62895,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -62880,7 +62905,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -63241,7 +63266,7 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/plan/page.tsx:63",
+     "at": "app/[school]/fees/plan/page.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/fees",
@@ -63258,6 +63283,13 @@
      "kind": "assign",
      "computed": "address",
      "at": "components/app/SaveForm.tsx:35",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {
@@ -63721,24 +63753,17 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/plan/page.tsx:53",
+     "at": "app/[school]/fees/plan/page.tsx:62",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -64015,47 +64040,52 @@
    "actions": [
     {
      "action": "fees-plan.addFeeChoice",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
      "action": "fees-plan.addFeeConcession",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
      "action": "fees-plan.addFeeHead",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
+     "from": "screen"
+    },
+    {
+     "action": "fees-plan.markFeesForTax",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
      "action": "fees-plan.removeFeeChoice",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
      "action": "fees-plan.removeFeeConcession",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
      "action": "fees-plan.removeFeeHead",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
      "action": "fees-plan.saveClassAmounts",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
      "action": "fees-plan.setFeeCombine",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
      "action": "fees-plan.startFeePlan",
-     "at": "app/[school]/fees/plan/page.tsx:10",
+     "at": "app/[school]/fees/plan/page.tsx:11",
      "from": "screen"
     },
     {
@@ -64160,6 +64190,13 @@
      "targets": [
       "/[school]/fees/children/[studentId]"
      ]
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -64622,13 +64659,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -64654,7 +64684,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -65516,7 +65546,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -65893,6 +65923,13 @@
       "/[school]/fees",
       "/parent/fees"
      ]
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -66355,13 +66392,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -66372,7 +66402,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -72015,7 +72045,7 @@
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:86",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:87",
      "from": "screen"
     },
     {
@@ -72491,12 +72521,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:65",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:31",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:32",
      "from": "screen"
     },
     {
@@ -83178,7 +83208,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:32",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -85177,19 +85207,19 @@
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:83",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:86",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:96",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:99",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:69",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:70",
      "from": "screen"
     },
     {
@@ -85665,17 +85695,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:65",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:66",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:34",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:35",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:91",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:92",
      "from": "screen"
     },
     {
@@ -99192,7 +99222,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:120",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:126",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -99202,7 +99232,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${entry.sourceDocumentId}?correct=${entry.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:126",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:132",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -99212,7 +99242,7 @@
      "kind": "link",
      "written": "/api/signed/${copy.id}/pdf?school=${schoolId}",
      "pattern": "/api/signed/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:171",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:177",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -99222,7 +99252,7 @@
      "kind": "link",
      "written": "/api/notices/${f.noticeId}/files/${f.rowId}?school=${schoolId}",
      "pattern": "/api/notices/*/files/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:191",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:197",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -99252,6 +99282,16 @@
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/fees/children/${studentId}",
+     "pattern": "/*/fees/children/*",
+     "at": "app/[school]/students/[studentId]/page.tsx:623",
+     "from": "screen",
+     "targets": [
+      "/[school]/fees/children/[studentId]"
      ]
     },
     {
@@ -99749,27 +99789,32 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:194",
+     "at": "app/[school]/students/[studentId]/page.tsx:205",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:196",
+     "at": "app/[school]/students/[studentId]/page.tsx:207",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:208",
+     "at": "app/[school]/students/[studentId]/page.tsx:219",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:195",
+     "at": "app/[school]/students/[studentId]/page.tsx:206",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:210",
+     "at": "app/[school]/students/[studentId]/page.tsx:221",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:33",
      "from": "screen"
     },
     {
@@ -100046,7 +100091,7 @@
    "actions": [
     {
      "action": "issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:29",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:31",
      "from": "screen"
     },
     {
@@ -100136,7 +100181,7 @@
     },
     {
      "action": "section-move.moveToSection",
-     "at": "app/[school]/students/[studentId]/MoveSection.tsx:20",
+     "at": "app/[school]/students/[studentId]/MoveSection.tsx:22",
      "from": "screen"
     },
     {
@@ -100147,6 +100192,11 @@
     {
      "action": "parent-sign-in.changeParentSignIn",
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:29",
+     "from": "screen"
+    },
+    {
+     "action": "section-move.callOffMove",
+     "at": "app/[school]/students/[studentId]/PlannedMove.tsx:14",
      "from": "screen"
     },
     {
@@ -110760,6 +110810,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -110944,13 +111001,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -111085,12 +111135,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -111483,12 +111538,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -111516,7 +111576,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:135",
+     "at": "app/parent/ChildDashboard.tsx:138",
      "from": "screen",
      "targets": [
       "/parent"
@@ -111559,6 +111619,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -111725,13 +111792,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -111866,12 +111926,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -111897,6 +111962,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -112099,13 +112171,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -112240,12 +112305,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -112267,7 +112337,14 @@
     {
      "kind": "link",
      "computed": "link",
-     "at": "app/parent/FamilyFees.tsx:450",
+     "at": "app/parent/FamilyFees.tsx:455",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {
@@ -112473,13 +112550,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -112614,12 +112684,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -112651,6 +112726,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -112847,13 +112929,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -112988,12 +113063,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -113016,6 +113096,13 @@
      "kind": "link",
      "computed": "card.link.href",
      "at": "components/memory/MemoryCards.tsx:40",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {
@@ -113221,13 +113308,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -113362,12 +113442,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -113399,6 +113484,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -113595,13 +113687,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -113736,12 +113821,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -113785,6 +113875,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -113981,13 +114078,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -114122,12 +114212,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -114153,6 +114248,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -114349,13 +114451,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -114490,12 +114585,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -114525,6 +114625,13 @@
      ]
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -114727,13 +114834,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -114868,12 +114968,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -114899,6 +115004,13 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -115101,13 +115213,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -115242,12 +115347,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -115276,6 +115386,13 @@
      ]
     },
     {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -115471,13 +115588,6 @@
      "kind": "assign",
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
-     "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
      "from": "layout"
     }
    ],
@@ -115633,12 +115743,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {
@@ -115726,6 +115841,13 @@
      "kind": "link",
      "computed": "item.href",
      "at": "components/app/WaitingCard.tsx:141",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {
@@ -115875,13 +115997,6 @@
      "computed": "event.href",
      "at": "components/app/rahat-chat.tsx:123",
      "from": "layout"
-    },
-    {
-     "kind": "link",
-     "to": "https://signature-place.rahat.invalid/${link}",
-     "external": true,
-     "at": "lib/documents/editor/print-html.ts:49",
-     "from": "layout"
     }
    ],
    "gates": [
@@ -116021,12 +116136,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:575",
+     "at": "app/parent/parent-api.ts:578",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:600",
+     "at": "app/parent/parent-api.ts:603",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:653",
      "from": "screen"
     },
     {

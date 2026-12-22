@@ -7,12 +7,13 @@ import { DEFAULT_TERMS } from "@/lib/terms";
  * "Move" on a child's record (docs/build-plan.md, 4.1), as a server action
  * with Supabase and "who is asking" mocked: only whoever places children,
  * and only into another Section of the same Class this school year that
- * their reach covers, from today (for now, the coordinator's order of 22
- * December 2026 after #1541's review: a later day waits for a database
- * change); the database's
+ * their reach covers, made from today or planned for a later day up to 60
+ * days ahead (migration 20261222215000; the coordinator's design of 22
+ * December 2026, after #1541's review); calling a plan off; the database's
  * refusals in words; the child's record refreshed. What move_student() ends
- * and begins, and who the table rule on places lets run it, is the
- * database's (migration 20261001120000, the tenant-isolation suite).
+ * and begins, who the table rule on places and the plan's functions let run
+ * them, and how Rahat makes a plan on its day, is the database's (migrations
+ * 20261001120000 and 20261222215000, the tenant-isolation suite).
  */
 
 const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
@@ -23,7 +24,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-11-11" }));
 
-import { moveToSection } from "./section-move";
+import { callOffMove, moveToSection } from "./section-move";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -61,6 +62,8 @@ function setup(responses: MockResponses = {}, codes: string[] = ["pupils.place"]
 
 const moves = (db: ReturnType<typeof createMockSupabase>) =>
   db.calls.filter((c) => c.method === "rpc" && c.table === "rpc.move_student").map((c) => c.args[0]);
+const plans = (db: ReturnType<typeof createMockSupabase>) =>
+  db.calls.filter((c) => c.method === "rpc" && c.table === "rpc.plan_section_move").map((c) => c.args[0]);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -97,16 +100,75 @@ describe("moving a child to another Section from their record", () => {
     expect([...moves(db), ...moves(fromOnly)]).toEqual([]);
   });
 
-  it("asks for today as the first day, a Section and a short roll number before anything is sent", async () => {
+  it("asks for a first day from today to 60 days ahead, a Section and a short roll number before anything is sent", async () => {
     const db = setup();
     expect(await moveToSection("sunrise", { ...INPUT, firstDay: "16/11/2026" })).toEqual({ ok: false, error: w.day });
     expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-10" })).toEqual({ ok: false, error: w.past });
-    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-12" })).toEqual({ ok: false, error: w.ahead });
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2027-01-11" })).toEqual({ ok: false, error: w.ahead });
     expect(await moveToSection("sunrise", { ...INPUT, toSectionId: "" })).toEqual({ ok: false, error: w.section });
     expect(await moveToSection("sunrise", { ...INPUT, rollNo: "12345678901234567" })).toEqual({ ok: false, error: w.rollTooLong });
     expect(await moveToSection("sunrise", { ...INPUT, studentId: "not-a-child" })).toEqual({ ok: false, error: w.notPlaced });
-    expect(moves(db)).toEqual([]);
+    expect([...moves(db), ...plans(db)]).toEqual([]);
     expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("plans Rohan's move to 6-A for Monday 16 November instead of making it, as the person, and refreshes his record", async () => {
+    const db = setup();
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-16" })).toEqual({ ok: true });
+    expect(plans(db)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2026-11-16", p_roll_no: "32" }]);
+    expect(moves(db)).toEqual([]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${CHILD}`);
+    // The last day it offers, 60 days ahead, is planned too.
+    const last = setup();
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2027-01-10", rollNo: "" })).toEqual({ ok: true });
+    expect(plans(last)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2027-01-10" }]);
+  });
+
+  it("says a plan's own refusals in words, including a day that became today while the form was open", async () => {
+    const cases: [object, string][] = [
+      [{ code: "23514", hint: "move_same_class" }, w.sameClass],
+      [{ code: "23514", hint: "not_admitted" }, w.notPlaced],
+      [{ code: "23514", hint: "roll_no_too_long" }, w.rollTooLong],
+      [{ code: "23514", hint: "move_plan_day" }, w.dayTurned],
+      [{ code: "23514", hint: "place_is_dated" }, w.dated],
+      [{ code: "42501" }, w.notAllowed],
+    ];
+    for (const [error, words] of cases) {
+      setup({ "rpc.plan_section_move": { data: null, error } });
+      expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-16" })).toEqual({ ok: false, error: words });
+    }
+    // A move from a day that became later than today is the database's to refuse as one to plan.
+    setup({ "rpc.move_student": { data: null, error: { code: "23514", hint: "move_ahead_is_planned" } } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.dayTurned });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  // The form was opened at 23:55 on 10 November with 11 November ("tomorrow") chosen, and pressed after midnight.
+  it("moves nothing when the screen offered to plan the move and its day has since become today", async () => {
+    const db = setup();
+    expect(await moveToSection("sunrise", { ...INPUT, plan: true })).toEqual({ ok: false, error: w.dayTurned });
+    expect(moves(db)).toEqual([]);
+    expect(plans(db)).toEqual([]);
+  });
+
+  it("does not replace, from a page left open, a plan a colleague saved in the meantime", async () => {
+    const db = setup({ "section_move_plans.select": { data: { id: id(20) }, error: null } });
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-16", plan: true })).toEqual({ ok: false, error: w.planned });
+    expect(plans(db)).toEqual([]);
+  });
+
+  it("looks only for this child's own waiting plan, so another child's plan or an old one of Rohan's stops nothing", async () => {
+    const db = setup();
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-16", plan: true })).toEqual({ ok: true });
+    const checked = db.callsFor("section_move_plans").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(checked).toEqual(expect.arrayContaining([["school_id", SCHOOL], ["student_id", CHILD], ["status", "waiting"]]));
+  });
+
+  it("says that a move was planned for the child while the form was open, and moves nothing", async () => {
+    setup({ "rpc.move_student": { data: null, error: { code: "23514", hint: "move_is_planned" } } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.planned });
+    expect(w.planned).toBe("A move for this child was planned while this page was open. Open the record again to see it.");
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
   it("refuses a child of another school, an archived child, or one with no Section today", async () => {
@@ -180,5 +242,35 @@ describe("moving a child to another Section from their record", () => {
     setup();
     mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
     expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.signIn });
+  });
+});
+
+describe("calling off a move planned for a later day", () => {
+  const PLAN = id(20);
+  const callOffs = (db: ReturnType<typeof createMockSupabase>) =>
+    db.calls.filter((c) => c.method === "rpc" && c.table === "rpc.call_off_section_move").map((c) => c.args[0]);
+
+  it("calls off Rohan's plan as the person and refreshes his record", async () => {
+    const db = setup();
+    expect(await callOffMove("sunrise", { studentId: CHILD, planId: PLAN })).toEqual({ ok: true });
+    expect(callOffs(db)).toEqual([{ p_plan_id: PLAN }]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${CHILD}`);
+  });
+
+  it("is only for whoever places children: the office calls off nothing", async () => {
+    const db = setup({}, ["pupils.admit", "pupils.details"]);
+    expect(await callOffMove("sunrise", { studentId: CHILD, planId: PLAN })).toEqual({ ok: false, error: w.notAllowed });
+    expect(callOffs(db)).toEqual([]);
+  });
+
+  it("says the database's refusals in words: a plan already made or called off, or one outside the person's reach", async () => {
+    setup({ "rpc.call_off_section_move": { data: null, error: { code: "23514", hint: "move_plan_settled" } } });
+    expect(await callOffMove("sunrise", { studentId: CHILD, planId: PLAN })).toEqual({ ok: false, error: w.settled });
+    setup({ "rpc.call_off_section_move": { data: null, error: { code: "42501" } } });
+    expect(await callOffMove("sunrise", { studentId: CHILD, planId: PLAN })).toEqual({ ok: false, error: w.notAllowed });
+    const db = setup();
+    expect(await callOffMove("sunrise", { studentId: CHILD, planId: "plan" })).toEqual({ ok: false, error: w.settled });
+    expect(callOffs(db)).toEqual([]);
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });

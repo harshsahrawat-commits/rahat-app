@@ -61,8 +61,10 @@ const nextConfig: NextConfig = {
   // which prints a leaving child's progress record and cover page, and so is a
   // parent's signing of the form a notice carries, which prints each stamp
   // and the certificate of completion onto the family's copy (its key also
-  // matches the route's /finish, which prints the certificate). The key is a
-  // picomatch pattern of the route's path, so its brackets are escaped
+  // matches the route's /finish, which prints the certificate). So are a
+  // child's fees page and the Payments to confirm page, which print fee
+  // receipts, and the family's yearly fee certificate for income tax. The key
+  // is a picomatch pattern of the route's path, so its brackets are escaped
   // (Next.js, "output").
   // An uploaded Word file is read by mammoth into HTML and that HTML by
   // Tiptap's server reader on happy-dom (lib/documents/reading/word.ts); both
@@ -82,6 +84,9 @@ const nextConfig: NextConfig = {
     "/\\[school\\]/report-cards/\\[sectionId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/clock": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/parent/notices/\\[noticeId\\]/sign": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/\\[school\\]/fees/children/\\[studentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/\\[school\\]/fees/to-confirm": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/api/parent/children/\\[studentId\\]/fees/tax": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
   },
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as

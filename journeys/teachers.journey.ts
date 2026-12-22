@@ -93,10 +93,28 @@ test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 
     await expect(tarun.getByText(/Shared with parents/).first()).toBeVisible();
   });
 
-  await step("Step 5: Pooja sees Aarav's mark for Unit test 3 on his page", async () => {
+  await step("Step 5: Pooja reads that Unit test 3 is shared, presses See results on a slow connection, and is brought to Aarav's results, with his mark", async () => {
+    // She presses before any section of his page has come, and the attendance, above the results, comes last and pushes
+    // them down the page.
+    const sections = /\/api\/parent\/children\/[^/]+\/.+/;
+    await pooja.route(sections, async (route) => {
+      const wait = route.request().url().includes("/attendance") ? 5000 : 3000;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      await route.continue();
+    });
     await pooja.goto("/parent");
-    await expect(pooja.getByRole("main").getByText(/Unit test 3/).first()).toBeVisible();
-    await expect(pooja.getByRole("main").getByText(/21 out of 25/).first()).toBeVisible();
+    await pooja
+      .getByRole("region", { name: "For your information" })
+      .getByRole("listitem")
+      .filter({ hasText: "Unit test 3" })
+      .getByRole("link", { name: /^See results/ })
+      .click();
+    const results = pooja.getByRole("region", { name: "Results" });
+    await expect(results.getByText(/Unit test 3/).first()).toBeVisible();
+    await expect(results.getByText(/21 out of 25/).first()).toBeVisible();
+    await expect(pooja.getByRole("region", { name: "Attendance" }).getByRole("status")).toHaveCount(0);
+    await expect(results.getByRole("heading", { name: "Results" })).toBeInViewport();
+    await pooja.unroute(sections);
   });
 
   // Priya (principal) reads how 4-A is doing on its Section page.
