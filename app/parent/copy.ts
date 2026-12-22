@@ -91,6 +91,14 @@ export const PARENT_COPY = {
    * page keeps who changed what (audit F-004, F-007, F-008, F-010).
    */
   childDetails: {
+    // A child's details confirmed each session and when the school asks (audit F-009 a, F-005 a).
+    confirmHeading: "Confirmation",
+    confirmHint: "Read every detail below. When they are all right, confirm them.",
+    confirmHintChecks: (labels: string[]) =>
+      `Check ${labels.join(", ")} and change what is wrong first. When every detail below is right, confirm them.`,
+    checksHeading: "To check",
+    confirmNow: "Confirm",
+    askedFor: "The school asked for: ",
     intro: "These are yours to keep right. A change applies when you save it, and the school sees it at once.",
     introAfterLastDay: "You can read these details. They can't be changed after the last day.",
     address: "Address",

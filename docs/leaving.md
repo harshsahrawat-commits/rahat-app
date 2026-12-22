@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 0d5cfc7
+verified: 2026-12-22 at 939df48
 ---
 # When someone leaves the school
 
@@ -490,6 +490,15 @@ whose access has closed.
 | document_signings | withdrawn_by | staff | kept | A record of who did it, kept with their name. |  |
 | document_versions | saved_by | account | kept | A record of who did it, kept with their name. |  |
 | documents | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
+| early_collection_people | student_id | child | kept | The people his school let collect him early, with who added and took off each, kept with his record; nobody adds or takes off a name, and nobody is recorded collecting him, after his last day (`add_collect_person()`, `record_early_collection()`). | 20261222210000 |
+| early_collection_people | added_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collection_people | added_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collection_people | removed_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collection_people | removed_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collections | student_id | child | kept | Each time he was collected early is kept with his record; his family reads them for 90 days after his last day, as his other pages. | 20261222210000 |
+| early_collections | collector_guardian_id | family | kept | The parent who collected him, kept with their name as it was then. | 20261222210000 |
+| early_collections | recorded_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collections | in_error_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261222210000 |
 | enrollments | student_id | child | ends | His place in his Section ends on his last day, with the reason. | `withdraw_student()` |
 | entry_draw_results | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
 | entry_draws | scheduled_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -651,6 +660,8 @@ whose access has closed.
 | school_rulebook | removed_by | staff | kept | The admin's taking a line out: a record of who did it, kept with their name. |  |
 | school_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
 | school_welcome_guides | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| section_move_plans | planned_by | staff | kept | Who planned a move to another Section, kept with their name; a move she planned is still made on its day, by Rahat. |  |
+| section_move_plans | student_id | child | stops | A move to another Section still waiting when his leaving is recorded is called off at once, with the reason that he left; every plan, made or called off, is kept. | `student_admissions_leaving_calls_off_moves()` |
 | signature_images | user_id | account | kept | Her signature's photo, never changed or deleted; it stays on what she signed. |  |
 | signed_copies | student_id | child | kept | Signed copies about him are kept. |  |
 | signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |

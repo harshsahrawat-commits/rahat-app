@@ -80,7 +80,7 @@ import { DOCUMENTS_WORDS, FILE_WORDS, WORKSPACE_WORDS } from "@/lib/documents/wo
 import { listVersions, readDocument, readVersion, type DocumentFile, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
 import { topBlocks } from "@/lib/documents/editor/blocks";
-import { CSV_TYPE, isSheetUpload, POWERPOINT_UPLOAD_TYPE, WORD_TYPE } from "@/lib/documents/reading/kinds";
+import { CSV_TYPE, isSheetUpload, PDF_TYPE, POWERPOINT_UPLOAD_TYPE, WORD_TYPE } from "@/lib/documents/reading/kinds";
 import { sheetFromCsv, sheetFromExcel, type ImportReport } from "@/lib/sheets/import";
 import type { Place } from "@/app/[school]/students/place";
 import { searchChildren } from "@/app/[school]/students/read";
@@ -1140,7 +1140,27 @@ async function ownUploadBytes(
   documentId: string,
   wanted: (contentType: string) => boolean,
   notWanted: string,
-): Promise<{ ok: true; actor: StaffActor; userId: string; view: NonNullable<Awaited<ReturnType<typeof readDocument>>> & { file: NonNullable<DocumentFile> }; bytes: Uint8Array } | Failure> {
+): Promise<(OwnUpload & { bytes: Uint8Array }) | Failure> {
+  const own = await ownUpload(slug, documentId, wanted, notWanted);
+  if (!own.ok) return own;
+  const { schoolId, supabase } = own.actor;
+  const row = await supabase.from("files").select("storage_path").eq("id", own.view.file.id).eq("school_id", schoolId).maybeSingle();
+  if (row.error) return failed("try_again");
+  if (!row.data) return { ok: false, error: words.fileGone };
+  try {
+    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(row.data.storage_path);
+    if (got.error || !got.data) throw got.error ?? new Error("no file");
+    return { ...own, bytes: new Uint8Array(await got.data.arrayBuffer()) };
+  } catch (e) {
+    console.error("[documents] couldn't fetch the upload:", e);
+    return failed("try_again");
+  }
+}
+
+type OwnUpload = { ok: true; actor: StaffActor; userId: string; view: NonNullable<Awaited<ReturnType<typeof readDocument>>> & { file: NonNullable<DocumentFile> } };
+
+/** The person's own upload of a kind that can be made into something, or why not: the same rule for every kind of file. */
+async function ownUpload(slug: string, documentId: string, wanted: (contentType: string) => boolean, notWanted: string): Promise<OwnUpload | Failure> {
   if (!isUuid(documentId)) return { ok: false, error: words.gone };
   const g = await gate(slug);
   if (!g.ok) return g;
@@ -1159,18 +1179,7 @@ async function ownUploadBytes(
   if (view.kind !== "upload" || !file || !wanted(file.contentType)) return { ok: false, error: notWanted };
   if (view.deletedAt) return failed("deleted");
   if (view.access !== "own") return { ok: false, error: FILE_WORDS.notYourUpload };
-
-  const row = await supabase.from("files").select("storage_path").eq("id", file.id).eq("school_id", schoolId).maybeSingle();
-  if (row.error) return failed("try_again");
-  if (!row.data) return { ok: false, error: words.fileGone };
-  try {
-    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(row.data.storage_path);
-    if (got.error || !got.data) throw got.error ?? new Error("no file");
-    return { ok: true, actor: g.actor, userId, view: { ...view, file }, bytes: new Uint8Array(await got.data.arrayBuffer()) };
-  } catch (e) {
-    console.error("[documents] couldn't fetch the upload:", e);
-    return failed("try_again");
-  }
+  return { ok: true, actor: g.actor, userId, view: { ...view, file } };
 }
 
 /**
@@ -1192,6 +1201,29 @@ export async function makeDocumentFromUpload(slug: string, input: { documentId: 
   await ledger(actor, made.value, "document.made_from_upload", { from: view.id });
   refreshWorkspace();
   return { ok: true, value: { documentId: made.value, picturesLeftOut: read.picturesLeftOut } };
+}
+
+/**
+ * "Make a Rahat document" from an uploaded PDF (audit F-271). The person's own
+ * browser has read the PDF into blocks (lib/documents/reading/pdf.ts), so the
+ * file is not fetched here; what it read is checked by the document's own
+ * rules, as every page the editor saves is, and anything they do not know (a
+ * link, a script, a picture kept elsewhere) is refused. The document is saved
+ * in the person's own Workspace with the PDF kept beside it, unchanged.
+ */
+export async function makeDocumentFromPdf(slug: string, input: { documentId: string; body: unknown }): Promise<{ ok: true; value: { documentId: string } } | Failure> {
+  const own = await ownUpload(slug, input?.documentId, (type) => type === PDF_TYPE, FILE_WORDS.notPdf);
+  if (!own.ok) return own;
+  const { actor, view } = own;
+
+  const read = checkDocumentBody(input.body);
+  if (!read.ok) return { ok: false, error: FILE_WORDS.unreadable };
+  if (!fitsBody(read.body)) return { ok: false, error: FILE_WORDS.pdfProblems.too_large };
+  const made = await createDocument(actor.supabase, { schoolId: actor.schoolId, title: view.title, body: read.body as Json, fileId: view.file.id });
+  if (!made.ok) return failed(made.refusal);
+  await ledger(actor, made.value, "document.made_from_upload", { from: view.id });
+  refreshWorkspace();
+  return { ok: true, value: { documentId: made.value } };
 }
 
 export type MadeSheet = { documentId: string; report: ImportReport };

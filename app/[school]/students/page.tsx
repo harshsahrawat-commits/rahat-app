@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import RecentList from "@/components/app/RecentList";
 import ScrollToHash from "@/components/app/ScrollToHash";
@@ -15,6 +16,8 @@ import { termsFor } from "@/lib/terms";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { OTHERS_PAGE, studentsCopy } from "./copy";
 import { readChildrenByIds, readOthers, readOverview, readSectionChildren, searchChildren } from "./read";
+import Confirmations from "./Confirmations";
+import { CONFIRM_ANCHOR, UNPLACED } from "./confirmation";
 
 export const metadata = { title: "Students — Rahat" };
 
@@ -30,7 +33,7 @@ export const metadata = { title: "Students — Rahat" };
  * The page sends children only for what the person opens or searches: at
  * NextGen's 3,500 children it used to send all of them, 4.8 MB. The count
  * line is still the database's (read.ts). What the person has open lives in
- * the address (?q=, ?section=, ?others=, ?from=), so Back and a shared link
+ * the address (?q=, ?section=, ?others=, ?from=, ?names=), so Back and a shared link
  * show the same thing.
  *
  * Every link on the page is a plain one that loads the next page afresh, like
@@ -60,7 +63,8 @@ export const metadata = { title: "Students — Rahat" };
  * an "Admit child" button here (docs/admissions.md, step 1).
  */
 
-type View = { q: string; section: string | null; others: boolean; from: number };
+/** `names`: the Section whose families not confirmed are listed by name, or "none" for the children in no Section yet. */
+type View = { q: string; section: string | null; others: boolean; from: number; names: string | null };
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
@@ -71,6 +75,7 @@ function hrefFor(school: string, view: View, at?: string): string {
   if (view.section) params.set("section", view.section);
   if (view.others) params.set("others", "1");
   if (view.others && view.from > 0) params.set("from", String(view.from));
+  if (view.names) params.set("names", view.names);
   const query = params.toString();
   return `/${school}/students${query ? `?${query}` : ""}${at ? `#${at}` : ""}`;
 }
@@ -117,12 +122,14 @@ export default async function StudentsPage({
   const today = todayInIndia();
 
   const sectionAsked = first(asked.section);
+  const namesAsked = first(asked.names);
   const fromAsked = Number.parseInt(first(asked.from), 10);
   const view: View = {
     q: first(asked.q).trim().slice(0, 80),
     section: isUuid(sectionAsked) ? sectionAsked : null,
     others: first(asked.others) === "1",
     from: Number.isFinite(fromAsked) && fromAsked > 0 ? fromAsked : 0,
+    names: isUuid(namesAsked) || namesAsked === UNPLACED ? namesAsked : null,
   };
 
   const [settings, overview, found, recentIds] = await Promise.all([
@@ -340,6 +347,14 @@ export default async function StudentsPage({
                 </div>
               ) : null}
             </div>
+          ) : null}
+
+          {/* Working it out takes a second in a school of 3,500 children, so it follows the rest of the page, at the foot,
+              where nothing moves when it arrives. */}
+          {admits && overview.hasSession ? (
+            <Suspense fallback={null}>
+              <Confirmations actor={actor} classes={classes} copy={copy} names={view.names} hrefOf={(names) => hrefFor(school, { ...view, names }, CONFIRM_ANCHOR)} today={today} />
+            </Suspense>
           ) : null}
         </>
       )}

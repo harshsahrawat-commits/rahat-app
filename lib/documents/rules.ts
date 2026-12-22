@@ -97,6 +97,22 @@ export const FILE_NAME_MAX = 200;
 /** A document body's largest JSON, as document_versions.body holds it. */
 export const BODY_MAX_BYTES = 2_097_152;
 
+/**
+ * How many bytes the database counts for a document's JSON (octet_length of
+ * the jsonb as text, documents_core.sql): it writes a space after every comma
+ * and colon between values, which JSON.stringify does not. Compared with a
+ * real database in lib/documents/stored-size.integration.test.ts.
+ */
+export function storedBytes(body: unknown): number {
+  const spaces = (value: unknown): number => {
+    if (Array.isArray(value)) return value.reduce((sum: number, v) => sum + spaces(v), Math.max(0, value.length - 1));
+    if (typeof value !== "object" || value === null) return 0;
+    const own = Object.values(value).filter((v) => v !== undefined);
+    return own.reduce((sum: number, v) => sum + spaces(v), own.length + Math.max(0, own.length - 1));
+  };
+  return new TextEncoder().encode(JSON.stringify(body)).length + spaces(body);
+}
+
 /** The words of a title or name with the spaces at the ends taken off, or null when empty or too long. */
 export function cleanText(raw: unknown, max: number): string | null {
   const value = typeof raw === "string" ? dropControlCharacters(raw).replace(/\s+/g, " ").trim() : "";

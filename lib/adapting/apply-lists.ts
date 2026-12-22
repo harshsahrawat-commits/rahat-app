@@ -27,7 +27,7 @@ export type ListName = "staff list" | "student list";
 
 const NAMES_SHOWN = 10;
 /** Names in one line, a long list cut with how many more there are. */
-function names(all: readonly string[]): string {
+export function names(all: readonly string[]): string {
   const shown = all.slice(0, NAMES_SHOWN);
   const more = all.length - shown.length;
   if (more > 0) return `${shown.join(", ")} and ${more} more`;
@@ -44,8 +44,8 @@ export const LIST_WORDS = {
   failed: "The school's student list could not be read again, so nothing was applied. Try again.",
   notKept: (list: ListName) => `The reading of the ${list} cannot be opened, so nothing was applied. Read the list again and make a new version of the plan.`,
   refused: (list: ListName) => `Rahat's own rules refuse some of the ${list}, so nothing was applied:`,
-  sessionDays: (name: string, list: string, inRahat: string) =>
-    `The student list is for ${name}, ${list}, and in Rahat ${name} is ${inRahat}. Nothing was applied: correct the days in one of them first.`,
+  sessionDays: (what: "student list" | "year planner", name: string, list: string, inRahat: string) =>
+    `The ${what} is for ${name}, ${list}, and in Rahat ${name} is ${inRahat}. Nothing was applied: correct the days in one of them first.`,
   unsureStaff: (who: readonly string[]) =>
     `Rahat cannot tell whether ${names(who)} on the staff list ${who.length === 1 ? "is" : "are"} already on the school's staff or someone else with the same name or email, so nothing was applied. For one person, write the same name and the same email or phone on the list and on their account; for two, give each an email and a phone of their own. Then read the list again and make a new version of the plan.`,
   unsureChildren: (who: readonly string[]) =>
@@ -86,7 +86,7 @@ export const LIST_WORDS = {
 } as const;
 
 /** How a person's, a Class's or a Section's name is compared: as the student list's reader does, its words whatever their case, spaces, full stops or hyphens. */
-const nameKey = wordsKey;
+export const nameKey = wordsKey;
 /** Whether one name is the other with a word more: "Anita Sharma" and "Anita R Sharma". */
 function oneInTheOther(a: string, b: string): boolean {
   const [x, y] = [a, b].map((n) => new Set(nameKey(n).split(" ")));
@@ -339,11 +339,11 @@ export type StudentRecords = {
 
 export type SessionHeld = { id: string; name: string; startsOn: string; endsOn: string };
 
-/** The school's own session a list is for: by its name, else by its days; null where the school has none yet. */
-export function sessionHeld(list: SessionRecord, held: readonly SessionHeld[]): { ok: true; id: string | null } | { ok: false; why: string } {
+/** The school's own session a list or a year planner is for: by its name, else by its days; null where the school has none yet. */
+export function sessionHeld(list: SessionRecord, held: readonly SessionHeld[], what: "student list" | "year planner" = "student list"): { ok: true; id: string | null } | { ok: false; why: string } {
   const sameDays = (s: SessionHeld) => s.startsOn === list.starts_on && s.endsOn === list.ends_on;
   const named = held.find((s) => nameKey(s.name) === nameKey(list.name));
-  if (named && !sameDays(named)) return { ok: false, why: LIST_WORDS.sessionDays(named.name, rangeInWords(list.starts_on, list.ends_on), rangeInWords(named.startsOn, named.endsOn)) };
+  if (named && !sameDays(named)) return { ok: false, why: LIST_WORDS.sessionDays(what, named.name, rangeInWords(list.starts_on, list.ends_on), rangeInWords(named.startsOn, named.endsOn)) };
   return { ok: true, id: (named ?? held.find(sameDays))?.id ?? null };
 }
 
