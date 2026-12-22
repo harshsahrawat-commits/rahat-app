@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
  * Fit my school's actions, with the sign-in and the reading mocked. The
@@ -32,7 +32,7 @@ function admin(responses: Record<string, { data?: unknown; error?: unknown }>) {
   return supabase;
 }
 
-function asking(responses: Record<string, { data?: unknown; error?: unknown }>) {
+function asking(responses: MockResponses) {
   const db = createMockSupabase({ user: { id: "user-rao" }, responses });
   const found = { ok: true, asker: { userId: "user-rao", schoolId: SCHOOL, side: "staff", staffId: "staff-rao" }, deps: {}, tools: [], db, admits: false, setUp: new Set(["change_ability"]) };
   mockStaffAsker.mockResolvedValue(found);
@@ -163,6 +163,29 @@ describe("readFitRequest", () => {
     });
     mockRunReading.mockResolvedValue({ unfinished: true, runId: "run-8" });
     expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
+  });
+
+  it("reads the Rahat team's words only after the request's last change, so a reading never sends a later change than the words it prepared from (#1709)", async () => {
+    let requestRead = false;
+    const { db } = asking({
+      "fit_requests.select": () => {
+        requestRead = true;
+        return { data: { ...SENT, state: "to_prepare", readings: 1, updated_at: "2026-12-10T01:00:00Z" }, error: null };
+      },
+      "fit_request_answers.select": { data: [{ side: "team", kind: "prepare", words: "Give him marks.see_published.", written_at: "1" }], error: null },
+      "rpc.fit_request_read": { data: "ready", error: null },
+    });
+    // If the team corrects its words between the two reads, the reading prepares from the newer words with the older
+    // change, which the database refuses; the other way round it would keep a reading of the replaced words.
+    const answersAsked: boolean[] = [];
+    const from = db.from.bind(db);
+    db.from = (table: string) => {
+      if (table === "fit_request_answers") answersAsked.push(requestRead);
+      return from(table);
+    };
+    mockRunReading.mockResolvedValue({ runId: "run-9", cards: ["card-9"], rule: null, words: "Mr Amit Kumar (teacher) sees 5-A's published marks." });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
+    expect(answersAsked).toEqual([true]);
   });
 
   it("runs no reading for a request already read or answered, nor for one she cannot read, and keeps nothing when the reading did not finish", async () => {

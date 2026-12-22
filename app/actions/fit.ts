@@ -73,11 +73,14 @@ export async function readFitRequest(input: { school: string; id: string }): Pro
   const asking = await staffAsker(input.school);
   if (!asking.ok) return { ok: false, error: asking.refusal === "not_staff" ? FIT_WORDS.errors.notAdmin : FIT_WORDS.errors.failed };
 
-  // Read under her own sign-in: the row rules let only the school's admin read a request.
-  const [request, answers] = await Promise.all([
-    asking.db.from("fit_requests").select("id, words, state, readings, updated_at").eq("id", input.id).eq("school_id", asking.asker.schoolId).maybeSingle(),
-    asking.db.from("fit_request_answers").select("side, kind, words, written_at").eq("request_id", input.id).order("written_at", { ascending: true }),
-  ]);
+  // Read under her own sign-in: the row rules let only the school's admin read a request. The answers are read
+  // after the request, never beside it: a team answer that lands between the two then makes the request's
+  // updated_at older than the words the reading prepares from, which fit_request_read() refuses, while the other
+  // order could keep a reading of words the team had already replaced (#1709).
+  const request = await asking.db.from("fit_requests").select("id, words, state, readings, updated_at").eq("id", input.id).eq("school_id", asking.asker.schoolId).maybeSingle();
+  const answers = request.error
+    ? { data: null, error: null }
+    : await asking.db.from("fit_request_answers").select("side, kind, words, written_at").eq("request_id", input.id).order("written_at", { ascending: true });
   if (request.error || answers.error) {
     console.error("[fit] the request could not be read:", request.error?.code ?? answers.error?.code);
     return { ok: false, error: FIT_WORDS.errors.failed };
