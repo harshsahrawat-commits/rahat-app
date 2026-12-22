@@ -106,10 +106,10 @@ export default function ArrangeList({
 
         {canChange ? (
           <div className="sticky top-0 z-10 mt-4 flex flex-col gap-3 rounded-md border border-edge bg-bg px-4 py-3">
+            <p aria-live="polite" className="text-[15px] text-text">
+              {busy === "change" ? w.changing : w.chosen(chosen.size)}
+            </p>
             <div className="flex flex-wrap items-end gap-3">
-              <p aria-live="polite" className="mr-auto self-center text-[15px] text-text">
-                {busy === "change" ? w.changing : w.chosen(chosen.size)}
-              </p>
               <SelectField
                 id="next-year-section"
                 label={w.section}
@@ -118,7 +118,7 @@ export default function ArrangeList({
                   setToId(e.target.value);
                   setError(null);
                 }}
-                width="w-full sm:w-[11.5rem]"
+                width="w-full sm:w-[13rem]"
               >
                 <option value="">{w.chooseSection}</option>
                 {sections.map((s) => (
@@ -137,9 +137,11 @@ export default function ArrangeList({
                 {w.leave}
               </Button>
               {canSave ? (
-                <Button type="button" busy={busy !== null} onClick={() => void run("save", () => saveNextYearList(school, listId))}>
-                  {busy === "save" ? w.saving : w.save}
-                </Button>
+                <div className="ml-auto">
+                  <Button type="button" busy={busy !== null} onClick={() => void run("save", () => saveNextYearList(school, listId))}>
+                    {busy === "save" ? w.saving : w.save}
+                  </Button>
+                </div>
               ) : null}
             </div>
             {alert}
@@ -216,7 +218,7 @@ export default function ArrangeList({
                     <td className={`${CELL} ${c.outcome === null ? "font-medium text-primary-hover" : "text-text"}`}>
                       {c.outcome === null ? w.notPlaced : c.outcome === "leaves" ? w.leaving : (labelOf.get(c.toSectionId ?? "") ?? "")}
                     </td>
-                    <td className={`${CELL} text-[15px] text-muted`}>
+                    <td className={`${CELL} text-[15px] text-muted ${by?.rahat ? "whitespace-nowrap" : ""}`}>
                       {by?.rahat ? (
                         <span className="mr-2 inline-flex items-center rounded-[6px] border border-primary px-2 text-[14px] font-semibold leading-[1.5] text-primary">{w.rahat}</span>
                       ) : null}
