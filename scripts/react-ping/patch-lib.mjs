@@ -8,7 +8,11 @@
 // React 19.3.0: the arrival is written down, so React tries the page again.
 // No Next.js 15 release carries that fix, so it is made here, when the
 // packages are installed and again before a build. It goes away with the move
-// to a Next.js that carries React 19.3 or later.
+// to a Next.js whose own copy already has the fixed line: pingSuspendedRoot in
+// its react-dom-client.production.js reads "? prepareFreshStack(root, 0) :
+// (workInProgressRootPingedLanes |= pingedLanes)". The React version it is
+// labelled with does not tell: Next.js 16.0.0 to 16.2.12 say 19.3.0-canary and
+// still hold the faulty line.
 //
 // Everything is exact on purpose: another Next.js version, a missing copy or a
 // changed line stops the install or the build, so an update can never drop the
