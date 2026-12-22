@@ -118,7 +118,7 @@ export default function ArrangeList({
                   setToId(e.target.value);
                   setError(null);
                 }}
-                width="w-full sm:w-[12rem]"
+                width="w-full sm:w-[11.5rem]"
               >
                 <option value="">{w.chooseSection}</option>
                 {sections.map((s) => (

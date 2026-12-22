@@ -165,7 +165,7 @@ export default async function NextYearClassPage({
             )}
           </p>
           {list.status === "saved" && unplaced > 0 ? <p className="mt-2 max-w-[90ch] text-[16px] font-medium leading-[1.55] text-primary-hover">{COPY.savedUnplaced(unplaced)}</p> : null}
-          <div className="mt-8 grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(24rem,30rem)]">
+          <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_30rem] 2xl:gap-10">
             <div className="order-2 min-w-0 xl:order-1">
               {list.children.length === 0 && list.repeating.length === 0 ? (
                 list.status === "done" ? null : <p className="text-[18px] text-text">{COPY.empty}</p>
