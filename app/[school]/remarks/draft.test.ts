@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterSave, boxHref, clearLetGo, dropDraft, forgetClosed, hasDraft, keepDraft, letGoWords, readDraft, waitingBox, writerKey, type DraftBox, type Drafts, type LetGo } from "./draft";
+import { afterSave, boxHref, clearLetGo, dropDraft, forgetClosed, hasDraft, keepDraft, letGoWords, readDraft, setAsideForDelete, stillOpenAfter, waitingBox, writerKey, type DraftBox, type Drafts, type LetGo } from "./draft";
 
 /**
  * Words Mrs Sharma (teacher; Class teacher of 3-A, and Aarav's English
@@ -226,5 +226,37 @@ describe("Mrs Sharma's unsaved words are never let go without a word (#1647)", (
     keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING);
     expect(afterSave(drafts, letGo, newEnglish, [], { remarks: ["remark-new"], at: AFTER_MEETING })).toEqual({ to: "box", box: science });
     expect(letGoWords(letGo, SHARMA, AARAV)).toEqual([]);
+  });
+});
+
+describe("Mrs Sharma's remark after Save or Delete has answered", () => {
+  it("Delete on her remark of 10 December while she was changing it: her half-changed words are never shown as words not saved, even when Aarav's page is drawn again before Rahat answers", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    keepDraft(drafts, tenDecember, "Aarav's tenses are getting bet", "Aarav still mixes up his tenses.", BEFORE_MEETING);
+    setAsideForDelete(drafts, tenDecember);
+    // The delete redraws Aarav's page, which no longer lists the remark of 10 December.
+    expect(forgetClosed(drafts, SHARMA, AARAV, { subjects: [null, ENGLISH], remarks: [], at: AFTER_MEETING }, letGo)).toBe(0);
+    expect(letGoWords(letGo, SHARMA, AARAV)).toEqual([]);
+    expect(afterSave(drafts, letGo, tenDecember, [], { remarks: [], at: AFTER_MEETING })).toEqual({ to: "list" });
+  });
+
+  it("when Rahat refuses the delete, her half-changed words wait with the remark of 10 December again", () => {
+    const drafts: Drafts = new Map();
+    keepDraft(drafts, tenDecember, "Aarav's tenses are getting bet", "Aarav still mixes up his tenses.", BEFORE_MEETING);
+    const putBack = setAsideForDelete(drafts, tenDecember);
+    expect(hasDraft(drafts, tenDecember)).toBe(false);
+    putBack();
+    expect(readDraft(drafts, tenDecember, "Aarav still mixes up his tenses.")).toBe("Aarav's tenses are getting bet");
+  });
+
+  it("her remark is saved but the line drops before Rahat says which remarks are still open: the box goes by what Aarav's page knew instead of failing", async () => {
+    await expect(
+      stillOpenAfter(async () => {
+        throw new Error("Failed to fetch");
+      }),
+    ).resolves.toBeNull();
+    await expect(stillOpenAfter(async () => ({ ok: false as const }))).resolves.toBeNull();
+    await expect(stillOpenAfter(async () => ({ ok: true as const, open: ["remark-new"], at: AFTER_MEETING }))).resolves.toEqual({ remarks: ["remark-new"], at: AFTER_MEETING });
   });
 });

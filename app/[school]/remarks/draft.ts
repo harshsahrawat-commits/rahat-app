@@ -25,8 +25,8 @@
  * 22 December 2026).
  *
  * Such words are never let go without a word (#1647): they move to what she
- * is shown above the box, with the words to copy, until she presses Done
- * (letGoWords). Save and Delete ask Rahat again which of her remarks are
+ * is shown above the box, with the words to copy, until she presses Done or
+ * leaves the child's page (letGoWords). Save and Delete ask Rahat again which of her remarks are
  * still open (afterSave), so a share from another computer in the meantime is
  * caught too, and when that lets words go she stays on the child's page to
  * see them. Each waiting word keeps when it was last seen in an open box
@@ -47,7 +47,7 @@ export type DraftBox = {
 /** seen: when the newest page that showed this box open was drawn (the server's clock, in milliseconds). */
 export type Drafts = Map<string, { box: DraftBox; words: string; seen: number }>;
 
-/** Words that had to leave their box, kept to be shown to her until she presses Done (#1647). */
+/** Words that had to leave their box, kept to be shown to her until she presses Done or leaves the child's page (#1647). */
 export type LetGo = Map<string, { box: DraftBox; words: string }>;
 
 export function draftKey(box: DraftBox): string {
@@ -90,6 +90,21 @@ export function keepDraft(drafts: Drafts | null, box: DraftBox, words: string, s
 /** After a save or a delete of this box's remark: those words are no longer waiting. */
 export function dropDraft(drafts: Drafts | null, box: DraftBox): void {
   drafts?.delete(draftKey(box));
+}
+
+/**
+ * Delete on the remark whose box this is: her unsaved words for it go before
+ * Rahat is asked, so a page drawn again by the delete, which no longer lists
+ * the remark, never shows them to her as words not saved (self-check of
+ * #1647). Answers how to put them back when the delete is refused.
+ */
+export function setAsideForDelete(drafts: Drafts | null, box: DraftBox): () => void {
+  const key = draftKey(box);
+  const waiting = drafts?.get(key);
+  drafts?.delete(key);
+  return () => {
+    if (waiting && drafts && !drafts.has(key)) drafts.set(key, waiting);
+  };
 }
 
 /** Whether a box holds words this teacher has not saved (the marks beside Change and New remark). */
@@ -152,6 +167,23 @@ export function letGoWords(letGo: LetGo | null, staffId: string, studentId: stri
 /** Done: she has seen them, so they go. Another teacher's, and another child's, stay. */
 export function clearLetGo(letGo: LetGo | null, staffId: string, studentId: string): void {
   for (const { key } of letGoWords(letGo, staffId, studentId)) letGo?.delete(key);
+}
+
+/**
+ * Rahat's answer to which of her remarks are still open, asked once her save
+ * or delete is done: null when it can't be read, the line dropped included, so
+ * the box goes by what its page knew rather than failing a save that worked
+ * (self-check of #1647).
+ */
+export async function stillOpenAfter(
+  ask: () => Promise<{ ok: true; open: string[]; at: number } | { ok: false }>,
+): Promise<{ remarks: string[]; at: number } | null> {
+  try {
+    const answer = await ask();
+    return answer.ok ? { remarks: answer.open, at: answer.at } : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

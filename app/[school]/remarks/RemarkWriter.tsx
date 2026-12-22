@@ -18,7 +18,8 @@
  * the same stall (useRedrawNudge); a full page load would let them go. Words
  * waiting for a box she can no longer write in (a remark shared since) leave
  * it as the box opens, so Save never leads there (review of #1614), and are
- * shown above the box with a line saying why, until she presses Done (#1647).
+ * shown above the box with a line saying why and telling her to copy them,
+ * until she presses Done or leaves the child's page (#1647).
  * Save and Delete ask Rahat which of her remarks are still open before
  * leading on (openRemarksAbout), so a share from another computer in the
  * meantime is caught; when that takes words out of their box she stays on the
@@ -46,7 +47,7 @@ import { findRankPhrase } from "@/lib/remarks/place-in-class";
 import { REMARK_MAX, REMARKS_COPY } from "./copy";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
-import { afterSave, boxHref, clearLetGo, forgetClosed, keepDraft, letGoWords, readDraft, remarkDrafts, remarkLetGo, type DraftBox, type StillOpen } from "./draft";
+import { afterSave, boxHref, clearLetGo, forgetClosed, keepDraft, letGoWords, readDraft, remarkDrafts, remarkLetGo, setAsideForDelete, stillOpenAfter, type DraftBox, type StillOpen } from "./draft";
 
 const COPY = REMARKS_COPY.writer;
 
@@ -87,7 +88,7 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
   const [body, setBody] = useState(start.body);
   // When the page that opened this box was drawn: her words here were seen open then.
   const [seen] = useState(open.at);
-  // Her words that had to leave their box, shown above it until she presses Done (#1647).
+  // Her words that had to leave their box, shown above it until she presses Done or leaves the child's page (#1647).
   const [letGo, setLetGo] = useState(() => letGoWords(remarkLetGo(), staffId, studentId));
   // She saved a new remark and stayed to see such words: the box has started again.
   const [savedHere, setSavedHere] = useState(false);
@@ -121,8 +122,6 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
       window.location.assign(back);
       return;
     }
-    // Woken if the page's redraw sticks after the save (#252).
-    setAnswered(true);
     if (next.to === "here" && box.remarkId === null) {
       // The new remark is saved: this box starts again, with a key of its own, under the words she is shown.
       setKey(crypto.randomUUID());
@@ -158,8 +157,9 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
         setError(result.error);
         return;
       }
-      const open = await openRemarksAbout(slug, studentId);
-      leave(told, open.ok ? { remarks: open.open, at: open.at } : null);
+      // Woken if the page's redraw sticks after the save (#252), from the moment the save has answered.
+      setAnswered(true);
+      leave(told, await stillOpenAfter(() => openRemarksAbout(slug, studentId)));
     });
   }
 
@@ -168,14 +168,23 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     setError(null);
     setAnswered(false);
     const told = shown();
+    // Her unsaved words for this remark go with it, before the delete redraws the page without it.
+    const putBack = setAsideForDelete(remarkDrafts(), box);
     startTransition(async () => {
-      const result = await deleteRemark(slug, remark.id);
+      let result: Awaited<ReturnType<typeof deleteRemark>>;
+      try {
+        result = await deleteRemark(slug, remark.id);
+      } catch (thrown) {
+        putBack();
+        throw thrown;
+      }
       if (!result.ok) {
+        putBack();
         setError(result.error);
         return;
       }
-      const open = await openRemarksAbout(slug, studentId);
-      leave(told, open.ok ? { remarks: open.open, at: open.at } : null);
+      setAnswered(true);
+      leave(told, await stillOpenAfter(() => openRemarksAbout(slug, studentId)));
     });
   }
 

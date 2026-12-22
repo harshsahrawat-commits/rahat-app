@@ -22741,25 +22741,25 @@
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:210"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:219"
     },
     {
      "label": "Save",
      "does": "Writes the remark, or changes the teacher's own one before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait; when that answer finds words for a remark shared since that she has not been shown, she stays on the child's page to see them, in a fresh box after a new remark, with 'Your remark is saved. It's under Not shared yet.' (#1647)",
      "calls": "app/actions/remarks.saveRemark, then app/actions/remarks.openRemarksAbout",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:156"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:155"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait, or to the box for a new remark to see words a remark shared since could not take (#1647)",
      "calls": "app/actions/remarks.deleteRemark, then app/actions/remarks.openRemarksAbout",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:172"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:176"
     },
     {
      "label": "Done",
      "does": "Puts away the unsaved words shown above the box, which their remark could no longer take, once she has them; they were only ever in the page's memory (#1647)",
      "calls": null,
-     "at": "app/[school]/remarks/RemarkWriter.tsx:204"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:213"
     }
    ],
    "leadsTo": [
@@ -22788,14 +22788,14 @@
      "label": "Save or Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved or deleted, with no unsaved words waiting in another box of the child and none newly shown to her",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:121",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:122",
      "toNote": "back to the list the teacher came from, by a full page load (#252)"
     },
     {
      "label": "Save or Delete it (on success, words waiting)",
      "to": "/[school]/remarks/children/[studentId]",
      "when": "After the remark is saved or deleted, while words she has not saved wait in another box of the child, or words a remark shared since could not take are newly shown to her",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:134",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:133",
      "toNote": "the same page, with the box where her unsaved words wait (./draft.ts), or the box for a new remark under the words she is shown (#1647), by a move inside the page that keeps them (#252)"
     },
     {
