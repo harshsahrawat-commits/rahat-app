@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { describeChanges, diffSnapshots, passed, rewindReport, unexplained, type RewindResult, type Snapshot } from "./rewind";
 import { REWIND_CASES } from "./rewind-cases";
+import { staffTools, type StaffToolContext } from "./tools";
+import type { ServerSupabase } from "./tools/context";
+import { parentTools, type ParentToolContext } from "./tools/parents";
 
 const before: Snapshot = {
   attendance: { a1: { id: "a1", status: "present", marked_at: "t1", updated_at: "u1" }, a2: { id: "a2", status: "present", marked_at: "t1" } },
@@ -104,5 +107,25 @@ describe("the rewind run's cases", () => {
 
   it("only ever have a colleague's change on a card that can be undone", () => {
     for (const c of REWIND_CASES) if (c.cannotUndo) expect(c.colleague, c.kind).toBeUndefined();
+  });
+
+  // The run hands each recorded call to its tool exactly as a model would, so
+  // a call the tool's input check refuses never reaches the database: the
+  // rewind gate would fail on it before testing anything (#1533's review).
+  it("only ever record a call its tool's input check takes, a colleague's too", () => {
+    const staff: StaffToolContext = { db: {} as ServerSupabase, userId: "u", schoolId: "s", slug: "dev-school", today: "2026-11-04", who: { admin: true, codes: [] }, sections: async () => [] };
+    const family: ParentToolContext = { db: {} as ServerSupabase, schoolId: "s", today: "2026-11-04", children: async () => [] };
+    const tools = [...staffTools(staff), ...parentTools(family)];
+    const calls = REWIND_CASES.flatMap((c) => [
+      { kind: c.kind, call: c.call },
+      ...(c.again ? [{ kind: `${c.kind} (again)`, call: c.again }] : []),
+      ...[c.colleague ?? []].flat().flatMap((o) => (o.again ? [{ kind: `${c.kind} (colleague)`, call: o.again }] : [])),
+    ]);
+    for (const { kind, call } of calls) {
+      const tool = tools.find((t) => t.name === call.tool);
+      expect(tool, `${kind}: ${call.tool}`).toBeDefined();
+      const checked = tool!.input.safeParse(call.input);
+      expect(checked.success, `${kind}: ${checked.success ? "" : checked.error.message}`).toBe(true);
+    }
   });
 });
