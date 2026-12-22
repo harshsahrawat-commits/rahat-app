@@ -636,8 +636,6 @@ function ParentsMayMessageCard({ school, saved, copy }: { school: string; saved:
 
 const EARLY_COLLECTION_CHOICES = ["off", ...EARLY_COLLECTION] as const;
 type EarlyCollectionChoice = (typeof EARLY_COLLECTION_CHOICES)[number];
-// Family list is offered once families can keep their list on their own page: until then nobody could add to it.
-const EARLY_COLLECTION_OFFERED: readonly EarlyCollectionChoice[] = ["off", "parents_only", "office_list"];
 
 function isEarlyCollectionChoice(value: string): value is EarlyCollectionChoice {
   return (EARLY_COLLECTION_CHOICES as readonly string[]).includes(value);
@@ -688,7 +686,7 @@ function EarlyCollectionCard({ school, saved, copy }: { school: string; saved: S
         <ChoiceGroup
           name="early-collection"
           legend={words.legend}
-          options={EARLY_COLLECTION_OFFERED.map((v) => ({ value: v, label: words.options[v].label, description: words.options[v].description }))}
+          options={EARLY_COLLECTION_CHOICES.map((v) => ({ value: v, label: words.options[v].label, description: words.options[v].description }))}
           value={choice}
           onChange={(v) => {
             if (isEarlyCollectionChoice(v)) setChoice(v);

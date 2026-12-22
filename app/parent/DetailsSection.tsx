@@ -195,7 +195,7 @@ export default function DetailsSection({
  * someone else signs in on the same tab. Until the page knows who is signed in,
  * nothing is remembered.
  */
-function useWho(schoolId: string, signedIn: string): [string | null, (id: string | null) => void] {
+export function useWho(schoolId: string, signedIn: string): [string | null, (id: string | null) => void] {
   const key = signedIn ? whoKey(schoolId, signedIn) : null;
   const [who, setWhoState] = useState<string | null>(null);
   useEffect(() => {

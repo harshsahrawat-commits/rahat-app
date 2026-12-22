@@ -110,10 +110,8 @@ recorded it, and, if it was recorded in error, who said so and when.
 
 - **The admin's choice:** the "Early collection" card in School set-up
   (`app/[school]/admin/settings/SettingsManager.tsx`, `saveEarlyCollection()`
-  in `app/actions/setup-settings.ts`) offers Off, Parents only and Office
-  list; Family list joins it with the family's own page, as until then nobody
-  could add to that list. Off removes the setting's row, so early collection
-  is off again.
+  in `app/actions/setup-settings.ts`) offers Off, Parents only, Family list and
+  Office list. Off removes the setting's row, so early collection is off again.
   A Save that changes who keeps the list first opens the box every delete in
   Rahat opens ("You are about to remove everyone the families have listed to
   collect a child early.", Cancel or "Save & remove"), because it takes
@@ -139,7 +137,14 @@ recorded it, and, if it was recorded in error, who said so and when.
   without a hint (a collection already marked or from another day, a person
   already taken off), so the actions read that row first and say the true
   reason ("Mrs Kapoor already marked it a wrong entry.").
+- **The family's page** (`app/parent/EarlyCollectionSection.tsx`, through
+  `app/api/parent/children/[studentId]/early-collection/route.ts`): the same
+  panel for the family, with Add and Remove (which asks first, in the same
+  box) where the family keeps the list,
+  asking "Who is this?" as the child's details do when the family has more than
+  one sign-in. Where early collection is off and nothing is on record, the
+  section does not show.
 
-Not built yet: the family's list on the family's page, the attendance
-register's line and the two "For your information" items come in the next pull
-requests; a photo of each person on the list is not built.
+Not built yet: the attendance register's line and the two "For your
+information" items come in the next pull request; a photo of each person on the
+list is not built.

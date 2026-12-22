@@ -13,6 +13,7 @@ import { todayWords } from "@/lib/waiting/child-attendance";
 import AskTheSchool from "./AskTheSchool";
 import AttendanceSection from "./AttendanceSection";
 import LeaveSection from "./LeaveSection";
+import EarlyCollectionSection from "./EarlyCollectionSection";
 import DetailsSection from "./DetailsSection";
 import DocumentsSection from "./DocumentsSection";
 import LeavingSection from "./LeavingSection";
@@ -42,7 +43,9 @@ import { useParentLists } from "./ParentLists";
  * register"), then "Waiting for you" and "For your information" for this
  * child alone (FamilyLists.tsx), then "Leave", where the parent tells the
  * school ahead that the child will be away (LeaveSection.tsx;
- * docs/children-leave.md), then the register. An item about the
+ * docs/children-leave.md), then "Early collection", who may collect the
+ * child at reception and the family's list where the family keeps it
+ * (EarlyCollectionSection.tsx; docs/early-collection.md), then the register. An item about the
  * register opens it here (#register), once the page and the lists are in.
  * The child's results follow (ResultsSection.tsx): a chart per subject and
  * every test shared (step 1's marks flow). Then the remarks their teachers
@@ -179,6 +182,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                   onToldChanged={rereadRules}
                   left={left !== null}
                 />
+                <EarlyCollectionSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <AttendanceSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} />
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />

@@ -6319,7 +6319,7 @@
     "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
     "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'",
-    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only and Office list, each with a line on what it means, a note that the office checks an ID and records each collection and that changing who keeps the list takes everyone off it, and 'Save'"
+    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only, Family list and Office list, each with a line on what it means, a note that the office checks an ID and records each collection and that changing who keeps the list takes everyone off it, and 'Save'"
    ],
    "actions": [
     {
@@ -20241,14 +20241,15 @@
     "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number, APAAR ID, PEN (as the school's office typed them) and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, the parent whose sign-in is in use also with 'Contact email' (the address, or 'None: Rahat emails the address you sign in with.', with Add or Change and Remove, and 'Rahat emails you here. The school's office keeps the email you sign in with.'; Change asks 'New email', then 'Rahat emailed a six-digit code to \u2026. It works for 10 minutes.' and 'Six-digit code'), and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "In 'Details', while the child is at the school, 'Confirmation' at the top (the families plan, P5, check 6 and 7): 'Unconfirmed' or 'Confirmed by Sunita Mehta (mother), 2 April 2027', 'The school asked for: <reason>' while it waits, each open ask ('Mrs Gupta asked you to check: Address' and her note), and, while something waits, 'Confirm', which asks 'Who is this?' as the other changes do and says 'Read every detail below. When they are all right, confirm them.' (or which details to check first). 'Check Aarav's details' waits in 'Waiting for you' meanwhile ('To check: Address' or the school's reason), opening Details; nothing to clear, confirming takes it away. The school's ask counts on the bell and says how long ago ('Asked 2 days ago'); the start of a session does not. Unconfirmed blocks nothing",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
-    "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'"
+    "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'",
+    "'Early collection' (docs/early-collection.md), once the school has named who may collect or a collection is on record: the school's rule for the child; at a school with a list, 'Who else may collect' with each person and who added them ('You have listed nobody yet. Add anyone other than the parents who may collect Aarav, such as a grandparent or the van driver.' while empty), with 'Who is this?' first when the family has more than one sign-in; and each early collection with who collected, the ID checked and who recorded it"
    ],
    "actions": [
     {
      "label": "(page opens)",
      "does": "Loads the child's details and the family's details with their changes (app/api/parent/children/[studentId]/details), then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
      "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/details, app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
-     "at": "app/parent/ChildDashboard.tsx:80"
+     "at": "app/parent/ChildDashboard.tsx:83"
     },
     {
      "label": "(page opens, the lists)",
@@ -20314,7 +20315,7 @@
      "label": "Children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:135"
+     "at": "app/parent/ChildDashboard.tsx:138"
     },
     {
      "label": "Sign out (side menu)",
@@ -20373,6 +20374,24 @@
      "label": "Show all",
      "does": "Shows every change, not only the newest five",
      "at": "app/parent/DetailsSection.tsx:435"
+    },
+    {
+     "label": "(page opens, early collection)",
+     "does": "Reads the child's early collection and the family's sign-ins",
+     "calls": "app/api/parent/children/[studentId]/early-collection",
+     "at": "app/parent/EarlyCollectionSection.tsx:36"
+    },
+    {
+     "label": "Add (Name, Relation, Mobile)",
+     "does": "At a school where the family keeps the list: adds a person who may collect the child, as the parent this visit speaks as; the list then says who added them",
+     "calls": "app/api/parent/children/[studentId]/early-collection",
+     "at": "app/parent/EarlyCollectionSection.tsx:110"
+    },
+    {
+     "label": "Remove",
+     "does": "At a school where the family keeps the list: asks first, in the same box as the office's Remove, then takes the person off the list",
+     "calls": "app/api/parent/children/[studentId]/early-collection",
+     "at": "app/parent/EarlyCollectionSection.tsx:111"
     }
    ],
    "leadsTo": [
@@ -20386,7 +20405,7 @@
      "label": "Children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:135"
+     "at": "app/parent/ChildDashboard.tsx:138"
     },
     {
      "label": "Ask Ritu Sharma / Ask office",
