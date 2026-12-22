@@ -87,6 +87,7 @@ export const FEE_PLAN_WORDS = {
   choiceInUse: "Children are on this choice, so its amount for their Class can't be renamed or removed. Move them first.",
   headKind: "A head charged by Class can't change to choice while it has amounts, nor the other way. Remove it and add it again.",
   noHeadPicked: "Tick at least one head it reduces.",
+  headPaid: "Payments were made against this head, so it stays in the plan. Take it off each Class or choice instead.",
 } as const;
 
 /** The errors a save can come back with, by the short word the address carries. */
@@ -104,6 +105,7 @@ export const FEE_PLAN_ERRORS = {
   choice_in_use: FEE_PLAN_WORDS.choiceInUse,
   head_kind: FEE_PLAN_WORDS.headKind,
   heads: FEE_PLAN_WORDS.noHeadPicked,
+  head_paid: FEE_PLAN_WORDS.headPaid,
 } as const;
 
 export type FeePlanError = keyof typeof FEE_PLAN_ERRORS;
@@ -117,7 +119,7 @@ export function feePlanError(raw: unknown): string | null {
 export const FEES_WORDS = {
   title: "Fees",
   intro: (session: string) =>
-    `What each Class owes for ${session}, worked out from the fee plan. Open a Section for its children, and a child to set their choices and concessions. Payments come next.`,
+    `What each Class owes for ${session}, worked out from the fee plan. Open a Section for its children, and a child to record a payment or set their choices and concessions.`,
   back: "Home",
   plan: "Fee plan",
   noSession: FEE_PLAN_WORDS.noSession,
@@ -147,6 +149,7 @@ export const FEES_WORDS = {
   amount: "Amount",
   concessionOff: "Concession",
   due: "Due",
+  paid: "Paid",
   dueBy: "Due by",
   monthTotal: (month: string) => `${month} total`,
   choicesTitle: "Choices",
@@ -188,4 +191,116 @@ export type FeesChildError = keyof typeof FEES_CHILD_ERRORS;
 /** The words for an error the address carries; null for none or one Rahat never sends. */
 export function feesChildError(raw: unknown): string | null {
   return typeof raw === "string" && raw in FEES_CHILD_ERRORS ? FEES_CHILD_ERRORS[raw as FeesChildError] : null;
+}
+
+/**
+ * The words of recording a payment, its receipt and cancelling it, on a
+ * child's fees page (docs/fees.md, part 4). Buttons and labels are one or
+ * two words (CLAUDE.md).
+ */
+export const FEES_PAY_WORDS = {
+  // Record payment.
+  recordTitle: "Record payment",
+  recordHint: "Tick what the family is paying for. Each amount starts at what is still owed; change it for a part payment.",
+  nothingOwed: "Nothing is owed for this session just now.",
+  pay: "Pay",
+  stillOwed: "Owed",
+  total: "Total",
+  totalNow: (amount: string) => `Total ticked: ${amount}`,
+  receivedOn: "Received on",
+  way: "Paid by",
+  reference: "Reference",
+  referenceHint: "The cheque or draft number, or the UPI or bank reference. Not needed for cash.",
+  payer: "Received from",
+  payerHint: "Who paid, as the receipt shows it, such as Sunita Mehta.",
+  record: "Record",
+
+  // After recording.
+  recorded: (number: string) => `Payment recorded. Receipt ${number} is in the child's documents, and the family sees it.`,
+  recordedNotShown: (number: string) =>
+    `Payment recorded with receipt ${number}, but Rahat couldn't show it to the family. Press Show family beside it under Payments.`,
+  recordedNotPrinted:
+    "Payment recorded, but Rahat couldn't print its receipt just now. Print it again from Payments below in ten minutes; it gets a new number.",
+  cancelled: (number: string) => `Done. Cancellation ${number} replaces the receipt, and those months are owed again.`,
+  cancelledNotShown: (number: string) =>
+    `Done, with cancellation ${number}, but Rahat couldn't show it to the family. Press Show family beside it under Payments.`,
+  cancelledNotPrinted: "Done, but Rahat couldn't print the cancellation just now. Print it again from Payments below in ten minutes.",
+  printed: (number: string) => `Printed as ${number}.`,
+  printedNotShown: (number: string) => `Printed as ${number}, but Rahat couldn't show it to the family. Press Show family beside it under Payments.`,
+  printFailed: "Rahat couldn't print it just now. Print it again in ten minutes; it gets a new number.",
+  shownNow: (number: string) => `Done. ${number} is in the family's Documents now.`,
+
+  // Payments.
+  paymentsTitle: "Payments",
+  noPayments: "No payments recorded for this session yet.",
+  receipt: "Receipt",
+  standing: "Standing",
+  standsWords: { received: "Received", returned: "Returned", cancelled: "Cancelled" } as Record<string, string>,
+  returnedOn: (day: string) => `Returned by the bank on ${day}`,
+  cancelledOn: (day: string, note: string | null) => (note ? `Cancelled on ${day}: ${note}` : `Cancelled on ${day}`),
+  notPrinted: "Not printed",
+  printing: "Printing",
+  download: "Download",
+  printAgain: "Print again",
+  printAgainHint: "Its printing failed. Printing again gives it a new number.",
+  returned: "Returned",
+  returnedHint: "The bank returned it, such as a cheque that bounced.",
+  cancel: "Cancel",
+  cancelHint: "Recorded in error. Say why; the reason is on the cancellation.",
+  on: "On",
+  why: "Why",
+  confirm: "Confirm",
+  showFamily: "Show family",
+  showFamilyHint: (number: string) => `The family can't see ${number} yet, because showing it to them failed.`,
+
+  // Refusals.
+  signIn: "Sign in again to record a payment.",
+  notYours: "Only whoever keeps fees at this school, and the admin, records or cancels a payment.",
+  couldntSave: "Couldn't save just now. Try again.",
+  badLines: "Tick at least one month and head to pay for.",
+  badAmount: "Type each amount in rupees, more than 0, such as 7000 or 1500.50.",
+  badWay: "Choose how it was paid.",
+  badReference: "Type the cheque or draft number, or the UPI or bank reference, in up to 100 letters.",
+  badDay: "Choose the day it was received: today, or up to a year before.",
+  badPayer: "Type who paid in up to 100 letters.",
+  tooMuch: "That is more than is still owed for one of the ticked lines. Check the amounts; another payment may have been recorded a moment ago.",
+  noPlan: "This child has no fees for the session to pay yet.",
+  noPrefix: "The school has no document number prefix yet, so Rahat can't number a receipt. The admin sets it in School set-up › Documents.",
+  notStanding: "This payment is already returned or cancelled.",
+  cashNotReturned: "Cash can't be returned by a bank. Cancel it instead, with the reason.",
+  badCancelDay: "Choose a day from when it was received up to today.",
+  badNote: "Say why it is cancelled, in up to 300 letters.",
+  notDue: "It is printed already, or its printing started under ten minutes ago. Wait a little and reload the page.",
+  notShown: "Rahat couldn't show it to the family just now. Try again in a minute.",
+} as const;
+
+export const FEES_PAY_ERRORS = {
+  sign_in: FEES_PAY_WORDS.signIn,
+  not_yours: FEES_PAY_WORDS.notYours,
+  try_again: FEES_PAY_WORDS.couldntSave,
+  lines: FEES_PAY_WORDS.badLines,
+  amount: FEES_PAY_WORDS.badAmount,
+  way: FEES_PAY_WORDS.badWay,
+  reference: FEES_PAY_WORDS.badReference,
+  day: FEES_PAY_WORDS.badDay,
+  payer: FEES_PAY_WORDS.badPayer,
+  too_much: FEES_PAY_WORDS.tooMuch,
+  no_plan: FEES_PAY_WORDS.noPlan,
+  no_prefix: FEES_PAY_WORDS.noPrefix,
+  standing: FEES_PAY_WORDS.notStanding,
+  cash: FEES_PAY_WORDS.cashNotReturned,
+  cancel_day: FEES_PAY_WORDS.badCancelDay,
+  note: FEES_PAY_WORDS.badNote,
+  not_due: FEES_PAY_WORDS.notDue,
+  not_printed: FEES_PAY_WORDS.recordedNotPrinted,
+  cancel_not_printed: FEES_PAY_WORDS.cancelledNotPrinted,
+  print_failed: FEES_PAY_WORDS.printFailed,
+  not_shown: FEES_PAY_WORDS.notShown,
+} as const;
+
+export type FeesPayError = keyof typeof FEES_PAY_ERRORS;
+
+/** The words for an error the address carries; null for none or one Rahat never sends. */
+export function feesPayError(raw: unknown): string | null {
+  return typeof raw === "string" && raw in FEES_PAY_ERRORS ? FEES_PAY_ERRORS[raw as FeesPayError] : null;
 }
