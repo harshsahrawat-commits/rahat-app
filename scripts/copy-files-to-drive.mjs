@@ -14,7 +14,9 @@
 // never a file name, an address or a key; its last line is the problem report.
 
 import { createClient } from "@supabase/supabase-js";
-import { DriveRefusal, checkFolder, copyToDrive, problemReport } from "./copy-files-to-drive-lib.mjs";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { DriveRefusal, checkBucketsVisible, checkFolder, copyToDrive, problemReport } from "./copy-files-to-drive-lib.mjs";
 
 async function main() {
   const folder = await checkFolder(process.argv[2]);
@@ -25,10 +27,13 @@ async function main() {
   const local = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(url);
   console.log(`reading the ${local ? "local stack (made-up files)" : "hosted project"}`);
   const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  await checkBucketsVisible(supabase);
   const counts = await copyToDrive({ supabase, folder });
-  console.log(`copied ${counts.copied}, already there ${counts.alreadyThere}, failed ${counts.failed}, listings not read ${counts.listFailed}`);
+  // Paths stay on the owner's own drive; the screen shows counts only.
+  if (counts.shortPaths.length) await writeFile(join(folder, "short-files.txt"), `${counts.shortPaths.join("\n")}\n`);
+  console.log(`copied ${counts.copied}, already there ${counts.alreadyThere}, erased meanwhile ${counts.vanished}, short on the drive ${counts.short}, failed ${counts.failed}, listings not read ${counts.listFailed}`);
   console.log(problemReport(counts));
-  process.exitCode = counts.failed || counts.listFailed ? 1 : 0;
+  process.exitCode = counts.failed || counts.short || counts.listFailed ? 1 : 0;
 }
 
 main().catch((e) => {

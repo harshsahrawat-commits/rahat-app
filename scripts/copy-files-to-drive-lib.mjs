@@ -10,6 +10,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, open, rename, rm, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { copyStandsForFile } from "./wipe-school-data-lib.mjs";
 
 /** The same five buckets the clock's copy keeps (lib/file-copy/buckets.ts); the test compares the lists. */
 export const BUCKETS = Object.freeze(["documents", "admission-documents", "school-guides", "workspace-files", "board-circulars"]);
@@ -82,17 +83,18 @@ export async function listBucket(supabase, bucket, prefix = "") {
   return found;
 }
 
-/** The size of a file on the drive, or null when there is none. */
-async function sizeOnDrive(path) {
+/** What the drive holds at a path: nothing, or a file or something else with its size. */
+async function heldOnDrive(path) {
   try {
-    return (await stat(path)).size;
+    const info = await stat(path);
+    return { isFile: info.isFile(), size: info.size };
   } catch {
     return null;
   }
 }
 
-/** Writes the bytes, flushes them to the drive, then moves them to the real name. */
-async function placeFile(dest, bytes) {
+/** Writes the bytes, flushes them to the drive, then moves them to the real name; a failure removes the temporary file. */
+export async function placeFile(dest, bytes) {
   // A name no stored file can have, so a leftover is never mistaken for a copy.
   const partial = join(dirname(dest), `.rahat-${randomBytes(6).toString("hex")}${PARTIAL_SUFFIX}`);
   try {
@@ -110,12 +112,31 @@ async function placeFile(dest, bytes) {
   }
 }
 
+/** True when Storage says the file is no longer there (erased on purpose while the copy ran). */
+function isGone(error) {
+  const code = String(error?.statusCode ?? error?.status ?? "");
+  return code === "404" || /not found|object not found/i.test(String(error?.message ?? ""));
+}
+
 /**
- * Copies what the drive lacks. Counts only, never a name.
- * @returns {Promise<{ copied: number, alreadyThere: number, failed: number, listFailed: number }>}
+ * The key must see all five buckets. A key for another project, or one without
+ * the right, lists none or some, and an empty copy would then look like success.
+ * @returns {Promise<void>}
+ */
+export async function checkBucketsVisible(supabase, buckets = BUCKETS) {
+  const { data, error } = await supabase.storage.listBuckets();
+  if (error || !data) throw new DriveRefusal("The key could not list the storage buckets. Nothing was written.");
+  const seen = new Set(data.map((b) => b.id));
+  if (buckets.some((b) => !seen.has(b))) throw new DriveRefusal("The key does not see all five file buckets: wrong project or wrong key. Nothing was written.");
+}
+
+/**
+ * Copies what the drive lacks. Counts, plus the paths of short files on the
+ * drive (the script writes those onto the drive, never to the screen).
+ * @returns {Promise<{ copied: number, alreadyThere: number, vanished: number, short: number, failed: number, listFailed: number, shortPaths: string[] }>}
  */
 export async function copyToDrive({ supabase, folder, buckets = BUCKETS }) {
-  const counts = { copied: 0, alreadyThere: 0, failed: 0, listFailed: 0 };
+  const counts = { copied: 0, alreadyThere: 0, vanished: 0, short: 0, failed: 0, listFailed: 0, shortPaths: [] };
   for (const bucket of buckets) {
     let files;
     try {
@@ -127,18 +148,25 @@ export async function copyToDrive({ supabase, folder, buckets = BUCKETS }) {
     for (const file of files) {
       try {
         const dest = destinationFor(folder, bucket, file.name);
-        const held = await sizeOnDrive(dest);
+        const held = await heldOnDrive(dest);
         if (held !== null) {
-          // Never overwritten, but a short file is no copy: it is counted as failed so the report says so.
-          if (file.size !== undefined && held !== file.size) counts.failed += 1;
-          else counts.alreadyThere += 1;
+          // Never overwritten, but a short file or a folder in its place is no copy, so it is counted and listed.
+          if (!held.isFile || (file.size !== undefined && held.size !== file.size)) {
+            counts.short += 1;
+            counts.shortPaths.push(`${bucket}/${file.name}`);
+          } else counts.alreadyThere += 1;
           continue;
         }
         const { data, error } = await supabase.storage.from(bucket).download(file.name);
+        if (error && isGone(error)) {
+          counts.vanished += 1;
+          continue;
+        }
         if (error || !data) throw new Error("download failed");
         const bytes = new Uint8Array(await data.arrayBuffer());
-        // A short or empty download is a failure, never a copy (a size the listing gave must match).
+        // A short download is a failure, never a copy; an empty one counts only when the listing says the file is empty.
         if (file.size !== undefined && bytes.length !== file.size) throw new Error("size differs");
+        if (!copyStandsForFile(file.name, bytes.length, file.size)) throw new Error("empty download");
         await mkdir(dirname(dest), { recursive: true });
         await placeFile(dest, bytes);
         counts.copied += 1;
@@ -154,6 +182,7 @@ export async function copyToDrive({ supabase, folder, buckets = BUCKETS }) {
 export function problemReport(counts) {
   const problems = [];
   if (counts.listFailed) problems.push(`${counts.listFailed} bucket listing(s) could not be read`);
-  if (counts.failed) problems.push(`${counts.failed} file(s) failed or are short on the drive; a short one is never overwritten, so remove it by hand to copy it again`);
+  if (counts.failed) problems.push(`${counts.failed} file(s) failed and will be tried next time`);
+  if (counts.short) problems.push(`${counts.short} file(s) on the drive are short or in the wrong place, never overwritten; their paths are in short-files.txt on the drive`);
   return problems.length ? `Problem report: ${problems.join("; ")}.` : "Problem report: none";
 }
