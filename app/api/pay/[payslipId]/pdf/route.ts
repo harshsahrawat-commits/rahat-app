@@ -83,7 +83,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ payslipI
     const schoolName = school.data?.name ?? (await leaverSchoolName(session.supabase, row.school_id));
     printed = {
       school: schoolName ?? "",
-      person: then.get(row.staff_id) ?? person.data?.full_name ?? "",
+      person: then.get(row.staff_id)?.name ?? person.data?.full_name ?? "",
       view: payslipView(row),
       replacedOn: later.data ? indianDay(later.data.created_at) : null,
     };

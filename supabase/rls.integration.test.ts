@@ -55401,18 +55401,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("set local role authenticated");
       });
     });
-    it("check 15: Salaries and a payslip's PDF name the person of that month: after Mrs Kapoor hands Anita's account on, last month's payslips read Anita's name and the month after next reads nobody's; an account handed to Kavita on 22 December and to Ravi on 15 March reads Anita for November and December, Kavita for January to March and nobody from April; one handed on at 12:15 AM on 1 December reads Anita for November only, and one handed on at 12:15 AM on 2 December reads her for December too; a teacher who does not look after salaries is told nothing", async () => {
+    it("check 15: Salaries, its pay sheet and a payslip's PDF name the person of that month: after Mrs Kapoor hands Anita's account on, last month's payslips read Anita's name and address and the month after next reads nobody's; an account handed to Kavita on 22 December and to Ravi on 15 March reads Anita for November and December, Kavita for January to March and nobody from April; one handed on at 12:15 AM on 1 December reads Anita for November only, and one handed on at 12:15 AM on 2 December reads her for December too; a teacher who does not look after salaries is told nothing", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         const names = async (month: string) =>
-          (await client.query<{ staff_id: string; name: string }>("select staff_id, name from pay_names_in_month($1, " + month + ")", [S1])).rows;
+          (await client.query<{ staff_id: string; name: string; email: string | null }>("select staff_id, name, email from pay_names_in_month($1, " + month + ")", [S1])).rows;
         const LAST_MONTH = "(date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '1 month')::date";
         const AFTER_NEXT = "(date_trunc('month', now() at time zone 'Asia/Kolkata') + interval '2 months')::date";
         await as(P1);
         await handOn(adm);
         // The account is now Kavita's, and she looks after salaries as the admin.
         await as(ADM);
-        expect(await names(LAST_MONTH)).toEqual([{ staff_id: adm, name: "adm" }]);
+        expect(await names(LAST_MONTH)).toEqual([{ staff_id: adm, name: "adm", email: "adm@example.test" }]);
         expect(await names(AFTER_NEXT)).toEqual([]);
         await as(TPRI);
         expect(await names(LAST_MONTH)).toEqual([]);
@@ -55448,6 +55448,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Another school's principal is told nothing of School One's.
         await as(P2);
         expect(await names(LAST_MONTH)).toEqual([]);
+      });
+    });
+
+    it("check 16: only the hand-over writes its line in the ledger: Tarun (teacher) and Kavita (admin) adding a hand-over line that would rename Mrs Sharma's payslips are refused", async () => {
+      await inTx(async (as) => {
+        const sharma = await staffOf(TPRI);
+        const LINE =
+          "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('previous_name', 'Someone Else'))";
+        for (const uid of [TPRI, ADM]) {
+          await as(uid);
+          expect((await attempt(LINE, [S1, sharma]))?.code, uid).toBe("42501");
+        }
+        await as(null);
+        await client.query("set local role service_role");
+        expect((await attempt(LINE, [S1, sharma]))?.code).toBe("42501");
+        await as(null);
+        // Another line of the ledger is still theirs to add.
+        await as(TPRI);
+        expect(await attempt("insert into events (school_id, entity_type, action) values ($1, 'student', 'student.updated')", [S1])).toBe(null);
       });
     });
   });

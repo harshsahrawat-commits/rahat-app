@@ -70,17 +70,21 @@ export async function readSalaryMonths(actor: Actor, thisMonth: string): Promise
   );
 }
 
+/** Who an admin account handed on since was in a month: the person before's name and sign-in address. */
+export type HeldThen = { name: string; email: string | null };
+
 /**
- * The name an admin account handed on since carried in a month (pay_names_in_month(), 20261223150000): the hand-over
- * renames the account's staff row, so without it Anita's own months would read as Kavita's. Empty for most schools.
+ * The name and address an admin account handed on since carried in a month (pay_names_in_month(), 20261223150000):
+ * the hand-over puts Kavita's on the account's staff row, so without it Anita's own months would read as Kavita's.
+ * Empty for most schools.
  */
-export async function namesInMonth(db: Actor["supabase"], schoolId: string, month: string): Promise<Map<string, string>> {
+export async function namesInMonth(db: Actor["supabase"], schoolId: string, month: string): Promise<Map<string, HeldThen>> {
   const rows = readData(await db.rpc("pay_names_in_month", { p_school: schoolId, p_month: month })) ?? [];
-  return new Map(rows.filter((r) => r.name).map((r) => [r.staff_id, r.name] as const));
+  return new Map(rows.filter((r) => r.name).map((r) => [r.staff_id, { name: r.name, email: r.email ?? null }] as const));
 }
 
 /** The staff row as it was named in that month. */
-const namedThen = (row: StaffRow, then: Map<string, string>): StaffRow => ({ ...row, full_name: then.get(row.id) ?? row.full_name });
+const namedThen = (row: StaffRow, then: Map<string, HeldThen>): StaffRow => ({ ...row, full_name: then.get(row.id)?.name ?? row.full_name });
 
 /** Everyone on the school's staff list, leavers too (the month decides who counts), and every payslip of the month. */
 export async function readSalaryMonth(actor: Actor, month: string): Promise<{ staff: StaffRow[]; slips: MonthSlipRow[] }> {

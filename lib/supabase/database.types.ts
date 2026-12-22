@@ -16475,7 +16475,7 @@ export type Database = {
       }
       pay_names_in_month: {
         Args: { p_month: string; p_school: string }
-        Returns: { name: string; staff_id: string }[]
+        Returns: { email: string; name: string; staff_id: string }[]
       }
       pay_office_today: { Args: { s: string }; Returns: string[] }
       pay_on_staff: { Args: { p_month: string; p_school: string; p_staff: string }; Returns: boolean }

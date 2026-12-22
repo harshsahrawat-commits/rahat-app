@@ -25,9 +25,10 @@
 --      belongs to the signed-in person's own time on their account there;
 --      my_own_pay_from(school): the first month whose payslip is theirs, so
 --      My pay never shows the person before's pay as the next holder's;
---      pay_names_in_month(school, month): the name an account handed on
---      since carried in a month, so Salaries and a payslip's PDF name the
---      person before on their own months.
+--      pay_names_in_month(school, month): the name and address an account
+--      handed on since carried in a month, so Salaries, its pay sheet and a
+--      payslip's PDF name the person before on their own months; only the
+--      hand-over itself writes the line it reads (admin_handed_on_line_guard).
 --   §3 hand_on_admin_account(): the principal in force, or another admin
 --      (never the account's own holder), hands an admin account on. It puts
 --      the next person's name and address on the account, clears the phone
@@ -139,9 +140,9 @@ comment on function public.my_own_pay_from(uuid) is
 -- event. Only for those who read the school's payslips (schools_i_pay(),
 -- the payslips' own read rule), and only accounts handed on since.
 create or replace function public.pay_names_in_month(p_school uuid, p_month date)
-returns table (staff_id uuid, name text)
+returns table (staff_id uuid, name text, email text)
 language sql stable security definer set search_path = '' as $$
-  select distinct on (e.entity_id) e.entity_id, e.payload->>'previous_name'
+  select distinct on (e.entity_id) e.entity_id, e.payload->>'previous_name', e.payload->>'previous_email'
     from public.events e
    where e.school_id = p_school and e.entity_type = 'staff'
      and e.action = 'staff.admin_account_handed_on'
@@ -152,7 +153,28 @@ $$;
 revoke execute on function public.pay_names_in_month(uuid, date) from public, anon, service_role;
 grant execute on function public.pay_names_in_month(uuid, date) to authenticated;
 comment on function public.pay_names_in_month(uuid, date) is
-  'For the school''s payslips of a month, the name each admin account handed on since carried then (audit F-039): the person before the first hand-over whose next holder''s own months began after it. Only for those who read the school''s payslips. Salaries and a payslip''s PDF use it in place of the staff row''s name.';
+  'For the school''s payslips of a month, the name and sign-in address each admin account handed on since carried then (audit F-039): the person before the first hand-over whose next holder''s own months began after it. Only for those who read the school''s payslips. Salaries, its pay sheet and a payslip''s PDF use it in place of the staff row''s.';
+
+-- Only hand_on_admin_account() writes a hand-over's line. events_member_insert
+-- lets any member of staff add a row to the ledger, and pay_names_in_month()
+-- and a second press of Hand on read this line, so a line typed by anyone
+-- else would rename a colleague's payslips: refused, as
+-- leave_emergency_corrected_line_guard() refuses a correction's line.
+create function public.admin_handed_on_line_guard() returns trigger
+  language plpgsql set search_path = '' as $$
+begin
+  if current_user in ('anon', 'authenticated', 'service_role') then
+    raise exception 'only the database records that an admin account was handed on'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.admin_handed_on_line_guard() from public, anon, authenticated, service_role;
+create trigger admin_handed_on_line_guard
+  before insert on public.events
+  for each row when (new.action = 'staff.admin_account_handed_on')
+  execute function public.admin_handed_on_line_guard();
 
 -- ─── §3 handing the account on ──────────────────────────────────────────────
 

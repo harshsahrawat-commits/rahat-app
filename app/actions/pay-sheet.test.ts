@@ -495,6 +495,38 @@ describe("savePaySheet", () => {
   });
 });
 
+describe("a sheet for a month before the admin account was handed on (20261223150000)", () => {
+  // Asha's row is the admin account, handed to Kavita Rao on 22 December: it carries Kavita's name and address now,
+  // and October was Anita Rao's, as the database says (pay_names_in_month(), tested on a real database, check 15).
+  const handedOn = () =>
+    setup({
+      "staff.select": { data: [{ ...staff[0], full_name: "Kavita Rao", email: "kavita@school.in" }, ...staff.slice(1)] },
+      "rpc.pay_names_in_month": { data: [{ staff_id: ASHA, name: "Anita Rao", email: "anita@school.in" }] },
+    });
+
+  it("matches October's row for Anita Rao at her own address to the account, and lists Anita, not Kavita, as not on a sheet without her", async () => {
+    const supabase = handedOn();
+    const check = await checkPaySheet("sunrise", "2026-10", sheet([HEADINGS, "1,Anita Rao,,anita@school.in,30000,,,30000,,30000,"]));
+    expect(check.ok && { ready: check.ready, problems: check.problems }).toEqual({ ready: 1, problems: [] });
+    expect(supabase.callsFor("rpc.pay_names_in_month")).toEqual([expect.objectContaining({ args: [{ p_school: SCHOOL, p_month: "2026-10-01" }] })]);
+    const without = await checkPaySheet("sunrise", "2026-10", sheet([HEADINGS, "1,Ravi Kumar,,,20000,,,20000,,20000,"]));
+    expect(without.ok && without.missing.names).toContain("Anita Rao");
+    expect(without.ok && without.missing.names).not.toContain("Kavita Rao");
+  });
+
+  it("gives October's template with Anita Rao's name and address on the account's row", async () => {
+    handedOn();
+    const made = await paySheetTemplate("sunrise", "2026-10");
+    const ExcelJS = (await import("exceljs")).default;
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(Buffer.from(made.ok ? made.base64 : "", "base64") as never);
+    const rows: unknown[][] = [];
+    book.getWorksheet(W.templateSheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1, 4)));
+    expect(rows).toContainEqual(["Anita Rao", "E-014", "anita@school.in"]);
+    expect(rows.flat()).not.toContain("Kavita Rao");
+  });
+});
+
 describe("paySheetTemplate", () => {
   it("gives a register with the headings Rahat reads and a row for everyone on the staff that month, with their last code and email", async () => {
     setup();

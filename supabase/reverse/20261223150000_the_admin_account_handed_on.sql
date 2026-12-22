@@ -6,8 +6,8 @@
 -- staff_patterns_to_check() and the comment on staff_patterns as
 -- 20261214040000 left them; drops the trigger
 -- document_signatures_image_in_holders_time and its function,
--- hand_on_admin_account(), admin_hand_on_offered(), my_own_pay_from(), pay_names_in_month() and
--- in_my_time(); and
+-- hand_on_admin_account(), admin_hand_on_offered(), my_own_pay_from(), pay_names_in_month(),
+-- in_my_time(), and the trigger admin_handed_on_line_guard and its function; and
 -- drops the column staff.held_since; and puts the list of Rahat's lines in a
 -- conversation back as 20261110150000 left it. What a hand-over erased (the diary, the
 -- chats, what Rahat learned about the person before) stays erased, and an
@@ -288,6 +288,8 @@ comment on table public.staff_patterns is
 
 drop function public.admin_hand_on_offered(uuid, uuid);
 drop function public.hand_on_admin_account(uuid, uuid, text, text);
+drop trigger admin_handed_on_line_guard on public.events;
+drop function public.admin_handed_on_line_guard();
 drop function public.pay_names_in_month(uuid, date);
 drop function public.my_own_pay_from(uuid);
 drop function public.in_my_time(uuid, timestamptz);

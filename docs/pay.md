@@ -183,9 +183,10 @@ however many corrections the months had. On an admin account handed on to the ne
 and the paid-month line start with the first month that begins on or after
 the hand-over (`my_own_pay_from()`, migration `20261223150000`): Kavita never
 sees Anita's payslips as hers, and they stay on Salaries as the school's
-records, under Anita's name: Salaries and a payslip's PDF name the person of
-that month (`pay_names_in_month()`), though the account's staff record now
-carries Kavita's ([leaving](leaving.md), "When the admin account is handed on").
+records, under Anita's name: Salaries, the month's sheet and its template,
+and a payslip's PDF name the person of that month at her own address
+(`pay_names_in_month()`), though the account's staff record now carries
+Kavita's ([leaving](leaving.md), "When the admin account is handed on").
 
 **The PDF.** `GET /api/pay/<payslip id>/pdf` prints that version afresh as
 an A4 payslip with headless Chromium (`lib/pay/print.ts`,

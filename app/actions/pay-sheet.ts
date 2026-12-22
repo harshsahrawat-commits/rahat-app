@@ -36,7 +36,7 @@ import { emailPayslipsNote, payKeyUsed } from "@/lib/leaving/after-days";
 import { codeKey, matchRows } from "@/lib/pay/match";
 import { monthFromSlug, monthWords, payLines, rupees, type PayLine } from "@/lib/pay/payslip";
 import { monthOf, onStaffIn, payDayProblem } from "@/lib/pay/salaries";
-import { allRows } from "@/lib/pay/salaries-reads";
+import { allRows, namesInMonth } from "@/lib/pay/salaries-reads";
 import { SALARIES_WORDS as S } from "@/lib/pay/salaries-words";
 import {
   addsUp,
@@ -198,7 +198,7 @@ type Slip = {
 
 /** What the school holds that the sheet is read against. Throws when a read fails. */
 async function schoolFor(actor: Actor, month: string) {
-  const [staff, codes, slips, layout] = await Promise.all([
+  const [rows, codes, slips, layout, then] = await Promise.all([
     allRows<{ id: string; full_name: string | null; email: string | null; joined_on: string | null; left_on: string | null }>((from, to) =>
       actor.supabase.from("staff").select("id, full_name, email, joined_on, left_on").eq("school_id", actor.schoolId).order("id").range(from, to),
     ),
@@ -231,8 +231,15 @@ async function schoolFor(actor: Actor, month: string) {
       .order("recorded_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    namesInMonth(actor.supabase, actor.schoolId, month),
   ]);
   if (layout.error) throw layout.error;
+  // An admin account handed on since is the person before's in their own months (20261223150000): the sheet, its
+  // template and "not on the sheet" name Anita, at her address, for her months, though the row now carries Kavita's.
+  const staff = rows.map((s) => {
+    const held = then.get(s.id);
+    return held ? { ...s, full_name: held.name, email: held.email } : s;
+  });
 
   // A code an earlier payslip gave one person only; a code two people had names nobody.
   const owners = new Map<string, Set<string>>();
