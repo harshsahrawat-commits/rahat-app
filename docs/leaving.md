@@ -652,7 +652,7 @@ whose access has closed.
 | school_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
 | school_welcome_guides | updated_by | staff | kept | A record of who did it, kept with their name. |  |
 | section_move_plans | planned_by | staff | kept | Who planned a move to another Section, kept with their name; a move she planned is still made on its day, by Rahat. |  |
-| section_move_plans | student_id | child | stops | A move to another Section still waiting once his leaving is recorded is called off on its day, with the reason that he left; every plan, made or called off, is kept. | `carry_out_section_moves()` |
+| section_move_plans | student_id | child | stops | A move to another Section still waiting when his leaving is recorded is called off at once, with the reason that he left; every plan, made or called off, is kept. | `student_admissions_leaving_calls_off_moves()` |
 | signature_images | user_id | account | kept | Her signature's photo, never changed or deleted; it stays on what she signed. |  |
 | signed_copies | student_id | child | kept | Signed copies about him are kept. |  |
 | signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |
