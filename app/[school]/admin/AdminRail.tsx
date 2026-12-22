@@ -27,13 +27,20 @@ export default function AdminRail({
   const listRef = useRef<HTMLUListElement>(null);
   const base = `/${school}/admin`;
 
-  // On a phone the menu is one sideways row: bring the current page's item
-  // into view after each move, without scrolling the page itself.
+  // On a phone the menu is one sideways row; on a short laptop window the
+  // column with its group headings can be taller than the window, so it
+  // scrolls by itself (a 1440 x 900 window, as for the main menu in #1383).
+  // Either way, bring the current page's item into view after each move,
+  // without scrolling the page itself.
   useEffect(() => {
     const list = listRef.current;
     const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!list || !current || list.scrollWidth <= list.clientWidth) return;
-    list.scrollTo({ left: current.offsetLeft - (list.clientWidth - current.clientWidth) / 2 });
+    if (!list || !current) return;
+    if (list.scrollWidth > list.clientWidth) {
+      list.scrollTo({ left: current.offsetLeft - (list.clientWidth - current.clientWidth) / 2 });
+    } else if (list.scrollHeight > list.clientHeight) {
+      list.scrollTo({ top: current.offsetTop - (list.clientHeight - current.clientHeight) / 2 });
+    }
   }, [pathname]);
   const items: ({ heading: string } | { href: string; label: string })[] = [
     { href: base, label: ADMIN_COPY.overviewLink },
@@ -51,14 +58,14 @@ export default function AdminRail({
     >
       <ul
         ref={listRef}
-        className="relative flex gap-1 overflow-x-auto border-b border-border lg:flex-col lg:gap-0.5 lg:overflow-visible lg:border-b-0"
+        className="relative flex gap-1 overflow-x-auto border-b border-border lg:flex-col lg:gap-0.5 lg:overflow-x-hidden lg:overflow-y-auto lg:max-h-[calc(100vh-6rem)] lg:-mx-1 lg:px-1 lg:py-1 lg:border-b-0"
       >
         {items.map((item) => {
           if ("heading" in item) {
             return (
               <li
                 key={`heading:${item.heading}`}
-                className="hidden lg:block px-3 pt-5 pb-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted"
+                className="hidden lg:block px-3 pt-4 pb-1 text-[13px] leading-[1.2] font-semibold uppercase tracking-[0.08em] text-muted"
               >
                 {item.heading}
               </li>
