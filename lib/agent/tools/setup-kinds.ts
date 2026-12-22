@@ -6,8 +6,8 @@
  * own steps: a kind added with its ticks, changed, put back to Rahat's
  * default, retired or used again; one person given an ability beyond their
  * kind, or one their kind gives taken away, from a day; and an ability ended.
- * A place in Finance or Medical gives its access as a kind would (D5,
- * migration 20261122070000), so the bar takes that away too and says so when
+ * A place in Finance, Medical or Transport gives its access as a kind would
+ * (D5, migration 20261122070000), so the bar takes that away too and says so when
  * it reads a person (#967).
  *
  * "Let the Office kind see health information" proposes the card "Change the
@@ -174,6 +174,7 @@ const FINANCE_GIVES: DepartmentAccessCode = "pay.manage";
 const THROUGH: Record<DepartmentAccessCode, { does: string; may: string }> = {
   "pay.manage": { does: "Looks after salaries", may: "look after salaries" },
   "health.manage": { does: "Sees and records health information", may: "see and record health information" },
+  "transport.manage": { does: "Looks after the school's buses and sees every child's stop", may: "look after the school's buses and see every child's stop" },
 };
 
 const ADMIN_KEY = "admin";
@@ -280,7 +281,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         const inForce = (x: PersonAbility) => x.to === null || x.to >= ctx.today;
         const now = theirs.filter(inForce);
         const earlier = theirs.filter((x) => !inForce(x));
-        // What a place in Finance or Medical gives them today; a take-away for the whole school wins over it (D5). Not for
+        // What a place in Finance, Medical or Transport gives them today; a take-away for the whole school wins over it (D5). Not for
         // the admin, who holds what the Admin kind gives and records no health information wherever they are (audit
         // F-003), or for someone who never signs in, who uses none of it (#1626's review).
         const through = new Set<string>();
@@ -427,7 +428,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     name: "change_ability",
     does: "draft",
     description: [
-      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.see, to see children's health; health.manage is the medical room's, and only Rahat's Medical kind or a place in the Medical department records it; pay.see, See salaries, shows every employee's payslips and records none, while pay.manage, Look after salaries, shows and records them); take_away takes away one their kind gives, or that their place in Finance (pay.manage) or Medical (health.manage) gives, for them alone; end ends one of theirs on its last day.",
+      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.see, to see children's health; health.manage is the medical room's, and only Rahat's Medical kind or a place in the Medical department records it; pay.see, See salaries, shows every employee's payslips and records none, while pay.manage, Look after salaries, shows and records them); take_away takes away one their kind gives, or that their place in Finance (pay.manage), Medical (health.manage) or Transport (transport.manage) gives, for them alone; end ends one of theirs on its last day.",
       "ability is a code from the catalogue kinds_of_account gives, for a feature Rahat has built. where is school (the default), classes (with classes, by name) or section (with section, its label, this session). on is the first day for give and take_away and the last day for end, YYYY-MM-DD; null for today. None of these can be undone from the card. Never for the admin, or for someone who never signs in. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -496,7 +497,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if (p.left) return not(`${p.name} has left the school.`, "Has left");
       const given = a.do === "give";
       const kindGives = k !== null && k.codes.includes(code);
-      // A place in Finance or Medical gives its access for the whole school, as a kind would, and a take-away wins over it
+      // A place in Finance, Medical or Transport gives its access for the whole school, as a kind would, and a take-away wins over it
       // from its first day, so a place that begins after that day counts too (#967).
       const placeGiving = (c: string) => inDepartments.find((d) => d.staffId === p.id && placeGivesOnOrAfter(d, c, day));
       const departmentGives = placeGiving(code);

@@ -39,6 +39,7 @@ const department = (over: Partial<DepartmentView>): DepartmentView => ({
   jobs: [],
   firstEmptyDay: null,
   access: null,
+  accessWaits: false,
   ...over,
 });
 
@@ -240,6 +241,15 @@ describe("change_department_member", () => {
     expect(tick.card).toMatchObject({ proposal: { carries: true } });
     expect(tick.output).toMatchObject({ waiting: CARD_WAITING, note: expect.stringContaining("still wins") });
     expect((await tool("change_department_member").run(member({ do: "untick_access", department: "Office", person: "Meera" }), undefined)).card).toBeUndefined();
+  });
+
+  it("unticks what a place in Transport lets a person see, also before the school uses Rahat's transport", async () => {
+    const transport = department({ id: uid(15), name: "Transport", builtInKey: "transport", access: "transport.manage", members: [KAPOOR] });
+    const asked = member({ do: "untick_access", department: "Transport", person: "Kapoor" });
+    const untick = await tool("change_department_member", true, reads({ ...PAGE, departments: [OFFICE, transport] })).run(asked, undefined);
+    expect(untick.card).toMatchObject({ title: "Neha Kapoor no longer sees bus lists through Transport", proposal: { code: "transport.manage", carries: false } });
+    const before = await tool("change_department_member", true, reads({ ...PAGE, departments: [OFFICE, { ...transport, accessWaits: true }] })).run(asked, undefined);
+    expect(before.card).toMatchObject({ title: "Neha Kapoor no longer sees bus lists through Transport" });
   });
 });
 

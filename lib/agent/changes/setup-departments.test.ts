@@ -218,6 +218,25 @@ describe("Approve on a department card", () => {
     expect((await already.carryOut(HEAD, CTX)).ok).toBe(false);
   });
 
+  it("says on the card what being in Transport lets a person do, before the admin puts Sunita Teacher in it", () => {
+    const lines = addDepartmentMemberChange.lines({ ...ADD, department: "Transport", access: "transport.manage" });
+    expect(lines).toContain("Joining Transport lets Sunita Teacher look after the school's buses and see every child's stop.");
+  });
+
+  it("says it before the school uses Rahat's transport too, when putting Sunita Teacher in Transport and when switching Transport on", () => {
+    const waits = { access: "transport.manage", accessWaits: true } as const;
+    const will = "being in Transport lets";
+    expect(addDepartmentMemberChange.lines({ ...ADD, department: "Transport", ...waits })).toContain(
+      `Once the school uses Rahat's transport, ${will} Sunita Teacher look after the school's buses and see every child's stop.`,
+    );
+    expect(addDepartmentMemberChange.lines({ ...ADD, department: "Transport", isOn: false, ...waits })).toContain(
+      "Once Transport is switched on and the school uses Rahat's transport, being in it lets Sunita Teacher look after the school's buses and see every child's stop.",
+    );
+    expect(switchDepartmentOnChange.lines({ departmentId: FINANCE, name: "Transport", office: false, finance: false, ...waits })).toContain(
+      `Once the school uses Rahat's transport, ${will} a person look after the school's buses and see every child's stop, unless you untick it for them.`,
+    );
+  });
+
   it("unticks access with Undo that ticks it back, unless it was ticked again since", async () => {
     const a = actions();
     const rt = setupDepartmentRuntimes(a, now()).set_department_access!;

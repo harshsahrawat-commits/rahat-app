@@ -1,0 +1,59 @@
+// What the Departments page says a place in a department lets a person see,
+// school by school: Transport's buses are said to wait where the school does
+// not use Rahat's transport yet (transport_on()), Finance's and Medical's never.
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { readDepartmentsPage } from "./read";
+
+const DEPARTMENTS = [
+  { id: "fin", built_in_key: "finance", name: "Finance", purpose: "", is_on: true, work_goes_to: null, sort_order: 2 },
+  { id: "bus", built_in_key: "transport", name: "Buses", purpose: "", is_on: true, work_goes_to: null, sort_order: 7 },
+  { id: "own", built_in_key: null, name: "Transport help", purpose: "", is_on: true, work_goes_to: null, sort_order: 20 },
+];
+const PLACE = { valid_from: "2026-12-01", valid_to: null, is_head: false, head_from: null, head_to: null, carries_access: true };
+
+/** The page of a school where Mr Dev is in every department and the Staff page took transport away from him. */
+const page = (over: MockResponses) =>
+  readDepartmentsPage(
+    createMockSupabase({
+      user: { id: "admin" },
+      responses: {
+        "departments.select": { data: DEPARTMENTS },
+        "department_members.select": { data: DEPARTMENTS.map((d) => ({ id: `${d.id}-dev`, department_id: d.id, staff_id: "dev", ...PLACE })) },
+        "department_jobs.select": { data: [] },
+        "department_member_jobs.select": { data: [] },
+        "staff.select": { data: [{ id: "dev", full_name: "Mr Dev", email: null, kind_id: "teacher", joined_on: null, left_on: null }] },
+        "staff_kinds.select": { data: [{ id: "teacher", no_sign_in: false }] },
+        "subjects.select": { data: [] },
+        "rpc.subject_department_staff": { data: [] },
+        "staff_abilities.select": { data: [{ staff_id: "dev", code: "transport.manage" }] },
+        "rpc.transport_on": { data: true },
+        ...over,
+      },
+    }) as never,
+    "school",
+    "2026-12-22",
+  );
+const accessOf = async (over: MockResponses) => Object.fromEntries((await page(over)).departments.map((d) => [d.name, d.accessWaits ? `${d.access} later` : d.access]));
+
+describe("what a place in a department lets a person see, on the Departments page", () => {
+  it("is the buses in Transport where the school uses Rahat's transport, whatever the school calls the department, and nothing in one of its own", async () => {
+    expect(await accessOf({})).toEqual({ Finance: "pay.manage", Buses: "transport.manage", "Transport help": null });
+  });
+
+  it("is the buses in Transport later, at a school that does not use Rahat's transport yet, so the admin is told before the day and can untick it", async () => {
+    const off = { "rpc.transport_on": { data: false } };
+    expect(await accessOf(off)).toEqual({ Finance: "pay.manage", Buses: "transport.manage later", "Transport help": null });
+    expect((await page(off)).departments.find((d) => d.name === "Buses")!.members[0]!.accessTaken).toBe(true);
+  });
+
+  it("says when the Staff page took the buses away from a person in Transport, and before he is put in it", async () => {
+    const { departments, staff } = await page({});
+    expect(departments.map((d) => [d.name, d.members[0]!.accessTaken])).toEqual([["Finance", false], ["Buses", true], ["Transport help", false]]);
+    expect(staff).toEqual([{ id: "dev", name: "Mr Dev", signsIn: true, takenAway: ["transport.manage"] }]);
+  });
+
+  it("shows its error when Rahat cannot read whether the school uses transport, never a department that looks to give nothing", async () => {
+    await expect(page({ "rpc.transport_on": { data: null, error: { message: "down" } } })).rejects.toThrow();
+  });
+});

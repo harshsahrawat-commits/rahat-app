@@ -220,7 +220,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
 });
 
 describe("taking away salaries or health information that Finance or Medical gives (#967)", () => {
-  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office" };
+  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office", transport: "Transport" };
   const place = (staff: number, key: string, over: Partial<DepartmentPlace> = {}): DepartmentPlace => ({
     staffId: uid(staff),
     department: NAMES[key] ?? key,
@@ -296,6 +296,13 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect((await read(taken)).throughDepartments).toEqual(["Finance would let them look after salaries, but that was taken away on their Staff page"]);
     // A take-away already in force is not offered again.
     expect((await takeAway(taken, {})).output).toMatchObject({ notProposed: expect.stringContaining("has that already") });
+  });
+
+  it("tells the admin reading Tarun that he looks after the school's buses through Transport, and offers to take that away", async () => {
+    const transport = withPlaces([place(61, "transport")]);
+    const read = (await run(asAdmin(transport), "kinds_of_account", { kind: null, person: "Tarun" })).output as Record<string, unknown>;
+    expect(read.throughDepartments).toEqual(["Looks after the school's buses and sees every child's stop through Transport"]);
+    expect((await takeAway(transport, { ability: "transport.manage" })).card).toMatchObject({ proposal: { staffId: uid(61), code: "transport.manage", given: false, through: "Transport" } });
   });
 
   it("tells the admin only of Tarun's own place in Finance that gives salaries today, and calls it taken away only by a take-away for the whole school that has begun", async () => {

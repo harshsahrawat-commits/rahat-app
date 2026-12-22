@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes or bus_ride_changes, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-26 at 2db33299
+verified: 2026-12-26 at 23e61ea
 ---
 # Transport
 
@@ -96,6 +96,7 @@ the log, and the families it reaches read it.
 | Function | Who reads | What it answers |
 |---|---|---|
 | `bus_crew_of()` | the school's staff | Every driver's and marshal's turn. A turn ends on the person's last day at the school, which the row itself does not say, so nobody reads `bus_crew` directly. |
+| `bus_jobs_left_by()` | the admin | The days a member of staff's last day, saved or being typed, leaves a bus without its driver or marshal, and who has it after them (`20261223120000`). |
 | `child_bus()` | the family, whoever keeps transport, the principal, the child's Class teacher | A child's bus, stop, time and days, today and to come, and nothing else. |
 | `bus_rides_changed()` | the same people, each for the children they read | The changes since a moment: the reason, the days they make different, and the bus, stop and time before and after. |
 
@@ -120,8 +121,10 @@ the log, and the families it reaches read it.
   (`student_admissions_left_ends_bus()`), and one still to begin goes, but one
   saved for the child's return under a later admission stays. A driver's or
   marshal's last day ends the turn, a joining day moved later begins it later,
-  and a day taken back gives it back (`bus_crew_dated()`). One who left and
-  comes back on the same record has no bus until given one, and a turn that
+  and a day taken back gives it back (`bus_crew_dated()`). One who had
+  started, left and comes back on the same record has no bus until given one;
+  for one who has not started yet the turn moves with the joining day, also
+  past the old last day (#1801, `20261223120000`). A turn that
   would be over before a later joining day has no day still to come
   (`staff_joining_day_moves_bus()`, and `set_bus_crew()` when the bus is given
   to somebody else before that day comes). A place or a turn that goes for good
@@ -134,7 +137,7 @@ the log, and the families it reaches read it.
 
 | | Buses, routes, stops | Driver and marshal | A child's place |
 |---|---|---|---|
-| Transport in-charge and the Transport kind, the admin, anyone given "Keep transport" | reads and changes | reads and changes | every child: reads and changes |
+| Transport in-charge and the Transport kind, the admin, anyone given "Keep transport" or in the Transport department | reads and changes | reads and changes | every child: reads and changes |
 | Principal kind, but not someone in charge of only some Classes | reads | reads | every child: reads |
 | Class teacher | reads | reads | the children of their own Section today |
 | Driver or marshal, if they sign in | reads | reads | the children on their own bus, on the days they ride it |
@@ -163,9 +166,15 @@ only, and a kind that reaches only its own children cannot hold it.
 | Changes (`/transport/changes`) | Reads the log (`bus_changes`), newest first, fifty lines a page: who changed what, when, why, for which days, what it was and what it became. What one person saved in one step stands together. Opened from a bus or a route it holds only that one's changes, without the children's own moves. |
 
 - **Who opens them:** whoever `schools_i_keep_transport()` names, the admin
-  included (`transportForPage()`). Everyone else, and everyone at a school
+  included (`transportForPage()`), from the Transport row of the side menu,
+  after Fees, which only they see. Everyone else, and everyone at a school
   without the module, finds the page not there. A Transport link they pinned to
   Quick links goes with it (`keepsTransport`, `app/[school]/menu-reach.ts`).
+- **Any employee can be handed the job** (the owner, 22 December 2026): the
+  admin gives a person the Transport kind, gives them "Keep transport" on their
+  Staff page, or puts them in the Transport department, which carries it while
+  it is switched on unless the admin unticks it for them
+  ([departments](departments.md), "Being in a department carries its access").
 - **The database decides every rule.** The pages check what was typed first
   only so a mistake arrives in plain words, and put each refusal of the
   database in words (`lib/transport/words.ts`).
@@ -295,8 +304,7 @@ checks the file, reads what is new and what is left out, and saves.
 
 ## Not built yet
 
-Transport in the side menu; the late-bus notice to one bus's families; a
-family asking for a stop.
+The late-bus notice to one bus's families; a family asking for a stop.
 Until those pages come, the list shown before a member of staff's last day is
 saved does not say that a bus is left without its driver or marshal. After
 those: Driver and Marshal as user types with a page of their own, the boarding
