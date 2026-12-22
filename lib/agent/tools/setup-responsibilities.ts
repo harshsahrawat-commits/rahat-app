@@ -43,6 +43,7 @@ import {
   ResponsibilityKindRef,
   SETUP_DUTY_TITLES,
 } from "../changes/setup-responsibilities";
+import { andWords } from "../changes/setup-teaching";
 import { findSection, type StaffToolContext } from "./context";
 import { classNamed } from "./office";
 import { card, not, notTheAdmin, REAL_SETUP_READS, SESSION, sessionNamed, squash, type SetupClass, type SetupReads } from "./setup";
@@ -305,7 +306,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     name: "change_responsibility",
     does: "draft",
     description: [
-      "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day, with where it applies if anywhere (a Section, a Class or a subject; for in charge of a part of the school, its classes, none for the whole school); end ends the one they hold on their last day.",
+      "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day; end ends the one they hold on their last day, all of it, so name its Classes, Section or subject only when the admin did.",
+      "Where it applies: leave approver, in charge of a part of the school, substitution in charge, timetable in charge and Section allotment are given for Classes (classes, or className for one), and none named means the whole school, so never leave out a Class the admin named; head of department and subject coordinator take a subject; Rahat's others take no Class, Section or subject; the school's own may take one Class, a Section or a subject.",
       "responsibility is its name on the school's list. on is the first day for give and the last day for end, YYYY-MM-DD; null for today. Neither can be undone from the card. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -337,14 +339,38 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         if ("output" in x) return x;
         section = x;
       }
+      // Every Class the admin named, from the one-Class box or the list: a Class
+      // dropped here left the card for the whole school (#1557).
+      const classes: SetupClass[] = [];
+      for (const asked of [...(a.className ? [a.className] : []), ...(a.classes ?? [])]) {
+        const c = classOf(asked);
+        if ("output" in c) return c;
+        if (!classes.includes(c)) classes.push(c);
+      }
+      let subject: TeachSubject | null = null;
+      if (a.subject) {
+        const key = squash(a.subject);
+        // An end may name a subject the school has stopped offering.
+        subject = r.subjects.find((x) => (a.do === "end" || !x.archived) && (squash(x.name) === key || (x.shortName !== null && squash(x.shortName) === key))) ?? null;
+        if (!subject) return { output: { notFound: `No subject offered called "${a.subject}".`, subjects: r.subjects.filter((x) => !x.archived).map((x) => x.name) }, line: "Which subject?" };
+      }
 
       if (a.do === "end") {
-        const mine = r.held.filter((h) => h.staffId === p.id && h.code === k.code && (!section || h.sectionId === section.id));
+        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
+        // An end ends all of a row, so it must be for just what was named. A job
+        // given for Classes reaches its list alone: no list is the whole school.
+        const reaches = (h: DutyHeld) => (k.scope === "classes" ? (h.classIds ?? []) : h.classId ? [h.classId] : []);
+        const justThose = (ids: string[]) => ids.length === classes.length && classes.every((c) => ids.includes(c.id));
+        const mine = held.filter((h) => (!section || h.sectionId === section.id) && (!subject || h.subjectId === subject.id) && (classes.length === 0 || justThose(reaches(h))));
         // The ones an end on that day changes: no last day, or a later one (#647).
         const theirs = mine.filter((h) => endsAfter(h.to, day));
         if (theirs.length === 0) {
           const ending = mine.find((h) => h.to !== null && h.to >= ctx.today);
-          return ending ? not(`${p.name}'s time as ${r.what(ending)} already ends on ${formatDate(ending.to)}.`, "Already ending") : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
+          if (ending) return not(`${p.name}'s time as ${r.what(ending)} already ends on ${formatDate(ending.to)}.`, "Already ending");
+          const otherwise = held.filter((h) => endsAfter(h.to, day));
+          return otherwise.length > 0
+            ? not(`${p.name} holds ${andWords(otherwise.map(r.what))}, not just what was named, and an end ends all of it: ask the admin.`, "Held differently")
+            : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
         }
         if (theirs.length > 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
         const h = theirs[0]!;
@@ -357,26 +383,17 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
 
       if (k.archived) return not(`The school has stopped using ${k.label}: use it again first.`, "Not in use");
       if (!p.teachable) return not(`${p.name} can't sign in, or has left, so the Staff page can't give them a responsibility.`, "Can't be given it");
-      let klass: SetupClass | null = null;
-      if (a.className) {
-        const c = classOf(a.className);
-        if ("output" in c) return c;
-        klass = c;
+      // What a job can't be limited to is asked about, never dropped. Only the
+      // school's own keeps a single Class beside it.
+      const named = [...classes.map((c) => c.name), ...(section ? [section.label] : []), ...(subject ? [subject.name] : [])];
+      const notFor = k.scope === "classes" ? Boolean(section || subject) : k.preset && (classes.length > 0 || Boolean(section) || (Boolean(subject) && k.scope !== "subject"));
+      if (notFor) {
+        return k.scope === "classes"
+          ? not(`${k.label} is given for Classes or for the whole school, not for ${andWords(named)} as named: ask the admin which Classes.`, "Which Classes?")
+          : not(`${k.label} can't be limited to ${andWords(named)}: ask the admin whether to give it as it is.`, "Can't be limited");
       }
-      let subject: TeachSubject | null = null;
-      if (a.subject) {
-        const key = squash(a.subject);
-        subject = r.subjects.find((x) => !x.archived && (squash(x.name) === key || (x.shortName !== null && squash(x.shortName) === key))) ?? null;
-        if (!subject) return { output: { notFound: `No subject offered called "${a.subject}".`, subjects: r.subjects.filter((x) => !x.archived).map((x) => x.name) }, line: "Which subject?" };
-      }
-      const classes: SetupClass[] = [];
-      if (k.scope === "classes") {
-        for (const asked of a.classes ?? []) {
-          const c = classOf(asked);
-          if ("output" in c) return c;
-          if (!classes.includes(c)) classes.push(c);
-        }
-      }
+      if (k.scope !== "classes" && classes.length > 1) return not(`${k.label} takes one Class at most: ask the admin which.`, "Which Class?");
+      const klass = k.scope === "classes" ? null : (classes[0] ?? null);
       if (r.held.some((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day) && h.sectionId === (section?.id ?? null))) {
         return not(`${p.name} already holds ${k.label}${section ? ` for ${section.label}` : ""}.`, "Already holds it");
       }
@@ -391,8 +408,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         className: klass?.name ?? null,
         subjectId: subject?.id ?? null,
         subject: subject?.name ?? null,
-        classIds: classes.map((x) => x.id),
-        classNames: classes.map((x) => x.name),
+        classIds: k.scope === "classes" ? classes.map((x) => x.id) : [],
+        classNames: k.scope === "classes" ? classes.map((x) => x.name) : [],
         forClasses: k.scope === "classes",
         from: day,
       });

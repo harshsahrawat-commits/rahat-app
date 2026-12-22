@@ -134,14 +134,19 @@ export function whereWords(w: { section: string | null; className: string | null
   ];
 }
 
-export const ResponsibilityGive = z.object({
-  code: Code,
-  responsibility: Responsibility,
-  staffId: Id,
-  person: Person,
-  ...Where,
-  from: Day,
-});
+export const ResponsibilityGive = z
+  .object({
+    code: Code,
+    responsibility: Responsibility,
+    staffId: Id,
+    person: Person,
+    ...Where,
+    from: Day,
+  })
+  // A job given for Classes is read from classIds alone, where none means the
+  // whole school: a Class, Section or subject kept beside it would be lost, and
+  // the card would reach the whole school (#1557).
+  .refine((r) => !r.forClasses || (r.classId === null && r.sectionId === null && r.subjectId === null), { message: "a job given for Classes takes only its Classes" });
 export type ResponsibilityGive = z.infer<typeof ResponsibilityGive>;
 
 const heldWords = (r: Pick<ResponsibilityGive, "responsibility" | "section" | "className" | "subject" | "classNames" | "forClasses">) => {

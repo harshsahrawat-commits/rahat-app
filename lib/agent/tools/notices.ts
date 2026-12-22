@@ -261,6 +261,12 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
         chosen.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
         targets = chosen.map((o) => o.id);
         labels = chosen.map((o) => o.label);
+      } else if (to.length > 0) {
+        // A name dropped here would send the notice to everyone, and a notice can't be taken back (#1557).
+        return {
+          output: { notProposed: `${copy.kinds[audience]} takes no names, and "${to.join(", ")}" was named. If it is for those only, use the audience that names them; if for everyone, send to as [].`, mayWriteTo: kinds.map(kindWords) },
+          line: "Which ones?",
+        };
       }
 
       const reach = await reads.reach(ctx, audience, targets);

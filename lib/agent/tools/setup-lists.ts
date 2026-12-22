@@ -155,6 +155,8 @@ export function setupListTools(ctx: StaffToolContext, reads: SetupListReads = RE
       const no = notTheAdmin(ctx);
       if (no) return no;
       if (a.what === "usual_classes") {
+        // The usual list is read from from and to alone: names dropped here would add all of it (#1557).
+        if (a.classNames?.length) return not("Ask the admin for the first and last Class of the usual list to add, and give them in from and to.", "Which part of the list?");
         const [classes, schoolWord] = await Promise.all([reads.classes(ctx), reads.classWord(ctx)]);
         const word = a.word ?? schoolWord;
         if (!a.numbers) {
@@ -181,6 +183,8 @@ export function setupListTools(ctx: StaffToolContext, reads: SetupListReads = RE
         return card(ADD_USUAL_CLASSES_TOOL, SETUP_LIST_TITLES.addUsualClasses(names.length), p.data, false, `add ${listed(names, 3)}`);
       }
 
+      // from and to are the usual list's: dropped here, the card would give every Class Sections (#1557).
+      if ((a.from || a.to) && !a.classNames?.length) return not("Ask the admin which Classes get the Sections, and name each in classNames.", "Which Classes?");
       const [all, classes] = await Promise.all([reads.sessions(ctx), reads.classes(ctx)]);
       const s = sessionNamed(all, a.session);
       if (!("id" in s)) return s;
