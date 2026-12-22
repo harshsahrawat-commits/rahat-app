@@ -1003,13 +1003,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -1433,13 +1433,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -1523,17 +1523,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -1865,13 +1865,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -2295,13 +2295,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -2460,17 +2460,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -2804,13 +2804,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -3234,13 +3234,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -3419,17 +3419,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -3763,13 +3763,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -4193,13 +4193,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -4378,17 +4378,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -4762,13 +4762,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -5192,13 +5192,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -5392,17 +5392,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -5757,13 +5757,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -6187,13 +6187,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -6377,17 +6377,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -6734,13 +6734,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -7164,13 +7164,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -7349,17 +7349,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -7768,13 +7768,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -8198,13 +8198,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -8376,17 +8376,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -8773,13 +8773,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -9203,13 +9203,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -9391,17 +9391,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -9833,13 +9833,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -10263,13 +10263,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -10461,17 +10461,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -10874,13 +10874,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -11304,13 +11304,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -11489,17 +11489,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -11842,13 +11842,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -12272,13 +12272,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -12457,17 +12457,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -12890,13 +12890,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -13296,13 +13296,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -13589,17 +13589,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -13781,13 +13781,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -14211,13 +14211,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -14396,17 +14396,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -14748,13 +14748,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -15178,13 +15178,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -15363,17 +15363,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -15807,13 +15807,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -16237,13 +16237,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -16442,17 +16442,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -16870,13 +16870,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -17300,13 +17300,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -17485,17 +17485,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -17918,13 +17918,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -18348,13 +18348,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -18533,17 +18533,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -18925,13 +18925,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -19355,13 +19355,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -19540,17 +19540,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -19928,13 +19928,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -20358,13 +20358,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -20543,17 +20543,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -20951,13 +20951,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -21381,13 +21381,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -21571,17 +21571,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -21994,13 +21994,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -22424,13 +22424,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -22609,17 +22609,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -23026,13 +23026,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -23456,13 +23456,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -23641,17 +23641,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -24061,13 +24061,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -24491,13 +24491,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -24691,17 +24691,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -25049,13 +25049,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -25479,13 +25479,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -25664,17 +25664,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -26047,13 +26047,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -26477,13 +26477,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -26662,17 +26662,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -27050,13 +27050,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -27480,13 +27480,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -27665,17 +27665,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -28050,13 +28050,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -28480,13 +28480,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -28685,17 +28685,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -29048,13 +29048,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -29478,13 +29478,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -29658,17 +29658,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -30054,13 +30054,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -30474,13 +30474,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -30599,17 +30599,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -31011,13 +31011,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -31431,13 +31431,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -31566,17 +31566,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -32006,13 +32006,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -32426,13 +32426,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -32551,17 +32551,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -32904,13 +32904,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -33324,13 +33324,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -33444,17 +33444,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -33785,13 +33785,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -34205,13 +34205,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -34335,17 +34335,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -34665,13 +34665,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -35085,13 +35085,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -35215,17 +35215,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -35573,13 +35573,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -35993,13 +35993,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -36113,17 +36113,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -36508,13 +36508,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -36928,13 +36928,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -37053,17 +37053,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -37428,13 +37428,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -37848,13 +37848,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -37976,17 +37976,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -38338,13 +38338,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -38758,13 +38758,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -38888,17 +38888,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -39213,13 +39213,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -39633,13 +39633,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -39758,17 +39758,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -40113,13 +40113,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -40533,13 +40533,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -40658,17 +40658,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -41032,13 +41032,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -41462,13 +41462,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -41577,17 +41577,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -41945,13 +41945,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -42375,13 +42375,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -42480,17 +42480,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -42938,13 +42938,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -43350,13 +43350,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -43583,17 +43583,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -43758,43 +43758,43 @@
     {
      "kind": "link",
      "computed": "${side.page}?view=done",
-     "at": "components/app/YourChats.tsx:276",
+     "at": "components/app/YourChats.tsx:277",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${side.page}?view=scheduled",
-     "at": "components/app/YourChats.tsx:288",
+     "at": "components/app/YourChats.tsx:289",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${side.page}?view=reminders",
-     "at": "components/app/YourChats.tsx:300",
+     "at": "components/app/YourChats.tsx:301",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:245",
+     "at": "components/app/YourChats.tsx:246",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:270",
+     "at": "components/app/YourChats.tsx:271",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "screen"
     },
     {
@@ -43837,13 +43837,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -44358,17 +44358,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -44683,13 +44683,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -45113,13 +45113,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -45218,17 +45218,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -45567,13 +45567,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -45997,13 +45997,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -46127,17 +46127,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -46438,13 +46438,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -46868,13 +46868,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -46993,17 +46993,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -47324,13 +47324,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -47754,13 +47754,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -47879,17 +47879,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -48195,13 +48195,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -48625,13 +48625,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -48740,17 +48740,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -49072,13 +49072,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -49502,13 +49502,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -49627,17 +49627,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -49953,13 +49953,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -50383,13 +50383,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -50513,17 +50513,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -50839,13 +50839,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -51269,13 +51269,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -51399,17 +51399,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -51725,13 +51725,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -52155,13 +52155,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -52300,17 +52300,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -52606,13 +52606,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -53036,13 +53036,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -53166,17 +53166,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -53488,13 +53488,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -53918,13 +53918,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -54043,17 +54043,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -54371,13 +54371,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -54801,13 +54801,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -54926,17 +54926,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -55338,13 +55338,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -55768,13 +55768,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -55908,17 +55908,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -56215,13 +56215,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -56645,13 +56645,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -56770,17 +56770,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -57096,13 +57096,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -57526,13 +57526,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -57656,17 +57656,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -57988,13 +57988,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -58418,13 +58418,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -58548,17 +58548,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -58894,13 +58894,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -59324,13 +59324,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -59444,17 +59444,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -59774,13 +59774,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -60204,13 +60204,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -60324,17 +60324,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -60670,13 +60670,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -61100,13 +61100,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -61205,17 +61205,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -61585,13 +61585,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -62015,13 +62015,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -62128,17 +62128,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -62526,13 +62526,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -62956,13 +62956,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -63064,17 +63064,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -63457,13 +63457,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -63887,13 +63887,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -63985,17 +63985,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -64330,13 +64330,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -64760,13 +64760,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -64858,17 +64858,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -65251,13 +65251,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -65681,13 +65681,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -65794,17 +65794,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -66143,13 +66143,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -66573,13 +66573,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -66671,17 +66671,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -67003,13 +67003,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -67433,13 +67433,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -67546,17 +67546,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -67878,13 +67878,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -68298,13 +68298,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -68476,17 +68476,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -68847,13 +68847,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -69277,13 +69277,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -69407,17 +69407,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -69747,13 +69747,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -70177,13 +70177,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -70287,17 +70287,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -70657,13 +70657,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -71087,13 +71087,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -71197,17 +71197,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -71538,13 +71538,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -71968,13 +71968,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -72073,17 +72073,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -72453,13 +72453,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -72883,13 +72883,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -73008,17 +73008,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -73339,13 +73339,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -73769,13 +73769,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -73879,17 +73879,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -74205,13 +74205,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -74635,13 +74635,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -74740,17 +74740,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -75101,13 +75101,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -75531,13 +75531,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -75597,6 +75597,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -75676,17 +75681,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -75827,11 +75832,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -76020,13 +76020,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -76450,13 +76450,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -76568,17 +76568,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -76952,13 +76952,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -77382,13 +77382,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -77497,17 +77497,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -77900,13 +77900,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -78330,13 +78330,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -78463,17 +78463,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -78962,13 +78962,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -79392,13 +79392,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -79530,17 +79530,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -80113,13 +80113,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -80543,13 +80543,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -80668,17 +80668,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -81013,13 +81013,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -81443,13 +81443,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -81553,17 +81553,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -81985,13 +81985,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -82415,13 +82415,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -82533,17 +82533,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -82903,13 +82903,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -83323,13 +83323,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -83438,17 +83438,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -83790,13 +83790,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -84210,13 +84210,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -84325,17 +84325,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -84830,13 +84830,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -85224,13 +85224,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -85327,17 +85327,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "screen"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "screen"
     },
     {
@@ -85805,13 +85805,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -86235,13 +86235,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -86355,17 +86355,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -86721,13 +86721,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -87151,13 +87151,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -87256,17 +87256,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -87539,21 +87539,33 @@
    ],
    "links": [
     {
-     "kind": "assign",
-     "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:86",
+     "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "boxHref(slug, next, back)",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:104",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:99",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:100",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:70",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:81",
      "from": "screen"
     },
     {
@@ -87589,13 +87601,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -88019,13 +88031,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -88039,17 +88051,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:66",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:104",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:35",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:43",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:92",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:103",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -88129,17 +88151,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -88321,22 +88343,17 @@
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
      "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
-     "from": "layout"
     }
    ],
    "actions": [
     {
      "action": "remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:26",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:36",
      "from": "screen"
     },
     {
      "action": "remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:26",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:36",
      "from": "screen"
     },
     {
@@ -88423,9 +88440,21 @@
    "links": [
     {
      "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students/${r.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/remarks/RosterTable.tsx:68",
+     "at": "app/[school]/remarks/RosterTable.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -88435,7 +88464,7 @@
     {
      "kind": "link",
      "computed": "r.href",
-     "at": "app/[school]/remarks/RosterTable.tsx:77",
+     "at": "app/[school]/remarks/RosterTable.tsx:83",
      "from": "screen"
     },
     {
@@ -88481,13 +88510,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -88911,13 +88940,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -88937,6 +88966,11 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/remarks/groups/[groupId]/page.tsx:27",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -89016,17 +89050,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -89207,11 +89241,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -89300,6 +89329,18 @@
    "links": [
     {
      "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/remarks/sections/${s.id}",
      "pattern": "/*/remarks/sections/*",
      "at": "app/[school]/remarks/page.tsx:83",
@@ -89371,13 +89412,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -89801,13 +89842,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -89842,6 +89883,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -89921,17 +89967,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -90107,11 +90153,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -90200,9 +90241,21 @@
    "links": [
     {
      "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students/${r.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/remarks/RosterTable.tsx:68",
+     "at": "app/[school]/remarks/RosterTable.tsx:74",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -90212,7 +90265,7 @@
     {
      "kind": "link",
      "computed": "r.href",
-     "at": "app/[school]/remarks/RosterTable.tsx:77",
+     "at": "app/[school]/remarks/RosterTable.tsx:83",
      "from": "screen"
     },
     {
@@ -90258,13 +90311,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -90688,13 +90741,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -90714,6 +90767,11 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/remarks/sections/[sectionId]/page.tsx:34",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -90793,17 +90851,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -90984,11 +91042,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],
@@ -91126,13 +91179,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -91556,13 +91609,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -91679,17 +91732,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -92019,13 +92072,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -92449,13 +92502,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -92569,17 +92622,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -92876,13 +92929,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -93306,13 +93359,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -93414,17 +93467,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -93759,13 +93812,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -94189,13 +94242,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -94294,17 +94347,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -94630,13 +94683,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -95060,13 +95113,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -95175,17 +95228,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -95556,13 +95609,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -95986,13 +96039,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -96096,17 +96149,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -96395,7 +96448,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:312",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:321",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -96455,13 +96508,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -96875,13 +96928,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -96945,22 +96998,22 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:220",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:225",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:109",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:181",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:186",
      "from": "screen"
     },
     {
      "gate": "registersIKeep",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:87",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:92",
      "from": "screen"
     },
     {
@@ -97020,17 +97073,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -97368,13 +97421,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -97798,13 +97851,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -97911,17 +97964,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -98246,13 +98299,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -98676,13 +98729,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -98806,17 +98859,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -99131,13 +99184,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -99561,13 +99614,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -99671,17 +99724,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -99992,13 +100045,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -100422,13 +100475,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -100542,17 +100595,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -100904,13 +100957,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -101324,13 +101377,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -101454,17 +101507,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -101767,7 +101820,7 @@
     {
      "kind": "link",
      "computed": "change",
-     "at": "app/[school]/remarks/ChildRemarks.tsx:31",
+     "at": "app/[school]/remarks/ChildRemarks.tsx:34",
      "from": "screen"
     },
     {
@@ -101775,7 +101828,7 @@
      "written": "/${school}/remarks/children/${studentId}?back=${back}",
      "via": "write",
      "pattern": "/*/remarks/children/*",
-     "at": "app/[school]/remarks/ChildRemarks.tsx:63",
+     "at": "app/[school]/remarks/ChildRemarks.tsx:66",
      "from": "screen",
      "targets": [
       "/[school]/remarks/children/[studentId]"
@@ -101920,13 +101973,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -102350,13 +102403,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -102488,17 +102541,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -103029,13 +103082,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -103449,13 +103502,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -103564,17 +103617,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -103922,13 +103975,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -104352,13 +104405,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -104462,17 +104515,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -104802,13 +104855,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -105232,13 +105285,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -105362,17 +105415,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -105710,13 +105763,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -106140,13 +106193,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -106290,17 +106343,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -106737,13 +106790,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -107167,13 +107220,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -107290,17 +107343,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -107845,13 +107898,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -108275,13 +108328,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -108390,17 +108443,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -108886,13 +108939,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -109316,13 +109369,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -109357,6 +109410,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -109436,17 +109494,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -109623,11 +109681,6 @@
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
      "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
-     "from": "layout"
     }
    ],
    "actions": [
@@ -109779,13 +109832,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -110209,13 +110262,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -110332,17 +110385,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -110658,13 +110711,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -111088,13 +111141,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -111188,17 +111241,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -111574,13 +111627,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -112004,13 +112057,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -112104,17 +112157,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -112444,13 +112497,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -112874,13 +112927,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     },
     {
@@ -112984,17 +113037,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:165",
+     "at": "app/[school]/information.ts:171",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:225",
+     "at": "app/[school]/information.ts:233",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:214",
+     "at": "app/[school]/information.ts:222",
      "from": "layout"
     },
     {
@@ -113692,13 +113745,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -113752,13 +113805,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -113926,43 +113979,43 @@
     {
      "kind": "link",
      "computed": "${side.page}?view=done",
-     "at": "components/app/YourChats.tsx:276",
+     "at": "components/app/YourChats.tsx:277",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${side.page}?view=scheduled",
-     "at": "components/app/YourChats.tsx:288",
+     "at": "components/app/YourChats.tsx:289",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "${side.page}?view=reminders",
-     "at": "components/app/YourChats.tsx:300",
+     "at": "components/app/YourChats.tsx:301",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:245",
+     "at": "components/app/YourChats.tsx:246",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "side.page",
-     "at": "components/app/YourChats.tsx:270",
+     "at": "components/app/YourChats.tsx:271",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "screen"
     },
     {
@@ -114089,13 +114142,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -114495,13 +114548,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -114543,13 +114596,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -114844,13 +114897,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -114922,13 +114975,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -115223,13 +115276,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -115301,13 +115354,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -115602,13 +115655,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -115680,13 +115733,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -115981,13 +116034,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -116059,13 +116112,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -116360,13 +116413,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -116438,13 +116491,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -116751,13 +116804,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -116829,13 +116882,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -117124,13 +117177,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -117202,13 +117255,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -117507,13 +117560,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -117585,13 +117638,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -117886,13 +117939,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -117964,13 +118017,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -118262,13 +118315,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -118340,13 +118393,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -118700,13 +118753,13 @@
     {
      "kind": "assign",
      "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "chatsHref",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "from": "layout"
     },
     {
@@ -118748,13 +118801,13 @@
     {
      "kind": "link",
      "computed": "link.href",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "from": "layout"
     },
     {
      "kind": "assign",
      "computed": "event.href",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "from": "layout"
     }
    ],
@@ -119953,7 +120006,7 @@
     {
      "kind": "link",
      "computed": "s.caseHref",
-     "at": "app/team/page.tsx:60",
+     "at": "app/team/page.tsx:63",
      "from": "screen"
     },
     {
@@ -120075,6 +120128,16 @@
     }
    ],
    "actions": [
+    {
+     "action": "fit-team.answerFitRequestAsTeam",
+     "at": "app/team/FitAnswerForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "fit-team.FitTeamField",
+     "at": "app/team/FitAnswerForm.tsx:12",
+     "from": "screen"
+    },
     {
      "action": "feedback-review.answerFeedbackGroup",
      "at": "app/team/ReviewForms.tsx:13",

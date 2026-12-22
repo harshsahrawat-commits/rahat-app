@@ -2,7 +2,7 @@
 purpose: How Fit my school works, the admin's page for asking Rahat in her own words to change how Rahat works for her school, and where each part is kept
 read_when: Changing Fit my school, its requests or the Rahat team's answers to them, or anything that lets Rahat propose a change to a school from free words
 kind: living
-verified: 2026-12-22 at 5d4bf2c
+verified: 2026-12-22 at 9991960
 ---
 # Fit my school
 
@@ -43,6 +43,10 @@ Rahat answers these at once with Not possible, never sends them to the team, and
 
 Any other rule can be changed for one school: asking that Mr Amit take 5-A's attendance register every morning goes to the Rahat team, not Not possible.
 
+## What the Rahat team sees
+
+On the team's home, `/team`, between the schools and Feedback and ideas, **Fit my school requests** lists every school's requests with who sent them ("Anita Admin Test, Dev School"), her words, Rahat's reading (its words, the protective rule, its cards and where each stands) and everything said so far. Those waiting for the team come first, the soonest due first, with "Answer by 8 AM on 23 December" or, once that has passed, "Late: the answer was due by …", counted from when the request last came to the team, as on her page. Then the requests the team still holds (being prepared, or planned), newest first, and beside them the 50 newest of the rest. On a request with the team, being prepared or planned, the team picks **Question**, **Planned**, **Not possible** or **Ready** (the plan's name for preparing it), writes a message and presses **Send**; the database takes nothing else, and no answer changes a setting.
+
 ## How Rahat reads a request
 
 `readFitRequest` (`app/actions/fit.ts`) runs straight after Send, under the admin's own sign-in, through the same Rahat bar agent as a question in the bar (`lib/fit/reading.ts`, `runReading`), as a chat of its own titled "Fit my school: …". It is not a new use of a model: it is the bar's agent and its default model (the coordinator, 22 December 2026, for the owner's rule that each new use is decided by him).
@@ -58,13 +62,12 @@ Any other rule can be changed for one school: asking that Mr Amit take 5-A's att
 | --- | --- |
 | Requests and answers | `fit_requests` and `fit_request_answers`, migration `20261223010000_fit_my_school.sql`; only the school's admin reads them (`is_admin`), and nobody writes them except through the functions below |
 | The admin's functions | `send_fit_request` (twenty a day in India's day, the same Send key writes nothing new), `withdraw_fit_request`, `answer_fit_question`, `fit_request_read`, `fit_reading_failed` |
-| The Rahat team's | `team_fit_requests()` and `team_answer_fit_request()`; the team's screen on `/team` comes next |
+| The Rahat team's | `team_fit_requests()` and `team_answer_fit_request()`, behind `is_rahat_team()`; the list on the team's home `/team`, between the schools and Feedback and ideas (`app/team/FitRequests.tsx`, read 1,000 rows at a time in `app/team/fit-read.ts` so the longest-waiting requests never drop off, its words and order in `app/team/fit-view.ts`, the answer in `app/team/FitAnswerForm.tsx` and `app/actions/fit-team.ts`) |
 | The side menu's row | `components/app/SideMenu.tsx`, `MENU_COPY.fit`; `habits_suggest_links()` and `MENU_PLACES` hold `/fit` so Rahat never suggests it as a Quick link |
 | The page's words and rules | `lib/fit/words.ts`, `lib/fit/rules.ts` (the 8 AM answer time), `lib/fit/read.ts` |
-| Tests | `supabase/rls.integration.test.ts` ("Fit my school: …"), `lib/fit/*.test.ts`, `app/actions/fit.test.ts` |
+| Tests | `supabase/rls.integration.test.ts` ("Fit my school: …"), `lib/fit/*.test.ts`, `app/actions/fit.test.ts`, `app/actions/fit-team.test.ts`, `app/team/fit-view.test.ts`; journey 13 walks a request to the team and back (`journeys/team.journey.ts`) |
 
 ## Not built yet
 
-- The Rahat team's list and answers on `/team` (the database half is built).
 - One line in "For your information" for the person a change is about, such as Mr Amit, when it comes into force.
 - Rahat's own nightly first pass over the team's list, once its model is agreed with the owner.

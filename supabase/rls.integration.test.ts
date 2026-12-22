@@ -90,7 +90,7 @@ import { isCbse } from "../lib/attendance-rules/setup";
 import { reviewView } from "../app/team/review-view";
 import { ANSWERS } from "../app/team/review-copy";
 import { forSaving } from "../lib/feedback/clock";
-import { needsReading, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
+import { needsReading, teamMayAnswer, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
 import { FIT_STATES } from "../lib/fit/words";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
@@ -18309,7 +18309,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     }, testLimit(20000));
 
-    it("checks the words and the subject; one open remark per writer, child and subject; the same key writes one remark", async () => {
+    it("checks the words and the subject, and the same key writes one remark; a second remark on the same child and subject is written too (Harsh, 5 December 2026, audit F-267, in place of one open remark each)", async () => {
       await inTx(async (as) => {
         await as(TPRI);
         expect(await writeHint(s.stuPriA, { body: "   " })).toBe("remark_body");
@@ -18328,11 +18328,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ),
         );
         expect(row).toEqual({ n: 1999, writer_name: "tpri", shared_at: null });
-        // A second remark on the same child and subject is refused; one about
-        // the child as a whole is a different remark.
-        expect(await writeHint(s.stuPriA, { subject: s.subjS1 })).toBe("remark_exists");
+        // A second remark on the same child and subject is written, and so is a
+        // second about the child as a whole: a teacher notes how the child is
+        // doing through the term (Harsh, 5 December 2026, audit F-267; until
+        // 20261223025000 these were refused with remark_exists).
+        expect(await writeHint(s.stuPriA, { subject: s.subjS1 })).toBe("no error");
         expect(await writeHint(s.stuPriA)).toBe("no error");
-        expect(await writeHint(s.stuPriA)).toBe("remark_exists");
+        expect(await writeHint(s.stuPriA)).toBe("no error");
       });
     });
 
@@ -18474,6 +18476,68 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const [uid, student] of [[GPAR2, s.stuPriA], [GPAR3, s.stuSec], [TPRI, s.stuPriA], [P1, s.stuPriA]] as const) {
           expect(await rows(uid, student), uid).toEqual([]);
         }
+      });
+    });
+
+    describe("several dated remarks about a child in one subject (Harsh, 5 December 2026, audit F-267; 20261223025000)", () => {
+      /** Inside inTx: Mrs Sharma (TPRI, Class teacher of 3-A and its English teacher) writes about Aarav's (Pri A's) English on 10 and 17 December. */
+      async function twoRemarks(as: (uid: string | null) => Promise<void>): Promise<{ first: string; second: string }> {
+        await makeClassTeacher(TPRI, s.secPriA);
+        await as(TPRI);
+        const first = await write(s.stuPriA, { subject: s.subjS1, body: "Reads aloud with more confidence than in November." });
+        const second = await write(s.stuPriA, { subject: s.subjS1, body: "Finished the class reader and retold it in her own words." });
+        // The day each was written, as if on those Thursdays: on the owner
+        // connection, past the guard that keeps written_at as it was.
+        await as(null);
+        await client.query("alter table remarks disable trigger remarks_guard");
+        await client.query("update remarks set written_at = '2026-12-10T05:30:00Z' where id = $1", [first]);
+        await client.query("update remarks set written_at = '2026-12-17T05:30:00Z' where id = $1", [second]);
+        await client.query("alter table remarks enable trigger remarks_guard");
+        return { first, second };
+      }
+
+      it("Mrs Sharma (teacher; Class teacher of 3-A) writes a remark about Aarav's English on Thursday 10 December and another on Thursday 17 December: both stay, each with its date", async () => {
+        await inTx(async (as) => {
+          const { first, second } = await twoRemarks(as);
+          await as(TPRI);
+          const mine = async () =>
+            (
+              await client.query<{ id: string; day: string; body: string; open: boolean }>(
+                `select id, (written_at at time zone 'Asia/Kolkata')::date::text as day, body, shared_at is null as open
+                   from remarks where student_id = $1 and subject_id = $2 order by written_at`,
+                [s.stuPriA, s.subjS1],
+              )
+            ).rows;
+          expect(await mine()).toEqual([
+            { id: first, day: "2026-12-10", body: "Reads aloud with more confidence than in November.", open: true },
+            { id: second, day: "2026-12-17", body: "Finished the class reader and retold it in her own words.", open: true },
+          ]);
+          // Each is her own to change or delete, without touching the other.
+          expect(await hintFrom("select change_remark($1, 'Reads aloud with much more confidence.')", [first])).toBe("no error");
+          expect((await mine()).map((r) => [r.day, r.body])).toEqual([
+            ["2026-12-10", "Reads aloud with much more confidence."],
+            ["2026-12-17", "Finished the class reader and retold it in her own words."],
+          ]);
+        });
+      });
+
+      it("when Mrs Sharma shares them after the parent-teacher meeting, Aarav's mother (parent) reads both, each with its date, in the order they were written", async () => {
+        await inTx(async (as) => {
+          const { first, second } = await twoRemarks(as);
+          await as(TPRI);
+          expect(await shareSection(s.secPriA)).toBe(2);
+          await as(GPAR);
+          const rows = (
+            await client.query<{ remark_id: string; subject: string | null; day: string }>(
+              "select remark_id, subject, (written_at at time zone 'Asia/Kolkata')::date::text as day from parent_child_remarks($1)",
+              [s.stuPriA],
+            )
+          ).rows;
+          expect(rows).toEqual([
+            { remark_id: first, subject: "English", day: "2026-12-10" },
+            { remark_id: second, subject: "English", day: "2026-12-17" },
+          ]);
+        });
       });
     });
 
@@ -39322,6 +39386,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
 
     it("Mrs Sharma (teacher; Class teacher of 3-A) already has Casual leave approved in the next leave year: Mrs Rao's (admin) change waits until the year after it, so that leave keeps the full year and the 12 days it was counted in", async () => {
+      // Its session as seeded (1 April to 31 March): one stretched past 31 March overlaps the next leave year (#1686).
+      keepYear();
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
@@ -49435,9 +49501,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const herUid = randomUUID();
       const hisUid = randomUUID();
       const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
-      const made: { her?: string; him?: string; period?: string } = {};
+      const made: { her?: string; him?: string; period?: string; endsOn?: string } = {};
       try {
         const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        // Her lesson must still run after the last day saved (today and 40 days), so the year is stretched as inTx
+        // stretches it (#1686): committed, because the other connection reads it, and put back below.
+        const endsOn = one(await client.query<{ d: string }>("select ends_on::text as d from academic_sessions where id = $1", [s.sess1])).d;
+        if (endsOn < addDays(today, 120)) {
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, addDays(today, 120)]);
+          await client.query("commit");
+          made.endsOn = endsOn;
+        }
         await addStaff(herUid, S1, "teacher", `np-race-her-${tag}`);
         await addStaff(hisUid, S1, "teacher", `np-race-him-${tag}`);
         made.her = await staffOf(herUid);
@@ -49489,6 +49565,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("delete from lessons where period_id = $1", [made.period]);
           await client.query("delete from timetable_periods where id = $1", [made.period]);
         }
+        if (made.endsOn) await client.query("update academic_sessions set ends_on = $2::date where id = $1", [s.sess1, made.endsOn]);
         await client.query("delete from events where id > $1", [lastEvent]);
         await client.query("delete from staff where user_id = any($1::uuid[])", [[herUid, hisUid]]);
         await client.query("delete from auth.users where id = any($1::uuid[])", [[herUid, hisUid]]);
@@ -58184,6 +58261,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(reading, `reading when ${state}`).toBe(withTheTeam(state) ? "no error" : "fit_not_open");
           // The page asks Rahat to read a request only when the database will keep the reading.
           if (needsReading({ state, readings: 0, answers: 0 })) expect(reading, `needsReading when ${state}`).toBe("no error");
+        }
+      });
+    });
+
+    it("the Rahat team's list offers its answer on exactly the requests the database lets the team answer", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        await makeTeam(as);
+        for (const state of FIT_STATES) {
+          await client.query("savepoint fit_state");
+          try {
+            await as(null);
+            await client.query("update fit_requests set state = $2 where id = $1", [id, state]);
+            await as(TEAM);
+            const answered = await hintFrom("select team_answer_fit_request($1, 'planned', 'We will build it in January.')", [id]);
+            expect(answered, `the team's answer when ${state}`).toBe(teamMayAnswer(state) ? "no error" : "fit_not_open");
+          } finally {
+            await client.query("rollback to savepoint fit_state");
+          }
         }
       });
     });
