@@ -174,6 +174,7 @@ const SHORT = {
   "/[school]/messages/new": "New message",
   "/[school]/messages/[requestId]": "A conversation",
   "/parent/notices": "Notices (parent)",
+  "/parent/fees": "Fees (parent)",
   "/parent/notices/[noticeId]": "A notice, for a parent",
   "/parent/messages": "Messages (parent)",
   "/parent/messages/new": "New message, for a parent",
