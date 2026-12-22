@@ -73,6 +73,9 @@
 -- nobody is below the 40% pass mark (35, 37, 48 of 50) and one with a child
 -- below it, one exactly on it and one above (12, 20, 45 of 50). A sixth child,
 -- Ishaan Test, is admitted into Class IV but "Not placed in a Section" yet.
+-- Dev School keeps fees in Rahat (step 11): tuition every month, due on the
+-- 1st, ₹4,000 for Class IV and ₹5,000 for Class VIII, paid by UPI to the
+-- made-up UPI ID devschool@okaxis; nothing is paid yet, so every child owes.
 -- Every person's name ends in "Test". None of it describes a real person or school.
 --
 -- What never belongs in this file: schema (that is a migration) or real data
@@ -298,6 +301,14 @@ begin
   update auth.users
      set encrypted_password = extensions.crypt('rahat-team-local', extensions.gen_salt('bf', 10))
    where id = team_user_id;
+  -- And an authenticator app already set up, the team's second step after the
+  -- password (#1003, Harsh, 21 December 2026), with a made-up key that exists
+  -- nowhere else (README, "Local sign-in"): any authenticator app given the
+  -- key RAHATTEAMLOCALAPPSECRETONLYTEST2 shows the codes, and the user
+  -- journeys work them out from it (journeys/kit.ts). Written as Supabase's
+  -- sign-in service writes one once its first code is typed.
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+  values (gen_random_uuid(), team_user_id, 'Rahat', 'totp', 'verified', 'RAHATTEAMLOCALAPPSECRETONLYTEST2', now(), now());
   insert into public.onboarding_cases (school_id) values (dev_school_id);
 
   -- 4. The school's structure (step 3): the session, which the trigger
@@ -778,5 +789,35 @@ begin
       );
     end loop;
   end loop;
+end
+$$;
+
+-- 11. Fees (docs/fees.md; the fees plan, 21 December 2026): Dev School keeps
+--     fees in Rahat, so Accounts, the admin, the principal and Pooja Parent
+--     Test have something to work with (journey 18). Tuition every month of
+--     the session, due on the 1st: ₹4,000 a month for Class IV and ₹5,000
+--     for Class VIII. Families may pay by UPI to devschool@okaxis, a made-up
+--     UPI ID no bank holds. No payment is recorded, so every child owes from
+--     April, and "Fees not paid" lists them (each child is a family of their
+--     own: only Aarav Test has a parent on record). Every amount is made up.
+do $$
+declare
+  s uuid;
+  session uuid;
+  plan uuid;
+  tuition uuid;
+begin
+  select id, current_session_id into strict s, session from public.schools where slug = 'dev-school';
+  insert into public.school_modules (school_id, module_key) values (s, 'fees');
+  insert into public.fee_plans (school_id, session_id, concessions_combine) values (s, session, 'larger') returning id into plan;
+  insert into public.fee_heads (school_id, plan_id, name, charged_by, months, due_day, sort_order)
+  values (s, plan, 'Tuition', 'class', '{1,2,3,4,5,6,7,8,9,10,11,12}', 1, 1)
+  returning id into tuition;
+  insert into public.fee_rates (school_id, head_id, class_level_id, amount)
+  select s, tuition, cl.id, v.amount
+    from (values ('Class IV', 4000), ('Class VIII', 5000)) as v(class_name, amount)
+    join public.class_levels cl on cl.school_id = s and cl.name = v.class_name;
+  insert into public.fee_pay_settings (school_id, upi_on, upi_id, upi_name)
+  values (s, true, 'devschool@okaxis', 'Dev School');
 end
 $$;

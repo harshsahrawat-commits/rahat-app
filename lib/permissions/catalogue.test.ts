@@ -192,7 +192,7 @@ describe("the permission catalogue", () => {
       "pupils.place",
       "documents.capture",
       "tasks.review",
-      "fees.manage",
+      // fees.manage left this list when payments were built (docs/fees.md, part 4).
       "transport.manage",
       "library.manage",
     ]);

@@ -1,8 +1,8 @@
 ---
-purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
-read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_child_months() or fee_school_months(), the tick fees.manage, or any fees screen
+purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
+read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-21 at 96fd3ef
+verified: 2026-12-22 at e8baf77
 ---
 # Fees
 
@@ -45,22 +45,23 @@ whoever keeps fees and the principal. Both refuse anyone else with
 
 | Who | Plan | A child's fees |
 |---|---|---|
-| Accounts, the admin (keep fees) | read, write | read, write choices and concessions |
+| Accounts, the admin (keep fees) | read, write | read, write choices and concessions, record and cancel payments |
 | Principal | read | read any child |
 | The child's Class teacher today | none | read |
 | The child's family | none | read (through `fee_child_months()`) |
 | Anyone else, another school | none | none |
 
 A plan's amounts can be changed during the session, and what each child owes
-follows. Receipts (part 3) will keep their own copy of each amount.
+follows. A payment's lines keep their own copy of each head's name and
+amount (part 3), so a receipt never changes.
 
 ## Part 2: Accounts' fee pages and Fees in the menu (20261222030000)
 
 | Piece | What it does |
 |---|---|
 | Fees in the side menu | A row after Salaries, for whoever keeps fees and the admin while the module is on (`schools_i_keep_fees()`, `app/[school]/menu-reach.ts`); it opens Fees. Migration `20261222030000_fees_in_the_menu.sql` adds `/fees` to the menu's places, so a nightly summary never suggests it as a Quick link. |
-| Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`). "Paid" comes with part 3. |
-| A Section's fees | Its children today in roll order, each with the same three amounts, each opening the child. |
+| Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`), and "Paid so far" (part 8). |
+| A Section's fees | Its children today in roll order, each with the same amounts, each opening the child. |
 | A child's fees | `fee_child_months()` month by month and head by head; the child's choices (a bus band from a month, until a month or open) and concessions, added and removed (`app/actions/fees-child.ts`). |
 | Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces (`app/actions/fees-plan.ts`). |
 
@@ -73,12 +74,202 @@ load: Next.js 15.5 can leave a long page unredrawn after a save (#252), so
 any page whose saves send it back to itself uses it until the move to
 Next.js 16.
 
+## Part 3: payments and receipts (20261222100000)
+
+On 21 December Mr Arun records Sunita Mehta's ₹21,000 cheque for Kabir's
+October to December. Rahat numbers the receipt NGPS/FR/2026-27/0001, head by
+head and month by month, and the family has it in Documents once it is
+printed. When the bank returns the cheque, Mr Arun marks it returned: Rahat
+numbers a cancellation, NGPS/FC/2026-27/0001, which replaces the receipt, so
+the receipt reads "Replaced by" it for staff, the family and the check page,
+and is never erased. Those months are owed again.
+
+| Piece | What it holds |
+|---|---|
+| `fee_payments` | A payment for a child and session: the day received (today or up to a year before), the way (`cash`, `cheque`, `demand_draft`, `upi`, `bank_transfer`, `card`), its reference (needed but for cash and card), who paid ("Received from"), the amount, its receipt, and its standing: `received`, `returned` (the bank returned it; never cash) or `cancelled` (recorded in error, with the reason), with the cancellation. Never deleted; it changes standing once. |
+| `fee_payment_lines` | What it pays: one head and month each, with its own copy of the head's name and the amount. Write-once. A head something was paid against stays in the plan (`fees_head_paid`). |
+| Kinds `fee_receipt` (FR) and `fee_cancellation` (FC) | Issued documents Rahat numbers itself (`fees_issue_start()`), as the transfer package's two are; `documents_kind_code()` and `start_issue()` still refuse them. About a child, from no Workspace document. |
+
+| Function | Who | What it does |
+|---|---|---|
+| `fees_record_payment()` | whoever keeps fees | Records a payment and numbers its receipt. Each line is a head and month the child owes, never more than is still owed after the payments that stand (`fees_pay_too_much`); one payment for a child at a time. |
+| `fees_cancel_payment()` | whoever keeps fees | Marks a standing payment returned or cancelled and numbers its cancellation, which replaces the receipt. |
+| `fees_print_again()` | whoever keeps fees | A receipt or cancellation whose printing failed, ten minutes on, gets a new number; the failed one stays spent, never valid: `fees_receipt_data()` no longer prints it and a trigger (`issued_documents_fees_current`) refuses to file it late (`fees_print_not_due`). |
+| `fees_receipt_data()`, `fees_issue_shown()` | Rahat's server | What a receipt or cancellation prints (the school, the child's name, admission number and Class and Section, the payment and its lines); showing it to the family as soon as it is printed. |
+| `fee_child_months()`, `fee_school_months()` | as part 1 | Also "paid": what stands paid of each line or month. A line paid that is no longer owed (Kabir's bus band ended after his December bus fee was paid) still shows, paid, with nothing due. |
+
+Who reads a payment, its lines, its receipt and cancellation: whoever may see
+the child's fees (`fee_child_readable()`, part 1), and no other member of
+staff. A receipt is not read by everyone who sees the child's details, as a
+report card is: the office and Kabir's English teacher see neither. The
+family reads them in Documents (`parent_child_documents()`) and keeps them
+there even if the school switches fees off, as a paper receipt stays theirs.
+
+## Part 4: recording a payment and its printed receipt
+
+On Kabir's fees page (`/<school>/fees/children/<child>`) Mr Arun sees each
+month's lines with what is due and what stands paid, and Record payment
+lists what is still owed, month by month: he ticks October to December (a
+month's tick ticks its heads), each amount starting at what is still owed,
+watches the total reach ₹21,000, and gives the day, the way, the cheque's
+number and who paid. The database decides everything
+(`fees_record_payment()`); the form (`lib/fees/payment-form.ts`) only says a
+mistake in plain words first, and the button ignores a second press.
+
+Then Rahat's server prints the receipt (`lib/fees/receipts.ts`): it reads
+what the receipt holds (`fees_receipt_data()`), lays it out
+(`lib/fees/receipt-page.ts`: the lines month by month, the total in figures
+and in words the Indian way, the way and reference, who received it), prints
+it in the school's look with the check strip (`printIssue()`), files it
+(`finish_issue()`) and shows it to the family (`fees_issue_shown()`), as the
+transfer package's clock does. A receipt whose printing fails stays numbered
+and unprinted, the payment stands, and Payments offers Print again ten
+minutes on, under a new number. A receipt or cancellation that is printed
+but that the family could not be shown (three tries failed) gets Show family
+beside it under Payments: whoever keeps fees presses it, Rahat's server checks
+that it is a printed fee receipt or cancellation of this child at this school
+(`app/actions/fees-payment.ts`) and shows it (`fees_issue_shown()`). Without
+it the family would never see that receipt, because Print again refuses a
+printed one and the documents' own Show family takes no fee kinds.
+
+Payments lists the session's payments, the newest first, each with its
+receipt to download, its standing, and, while it stands, Returned (not for
+cash: the bank returned it) and Cancel (recorded in error, with the reason),
+which print the cancellation the same way. Removing a fee head something was
+paid against is refused on the Fee plan page in words (`fees_head_paid`).
+The tick "Keep fees" no longer says payments are not built.
+
+## Part 5: paying the school directly (20261222120000)
+
+Mr Arun uploads a picture of NextGen's own UPI QR once: it is a `upi://pay`
+link holding the school's UPI ID (`pa`), its name (`pn`) and, for a bank's
+merchant QR, a merchant code (`mc`) (NPCI UPI Linking Specification 1.6).
+Rahat keeps those three fields, never the picture, and the school's bank
+account for transfers, and Mr Arun switches each way on or off. Sunita taps
+Pay ₹7,000 for Kabir's December: her QR carries the school's UPI ID, ₹7,000
+and the note NG4127-DEC (Kabir's admission number and the month), or she
+sees the account and IFSC and types the same note in the transfer. Then she
+types the bank's reference her app shows (the UTR) and taps "I've paid".
+December now waits for the school to confirm, and no receipt exists. When Mr
+Arun finds the money in the school's bank he confirms it: the payment is
+recorded as in part 3 and its receipt printed. If he cannot find it, he
+marks it Not received: Sunita is told, December is owed again, and no
+receipt is ever made for it.
+
+| Piece | What it holds |
+|---|---|
+| `fee_pay_settings` | One row a school: UPI on or off with its UPI ID, name and merchant code (a QR's 0000 is kept as none, so a merchant code means a merchant QR), and bank transfer on or off with the holder, account number (9 to 18 digits), IFSC and bank. A way switched off keeps what was typed. Neither on: families pay at the window. Read and written only through its two functions. |
+| `fee_pay_claims` | A family's "I've paid": the way (`upi` or `bank_transfer`), the bank's reference (UTR, 6 to 30 letters and digits, kept in capitals without spaces), the note it carried, the day (today or the 30 days before), the amount, who said so and their name, and its standing: `waiting`, `confirmed` (with its payment) or `not_received` (with Accounts' note for the family, if any). One UTR is one payment: it is refused while a claim with it waits or a payment with it stands, recorded at the window or confirmed (`fees_claim_used`), except by the same person for another of their children, so one transfer for Kabir and his sister is two claims; a claim not received, or a payment since returned or cancelled, frees it. A confirmed claim keeps reading confirmed; its payment says whether it still stands. Never deleted; it changes standing once. |
+| `fee_pay_claim_lines` | What it pays: one head and month each, with its own copy of the head's name. Write-once. A head claimed against stays in the plan (`fees_head_paid`). |
+
+| Function | Who | What it does |
+|---|---|---|
+| `fees_set_pay_ways()` | whoever keeps fees | Sets the two ways and their details; a way switched on needs them (`fees_upi_id`, `fees_upi_name`, `fees_upi_code`, `fees_bank_holder`, `fees_bank_account`, `fees_bank_ifsc`, `fees_bank_name`). |
+| `fees_pay_ways()` | whoever keeps fees; whoever may see the given child's fees | Always one row. A family sees a way switched on with its details, and a way switched off with none. |
+| `fees_child_session()` | whoever may see the child's fees | The school's current session, whose fees a family sees and pays: a family cannot read the schools table. |
+| `fees_pay_note()` | whoever may see the child's fees | The note for the months paid: the admission number without spaces and each unbroken run of months, NG4127-DEC, NG4127-OCT-DEC (October to December) or NG4127-OCT+DEC (October and December); a child with no admission number yet is named by the start of their record's id. |
+| `fees_claim_payment()` | the child's own family | "I've paid": only by a way switched on (`fees_pay_off`, `fees_pay_way`), each line a head and month owed and never more than is still owed after the payments that stand and the claims waiting (`fees_pay_too_much`). |
+| `fees_confirm_claim()` | whoever keeps fees | Records the payment with the claim's way, UTR, payer and lines through `fees_record_payment()`, on the day the money reached the school (the family's day if none is given), numbers its receipt and confirms the claim. Months paid another way meanwhile refuse it (`fees_pay_too_much`): Accounts marks it Not received instead. |
+| `fees_claim_not_received()` | whoever keeps fees | Marks a waiting claim not received, with a note for the family if given. |
+| `fee_child_months()`, `fee_school_months()` | as part 1 | Also "waiting": what a family said it paid that waits for the school to confirm. |
+| `fee_family_links()` | whoever keeps fees, the principal | Which child shares a guardian with which (a link the parent denied left out), as two ids, so "Fees not paid" and the principal's tile count families (part 8). Neither reads the links themselves. |
+
+Who reads a claim and its lines: whoever may see the child's fees, as a
+payment. Only the child's own family claims; only whoever keeps fees
+confirms one or marks it not received.
+
+## Part 6: the family's Fees page
+
+Sunita opens Fees in the parent side menu, which shows it only once a child's
+school keeps fees in Rahat (`fees` on each child of GET /api/parent/children,
+from `fees_on()`; check 10). Kabir's months are listed oldest first, each
+with its due day and "Owed ₹7,000", "Waiting for the school to confirm" or
+"Paid"; opening a month shows its heads. Where the school takes UPI or a bank
+transfer and something is owed, "Pay ₹7,000" (what is owed of the months
+already due) or "Pay ahead" opens the pay panel; with neither way on there is
+no "Pay" (check 8).
+
+The panel ticks the months already due, adds them up and asks
+`fees_pay_note()` for the note (NG4127-DEC). For UPI it draws the school's
+QR in the browser from a `upi://pay` link (`lib/fees/upi.ts`, NPCI's UPI
+linking fields: `pa`, `pn`, `mc` and `tr` for a merchant QR, `am`, `cu=INR`,
+`tn`), with "Open app" for a phone; for a bank transfer it shows the account
+and the note to write in the remarks. "I've paid" sends the bank reference
+and the day; the server works out the lines from what is still owed of the
+chosen months (`claimLines()` in `lib/parent/fees.ts`) and calls
+`fees_claim_payment()`, whose refusals reach the family in words
+(`CLAIM_REFUSALS`). "Your payments" lists each claim, waiting, confirmed or
+not received with the school's note.
+
+| Endpoint | What it does |
+|---|---|
+| GET `/api/parent/children/[studentId]/fees` | `{ today, fees }`: the session, months and heads, the ways to pay that are on, and the claims; `fees: null` when the school takes fees at the office |
+| GET `.../fees/note?months=` | The note for those months, from `fees_pay_note()` |
+| POST `.../fees/claim` | `{ way, reference, paidOn, months, amount }`: the family's "I've paid"; refused when the months no longer come to `amount` (another guardian paid one meanwhile), so a claim never records less than was paid, or when they carry more than 60 heads-and-months |
+
+They follow the other parent endpoints (`resolveApiSession`, a rate limit, a
+child that isn't the caller's is a 404) and read through RLS only, so Android
+and iOS can use them as they are. The child must be one
+`parent_children_display()` names (`readOwnChild()` in
+`lib/parent/fees-read.ts`): Accounts, the principal and the Class teacher
+also read the child's fees through RLS, but they are not the family, so they
+get the same 404 as a stranger.
+
+## Part 7: Online payments and Payments to confirm
+
+Fees opens **Online payments** (`/[school]/fees/ways`, the ways families may pay) and **To confirm**
+(`/[school]/fees/to-confirm`, with how many wait). On Online payments, Mr
+Arun ticks Accept UPI and picks the school's own UPI QR picture: the browser reads it
+with jsQR (`lib/fees/read-qr.ts`; nothing is uploaded) and
+`upiPayeeFrom()` (`lib/fees/upi.ts`) takes the UPI ID, name and any
+merchant code from its `upi://pay` link, which stay editable for a code
+Rahat can't read (a BharatQR in another format, say). Bank transfer takes
+the account. Save calls `fees_set_pay_ways()` (`app/actions/fees-ways.ts`).
+
+Payments to confirm lists every claim still waiting, oldest first
+(`lib/fees/claims-read.ts`), with the child, who paid, the months, the
+reference and the note to look for in the bank statement. **Confirm** calls
+`fees_confirm_claim()` on the day the money reached the bank (empty: the
+family's day) and prints the receipt as Record payment does
+(`app/actions/fees-claims.ts`, `lib/fees/receipts.ts`), so the family sees
+it in Documents (check 6). **Not received** calls
+`fees_claim_not_received()` with an optional note: the months are owed
+again, no receipt is made, and the family is told in For your information
+(`lib/waiting/fee-claim-items.ts`, read by GET /api/parent/waiting) and on
+Fees (check 7).
+
+## Part 8: Fees not paid and the principal's tile
+
+On 11 December Mr Arun opens "Not paid" on Fees and sees every family that
+still owes for a month whose due day has passed, the longest late first; the
+principal reads "₹38.2 lakh of ₹41 lakh paid of what has fallen due, 46
+families late" on the home page (the office and Accounts plan, B5; the plan's
+check 9). No database change of its own: it reads `fee_school_months()` and
+`fee_family_links()` (part 5).
+
+| Rule | Where |
+|---|---|
+| A month is late once its due day has passed (December, due on the 10th, is late on the 11th) and part of it is still owed. | `lib/fees/not-paid.ts` |
+| Brothers and sisters are one family: children who share a guardian, directly or through a brother or sister. A link the parent denied joins nobody (`fee_family_links()`). A child with no guardian on record is a family alone. | `lib/fees/not-paid.ts`, part 5 |
+| A family whose late months are all covered by an "I've paid" waiting for Accounts is shown apart under "Waiting for you to confirm", never as late; a family late for more shows what also waits. | `lib/fees/not-paid.ts` |
+| The tile adds up everything whose due day has come this session and what stands paid of it (confirmed payments only, never an "I've paid" still waiting, and never more of a month than was due), and counts the late families. Numbers only, never a family or a child. | `lib/fees/not-paid-read.ts` |
+| On the tile, lakh and crore are written to one decimal, what is paid rounded down and what has fallen due rounded up, so a school still owed never reads as paid in full (₹38,20,000 of ₹38,29,000 reads "₹38.2 lakh of ₹38.3 lakh"), and once everything due is paid both are written alike. | `tileRupees()` in `lib/fees/not-paid.ts` |
+| Each late child shows under the Section they are in today; a move recorded ahead counts from its first day, as on the Fees pages. | `lib/fees/not-paid-read.ts` |
+| The tile shows for the principal (the Principal kind, with the fees module on) and the admin (who keeps fees), once the session charges anything. A failed read says so on the tile. | `readFeesTile()` |
+| Fees by Class and a Section's children also show "Paid so far": what stands paid of the months up to this one. | `lib/fees/totals.ts` |
+
+| Screen | What it does |
+|---|---|
+| Fees not paid (`app/[school]/fees/not-paid/page.tsx`) | The late families, each child opening their own fees, with the months ("Oct to Dec 2026"), since when and how many days, and what is still owed; then the families waiting for Accounts to confirm, with "To confirm". For whoever keeps fees and the admin (`feesForPage()`). |
+| Home page, "Fees" tile (`app/[school]/page.tsx`) | For the principal and the admin. |
+
+Reminders to late families are not built yet (below).
+
 ## Not built yet
 
-Payments and receipts (and so "paid" on the Fees page),
-paying by UPI QR or bank transfer with "I've paid" and Accounts' confirmation,
-the parent's Fees page, "Fees not paid" and the principal's tile. The plan and
-its checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
-files. Later: reminders and Accounts' follow-up (audit F-024), uploading the
+The plan and its
+checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
+files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
+(audit F-024), uploading the
 bank's sheet, the income-tax fee certificate, and whether a transfer
 certificate waits for unpaid fees (each school's choice, audit F-021 b).

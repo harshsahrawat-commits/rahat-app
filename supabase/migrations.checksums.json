@@ -250,6 +250,14 @@
     "20261222040000_teachers_see_health_without_recording_it.sql": "sha256:4d72054494827fc7f470a615d272d2041538f94c40e4fc7fbd350017a2046097",
     "20261222050000_nobody_joins_the_office_by_themselves.sql": "sha256:abc7524af427c4612cb7a5780598d7de874025241d3ce9c101d5bb74ad94a956",
     "20261222060000_salary_questions_reach_only_who_sees_payslips.sql": "sha256:089cdaba1d29399835f518fc86d33bc45573b88ecb80ebb160388230ec22df98",
+    "20261222070000_year_planner_erased_once_read_in.sql": "sha256:3649f7ad77f8205ccf872d34e9f4f88a3f3c7471e7d897894c382f6980d2671e",
+    "20261222080000_principal_switches_off_rahat_telling_families.sql": "sha256:3b65a6865e7844f5350b4b59b22b0a4f0bebe104b46d81d4bf1ace95dd513776",
+    "20261222090000_report_card_grade_bands.sql": "sha256:b9d45524a62ac2a2a4d90d903365c028a947140e57efd143aa27f969408ef251",
+    "20261222100000_fee_payments_and_receipts.sql": "sha256:37e7f27205785945b79f7e1f5487c7d1feadbac0f1b1d98a5271be9ddccff110",
+    "20261222110000_families_change_their_childs_details.sql": "sha256:e53ac5b01b2de7b0e6a21382dced7b6582097fa2f1b7be507135b9e66eec7184",
+    "20261222120000_paying_fees_online.sql": "sha256:9313384bb348db253d7a59e3b8c88e212cd3d8436953abe3bb35e92d1820a6d5",
+    "20261222130000_families_and_the_medical_room_record_health.sql": "sha256:b6c65cacfe69fb5d78c66f82a82eeb43f247f480091f7b8e824771e6ccd88aad",
+    "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4",
     "20261222170000_office_types_a_childs_apaar_id_and_pen.sql": "sha256:61b4533553e46460f2b654337175d41f28d5a4fcc4348d0403a5da4472aa7398"
   }
 }

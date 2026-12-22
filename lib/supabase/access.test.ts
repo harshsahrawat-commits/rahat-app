@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { mockCreateClient } = vi.hoisted(() => ({ mockCreateClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
 
-import { COULDNT_REACH, mySchools, schoolBySlug, schoolExists } from "./access";
+import { COULDNT_REACH, hasTypedTeamCode, mySchools, onTeamList, schoolBySlug, schoolExists, teamCodeStepDue } from "./access";
 import {
   createMockSupabase,
   type MockResponses,
@@ -110,5 +110,90 @@ describe("mySchools — every school the person is on the staff of (#312)", () =
 describe("COULDNT_REACH", () => {
   it("is what an action says when it could not read who is asking", () => {
     expect(COULDNT_REACH).toBe("Couldn't reach Rahat just now. Try again.");
+  });
+});
+
+describe("hasTypedTeamCode — the Rahat team's second step, the authenticator app's code (#1003)", () => {
+  /** A sign-in whose checked claims say this level, or a check that failed. */
+  function claims(answer: { data: { claims: { aal?: string } } | null; error: unknown }) {
+    const getClaims = vi.fn().mockResolvedValue(answer);
+    mockCreateClient.mockResolvedValue({ auth: { getClaims } } as never);
+    return getClaims;
+  }
+
+  it("says yes once the code was typed after the password, which Supabase marks aal2", async () => {
+    claims({ data: { claims: { aal: "aal2" } }, error: null });
+    expect(await hasTypedTeamCode()).toBe(true);
+  });
+
+  it("says no to a sign-in that stopped after the password, aal1", async () => {
+    claims({ data: { claims: { aal: "aal1" } }, error: null });
+    expect(await hasTypedTeamCode()).toBe(false);
+  });
+
+  it("says no when the sign-in cannot be checked or nobody is signed in, so the password alone never opens the team's pages", async () => {
+    claims({ data: null, error: { message: "invalid JWT" } });
+    expect(await hasTypedTeamCode()).toBe(false);
+    claims({ data: null, error: null });
+    expect(await hasTypedTeamCode()).toBe(false);
+  });
+});
+
+describe("teamCodeStepDue — a sign-in that still owes the authenticator app's code (#1003)", () => {
+  function claims(answer: { data: { claims: { aal?: string; amr?: unknown } } | null; error: unknown }) {
+    mockCreateClient.mockResolvedValue({ auth: { getClaims: vi.fn().mockResolvedValue(answer) } } as never);
+  }
+  const by = (...methods: string[]) => methods.map((method, i) => ({ method, timestamp: 1766300000 + i }));
+
+  it("says yes to a sign-in that began with the password and has not typed the code, without asking the database who is on the team", async () => {
+    claims({ data: { claims: { aal: "aal1", amr: by("password") } }, error: null });
+    expect(await teamCodeStepDue()).toBe(true);
+  });
+
+  it("says no once the code was typed after the password", async () => {
+    claims({ data: { claims: { aal: "aal2", amr: by("totp", "password") } }, error: null });
+    expect(await teamCodeStepDue()).toBe(false);
+  });
+
+  it("says no to a member of staff or a parent who signed in with an emailed code", async () => {
+    claims({ data: { claims: { aal: "aal1", amr: by("otp") } }, error: null });
+    expect(await teamCodeStepDue()).toBe(false);
+  });
+
+  it("says no when the sign-in cannot be checked, nobody is signed in, or it lists no way it was proved", async () => {
+    claims({ data: null, error: { message: "invalid JWT" } });
+    expect(await teamCodeStepDue()).toBe(false);
+    claims({ data: null, error: null });
+    expect(await teamCodeStepDue()).toBe(false);
+    claims({ data: { claims: { aal: "aal1" } }, error: null });
+    expect(await teamCodeStepDue()).toBe(false);
+  });
+});
+
+describe("onTeamList — whether the signed-in person is on the Rahat team's list, however they signed in (#1003)", () => {
+  function signedIn(user: { id: string } | null, rpc: ReturnType<typeof vi.fn>) {
+    mockCreateClient.mockResolvedValue({ auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) }, rpc } as never);
+  }
+
+  it("says yes to a member of the team, asked of team_member_name(), never of is_rahat_team(), which answers no until the code is typed", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: "Asha Rao", error: null });
+    signedIn({ id: "u1" }, rpc);
+    expect(await onTeamList()).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("team_member_name");
+    expect(rpc).not.toHaveBeenCalledWith("is_rahat_team");
+  });
+
+  it("says no to someone who is not on the team, and to nobody signed in", async () => {
+    signedIn({ id: "u2" }, vi.fn().mockResolvedValue({ data: null, error: null }));
+    expect(await onTeamList()).toBe(false);
+    const rpc = vi.fn();
+    signedIn(null, rpc);
+    expect(await onTeamList()).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("throws when the list cannot be read, rather than taking a member for someone else", async () => {
+    signedIn({ id: "u1" }, vi.fn().mockResolvedValue({ data: null, error: { message: "connection refused" } }));
+    await expect(onTeamList()).rejects.toThrow();
   });
 });

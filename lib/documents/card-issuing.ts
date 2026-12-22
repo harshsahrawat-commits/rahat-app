@@ -3,7 +3,8 @@
  * request 11, part b, second half; the owner's answer 2a of 3 November
  * 2026: the principal issues child by child). Rahat
  *   1. fills the card the Class prints (card-layout.ts) from the child's
- *      records for the term and what the Class teacher typed on it, an empty
+ *      records for the term, its grades on that stage's bands
+ *      (grade-bands.ts), and what the Class teacher typed on it, an empty
  *      place printed as a line to fill in by hand, or as its empty cell (answer 1a);
  *   2. numbers, prints and files it as any issue is (numberPrintAndFile(),
  *      through start_issue() with the term, as the person, which decides who
@@ -31,6 +32,7 @@ import { readCardStates, standingCard, withTyped, type PrintedCard } from "./car
 import { readCardLayout } from "./card-layout";
 import { readCardRecords } from "./card-records";
 import { fillLayout } from "./fill";
+import { stageForLevel } from "./hpc";
 import { numberPrintAndFile } from "./issuing";
 import { readDocumentLook } from "./look-read";
 import { ISSUE_WORDS } from "./words";
@@ -62,11 +64,10 @@ export async function issueReportCard(db: Db, input: CardIssueInput, couldntReac
   const e = ISSUE_WORDS.errors;
 
   // 1. What the card needs, as the person reads it.
-  let look, records, section, term, states, printed;
+  let look, section, term, states, printed;
   try {
-    [look, records, section, term, states, printed] = await Promise.all([
+    [look, section, term, states, printed] = await Promise.all([
       readDocumentLook(db, schoolId),
-      readCardRecords(db, schoolId, { studentId, termId, today: input.today }),
       db.from("sections").select("id, class_levels(standard_level)").eq("school_id", schoolId).eq("id", input.sectionId).maybeSingle(),
       db.from("session_terms").select("id, name").eq("school_id", schoolId).eq("id", termId).maybeSingle(),
       readCardStates(db, schoolId, termId, [studentId]),
@@ -94,17 +95,21 @@ export async function issueReportCard(db: Db, input: CardIssueInput, couldntReac
     return { ok: false, error: couldntReach };
   }
   if (!sectionRow || !termRow) return { ok: false, error: e.cardTerm };
-  if (!records) return { ok: false, error: CARD_ISSUE_WORDS.notThen };
-  if (!look.prefix) return { ok: false, error: e.noPrefix };
 
-  let layout;
+  // The child's records, with the grades of the stage whose card the Section prints, and that card.
+  let records, layout;
   try {
     const level = (sectionRow.class_levels as { standard_level: number | null } | null)?.standard_level ?? null;
-    layout = await readCardLayout(db, schoolId, level);
+    [records, layout] = await Promise.all([
+      readCardRecords(db, schoolId, { studentId, termId, today: input.today, stage: stageForLevel(level) }),
+      readCardLayout(db, schoolId, level),
+    ]);
   } catch (error) {
-    console.error("[documents/card-issue] reading the card's layout failed:", error);
+    console.error("[documents/card-issue] reading the card's records or layout failed:", error);
     return { ok: false, error: couldntReach };
   }
+  if (!records) return { ok: false, error: CARD_ISSUE_WORDS.notThen };
+  if (!look.prefix) return { ok: false, error: e.noPrefix };
   if (!layout) return { ok: false, error: CARD_ISSUE_WORDS.noStage };
 
   const standing = standingCard(cards);

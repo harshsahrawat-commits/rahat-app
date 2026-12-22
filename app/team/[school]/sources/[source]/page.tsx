@@ -3,7 +3,7 @@ import Parts from "@/app/[school]/admin/ui/Parts";
 import { caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { PROSE } from "@/lib/page-frame";
-import { isRahatTeam } from "@/lib/supabase/access";
+import { hasTypedTeamCode, isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { caseSchool, sourcesView } from "../../case-view";
@@ -49,6 +49,9 @@ const words = READ_COPY;
  */
 export default async function CaseSourcePage({ params }: { params: Promise<{ school: string; source: string }> }) {
   if (!(await isRahatTeam())) return null;
+  // The password alone shows nothing: the authenticator app's code comes
+  // first (#1003); the layout sends the member to type it.
+  if (!(await hasTypedTeamCode())) return null;
 
   const { school: slug, source: sourceParam } = await params;
   const supabase = await createClient();

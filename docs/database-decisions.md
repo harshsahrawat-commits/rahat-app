@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-12-22 at e70e70f
+verified: 2026-12-22 at af9dd0c
 ---
 
 # Database decisions
@@ -97,13 +97,19 @@ store, and a full event-stream stack, were rejected.
   tests carry no such columns.
 - **Evidence.** A stored file is write-once for signed-in people: the
   `documents` bucket allows only reading and adding
-  (`supabase/storage/documents_bucket.sql`). The one exception is the
+  (`supabase/storage/documents_bucket.sql`). One exception is the
   Workspace's uploads, in the `workspace-files` bucket (the owner, 1 November
   2026; confirmed by Harsh on 5 Dec 2026, audit F-139): an upload nothing
   refers to has its bytes erased 30 days after it arrived, so a file in use
   that is deleted keeps its bytes until about 30 days after the deletion, once
   it has left the Deleted list; its record and fingerprint stay
-  ([documents](documents.md), section 9). A `documents` row is not: its
+  ([documents](documents.md), section 9). The other is the school's year
+  planner, in the `school-guides` bucket (the owner, 5 December 2026, answer
+  C2 (a); audit F-096): a data upload Rahat reads in, whose pages' bytes are
+  erased once a day of the calendar is saved from it, or 30 days after it
+  arrived if none ever is; each page's `calendar_files` row and fingerprint
+  stay (`20261222070000`; [operations](operations.md), "The school guides
+  bucket"). A `documents` row is not: its
   status and reading change by design. Since step 5a nobody signed in can
   delete a `documents` row or change or delete a `document_links` row (#146),
   and the rows, the links and the bucket admitted only the five original
@@ -231,7 +237,10 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    a child's blood group, conditions, allergies and the family's main contact
    in the "In an emergency" box on the child's page, so whoever reaches a
    hurt child can help; the health notes keep the readers above
-   (`child_emergency_card()`, migration `20261214020000`).
+   (`child_emergency_card()`, migration `20261214020000`). Since migration
+   `20261222110000` the box also shows the child's regular medicines and the
+   family's one or two emergency contacts (the families plan, readings 6 and
+   7, 21 Dec 2026).
 4. **Writes follow responsibility (the target).** Rights are to follow the
    current assignment: the Class teacher maintains her Section's children's
    details, subject teachers enter marks for the teaching groups they teach

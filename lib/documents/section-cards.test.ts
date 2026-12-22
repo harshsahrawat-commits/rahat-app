@@ -111,6 +111,26 @@ describe("readSectionCards", () => {
     ]);
   });
 
+  it("prints every card on the grades of the Section's stage: Class 6's Middle stage, as the school set them (#512)", async () => {
+    // Aarav has 17 / 20 (85%) in Mathematics, Diya 12 / 20 (60%) and 40 / 50 (80%) in Sanskrit.
+    const middle = [
+      { grade: "Very good", from: 80 },
+      { grade: "Good", from: 60 },
+      { grade: "Keep going", from: 0 },
+    ];
+    const db = createMockSupabase({ responses: responses({ "document_settings.select": { data: { grade_bands: { middle, preparatory: [{ grade: "X", from: 50 }, { grade: "Y", from: 0 }] } } } }) });
+    const cards = await read(db);
+    const [diya, aarav] = cards!.children;
+    expect(aarav!.records!.lists.subjects.map((s) => s["subjects.grade"])).toEqual(["Very good"]);
+    expect(diya!.records!.lists.subjects.map((s) => [s["subjects.name"], s["subjects.grade"]])).toEqual([
+      ["Mathematics", "Good"],
+      ["Sanskrit", "Very good"],
+    ]);
+    // A school that changed none prints CBSE's.
+    const cbse = await read(createMockSupabase({ responses: responses() }));
+    expect(cbse!.children[1]!.records!.lists.subjects.map((s) => s["subjects.grade"])).toEqual(["A2"]);
+  });
+
   it("keeps each child's records apart though the Section's are read together", async () => {
     const cards = await read(createMockSupabase({ responses: responses() }));
     const [diya, aarav] = cards!.children;

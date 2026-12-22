@@ -3,7 +3,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  MISSING_VALUE,
   childPath,
   deniedScreen,
   failedHeading,
@@ -12,7 +11,6 @@ import {
   groupPending,
   guideParts,
   homeModel,
-  identityFields,
   menuChildren,
   opensAfterConfirming,
   parentPlace,
@@ -344,62 +342,6 @@ describe("the side menu", () => {
       childRow({ id: "c3" }),
     ];
     expect(menuChildren(rows).map((c) => c.id)).toEqual(["c1", "c3", "c2"]);
-  });
-});
-
-describe("the identity card", () => {
-  const child = {
-    id: "child-1",
-    schoolId: SCHOOL_A.schoolId,
-    fullName: "Aarav Sharma",
-    dateOfBirth: "2014-03-09",
-    fatherName: "Rakesh Sharma",
-    motherName: "Priya Sharma",
-    admissionNo: "ADM-2019-0142",
-    apaarId: "123456789012",
-    pen: null,
-    identityConfirmed: true,
-    identityConfirmedAt: "2026-08-01T00:00:00Z",
-  };
-
-  it("shows everything the single-child endpoint returns, in a fixed order", () => {
-    // Post-confirmation, one parent's confirmation covers all personal details
-    // (ruling 2026-08-03) — the DOB belongs here and nowhere earlier.
-    expect(identityFields(child, SCHOOL_A.schoolName).map((f) => f.label)).toEqual([
-      "Date of birth",
-      "Father's name",
-      "Mother's name",
-      "Admission number",
-      "APAAR ID",
-      "PEN",
-      "School",
-    ]);
-  });
-
-  it("writes the date of birth the way an Indian parent reads it", () => {
-    // Through lib/dates.formatDate — the same helper the staff surface uses, so
-    // a family and its school never read the same date two different ways.
-    const dob = identityFields(child, null).find((f) => f.label === "Date of birth");
-    expect(dob!.value).toBe("9 Mar 2014");
-  });
-
-  it("says a field is not recorded rather than showing a blank", () => {
-    const fields = identityFields(
-      { ...child, dateOfBirth: null, fatherName: null, admissionNo: null },
-      null,
-    );
-    const value = (label: string) => fields.find((f) => f.label === label)!.value;
-
-    expect(value("Date of birth")).toBe(MISSING_VALUE);
-    expect(value("Father's name")).toBe(MISSING_VALUE);
-    expect(value("Admission number")).toBe(MISSING_VALUE);
-    expect(value("PEN")).toBe(MISSING_VALUE);
-    expect(value("School")).toBe(MISSING_VALUE);
-  });
-
-  it("shows the APAAR ID the office typed, as plain text the family cannot change (check 8)", () => {
-    const apaar = identityFields(child, null).find((f) => f.label === "APAAR ID");
-    expect(apaar).toEqual({ label: "APAAR ID", value: "123456789012" });
   });
 });
 

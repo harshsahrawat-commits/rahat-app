@@ -31,6 +31,7 @@ import { cardChildSearch, cardRecordsFor, childRecordsFor, schoolRecordsFor, typ
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import { fillLayout, type CardRecords } from "@/lib/documents/fill";
 import type { DocumentFont } from "@/lib/documents/fonts";
+import type { HpcStage } from "@/lib/documents/hpc";
 import type { LetterheadView } from "@/lib/documents/look";
 import { TextButton } from "../../../ui/buttons";
 import { SelectField, TextField, WIDTH } from "../../../ui/fields";
@@ -57,6 +58,10 @@ type Props = {
    * and always asks for both.
    */
   document?: { needs: { child: boolean; term: boolean }; words: DocumentFillWords };
+  /** A report card's stage, whose grades the filled card prints whichever child is chosen (#512). */
+  stage?: HpcStage;
+  /** Changes whenever the stage's grades are saved, so the card filled beside them is read again and prints the new ones. */
+  gradesKey?: string;
 };
 
 /** How long the search waits after a key before it asks. */
@@ -122,7 +127,7 @@ function SchoolFill({ school, name, layout, font, letterhead, words }: Props & {
 }
 
 /** A page about a child: the child found by name or admission number, and the term when the page needs one (a term-free page reads the child as they stand today). */
-function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, document }: Props) {
+function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, document, stage, gradesKey = "" }: Props) {
   const words: FillWords = document?.words ?? documentsCopy().cards.fill;
   const askTerm = !document || document.needs.term;
   const [termId, setTermId] = useState(firstTerm ?? terms[0]?.id ?? "");
@@ -152,15 +157,16 @@ function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, d
   // The chosen child's records: for the chosen term, or as they stand today when the page needs no term.
   const [records, setRecords] = useState<{ key: string; records: CardRecords } | null>(null);
   const [recordsError, setRecordsError] = useState<{ key: string; error: string } | null>(null);
-  const wanted = !child ? null : !askTerm ? child.id : termId ? `${child.id}:${termId}` : null;
+  // A card's records follow its stage's grades too: saving new ones reads the card again, never showing the old grades meanwhile.
+  const wanted = !child ? null : !askTerm ? child.id : termId ? `${child.id}:${termId}:${gradesKey}` : null;
   const fetched = useRef(0);
   // Try again asks once more for the same child and term.
   const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!child || (askTerm && !termId)) return;
     const n = ++fetched.current;
-    const key = askTerm ? `${child.id}:${termId}` : child.id;
-    (askTerm ? cardRecordsFor(school, { studentId: child.id, termId }) : childRecordsFor(school, { studentId: child.id })).then(
+    const key = askTerm ? `${child.id}:${termId}:${gradesKey}` : child.id;
+    (askTerm ? cardRecordsFor(school, { studentId: child.id, termId, stage }) : childRecordsFor(school, { studentId: child.id })).then(
       (answer) => {
         if (n !== fetched.current) return;
         if (answer.ok) setRecords({ key, records: answer.records });
@@ -170,7 +176,7 @@ function ChildFill({ school, name, terms, firstTerm, layout, font, letterhead, d
         if (n === fetched.current) setRecordsError({ key, error: words.readFailed });
       },
     );
-  }, [school, child, termId, askTerm, tries, words.readFailed]);
+  }, [school, child, termId, askTerm, tries, words.readFailed, stage, gradesKey]);
   const current = records && records.key === wanted ? records.records : null;
   const failure = recordsError && recordsError.key === wanted && !current ? recordsError.error : null;
   const filling = wanted !== null && !current && !failure;

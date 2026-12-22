@@ -1541,11 +1541,15 @@ export type Database = {
       calendar_files: {
         Row: {
           content_type: string
+          erase_tries: number
+          erased_at: string | null
+          erasing_since: string | null
           file_id: string
           id: string
           n: number
           school_id: string
           session_id: string
+          sha256: string | null
           size_bytes: number
           storage_path: string
           uploaded_at: string
@@ -1553,11 +1557,15 @@ export type Database = {
         }
         Insert: {
           content_type: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
           file_id: string
           id?: string
           n: number
           school_id: string
           session_id: string
+          sha256?: string | null
           size_bytes: number
           storage_path: string
           uploaded_at?: string
@@ -1565,11 +1573,15 @@ export type Database = {
         }
         Update: {
           content_type?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
           file_id?: string
           id?: string
           n?: number
           school_id?: string
           session_id?: string
+          sha256?: string | null
           size_bytes?: number
           storage_path?: string
           uploaded_at?: string
@@ -3753,6 +3765,45 @@ export type Database = {
           },
         ]
       }
+      direct_sending_switches: {
+        Row: {
+          id: number
+          school_id: string
+          turned_at: string
+          turned_by: string | null
+          turned_on: boolean
+        }
+        Insert: {
+          id?: never
+          school_id: string
+          turned_at?: string
+          turned_by?: string | null
+          turned_on: boolean
+        }
+        Update: {
+          id?: never
+          school_id?: string
+          turned_at?: string
+          turned_by?: string | null
+          turned_on?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_sending_switches_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_sending_switches_turned_by_fkey"
+            columns: ["turned_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_comments: {
         Row: {
           anchor: NonNullable<Json>
@@ -4017,6 +4068,7 @@ export type Database = {
       document_settings: {
         Row: {
           font: string
+          grade_bands: NonNullable<Json>
           heading_colour: string | null
           letterhead: NonNullable<Json>
           logo_file_id: string | null
@@ -4028,6 +4080,7 @@ export type Database = {
         }
         Insert: {
           font?: string
+          grade_bands?: NonNullable<Json>
           heading_colour?: string | null
           letterhead?: NonNullable<Json>
           logo_file_id?: string | null
@@ -4039,6 +4092,7 @@ export type Database = {
         }
         Update: {
           font?: string
+          grade_bands?: NonNullable<Json>
           heading_colour?: string | null
           letterhead?: NonNullable<Json>
           logo_file_id?: string | null
@@ -5593,6 +5647,302 @@ export type Database = {
           },
         ]
       }
+      fee_pay_claim_lines: {
+        Row: {
+          amount: number
+          claim_id: string
+          head: string
+          head_id: string
+          id: string
+          month: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          claim_id: string
+          head: string
+          head_id: string
+          id?: string
+          month: string
+          school_id: string
+        }
+        Update: {
+          amount?: number
+          claim_id?: string
+          head?: string
+          head_id?: string
+          id?: string
+          month?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_pay_claim_lines_claim_id_school_id_fkey"
+            columns: ["claim_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_pay_claims"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claim_lines_head_id_school_id_fkey"
+            columns: ["head_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_heads"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claim_lines_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_pay_claims: {
+        Row: {
+          amount: number
+          claimed_at: string
+          claimed_by: string | null
+          id: string
+          note: string
+          paid_on: string
+          payer: string | null
+          payment_id: string | null
+          reference: string
+          school_id: string
+          session_id: string
+          status: string
+          status_at: string | null
+          status_by: string | null
+          status_note: string | null
+          student_id: string
+          way: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          claimed_at?: string
+          claimed_by?: string | null
+          id?: string
+          note: string
+          paid_on: string
+          payer?: string | null
+          payment_id?: string | null
+          reference: string
+          school_id: string
+          session_id: string
+          status?: string
+          status_at?: string | null
+          status_by?: string | null
+          status_note?: string | null
+          student_id: string
+          way: string
+        }
+        Update: {
+          amount?: number
+          claimed_at?: string
+          claimed_by?: string | null
+          id?: string
+          note?: string
+          paid_on?: string
+          payer?: string | null
+          payment_id?: string | null
+          reference?: string
+          school_id?: string
+          session_id?: string
+          status?: string
+          status_at?: string | null
+          status_by?: string | null
+          status_note?: string | null
+          student_id?: string
+          way?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_pay_claims_payment_id_school_id_fkey"
+            columns: ["payment_id", "school_id"]
+            isOneToOne: true
+            referencedRelation: "fee_payments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claims_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claims_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claims_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      fee_payment_lines: {
+        Row: {
+          amount: number
+          head: string
+          head_id: string
+          id: string
+          month: string
+          payment_id: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          head: string
+          head_id: string
+          id?: string
+          month: string
+          payment_id: string
+          school_id: string
+        }
+        Update: {
+          amount?: number
+          head?: string
+          head_id?: string
+          id?: string
+          month?: string
+          payment_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_payment_lines_head_id_school_id_fkey"
+            columns: ["head_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_heads"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_payment_lines_payment_id_school_id_fkey"
+            columns: ["payment_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_payments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_payment_lines_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_payments: {
+        Row: {
+          amount: number
+          cancellation_id: string | null
+          id: string
+          payer: string | null
+          receipt_id: string
+          received_on: string
+          recorded_at: string
+          recorded_by: string | null
+          reference: string | null
+          school_id: string
+          session_id: string
+          status: string
+          status_at: string | null
+          status_by: string | null
+          status_note: string | null
+          status_on: string | null
+          student_id: string
+          way: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          cancellation_id?: string | null
+          id?: string
+          payer?: string | null
+          receipt_id: string
+          received_on: string
+          recorded_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          school_id: string
+          session_id: string
+          status?: string
+          status_at?: string | null
+          status_by?: string | null
+          status_note?: string | null
+          status_on?: string | null
+          student_id: string
+          way: string
+        }
+        Update: {
+          amount?: number
+          cancellation_id?: string | null
+          id?: string
+          payer?: string | null
+          receipt_id?: string
+          received_on?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          reference?: string | null
+          school_id?: string
+          session_id?: string
+          status?: string
+          status_at?: string | null
+          status_by?: string | null
+          status_note?: string | null
+          status_on?: string | null
+          student_id?: string
+          way?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_payments_cancellation_id_school_id_fkey"
+            columns: ["cancellation_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_payments_receipt_id_school_id_fkey"
+            columns: ["receipt_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_payments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_payments_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_payments_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       fee_plans: {
         Row: {
           concessions_combine: string
@@ -5869,6 +6219,69 @@ export type Database = {
         }
         Relationships: []
       }
+      family_detail_changes: {
+        Row: {
+          changed_at: string
+          changed_by_guardian_id: string | null
+          changed_by_name: string
+          changed_by_relation: string | null
+          changed_by_user: string | null
+          field: string
+          guardian_id: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+          position: number | null
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by_guardian_id?: string | null
+          changed_by_name: string
+          changed_by_relation?: string | null
+          changed_by_user?: string | null
+          field: string
+          guardian_id?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          position?: number | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by_guardian_id?: string | null
+          changed_by_name?: string
+          changed_by_relation?: string | null
+          changed_by_user?: string | null
+          field?: string
+          guardian_id?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          position?: number | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_detail_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_detail_changes_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       feedback_to_rahat: {
         Row: {
           guardian_id: string | null
@@ -5979,12 +6392,16 @@ export type Database = {
       }
       guardians: {
         Row: {
+          address: string | null
+          address_set_at: string | null
+          blood_group: string | null
           confidence: number | null
           created_at: string
           email: string | null
           entered_via: string | null
           full_name: string
           id: string
+          pan: string | null
           phone: string | null
           school_id: string
           source: string | null
@@ -5994,12 +6411,16 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          address?: string | null
+          address_set_at?: string | null
+          blood_group?: string | null
           confidence?: number | null
           created_at?: string
           email?: string | null
           entered_via?: string | null
           full_name: string
           id?: string
+          pan?: string | null
           phone?: string | null
           school_id: string
           source?: string | null
@@ -6009,12 +6430,16 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          address?: string | null
+          address_set_at?: string | null
+          blood_group?: string | null
           confidence?: number | null
           created_at?: string
           email?: string | null
           entered_via?: string | null
           full_name?: string
           id?: string
+          pan?: string | null
           phone?: string | null
           school_id?: string
           source?: string | null
@@ -12040,6 +12465,57 @@ export type Database = {
           },
         ]
       }
+      student_emergency_contacts: {
+        Row: {
+          created_at: string
+          full_name: string
+          id: string
+          phone: string
+          position: number
+          relation: string
+          school_id: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          full_name: string
+          id?: string
+          phone: string
+          position: number
+          relation: string
+          school_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          id?: string
+          phone?: string
+          position?: number
+          relation?: string
+          school_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_emergency_contacts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_emergency_contacts_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_guardians: {
         Row: {
           // The confirmation columns carry NO foreign key to auth.users by
@@ -12114,6 +12590,7 @@ export type Database = {
           conditions: string | null
           created_at: string
           id: string
+          medicines: string | null
           notes: string | null
           school_id: string
           student_id: string
@@ -12125,6 +12602,7 @@ export type Database = {
           conditions?: string | null
           created_at?: string
           id?: string
+          medicines?: string | null
           notes?: string | null
           school_id: string
           student_id: string
@@ -12136,6 +12614,7 @@ export type Database = {
           conditions?: string | null
           created_at?: string
           id?: string
+          medicines?: string | null
           notes?: string | null
           school_id?: string
           student_id?: string
@@ -12151,6 +12630,51 @@ export type Database = {
           },
           {
             foreignKeyName: "student_health_student_school_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      student_health_notes: {
+        Row: {
+          body: string
+          id: string
+          noted_at: string
+          school_id: string
+          student_id: string
+          written_by: string | null
+          written_by_name: string
+        }
+        Insert: {
+          body: string
+          id?: string
+          noted_at?: string
+          school_id: string
+          student_id: string
+          written_by?: string | null
+          written_by_name: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          noted_at?: string
+          school_id?: string
+          student_id?: string
+          written_by?: string | null
+          written_by_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_health_notes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_health_notes_student_id_school_id_fkey"
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
@@ -12273,6 +12797,7 @@ export type Database = {
       }
       students: {
         Row: {
+          aadhaar: string | null
           admission_no: string | null
           archived_at: string | null
           confidence: number | null
@@ -12290,6 +12815,7 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          aadhaar?: string | null
           admission_no?: string | null
           archived_at?: string | null
           confidence?: number | null
@@ -12307,6 +12833,7 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          aadhaar?: string | null
           admission_no?: string | null
           archived_at?: string | null
           confidence?: number | null
@@ -13226,6 +13753,7 @@ export type Database = {
       // Rahat team or take it off (npm run team:add). A typed entry here is
       // not a grant.
       add_rahat_team_member: { Args: { p_full_name: string; p_user: string }; Returns: string }
+      add_health_note: { Args: { p_body: string; p_student: string }; Returns: string }
       add_meeting: {
         Args: {
           p_card?: string
@@ -13445,8 +13973,21 @@ export type Database = {
         Args: { p_class_level_id: string; p_scheme_id: string }
         Returns: string
       }
+      calendar_claim_read_planners: {
+        Args: { p_limit?: number }
+        Returns: {
+          page_id: string
+          storage_path: string
+        }[]
+      }
       // Called only inside the calendar's functions (no grant to anyone).
       calendar_closes_lesson: { Args: { p_day: string; p_lesson: string }; Returns: boolean }
+      calendar_planner_pages_erased: { Args: { p_pages: Json }; Returns: number }
+      calendar_planner_pages_read: { Args: { p_pages: Json }; Returns: number }
+      calendar_unrecorded_planner_pages: {
+        Args: { p_limit?: number }
+        Returns: string[]
+      }
       calendar_session_for_admin: {
         Args: { p_session: string }
         Returns: { ends_on: string; school_id: string; starts_on: string }[]
@@ -13581,17 +14122,36 @@ export type Database = {
           contact_name: string | null
           contact_phone: string | null
           contact_relation: string | null
+          emergency_contacts: Json
+          medicines: string | null
         }[]
       }
       child_family_contacts: {
         Args: { p_student: string }
         Returns: {
+          blood_group: string | null
           email: string | null
           full_name: string
           guardian_id: string
+          holds_sign_in: boolean
           is_primary_contact: boolean
+          pan: string | null
           phone: string | null
           relation: string | null
+        }[]
+      }
+      child_detail_changes: {
+        Args: { p_student: string }
+        Returns: {
+          changed_at: string
+          changed_by_name: string
+          changed_by_relation: string | null
+          field: string
+          guardian_id: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+          position: number | null
         }[]
       }
       child_leaving_teller: {
@@ -13647,6 +14207,8 @@ export type Database = {
       child_record: {
         Args: { p_student: string }
         Returns: {
+          aadhaar: string | null
+          address: string | null
           date_of_birth: string | null
           father_name: string | null
           mother_name: string | null
@@ -13853,6 +14415,61 @@ export type Database = {
       family_last_day: { Args: { p_user: string; s: string }; Returns: string }
       family_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
       family_window_open: { Args: { s: string; stu: string }; Returns: boolean }
+      family_change_detail: {
+        Args: {
+          p_field: string
+          p_guardian?: string | null
+          p_student: string
+          p_value: string | null
+          p_who: string
+        }
+        Returns: undefined
+      }
+      family_change_health: {
+        Args: {
+          p_field: string
+          p_student: string
+          p_value: string | null
+          p_who: string
+        }
+        Returns: undefined
+      }
+      family_changes_to_tell_me: {
+        Args: { p_since: string }
+        Returns: {
+          changed_at: string
+          changed_by_name: string
+          changed_by_relation: string | null
+          field: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          school_id: string
+          student_id: string
+          student_name: string
+          told_as: string
+        }[]
+      }
+      family_child_health: {
+        Args: { p_student: string }
+        Returns: {
+          allergies: string | null
+          blood_group: string | null
+          conditions: string | null
+          medicines: string | null
+        }[]
+      }
+      family_set_emergency_contact: {
+        Args: {
+          p_full_name: string | null
+          p_phone: string | null
+          p_position: number
+          p_relation: string | null
+          p_student: string
+          p_who: string
+        }
+        Returns: undefined
+      }
       leave_corrections_after_pay: {
         Args: { p_school: string; p_since: string }
         Returns: {
@@ -13931,6 +14548,23 @@ export type Database = {
           unhandled_count: number
         }[]
       }
+      // Empty for anyone who is not the school's principal or admin. Kept by hand:
+      // stopped_at, switched_at and switched_by_name are null until a mark or a press.
+      direct_sending_now: {
+        Args: { p_school: string }
+        Returns: {
+          open: boolean
+          stopped_at: string | null
+          switched_at: string | null
+          switched_by_name: string | null
+          switched_on: boolean
+        }[]
+      }
+      // Called only inside the direct-sending functions (no grant to anyone).
+      // Kept by hand: null while no send was marked "Shouldn't have gone".
+      direct_sending_stopped_at: { Args: { s: string }; Returns: string | null }
+      // Called only inside the direct-sending functions (no grant to anyone).
+      direct_sending_switched_on: { Args: { s: string }; Returns: boolean }
       document_access: { Args: { p_document: string }; Returns: string | null }
       // Rahat's server only (the service role).
       documents_claim_unused_uploads: {
@@ -14121,9 +14755,18 @@ export type Database = {
           head: string
           head_id: string
           month: string
+          paid: number
+          waiting: number
         }[]
       }
       fee_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
+      fee_family_links: {
+        Args: { s: string }
+        Returns: {
+          guardian_id: string
+          student_id: string
+        }[]
+      }
       fee_months_of: {
         Args: { p_session: string; s: string; stu: string }
         Returns: {
@@ -14144,7 +14787,9 @@ export type Database = {
           due: number
           due_on: string
           month: string
+          paid: number
           student_id: string
+          waiting: number
         }[]
       }
       feedback_piece_view: { Args: { p_piece: string }; Returns: Json }
@@ -14160,8 +14805,125 @@ export type Database = {
       }
       // Called only inside the review's functions (no grant to anyone).
       feedback_team_only: { Args: Record<PropertyKey, never>; Returns: undefined }
+      fees_cancel_payment: {
+        Args: { p_code_hash: string; p_note: string; p_on: string; p_payment: string; p_status: string }
+        Returns: {
+          id: string
+          issued_on: string
+          number: string
+        }[]
+      }
+      fees_child_session: {
+        Args: { s: string; stu: string }
+        Returns: {
+          name: string
+          session_id: string
+        }[]
+      }
+      fees_claim_not_received: { Args: { p_claim: string; p_note: string | null }; Returns: undefined }
+      fees_claim_payment: {
+        Args: {
+          p_lines: Json
+          p_paid_on: string
+          p_reference: string
+          p_school: string
+          p_session: string
+          p_student: string
+          p_way: string
+        }
+        Returns: {
+          claim_id: string
+          note: string
+        }[]
+      }
       fees_class_teacher_today: { Args: { s: string; stu: string }; Returns: boolean }
+      fees_confirm_claim: {
+        Args: { p_claim: string; p_code_hash: string; p_received_on: string | null }
+        Returns: {
+          issued_on: string
+          number: string
+          payment_id: string
+          receipt_id: string
+        }[]
+      }
+      fees_issue_shown: { Args: { p_issue: string }; Returns: undefined }
+      fees_issue_start: {
+        Args: { p_code_hash: string; p_kind: string; p_replaces: string; p_school: string; p_student: string; p_title: string }
+        Returns: {
+          id: string
+          issued_on: string
+          number: string
+        }[]
+      }
       fees_on: { Args: { s: string }; Returns: boolean }
+      fees_paid_of: {
+        Args: { p_session: string; s: string; stu: string }
+        Returns: {
+          head_id: string
+          month: string
+          paid: number
+        }[]
+      }
+      fees_pay_note: { Args: { p_months: string[]; s: string; stu: string }; Returns: string | null }
+      // Kept by hand: a way switched off carries none of its details for a family.
+      fees_pay_ways: {
+        Args: { p_student?: string | null; s: string }
+        Returns: {
+          bank_account: string | null
+          bank_holder: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
+          bank_on: boolean
+          upi_id: string | null
+          upi_merchant_code: string | null
+          upi_name: string | null
+          upi_on: boolean
+        }[]
+      }
+      fees_print_again: {
+        Args: { p_code_hash: string; p_payment: string }
+        Returns: {
+          id: string
+          issued_on: string
+          kind: string
+          number: string
+        }[]
+      }
+      fees_receipt_data: { Args: { p_issue: string }; Returns: Json }
+      fees_record_payment: {
+        Args: {
+          p_code_hash: string
+          p_lines: Json
+          p_payer: string
+          p_received_on: string
+          p_reference: string
+          p_school: string
+          p_session: string
+          p_student: string
+          p_way: string
+        }
+        Returns: {
+          issued_on: string
+          number: string
+          payment_id: string
+          receipt_id: string
+        }[]
+      }
+      fees_set_pay_ways: {
+        Args: {
+          p_bank_account: string | null
+          p_bank_holder: string | null
+          p_bank_ifsc: string | null
+          p_bank_name: string | null
+          p_bank_on: boolean
+          p_school: string
+          p_upi_id: string | null
+          p_upi_merchant_code: string | null
+          p_upi_name: string | null
+          p_upi_on: boolean
+        }
+        Returns: undefined
+      }
       file_excerpt_from: {
         Args: { p_document: string }
         Returns: { file_title: string; label: string; leaver_name: string; reason: string }[]
@@ -14235,6 +14997,7 @@ export type Database = {
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
       forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }
+      grade_bands_ok: { Args: { p_bands: Json }; Returns: boolean }
       give_child_leave_reason: {
         Args: { p_leave: string; p_note?: string | null; p_reason: string }
         Returns: undefined
@@ -16223,6 +16986,7 @@ export type Database = {
         Returns: string
       }
       school_board: { Args: { p_board: string }; Returns: string }
+      school_grade_bands_ok: { Args: { p_stages: Json }; Returns: boolean }
       school_days_late: { Args: { p_from: string; p_today: string; s: string }; Returns: number }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
@@ -16415,6 +17179,10 @@ export type Database = {
         Returns: undefined
       }
       set_exam_marks_due: { Args: { p_day: string; p_marks_due: string | null }; Returns: string }
+      set_grade_bands: {
+        Args: { p_bands: Json; p_school_id: string; p_stage: string }
+        Returns: undefined
+      }
       set_group_children: { Args: { p_children: string[]; p_group_id: string }; Returns: Json }
       // Reachable only through the service-role client (Rahat's server records
       // JEV's level); a typed entry here is not a grant.
@@ -16638,6 +17406,7 @@ export type Database = {
               until_day: string | null
             }[]
           }
+      staff_may_add_health_note: { Args: { p_student: string }; Returns: boolean }
       staff_meetings: {
         Args: { s: string }
         Returns: {
@@ -16745,6 +17514,10 @@ export type Database = {
       submit_admission_application: {
         Args: { p_application: Json; p_slug: string }
         Returns: Json
+      }
+      switch_direct_sending: {
+        Args: { p_on: boolean; p_school: string }
+        Returns: boolean
       }
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }

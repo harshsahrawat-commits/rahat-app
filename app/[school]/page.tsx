@@ -36,7 +36,7 @@
  *   - for the principal and the admin (Harsh, 13 December 2026), "Your
  *     school at a glance" above the rest, the same tiles for both: the
  *     whole school as tiles, never a crowded page (the owner's product rule).
- *     Today up to seven tiles, numbers only: "58 of 60 staff paid for October 2026"
+ *     Today up to eight tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
  *     2026), and "Substitutions this month", "14 covers in November 2026, by 6
  *     teachers", with the way to each teacher's count (./cover/month-read.ts;
@@ -48,7 +48,11 @@
  *     Class (./classes/attendance-rules-read.ts; docs/attendance-rules.md),
  *     and at a CBSE school "CBSE circulars", the
  *     new ones this week and how many ask the school to act and by when,
- *     opening the Board circulars page (lib/board-circulars/tile.ts).
+ *     opening the Board circulars page (lib/board-circulars/tile.ts), and
+ *     "Fees", "₹38.2 lakh of ₹41 lakh paid of what has fallen due, 46
+ *     families late", once the school keeps fees in Rahat
+ *     (lib/fees/not-paid-read.ts; docs/fees.md, part 8; the fees plan's
+ *     check 9).
  * For whoever is in the Office department, "The office today" under that:
  *   each family's open message to the office and who is handling it,
  *   applications to decide, children joining in the next week, each opening
@@ -111,6 +115,7 @@ import { readCalendarNews } from "./calendar-news";
 import { leaveNewsItems, leaveTileWords, readLeaveAhead, readLeaveTile, type LeaveTile } from "./leave-news";
 import { schoolCalendars } from "./calendar-reads";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
+import DirectSendingSwitch from "./DirectSendingSwitch";
 import { staffWaiting } from "./waiting";
 import { readBeforeLastDay } from "./before-last-day-read";
 import { staffGuesses } from "./guesses";
@@ -121,6 +126,9 @@ import AbsenceForm from "./cover/AbsenceForm";
 import MyAbsences from "./cover/MyAbsences";
 import { CoverVoice, VoiceLine } from "./cover/voice";
 import { payTileWords, readPayTile, type PayTile } from "@/lib/pay/tile";
+import { readFeesTile, type FeesTile } from "@/lib/fees/not-paid-read";
+import { tileRupees } from "@/lib/fees/not-paid";
+import { FEES_TILE_WORDS } from "@/lib/fees/words";
 import { readCoversTile, type CoversTile } from "./cover/month-read";
 import { readAttendanceTodayTile, type AttendanceTodayTile } from "./attendance-today-read";
 import { schoolAttendanceTileWords } from "@/lib/attendance/school-today";
@@ -130,6 +138,7 @@ import { departmentsTileWords, readDepartmentsTile, type DepartmentsTile } from 
 import { COVER_MONTH_WORDS, coverTileWords } from "./cover/month-copy";
 import { readCircularsTile } from "./circulars-tile-read";
 import { CIRCULARS_TILE_WORDS, circularsTileWords, type CircularsTile } from "@/lib/board-circulars/tile";
+import { DIRECT_SENDING_WORDS, directSendingTileWords, readDirectSendingTile, type DirectSendingTile } from "@/lib/memory/direct-sending";
 import { OFFICE_TODAY_WORDS, officeTodayLines } from "@/lib/school/office-today";
 import { readOfficeToday, type OfficeTodayTile } from "./office-today-read";
 import { HANDOVER_WORDS } from "@/lib/leaving/handover-package";
@@ -176,7 +185,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, officeToday, beforeLastDay, handovers] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, directSendingTile, officeToday, beforeLastDay, handovers, feesTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -240,6 +249,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // "CBSE circulars" for the principal and the admin at a CBSE school: new this week and what asks the school
     // to act (lib/board-circulars/tile.ts); null for everyone else.
     readCircularsTile(actor, school, today),
+    // "Rahat to families" for the principal and the admin: the switch that stops what Rahat tells
+    // families on its own (audit F-044; lib/memory/direct-sending.ts); null for everyone else.
+    readDirectSendingTile(actor),
     // "The office today" for whoever is in the Office department (lib/school/office-today.ts); null for everyone else.
     readOfficeToday(actor, today),
     // "Before your last day" for a member of staff whose last day is saved and still to come,
@@ -248,6 +260,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // "Handed over to you": each leaver whose handover parts this person took, for their first 14 days (L16b;
     // Harsh's option (a), 3 December 2026). Which leavers, and when, is the database's answer (my_handovers()).
     readMyHandovers(actor, school),
+    // "Fees" for the principal and the admin once the school keeps fees in Rahat: what stands paid of what has
+    // fallen due, and how many families are late (lib/fees/not-paid-read.ts); null for everyone else.
+    readFeesTile(actor, today),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -351,7 +366,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {attendanceTile || payTile || coversTile || leave.tile || departmentsTile || rulesTile || circularsTile ? (
+      {attendanceTile || payTile || feesTile || coversTile || leave.tile || departmentsTile || rulesTile || circularsTile || directSendingTile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
@@ -360,11 +375,13 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           <ul className="mt-5 grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
             {attendanceTile ? <AttendanceTodayTileCard tile={attendanceTile} school={school} links={admin ? "all" : takesToday} /> : null}
             {payTile ? <PayTileCard tile={payTile} /> : null}
+            {feesTile ? <FeesTileCard tile={feesTile} /> : null}
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
             {departmentsTile ? <DepartmentsTileCard tile={departmentsTile} now={drawnAt} /> : null}
             {rulesTile ? <RulesTileCard tile={rulesTile} school={school} /> : null}
             {circularsTile ? <CircularsTileCard tile={circularsTile} school={school} /> : null}
+            {directSendingTile ? <DirectSendingTileCard tile={directSendingTile} school={school} /> : null}
           </ul>
         </section>
       ) : null}
@@ -700,6 +717,33 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
  * and how many are recorded but not paid yet, when any; numbers only. A
  * failed count says so in place of a number.
  */
+/**
+ * The "Fees" tile: what stands paid of what has fallen due large, and how
+ * many families are late under it; numbers only, never a family
+ * (lib/fees/not-paid-read.ts). A failed read says so in place of a number.
+ */
+function FeesTileCard({ tile }: { tile: FeesTile }) {
+  const w = FEES_TILE_WORDS;
+  const failed = "failed" in tile;
+  const amounts = "failed" in tile ? null : tileRupees(tile.paid, tile.due);
+  return (
+    <li className="rounded-md border border-border bg-surface px-5 py-4">
+      <p className="text-[15px] font-medium text-muted">{w.label}</p>
+      {failed ? (
+        <p className="mt-1 text-[15px] leading-[1.5] text-error">{w.failed}</p>
+      ) : tile.due === 0 ? (
+        <p className="mt-1 text-[18px] leading-[1.4] text-text">{w.nothingDue}</p>
+      ) : (
+        <>
+          <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{amounts && w.count(amounts.paid, amounts.due)}</p>
+          <p className="text-[18px] leading-[1.4] text-text">{w.line}</p>
+          <p className="mt-1 text-[15px] leading-[1.5] text-muted">{w.late(tile.late)}</p>
+        </>
+      )}
+    </li>
+  );
+}
+
 function PayTileCard({ tile }: { tile: PayTile }) {
   const t = payTileWords(tile);
   return (
@@ -710,6 +754,38 @@ function PayTileCard({ tile }: { tile: PayTile }) {
         {t.line}
       </p>
       {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * The "Rahat to families" tile (audit F-044, Harsh's answer (a) of 5 December
+ * 2026): On or Off large, what that means for families and teachers, who
+ * pressed it last, and Turn off or Turn on (./DirectSendingSwitch.tsx). After a
+ * "Shouldn't have gone" mark it says when, and offers no button: it stays
+ * off. A failed read says so.
+ */
+function DirectSendingTileCard({ tile, school }: { tile: DirectSendingTile; school: string }) {
+  if (tile.failed) {
+    return (
+      <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
+        <p className="text-[15px] font-medium text-muted">{DIRECT_SENDING_WORDS.label}</p>
+        <p className="mt-1 text-[15px] leading-[1.5] text-error">{DIRECT_SENDING_WORDS.failed}</p>
+      </li>
+    );
+  }
+  const t = directSendingTileWords(tile.state);
+  return (
+    <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
+      <p className="text-[15px] font-medium text-muted">{DIRECT_SENDING_WORDS.label}</p>
+      <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text">{t.value}</p>
+      <p className="text-[18px] leading-[1.4] text-text">{t.line}</p>
+      {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+      {t.button ? (
+        <div className="mt-2">
+          <DirectSendingSwitch key={t.button} school={school} turnOn={t.button === "turn_on"} />
+        </div>
+      ) : null}
     </li>
   );
 }

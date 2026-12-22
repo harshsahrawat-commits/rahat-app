@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at e70e70f
+verified: 2026-12-22 at af9dd0c
 ---
 
 # How Rahat understands a school
@@ -1071,9 +1071,10 @@ every code:
   report cards and certificates (`reports.issue`), which the admin already
   issued by being the admin (decision 8); salaries (`pay.manage`), so the
   admin reads every payslip, records a month and has Salaries in the side
-  menu ([pay.md](pay.md)); and the codes of the work Rahat has not built
-  (`documents.capture`, `tasks.review`, `fees.manage`, `transport.manage`,
-  `library.manage`), so the admin holds them the day each is built.
+  menu ([pay.md](pay.md)); and the codes of the work Rahat had not built
+  then (`documents.capture`, `tasks.review`, `fees.manage`, `transport.manage`,
+  `library.manage`), so the admin holds them the day each is built (fees
+  since, [fees.md](fees.md)).
 
 The admin may do all of this but is not asked to: "Waiting for you" reads the codes the person holds by their
 own place in the school (`my_own_codes()`; `ownCodes()` in
@@ -1729,11 +1730,48 @@ The owner's decisions:
   is the school's own choice, asked at onboarding (audit F-008). At the start
   of every session each child is "Unconfirmed" until a parent confirms the
   details again, and a school can ask for the same before an event where they
-  must be right, such as a trip or a competition (audit F-009). Not built yet:
-  parents confirm their child once, on the identity card, but cannot correct a
-  detail or confirm again each session; Rahat keeps no address on a child's
-  or a family's record (only an admission application holds one, #311); and
-  the database lets the office and the admin change these details.
+  must be right, such as a trip or a competition (audit F-009). Since
+  migration `20261222110000` the database also keeps the family's address
+  (once, on the record holding the family's sign-in), the child's Aadhaar,
+  each parent's PAN and blood group, the child's regular medicines and one or
+  two emergency contacts (shown in the "In an emergency" box), and the family
+  changes these, the child's names and date of birth and the parents' names
+  and phones only through `family_change_detail()` and
+  `family_set_emergency_contact()`, naming which parent is making the change,
+  and only while the child is at the school. Each change keeps the old value,
+  the new one, who and when, read through `child_detail_changes()` by
+  whoever reads that detail (audit F-010). The address is written on the
+  record holding the family's sign-in and stays the family's when the office
+  moves the sign-in to another parent's record; it is read with the child's
+  date of birth, and a parent's PAN and blood group with the family's
+  record, each only through `child_record()` and `child_family_contacts()`.
+  A parent with a sign-in of their own whom the office linked to a child by
+  mistake, or whose yes is still awaited, shows the child's family nothing
+  of them, neither their details nor the lines of their changes
+  (`family_link_is_theirs()`); the school still sees that link and those
+  lines, to put it right. On the family's page each of
+  these has "Change" under Details on the child's page
+  (`app/parent/DetailsSection.tsx`, through
+  `/api/parent/children/[studentId]/details`): the first change of a visit
+  asks "Who is this?", naming only the parents the sign-in may speak for (a
+  parent with no sign-in of their own, or the one signed in), and Changes
+  lists every change as "Updated by Sunita Mehta (mother), 3 January"; a
+  parent who signs in separately changes their own details from their own
+  sign-in. The admission number and the school are the school's and have no
+  "Change". On the child's page the staff who read his personal details see
+  his Aadhaar and the family's address beside his date of birth, those who
+  read his family see each parent's PAN and blood group, every member of
+  staff sees his medicines and the emergency contacts in "In an emergency",
+  and "Changes by the family" lists the same changes, each to whoever reads
+  that detail; nothing there can be changed. Who hears of a family's change
+  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a line
+  in "For your information" for the child's Class teacher and the medical
+  room, a change of name or date of birth one in the office's, and a phone,
+  address or email change tells nobody; since migration `20261222130000`
+  `family_changes_to_tell_me()` gives each member of staff those lines (the
+  list does not show them yet). Not built yet: confirming again each
+  session, and the office's screen for the APAAR ID and PEN after
+  admission.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
@@ -1808,14 +1846,29 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   can update it; parents can update it too (#112, not built). Decided by Harsh
   on 5 Dec 2026 (audit F-003): only the parents and the staff of the school's
   medical room (its teacher, nurse or doctor) update a child's health; the
-  admin sees it but does not record it. Not built yet: today the staff named
-  above and the admin can update it, and parents cannot.
+  admin sees it but does not record it. Since migration `20261222130000` the
+  family records the standing facts (blood group, conditions, allergies,
+  regular medicines) through `family_change_health()`, naming which parent is
+  making it, and the medical room writes them as `20261221200000` lets it;
+  every change of either is kept, with the old value, who and when (a trigger
+  on `student_health`), and the family reads the facts through
+  `family_child_health()`. Whoever reads a child's full health but the admin
+  adds dated notes ("inhaler used at 10:40 on 3 December", audit F-002 b; the
+  families plan, reading 1) through `add_health_note()`, kept in
+  `student_health_notes`, read as the health is and never by the family; no
+  note is added once the child is archived or his last day has passed. The
+  rule is `staff_may_add_health_note()` (`20261222135000`), which
+  `add_health_note()` checks and the child's page asks before it offers "Add
+  note".
+  Not built yet: the screens for these.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
   main contact (name, relation, phone), so whoever reaches a hurt child can
   help; the health notes stay with the readers above. Built as
-  `child_emergency_card()` (migration `20261214020000_emergency_box.sql`).
+  `child_emergency_card()` (migration `20261214020000_emergency_box.sql`),
+  which since `20261222110000` also gives the child's regular medicines and
+  the family's emergency contacts for the box to show.
 - **Personal details** (date of birth, address) and **family contact details**
   (parents' names, phone numbers and emails) are two abilities. The Class
   teacher (their own Section), subject teachers (the children they teach), the

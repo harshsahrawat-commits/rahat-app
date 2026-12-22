@@ -5,6 +5,7 @@ import { FILE_LINK_SECONDS, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveApiSession } from "@/lib/supabase/api-session";
+import { onTeamWithCode } from "@/lib/supabase/team-code-step";
 
 export const runtime = "nodejs";
 
@@ -42,7 +43,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
 
   let path: string;
   try {
-    const onTeam = await session.supabase.rpc("is_rahat_team");
+    const onTeam = await onTeamWithCode(session.supabase, session.token);
     if (onTeam.error) throw onTeam.error;
     if (onTeam.data !== true) return problem(CASE_COPY.refusals.notFound, 404);
     const files = await caseRows(session.supabase, "case_files", caseId.toLowerCase());

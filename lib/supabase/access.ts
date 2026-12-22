@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
+import { codeStepDue, teamCodeTyped } from "./team-code-step";
 
 /**
  * What a server action answers when it could not read who is asking (#33).
@@ -151,3 +152,45 @@ export const isRahatTeam = cache(async (): Promise<boolean> => {
   if (!user) return false;
   return readData(await supabase.rpc("is_rahat_team")) === true;
 });
+
+/**
+ * Whether the signed-in person is on the Rahat team's list today, however
+ * they signed in: asked of team_member_name() (migration 20261124010000),
+ * which answers with the member's name for a sign-in at any level, while
+ * is_rahat_team() answers no until the authenticator app's code is typed
+ * (#1003). It only decides where a page sends someone who still owes the
+ * code, such as a member whose sign-in began with an emailed code from
+ * before they joined the team; it opens nothing of the team's. False when
+ * nobody is signed in. A failed read THROWS (issue #33). Cached per request.
+ */
+export const onTeamList = cache(async (): Promise<boolean> => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  return readData(await supabase.rpc("team_member_name")) != null;
+});
+
+/**
+ * Whether this sign-in has passed the Rahat team's second step, the code from
+ * an authenticator app typed after the password (#1003, Harsh, 21 December
+ * 2026). Supabase marks such a sign-in `aal2`; one that stopped after the
+ * password is `aal1`. Read from the sign-in's claims through getClaims(),
+ * which checks the token's signature, so a cookie someone edited by hand
+ * never passes. The team's layout sends a member whose sign-in is not `aal2`
+ * to /sign-in/team/code, and each team page shows nothing until it is.
+ * False when nobody is signed in or the claims cannot be checked. Cached per
+ * request, so the layout and its page share one check.
+ */
+export const hasTypedTeamCode = cache(async (): Promise<boolean> => teamCodeTyped(await createClient()));
+
+/**
+ * Whether this sign-in still owes the Rahat team's second step: it began with
+ * the password and the authenticator app's code has not been typed (#1003).
+ * Read from the sign-in's checked claims, never from is_rahat_team(), which
+ * answers no until the code is typed. The code page shows its form only then,
+ * the team's layout sends such a sign-in to the code page before anything
+ * else, and /app sends it to the team's area. Cached per request.
+ */
+export const teamCodeStepDue = cache(async (): Promise<boolean> => codeStepDue(await createClient()));

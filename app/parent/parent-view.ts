@@ -42,6 +42,8 @@ export type ChildRow = {
   readsUntil: string | null;
   /** Still at the school today: up to and including his last day. The Rahat bar follows it. */
   atSchool: boolean;
+  /** The child's school keeps fees in Rahat (fees_on()), so Fees shows in the side menu (docs/fees.md, part 6). */
+  fees?: boolean;
 };
 
 export type ChildRecord = {
@@ -164,33 +166,6 @@ export function groupChildren(rows: ChildRow[]): ChildGroup[] {
   return [...groups.values()];
 }
 
-/**
- * The identity card's rows, in order.
- *
- * Everything the single-child endpoint returns is here, birth date included —
- * one parent's confirmation covers all of that child's personal details
- * (ruling, 2026-08-03). The name is the card's heading, so it is not a row.
- *
- * The school name comes from the LIST endpoint rather than this one: the
- * single-child response carries a school id and no name, and resolving an id to
- * a name is exactly the read a parent has no policy for. The family list
- * (useFamily in FamilyGate.tsx) already holds the name, so it is passed in.
- */
-export function identityFields(
-  child: ChildRecord,
-  schoolName: string | null,
-): Array<{ label: string; value: string }> {
-  return [
-    { label: "Date of birth", value: child.dateOfBirth ? formatDate(child.dateOfBirth) : MISSING_VALUE },
-    { label: "Father's name", value: child.fatherName || MISSING_VALUE },
-    { label: "Mother's name", value: child.motherName || MISSING_VALUE },
-    { label: "Admission number", value: child.admissionNo || MISSING_VALUE },
-    { label: "APAAR ID", value: child.apaarId || MISSING_VALUE },
-    { label: "PEN", value: child.pen || MISSING_VALUE },
-    { label: "School", value: schoolName || MISSING_VALUE },
-  ];
-}
-
 // ── The home state machine ───────────────────────────────────────────────────
 
 export type HomeModel =
@@ -288,6 +263,7 @@ export type ParentPlace =
   | { kind: "memory" }
   | { kind: "chats" }
   | { kind: "feedback" }
+  | { kind: "fees" }
   | { kind: "me" };
 
 /**
@@ -307,6 +283,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === MEMORY_PATH) return { kind: "memory" };
   if (path === CHATS_PATH) return { kind: "chats" };
   if (path === FEEDBACK_PATH) return { kind: "feedback" };
+  if (path === FEES_PATH) return { kind: "fees" };
   if (path === "/parent/me") return { kind: "me" };
   const child = /^\/parent\/children\/([^/]+)$/.exec(path);
   if (child) {
@@ -474,3 +451,5 @@ export const CHATS_PATH = "/parent/chats";
 /** Feedback and ideas, what the parent tells the Rahat team (docs/adapting-plan.md, section 5.8, F1). */
 export const FEEDBACK_PATH = "/parent/feedback";
 
+/** The family's Fees: each child's fees and Pay (docs/fees.md, part 6). */
+export const FEES_PATH = "/parent/fees";

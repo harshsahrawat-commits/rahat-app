@@ -45,7 +45,8 @@ import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leavin
 import EnteredInError from "./EnteredInError";
 import ChildLeaves from "./ChildLeaves";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
-import { EMERGENCY_COPY, emergencyRows, ERROR_COPY } from "./copy";
+import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines } from "./copy";
+import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
@@ -152,7 +153,7 @@ function Panel({ heading, rows }: { heading: string; rows: Row[] }) {
         {rows.map(({ label, value, numbers }) => (
           <div key={label}>
             <dt className="text-muted text-[15px]">{label}</dt>
-            <dd className={`mt-0.5 text-text text-[18px]${numbers ? " tabular-nums" : ""}`}>{value || "—"}</dd>
+            <dd className={`mt-0.5 text-text text-[18px] whitespace-pre-line break-words${numbers ? " tabular-nums" : ""}`}>{value || "—"}</dd>
           </div>
         ))}
       </dl>
@@ -239,6 +240,10 @@ export default async function StudentRecordPage({
   const contacts = sees.family
     ? (readData(await supabase.rpc("child_family_contacts", { p_student: studentId })) ?? [])
     : [];
+  // What the family changed in these details, newest first (audit F-010): child_detail_changes() gives each line only
+  // to whoever reads that detail, so a person who reads neither part is not asked.
+  const familyChanges =
+    sees.details || sees.family ? familyChangeLines(readData(await supabase.rpc("child_detail_changes", { p_student: studentId })) ?? [], contacts, today) : [];
   // The "In an emergency" box: every member of staff of the school reads it
   // (child_emergency_card(), Harsh, 14 December 2026), the full Health part
   // below stays with those who care for the child.
@@ -546,7 +551,16 @@ export default async function StudentRecordPage({
           </div>
         ) : null}
 
-        {sees.details ? <Panel heading="Personal details" rows={[{ label: "Date of birth", value: details?.date_of_birth ? formatDate(details.date_of_birth) : null }]} /> : null}
+        {sees.details ? (
+          <Panel
+            heading={FAMILY_DETAILS_COPY.personal}
+            rows={[
+              { label: FAMILY_DETAILS_COPY.dateOfBirth, value: details?.date_of_birth ? formatDate(details.date_of_birth) : null },
+              { label: FAMILY_DETAILS_COPY.aadhaar, value: details?.aadhaar ? aadhaarShown(details.aadhaar) : null, numbers: true },
+              { label: FAMILY_DETAILS_COPY.address, value: details?.address ?? null },
+            ]}
+          />
+        ) : null}
         {sees.family ? (
           <>
             <Panel
@@ -571,12 +585,35 @@ export default async function StudentRecordPage({
                       </span>
                       {c.phone ? <span className="block tabular-nums">{c.phone}</span> : null}
                       {c.email ? <span className="block break-all">{c.email}</span> : null}
+                      {c.pan ? <span className="block text-muted text-[15px]">{FAMILY_DETAILS_COPY.pan(c.pan)}</span> : null}
+                      {c.blood_group ? <span className="block text-muted text-[15px]">{FAMILY_DETAILS_COPY.bloodGroup(c.blood_group)}</span> : null}
                     </li>
                   ))}
                 </ul>
               )}
             </div>
           </>
+        ) : null}
+        {sees.details || sees.family ? (
+          <section aria-labelledby="family-changes-heading" className="mt-10">
+            <h2 id="family-changes-heading" className={H2}>
+              {FAMILY_DETAILS_COPY.changes}
+            </h2>
+            <p className="mt-2 text-[15px] text-muted">{FAMILY_DETAILS_COPY.changesHint}</p>
+            {familyChanges.length === 0 ? (
+              <p className="mt-3 text-[15px] text-muted">{FAMILY_DETAILS_COPY.noChanges}</p>
+            ) : (
+              <ul aria-label={FAMILY_DETAILS_COPY.changes} className="mt-4 grid gap-x-10 gap-y-4 lg:grid-cols-2 2xl:grid-cols-3">
+                {familyChanges.map((c) => (
+                  <li key={c.id} className="text-[15px] leading-[1.5]">
+                    <span className="block text-text text-[18px] whitespace-pre-line break-words">{c.what}</span>
+                    {c.was ? <span className="block text-muted whitespace-pre-line break-words">{c.was}</span> : null}
+                    <span className="block text-muted">{c.by}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         ) : null}
         {/* A taken-back record names a child who never joined: no welcome goes out from it, and its panel
             only takes a sign-in away (#894). It stays while the record has parents, also once nobody signs

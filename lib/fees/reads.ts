@@ -18,7 +18,8 @@ import { cache } from "react";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { sectionLabel } from "@/lib/school/labels";
-import { addTotals, totalsByChild, type ChildMonth, type ChildTotals } from "./totals";
+import { addTotals, totalsByChild, type ChildTotals } from "./totals";
+import type { SchoolMonth } from "./not-paid";
 
 /** Whether this person keeps fees at this school, as the database answers it. */
 export async function keepsFeesAt(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<boolean> {
@@ -118,7 +119,7 @@ export async function readFeePlan(actor: Pick<StaffActor, "supabase" | "schoolId
 // ─── The Fees page by Class, a Section's children, one child ────────────────
 
 /** Every row of a read, page by page until an empty page (a short page proves nothing; lib/register.ts). */
-async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+export async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += 1000) {
     const got = readData(await page(from, from + 999)) ?? [];
@@ -136,18 +137,27 @@ const sectionName = (s: SectionNames) =>
 export type FeeSection = { id: string; label: string; children: number; totals: ChildTotals };
 export type FeeClass = { id: string; name: string; sections: FeeSection[]; totals: ChildTotals };
 
-/** What every child of the school owes, month by month, as the database works it out (fee_school_months()). */
-async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string): Promise<ChildMonth[]> {
-  // One row a child a month: a school's session runs to many thousand, past
-  // the 1,000 one request returns, so read it page by page in a fixed order.
+/** What every child of the school owes, month by month, what stands paid and what waits, as the database works it out (fee_school_months()). */
+export async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string): Promise<SchoolMonth[]> {
+  // One row a child, a month and a due day: a school's session runs to many
+  // thousand, past the 1,000 one request returns, so read it page by page in
+  // an order that leaves no two rows tied, or a page could repeat or skip one.
   const rows = await everyRow((from, to) =>
     actor.supabase
       .rpc("fee_school_months", { s: actor.schoolId, p_session: sessionId })
       .order("student_id", { ascending: true })
       .order("month", { ascending: true })
+      .order("due_on", { ascending: true })
       .range(from, to),
   );
-  return rows.map((r) => ({ student_id: r.student_id, month: r.month, due: Number(r.due) }));
+  return rows.map((r) => ({
+    student_id: r.student_id,
+    month: r.month,
+    due: Number(r.due),
+    due_on: r.due_on,
+    paid: Number(r.paid),
+    waiting: Number(r.waiting),
+  }));
 }
 
 /**
@@ -191,7 +201,7 @@ export async function readFeesByClass(actor: Pick<StaffActor, "supabase" | "scho
     const { id, name } = s.class_levels!;
     let row = classes.at(-1);
     if (!row || row.id !== id) {
-      row = { id, name, sections: [], totals: { thisMonth: 0, soFar: 0, session: 0 } };
+      row = { id, name, sections: [], totals: { thisMonth: 0, soFar: 0, session: 0, paidSoFar: 0 } };
       classes.push(row);
     }
     const children = [...(bySection.get(s.id) ?? [])];
@@ -232,14 +242,25 @@ export async function readSectionFees(
     schoolMonths(actor, sessionId),
   ]);
   const totals = totalsByChild(months, today);
-  const none: ChildTotals = { thisMonth: 0, soFar: 0, session: 0 };
+  const none: ChildTotals = { thisMonth: 0, soFar: 0, session: 0, paidSoFar: 0 };
   const children = rows
     .map((r) => ({ id: r.students.id, name: r.students.full_name, admissionNo: r.students.admission_no, rollNo: r.roll_no, totals: totals.get(r.students.id) ?? none }))
     .sort((a, b) => (a.rollNo ?? "").localeCompare(b.rollNo ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name));
   return { label: sectionName(section) ?? "", children };
 }
 
-export type FeeLine = { month: string; headId: string; head: string; choice: string | null; amount: number; concession: number; due: number; dueOn: string };
+export type FeeLine = {
+  month: string;
+  headId: string;
+  head: string;
+  choice: string | null;
+  amount: number;
+  concession: number;
+  due: number;
+  dueOn: string;
+  /** What stands paid of it: the payments neither returned nor cancelled (docs/fees.md, part 3). */
+  paid: number;
+};
 export type ChildChoice = { id: string; headId: string; choice: string; from: string; to: string | null };
 export type ChildConcession = { id: string; concessionId: string; from: string; to: string | null };
 
@@ -269,8 +290,85 @@ export async function readChildFees(
       concession: Number(l.concession),
       due: Number(l.due),
       dueOn: l.due_on,
+      paid: Number(l.paid),
     })),
     choices: (readData(choices) ?? []).map((c) => ({ id: c.id, headId: c.head_id, choice: c.choice, from: c.from_month, to: c.to_month })),
     concessions: (readData(concessions) ?? []).map((c) => ({ id: c.id, concessionId: c.concession_id, from: c.from_month, to: c.to_month })),
   };
+}
+
+// ─── A child's payments (docs/fees.md, parts 3 and 4) ───────────────────────
+
+/**
+ * A receipt or cancellation as the payments list shows it: printed or not,
+ * whether the family can see it yet (Show family, when showing it failed),
+ * and since when it has been numbered.
+ */
+export type FeeIssue = { id: string; number: string; printed: boolean; shown: boolean; numberedAt: string };
+
+export type FeePayment = {
+  id: string;
+  receivedOn: string;
+  way: string;
+  reference: string | null;
+  payer: string | null;
+  amount: number;
+  status: "received" | "returned" | "cancelled";
+  statusOn: string | null;
+  statusNote: string | null;
+  receipt: FeeIssue | null;
+  cancellation: FeeIssue | null;
+};
+
+/** A child's payments for a session, the newest first, each with its receipt and any cancellation. */
+export async function readChildPayments(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  sessionId: string,
+  studentId: string,
+): Promise<FeePayment[]> {
+  const { supabase, schoolId } = actor;
+  const rows =
+    readData(
+      await supabase
+        .from("fee_payments")
+        .select("id, received_on, way, reference, payer, amount, status, status_on, status_note, receipt_id, cancellation_id, recorded_at")
+        .eq("school_id", schoolId)
+        .eq("student_id", studentId)
+        .eq("session_id", sessionId)
+        .order("received_on", { ascending: false })
+        .order("recorded_at", { ascending: false }),
+    ) ?? [];
+  const ids = rows.flatMap((r) => [r.receipt_id, r.cancellation_id]).filter((id): id is string => id !== null);
+  const issues = ids.length
+    ? (readData(await supabase.from("issued_documents").select("id, number, pdf_file_id, family_visible_from, issued_at").eq("school_id", schoolId).in("id", ids)) ?? [])
+    : [];
+  const byId = new Map(issues.map((i) => [i.id, { id: i.id, number: i.number, printed: i.pdf_file_id !== null, shown: i.family_visible_from !== null, numberedAt: i.issued_at }]));
+  return rows.map((r) => ({
+    id: r.id,
+    receivedOn: r.received_on,
+    way: r.way,
+    reference: r.reference,
+    payer: r.payer,
+    amount: Number(r.amount),
+    status: r.status === "returned" ? "returned" : r.status === "cancelled" ? "cancelled" : "received",
+    statusOn: r.status_on,
+    statusNote: r.status_note,
+    receipt: byId.get(r.receipt_id) ?? null,
+    cancellation: r.cancellation_id ? (byId.get(r.cancellation_id) ?? null) : null,
+  }));
+}
+
+/** A receipt or cancellation that is printed and filed but that the family can't see, because showing it failed: Show family offers it. */
+export function mayShowFamily(issue: FeeIssue | null): issue is FeeIssue {
+  return !!issue && issue.printed && !issue.shown;
+}
+
+/**
+ * Whether a receipt or cancellation may be printed again now: it was never
+ * printed and was numbered more than ten minutes ago, as fees_print_again()
+ * decides (the database answers again when it is pressed).
+ */
+export function mayPrintAgain(issue: FeeIssue | null, now: Date): boolean {
+  if (!issue || issue.printed) return false;
+  return now.getTime() - new Date(issue.numberedAt).getTime() > 10 * 60 * 1000;
 }

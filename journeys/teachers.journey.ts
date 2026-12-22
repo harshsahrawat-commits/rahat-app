@@ -263,9 +263,11 @@ test("16. A child's page: every member of staff reads Aarav's In an emergency bo
   const pooja = await cast.as("pooja");
   await step("Finish: Pooja reads Aarav's APAAR ID under Details on her page, with no box or button to change it", async () => {
     await pooja.goto("/parent");
-    const details = pooja.getByRole("region", { name: "Details" });
-    await expect(details.getByText(apaar, { exact: true })).toBeVisible();
-    await expect(details.getByRole("textbox")).toHaveCount(0);
-    await expect(details.getByRole("button")).toHaveCount(0);
+    // Since P2 (#1511) Details also holds the family's own details, each with its Change, so the check is on the
+    // APAAR ID's row, as journey 19 checks the admission number: the number is there, with no box or button.
+    const row = pooja.getByRole("region", { name: "Details" }).getByRole("group", { name: "APAAR ID" });
+    await expect(row.getByText(apaar, { exact: true })).toBeVisible();
+    await expect(row.getByRole("textbox")).toHaveCount(0);
+    await expect(row.getByRole("button")).toHaveCount(0);
   });
 });

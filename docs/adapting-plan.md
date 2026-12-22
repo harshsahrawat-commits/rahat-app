@@ -1553,9 +1553,9 @@ below. Each can be changed in the planning session that opens the build.
   only by a Rahat-team command; every member reads every school's case, and
   for the first five schools the team is the owner alone. The team account
   reads the case files and the list of schools, never a school's own Rahat.
-- The team account signs in with a password (the owner, 24 November 2026: a
-  password for now, neither the emailed code nor an authenticator app), and
-  with nothing else (audit F-106, Harsh, 5 December 2026). Rahat gives one
+- The team account signs in with a password (the owner, 24 November 2026)
+  followed by the code from an authenticator app on the member's phone (#1003,
+  the owner, 21 December 2026), and with nothing else (audit F-106, Harsh, 5 December 2026). Rahat gives one
   only to a team account, by `npm run team:password` ([the
   runbook](operations.md), "The Rahat team's accounts"). Supabase's sign-in
   service asks `check_sign_in()` (migration `20261209100000`) before it hands
@@ -1564,9 +1564,9 @@ below. Each can be changed in the planning session that opens the build.
   password is locked out until Rahat sets a new one with the team command.
   The same check refuses a password sign-in to anyone not on the team, so a
   password a teacher or parent sets on their own account through Supabase
-  opens nothing (#1022, migration `20261221233000`). A stronger sign-in for
-  the team stays on the checklist before the first real school (#1003, on
-  #135's list).
+  opens nothing (#1022, migration `20261221233000`). The authenticator app is
+  set up by scanning a QR code once at the first sign-in; a member who loses
+  the phone asks Rahat, and `npm run team:reset-app` takes the old app away.
 
 With the owner, as always: every gap, the models of section 7, and the day a
 first real school goes on the live system.

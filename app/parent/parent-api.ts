@@ -8,12 +8,14 @@ import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
 import type { ChildLeave } from "@/lib/children-leave/leave";
+import type { ChildDetails } from "@/lib/parent/details";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
+import type { ChildFees } from "@/lib/parent/fees";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -538,6 +540,40 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
   }
 }
 
+/** The details the family holds the pen on for one child, with every change saved (lib/parent/details.ts). */
+export function fetchChildDetails(studentId: string): Promise<Loaded<{ today: string; signedIn: string; details: ChildDetails }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, (b) => ({
+    today: String(b.today ?? ""),
+    signedIn: String(b.signedIn ?? ""),
+    details: b.details as ChildDetails,
+  }));
+}
+
+/** One change to a child's details: one of the child's or a parent's, or an emergency contact. */
+export type DetailChangeAsked =
+  | { kind: "detail"; field: string; value: string | null; who: string; parent?: string }
+  | { kind: "emergency"; position: 1 | 2; name: string; relation: string | null; phone: string | null; who: string };
+
+/** What a change answers: saved, or refused in words naming the detail it is about. */
+export type DetailSaved = { ok: true } | { ok: false; error: string; field: string | null };
+
+/**
+ * Saves one change to a child's details. It applies at once (audit F-004).
+ * A refusal names the detail it is about, which the shared `request()` drops,
+ * so this one reads the answer itself, as a leave's telling does.
+ */
+export async function changeChildDetail(studentId: string, change: DetailChangeAsked): Promise<DetailSaved> {
+  try {
+    const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/details`, { ...post(change), cache: "no-store", credentials: "same-origin" });
+    const answer = (await response.json()) as Envelope;
+    if (answer?.ok === true) return { ok: true };
+    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+  } catch (e) {
+    console.error("[parent] changing a child's details failed:", e);
+    return { ok: false, error: UNREACHABLE, field: null };
+  }
+}
+
 /** Takes a leave back, or says the child is back: with no day, as much as can still be taken back. */
 export function takeBackChildLeave(studentId: string, leaveId: string, backOn: string | null = null): Promise<Loaded<null>> {
   return request(
@@ -631,4 +667,26 @@ export function fetchFeedback(schoolId: string): Promise<Loaded<SentFeedbackRow[
 /** One piece of feedback or an idea. The key is the screen's own id for this Send, so a repeated Send writes one piece. */
 export function sendFeedback(piece: { schoolId: string; key: string; words: string }): Promise<Loaded<null>> {
   return request("/api/parent/feedback", () => null, post(piece));
+}
+
+/** One child's fees (docs/fees.md, part 6): null when the school takes fees at the office. */
+export function fetchFees(studentId: string): Promise<Loaded<{ today: string; fees: ChildFees | null }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees`, (b) => ({
+    today: typeof b.today === "string" ? b.today : "",
+    fees: (b.fees ?? null) as ChildFees | null,
+  }));
+}
+
+/** The note a payment for these months carries, such as NG4127-DEC, from the database. */
+export function fetchPayNote(studentId: string, months: string[]): Promise<Loaded<string>> {
+  const query = new URLSearchParams({ months: months.join(",") });
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/note?${query.toString()}`, (b) => String(b.note ?? ""));
+}
+
+/** The family's "I've paid": it then waits for the school to confirm. */
+export function sendPaid(
+  studentId: string,
+  paid: { way: "upi" | "bank_transfer"; reference: string; paidOn: string; months: string[]; amount: string },
+): Promise<Loaded<{ note: string }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/claim`, (b) => ({ note: String(b.note ?? "") }), post(paid));
 }

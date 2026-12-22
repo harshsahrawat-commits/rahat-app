@@ -2,16 +2,17 @@
 
 // The Rahat team's sign-in with a password (app/sign-in/team/password). It
 // talks to Supabase and renders; what it sends and what it says are decided in
-// ./password-sign-in. The six-digit code (AuthForm) stays everyone else's way
-// in, and a team member's too when they would rather use it.
+// ./password-sign-in. The six-digit emailed code (AuthForm) is everyone
+// else's way in. After the password comes the team's second step, the code
+// from an authenticator app (TEAM_CODE_SIGN_IN, #1003).
 
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import RobotCheck, { type RobotCheckHandle } from "./RobotCheck";
 import { createClient, rememberNextSignIn } from "@/lib/supabase/client";
-import { viaEntry } from "@/lib/redirects";
-import { PASSWORD_SIGN_IN_COPY as COPY, passwordFormProblem, passwordSignInErrorMessage } from "./password-sign-in";
+import { TEAM_CODE_SIGN_IN } from "@/lib/feature-flags";
+import { PASSWORD_SIGN_IN_COPY as COPY, passwordFormProblem, passwordSignInErrorMessage, teamSignInHref } from "./password-sign-in";
 
 export default function PasswordForm({
   next,
@@ -94,9 +95,10 @@ export default function PasswordForm({
       fail(message, message === COPY.wrong ? "password" : "email");
       return;
     }
-    // A full navigation, so the server reads the session cookies just written.
-    // The screen stays on "Signing in…" until it happens.
-    window.location.assign(viaEntry(next));
+    // On to the second step, the authenticator app's code (#1003), in a full
+    // navigation so the server reads the session cookies just written. The
+    // screen stays on "Signing in…" until it happens.
+    window.location.assign(teamSignInHref(TEAM_CODE_SIGN_IN, next));
   }
 
   return (
