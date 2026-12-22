@@ -3,7 +3,8 @@
 // test stack.
 import { describe, expect, it } from "vitest";
 import type { CalendarDay, SessionCalendar } from "../lib/calendar/days";
-import { closedClasses, isLocalDatabase, needsWeek, nextOpenDay } from "./school-day-rule";
+import { todayInIndia } from "../lib/attendance/register";
+import { closedClasses, isLocalDatabase, needsWeek, nextOpenDay, waitForNewDay } from "./school-day-rule";
 
 const CLASS_IV = "class-iv";
 const CLASS_VIII = "class-viii";
@@ -79,5 +80,34 @@ describe("the journeys write only to the local test stack", () => {
     expect(isLocalDatabase("postgresql://postgres:secret@127.0.0.1.example.com:5432/postgres")).toBe(false);
     expect(isLocalDatabase("http://127.0.0.1:54322/")).toBe(false);
     expect(isLocalDatabase("not an address")).toBe(false);
+  });
+});
+
+describe("the journeys do not walk across midnight in India (#1677)", () => {
+  /** The school day a walk that may start at `start` works its days out on, after any wait. */
+  const dayItWalks = (start: string, minutes: number) => {
+    const at = new Date(start);
+    return todayInIndia(new Date(at.getTime() + waitForNewDay(at, minutes)));
+  };
+
+  it("a walk that would start at 11:59:39 PM India time on 22 December 2026 waits and walks on 23 December", () => {
+    expect(dayItWalks("2026-12-22T23:59:39+05:30", 12)).toBe("2026-12-23");
+  });
+
+  it("a walk that would start at 11:52 PM India time on 22 December 2026 waits and walks on 23 December", () => {
+    expect(dayItWalks("2026-12-22T18:22:39Z", 12)).toBe("2026-12-23");
+  });
+
+  it("the wait ends just after midnight, not before it", () => {
+    const at = new Date("2026-12-22T23:50:00+05:30");
+    const end = at.getTime() + waitForNewDay(at, 12);
+    expect(end).toBeGreaterThan(new Date("2026-12-23T00:00:00+05:30").getTime());
+    expect(end).toBeLessThan(new Date("2026-12-23T00:01:00+05:30").getTime());
+  });
+
+  it("a walk with the whole time it needs left in the day does not wait", () => {
+    for (const start of ["2026-12-22T14:00:00+05:30", "2026-12-22T23:48:00+05:30", "2026-12-23T00:00:01+05:30"]) {
+      expect(waitForNewDay(new Date(start), 12), start).toBe(0);
+    }
   });
 });

@@ -49,5 +49,23 @@ export function needsWeek(calendar: SessionCalendar | null): boolean {
   return calendar === null || calendar.saturdays === null;
 }
 
+const DAY_MS = 24 * 60 * 60_000;
+/** India is 5 hours 30 minutes ahead of UTC all year. */
+const INDIA_AHEAD_MS = 330 * 60_000;
+
+/**
+ * How long, in milliseconds, a walk waits before it starts so that midnight in
+ * India does not fall inside it: nothing while the day still holds
+ * `minutesNeeded`, otherwise until just after midnight. Rahat's "today" comes
+ * from the real clock of its server and database, which the walk cannot set,
+ * so a walk that began on one day and ended on the next found yesterday's
+ * attendance register "not taken" and leave for "tomorrow" asked on the day
+ * itself (#1677).
+ */
+export function waitForNewDay(now: Date, minutesNeeded: number): number {
+  const left = DAY_MS - ((now.getTime() + INDIA_AHEAD_MS) % DAY_MS);
+  return left < minutesNeeded * 60_000 ? left + 5_000 : 0;
+}
+
 /** The working day's name, as the calendar shows it. */
 export const WORKING_DAY_NAME = "Working day for the user journeys";

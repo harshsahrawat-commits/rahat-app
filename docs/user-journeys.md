@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-22 at e1f0637
+verified: 2026-12-22 at 27d644e
 ---
 # The user journeys
 
@@ -111,6 +111,14 @@ that fails only sometimes is a bug to find. The first run of journeys 3 and
 on Add test's move to the new test, fixed in #1309.
 
 ## Today is a school day
+
+The check never walks across midnight in India: Rahat's "today" comes from
+the real clock of its server and database, so in each of the check's two
+halves `journeys/school-day.ts` first waits for the new day when less than 12
+minutes of it are left, and only then works out today and the next school
+day. A run by hand, without `--shard`, does not wait. A wait that crosses
+into 1 April still fails, because the stack was seeded for the session that
+ended.
 
 Journeys take the attendance register today, so a run on a Sunday, a
 Saturday the school takes off or a holiday would fail for the wrong reason.
