@@ -157,6 +157,9 @@ export default async function RoutePage({ params, searchParams }: { params: Prom
           <a href={`/${school}/transport/children`} className="text-[16px] font-medium text-primary underline underline-offset-4">
             {words.findChild}
           </a>
+          <a href={`/${school}/transport/routes/${route.id}/list`} className="ml-6 text-[16px] font-medium text-primary underline underline-offset-4">
+            {words.busList}
+          </a>
         </p>
         <Notice asked={asked} at="children" />
         <dl className="mt-4 flex flex-wrap gap-x-12 gap-y-3">

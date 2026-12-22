@@ -9,7 +9,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 const { mockStaffForPage } = vi.hoisted(() => ({ mockStaffForPage: vi.fn() }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockStaffForPage }));
 
-import { keepsTransportAt, readBuses, readBusStaff, readChanges, readChildNames, readChildren, readChildRides, readPlaces, readRoutes, readRoutesWithStops, transportForPage } from "./reads";
+import { keepsTransportAt, readBuses, readBusStaff, readChanges, readChildNames, readChildren, readChildRides, readInEmergency, readPlaces, readRoutes, readRoutesWithStops, transportForPage } from "./reads";
 
 const SCHOOL = "11111111-1111-1111-1111-111111111111";
 const OTHER = "22222222-2222-2222-2222-222222222222";
@@ -194,11 +194,24 @@ describe("the children on the buses", () => {
     expect(actor.mock.callsFor("rpc.child_bus")[0]!.args[0]).toEqual({ p_school: SCHOOL, p_student: "child1" });
   });
 
+  it("the Bus list has each child's blood group and the family's main contact, and nothing else of the emergency box", async () => {
+    const boxes: Record<string, unknown[]> = {
+      aarav: [{ blood_group: "B+", conditions: "Asthma", allergies: "Peanuts", medicines: "Inhaler", contact_name: "Sunita Verma", contact_relation: "mother", contact_phone: "98100 00000", emergency_contacts: [] }],
+      diya: [{ blood_group: null, conditions: null, allergies: null, medicines: null, contact_name: null, contact_relation: null, contact_phone: null, emergency_contacts: [] }],
+    };
+    const actor = actorWith({ "rpc.child_emergency_card": ([call]) => ({ data: boxes[(call!.args[0] as { p_student: string }).p_student] }) });
+    const read = await readInEmergency(actor, ["aarav", "diya"]);
+    expect(read.get("aarav")).toEqual({ bloodGroup: "B+", contact: "Sunita Verma (mother)", phone: "98100 00000" });
+    expect(read.get("diya")).toEqual({ bloodGroup: null, contact: null, phone: null });
+  });
+
   it("places, children or a child's bus that could not be read are an error, never a child on no bus", async () => {
     await expect(readPlaces(actorWith({ "bus_places.select": down }), { children: ["child1"] }, TODAY)).rejects.toThrow();
     await expect(readChildren(actorWith({ "students.select": down, "enrollments.select": { data: [] } }), ["child1"], TODAY)).rejects.toThrow();
     await expect(readChildren(actorWith({ "students.select": { data: [] }, "enrollments.select": down }), ["child1"], TODAY)).rejects.toThrow();
     await expect(readChildRides(actorWith({ "rpc.child_bus": down }), "child1", TODAY)).rejects.toThrow();
+    // A blank blood group on paper would read as "not given".
+    await expect(readInEmergency(actorWith({ "rpc.child_emergency_card": down }), ["child1"])).rejects.toThrow();
   });
 });
 

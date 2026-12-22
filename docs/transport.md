@@ -154,6 +154,7 @@ only, and a kind that reaches only its own children cannot hold it.
 | One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). Below are the seats left on the way to school and on the way home, and every child who rides the route in the order the bus meets them; ticked children move to another stop or route together, all or none, each only on the journeys they ride this route. |
 | Children (`/transport/children`) | Finds a child by name or admission number, with the Students page's own search, and sees the stop, the time, the route and the bus that take them to school and home today. |
 | One child (`/transport/children/[studentId]`) | Sees which bus takes Aarav (6-B) to school and home, today and as planned, in the words his family reads (`child_bus()`). Gives him a stop for one journey or both, or takes him off, from a day, until a day or for good, with an optional reason the family reads. |
+| Bus list (`/transport/routes/[routeId]/list`) | Prints the list the driver and the marshal keep on the bus, for the day a phone or Rahat fails on the road: one route on one day, today or to come, with its bus, number plate, driver and marshal, and each child in the order the bus meets them with their Section, the stop and time of each journey, blood group and the family's main contact. Conditions, allergies and medicines are not on paper; they stay in the child's "In an emergency" box. |
 | Changes (`/transport/changes`) | Reads the log (`bus_changes`), newest first, fifty lines a page: who changed what, when, why, for which days, what it was and what it became. What one person saved in one step stands together. Opened from a bus or a route it holds only that one's changes, without the children's own moves. |
 
 - **Who opens them:** whoever `schools_i_keep_transport()` names, the admin
@@ -192,12 +193,11 @@ only, and a kind that reaches only its own children cannot hold it.
 
 ## Not built yet
 
-Transport in the side menu; the printed Bus list; the bus in the family's app
-and on the child's page; the late-bus notice to one bus's families; a family
-asking for a stop. Until those pages come, the list shown before a
-member of staff's last day is saved does not say that a bus is left without
-its driver or marshal. After those: Driver and Marshal as user types with a
-page of their own, the boarding record, handing a small child over at the
-stop, and late and early messages. A new school's present buses, drivers and
+Transport in the side menu; the bus in the family's app and on the child's
+page; the late-bus notice to one bus's families; a family asking for a stop.
+Until those pages come, the list shown before a member of staff's last day is
+saved does not say that a bus is left without its driver or marshal. After
+those: Driver and Marshal as user types with a page of their own, the boarding
+record, handing a small child over at the stop, and late and early messages. A new school's present buses, drivers and
 routes loaded from its own sheet, and the best routes Rahat works out, which
 write through the functions above. Left for later: the bus's live position.

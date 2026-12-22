@@ -49,6 +49,12 @@ export function ridersOf(places: readonly Place[], stops: readonly { id: string 
     .sort((a, b) => at(a, "to_school") - at(b, "to_school") || at(a, "to_home") - at(b, "to_home") || name(a.id).localeCompare(name(b.id), "en-IN"));
 }
 
+/** The children who ride on one `day`, one way or both, in the order the bus meets them that day: the Bus list. */
+export function ridersOn(places: readonly Place[], stops: readonly { id: string }[], names: ReadonlyMap<string, { name: string }>, day: string): Rider[] {
+  const riding = places.filter((p) => p.from <= day && (p.to === null || p.to >= day));
+  return ridersOf(riding, stops, names, day);
+}
+
 /**
  * What Move saves for the children ticked on a route's page: each child only
  * on the journeys they ride this route, so moving many at once never puts a

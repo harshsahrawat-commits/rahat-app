@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placesToMove, ridersOf, rideAt, seatsLeft, stopsForTrip, stopsOf, type Place, type RouteWithStops } from "./riders";
+import { placesToMove, ridersOf, ridersOn, rideAt, seatsLeft, stopsForTrip, stopsOf, type Place, type RouteWithStops } from "./riders";
 import type { Ahead } from "./view";
 
 const TODAY = "2026-12-22";
@@ -55,6 +55,33 @@ describe("a child's stops, today and as planned", () => {
     expect(stopsForTrip([rohini], "to_school")[0]!.stops.map((s) => s.name)).toEqual(["Sector 21 market", "Rohini West metro"]);
     expect(stopsForTrip([rohini], "to_home")[0]!.stops.map((s) => s.name)).toEqual(["Sector 21 market"]);
     expect(stopsForTrip([{ ...rohini, stops: [] }], "to_school")).toEqual([]);
+  });
+});
+
+describe("the printed Bus list", () => {
+  it("holds the children who ride on its day alone, in the order the bus meets them, whoever rides one way only among them", () => {
+    const places = [
+      place(KABIR, "metro", "to_school", "2026-07-01", "2027-01-08"),
+      place(DIYA, "market", "to_home", "2026-07-01"),
+      place(AARAV, "market", "to_school", "2027-01-04"),
+    ];
+    const on = (day: string) => ridersOn(places, rohini.stops, names, day).map((r) => r.id);
+    // Aarav joins on 4 January, and 8 January is Kabir's last day.
+    expect(on(TODAY)).toEqual([KABIR, DIYA]);
+    expect(on("2027-01-03")).toEqual([KABIR, DIYA]);
+    expect(on("2027-01-04")).toEqual([AARAV, KABIR, DIYA]);
+    expect(on("2027-01-08")).toEqual([AARAV, KABIR, DIYA]);
+    expect(on("2027-01-09")).toEqual([AARAV, DIYA]);
+  });
+
+  it("says a child's stop of that day, when they are at another stop for some days", () => {
+    const places = [
+      place(AARAV, "market", "to_school", "2026-07-01", "2027-01-10"),
+      place(AARAV, "metro", "to_school", "2027-01-11", "2027-01-15"),
+      place(AARAV, "market", "to_school", "2027-01-16"),
+    ];
+    const stopOn = (day: string) => ridersOn(places, rohini.stops, names, day)[0]!.stops.to_school.now.value;
+    expect(["2027-01-10", "2027-01-11", "2027-01-15", "2027-01-16"].map(stopOn)).toEqual(["market", "metro", "metro", "market"]);
   });
 });
 

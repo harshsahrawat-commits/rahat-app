@@ -535,6 +535,7 @@ export function visitsFor(routes, ids) {
     // The seeded school does not use Transport, so both pages are "doesn't exist" for everyone.
     "/[school]/transport/buses/[busId]": `/${SCHOOL}/transport/buses/${NOWHERE}`,
     "/[school]/transport/routes/[routeId]": `/${SCHOOL}/transport/routes/${NOWHERE}`,
+    "/[school]/transport/routes/[routeId]/list": `/${SCHOOL}/transport/routes/${NOWHERE}/list`,
     "/[school]/transport/children/[studentId]": `/${SCHOOL}/transport/children/${NOWHERE}`,
     "/team/[school]/sources/[source]": `/team/${SCHOOL}/sources/no-such-source`,
     // Every sample member of staff is still at the school, so the pages of the days after a last day are not found

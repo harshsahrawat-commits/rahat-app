@@ -15,6 +15,7 @@
  */
 
 import { cache } from "react";
+import { relationWord } from "@/app/[school]/students/[studentId]/copy";
 import { everyRow } from "@/lib/fees/reads";
 import { sectionLabel } from "@/lib/school/labels";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
@@ -236,6 +237,32 @@ export async function readChildren(actor: Reader, studentIds: readonly string[],
 export async function readChildNames(actor: Reader, studentIds: readonly string[], today: string): Promise<Map<string, string>> {
   const children = await readChildren(actor, studentIds, today);
   return new Map([...children].map(([id, c]) => [id, c.section ? `${c.name} (${c.section})` : c.name]));
+}
+
+/** What the Bus list says beside a child, from the "In an emergency" box: the blood group and one family phone. */
+export type InEmergency = { bloodGroup: string | null; contact: string | null; phone: string | null };
+
+/** How many children's boxes are asked for at once. */
+const BOXES_AT_ONCE = 10;
+
+/**
+ * The blood group and the family's main contact of each child, for the Bus
+ * list kept on the bus (the owner, 14 December 2026). child_emergency_card()
+ * answers one child at a time, and only for staff of the child's own school;
+ * the health notes, conditions and allergies are not printed.
+ */
+export async function readInEmergency(actor: Reader, studentIds: readonly string[]): Promise<Map<string, InEmergency>> {
+  const boxes = new Map<string, InEmergency>();
+  for (let i = 0; i < studentIds.length; i += BOXES_AT_ONCE) {
+    const part = studentIds.slice(i, i + BOXES_AT_ONCE);
+    const answers = await Promise.all(part.map((id) => actor.supabase.rpc("child_emergency_card", { p_student: id })));
+    answers.forEach((answer, n) => {
+      const box = readData(answer)?.[0];
+      const contact = box?.contact_name ? `${box.contact_name} (${relationWord(box.contact_relation).toLowerCase()})` : null;
+      boxes.set(part[n]!, { bloodGroup: box?.blood_group ?? null, contact, phone: box?.contact_phone ?? null });
+    });
+  }
+  return boxes;
 }
 
 /** Which lines of the log to read: every one, or those about one bus or one route, without the children's own moves. */

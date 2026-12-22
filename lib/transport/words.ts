@@ -105,6 +105,19 @@ export const TRANSPORT_WORDS = {
   moveIntro: "Tick children above, then choose their new stop and the days. A child who goes to another route leaves this one the same day. A journey a child doesn't ride on this route stays as it is.",
   tick: (child: string) => `Move ${child}`,
 
+  // The printed list for the bus.
+  busList: "Bus list",
+  busListIntro: "Print it and keep it on the bus. It holds children's blood groups and family phones, so give it only to the driver and the marshal, and tear up the old one.",
+  busListFor: (on: string) => `Bus list for ${day(on)}`,
+  day: "Day",
+  show: "Show",
+  print: "Print",
+  printHint: "Printing leaves only the list, on A4 lying sideways.",
+  noRidersOn: (on: string) => `No child rides this route on ${day(on)}.`,
+  listHeads: { number: "No.", blood: "Blood group", family: "Family" },
+  notGiven: "Not given",
+  listCount: (n: number) => (n === 1 ? "1 child" : `${n} children`),
+
   // What is planned: "Bus 9 from 11 January 2027 to 15 January 2027".
   planned: (what: string, from: string, to: string | null) => (to === from ? `${what} on ${day(from)}` : `${what} from ${day(from)}${to ? ` to ${day(to)}` : ""}`),
   keepTime: "Keep",
