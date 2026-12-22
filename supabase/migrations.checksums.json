@@ -259,6 +259,6 @@
     "20261222130000_families_and_the_medical_room_record_health.sql": "sha256:b6c65cacfe69fb5d78c66f82a82eeb43f247f480091f7b8e824771e6ccd88aad",
     "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4",
     "20261222150000_the_rahat_team_types_its_code_before_the_database_lets_it_in.sql": "sha256:dc85aa4383298633d39b541990e03c4079ff2bf2f86ddb2199c6fe651d878007",
-    "20261222210000_who_may_collect_a_child_early.sql": "sha256:f6a8fe4a0b21b435605512bbb249d1ef5a2b8d4670b8253f1b3f631633dd8c5b"
+    "20261222210000_who_may_collect_a_child_early.sql": "sha256:2487e424c70bc49af1d4fabd1266e7e0160fc38be1199ac2ede43113fb67d535"
   }
 }

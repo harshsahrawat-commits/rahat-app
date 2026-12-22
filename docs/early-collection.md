@@ -66,8 +66,10 @@ recorded it, and, if it was recorded in error, who said so and when.
   a day, by one of his parents or, at a school with a list, by a person on it.
   Each refusal carries a hint the screen turns into words: `off`, `who`,
   `parents_only`, `not_listed`, `id_checked`, `already`.
-- `early_collection_in_error()`: whoever recorded it, or the admin, on the same
-  day. The row stays; the attendance register's line and the Class teacher's
+- `early_collection_in_error()`: the office and the admin (`pupils.admit`
+  within reach), on the same day, so a colleague at reception can put right a
+  fresh mistake, as with an admission entered in error (#575); the row keeps
+  who said so. The row stays; the attendance register's line and the Class teacher's
   item go, and the family reads that it was recorded in error. The child can
   then be recorded again.
 - Who reads it: whoever reads the list, and his Class teacher of the day.
@@ -75,8 +77,12 @@ recorded it, and, if it was recorded in error, who said so and when.
 ## What each person sees
 
 - `child_collect_rule()`: the school's rule for a child, who keeps his list,
-  and whether the signed-in person may add names or record a collection. For
-  the child's record and the family's page.
+  and whether the signed-in person may add names, record a collection or mark
+  one recorded in error (`may_mark_wrong`, the reach of
+  `early_collection_in_error()`). For the child's record and the family's page.
+- `child_collect_parents()`: his parents whose link the school has not denied
+  (name and relation only), for whoever may record a collection for him now,
+  who need not see his family's contacts.
 - `section_children_collected_early()`: the time each child of a Section left
   on a day, for whoever reads that Section's attendance register that day
   (the same people as `section_children_on_leave()`). It never says who took

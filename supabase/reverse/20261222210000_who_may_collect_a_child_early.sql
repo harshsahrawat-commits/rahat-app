@@ -8,6 +8,7 @@ set lock_timeout = '10s';
 
 drop function public.early_collections_to_tell_me(timestamptz);
 drop function public.section_children_collected_early(uuid, date);
+drop function public.child_collect_parents(uuid);
 drop function public.child_collect_rule(uuid);
 drop function public.early_collection_in_error(uuid);
 drop function public.record_early_collection(uuid, uuid, uuid, text);

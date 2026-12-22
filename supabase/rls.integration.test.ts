@@ -54087,7 +54087,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       )).rows;
     const ruleFor = async (as: As, uid: string, student = s.stuPriA) => {
       await as(uid);
-      return (await client.query<{ rule: string | null; keeps_list: string | null; may_add: boolean; may_record: boolean }>("select * from child_collect_rule($1)", [student])).rows;
+      return (await client.query<{ rule: string | null; keeps_list: string | null; may_add: boolean; may_record: boolean; may_mark_wrong: boolean }>("select * from child_collect_rule($1)", [student])).rows;
     };
 
     it("At a school that has not yet named who may collect, nobody can record Aarav collected early, and nobody can add a name to a list", async () => {
@@ -54099,7 +54099,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const err = await tryRecord(s.gdnS1, null, "parent_card");
           expect(err?.code, uid).toBe("42501");
           expect(err?.hint, uid).toBe("off");
-          expect(await ruleFor(as, uid)).toEqual([{ rule: null, keeps_list: null, may_add: false, may_record: false }]);
+          expect(await ruleFor(as, uid)).toEqual([{ rule: null, keeps_list: null, may_add: false, may_record: false, may_mark_wrong: true }]);
         }
         for (const uid of [GPAR, OFF]) {
           await as(uid);
@@ -54114,7 +54114,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         await family();
         await rule("parents_only");
-        expect(await ruleFor(as, OFF)).toEqual([{ rule: "parents_only", keeps_list: null, may_add: false, may_record: true }]);
+        expect(await ruleFor(as, OFF)).toEqual([{ rule: "parents_only", keeps_list: null, may_add: false, may_record: true, may_mark_wrong: true }]);
         await record(s.gdnS1, null, "parent_card");
         const [row] = await collections();
         expect(row).toMatchObject({
@@ -54175,7 +54175,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await tryAdd(s.gdnS1))?.code, uid).toBe("42501");
           expect((await attempt("select remove_collect_person($1, $2)", [ramesh, s.gdnS1]))?.code, uid).toBe("42501");
         }
-        expect(await ruleFor(as, GPAR)).toEqual([{ rule: "parents_only", keeps_list: null, may_add: false, may_record: false }]);
+        expect(await ruleFor(as, GPAR)).toEqual([{ rule: "parents_only", keeps_list: null, may_add: false, may_record: false, may_mark_wrong: false }]);
       });
     });
 
@@ -54183,7 +54183,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         const mother = await family();
         await rule("family_list");
-        expect(await ruleFor(as, GPAR)).toEqual([{ rule: "family_list", keeps_list: "family", may_add: true, may_record: false }]);
+        expect(await ruleFor(as, GPAR)).toEqual([{ rule: "family_list", keeps_list: "family", may_add: true, may_record: false, may_mark_wrong: false }]);
         await as(GPAR);
         // The family says which parent is acting.
         expect((await tryAdd(null))?.hint).toBe("who");
@@ -54198,7 +54198,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { id: vikram, full_name: "Vikram Rao", relation: "driver", phone: "9822233344", added_by_name: "Sunita Kumar", added_by_relation: "mother", removed_by_name: "Rajesh Kumar" },
         ]);
         // Mrs Gupta reads the same list and cannot change it.
-        expect(await ruleFor(as, OFF)).toEqual([{ rule: "family_list", keeps_list: "family", may_add: false, may_record: true }]);
+        expect(await ruleFor(as, OFF)).toEqual([{ rule: "family_list", keeps_list: "family", may_add: false, may_record: true, may_mark_wrong: true }]);
         expect((await list()).map((p) => p.full_name)).toEqual(["Ramesh Kumar", "Vikram Rao"]);
         expect((await tryAdd(null))?.code).toBe("42501");
         expect((await attempt("select remove_collect_person($1, null)", [ramesh]))?.code).toBe("42501");
@@ -54224,7 +54224,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         await family();
         await rule("office_list");
-        expect(await ruleFor(as, OFF)).toEqual([{ rule: "office_list", keeps_list: "office", may_add: true, may_record: true }]);
+        expect(await ruleFor(as, OFF)).toEqual([{ rule: "office_list", keeps_list: "office", may_add: true, may_record: true, may_mark_wrong: true }]);
         const uncle = await add("Mohit Kumar", "uncle", "9833344455", null);
         const row = await rowOf<{ added_by_name: string; added_by_relation: string | null; added_by_staff_id: string | null; added_by_guardian_id: string | null }>(
           "select added_by_name, added_by_relation, added_by_staff_id, added_by_guardian_id from early_collection_people where id = $1",
@@ -54232,7 +54232,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         expect(row).toMatchObject({ added_by_name: await nameOf(OFF), added_by_relation: null, added_by_guardian_id: null });
         expect(row.added_by_staff_id).not.toBeNull();
-        expect(await ruleFor(as, GPAR)).toEqual([{ rule: "office_list", keeps_list: "office", may_add: false, may_record: false }]);
+        expect(await ruleFor(as, GPAR)).toEqual([{ rule: "office_list", keeps_list: "office", may_add: false, may_record: false, may_mark_wrong: false }]);
         expect((await client.query("select full_name from early_collection_people where student_id = $1", [s.stuPriA])).rows).toEqual([{ full_name: "Mohit Kumar" }]);
         expect((await tryAdd(s.gdnS1))?.code).toBe("42501");
         expect((await attempt("select remove_collect_person($1, $2)", [uncle, s.gdnS1]))?.code).toBe("42501");
@@ -54277,12 +54277,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Mrs Gupta marks a collection she recorded by mistake as recorded in error the same day: 3-A's attendance register stops showing it, Mrs Iyer's item says so, the family reads that it was in error, and Aarav can be recorded again; a colleague, a teacher, or anyone the next day cannot", async () => {
+    it("Mrs Gupta marks a collection she recorded by mistake as recorded in error the same day: 3-A's attendance register stops showing it, Mrs Iyer's item says so, the family reads that it was in error, and Aarav can be recorded again; her colleague at reception may put right a fresh mistake too, as with an admission entered in error (#575), while a teacher, the counsellor, his family, or anyone the next day cannot", async () => {
       await inTx(async (as) => {
         await family();
         await rule("parents_only");
-        await giveAbility(CNS, "pupils.admit");
         const mrsGupta = await nameOf(OFF);
+        const anita = await nameOf(ADM);
+        const colleague = await nameOf(CNS);
         await as(OFF);
         const first = await record(s.gdnS1, null, "parent_card");
         for (const uid of [CNS, TPRI, GPAR]) {
@@ -54303,6 +54304,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const second = await record(s.gdnS1, null, "photo_id");
         await as(ADM);
         await client.query("select early_collection_in_error($1)", [second]);
+        // A colleague at reception who admits children too (the counsellor, given it here) may say Mrs Gupta's third was in error.
+        await as(OFF);
+        const third = await record(s.gdnS1, null, "parent_card");
+        await as(null);
+        await giveAbility(CNS, "pupils.admit");
+        await as(CNS);
+        await client.query("select early_collection_in_error($1)", [third]);
+        await as(GPAR);
+        expect((await collections()).map((c) => c.in_error_by_name).sort()).toEqual([mrsGupta, anita, colleague].sort());
         // A collection from yesterday stays as it is.
         await as(null);
         const yesterday = await insId(
@@ -54314,19 +54324,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect((await attempt("select early_collection_in_error($1)", [yesterday]))?.code, uid).toBe("42501");
         }
-        // Once the recorder's staff row is gone (her record kept with no one behind it), a teacher or the office still cannot; the admin still can.
+        // Once the recorder's staff row is gone (her record kept with no one behind it), a teacher still cannot; the office can.
         await as(null);
         const orphan = await insId(
           `insert into early_collections (school_id, student_id, collected_on, collector_guardian_id, collector_name, collector_relation, id_checked, recorded_by_staff_id, recorded_by_name)
            values ($1, $2, ${TODAY}, $3, 'Rajesh Kumar', 'father', 'parent_card', null, 'Mrs Gupta') returning id`,
           [S1, s.stuPriA, s.gdnS1],
         );
-        for (const uid of [TPRI, OFF]) {
-          await as(uid);
-          expect((await attempt("select early_collection_in_error($1)", [orphan]))?.code, uid).toBe("42501");
-        }
-        await as(ADM);
+        await as(TPRI);
+        expect((await attempt("select early_collection_in_error($1)", [orphan]))?.code).toBe("42501");
+        await as(OFF);
         await client.query("select early_collection_in_error($1)", [orphan]);
+      });
+    });
+
+    it("The child's record offers Wrong entry and the parents under Collected by to exactly those the database lets mark a collection in error or record one: the office, the admin and a colleague at reception who admits children but does not see families read Aarav's parents, and a teacher and his family read none", async () => {
+      await inTx(async (as) => {
+        const mother = await family();
+        await rule("parents_only");
+        const parents = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ guardian_id: string; full_name: string; relation: string | null }>("select * from child_collect_parents($1)", [s.stuPriA])).rows;
+        };
+        // A reception role that admits children but does not see a child's family (the counsellor, given admit and refused family).
+        await giveAbility(CNS, "pupils.admit");
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.family', false, 'school', '2026-04-01')`,
+          [S1, CNS],
+        );
+        await as(CNS);
+        expect((await client.query("select 1 from child_family_contacts($1)", [s.stuPriA])).rowCount).toBe(0);
+        for (const uid of [OFF, ADM, CNS]) {
+          // His mother is his primary contact, so she comes first.
+          expect((await parents(uid)).map((p) => p.guardian_id), uid).toEqual([mother, s.gdnS1]);
+          const [r] = await ruleFor(as, uid);
+          expect([r.may_record, r.may_mark_wrong], uid).toEqual([true, true]);
+          // What the screen offers, the database lets through.
+          await as(uid);
+          const id = await record(s.gdnS1, null, "parent_card");
+          await client.query("select early_collection_in_error($1)", [id]);
+        }
+        for (const uid of [TPRI, GPAR]) {
+          expect(await parents(uid), uid).toEqual([]);
+          const rows = await ruleFor(as, uid);
+          expect(rows.map((r) => [r.may_record, r.may_mark_wrong]), uid).toEqual(rows.length ? [[false, false]] : []);
+        }
+        // A parent whose link the school denied is not offered, as record_early_collection() refuses him.
+        await as(null);
+        await client.query("update student_guardians set denied_at = now() where student_id = $1 and guardian_id = $2", [s.stuPriA, s.gdnS1]);
+        expect((await parents(OFF)).map((p) => p.guardian_id)).toEqual([mother]);
+        expect((await tryRecord(s.gdnS1, null, "parent_card"))?.hint).toBe("who");
       });
     });
 
@@ -54368,6 +54416,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.record_early_collection(uuid, uuid, uuid, text)",
         "public.early_collection_in_error(uuid)",
         "public.child_collect_rule(uuid)",
+        "public.child_collect_parents(uuid)",
         "public.section_children_collected_early(uuid, date)",
         "public.early_collections_to_tell_me(timestamp with time zone)",
       ]) {

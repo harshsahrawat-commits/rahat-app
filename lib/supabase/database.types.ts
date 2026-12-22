@@ -14317,11 +14317,20 @@ export type Database = {
           student_id: string
         }[]
       }
+      child_collect_parents: {
+        Args: { p_student: string }
+        Returns: {
+          full_name: string
+          guardian_id: string
+          relation: string
+        }[]
+      }
       child_collect_rule: {
         Args: { p_student: string }
         Returns: {
           keeps_list: string | null
           may_add: boolean
+          may_mark_wrong: boolean
           may_record: boolean
           rule: string | null
         }[]

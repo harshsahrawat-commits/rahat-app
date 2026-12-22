@@ -54,11 +54,14 @@
 --      within reach), on the day itself, once a day, while the child is at
 --      the school, once an ID was checked, and only by one of his parents or,
 --      at a school that keeps a list, by a person on it.
---      early_collection_in_error(): whoever recorded it, or the admin, the
---      same day.
+--      early_collection_in_error(): the office and the admin (pupils.admit
+--      within reach), the same day, so a colleague at reception can put right
+--      a fresh mistake, as with an admission entered in error (#575).
 --   §5 Reads for the screens: child_collect_rule() (the school's rule for a
 --      child and what the signed-in person may do with it, for the child's
---      record and the family's page), section_children_collected_early()
+--      record and the family's page), child_collect_parents() (the parents
+--      the office may record as collecting him, for "Collected by"),
+--      section_children_collected_early()
 --      (the time a child left, for whoever reads the Section's attendance
 --      register, never who took him), and early_collections_to_tell_me()
 --      (the collections the signed-in member of staff hears of in "For your
@@ -515,15 +518,15 @@ begin
   where c.id = p_collection and c.in_error_at is null;
   v_me := public.my_staff_id(v_row.school_id);
 
+  -- The same reach child_collect_rule() calls may_mark_wrong, so the screen
+  -- offers "Wrong entry" to exactly those this lets through.
   if v_row.id is null
      or v_row.collected_on <> (now() at time zone 'Asia/Kolkata')::date
      or v_me is null
-     -- coalesce: once the recorder's staff row is gone, recorded_by_staff_id
-     -- is null, and a null here must refuse, never let anyone through.
-     or not (coalesce(v_row.recorded_by_staff_id = v_me, false)
-             or v_row.school_id in (select public.schools_i_admin()))
+     or not (v_row.school_id in (select public.schools_i_admin())
+             or v_row.student_id in (select public.children_in_scope('pupils.admit')))
   then
-    raise exception 'only whoever recorded it, or the admin, says it was recorded in error, on the same day'
+    raise exception 'only the office or the admin says it was recorded in error, on the same day'
       using errcode = 'insufficient_privilege';
   end if;
 
@@ -538,7 +541,7 @@ $$;
 revoke execute on function public.early_collection_in_error(uuid) from public, anon, service_role;
 grant execute on function public.early_collection_in_error(uuid) to authenticated;
 comment on function public.early_collection_in_error(uuid) is
-  'Marks an early collection recorded in error (the wrong child, say): by whoever recorded it, or the admin, on the same day. The row stays, with who said so and when; the register''s line and the Class teacher''s item go, and the family reads that it was recorded in error; 20261222210000.';
+  'Marks an early collection recorded in error (the wrong child, say): by the office or the admin (pupils.admit within reach), on the same day, as with an admission entered in error (#575). The row stays, with who said so and when; the register''s line and the Class teacher''s item go, and the family reads that it was recorded in error; 20261222210000.';
 
 -- ─── §5 the reads ────────────────────────────────────────────────────────────
 
@@ -547,7 +550,7 @@ comment on function public.early_collection_in_error(uuid) is
 -- reads the list (the admin, pupils.family or pupils.admit reach, his
 -- family).
 create function public.child_collect_rule(p_student uuid)
-returns table (rule text, keeps_list text, may_add boolean, may_record boolean)
+returns table (rule text, keeps_list text, may_add boolean, may_record boolean, may_mark_wrong boolean)
 language sql stable security definer set search_path = '' as $$
   select r.rule,
          case r.rule when 'family_list' then 'family' when 'office_list' then 'office' end,
@@ -555,7 +558,10 @@ language sql stable security definer set search_path = '' as $$
          (r.rule is not null
           and s.archived_at is null
           and s.id in (select public.children_in_scope('pupils.admit'))
-          and public.child_still_at_school(s.school_id, s.id))
+          and public.child_still_at_school(s.school_id, s.id)),
+         -- early_collection_in_error()'s reach; the day is on each collection.
+         (s.school_id in (select public.schools_i_admin())
+          or s.id in (select public.children_in_scope('pupils.admit')))
   from public.students s
   cross join lateral (select public.early_collection_rule(s.school_id) as rule) r
   where s.id = p_student
@@ -569,7 +575,28 @@ $$;
 revoke execute on function public.child_collect_rule(uuid) from public, anon, service_role;
 grant execute on function public.child_collect_rule(uuid) to authenticated;
 comment on function public.child_collect_rule(uuid) is
-  'A child''s school''s rule for early collection (null: off, F-100 c), who keeps his list (''family'' or ''office'', F-012 c), whether the signed-in person may add or take off names now, and whether they may record a collection; a row only for whoever reads his list; 20261222210000.';
+  'A child''s school''s rule for early collection (null: off, F-100 c), who keeps his list (''family'' or ''office'', F-012 c), whether the signed-in person may add or take off names now, whether they may record a collection, and whether they may mark one of today''s recorded in error; a row only for whoever reads his list; 20261222210000.';
+
+-- The parents the office may record as collecting a child, for "Collected
+-- by": his parents and guardians whose link the school has not denied, as
+-- record_early_collection() accepts them. Only for whoever may record a
+-- collection for him now (child_collect_rule()'s may_record), who need not
+-- read his family's contacts; names and relations only.
+create function public.child_collect_parents(p_student uuid)
+returns table (guardian_id uuid, full_name text, relation text)
+language sql stable security definer set search_path = '' as $$
+  select g.id, g.full_name, sg.relation
+  from public.students s
+  join public.student_guardians sg on sg.student_id = s.id and sg.school_id = s.school_id and sg.denied_at is null
+  join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+  where s.id = p_student
+    and exists (select 1 from public.child_collect_rule(s.id) r where r.may_record)
+  order by sg.is_primary_contact desc, g.full_name;
+$$;
+revoke execute on function public.child_collect_parents(uuid) from public, anon, service_role;
+grant execute on function public.child_collect_parents(uuid) to authenticated;
+comment on function public.child_collect_parents(uuid) is
+  'A child''s parents and guardians whose link is not denied (id, name, relation), for "Collected by" when the office records an early collection: only for whoever child_collect_rule() says may record one for him now; 20261222210000.';
 
 -- When each child of a Section was collected early on a day, for the class
 -- attendance page's "Left early at 11:42": to whoever reads that Section's
