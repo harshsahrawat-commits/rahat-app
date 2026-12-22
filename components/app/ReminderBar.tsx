@@ -4,7 +4,7 @@
  * The person's due reminders, across the top of whatever Rahat page is open
  * (the owner, 6 November 2026, answering #622: "a pop-up, a notification
  * bar showing up on the web app"). Each says what it is for and when, with
- * "In an hour" and Done (./ReminderButtons.tsx); it stays until one is
+ * "In 1 hour" and Done (./ReminderButtons.tsx); it stays until one is
  * pressed, here, in "Waiting for you" or in the bell. It keeps to the top of
  * the screen as the page scrolls (the layout holds it there, under the bar
  * of a meeting starting soon, ./MeetingSoonBar.tsx), and a screen reader

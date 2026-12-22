@@ -140,6 +140,7 @@ export default function GradeBands({ school, stage, bands, own, printed }: Props
               aria-label={words.rowFrom(i + 1)}
               onChange={(e) => change(r.key, "from", e.target.value)}
             />
+            {/* delete-confirm-allow: drops a row of the form; nothing changes until Save. */}
             <TextButton
               type="button"
               aria-label={`${words.remove}, ${words.rowGrade(i + 1)}`}

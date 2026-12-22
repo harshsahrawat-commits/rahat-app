@@ -6,9 +6,11 @@
  * the child. Whoever holds "admit children" (the office by default) corrects
  * the email a parent signs in with, gives the sign-in to another of the
  * child's parents (it leaves the one who had it: one parent signs in for a
- * child), or takes it away. Each is asked once more in place, saying what it
- * will change, brothers and sisters included, since a parent's sign-in covers
- * all their children at the school. The admin changes it too (#1025).
+ * child), or takes it away. A change or a new sign-in is asked once more in
+ * place, saying what it will change, and taking one away opens the box every
+ * delete opens (ConfirmDelete.tsx); both name the brothers and sisters, since a
+ * parent's sign-in covers all their children at the school. The admin changes
+ * it too (#1025).
  * The actions revalidate the school's pages, so the page redraws with the
  * change (useSetupAction). Arriving from "Admit child" (step 9b), it first
  * says what admitting did to the sign-in (?signIn=). On a record whose
@@ -18,6 +20,7 @@
  */
 
 import { useState } from "react";
+import { DeleteDialog } from "@/components/app/ConfirmDelete";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { useSetupAction } from "@/app/[school]/admin/ui/useSetupAction";
@@ -93,16 +96,16 @@ export default function ParentSignIn({
     action.setError(null);
   }
 
+  function take(p: RecordParent) {
+    action.run(() => unlinkParentAccount(school, { guardianId: p.guardianId }), {
+      doneMessage: words.done.taken(p.name),
+      onDone: () => setOpen(null),
+    });
+  }
+
   function save(p: RecordParent) {
     if (!open) return;
     setEmailError(null);
-    if (open.kind === "take") {
-      action.run(() => unlinkParentAccount(school, { guardianId: p.guardianId }), {
-        doneMessage: words.done.taken(p.name),
-        onDone: () => setOpen(null),
-      });
-      return;
-    }
     action.run(
       async () => {
         const result = await changeParentSignIn(school, { studentId, guardianId: p.guardianId, email });
@@ -177,7 +180,8 @@ export default function ParentSignIn({
                     <p className="text-[15px] text-text [overflow-wrap:anywhere]">{p.signsIn ? words.signsIn(p.signInEmail) : words.doesNotSignIn}</p>
                     {p.signsIn ? <p className="text-[15px] text-muted">{stateLine(p)}</p> : null}
                   </div>
-                  {canChange && !open ? (
+                  {/* The box for taking a sign-in away is over the page, so its button stays to take the focus back. */}
+                  {canChange && (!open || open.kind === "take") ? (
                     <div className="flex flex-wrap gap-3">
                       {p.signsIn ? (
                         <>
@@ -191,6 +195,7 @@ export default function ParentSignIn({
                               {words.actions.change}
                             </SecondaryButton>
                           )}
+                          {/* delete-confirm-allow: opens the box below (DeleteDialog), which asks first. */}
                           <SecondaryButton
                             type="button"
                             busy={action.pending}
@@ -215,22 +220,31 @@ export default function ParentSignIn({
                     </div>
                   ) : null}
                 </div>
-                {open?.guardianId === p.guardianId ? (
+                {open?.guardianId === p.guardianId && open.kind === "take" ? (
+                  <DeleteDialog
+                    what={words.takeWhat(p.name)}
+                    verb="remove"
+                    note={notes(p).join(" ")}
+                    busy={action.pending}
+                    error={action.error}
+                    onConfirm={() => take(p)}
+                    onCancel={cancel}
+                  />
+                ) : null}
+                {open?.guardianId === p.guardianId && open.kind !== "take" ? (
                   <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
-                    {open.kind !== "take" ? (
-                      <TextField
-                        id={`sign-in-email-${p.guardianId}`}
-                        type="email"
-                        label={words.form.email}
-                        hint={words.form.emailHint}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        error={emailError}
-                        autoComplete="off"
-                        readOnly={action.pending}
-                        width={WIDTH.wide}
-                      />
-                    ) : null}
+                    <TextField
+                      id={`sign-in-email-${p.guardianId}`}
+                      type="email"
+                      label={words.form.email}
+                      hint={words.form.emailHint}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      error={emailError}
+                      autoComplete="off"
+                      readOnly={action.pending}
+                      width={WIDTH.wide}
+                    />
                     <div className="flex max-w-[75ch] flex-col gap-1 text-[15px] leading-[1.55] text-text">
                       {notes(p).map((note) => (
                         <p key={note}>{note}</p>
@@ -238,13 +252,7 @@ export default function ParentSignIn({
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <PrimaryButton type="button" busy={action.pending} onClick={() => save(p)}>
-                        {action.pending
-                          ? words.form.saving
-                          : open.kind === "change"
-                            ? words.form.saveChange
-                            : open.kind === "give"
-                              ? words.form.saveGive
-                              : words.form.saveTake}
+                        {action.pending ? words.form.saving : open.kind === "change" ? words.form.saveChange : words.form.saveGive}
                       </PrimaryButton>
                       <SecondaryButton type="button" busy={action.pending} onClick={cancel}>
                         {words.actions.cancel}

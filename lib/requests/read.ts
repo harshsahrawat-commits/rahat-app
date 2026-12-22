@@ -21,9 +21,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { todayInIndia } from "@/lib/attendance/register";
 import { headshipOn } from "@/lib/school/departments";
 import { readData } from "@/lib/supabase/read-guard";
 import type { DeclineReason, RequestKind, RequestToKind } from "./compose";
+import { coverTitleOn } from "./cover";
 
 type Db = SupabaseClient<Database>;
 
@@ -193,12 +195,18 @@ function toRecipient(row: RecipientRow): RequestRecipient {
   };
 }
 
-export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me): RequestSummary {
+/**
+ * One request as every screen reads it. A substitution request's title says "today" as it was sent, and reads by
+ * its day once that day has passed (coverTitleOn, #753), so Waiting for you, the bell, Messages and the Rahat bar
+ * all show the same words.
+ */
+export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me, today: string = todayInIndia()): RequestSummary {
+  const closesBy = row.closes_by === "register" ? "register" : null;
   return {
     id: row.id,
     schoolId: row.school_id,
     kind: row.kind as RequestKind,
-    title: row.title,
+    title: coverTitleOn({ title: row.title, closesBy, aboutOn: row.about_on, sentOn: row.sent_on }, today),
     state: row.state as RequestState,
     side: sideOf(row, me),
     askerKind: row.asker_kind as "staff" | "family",
@@ -210,7 +218,7 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     aboutSectionId: row.about_section_id,
     aboutOn: row.about_on,
     neededBy: row.needed_by,
-    closesBy: row.closes_by === "register" ? "register" : null,
+    closesBy,
     sentAt: row.sent_at,
     sentOn: row.sent_on,
     lastMessageAt: row.last_message_at,
@@ -255,7 +263,8 @@ async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<Reque
   );
   const recipients = read.flat();
   const current = new Map(recipients.map((r) => [r.request_id, r]));
-  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me));
+  const today = todayInIndia();
+  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me, today));
   return [...list.filter((r) => r.state === "open"), ...list.filter((r) => r.state !== "open")];
 }
 
