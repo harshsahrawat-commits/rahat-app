@@ -28,6 +28,11 @@ export async function keepsFeesAt(actor: Pick<StaffActor, "supabase" | "schoolId
   return schools.includes(actor.schoolId);
 }
 
+/** Whether the school uses Rahat's fees today, as the database answers it for this person (fees_on()). */
+export async function feesOnAt(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<boolean> {
+  return readData(await actor.supabase.rpc("fees_on", { s: actor.schoolId })) === true;
+}
+
 /** The person and the school, when they keep fees there today; null otherwise, and the page answers not found. */
 export const feesForPage = cache(async (slug: string): Promise<StaffActor | null> => {
   const actor = await staffForPage(slug);
@@ -35,15 +40,15 @@ export const feesForPage = cache(async (slug: string): Promise<StaffActor | null
   return (await keepsFeesAt(actor)) ? actor : null;
 });
 
-export type CurrentSession = { id: string; name: string };
+export type CurrentSession = { id: string; name: string; startsOn: string };
 
 /** The school's current session, or null while it has none. */
 export async function readCurrentSession(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<CurrentSession | null> {
   const school = readData(await actor.supabase.from("schools").select("current_session_id").eq("id", actor.schoolId).maybeSingle());
   const id = school?.current_session_id;
   if (!id) return null;
-  const session = readData(await actor.supabase.from("academic_sessions").select("id, name").eq("id", id).eq("school_id", actor.schoolId).maybeSingle());
-  return session ? { id: session.id, name: session.name } : null;
+  const session = readData(await actor.supabase.from("academic_sessions").select("id, name, starts_on").eq("id", id).eq("school_id", actor.schoolId).maybeSingle());
+  return session ? { id: session.id, name: session.name, startsOn: session.starts_on } : null;
 }
 
 export type FeeHead = { id: string; name: string; chargedBy: "class" | "choice"; months: number[]; dueDay: number };

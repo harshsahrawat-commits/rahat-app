@@ -269,6 +269,7 @@
     "20261222220000_late_salary_questions_climb_to_the_principal.sql": "sha256:7bbbb46bc8495a4076ac752e24cc01b3b25bd0ba49868d84a1e75dd4e5388476",
     "20261222230000_fee_certificate_for_income_tax.sql": "sha256:d119fc7a09dfc5a11d20abac81b33e4301249f45cf18c4a31d33c7825cbddf57",
     "20261223010000_fit_my_school.sql": "sha256:5b73ab94a3e9493373cc9ecb1d04a4df5ec0bd9d9c30b334233c5b16ef4956f0",
+    "20261223020000_only_the_admin_sets_the_ways_to_pay.sql": "sha256:930553c6330c46540facf6aeadaa9d56ae46bdf780026be3dc660a71a5913a72",
     "20261223025000_several_dated_remarks.sql": "sha256:4f90602316a009d75eafa70d1088093bdff3a954edc579819a673b2e99e9a84e",
     "20261223030000_delete_unpublished_test_and_publish_with_gaps.sql": "sha256:630dc65f2aa20d99306220db3191787858fdb303f9f832ccf17fdff6681dee3f"
   }

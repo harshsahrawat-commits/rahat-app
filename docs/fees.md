@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 22910ad
+verified: 2026-12-22 at e1f0637
 ---
 # Fees
 
@@ -22,6 +22,7 @@ Class teacher and the principal.
 | 5 Dec 2026 (audit F-020 a) | Families pay the school directly, by UPI QR or bank transfer to the school's own account; no payment company; the receipt follows Accounts' confirmation. |
 | 21 Dec 2026 | Fees are a must-have for a school's first day (core: plan, payment with receipt, who has not paid with the principal's tile), and the UPI QR backend is built now, so onboarding a school needs only its QR. |
 | 30 Nov 2026 (B7), asked for again on 22 Dec | In April a family downloads a certificate of the tuition fees it paid from April to March, for its income tax, with a number and a check code. |
+| 22 Dec 2026 | Only the admin sets up or changes the school's QR, and its bank details with it, so nobody in Accounts can put their own UPI ID in its place. Every change is kept with what it was, and the principal is told. Accounts still sees them and confirms each payment. |
 | Fixed | A leaving child owes fees only up to the month they leave (CBSE Bye-Laws 7.4). |
 
 ## Part 1: the plan and what each child owes (20261222010000)
@@ -64,7 +65,7 @@ amount (part 3), so a receipt never changes.
 | Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`), and "Paid so far" (part 8). |
 | A Section's fees | Its children today in roll order, each with the same amounts, each opening the child. |
 | A child's fees | `fee_child_months()` month by month and head by head; the child's choices (a bus band from a month, until a month or open) and concessions, added and removed (`app/actions/fees-child.ts`). |
-| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces, and mark which heads count for income tax (part 9) (`app/actions/fees-plan.ts`). |
+| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day; the months are listed from the month the school's session starts, never assumed to be April), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces, and mark which heads count for income tax (part 9) (`app/actions/fees-plan.ts`). |
 
 Every page is for whoever keeps fees and the admin (`lib/fees/reads.ts`,
 `feesForPage()`); every save runs through the person's own client, so the
@@ -142,11 +143,13 @@ The tick "Keep fees" no longer says payments are not built.
 
 ## Part 5: paying the school directly (20261222120000)
 
-Mr Arun uploads a picture of NextGen's own UPI QR once: it is a `upi://pay`
+Mrs Rao, the admin, uploads a picture of NextGen's own UPI QR once: it is a `upi://pay`
 link holding the school's UPI ID (`pa`), its name (`pn`) and, for a bank's
 merchant QR, a merchant code (`mc`) (NPCI UPI Linking Specification 1.6).
 Rahat keeps those three fields, never the picture, and the school's bank
-account for transfers, and Mr Arun switches each way on or off. Sunita taps
+account for transfers, and she switches each way on or off; only she may
+(20261223020000). Each change is kept, what it was and what it became, and
+Mrs Kapoor, the principal, is told of it. Sunita taps
 Pay ₹7,000 for Kabir's December: her QR carries the school's UPI ID, ₹7,000
 and the note NG4127-DEC (Kabir's admission number and the month), or she
 sees the account and IFSC and types the same note in the transfer. Then she
@@ -162,11 +165,12 @@ receipt is ever made for it.
 | `fee_pay_settings` | One row a school: UPI on or off with its UPI ID, name and merchant code (a QR's 0000 is kept as none, so a merchant code means a merchant QR), and bank transfer on or off with the holder, account number (9 to 18 digits), IFSC and bank. A way switched off keeps what was typed. Neither on: families pay at the window. Read and written only through its two functions. |
 | `fee_pay_claims` | A family's "I've paid": the way (`upi` or `bank_transfer`), the bank's reference (UTR, 6 to 30 letters and digits, kept in capitals without spaces), the note it carried, the day (today or the 30 days before), the amount, who said so and their name, and its standing: `waiting`, `confirmed` (with its payment) or `not_received` (with Accounts' note for the family, if any). One UTR is one payment: it is refused while a claim with it waits or a payment with it stands, recorded at the window or confirmed (`fees_claim_used`), except by the same person for another of their children, so one transfer for Kabir and his sister is two claims; a claim not received, or a payment since returned or cancelled, frees it. A confirmed claim keeps reading confirmed; its payment says whether it still stands. Never deleted; it changes standing once. |
 | `fee_pay_claim_lines` | What it pays: one head and month each, with its own copy of the head's name. Write-once. A head claimed against stays in the plan (`fees_head_paid`). |
+| `fee_pay_ways_changes` | Each change to `fee_pay_settings` (20261223020000): who made it (sign-in and staff row), when, and the nine fields before (null for the school's first) and after. Written only by `fees_set_pay_ways()`; read by the admin and the principal while fees are on; never changed or erased (`fees_ways_change_kept`). The ledger's `fees.pay_ways_set` names only the fields that changed, because every member of staff reads it. |
 
 | Function | Who | What it does |
 |---|---|---|
-| `fees_set_pay_ways()` | whoever keeps fees | Sets the two ways and their details; a way switched on needs them (`fees_upi_id`, `fees_upi_name`, `fees_upi_code`, `fees_bank_holder`, `fees_bank_account`, `fees_bank_ifsc`, `fees_bank_name`). |
-| `fees_pay_ways()` | whoever keeps fees; whoever may see the given child's fees | Always one row. A family sees a way switched on with its details, and a way switched off with none. |
+| `fees_set_pay_ways()` | the admin only, while fees are on (20261223020000; `fees_not_yours` for anyone else, Accounts included) | Sets the two ways and their details; a way switched on needs them (`fees_upi_id`, `fees_upi_name`, `fees_upi_code`, `fees_bank_holder`, `fees_bank_account`, `fees_bank_ifsc`, `fees_bank_name`). Keeps each change in `fee_pay_ways_changes`; a Save that changes nothing (no row counts as both ways off and empty) keeps nothing. Two Saves at once take turns on the school's own lock, so even two first Saves each see what the other left. |
+| `fees_pay_ways()` | whoever keeps fees, the principal; whoever may see the given child's fees | Always one row. A family sees a way switched on with its details, and a way switched off with none. |
 | `fees_child_session()` | whoever may see the child's fees | The school's current session, whose fees a family sees and pays: a family cannot read the schools table. |
 | `fees_pay_note()` | whoever may see the child's fees | The note for the months paid: the admission number without spaces and each unbroken run of months, NG4127-DEC, NG4127-OCT-DEC (October to December) or NG4127-OCT+DEC (October and December); a child with no admission number yet is named by the start of their record's id. |
 | `fees_claim_payment()` | the child's own family | "I've paid": only by a way switched on (`fees_pay_off`, `fees_pay_way`), each line a head and month owed and never more than is still owed after the payments that stand and the claims waiting (`fees_pay_too_much`). |
@@ -225,13 +229,20 @@ get the same 404 as a stranger.
 ## Part 7: Online payments and Payments to confirm
 
 Fees opens **Online payments** (`/[school]/fees/ways`, the ways families may pay) and **To confirm**
-(`/[school]/fees/to-confirm`, with how many wait). On Online payments, Mr
-Arun ticks Accept UPI and picks the school's own UPI QR picture: the browser reads it
+(`/[school]/fees/to-confirm`, with how many wait). On Online payments, Mrs
+Rao, the admin, ticks Accept UPI and picks the school's own UPI QR picture: the browser reads it
 with jsQR (`lib/fees/read-qr.ts`; nothing is uploaded) and
 `upiPayeeFrom()` (`lib/fees/upi.ts`) takes the UPI ID, name and any
 merchant code from its `upi://pay` link, which stay editable for a code
 Rahat can't read (a BharatQR in another format, say). Bank transfer takes
 the account. Save calls `fees_set_pay_ways()` (`app/actions/fees-ways.ts`).
+Mr Arun, who keeps fees, sees the same page without the form: the ways as
+they stand, and that only the admin changes them. The admin and Mrs Kapoor,
+the principal, also see **Changes**, every change with what it was and what
+it became (`lib/fees/ways-changes.ts`, read in `lib/fees/ways-changes-read.ts`),
+and each change someone else made reaches them in For your information,
+"Mrs Rao changed the school's UPI details · UPI ID: nextgen.school@okaxis →
+nextgen@hdfcbank", which opens Changes (`app/[school]/information.ts`).
 
 Payments to confirm lists every claim still waiting, oldest first
 (`lib/fees/claims-read.ts`), with the child, who paid, the months, the
@@ -303,7 +314,7 @@ fees page for a parent at the window.
 
 | Screen | What it does |
 |---|---|
-| Fee plan, "Income tax" (`#tax`) | Every session's heads, the newest session first, because April's certificate counts the session that ended: each head Counts or Not counted, saved a session at a time (`markFeesForTax()`), with how many are not marked yet. Only the answers the person changed are saved, so a page opened earlier never undoes a colleague's. |
+| Fee plan, "Income tax" (`#tax`) | Every session's heads, the newest session first, because April's certificate counts the session that ended: each head Counts or Not counted, saved a session at a time (`markFeesForTax()`), with how many are not marked yet. Only the answers the person changed are saved, so a page opened earlier never undoes a colleague's; when an answer left alone was changed meanwhile, the page says so after Save (`tax_saved=moved`, or `tax_moved=1` beside a refusal). |
 | The family's Fees, "Tax certificate" (`app/parent/TaxCertificates.tsx`) | A row for each year something was paid in, the newest first: Get certificate, Download, or why there is none (a head not marked: ask the office). |
 | A child's fees, "Tax certificate" (`#tax`) | The same rows for whoever keeps fees, with Make certificate, and Fee plan while a head is not marked (`app/actions/fees-tax.ts`). A child who left is in no Section, so their record under Students links to their fees, for whoever keeps fees. |
 | The printed page (`lib/fees/tax-page.ts`) | The school, the child, the year and its law, each receipt with its day, who paid and what of it counts, the total in figures and words, the heads paid but not counted, and the check strip. |
