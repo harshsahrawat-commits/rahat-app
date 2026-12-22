@@ -52246,6 +52246,190 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("The principal's switch: Mrs Kapoor stops Rahat telling families anything on its own, and turns it back on (audit F-044, Harsh's answer (a) of 5 December 2026; 20261222080000)", () => {
+    const SWITCH = "select switch_direct_sending($1, $2) as now";
+    const NOW = "select open, switched_on, switched_at, switched_by_name, stopped_at from direct_sending_now($1)";
+    const FRONT_ROW = "Aarav sits in the front row from Monday.";
+    const MONDAYS = "Absent on 4 of the last 6 Mondays";
+    type As = (uid: string | null) => Promise<void>;
+    type Now = { open: boolean; switched_on: boolean; switched_at: string | null; switched_by_name: string | null; stopped_at: string | null };
+    /** Inside inTx, back on the owner connection after: Rahat judges a new note of Mr Tarun's on Aarav a plain step and asks to send it. */
+    const plainStep = async (as: As) => {
+      await as(TPRI);
+      const note = one(await client.query<{ id: string }>("select note_for_record($1, gen_random_uuid(), $3, null, $2) as id", [S1, s.stuPriA, FRONT_ROW])).id;
+      await as(null);
+      return one(
+        await client.query<{ id: string; state: string }>("select telling_id as id, telling_state as state from tell_parent_record($1, 'direct', 'jev', null, $2, true)", [note, FRONT_ROW]),
+      );
+    };
+    /** On the owner connection: the night's checks find "Absent on 4 of the last 6 Mondays" for Aarav, and Rahat asks to send it. */
+    const mondaysLine = async () => {
+      await client.query("select child_patterns_record($1, $2, $3::jsonb)", [
+        S1,
+        s.stuPriA,
+        JSON.stringify([{ key: "weekday_absence:1", kind: "weekday_absence", subject_id: "", facts: { n: 1 }, mark_ids: [], attendance_ids: [s.attPriA] }]),
+      ]);
+      const pattern = one(await client.query<{ id: string }>("select id from child_patterns where student_id = $1 and key = 'weekday_absence:1' and ended_at is null", [s.stuPriA])).id;
+      return one(
+        await client.query<{ id: string; state: string }>(
+          "select telling_id as id, telling_state as state from pattern_telling_record($1, $2, true, 'Tell Aarav''s parents what the numbers show')",
+          [pattern, MONDAYS],
+        ),
+      );
+    };
+    const open = async (school: string) => one(await client.query<{ open: boolean }>("select tell_parent_direct_open($1) as open", [school])).open;
+    const tile = async (as: As, uid: string, school = S1) => {
+      await as(uid);
+      const rows = (await client.query<Now>(NOW, [school])).rows;
+      await as(null);
+      return rows;
+    };
+    const staffIdOf = async (uid: string, school = S1) => one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, school])).id;
+    const nameOf = async (uid: string) => one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [uid, S1])).n;
+
+    it("Mrs Kapoor switches it off: Mr Tarun's front-row note on Aarav waits for his tap and Aarav's Mondays line becomes his Class teacher's card; back on, a plain step reaches the family directly again, and what the family read stays theirs", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        const before = await plainStep(as);
+        expect(before.state).toBe("sent");
+        await as(P1);
+        expect(one(await client.query<{ now: boolean }>(SWITCH, [S1, false])).now).toBe(false);
+        await as(null);
+        expect(await open(S1)).toBe(false);
+        expect(await open(S2)).toBe(true);
+        expect((await plainStep(as)).state).toBe("offered");
+        const line = await mondaysLine();
+        expect(line.state).toBe("offered");
+        // His Class teacher gets the "Tell the parents?" card; nothing reached the family.
+        const t = one(await client.query<{ sent_as: string | null; class_teacher_user_id: string; card_id: string | null }>("select sent_as, class_teacher_user_id, card_id from pattern_tellings where id = $1", [line.id]));
+        expect(t).toMatchObject({ sent_as: null, class_teacher_user_id: TPRI, card_id: expect.any(String) });
+        expect(one(await client.query<{ user_id: string; status: string }>("select user_id, status from rahat_cards where id = $1", [t.card_id]))).toEqual({ user_id: TPRI, status: "waiting" });
+        // What Aarav's mother already read stays hers.
+        await as(GPAR);
+        expect((await client.query<{ telling_id: string }>("select telling_id from notes_told_to_my_family($1)", [S1])).rows.map((r) => r.telling_id)).toEqual([before.id]);
+        await as(P1);
+        expect(one(await client.query<{ now: boolean }>(SWITCH, [S1, true])).now).toBe(true);
+        await as(null);
+        expect(await open(S1)).toBe(true);
+        expect((await plainStep(as)).state).toBe("sent");
+        const me = await staffIdOf(P1);
+        expect(
+          (await client.query<{ action: string; actor_id: string }>("select action, actor_id from events where school_id = $1 and entity_type = 'school' and action like 'direct_sending.%' order by id", [S1])).rows,
+        ).toEqual([
+          { action: "direct_sending.off", actor_id: me },
+          { action: "direct_sending.on", actor_id: me },
+        ]);
+      });
+    });
+
+    it("Anita (admin) has the same switch; Mr Tarun, Sunita, the office, the counsellor, Aarav's mother, Other School's principal and a principal in charge of only some Classes are refused it and read none of it", async () => {
+      await inTx(async (as) => {
+        const PART = "00000000-7070-7070-7070-000000000022";
+        await addStaff(PART, S1, "principal", "part");
+        await client.query("insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) values ($1, $2, 'in_charge', $3, '2026-04-01')", [
+          S1,
+          await staffIdOf(PART),
+          [s.lvl3],
+        ]);
+        await as(ADM);
+        expect(await hintFrom(SWITCH, [S1, false])).toBe("no error");
+        for (const uid of [TPRI, TSEC, OFF, CNS, GPAR, P2, PART]) {
+          await as(uid);
+          expect(await hintFrom(SWITCH, [S1, true]), uid).toBe("direct_sending_not_yours");
+          expect((await client.query(NOW, [S1])).rowCount, uid).toBe(0);
+          expect((await client.query("select id from direct_sending_switches")).rowCount, uid).toBe(0);
+        }
+        await as(null);
+        expect(await open(S1)).toBe(false);
+        for (const uid of [P1, ADM]) {
+          expect(await tile(as, uid), uid).toEqual([
+            { open: false, switched_on: false, switched_at: expect.any(Date), switched_by_name: await nameOf(ADM), stopped_at: null },
+          ]);
+          await as(uid);
+          expect((await client.query("select id from direct_sending_switches")).rowCount, uid).toBe(1);
+        }
+        // Other School's principal switches her own school, and Dev School's stays as it is.
+        await as(P2);
+        expect(await hintFrom(SWITCH, [S2, false])).toBe("no error");
+        expect((await client.query("select id from direct_sending_switches")).rowCount).toBe(1);
+        await as(null);
+        expect(await open(S2)).toBe(false);
+        await as(P1);
+        expect(await hintFrom(SWITCH, [S1, true])).toBe("no error");
+        await as(null);
+        expect(await open(S1)).toBe(true);
+        expect(await open(S2)).toBe(false);
+      });
+    });
+
+    it("After Mr Tarun marks a line Rahat sent 'Shouldn't have gone', Mrs Kapoor cannot turn Rahat's messages back on, her tile says when the mark stopped them, and she can still switch them off", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        const sent = await plainStep(as);
+        await as(TPRI);
+        await client.query("select telling_should_not_have_gone($1)", [sent.id]);
+        await as(P1);
+        expect(await hintFrom(SWITCH, [S1, true])).toBe("direct_sending_stopped");
+        expect(await hintFrom(SWITCH, [S1, false])).toBe("no error");
+        expect(await hintFrom(SWITCH, [S1, true])).toBe("direct_sending_stopped");
+        await as(null);
+        const marked = one(await client.query<{ wrong_at: Date }>("select wrong_at from note_tellings where id = $1", [sent.id])).wrong_at;
+        expect(await tile(as, P1)).toEqual([{ open: false, switched_on: false, switched_at: expect.any(Date), switched_by_name: await nameOf(P1), stopped_at: marked }]);
+        expect(await open(S1)).toBe(false);
+      });
+    });
+
+    it("Each press is kept with who pressed it and when; pressing Off again adds nothing; a school nobody switched reads On; nobody writes the table but the switch, not even Rahat's server", async () => {
+      await inTx(async (as) => {
+        expect(await tile(as, P1)).toEqual([{ open: true, switched_on: true, switched_at: null, switched_by_name: null, stopped_at: null }]);
+        await as(P1);
+        await client.query(SWITCH, [S1, false]);
+        await client.query(SWITCH, [S1, false]);
+        await as(ADM);
+        await client.query(SWITCH, [S1, true]);
+        await client.query(SWITCH, [S1, true]);
+        await as(null);
+        expect(
+          (await client.query<{ turned_on: boolean; turned_by: string }>("select turned_on, turned_by from direct_sending_switches where school_id = $1 order by id", [S1])).rows,
+        ).toEqual([
+          { turned_on: false, turned_by: await staffIdOf(P1) },
+          { turned_on: true, turned_by: await staffIdOf(ADM) },
+        ]);
+        expect(await tile(as, P1)).toEqual([{ open: true, switched_on: true, switched_at: expect.any(Date), switched_by_name: await nameOf(ADM), stopped_at: null }]);
+        for (const uid of [P1, ADM]) {
+          await as(uid);
+          for (const sql of [
+            "insert into direct_sending_switches (school_id, turned_on) values ($1, false)",
+            "update direct_sending_switches set turned_on = false where school_id = $1",
+            "delete from direct_sending_switches where school_id = $1",
+          ]) {
+            expect((await attempt(sql, [S1]))?.code, `${uid} ${sql}`).toBe("42501");
+          }
+        }
+        await as(null);
+        await client.query("set local role service_role");
+        expect((await attempt("insert into direct_sending_switches (school_id, turned_on) values ($1, false)", [S1]))?.code).toBe("42501");
+        await client.query("reset role");
+        expect(await hintFrom(SWITCH, [S1, false])).toBe("direct_sending_not_yours");
+        expect(await open(S1)).toBe(true);
+      });
+    });
+
+    it("The switch and the tile are for those signed in, the open-or-closed answer is the server's, and the two helpers are nobody's", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of ["switch_direct_sending(uuid,boolean)", "direct_sending_now(uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      expect(await can("service_role", "tell_parent_direct_open(uuid)")).toBe(true);
+      for (const role of ["authenticated", "anon"]) expect(await can(role, "tell_parent_direct_open(uuid)"), role).toBe(false);
+      for (const fn of ["direct_sending_switched_on(uuid)", "direct_sending_stopped_at(uuid)"]) {
+        for (const role of ["authenticated", "service_role", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
   describe("Fees: the school's own fee plan, what each child owes, and who sees it (the owner, 30 November, 2 and 21 December 2026; 20261222010000)", () => {
     const FEEACC = "00000000-fee0-fee0-fee0-000000000001"; // Accounts kind, school 1
     const SESSION_OF = "select current_session_id as id from schools where id = $1";
