@@ -25,6 +25,12 @@ export type ListenSetup = {
    * page shows them.
    */
   names: string[];
+  /**
+   * The school's own words (its subjects, its Classes, its tests), told
+   * after the names while there is room: never a person's name or anything
+   * else about a person (lib/speech/school-words.ts).
+   */
+  words?: string[];
   /** The language the teacher speaks: Indian English for now. */
   language: "en-IN";
 };

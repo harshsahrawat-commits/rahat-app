@@ -3,6 +3,7 @@ import { SPEECH_MODEL } from "@/lib/ai-models";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { MAX_PIECE_BYTES, SPEECH_WORDS, hearPiece, readPiece, type Heard } from "@/lib/speech/hear";
 import { sarvamTranscriber } from "@/lib/speech/sarvam";
+import { createSchoolWordsCache, readSchoolWords } from "@/lib/speech/school-words";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 
@@ -20,6 +21,8 @@ export const maxDuration = 30;
  * every school's speech for the minute.
  */
 const limiter = createRateLimiter({ windowMs: 60_000, max: 40 });
+/** Each person's school words (subjects, Classes, tests), kept ten minutes so a piece does not wait on reading them. */
+const schoolWords = createSchoolWordsCache();
 /** When Sarvam's own minute is used up: long enough for its count to move on. */
 const SARVAM_BUSY_RETRY_SECONDS = 5;
 
@@ -37,7 +40,9 @@ function reply(body: { ok: true; words: string } | { ok: false; error: string },
  * school's id), `side` ("staff" or "parent"), `place` (the page), `names`
  * (the names on that page, as a JSON list, so Sarvam spells them as the
  * register does) and `audio` (a WAV of 16 kHz mono speech, under 25
- * seconds). The answer is `{ ok: true, words }`, or `{ ok: false, error }`
+ * seconds). For staff, Sarvam is also told the school's own words (its
+ * subjects, Classes and tests, as the person can see them) after the names
+ * (lib/speech/school-words.ts). The answer is `{ ok: true, words }`, or `{ ok: false, error }`
  * with words a screen shows as they are.
  *
  * Who is speaking is the signed-in person, by cookie or bearer token
@@ -88,6 +93,8 @@ export async function POST(req: Request) {
       return data === true ? "yes" : "no";
     },
     transcriber: apiKey ? sarvamTranscriber({ apiKey, model: SPEECH_MODEL }) : null,
+    // Read as the person, so only the subjects, Classes and tests they can already see; never anyone's name.
+    schoolWords: (schoolId) => schoolWords.get(userId, schoolId, () => readSchoolWords(session.supabase, schoolId)),
     record: async (use) => {
       // The service role may only add rows here (20261114170000_speech_uses.sql).
       const { error } = await createAdminClient().from("speech_uses").insert({
