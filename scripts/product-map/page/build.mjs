@@ -132,6 +132,7 @@ const SHORT = {
   "/[school]/me/habits": "How Rahat arranges your screens",
   "/[school]/memory": "My memory",
   "/[school]/feedback": "Feedback and ideas",
+  "/[school]/fit": "Fit my school",
   "/[school]/memory/skills": "Your skills",
   "/[school]/cover": "Substitution",
   "/[school]/cover/month": "Substitutions this month",
