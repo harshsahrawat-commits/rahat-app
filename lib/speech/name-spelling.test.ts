@@ -56,6 +56,49 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("Om Prakaash led.", ["Omprakash Rao", "Prakash Jha"])).toBe("Omprakash led.");
   });
 
+  it("never swallows the teacher's word beside a name into it: 'In Nikil's', 'As Siddarth', 'Class II', a grade, 'I' or 'As Meeta'", () => {
+    expect(spell("In Nikil's notebook the work is neat.")).toBe("In Nikhil's notebook the work is neat.");
+    expect(spell("As Siddarth said")).toBe("As Siddharth said");
+    expect(spell("In Class II Aadya leads")).toBe("In Class II Aadhya leads");
+    expect(spell("Gave Siddarth A in English.")).toBe("Gave Siddharth A in English.");
+    expect(spell("Dear Laxmi I am proud of you.")).toBe("Dear Lakshmi I am proud of you.");
+    expect(spell("As Meeta said", ["Asmita Rao", "Mita Sen"])).toBe("As Mita said");
+    // A grade after a name the speech service did not fit by itself is kept too: "Raaj A" is no Raja.
+    expect(spell("Gave Raaj A in Hindi.", ["Raja Ram"])).toBe("Gave Raaj A in Hindi.");
+  });
+
+  it("joins two heard words only into a one-word name, so the word after a first name never becomes the surname", () => {
+    // Viraj Singh and Siddharth Rao are in the Section: "Sang" and "Three" are the teacher's words.
+    expect(spell("Viraaj Sang a song.")).toBe("Viraj Sang a song.");
+    expect(spell("Gave Siddart Three marks.")).toBe("Gave Siddharth Three marks.");
+  });
+
+  it("keeps every ordinary word a sweep of 68,600 sentences found swallowed beside a misheard name (#1586)", () => {
+    // The words that were lost before or after a misheard first name of the trial's Section; each heard name is
+    // respelt alone, so the word beside it is the only thing that could go wrong.
+    const words = [
+      "II", "III", "IV", "V", "VI", "VII", "VIII", "I", "A", "Hi", "He", "Oh", "No", "As", "Is", "Us", "His", "Has",
+      "How", "The", "Too", "Ok", "To", "Up", "All", "At", "It", "Out", "So", "We", "Him", "Do", "Had", "Who", "Via",
+      "In", "On", "An", "Per", "Her", "She", "See", "Our", "Your",
+    ];
+    const heard: [string, string][] = [["Nikil", "Nikhil"], ["Aadya", "Aadhya"], ["Laxmi", "Lakshmi"]];
+    for (const [name, written] of heard) {
+      expect(spell(`${name} spoke.`)).toBe(`${written} spoke.`);
+      for (const word of words) {
+        expect(spell(`${word} ${name} spoke well.`)).toBe(`${word} ${written} spoke well.`);
+        expect(spell(`Gave ${name} ${word} today.`)).toBe(`Gave ${written} ${word} today.`);
+      }
+    }
+    // A word after a first name that sounds like that child's surname stays the teacher's word.
+    const surnames: [string, string][] = [
+      ["Anjalee Near", "Anjali Near"], ["Dhroov She", "Dhruv She"], ["Dhroov See", "Dhruv See"],
+      ["Haarjot Sang", "Harjot Sang"], ["Laalremruata More", "Lalremruata More"], ["Sakshee Your", "Sakshi Your"],
+      ["Sakshee Year", "Sakshi Year"], ["Siddhaarth Our", "Siddharth Our"], ["Siddhaarth Their", "Siddharth Their"],
+      ["Siddhaarth There", "Siddharth There"], ["Siddhaarth Here", "Siddharth Here"], ["Zoyaa Keen", "Zoya Keen"],
+    ];
+    for (const [said, written] of surnames) expect(spell(`Gave ${said} today.`)).toBe(`Gave ${written} today.`);
+  });
+
   it("never mixes up Aadhya and Aditya", () => {
     for (const heard of ["Aadhya", "Aadya", "Adhya", "Adya"]) expect(spell(`${heard} spoke well.`)).toBe("Aadhya spoke well.");
     for (const heard of ["Aditya", "Adithya", "Aaditya", "Adittya"]) expect(spell(`${heard} spoke well.`)).toBe("Aditya spoke well.");

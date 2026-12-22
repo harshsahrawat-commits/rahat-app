@@ -40,6 +40,9 @@ export const EVERYDAY_WORDS: ReadonlySet<string> = new Set([
   "bible", "nation", "root", "santa", "remain", "bath", "moon", "tea", "seeing", "thin", "mutual", "summit", "sing",
   "motel", "bubble", "relate", "bat", "fool", "notion", "dash", "nil", "karma", "latest", "protest", "arena", "bikes",
   "san", "wed",
+  // Short words that often begin a sentence just before a name ("As Meeta said", "In Nikil's notebook"): never the
+  // first half of a name heard as two words, so "As Meeta" beside Asmita and Mita is Mita (the review of #1586).
+  "as", "is", "in", "on", "an", "at", "it", "if", "he", "has", "his", "her", "so", "we", "my", "up", "per",
   // The app's own name, which a teacher may say in a remark ("Rahat" is no Rohit). A child called Rahat keeps it
   // anyway, because a name the page knows is never changed.
   "rahat",
