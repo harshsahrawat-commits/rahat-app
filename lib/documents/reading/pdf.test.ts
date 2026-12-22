@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
 import { checkDocumentBody, documentText } from "@/lib/documents/editor/schema";
 import { colour, pdfFile, prose, sportsDayCircular, type OnPage } from "@/lib/test-utils/pdf-file";
+import { BODY_MAX_BYTES } from "@/lib/documents/rules";
 import { testLimit } from "@/lib/test-time";
 import { PDF_PAGES_READ, readPdf, type PdfReading, type PdfTools } from "./pdf";
 import { layoutOf, type Block, type PdfPage } from "./pdf-layout";
@@ -33,7 +34,10 @@ async function made(file: Uint8Array) {
   const got = await read(file);
   if (!got.ok) throw new Error(`no document: ${got.problem}`);
   // Every answer must be one the server's own check takes.
-  expect(checkDocumentBody(got.body)).toMatchObject({ ok: true });
+  const checked = checkDocumentBody(got.body);
+  expect(checked).toMatchObject({ ok: true });
+  // And it fits as it is stored, with every attribute the document's rules fill in.
+  if (checked.ok) expect(new TextEncoder().encode(JSON.stringify(checked.body)).length).toBeLessThanOrEqual(BODY_MAX_BYTES);
   return { blocks: got.body.content, report: got.report, text: documentText(got.body) };
 }
 
@@ -42,6 +46,12 @@ const everyBlock = (blocks: Block[]): Block[] => blocks.flatMap((b) => [b, ...ev
 const cellsOf = (table: Block) => table.content!.map((row) => row.content!.map(wordsOf));
 
 const scanned: OnPage = { picture: colour(30, 42, [200, 200, 200]), pixels: [30, 42], x: 0, y: 0, w: 595, h: 842 };
+// A speckled page, which a JPEG cannot make small.
+const speckled = (): OnPage[] => {
+  let seed = 7;
+  const picture = new Uint8Array(Array.from({ length: 400 * 560 * 3 }, () => (seed = (seed * 1103515245 + 12345) % 2147483648) % 256));
+  return [{ picture, pixels: [400, 560], x: 0, y: 0, w: 595, h: 842 }];
+};
 const letter = (y: number): OnPage[] => [{ text: "Dear Parents, the school picnic is on Friday.", x: 60, y }];
 
 describe("Mrs Sharma (teacher; Class teacher of 3-A) makes a document from the Sports Day circular", () => {
@@ -411,13 +421,6 @@ describe("a long PDF", () => {
     expect(seen).toEqual([]);
   });
 
-  // A speckled page, which a JPEG cannot make small.
-  const speckled = (): OnPage[] => {
-    let seed = 7;
-    const picture = new Uint8Array(Array.from({ length: 400 * 560 * 3 }, () => (seed = (seed * 1103515245 + 12345) % 2147483648) % 256));
-    return [{ picture, pixels: [400, 560], x: 0, y: 0, w: 595, h: 842 }];
-  };
-
   it("keeps every word of a long handbook and leaves pictures in the PDF, when the two do not fit in one document", async () => {
     const line = "Every child of Classes 3 to 8 takes part in at least one event on the school ground, and we hope that parents come and cheer for them from the stand.";
     const words = Array.from({ length: 80 }, (_, p) => Array.from({ length: 60 }, (_, i): OnPage => ({ text: `${p}.${i} ${line}`, x: 40, y: 40 + i * 13, size: 7 })));
@@ -437,5 +440,98 @@ describe("a long PDF", () => {
     expect(report.scans).toEqual([2, 3, 4, 5, 6, 7]);
     expect(report.pagesLeftOut.length).toBeGreaterThan(0);
     expect(blocks.filter((b) => b.type === "image")).toHaveLength(6 - report.pagesLeftOut.length);
+  });
+});
+
+describe("what the second reading of this change found on 22 December 2026", () => {
+  it("stops at once while a page is still being read or drawn, and never leaves Stop waiting", async () => {
+    // PDF.js never answers for a page it was still reading when the file is put away.
+    const never = new Promise<never>(() => {});
+    const stop = new AbortController();
+    const doc = { numPages: 3, getPage: async () => ({ getViewport: () => ({ transform: [1, 0, 0, 1, 0, 0], width: 595, height: 842 }), getOperatorList: () => never, getTextContent: () => never, getAnnotations: () => never, cleanup: () => {} }) };
+    const task = { promise: Promise.resolve(doc), destroy: async () => {} };
+    const got = readPdf(task as unknown as Parameters<typeof readPdf>[0], { OPS: {}, canvas: () => null as never, signal: stop.signal, onPage: () => setTimeout(() => stop.abort(), 5) });
+    expect(await Promise.race([got, new Promise((done) => setTimeout(done, testLimit(2000), "still waiting"))])).toEqual({ ok: false, problem: "stopped" });
+
+    const drawing = new AbortController();
+    const asked = pdfjs.getDocument({ data: pdfFile([letter(80), [scanned]]), verbosity: 0 });
+    const real = await asked.promise;
+    const second = await real.getPage(2);
+    second.render = () => ({ promise: never }) as unknown as ReturnType<typeof second.render>;
+    const drawn = readPdf(asked, { OPS: pdfjs.OPS as unknown as Record<string, number>, canvas: (w, h) => (setTimeout(() => drawing.abort(), 5), createCanvas(w, h) as HTMLCanvasElement), signal: drawing.signal });
+    expect(await Promise.race([drawn, new Promise((done) => setTimeout(done, testLimit(2000), "still waiting"))])).toEqual({ ok: false, problem: "stopped" });
+  });
+
+  it("keeps a scanned page as a picture, and names it, when only its footer, a stamp or a form's answers are typed", async () => {
+    const footer: OnPage = { text: "Printed by the office of Sunrise Public School, Sector 12, Dwarka, on 4 January 2027", x: 60, y: 825, size: 8 };
+    const stamp: OnPage[] = [{ text: "RECEIVED at the front office", x: 380, y: 300 }, { text: "4 January 2027, 10:15 AM", x: 380, y: 316 }];
+    const answers: OnPage[] = ["Aarav Test", "14 June 2018", "Class 3", "House 14, Pocket B, Sector 12, Dwarka, New Delhi", "Mr Rohan Test, father, and Mrs Kavya Test, mother of the child", "98100 00000 and 98100 00001, both on WhatsApp"].map((typed, i) => ({ typed, x: 200, y: 200 + i * 24, w: 340, h: 18 }));
+    const { blocks, report } = await made(pdfFile([letter(80), [scanned, footer], [scanned, footer, ...stamp], [scanned, ...answers]]));
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "image", "image", "image"]);
+    expect(report).toMatchObject({ scans: [2, 3, 4], pagesLeftOut: [] });
+  });
+
+  it("reads an office copier's black and white scan as a scan: its scanner's words are named, and a typed footer does not stand for it", async () => {
+    const copied: OnPage = { picture: new Uint8Array(200).fill(0b10110010), pixels: [32, 50], x: 0, y: 0, w: 595, h: 842, stencil: true };
+    const words = prose("Dear Parents, the school picnic is on Friday, 8 January 2027, and every child of Class 3 brings a hat and a bottle.", { x: 60, y: 200, width: 475 });
+    const { blocks, report } = await made(pdfFile([[...words.map((w) => ({ ...w, hidden: true }) as OnPage), copied], [copied, { text: "Printed by the office of Sunrise Public School, Sector 12, Dwarka, on 4 January 2027", x: 60, y: 825, size: 8 }]]));
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "image"]);
+    expect(report).toMatchObject({ scannerWords: [1], scans: [2], picturesLeftOut: 0, pagesLeftOut: [] });
+  });
+
+  it("still reads a letter printed over a picture of the school's letterhead as words", async () => {
+    const { text, report } = await oneOf([scanned, ...prose("Dear Parents, the school picnic is on Friday, 8 January 2027. Children come in their house T-shirts with a hat and a bottle of water, and the buses leave from the back gate at 8:15 AM and are back at the school by 2 PM.", { x: 60, y: 200, width: 475 })]);
+    expect(text).toContain("the buses leave from the back gate");
+    expect(report).toMatchObject({ scans: [], picturesLeftOut: 1 });
+  });
+
+  it("keeps each cell under its own heading when a border stops short lower down in the table", async () => {
+    // "Monday" stands over 3-A and 4-B; the short line under "Hindi" ends nothing else.
+    const xs = [60, 180, 300, 420];
+    const { blocks } = await oneOf([
+      ...[100, 130, 220].map((y): OnPage => ({ line: [60, y, 420, y] })),
+      { line: [180, 160, 420, 160] },
+      ...xs.map((x): OnPage => ({ line: [x, 100, x, 220] })),
+      { line: [60, 190, 90, 190] },
+      ...table([["Day", "Class", "Subject"], ["Monday", "3-A", "Maths"], ["", "4-B", "Hindi"]], { xs: [65, 185, 305], y: 120, step: 30 }),
+    ]);
+    const rows = blocks[0]!.content!;
+    expect(cellsOf(blocks[0]!)).toEqual([["Day", "Class", "Subject"], ["Monday", "3-A", "Maths"], ["4-B", "Hindi"]]);
+    expect(rows[1]!.content!.map((c) => c.attrs!.rowspan)).toEqual([2, 1, 1]);
+  });
+
+  it("keeps a lone number at the foot of a page, and drops only numbers that count the pages", async () => {
+    const total = await made(pdfFile([[...letter(80), { text: "1250", x: 290, y: 790 }], [...letter(80), { text: "2027", x: 290, y: 60 }]]));
+    expect(total.text).toContain("1250");
+    expect(total.text).toContain("2027");
+    const counted = await made(pdfFile([1, 2, 3].map((n) => [{ text: `Notice for Class ${n + 2}`, x: 60, y: 200 }, { text: `${n + 6}`, x: 290, y: 810 }])));
+    expect(counted.text).toBe("Notice for Class 3\n\nNotice for Class 4\n\nNotice for Class 5");
+    expect((await oneOf([...letter(80), { text: "1", x: 290, y: 810 }])).text).not.toMatch(/1/);
+    expect((await oneOf([...letter(80), { text: "2 of 3", x: 290, y: 810 }])).text).not.toMatch(/2 of 3/);
+  });
+
+  it("reads an English notice with emoji in it as words", async () => {
+    const { text, report } = await oneOf([{ letters: "Call us \u260E\uFE0F on Monday. Sports \u26BD\uFE0F day, step 1\uFE0F\u20E3 and 2\uFE0F\u20E3", x: 60, y: 80 }]);
+    expect(text).toContain("on Monday. Sports");
+    expect(report.scrambled).toEqual([]);
+  });
+
+  it("leaves pictures in the PDF, rather than refuse it, when the words grow as Rahat stores them", async () => {
+    // Short paragraphs: each is stored with its alignment, which makes it more than half as long again.
+    const words = Array.from({ length: 95 }, (_, p) => Array.from({ length: 75 }, (_, i): OnPage => ({ text: `${p}.${i} Yes.`, x: 40, y: 45 + i * 10, size: 7 })));
+    const { report, text } = await made(pdfFile([...words, ...Array.from({ length: 5 }, speckled)]));
+    expect(text).toContain("94.74 Yes.");
+    expect(report.pagesLeftOut.length).toBeGreaterThan(0);
+  }, testLimit(20_000));
+
+  it("reads a typed page under a watermark as typed words, never as a scanner's or as a picture", async () => {
+    const words = prose("Dear Parents, the school picnic is on Friday, 8 January 2027, and every child of Class 3 brings a hat and a bottle.", { x: 60, y: 200, width: 475 });
+    for (const faint of ["mask", "thin"] as const) {
+      for (const page of [[...words, { ...scanned, faint } as OnPage], [{ ...scanned, faint } as OnPage, ...words]]) {
+        const { text, report } = await oneOf(page);
+        expect(text).toContain("the school picnic is on Friday");
+        expect(report).toMatchObject({ scannerWords: [], scans: [], picturesLeftOut: 1 });
+      }
+    }
   });
 });

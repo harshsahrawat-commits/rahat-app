@@ -16,7 +16,8 @@ export type OnPage =
   /** Words printed upright, reading up the page from here. */
   | { upright: string; x: number; y: number; size?: number }
   | { dot: [number, number, number] }
-  | { picture: Uint8Array; pixels: [number, number]; x: number; y: number; w: number; h: number }
+  /** `faint` as a watermark is: through a mask of its own, or drawn thinly. `stencil` is an office copier's black and white scan, one bit a dot. */
+  | { picture: Uint8Array; pixels: [number, number]; x: number; y: number; w: number; h: number; faint?: "mask" | "thin"; stencil?: boolean }
   | { link: string; x: number; y: number; w: number; h: number }
   | { typed: string; x: number; y: number; w: number; h: number };
 
@@ -76,9 +77,10 @@ export function pdfFile(pages: OnPage[][], options: { script?: string; password?
         return `${x - r} ${y} m ${x - r} ${y + r} ${x + r} ${y + r} ${x + r} ${y} c ${x + r} ${y - r} ${x - r} ${y - r} ${x - r} ${y} c f`;
       }
       if ("picture" in o) {
-        const image = stream(`/Type/XObject/Subtype/Image/Width ${o.pixels[0]}/Height ${o.pixels[1]}/ColorSpace/DeviceRGB/BitsPerComponent 8`, Buffer.from(o.picture));
+        const mask = o.faint === "mask" ? `/SMask ${stream("/Type/XObject/Subtype/Image/Width 1/Height 1/ColorSpace/DeviceGray/BitsPerComponent 8", Buffer.from([40]))} 0 R` : "";
+        const image = stream(o.stencil ? `/Type/XObject/Subtype/Image/Width ${o.pixels[0]}/Height ${o.pixels[1]}/ImageMask true/BitsPerComponent 1` : `/Type/XObject/Subtype/Image/Width ${o.pixels[0]}/Height ${o.pixels[1]}/ColorSpace/DeviceRGB/BitsPerComponent 8${mask}`, Buffer.from(o.picture));
         images.push(`/I${image} ${image} 0 R`);
-        return `q ${o.w} 0 0 ${o.h} ${o.x} ${HEIGHT - o.y - o.h} cm /I${image} Do Q`;
+        return `q ${o.faint === "thin" ? "/Thin gs " : ""}${o.w} 0 0 ${o.h} ${o.x} ${HEIGHT - o.y - o.h} cm /I${image} Do Q`;
       }
       const rect = `/Rect[${o.x} ${HEIGHT - o.y - o.h} ${o.x + o.w} ${HEIGHT - o.y}]`;
       const note = "link" in o ? add(`<</Type/Annot/Subtype/Link${rect}/A<</S/URI/URI(${escaped(o.link)})>>>>`) : add(`<</Type/Annot/Subtype/Widget/FT/Tx/T(box${notes.length})/V(${escaped(o.typed)})${rect}>>`);
@@ -87,7 +89,7 @@ export function pdfFile(pages: OnPage[][], options: { script?: string; password?
     });
     const content = stream("", latin(drawn.join("\n")));
     return add(
-      `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${WIDTH} ${HEIGHT}]/Contents ${content} 0 R/Annots[${notes.join(" ")}]/Resources<</Font<</R ${regular} 0 R/B ${bold} 0 R/L ${lettered} 0 R>>/XObject<<${images.join("")}>>>>>>`,
+      `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${WIDTH} ${HEIGHT}]/Contents ${content} 0 R/Annots[${notes.join(" ")}]/Resources<</Font<</R ${regular} 0 R/B ${bold} 0 R/L ${lettered} 0 R>>/XObject<<${images.join("")}>>/ExtGState<</Thin<</ca 0.15>>>>>>>>`,
     );
   });
   objects[0] = latin(`<</Type/Catalog/Pages 2 0 R${options.script ? `/OpenAction<</S/JavaScript/JS(${escaped(options.script)})>>` : ""}>>`);

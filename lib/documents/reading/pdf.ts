@@ -16,6 +16,7 @@
 
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { PICTURE_MAX_CHARS, PICTURE_MAX_WIDTH } from "@/components/documents/editor/picture";
+import { checkDocumentBody } from "@/lib/documents/editor/schema";
 import { BODY_MAX_BYTES } from "@/lib/documents/rules";
 import { PDF_PAGES_SHOWN } from "./kinds";
 import { layoutOf, type Block, type PdfPage, type PictureToCut } from "./pdf-layout";
@@ -53,6 +54,16 @@ export type PdfTools = {
 
 const stopped: PdfReading = { ok: false, problem: "stopped" };
 
+/** Waits for a piece of work, or for Stop: PDF.js never answers for a page it was still reading when its file is put away. */
+type OrStop = <T>(work: Promise<T>) => Promise<T>;
+function orStop(signal: AbortSignal | undefined): OrStop {
+  if (!signal) return (work) => work;
+  const stop = new Promise<never>((_, refuse) => signal.addEventListener("abort", () => refuse(new Error("stopped")), { once: true }));
+  // Stopped with nothing being waited for: the next step sees it by itself.
+  stop.catch(() => {});
+  return (work) => Promise.race([work, stop]);
+}
+
 /** Nothing drawn: the picture could not be decoded, and an empty page must not pass for it. */
 function empty(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
   const { data } = ctx.getImageData(0, 0, width, height);
@@ -86,19 +97,19 @@ function cut(from: HTMLCanvasElement, scale: number, p: PictureToCut, room: numb
 }
 
 /** Fills each picture's block with its picture, and answers those that could not be kept. */
-async function fillPictures(doc: PDFDocumentProxy, pictures: PictureToCut[], tools: PdfTools): Promise<PictureToCut[]> {
+async function fillPictures(doc: PDFDocumentProxy, pictures: PictureToCut[], tools: PdfTools, wait: OrStop): Promise<PictureToCut[]> {
   const lost: PictureToCut[] = [];
   let room = PICTURES_MAX_CHARS;
   for (const number of new Set(pictures.map((p) => p.page))) {
     if (tools.signal?.aborted) return lost;
     const own = pictures.filter((p) => p.page === number);
     try {
-      const page = await doc.getPage(number);
+      const page = await wait(doc.getPage(number));
       const natural = page.getViewport({ scale: 1 });
       const scale = Math.min(2, 2400 / Math.max(natural.width, natural.height));
       const viewport = page.getViewport({ scale });
       const canvas = tools.canvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
-      await page.render({ canvas, viewport, background: "#ffffff" }).promise;
+      await wait(page.render({ canvas, viewport, background: "#ffffff" }).promise);
       for (const p of own) {
         const src = cut(canvas, scale, p, room, tools);
         if (!src) {
@@ -126,15 +137,20 @@ function withoutEmptyPictures(blocks: Block[]): Block[] {
   });
 }
 
-const sizeOf = (body: unknown) => new TextEncoder().encode(JSON.stringify(body)).length;
+/** How large the document is as Rahat stores it: with every attribute its rules fill in, which short paragraphs gain most from. */
+function sizeOf(body: unknown): number {
+  const stored = checkDocumentBody(body);
+  return new TextEncoder().encode(JSON.stringify(stored.ok ? stored.body : body)).length;
+}
 
 export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Promise<PdfReading> {
   // Stopping ends the reading at once, whichever page it is on.
   const stop = () => void task.destroy();
   tools.signal?.addEventListener("abort", stop, { once: true });
+  const wait = orStop(tools.signal);
   try {
     if (tools.signal?.aborted) return stopped;
-    const doc = await task.promise.catch((e: { name?: string }) => {
+    const doc = await wait(task.promise).catch((e: { name?: string }) => {
       // The file did not arrive: it is not damaged, and pressing again may do.
       if (e?.name === "ResponseException" || e?.name === "UnknownErrorException") return null;
       throw e;
@@ -144,8 +160,8 @@ export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Pr
     const pages: PdfPage[] = [];
     for (let n = 1; n <= doc.numPages; n += 1) {
       tools.onPage?.(n, doc.numPages);
-      const page = await doc.getPage(n);
-      pages.push(await piecesOf(page, tools.OPS));
+      const page = await wait(doc.getPage(n));
+      pages.push(await wait(piecesOf(page, tools.OPS)));
       page.cleanup();
       if (tools.signal?.aborted) return stopped;
     }
@@ -157,7 +173,7 @@ export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Pr
       return { ok: false, problem: read.scrambled.length > read.scans.length ? "scrambled" : "scan" };
     }
 
-    const lost = await fillPictures(doc, read.pictures, tools);
+    const lost = await fillPictures(doc, read.pictures, tools, wait);
     if (tools.signal?.aborted) return stopped;
     let body = { type: "doc" as const, content: withoutEmptyPictures(read.blocks) };
     // The words come before the pictures: what does not fit is left in the PDF, from the end, and named.

@@ -29,10 +29,13 @@ export type TextPiece = {
   italic: boolean;
   /** Set here when a line is drawn right under the words. */
   underline?: boolean;
+  /** Typed into the file later: a form's answer, or a note put on the page. */
+  typed?: boolean;
 };
 /** A straight line, level or upright. */
 export type Rule = { x1: number; y1: number; x2: number; y2: number };
-export type Spot = { x: number; y: number; w: number; h: number };
+/** `faint` on a picture the page shows through: a watermark. */
+export type Spot = { x: number; y: number; w: number; h: number; faint?: boolean };
 export type PdfPage = {
   number: number;
   width: number;
@@ -86,7 +89,7 @@ const BULLET_ALONE = /^[•●▪◦‣∙·■➢✓❖*–-]$/;
 const NUMBERED = /^(\d{1,3})[.)]\s+(?=\S)/;
 const NUMBER_ALONE = /^\d{1,3}[.)]$/;
 const TICK = /^[xX✓✔✗✘√☑]$/;
-const PAGE_NUMBER = /^[-–\s]*(page\s*)?\d{1,4}(\s*(of|\/)\s*\d{1,4})?[-–\s]*$/i;
+const PAGE_NUMBER = /^[-–\s]*(page\s*)?(\d{1,4})(\s*(of|\/)\s*\d{1,4})?[-–\s]*$/i;
 /** The width of a Rahat page's text, in the editor's pixels (docs/documents.md: "card tables 636 px"). */
 const PAGE_PIXELS = 636;
 
@@ -114,14 +117,32 @@ function scrambledText(text: TextPiece[]): boolean {
   if (LOST_IN_INDIAN.test(all)) return true;
   const lost = all.match(LOST_ANYWHERE)?.length ?? 0;
   if (lost >= 3 && lost / letters > 0.01) return true;
-  // A sign that joins a letter, standing before one, as it is drawn: no word of any script starts so ("\u093F\u0926\u0935\u0938" for "दिवस").
-  const strayed = all.match(/(?:^|[^\p{L}\p{M}\u200C\u200D])\p{M}/gu)?.length ?? 0;
+  // A sign that joins a letter, standing before one, as it is drawn: no word of an Indian script starts so ("\u093F\u0926\u0935\u0938" for "दिवस"). An emoji's own joining signs are not among them.
+  const strayed = all.match(/(?:^|[^\p{L}\p{M}\u200C\u200D])(?=[\u0900-\u0DFF])\p{M}/gu)?.length ?? 0;
   if (strayed >= 2) return true;
   // An old Hindi font without its name reads out as Latin letters around odd signs: "fo|ky;" for "विद्यालय". A sum's own signs ("x+y=12") are not among them.
   const words = all.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
   if (words.filter((w) => /[A-Za-z][;|{}[\]`~][A-Za-z]/.test(w)).length > Math.max(4, words.length * 0.08)) return true;
   // Urdu runs from the right, which these rules do not read.
   return (all.match(/[\u0590-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/g)?.length ?? 0) >= 20;
+}
+
+/** Whether the words printed on a page make lines of writing of their own, and not only a footer, a stamp or the answers on a form. */
+function holdsWriting(p: PdfPage): boolean {
+  const lines: { y: number; size: number; letters: number }[] = [];
+  for (const t of p.text.filter((x) => !x.typed && x.y > p.height * 0.1 && x.y < p.height * 0.9).sort((a, b) => a.y - b.y)) {
+    const last = lines[lines.length - 1];
+    if (last && t.y - last.y < 3) last.letters += lettersIn(t.str);
+    else lines.push({ y: t.y, size: t.size, letters: lettersIn(t.str) });
+  }
+  // Two long lines or more, one close under the other: a stamp's lines are short, and a form's answers stand apart.
+  let together = 0;
+  return lines.filter((l) => l.letters > 0).some((l, i, all) => {
+    const above = all[i - 1];
+    const close = above !== undefined && l.y - above.y <= 3 * l.size;
+    together = l.letters < 25 ? 0 : close ? together + l.letters : l.letters;
+    return close && together >= 120;
+  });
 }
 
 type Kind = "words" | "scan" | "scrambled" | "scanner" | "blank";
@@ -135,6 +156,9 @@ function kindOf(p: PdfPage): Kind {
   if (letters === 0) return p.pictures.length + p.rules.length + p.dots.length + p.shapes === 0 ? "blank" : "scan";
   if (p.oldHindiFont || scrambledText(p.text)) return "scrambled";
   if (covered > 0.6 && p.hiddenWords === "all") return "scanner";
+  // The page's words are in its picture, and those typed over it are too few to stand for them. A watermark holds none.
+  const solid = p.pictures.reduce((sum, s) => sum + (s.faint ? 0 : s.w * s.h), 0) / (p.width * p.height);
+  if (solid > 0.6 && !holdsWriting(p)) return "scan";
   return "words";
 }
 
@@ -687,7 +711,7 @@ function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pi
     if (words === "") continue;
     const table = gridAt(t.x + Math.min(t.w, 4) / 2, t.y - t.size * 0.3);
     if (!table) {
-      if ((t.y < page.height * 0.1 || t.y > page.height * 0.9) && isPageNumber(page, t, repeats)) continue;
+      if ((t.y < page.height * 0.1 || t.y > page.height * 0.9) && isPageNumber(page, t, repeats, [before, after])) continue;
       if (repeats(t)) continue;
     }
     text.push({ ...t, ...(lined.has(t) ? { underline: true } : {}) });
@@ -764,7 +788,8 @@ function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pi
     }));
     // A row every cell of which began above it holds none of its own, which a table cannot keep.
     const kept = rows.filter((r) => r.content!.length > 0);
-    if (kept.length < rows.length) for (const r of kept) for (const c of r.content!) c.attrs = { ...c.attrs, rowspan: 1 };
+    // A joined cell is as many rows shorter as it crossed of those.
+    if (kept.length < rows.length) rows.forEach((r, n) => r.content!.forEach((c) => (c.attrs = { ...c.attrs, rowspan: rows.slice(n, n + Number(c.attrs!.rowspan)).filter((x) => x.content!.length > 0).length })));
     elements.push({ top: g.y, bottom: g.y + g.h, blocks: [{ kind: "block", block: { type: "table", content: kept } }] });
   }
   const left = Math.min(page.width * 0.25, ...outside.map((t) => t.x), ...grids.map((g) => g.x));
@@ -773,15 +798,26 @@ function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pi
   return { pieces: flow(outside, area, elements), leftOut, partly, loose: outside };
 }
 
-/** "Page 2 of 3", or a number with nothing beside it but what every page repeats. */
-function isPageNumber(page: PdfPage, t: TextPiece, repeats: (t: TextPiece) => boolean): boolean {
+/**
+ * "Page 2" or "2 of 3", or a number with nothing beside it but what every page
+ * repeats that goes up from page to page. Any other lone number (a total, a
+ * year) is part of the text.
+ */
+function isPageNumber(page: PdfPage, t: TextPiece, repeats: (t: TextPiece) => boolean, others: (PdfPage | null)[]): boolean {
   const row = page.text.filter((o) => o.str.trim() !== "" && Math.abs(o.y - t.y) < 2).sort((a, b) => a.x - b.x);
   let [from, to] = [row.indexOf(t), row.indexOf(t)];
   while (from > 0 && row[from]!.x - right(row[from - 1]!) < 2 * t.size) from -= 1;
   while (to < row.length - 1 && row[to + 1]!.x - right(row[to]!) < 2 * t.size) to += 1;
   const own = row.slice(from, to + 1);
   const words = own.map((o) => o.str.trim()).join(" ");
-  return PAGE_NUMBER.test(words) && (/page/i.test(words) || row.every((o) => own.includes(o) || repeats(o)));
+  const found = PAGE_NUMBER.exec(words);
+  if (!found) return false;
+  if (/page/i.test(words)) return true;
+  if (!row.every((o) => own.includes(o) || repeats(o))) return false;
+  const number = Number(found[2]);
+  const counts = (other: PdfPage | null) =>
+    other?.text.some((o) => Math.abs(o.y - t.y) < 3 && Number(PAGE_NUMBER.exec(o.str.trim())?.[2] ?? NaN) - number === other.number - page.number) ?? false;
+  return /of/i.test(words) || (number === 1 && page.number === 1) || others.some(counts);
 }
 
 /** The upright borders of the table at the height of this piece. */

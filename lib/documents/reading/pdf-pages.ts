@@ -64,23 +64,26 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
   let shapes = 0;
   let matrix = start;
   let mode = 0;
-  const kept: { matrix: Matrix; mode: number }[] = [];
+  // Whether what is drawn now lets the page show through it, as a watermark does.
+  let look = { thin: false, blended: false, masked: false };
+  const kept: { matrix: Matrix; mode: number; look: typeof look }[] = [];
   let inNote = false;
   let words = 0;
   let hidden = 0;
   const fonts = new Set<string>();
 
-  const picture = (m: Matrix) => {
+  const picture = (m: Matrix, stencil = false) => {
+    const faint = look.thin || look.blended || look.masked;
     const corners = [at(m, 0, 0), at(m, 1, 0), at(m, 0, 1), at(m, 1, 1)];
     const xs = corners.map((c) => c[0]);
     const ys = corners.map((c) => c[1]);
     const [x, y] = [Math.max(0, Math.min(...xs)), Math.max(0, Math.min(...ys))];
-    const spot = { x, y, w: Math.min(width, Math.max(...xs)) - x, h: Math.min(height, Math.max(...ys)) - y };
+    const spot = { x, y, w: Math.min(width, Math.max(...xs)) - x, h: Math.min(height, Math.max(...ys)) - y, ...(faint ? { faint: true } : {}) };
     // Smaller is a dot, a bullet or a line drawn as a picture.
     if (spot.w < 8 || spot.h < 8) return;
     pictures.push(spot);
-    // Words drawn before a picture that covers the page lie under it, unseen: a scanner's reading.
-    if (spot.w * spot.h > width * height * 0.6) hidden = words;
+    // Words drawn before a picture that covers the page lie under it, unseen: a scanner's reading. A watermark stamped over a typed page hides nothing, nor does a stencil, which draws only its marks.
+    if (!faint && !stencil && spot.w * spot.h > width * height * 0.6) hidden = words;
   };
   const line = (a: [number, number], b: [number, number]) => {
     const [dx, dy] = [Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
@@ -94,23 +97,32 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
     if (fn === OPS.endAnnotation) inNote = false;
     // A form's own boxes: what was typed in them is read by itself (typedIn).
     if (inNote) return;
-    if (fn === OPS.save || fn === OPS.beginGroup) kept.push({ matrix, mode });
+    if (fn === OPS.save || fn === OPS.beginGroup) kept.push({ matrix, mode, look });
     else if (fn === OPS.restore || fn === OPS.endGroup || fn === OPS.paintFormXObjectEnd) {
       const last = kept.pop();
-      if (last) ({ matrix, mode } = last);
+      if (last) ({ matrix, mode, look } = last);
     } else if (fn === OPS.transform) matrix = times(matrix, args as number[]);
     else if (fn === OPS.paintFormXObjectBegin) {
-      kept.push({ matrix, mode });
+      kept.push({ matrix, mode, look });
       if (args[0]) matrix = times(matrix, args[0] as number[]);
     } else if (fn === OPS.setTextRenderingMode) mode = args[0] as number;
     else if (fn === OPS.setFont) fonts.add(args[0] as string);
-    else if (fn === OPS.showText || fn === OPS.showSpacedText || fn === OPS.nextLineShowText || fn === OPS.nextLineSetSpacingShowText) {
+    else if (fn === OPS.setGState) {
+      const next = steps.fnArray[i + 1];
+      for (const [key, value] of args[0] as [string, unknown][]) {
+        if (key === "ca") look = { ...look, thin: Number(value) < 1 };
+        else if (key === "BM") look = { ...look, blended: value !== "source-over" };
+        // PDF.js puts the mask aside right before it draws a picture that has one of its own.
+        else if (key === "SMask") look = { ...look, masked: Boolean(value) || next === OPS.paintImageXObject || next === OPS.beginMarkedContentProps };
+      }
+    } else if (fn === OPS.showText || fn === OPS.showSpacedText || fn === OPS.nextLineShowText || fn === OPS.nextLineSetSpacingShowText) {
       // A run of nothing but spaces is not words: some programs leave hidden ones behind.
       const letters = (args[args.length - 1] as unknown[]).some((g) => ((g as { unicode?: string } | null)?.unicode ?? "").trim() !== "");
       if (!letters) return;
       words += 1;
       if (mode === 3) hidden += 1;
-    } else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintImageMaskXObject) picture(matrix);
+    } else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject) picture(matrix);
+    else if (fn === OPS.paintImageMaskXObject) picture(matrix, true);
     else if (fn === OPS.paintImageXObjectRepeat) {
       const [, sx, sy, places] = args as [string, number, number, ArrayLike<number>];
       for (let k = 0; k + 1 < places.length; k += 2) picture(times(matrix, [sx, 0, 0, sy, places[k]!, places[k + 1]!]));
@@ -180,6 +192,7 @@ function joined(pictures: Spot[]): Spot[] {
     );
     if (!next) made.push({ ...p });
     else {
+      if (!p.faint) delete next.faint;
       const [x, y] = [Math.min(next.x, p.x), Math.min(next.y, p.y)];
       Object.assign(next, { x, y, w: Math.max(next.x + next.w, p.x + p.w) - x, h: Math.max(next.y + next.h, p.y + p.h) - y });
     }
@@ -206,7 +219,7 @@ function typedIn(notes: Note[], turn: Matrix): TextPiece[] {
     }
     const lines = words.split(/\r\n?|\n/).filter((l) => l.trim() !== "");
     const size = Math.min(11, (h / Math.max(1, lines.length)) * 0.75);
-    return lines.map((str, i) => ({ str, x: x + 1, y: top + (h * (i + 1)) / lines.length - size * 0.3, w: Math.min(Math.max(1, w - 2), str.length * size * 0.5), size, bold: false, italic: false }));
+    return lines.map((str, i) => ({ str, x: x + 1, y: top + (h * (i + 1)) / lines.length - size * 0.3, w: Math.min(Math.max(1, w - 2), str.length * size * 0.5), size, bold: false, italic: false, typed: true }));
   });
 }
 
