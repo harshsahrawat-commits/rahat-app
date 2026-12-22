@@ -336,7 +336,7 @@ describe("the plan for one long leave", () => {
         "lessons.select": once([lesson("l1", "sharma", "g3a", 1, "p1"), hers("x1", "g3b", "p2"), hers("x2", "g3c", "p3")]),
         "teaching_groups.select": once(["g3a", ...handed].map((id) => ({ id, kind: "whole_section", name: null, subject_id: "english", closed_on: null }))),
         "teaching_group_sections.select": once(["g3a", ...handed].map((id) => ({ teaching_group_id: id, section_id: "s3a" }))),
-        "leave_plan_changes.select": once(handed.map((id) => ({ ...change, id: `c-${id}`, teaching_group_id: id }))),
+        "leave_plan_changes.select": once(handed.map((id, i) => ({ ...change, id: `c-${id}`, teaching_group_id: id, lesson_ids: [`x${i + 1}`] }))),
       }),
       SHARMA,
       TODAY,

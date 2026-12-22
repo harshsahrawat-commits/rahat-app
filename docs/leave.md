@@ -1071,7 +1071,7 @@ tenant-isolation suite compares). A new length holds at once.
   fewest first and then who knows it best; then by name. Unlike one period's
   cover, which puts the Section first, the subject comes before the Section
   here: for weeks on end the class needs its subject taught. At most the
-  school's covers a day of extra periods on any day, counting what Apply has already handed over; never the principal
+  school's covers a day of extra periods on any day, counting what Apply has already handed over for this leave; never the principal
   unless the school lets Rahat suggest the principal when nobody else can. A group nobody can take counts its periods towards the
   temporary teacher. Her Class teacher stand-in is whoever teaches that
   Section the most periods a week and is Class teacher of no other Section,

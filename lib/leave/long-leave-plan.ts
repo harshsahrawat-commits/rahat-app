@@ -224,8 +224,8 @@ export type PlanTimetable = {
   /** Colleagues themselves on approved leave during hers, who can take nothing. */
   away: ReadonlySet<string>;
   coversThisMonth: ReadonlyMap<string, number>;
-  /** Which of her groups Apply has already handed to a colleague, and from which day. */
-  handed?: readonly { staffId: string; groupId: string; from: string }[];
+  /** What Apply has already handed to a colleague: the group, the days, and the lessons it gave them. */
+  handed?: readonly { staffId: string; groupId: string; from: string; to: string; lessonIds: readonly string[] }[];
 };
 
 /**
@@ -272,7 +272,18 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
         periodsInSection: new Map([...inSection].map(([sec, slots]) => [sec, slots.size] as const)),
         classTeacherOf: new Set(t.classTeachers.filter((c) => c.staffId === s.id).map((c) => c.sectionId)),
         coversThisMonth: t.coversThisMonth.get(s.id) ?? 0,
-        handed: slotsOf(theirs.filter((l) => t.handed?.some((h) => h.staffId === s.id && h.groupId === l.groupId && l.validFrom >= h.from))),
+        // The lessons Apply gave them, or what the admin made of one since (a new room ends it and begins another
+        // inside the same days). Their own lesson of the group runs past those days, and was never extra.
+        handed: slotsOf(
+          theirs.filter((l) =>
+            t.handed?.some(
+              (h) =>
+                h.staffId === s.id &&
+                h.groupId === l.groupId &&
+                (h.lessonIds.includes(l.id) || (l.validFrom >= h.from && l.validTo !== null && l.validTo <= h.to)),
+            ),
+          ),
+        ),
       };
     });
   return { groups, sections, colleagues };

@@ -254,13 +254,17 @@ describe("what one press of Apply hands over", () => {
 
 describe("the plan for the classes left counts the ones already handed over towards the school's extra periods a day (#1598)", () => {
   const lesson = (staffId: string, groupId: string, weekday: number, periodId: string, validFrom = "2026-04-01") => ({ id: `${staffId}-${groupId}-${periodId}`, periodId, weekday, groupId, staffId, roomId: null, validFrom, validTo: null });
-  const inputs = (handed: { staffId: string; groupId: string; from: string }[]) =>
+  // What Apply records of each row it writes: the colleague, the group, the days and the lessons it gave them.
+  const gave = (groupId: string, periodId: string) => ({ staffId: "rao", groupId, from: "2027-01-05", to: "2027-03-31", lessonIds: [`rao-${groupId}-${periodId}`] });
+  const given = (groupId: string, periodId: string) => ({ ...lesson("rao", groupId, 1, periodId, "2027-01-05"), validTo: "2027-03-31" });
+  type Handed = ReturnType<typeof gave>[];
+  const inputs = (handed: Handed, lessons = [given("g-3a", "p1"), given("g-3b", "p2"), lesson("sharma", "g-4a", 1, "p3")]) =>
     planInputs({
       staffId: "sharma",
       startsOn: "2027-01-05",
       endsOn: "2027-03-31",
       // Mrs Rao holds two of her Monday classes since Apply, and one Monday class of Mrs Sharma's is left.
-      lessons: [lesson("rao", "g-3a", 1, "p1", "2027-01-05"), lesson("rao", "g-3b", 1, "p2", "2027-01-05"), lesson("sharma", "g-4a", 1, "p3")],
+      lessons,
       groups: ["g-3a", "g-3b", "g-4a"].map((id) => ({ id, subjectId: ENGLISH, sectionIds: [`s-${id.slice(2)}`], closedOn: null })) as never,
       groupLabels: { "g-4a": "English, 4-A" },
       sectionLabels: {},
@@ -270,17 +274,28 @@ describe("the plan for the classes left counts the ones already handed over towa
       coversThisMonth: new Map(),
       handed,
     });
-  const suggested = (handed: { staffId: string; groupId: string; from: string }[]) => {
-    const got = inputs(handed);
+  const suggested = (handed: Handed, lessons?: Parameters<typeof inputs>[1]) => {
+    const got = inputs(handed, lessons);
     return planLongLeave(got.groups, got.sections, got.colleagues, RULES).groups[0]!.takenBy?.staffId ?? null;
   };
 
   it("suggests nobody rather than give Mrs Rao a third extra Monday period where the school allows two", () => {
-    expect(suggested([{ staffId: "rao", groupId: "g-3a", from: "2027-01-05" }, { staffId: "rao", groupId: "g-3b", from: "2027-01-05" }])).toBeNull();
+    expect(suggested([gave("g-3a", "p1"), gave("g-3b", "p2")])).toBeNull();
   });
 
   it("still suggests her when only one was handed over, or when the classes were hers already", () => {
-    expect(suggested([{ staffId: "rao", groupId: "g-3a", from: "2027-01-05" }])).toBe("rao");
+    expect(suggested([gave("g-3a", "p1")])).toBe("rao");
     expect(suggested([])).toBe("rao");
+  });
+
+  it("does not count Mrs Rao's own lesson as an extra when its room changes during Mrs Sharma's leave", () => {
+    // She already taught 3-B on Monday; since 1 February that lesson of hers is in another room, and runs on.
+    const own = lesson("rao", "g-3b", 1, "p1", "2027-02-01");
+    expect(suggested([gave("g-3b", "p2")], [own, given("g-3b", "p2"), lesson("sharma", "g-4a", 1, "p3")])).toBe("rao");
+  });
+
+  it("still counts a handed-over lesson after its room changes", () => {
+    const moved = { ...given("g-3b", "p2"), id: "rao-3b-new-room", validFrom: "2027-02-01" };
+    expect(suggested([gave("g-3a", "p1"), gave("g-3b", "p2")], [given("g-3a", "p1"), moved, lesson("sharma", "g-4a", 1, "p3")])).toBeNull();
   });
 });

@@ -266,7 +266,7 @@ export async function readLongLeavePlan(
     allPages((a, b) =>
       supabase
         .from("leave_plan_changes")
-        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, to_on, applied_by, applied_at, ended_on")
+        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, to_on, applied_by, applied_at, ended_on, lesson_ids")
         .eq("school_id", schoolId)
         .eq("leave_staff_id", leave.staffId)
         // This leave's rows, by the day each began: her leaves never overlap, and one that ends early keeps what was
@@ -295,7 +295,7 @@ export async function readLongLeavePlan(
     classTeachers: classTeachers.flatMap((c) => (c.section_id ? [{ staffId: c.staff_id, sectionId: c.section_id }] : [])),
     away: new Set(onLeave.map((l) => l.staff_id)),
     coversThisMonth: coversByStaff(monthCovers),
-    handed: handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [{ staffId: r.staff_id, groupId: r.teaching_group_id, from: r.from_on }] : [])),
+    handed: handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [{ staffId: r.staff_id, groupId: r.teaching_group_id, from: r.from_on, to: r.to_on, lessonIds: r.lesson_ids }] : [])),
   });
   // What is handed over is no longer planned: once her leave has begun, a group handed over from tomorrow still runs today.
   const handedGroups = new Set(handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [r.teaching_group_id] : [])));
