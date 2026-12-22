@@ -581,8 +581,15 @@ fee receipts but should not see salaries" (answer (a)).
   which a database test compares with it), on the day the take-away starts
   or any later day, so a place that begins on 1 December counts. Its read of
   a person says "Looks after salaries through Finance", by the school's name
-  for the department, or that the Staff page took it away. The Staff page
-  does not say it yet.
+  for the department, or that the Staff page took it away; it says nothing
+  of a place for the admin, who records no health information anywhere
+  (audit F-003), or for someone who never signs in. Asked to stop someone
+  seeing health information (`health.see`) while their place in Medical
+  shows them every child's, it points the admin to what Medical gives
+  (`health.manage`), or, when their kind of account lets them see it too,
+  asks which to take away, never answering that there is nothing; the card
+  taking away what Medical gives says whose health information they still
+  see, by their kind or on their own. The Staff page does not say it yet.
 - **Anyone in it, the admin and the principal included.** A place counts
   whoever holds it: a principal in Finance sees names and amounts, and an
   admin who puts themselves in Finance looks after salaries like anyone in
