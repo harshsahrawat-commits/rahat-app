@@ -174,6 +174,28 @@ describe("the relieving letter that stands about Mr Khan, which a second letter'
       ]),
     );
   });
+
+  it("its first read asks for printed letters itself, so a letter still with Mrs Kapoor (principal) for signing is never offered as the one to correct (part 46's third review of #1573)", async () => {
+    let reads = 0;
+    let first: { method: string; args: unknown[] }[] = [];
+    await readStandingRelievingLetter(
+      db({
+        "issued_documents.select": (chain: { method: string; args: unknown[] }[]) => {
+          reads += 1;
+          if (reads === 1) first = [...chain];
+          return reads === 1 ? { data: [letter(1)] } : { data: [] };
+        },
+      }) as never,
+      { schoolId: SCHOOL, staffId: KHAN, documentId: DOC },
+    );
+    expect(first.map((c) => [c.method, ...c.args])).toEqual(
+      expect.arrayContaining([
+        ["eq", "staff_id", KHAN],
+        ["eq", "kind", "letter"],
+        ["not", "pdf_file_id", "is", null],
+      ]),
+    );
+  });
 });
 
 describe("what the Issue panel starts from for Mr Khan's relieving letter (L11b)", () => {

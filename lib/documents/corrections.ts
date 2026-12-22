@@ -66,3 +66,18 @@ export function replaceableOf(issues: readonly IssueEntry[]): Replaceable[] {
     .filter((x) => x.printed && x.replacedBy === null)
     .map((x) => ({ id: x.id, number: x.number, kind: x.kind, studentId: x.studentId, issuedOn: x.issuedOn, shownToFamily: x.shownToFamily }));
 }
+
+/**
+ * Whether a document's page names the copy its Issue corrects in the line
+ * above it ("You're correcting …", with Save copy for someone who can only
+ * read it) and carries it into a copy saved from it. A document about a
+ * member of staff (a relieving letter) is corrected only from itself: a
+ * copy is about nobody (saveAsCopy()), so start_issue() refuses it as the
+ * correction, and issued plainly it would be a letter about nobody, which
+ * every member of staff reads. So there the line shows only to someone who
+ * can edit it; Issue, where offered, still names the letter that stands
+ * (part 46's third review of #1573).
+ */
+export function namesCorrecting(page: { aboutStaff: boolean; canEdit: boolean }): boolean {
+  return page.canEdit || !page.aboutStaff;
+}

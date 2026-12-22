@@ -104393,7 +104393,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:675",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:678",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -104403,7 +104403,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${originalId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:743",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:746",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104413,7 +104413,7 @@
      "kind": "link",
      "written": "/${school}/signing/${collecting.signing.id}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1013",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1016",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -104423,7 +104423,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1032",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1035",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -104433,7 +104433,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1064",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1067",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104441,9 +104441,9 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/workspace/${copyId}${correctingNow ?",
-     "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1076",
+     "written": "/${school}/workspace/${copyId}${correctingLine ?",
+     "pattern": "/*/workspace/*${correctingLine ",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1079",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104453,7 +104453,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1236",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1239",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
