@@ -1097,8 +1097,11 @@ tenant-isolation suite compares). A new length holds at once.
     its periods, inside the school's extra periods a day over the whole plan,
     or to a temporary teacher. The periods of classes handed over already in
     this leave count, and the principal, where the school allows it, is given
-    a class only when no other colleague is left for it. An answer that
-    breaks this is never kept.
+    a class only when no other colleague is left for it as the plan is
+    written (a colleague back from leave later leaves it standing). Words
+    that say or guess why the teacher is away are refused too; a name of the
+    school's ("Medical check-up day") may be written, and lends its words to
+    nothing beside it. An answer that breaks this is never kept.
   - **Only suggested:** Apply hands over classes and Class teacher posts as
     below and nothing else. Naming someone for a paper gives them no access
     to papers or marks, and the admin moves a responsibility in School
@@ -1108,8 +1111,10 @@ tenant-isolation suite compares). A new length holds at once.
     longer be applied (the dates, the timetable, the substitution rules, or
     the leave of a colleague it gives something), the rules' plan takes its
     place until then; a new test, or the leave of a colleague it gives
-    nothing, leaves it standing. It weighs who is on leave on every day of
-    the leave, not the first 63.
+    nothing, leaves it standing. So does a class or post handed over to
+    someone else than the plan said, by the rules' plan applied while Rahat
+    was writing: the page says so, and the class's papers go with whoever has
+    it. It weighs who is on leave on every day of the leave, not the first 63.
   - **How it is tested:** `npm run leave-plan:bank` puts sixteen made-up
     leaves (`lib/leave/rahat-plan-bank.ts`) to each model in the running and
     to the rules, and scores each plan on what a good one must hold. It makes

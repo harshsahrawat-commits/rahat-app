@@ -201,6 +201,7 @@ export const LEAVE_COPY = {
       changed: (what: string) => `Rahat's plan can't be used any more: ${what} changed after it was written.`,
       since: (what: string) => `Since this plan was written, ${what} changed. Who takes each class still holds.`,
       what: {
+        handed: "what was handed over",
         dates: "the dates of the leave",
         timetable: "the timetable",
         leave: "a colleague's leave",
@@ -213,6 +214,7 @@ export const LEAVE_COPY = {
         heading: "Exams and tests",
         note: "Only a suggestion: it gives nobody access to marks or papers.",
         line: (label: string, who: string) => `${label}: ${who} sets and marks`,
+        hasTheClass: "Has the class during the leave.",
         marksDue: (day: string) => `marks due ${day}`,
       },
       events: { heading: "Meetings and events", nobody: "Nothing to hand over" },

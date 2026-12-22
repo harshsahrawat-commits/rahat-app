@@ -66,6 +66,8 @@ export type PlanBase = {
   /** Whoever is on leave on a day still to plan. */
   away: ReadonlySet<string>;
   handed: HandedGroup[];
+  /** Who stands in already as Class teacher, by Section. */
+  handedPosts: ReadonlyMap<string, string>;
   /** Each Section's Class, and each Section in words. */
   classOf: ReadonlyMap<string, string>;
   sectionLabels: Readonly<Record<string, string>>;
@@ -189,9 +191,10 @@ export type RahatPlanView = {
   canWrite: boolean;
   /** Whether one is being written now, the plan shown staying until it is. */
   writing: boolean;
+  /** When the kept plan was written, shown or not: a new one tells the page that the writing is over (RahatPart). */
   writtenAt: string | null;
   summary: string;
-  /** Who sets and marks each class's papers; `who` null is a temporary teacher. */
+  /** Who sets and marks each class's papers; `who` null is a temporary teacher, an empty `reason` that they have the class already. */
   papers: { groupId: string; label: string; what: { name: string; startsOn: string | null; endsOn: string | null; marksDueOn: string | null }[]; who: string | null; reason: string }[];
   /** Her other responsibilities; `who` null is nobody. */
   duties: { id: string; label: string; who: string | null; reason: string }[];
@@ -222,6 +225,7 @@ export async function readRahatPlan(
   const writing = row.writing_since !== null && now.getTime() - new Date(row.writing_since).getTime() < WRITING_MS;
   view.writing = writing;
   view.canWrite = !writing && !(row.tries_on === today && row.tries >= TRIES_A_DAY);
+  view.writtenAt = row.made_at;
   const kept = keptPlan(row.plan);
   if (!kept || !row.made_from) {
     view.state = writing ? "writing" : row.tries_on === today ? "failed" : "none";
@@ -236,15 +240,18 @@ export async function readRahatPlan(
     ...base.left.sections.map((x) => kept.posts.find((p) => p.section === x.sectionId)?.staff),
   ];
   view.stops = plan !== null || changed.stops.length > 0 ? changed.stops : given.some((staff) => staff && base.away.has(staff)) ? ["leave"] : ["timetable"];
-  view.since = changed.since;
+  view.since = [...changed.since];
   if (plan === null) {
     view.state = writing ? "writing" : "outdated";
     return { view, plan: null };
   }
 
   view.state = "written";
-  view.writtenAt = row.made_at;
   view.summary = kept.summary;
+  // Handed over otherwise than this plan says: by the rules' plan, applied while this one was being written.
+  const saidFor = new Map(kept.groups.map((g) => [g.group, g.staff] as const));
+  const otherwise = (said: string | null | undefined, staff: string) => said !== undefined && said !== staff;
+  if (base.handed.some((g) => otherwise(saidFor.get(g.groupId), g.staffId)) || kept.posts.some((p) => base.handedPosts.has(p.section) && otherwise(p.staff, base.handedPosts.get(p.section)!))) view.since.unshift("handed");
   const atWork = new Map(base.left.colleagues.map((c) => [c.staffId, c.name] as const));
   // Someone suggested for a paper, a duty or an event who has since gone away: the line is left out, and the page says why.
   const stillHere = (staff: string | null) => {
@@ -254,8 +261,12 @@ export async function readRahatPlan(
   };
   const who = (staff: string | null) => (staff === null ? null : atWork.get(staff)!);
   view.papers = groupsWithPapers({ groups: base.left.groups, handed: base.handed, events: rest.events, tests: rest.tests }).flatMap((g) => {
-    const answer = kept.papers.find((p) => p.group === g.groupId);
-    if (!answer || !stillHere(answer.staff)) return [];
+    const said = kept.papers.find((p) => p.group === g.groupId);
+    if (!said) return [];
+    // Papers left with the class go to whoever has it now; someone suggested for the papers alone stays.
+    const withClass = said.staff === null || said.staff === saidFor.get(g.groupId);
+    const answer = g.handedTo !== null && g.handedTo !== said.staff && atWork.has(g.handedTo) && withClass ? { staff: g.handedTo, reason: "" } : said;
+    if (!stillHere(answer.staff)) return [];
     const what = [
       ...rest.events.filter((e) => e.groupIds.includes(g.groupId)).map((e) => ({ name: e.name, startsOn: e.startsOn, endsOn: e.endsOn, marksDueOn: e.marksDueOn })),
       ...rest.tests.filter((t) => t.groupId === g.groupId).map((t) => ({ name: t.name, startsOn: t.heldOn, endsOn: t.heldOn, marksDueOn: t.marksDueOn })),

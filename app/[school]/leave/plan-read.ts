@@ -389,6 +389,7 @@ async function readPlanAndBase(
       name: nameOf.get(staffId) ?? "",
       slots: whole.groups.find((g) => g.groupId === groupId)?.slots ?? [],
     })),
+    handedPosts: standInOf,
     classOf: data.classOf,
     sectionLabels: data.labels.sections,
     periodNames: new Map(data.periods.map((p) => [p.id, p.name] as const)),

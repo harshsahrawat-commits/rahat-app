@@ -138,28 +138,52 @@ const WEEKDAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "S
 export const weekdayName = (n: number) => WEEKDAYS[n] ?? `Day ${n}`;
 
 /** Words that guess at why she is away. Rahat is never told, so a plan that says one is refused (guessesWhy()). */
-const GUESSES_WHY = /\b(matern\w*|patern\w*|pregnan\w*|bab(?:y|ies)|child ?birth|deliver(?:y|ing) (?:of )?(?:her|a|the) (?:baby|child)|sick(?:ness)?|ill(?:ness)?|medical|surgery|hospital\w*|unwell|bereave\w*|sabbatical|childcare)\b/gi;
+const GUESSES_WHY = /\b(matern\w*|patern\w*|pregnan\w*|bab(?:y|ies)|child ?birth|deliver(?:y|ing) (?:of )?(?:her|a|the) (?:baby|child)|sick(?:ness)?|ill(?:ness)?|medical|surgery|hospital(?:s|i[sz]ed|i[sz]ation)?|unwell|bereave\w*|sabbatical|childcare)\b/i;
+/** Words that make no name of the one beside them: "sick leave" and "the medical" are said of anyone. */
+const NO_NAME = /^(?:leaves?|reasons?|grounds|the|an?|and|or|of|on|for|to|in|at|with|from|by|her|his|their|is|was)$/i;
 
 /**
- * Whether words say or guess why she is away. A word the school itself uses
- * in a name Rahat was given (a colleague called Baby Thomas, "Hospitality,
- * 11-A", "Medical check-up day") is no guess, however much of the name is
- * written, unless it speaks of a leave ("on medical leave").
+ * The ways a name may be written: two or more of its words side by side
+ * ("medical check-up" of "Medical check-up day"), in any case; and, exactly as
+ * the school writes it, the whole of it or one word of a person's name
+ * ("Baby"). Longest first. Only names holding a word of GUESSES_WHY matter.
+ */
+function waysToWrite(name: string, person: boolean): RegExp[] {
+  const exactly = (words: string[], flags: string) => new RegExp(`(?<![\\p{L}\\p{N}])${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")}(?![\\p{L}\\p{N}])`, flags);
+  return name.split(/[,()]/).flatMap((part) => {
+    const words = part.trim().split(/\s+/).filter(Boolean);
+    const out: RegExp[] = [];
+    for (let size = words.length; size > 0; size--) {
+      for (let i = 0; i + size <= words.length; i++) {
+        const run = words.slice(i, i + size);
+        if (!GUESSES_WHY.test(run.join(" "))) continue;
+        if (run.filter((w) => !GUESSES_WHY.test(w) && !NO_NAME.test(w)).length > 0) out.push(exactly(run, "giu"));
+        else if (size === words.length || (person && size === 1)) out.push(exactly(run, "gu"));
+      }
+    }
+    return out;
+  });
+}
+
+/**
+ * Whether words say or guess why she is away. The school's own names are
+ * taken out first (a colleague called Baby Thomas, "Medical check-up day"),
+ * so a name lends its words to nothing said beside it: with that day on the
+ * calendar, "away for medical treatment" is still refused.
  */
 function guessesWhy(words: readonly string[], facts: PlanFacts): boolean {
-  const names = [
-    facts.leave.name,
-    ...facts.colleagues.map((c) => c.name),
+  const people = [facts.leave.name, ...facts.colleagues.map((c) => c.name), ...facts.handed.map((g) => g.name)];
+  const things = [
     ...facts.groups.map((g) => g.label),
-    ...facts.handed.flatMap((g) => [g.label, g.name]),
+    ...facts.handed.map((g) => g.label),
     ...facts.sections.map((s) => s.label),
     ...facts.events.map((e) => e.name),
     ...facts.tests.map((t) => t.name),
     ...facts.duties.map((d) => d.label),
     ...[...facts.colleagueDuties.values()].flat(),
   ];
-  const inNames = new Set(names.flatMap((n) => [...n.matchAll(GUESSES_WHY)].map((m) => m[0].toLowerCase())));
-  return words.some((w) => [...w.matchAll(GUESSES_WHY)].some((m) => !inNames.has(m[0].toLowerCase()) || /^\s+(?:leave|reasons?|grounds)\b/i.test(w.slice(m.index + m[0].length))));
+  const names = [...people.flatMap((n) => waysToWrite(n, true)), ...things.flatMap((n) => waysToWrite(n, false))];
+  return words.some((w) => GUESSES_WHY.test(names.reduce((left, name) => left.replace(name, "·"), w)));
 }
 
 /** A value of the model's that is on no list, as it is told back to it. */
@@ -170,8 +194,12 @@ const quoted = (value: string) => `"${value.slice(0, 80)}"`;
  * can. The rules the timetable's own guards and the school's settings make:
  * every class once, to someone who is free and knows it, nobody in two places,
  * nobody past the school's extra periods a day across the whole plan.
+ *
+ * `kept` is a plan written earlier, read again (planFromKept()): the principal
+ * keeps a class given when nobody else was free, though a colleague is back
+ * from leave since, so no day passing makes a plan out of date.
  */
-export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
+export function planProblems(facts: PlanFacts, plan: KeptPlan, { kept = false }: { kept?: boolean } = {}): string[] {
   const out: string[] = [];
   const colleague = new Map(facts.colleagues.map((c) => [c.staffId, c] as const));
   const called = (staff: string) => colleague.get(staff)?.name ?? quoted(staff);
@@ -190,6 +218,8 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
   const taken = new Map<string, Map<string, string>>();
   const before = handedPerDay(facts.handed);
   const perDay = new Map<string, Map<number, number>>();
+  /** The days this plan itself gives each of them a period: the others may be past the limit already, by what was handed over under older rules. */
+  const adds = new Map<string, Set<number>>();
   const principals: HerGroup[] = [];
   for (const g of facts.groups) {
     const staff = groups.get(g.groupId)?.staff ?? null;
@@ -210,15 +240,16 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan): string[] {
     const days = perDay.get(staff) ?? new Map(before.get(staff));
     for (const [day, n] of periodsPerDay(g.slots)) days.set(day, (days.get(day) ?? 0) + n);
     perDay.set(staff, days);
+    adds.set(staff, new Set([...(adds.get(staff) ?? []), ...periodsPerDay(g.slots).keys()]));
   }
   for (const [staff, days] of perDay) {
     for (const [day, n] of days) {
-      if (n > facts.rules.maxADay) out.push(`${colleague.get(staff)!.name} is given ${n} extra periods on ${weekdayName(day)}${before.get(staff)?.has(day) ? ", with those handed over already" : ""}; the most the school allows is ${facts.rules.maxADay}.`);
+      if (n > facts.rules.maxADay && adds.get(staff)!.has(day)) out.push(`${colleague.get(staff)!.name} is given ${n} extra periods on ${weekdayName(day)}${before.get(staff)?.has(day) ? ", with those handed over already" : ""}; the most the school allows is ${facts.rules.maxADay}.`);
     }
   }
 
   // The principal only when nobody else is left for the class, with everything else as this plan gives it.
-  for (const g of principals) {
+  for (const g of kept ? [] : principals) {
     const left = classCandidates(g, facts).find(
       ({ colleague: c }) =>
         !c.isPrincipal &&
@@ -286,7 +317,7 @@ export function planFromKept(kept: KeptPlan, left: Pick<PlanFacts, "groups" | "s
     periodNames: new Map(),
   };
   // Its words were checked when it was written; here only who takes what counts.
-  if (planProblems(facts, { ...plan, summary: "", groups: plan.groups.map((g) => ({ ...g, reason: "" })), posts: plan.posts.map((p) => ({ ...p, reason: "" })) }).length > 0) return null;
+  if (planProblems(facts, { ...plan, summary: "", groups: plan.groups.map((g) => ({ ...g, reason: "" })), posts: plan.posts.map((p) => ({ ...p, reason: "" })) }, { kept: true }).length > 0) return null;
   const colleague = new Map(left.colleagues.map((c) => [c.staffId, c] as const));
   const byLabel = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label, "en", { numeric: true });
   const groups = [...left.groups].sort(byLabel).map((g) => {
@@ -304,8 +335,8 @@ export function planFromKept(kept: KeptPlan, left: Pick<PlanFacts, "groups" | "s
 
 /** What a plan was made from, each part by itself, so the page can say which changed (long_leave_plans.made_from). */
 export type MadeFrom = { v: 1; dates: string; classes: string; free: string; away: string; rules: string; duties: string; events: string };
-/** What changed since a plan was written, in the page's words. */
-export type PlanChange = "dates" | "timetable" | "leave" | "rules" | "duties" | "events";
+/** What changed since a plan was written, in the page's words; "handed": a class or post handed over to someone else than the plan said. */
+export type PlanChange = "handed" | "dates" | "timetable" | "leave" | "rules" | "duties" | "events";
 
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 

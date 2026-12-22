@@ -73,14 +73,15 @@ export async function POST(req: Request): Promise<Response> {
 
     const written = await writeRahatPlan(made.facts);
     if (!written.plan) console.error(`[long-leave-plan] no plan: ${written.failed}, ${written.problems.length} answers failed the checks`);
-    const { error: saveError } = await server.rpc("long_leave_plan_save", {
+    const { data: saved, error: saveError } = await server.rpc("long_leave_plan_save", {
       p_writing: writing,
       // Null says it failed, and leaves the plan before it. The generated types know no null argument.
       p_plan: written.plan as never,
       p_model: (written.plan ? LONG_LEAVE_PLAN_MODEL : null) as never,
     });
     if (saveError) throw saveError;
-    return written.plan ? answer({ ok: true }, 200) : refuse(E.planNotWritten, 502);
+    // Not kept: another writing began since, or the leave was declined or taken back meanwhile.
+    return written.plan && saved ? answer({ ok: true }, 200) : refuse(E.planNotWritten, 502);
   } catch (err) {
     console.error("[long-leave-plan] writing the plan failed:", err);
     return refuse(E.tryAgain, 502);

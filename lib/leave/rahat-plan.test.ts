@@ -129,6 +129,26 @@ describe("a plan nobody could follow is refused", () => {
     ]);
   });
 
+  it("check 6: a name of the school's lends its words only to that name, never to a sentence about her", () => {
+    const why = ["The plan says or guesses why the teacher is away. Leave that out."];
+    const named = (name: string) => ({ id: "e1", kind: "event" as const, name, startsOn: "2027-02-01", endsOn: "2027-02-01", marksDueOn: null, forLabels: [], groupIds: [] });
+    const says = (event: string, summary: string, what = "") => planProblems({ ...SCHOOL, events: [EXAMS, named(event)], colleagues: [...SCHOOL.colleagues, person("Baby Thomas", { "English, 7-A": "Fri 5" })], duties: [{ id: "d1", label: "Sick room" }] }, { ...GOOD, summary, events: [{ event: "e1", staff: "Amit Verma", what }] });
+    for (const guess of ["The teacher is away for medical treatment.", "The teacher is expecting a baby.", "The teacher is sick.", "The teacher is on medical leave.", "Away for the medical."]) expect(says("Visit to the Medical check-up day", guess), guess).toEqual(why);
+    // A name that holds "sick leave" itself may be written, and "on sick leave" may still not.
+    expect(says("Sick leave policy meeting", "Baby Thomas looks after the sick room.", "Goes to the Sick leave policy meeting in the teacher's place.")).toEqual([]);
+    expect(says("Sick leave policy meeting", "The teacher is on sick leave.")).toEqual(why);
+  });
+
+  it("three Monday periods handed over before the school lowered its limit to two stop nobody from taking a class on Tuesday", () => {
+    const f = facts({
+      groups: [her("English, 4-A", "Tue 1")],
+      people: [person("Ravi Nair", { "English, 6-A": "Mon 1, Mon 2, Mon 3" })],
+      handed: [{ groupId: "English, 6-A", label: "English, 6-A", subjectId: "English", staffId: "Ravi Nair", name: "Ravi Nair", slots: at("Mon 1, Mon 2, Mon 3") }],
+    });
+    expect(f.rules.maxADay).toBe(2);
+    expect(planProblems(f, { summary: "", groups: [{ group: "English, 4-A", staff: "Ravi Nair", reason: "" }], posts: [], papers: [], duties: [], events: [] })).toEqual([]);
+  });
+
   it("the papers of a class handed over to someone now on leave may go to a temporary teacher, or to another English teacher", () => {
     const f = facts({
       groups: [],
@@ -183,6 +203,15 @@ describe("the kept plan on the page and for Apply", () => {
     expect(planFromKept(GOOD, { ...left, groups: [E3B] })?.groups.map((g) => g.takenBy?.name)).toEqual(["Ravi Nair"]);
     expect(planFromKept(GOOD, { ...left, colleagues: [RAO, VERMA] })).toBeNull();
     expect(planFromKept(GOOD, { ...left, groups: [...left.groups, her("English, 4-A", "Fri 1")] })).toBeNull();
+  });
+
+  it("a class given to the principal while Mrs Rao was on leave stays the principal's once she is back", () => {
+    const principal = person("Anil Kapoor", { "English, 12-A": "Sat 1" }, { isPrincipal: true });
+    const rules = { maxADay: 2, principal: "last" as const, order: "knows_the_class" as const };
+    const plan: KeptPlan = { summary: "", groups: [{ group: "English, 3-A", staff: "Anil Kapoor", reason: "" }], posts: [], papers: [], duties: [], events: [] };
+    const away = facts({ groups: [E3A], people: [principal], rules });
+    expect(planProblems(away, plan)).toEqual([]);
+    expect(planFromKept(plan, facts({ groups: [E3A], people: [principal, RAO], rules }))?.groups[0]?.takenBy?.name).toBe("Anil Kapoor");
   });
 
   it("something that is no plan of Rahat's reads as none", () => {

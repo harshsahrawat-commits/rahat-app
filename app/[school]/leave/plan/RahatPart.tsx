@@ -68,7 +68,7 @@ export default function RahatPart({ rahat }: { rahat: RahatPlanView }) {
                     <li key={i}>{[w.name, w.startsOn ? when(w.startsOn, w.endsOn) : null, w.marksDueOn ? R.papers.marksDue(dayInWords(w.marksDueOn)) : null].filter(Boolean).join(" · ")}</li>
                   ))}
                 </ul>
-                <p className="mt-1 text-[15px] leading-[1.45] text-muted">{p.reason}</p>
+                <p className="mt-1 text-[15px] leading-[1.45] text-muted">{p.reason || R.papers.hasTheClass}</p>
               </li>
             ))}
           </ul>

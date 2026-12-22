@@ -338,6 +338,31 @@ describe("the kept plan on the page", () => {
     expect(page.rahat?.papers.map((p) => `${p.label}: ${p.who}`)).toEqual(["English, 3-A: Ravi Nair", "English, 3-B: Ravi Nair"]);
   });
 
+  it("3-A applied by the rules' plan while Rahat wrote, whose plan leaves it to a temporary teacher: its papers go with Mr Nair, who has the class, and the page says what changed", async () => {
+    const plan = { ...PLAN, groups: [{ group: "e3a", staff: null, reason: "Nobody is free." }, PLAN.groups[1]], papers: [{ group: "e3a", staff: null, reason: "Goes with the class." }, PLAN.papers[1]] };
+    const page = await open({ ...(await row({ plan })), ...APPLIED });
+    expect(page.rahat).toMatchObject({ state: "written", stops: [], since: ["handed"], canWrite: true });
+    expect(page.rahat?.papers.map((p) => [p.label, p.who, p.reason])).toEqual([["English, 3-A", "Ravi Nair", ""], ["English, 3-B", "Ravi Nair", "Takes the class."]]);
+    // The same when the plan gave the class, and its papers with it, to Mrs Rao; someone suggested for the papers alone stays.
+    const rao = { ...PLAN, groups: [{ group: "e3a", staff: "rao", reason: "" }, PLAN.groups[1]], papers: [{ group: "e3a", staff: "rao", reason: "" }, PLAN.papers[1]] };
+    expect((await open({ ...(await row({ plan: rao })), ...APPLIED })).rahat).toMatchObject({ since: ["handed"], papers: [{ who: "Ravi Nair" }, { who: "Ravi Nair" }] });
+    const alone = { ...PLAN, papers: [{ group: "e3a", staff: "rao", reason: "Has marked it before." }, PLAN.papers[1]] };
+    expect((await open({ ...(await row({ plan: alone })), ...APPLIED })).rahat).toMatchObject({ since: [], papers: [{ who: "Neha Rao" }, { who: "Ravi Nair" }] });
+  });
+
+  it("someone else than the plan's stand-in was made Class teacher of 3-A by Apply: the page says what was handed over changed", async () => {
+    const post = (staff: string): MockResponses => ({
+      "leave_plan_changes.select": once([{ id: "c2", kind: "class_teacher", teaching_group_id: null, section_id: "s3a", staff_id: staff, from_on: "2027-01-04", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-12-22T05:30:00+00:00", ended_on: null }]),
+    });
+    expect((await open({ ...(await row()), ...post("nair") })).rahat).toMatchObject({ state: "written", since: ["handed"] });
+    expect((await open({ ...(await row()), ...post("verma") })).rahat).toMatchObject({ state: "written", since: [] });
+  });
+
+  it("a plan already out of date as it arrives still says when it was written, so the page knows the writing is over", async () => {
+    const page = await open({ ...(await row()), "lessons.select": once([...LESSONS, lesson("l7", "nair", "e6a", 1, "p2")]) });
+    expect(page.rahat).toMatchObject({ state: "outdated", writtenAt: "2026-12-22T05:00:00Z" });
+  });
+
   it("check 9: a writing that failed today shows the rules' plan and says so; tomorrow it is written afresh", async () => {
     const failed = await row({ plan: null, made_from: null, made_at: null, tries: 1 });
     const page = await open(failed);

@@ -91,6 +91,11 @@ describe("writing Rahat's plan for a long leave", () => {
     expect(rpcs()[1]).toEqual(["rpc.long_leave_plan_save", { p_writing: WRITING, p_plan: null, p_model: null }]);
   });
 
+  it("a plan the database no longer keeps, as when the leave was cancelled meanwhile, is told as not written", async () => {
+    setup({ "rpc.long_leave_plan_save": { data: false } });
+    expect(await writeLongLeavePlan("sunrise", INPUT)).toEqual({ ok: false, error: E.planNotWritten });
+  });
+
   it("switched off, or with an address that names no leave, it does nothing at all", async () => {
     const rpcs = setup();
     expect(await writeLongLeavePlan("sunrise", { staffId: "x", startsOn: "2027-01-04" })).toEqual({ ok: false, error: E.tryAgain });
