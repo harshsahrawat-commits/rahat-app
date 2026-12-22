@@ -13,6 +13,7 @@ import { todayWords } from "@/lib/waiting/child-attendance";
 import AskTheSchool from "./AskTheSchool";
 import AttendanceSection from "./AttendanceSection";
 import LeaveSection from "./LeaveSection";
+import ConsentAnswer from "./ConsentAnswer";
 import DetailsSection from "./DetailsSection";
 import DocumentsSection from "./DocumentsSection";
 import LeavingSection from "./LeavingSection";
@@ -185,14 +186,17 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 {left ? null : <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} recordedLastDay={listRow?.lastDay ?? null} />}
               </div>
-              <DetailsSection
-                studentId={studentId}
-                child={record.value}
-                schoolId={record.value.schoolId}
-                schoolName={listRow?.schoolName ?? null}
-                left={left !== null}
-                onNameChanged={rereadRecord}
-              />
+              <div className="flex flex-col gap-12">
+                <DetailsSection
+                  studentId={studentId}
+                  child={record.value}
+                  schoolId={record.value.schoolId}
+                  schoolName={listRow?.schoolName ?? null}
+                  left={left !== null}
+                  onNameChanged={rereadRecord}
+                />
+                <ConsentAnswer studentId={studentId} />
+              </div>
             </div>
             {lists !== null ? <ScrollToHash /> : null}
           </>
