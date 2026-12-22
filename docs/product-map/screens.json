@@ -6326,61 +6326,61 @@
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:240"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:241"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:174"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:175"
     },
     {
      "label": "Also rename \u2026 (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:367"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:368"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:319"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:320"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:418"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:419"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:484"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:485"
     },
     {
      "label": "Remove",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:506"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:507"
     },
     {
      "label": "Save (Who parents can write to)",
      "does": "Saves whom parents may start a message to, which their New message's address book follows",
      "calls": "app/actions/setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:572"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:573"
     },
     {
      "label": "Save (Teachers' answers given again)",
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:696"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:713"
     },
     {
      "label": "Save (Early collection)",
-     "does": "Saves who may collect a child early; Off takes the setting away, so nobody can be recorded as collecting a child early",
+     "does": "Saves who may collect a child early; a change of who keeps the list first asks ('You are about to remove everyone the families have listed to collect a child early.', Cancel or 'Save & remove'), as it takes everyone off every child's list; Off takes the setting away, so nobody can be recorded as collecting a child early",
      "calls": "app/actions/setup-settings.saveEarlyCollection",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:651"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:654"
     }
    ],
    "leadsTo": [

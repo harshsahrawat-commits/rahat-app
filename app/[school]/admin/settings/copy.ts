@@ -18,6 +18,7 @@
  * when it stops being true.
  */
 
+import type { EarlyCollection } from "@/lib/settings/registry";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { AFFILIATION_MAX, UDISE_DIGITS } from "./details";
@@ -151,6 +152,12 @@ export function settingsCopy(t: Terms) {
         },
       },
       note: `The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. The child's Class teacher is told at once, and the ${t.Section}'s attendance register shows when the child left. Changing who keeps the list takes everyone off it, so the family or the office adds again the people it trusts.`,
+      /** The box a change of who keeps the list opens first: "You are about to remove everyone the families have listed …". */
+      emptyWhat: (keeper: EarlyCollection) =>
+        keeper === "office_list" ? "everyone the office has listed to collect a child early" : "everyone the families have listed to collect a child early",
+      emptyNote: "Changing who keeps the list takes everyone off every child's list. The record keeps who was on it, and whoever keeps the list next adds again the people it trusts.",
+      // The confirming button saves the choice too, so it says both (CLAUDE.md: a word that would hide what happens keeps it).
+      emptyConfirm: "Save & remove",
     },
     standingAnswers: {
       heading: "Reusing teachers' answers",

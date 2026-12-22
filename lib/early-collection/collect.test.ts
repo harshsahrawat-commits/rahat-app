@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLLECT_HINTS, COLLECT_WORDS, collectRefusal, isCollectHint, isIdCheck, type Collection } from "./collect";
+import { COLLECT_HINTS, COLLECT_WORDS, collectRefusal, emptiesTheLists, isCollectHint, isIdCheck, type Collection } from "./collect";
 
 /**
  * Early collection's words (docs/early-collection.md): what each of the
@@ -65,5 +65,20 @@ describe("the database's refusals in words", () => {
     expect(isIdCheck("parent_card")).toBe(true);
     expect(isIdCheck("photo_id")).toBe(true);
     expect(isIdCheck("ration_card")).toBe(false);
+  });
+});
+
+describe("when changing who may collect takes everyone off the lists", () => {
+  it("asks first when the admin moves from Family list or Office list to any other choice, Off included, and never on saving the same choice again or from Off or Parents only", () => {
+    const choices = [null, "parents_only", "family_list", "office_list"] as const;
+    const asked = choices.flatMap((from) => choices.filter((to) => emptiesTheLists(from, to)).map((to) => `${from ?? "off"} to ${to ?? "off"}`));
+    expect(asked).toEqual([
+      "family_list to off",
+      "family_list to parents_only",
+      "family_list to office_list",
+      "office_list to off",
+      "office_list to parents_only",
+      "office_list to family_list",
+    ]);
   });
 });

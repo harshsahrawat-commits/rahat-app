@@ -112,6 +112,12 @@ recorded it, and, if it was recorded in error, who said so and when.
   (`app/[school]/admin/settings/SettingsManager.tsx`, `saveEarlyCollection()`
   in `app/actions/setup-settings.ts`) offers Off, Parents only, Family list and
   Office list. Off removes the setting's row, so early collection is off again.
+  A Save that changes who keeps the list first opens the box every delete in
+  Rahat opens ("You are about to remove everyone the families have listed to
+  collect a child early.", Cancel or "Save & remove"), because it takes
+  everyone off every child's list; `emptiesTheLists()` in
+  `lib/early-collection/collect.ts` says when, and
+  `supabase/rls.integration.test.ts` compares it with the trigger.
 - **The child's record** (`app/[school]/students/[studentId]/`,
   `ChildEarlyCollection.tsx`, drawn by `components/early-collection/CollectPanel.tsx`):
   the school's rule for the child; for the office and the admin, "Collect

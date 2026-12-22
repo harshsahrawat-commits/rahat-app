@@ -43,6 +43,7 @@ import {
   saveStandingAnswerHours,
 } from "@/app/actions/setup-settings";
 import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
+import { emptiesTheLists } from "@/lib/early-collection/collect";
 import {
   CLASS_WORDS,
   DEFAULT_SETTINGS,
@@ -641,14 +642,29 @@ function isEarlyCollectionChoice(value: string): value is EarlyCollectionChoice 
 
 function EarlyCollectionCard({ school, saved, copy }: { school: string; saved: SchoolSettings["earlyCollection"]; copy: SettingsCopy }) {
   const [choice, setChoice] = useState<EarlyCollectionChoice>(saved ?? "off");
+  // What the school has now, kept in step after each save, so a second change asks again as it should.
+  const [current, setCurrent] = useState(saved ?? null);
   const action = useSetupAction();
   const headingId = useId();
   const words = copy.earlyCollection;
+  const { askDelete, deleteDialog } = useDeleteConfirm();
+
+  function save(next: EarlyCollectionChoice) {
+    const value = next === "off" ? null : next;
+    action.run(() => saveEarlyCollection(school, value ?? ""), { doneMessage: COMMON.saved, onDone: () => setCurrent(value) });
+  }
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (action.pending) return;
-    action.run(() => saveEarlyCollection(school, choice === "off" ? "" : choice), { doneMessage: COMMON.saved });
+    const next = choice === "off" ? null : choice;
+    // A change of who keeps the list takes everyone off every child's list (the database decides it; emptiesTheLists
+    // says when): nothing is deleted on one press (the owner, 22 December 2026), so the box asks first.
+    if (current && emptiesTheLists(current, next)) {
+      askDelete({ what: words.emptyWhat(current), note: words.emptyNote, verb: "remove", confirmLabel: words.emptyConfirm, onConfirm: () => save(choice) });
+      return;
+    }
+    save(choice);
   }
 
   return (
@@ -680,6 +696,7 @@ function EarlyCollectionCard({ school, saved, copy }: { school: string; saved: S
           </div>
         </div>
       </form>
+      {deleteDialog}
     </section>
   );
 }

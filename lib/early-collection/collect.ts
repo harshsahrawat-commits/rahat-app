@@ -165,3 +165,16 @@ export function collectRefusal(hint: CollectHint, child: string): string {
       return "A list holds at most ten people. Take someone off first.";
   }
 }
+
+/**
+ * Whether saving `next` in place of `saved` takes everyone off the school's
+ * lists of people who may collect a child early: it does once who keeps the
+ * list changes, from Family list or Office list to the other, to Parents only
+ * or to Off (no setting; null), and never on saving the same choice again.
+ * The database decides it (early_collection_list_ends_with_its_keeper(),
+ * migration 20261222210000); the School set-up card asks first by this, and
+ * supabase/rls.integration.test.ts compares the two.
+ */
+export function emptiesTheLists(saved: EarlyCollection | null, next: EarlyCollection | null): boolean {
+  return (saved === "family_list" || saved === "office_list") && next !== saved;
+}
