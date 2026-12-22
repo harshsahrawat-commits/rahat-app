@@ -53719,7 +53719,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 6: drivers, conductors and bus attendants are on the school's record with no sign-in, and only the Transport in-charge has the kind that keeps every child's place (Harsh, 5 December 2026, F-043)", async () => {
+    it("check 6: drivers, conductors and bus attendants are on the school's record with no sign-in, and only the Transport in-charge has the kind that keeps every child's place, until Driver and Marshal are user types of their own (Harsh, 22 December 2026)", async () => {
       await inTx(async () => {
         const { rows } = await client.query(
           `select k.built_in_key as kind, k.no_sign_in, array_agg(d.name order by d.sort_order) as titles
