@@ -55,7 +55,7 @@ export default async function FeePlanPage({
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ saved?: string; error?: string; tax_saved?: string; tax_error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; tax_saved?: string; tax_error?: string; tax_moved?: string }>;
 }) {
   const { school } = await params;
   const actor = await feesForPage(school);
@@ -98,7 +98,7 @@ export default async function FeePlanPage({
           <Concessions school={school} plan={plan} />
         </>
       )}
-      <IncomeTax school={school} sessions={taxHeads} saved={asked.tax_saved === "1"} error={feePlanError(asked.tax_error)} />
+      <IncomeTax school={school} sessions={taxHeads} saved={asked.tax_saved === "moved" ? words.taxMoved : asked.tax_saved === "1" ? words.saved : null} error={feePlanError(asked.tax_error)} moved={asked.tax_moved === "1"} />
     </div>
   );
 }
@@ -404,7 +404,7 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
 }
 
 /** Which heads count on the yearly fee certificate for income tax, a form for each session, the newest first; open while a head is still to be marked. */
-function IncomeTax({ school, sessions, saved, error }: { school: string; sessions: TaxHeads[]; saved: boolean; error: string | null }) {
+function IncomeTax({ school, sessions, saved, error, moved }: { school: string; sessions: TaxHeads[]; saved: string | null; error: string | null; moved: boolean }) {
   return (
     <section id="tax" aria-labelledby="tax-title" className="mt-12 scroll-mt-6">
       <h2 id="tax-title" className="font-heading text-[26px] font-semibold text-text">{words.taxTitle}</h2>
@@ -412,10 +412,11 @@ function IncomeTax({ school, sessions, saved, error }: { school: string; session
       {error ? (
         <p role="alert" className="mt-3 text-[16px] text-error">
           {error}
+          {moved ? ` ${words.taxMovedToo}` : null}
         </p>
       ) : saved ? (
         <p role="status" className="mt-3 text-[16px] text-text">
-          {words.saved}
+          {saved}
         </p>
       ) : null}
       {sessions.length === 0 ? <p className="mt-4 text-[16px] text-text">{words.taxNoHeads}</p> : null}
