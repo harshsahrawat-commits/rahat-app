@@ -123,12 +123,12 @@ when that is the only name near it, and a line under Speak says so ("Names writt
 (`lib/speech/name-spelling.ts`, #1550). A word one whole letter away ("Rohit" with only Mohit) is left as heard,
 and so are everyday capitalised words (days, months, languages, subjects, places, festivals, and English words a
 slip away from a common name, and "Rahat" itself: `lib/speech/everyday-words.ts`), so "Sunday" never becomes Sundar. The school's names
-are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written, and two heard
-words are joined into one name word ("Lal Remruata", "Subha Shree") when only one child fits the joined word, even if
-one half is another child's name ("Shri Harsha" beside a Harsh), but never when either word alone already gives that
-name, a single letter or a short everyday word ("In", "As") is one of them, or the result is a first name and surname,
-so "8-A Aadya", "In Nikil's notebook", "Gave Siddarth A" and "Viraaj Sang" keep the teacher's words (the review of
-#1586). The names it checks against are only ones the teacher's page already shows
+are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written. Two heard words are
+never joined into one name (the coordinator, 22 December 2026, after the review of #1586: every way of joining that
+was tried also swallowed a word the teacher said, and "In Class VI Raaj" became Viraj), so a name heard as two words
+("Lal Remruata", "Subha Shree") stays as heard for the teacher to correct, and where the two together would fit one
+child and either alone fits another name, both stay as heard, so "Shri Harsha" beside a Harsh never names Harsh
+(#1607 brings joining back). The names it checks against are only ones the teacher's page already shows
 her: the child and the classmates in the child's Section today for a remark (`readKnownNames`, which reads
 through her own access), the sheet's children for a note. What is sent to Sarvam is unchanged.
 Saving while words are still on their way stops listening and does not save yet ("Your last words are still being

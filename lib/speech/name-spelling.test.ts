@@ -37,10 +37,12 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("(Aadya)")).toBe("(Aadhya)");
   });
 
-  it("writes a name heard as two words, or two words heard as one, as the school does", () => {
+  it("writes a name heard as one word as the school writes it in two, and each word of a two-word name as the school does", () => {
     expect(spell("Shri Harsha is a quiet listener.")).toBe("Sri Harsha is a quiet listener.");
     expect(spell("Sriharsha is a quiet listener.")).toBe("Sri Harsha is a quiet listener.");
-    expect(spell("Lal Remruata spoke clearly.")).toBe("Lalremruata spoke clearly.");
+    // The coordinator, 22 December 2026 (review of #1586): two heard words are never joined into one name, so a name
+    // the school writes as one word but the speech service heard as two stays as heard (#1607 brings joining back).
+    expect(spell("Lal Remruata spoke clearly.")).toBe("Lal Remruata spoke clearly.");
   });
 
   // The review of #1586: the "A" of "8-A" was swallowed by the name after it.
@@ -50,10 +52,20 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("In 8-A Siddarth led the team.")).toBe("In 8-A Siddharth led the team.");
   });
 
-  it("joins a name heard as two words even when one half is another child's name: Subha Shree, Shri Harsha, Om Prakaash", () => {
-    expect(spell("Subha Shree sang.")).toBe("Subhashree sang.");
-    expect(spell("Shri Harsha led the team.", ["Sriharsha Reddy", "Harsh Verma"])).toBe("Sriharsha led the team.");
-    expect(spell("Om Prakaash led.", ["Omprakash Rao", "Prakash Jha"])).toBe("Omprakash led.");
+  // The coordinator, 22 December 2026 (review of #1586): a wrong child in a remark is worse than a name left as heard.
+  it("leaves a name heard as two words as heard when one half alone is another child's name: Subha Shree, Shri Harsha, Om Prakaash", () => {
+    expect(spell("Subha Shree sang.")).toBe("Subha Shree sang.");
+    expect(spell("Shri Harsha led the team.", ["Sriharsha Reddy", "Harsh Verma"])).toBe("Shri Harsha led the team.");
+    expect(spell("Om Prakaash led.", ["Omprakash Rao", "Prakash Jha"])).toBe("Om Prakaash led.");
+  });
+
+  it("never joins two heard words into one name, so no word is dropped: 'In Class VI Raaj', 'Hi Maani', 'In Class II Shaan'", () => {
+    // Joined, these named the other child and lost the teacher's word: Viraj, Himani, Ishaan (review of #1586, round 5).
+    expect(spell("In Class VI Raaj led the team.", ["Kavin Raj", "Viraj Singh"])).toBe("In Class VI Raaj led the team.");
+    expect(spell("Hi Maani, well done.", ["Himani Rao", "Mani Das"])).toBe("Hi Maani, well done.");
+    expect(spell("In Class II Shaan leads.", ["Shan Rao", "Ishaan Das"])).toBe("In Class II Shaan leads.");
+    expect(spell("No Meeta did not", ["Nomita Rao", "Mita Das"])).toBe("No Meeta did not");
+    expect(spell("Hi Siddarth, well done.", ["Siddharth Rao", "Siddhartha Sen"])).toBe("Hi Siddarth, well done.");
   });
 
   it("never swallows the teacher's word beside a name into it: 'In Nikil's', 'As Siddarth', 'Class II', a grade, 'I' or 'As Meeta'", () => {
@@ -67,7 +79,7 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("Gave Raaj A in Hindi.", ["Raja Ram"])).toBe("Gave Raaj A in Hindi.");
   });
 
-  it("joins two heard words only into a one-word name, so the word after a first name never becomes the surname", () => {
+  it("never makes the word after a first name into that child's surname: 'Viraaj Sang', 'Siddart Three'", () => {
     // Viraj Singh and Siddharth Rao are in the Section: "Sang" and "Three" are the teacher's words.
     expect(spell("Viraaj Sang a song.")).toBe("Viraj Sang a song.");
     expect(spell("Gave Siddart Three marks.")).toBe("Gave Siddharth Three marks.");

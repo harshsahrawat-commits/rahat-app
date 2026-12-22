@@ -109,21 +109,18 @@ export function spellNamesAsTheSchoolDoes(words: string, names: readonly string[
     const t = ts[i]!;
     // A day, a subject, a place or another everyday word is never a name, however close ("Sunday", "Marathi").
     if (!capitalised(t.base) || asWritten.has(t.base) || everydayWord(t.base)) continue;
-    // Two words heard for one name word ("Lal Remruata", "Subha Shree"): only side by side, one space apart, neither a
-    // name as it stands nor an everyday word, and neither a single letter, like an initial, the Section's letter in
-    // "8-A Aadya" or a grade in "Gave Siddarth A" (review of #1586). They join only when neither word alone already
-    // becomes the joined name, so the word beside it stays: "In Nikil's" is In Nikhil's, "Class II Aadya" keeps its II.
-    // And only into a one-word name, never a first name and surname, so "Viraaj Sang" beside Viraj Singh keeps "Sang".
-    // One half may fit another child by itself and the two still join, so "Shri Harsha" is Sriharsha beside a Harsh.
+    // Two words heard side by side are never joined into one name (the coordinator, 22 December 2026, after the review of
+    // #1586: joining swallowed the teacher's word, "In Class VI Raaj" became Viraj; #1607 brings it back). When the
+    // two together fit one child and either alone fits another name, both stay as heard, because a wrong child in a remark
+    // is worse than a name left as heard: "Shri Harsha" beside a Harsh, or "Om Prakaash" beside a Prakash, names neither.
     const n = ts[i + 1];
     if (
       n && t.base.length > 1 && n.base.length > 1 && t.tail === "" && words.slice(t.end, n.start) === " " &&
       capitalised(n.base) && !asWritten.has(n.base) && !everydayWord(n.base)
     ) {
-      const joined = onlyFit(t.base + n.base, known);
-      if (joined && !joined.includes(" ") && onlyFit(t.base, known) !== joined && onlyFit(n.base, known) !== joined) {
-        changed.push({ heard: `${t.base} ${n.base}`, written: joined });
-        put(t.start, n.end, joined, n.tail);
+      const together = onlyFit(t.base + n.base, known)?.split(" ");
+      const another = (heard: string) => onlyFit(heard, known)?.split(" ").some((w) => !together!.includes(w)) ?? false;
+      if (together && (another(t.base) || another(n.base))) {
         i++;
         continue;
       }
