@@ -114,8 +114,10 @@ create table public.family_consent_answers (
   version integer not null,
   language text not null,
   revision integer not null,
-  -- What was filled into the words: the school's, the child's and the
-  -- contact's names as the page showed them.
+  -- What was filled into the words, as the page showed it: the school's, the
+  -- child's, the contact's and the parent's names, and who the parent is to
+  -- the child. The page sends it back, and a press on names that have changed
+  -- since is refused (answer_consent()).
   shown jsonb not null,
   answered_at timestamptz not null default clock_timestamp(),
   constraint family_consent_answers_adult_check check (said_adult or not agreed),
@@ -208,8 +210,33 @@ revoke execute on function public.family_consent_contact(uuid) from public, anon
 comment on function public.family_consent_contact(uuid) is
   'Whom a school''s families ask about their data: the member of staff the admin chose, with the phone or email given for families, while they work there; otherwise the school''s admin, by name alone; null when the school has neither. For the consent functions only; 20261225030000.';
 
+-- Whether a sign-in answers in the name of a parent on a child's record: that
+-- parent's own sign-in, or the family's one sign-in for a parent who has none.
+-- Not family_speaks_for() (20261222110000), which any "not mine" on the link
+-- closes: one left by an earlier sign-in is not theirs (family_word_counts()),
+-- and a parent whose email the office had corrected would be asked and never
+-- able to answer. Their own "not mine" is refused before this is asked.
+create or replace function public.family_consent_speaks_for(p_student uuid, p_guardian uuid, p_user uuid)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.student_guardians sg
+    join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+    where sg.student_id = p_student and sg.guardian_id = p_guardian
+      and (g.user_id is null or g.user_id = p_user)
+  );
+$$;
+revoke execute on function public.family_consent_speaks_for(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.family_consent_speaks_for(uuid, uuid, uuid) is
+  'Whether a sign-in gives the consent answer in the name of a parent on the child''s record: the parent''s own sign-in, or the family''s for a parent with none. Never whether the sign-in is the child''s confirmed parent: ask family_consent_school() or family_word_counts() for that. For the consent functions only; 20261225030000.';
+
 -- Of each sign-in that is still a child's confirmed parent, the newest answer:
 -- a father and a mother who share one sign-in give one answer, the later one.
+-- An answer counts only while that sign-in speaks for the parent who gave it.
+-- Once Vikram has a sign-in of his own, the yes he gave on Sunita's stops
+-- counting: each is asked for themselves, and his later "Don't agree" is not
+-- hidden behind his own earlier yes.
 create or replace function public.family_consent_standing(p_student uuid)
 returns table (
   answer_id uuid,
@@ -225,11 +252,12 @@ language sql stable security definer set search_path = '' as $$
   from public.family_consent_answers a
   where a.student_id = p_student
     and public.family_word_counts(p_student, a.user_id)
+    and public.family_consent_speaks_for(p_student, a.guardian_id, a.user_id)
   order by a.user_id, a.answered_at desc, a.id desc;
 $$;
 revoke execute on function public.family_consent_standing(uuid) from public, anon, authenticated, service_role;
 comment on function public.family_consent_standing(uuid) is
-  'The answer that stands of each sign-in still a child''s confirmed parent: its newest. Asks nothing of the caller, so for the consent functions only; 20261225030000.';
+  'The answer that stands of each sign-in still a child''s confirmed parent: its newest by a parent it still speaks for. Asks nothing of the caller, so for the consent functions only; 20261225030000.';
 
 -- ─── §5 the parent's side ────────────────────────────────────────────────────
 create or replace function public.consent_words()
@@ -269,7 +297,7 @@ language sql stable security definer set search_path = '' as $$
           from public.student_guardians sg
           join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
           where sg.student_id = s.id and sg.school_id = s.school_id
-            and public.family_speaks_for(s.id, g.id)),
+            and public.family_consent_speaks_for(s.id, g.id, (select auth.uid()))),
          public.family_consent_contact(s.school_id),
          mine.version is distinct from force.version,
          mine.agreed, mine.answered_at, mine.parent_name, mine.relation
@@ -294,11 +322,14 @@ comment on function public.parent_consents() is
   'For the signed-in parent, each confirmed child their family still reads: whether they have still to answer the consent page in force, their answer that stands, the parents they may be answering as, and whom the school''s families ask. No row while no words are in force. A child whose family pages a "Don''t agree" closed is still here; 20261225030000.';
 
 -- One press answers for every child on the page: all of one school, and all
--- or none. A page opened before a new version started is refused
--- (words_changed), so nobody agrees to words they did not read.
+-- or none. A page opened before a new version started, or before a name on it
+-- changed, is refused (words_changed), so nobody agrees to what they did not
+-- read and the record never says they did. p_shown is what the page filled in,
+-- by the child's id: {school, child, contact, parent, relation}, each as
+-- parent_consents() gave it.
 create or replace function public.answer_consent(
   p_students uuid[], p_who uuid, p_agree boolean, p_adult boolean,
-  p_version integer, p_language text, p_revision integer
+  p_version integer, p_language text, p_revision integer, p_shown jsonb
 )
 returns timestamptz
 language plpgsql security definer set search_path = '' as $$
@@ -307,7 +338,7 @@ declare
   v_students uuid[];
   v_school uuid;
   v_schools integer;
-  v_at timestamptz := clock_timestamp();
+  v_at timestamptz;
 begin
   select array_agg(distinct x.id) into v_students from unnest(p_students) as x(id);
   if v_me is null or v_students is null or cardinality(v_students) > 50 then
@@ -343,26 +374,40 @@ begin
   end if;
   if exists (
     select 1 from unnest(v_students) as x(id)
-    where not coalesce(public.family_speaks_for(x.id, p_who), false)
+    where not public.family_consent_speaks_for(x.id, p_who, v_me)
   ) then
     raise exception 'say which of the child''s parents is answering'
       using errcode = 'invalid_parameter_value', hint = 'who';
+  end if;
+  if exists (
+    select 1
+    from public.students s
+    join public.schools sc on sc.id = s.school_id
+    join public.guardians g on g.id = p_who and g.school_id = s.school_id
+    join public.student_guardians sg on sg.student_id = s.id and sg.guardian_id = g.id and sg.school_id = s.school_id
+    where s.id = any (v_students)
+      and p_shown -> s.id::text is distinct from jsonb_build_object(
+        'school', sc.name, 'child', s.full_name, 'contact', public.family_consent_contact(s.school_id),
+        'parent', g.full_name, 'relation', sg.relation)
+  ) then
+    raise exception 'a name on the page has changed since it was opened'
+      using errcode = 'invalid_parameter_value', hint = 'words_changed';
   end if;
   if p_agree and p_adult is not true then
     raise exception 'a parent who agrees says they are 18 or older'
       using errcode = 'invalid_parameter_value', hint = 'adult';
   end if;
 
-  -- A second press of the same button writes no second line.
+  -- A second press of the same button writes no second line, also when both
+  -- arrive at the same moment: the second waits here until the first is in.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('family_consent:' || v_me::text, 0));
+  v_at := clock_timestamp();
   insert into public.family_consent_answers
     (school_id, student_id, guardian_id, parent_name, relation, user_id, agreed, said_adult,
      version, language, revision, shown, answered_at)
   select s.school_id, s.id, g.id, g.full_name, sg.relation, v_me, p_agree, coalesce(p_adult, false),
-         p_version, p_language, p_revision,
-         jsonb_build_object('school', sc.name, 'child', s.full_name, 'contact', public.family_consent_contact(s.school_id)),
-         v_at
+         p_version, p_language, p_revision, p_shown -> s.id::text, v_at
   from public.students s
-  join public.schools sc on sc.id = s.school_id
   join public.guardians g on g.id = p_who and g.school_id = s.school_id
   join public.student_guardians sg on sg.student_id = s.id and sg.guardian_id = g.id and sg.school_id = s.school_id
   where s.id = any (v_students)
@@ -381,10 +426,10 @@ begin
   );
 end;
 $$;
-revoke execute on function public.answer_consent(uuid[], uuid, boolean, boolean, integer, text, integer) from public, anon, service_role;
-grant execute on function public.answer_consent(uuid[], uuid, boolean, boolean, integer, text, integer) to authenticated;
-comment on function public.answer_consent(uuid[], uuid, boolean, boolean, integer, text, integer) is
-  'A parent''s yes or no on keeping their children''s record in Rahat, for the children of one school on the page: naming which parent is answering, that they are 18 or older (a yes needs it), and the version, language and revision they read, which must be the version in force. A changed mind is answered the same way, either way. Only the children''s confirmed parent; all or none; returns when the answer was given; 20261225030000.';
+revoke execute on function public.answer_consent(uuid[], uuid, boolean, boolean, integer, text, integer, jsonb) from public, anon, service_role;
+grant execute on function public.answer_consent(uuid[], uuid, boolean, boolean, integer, text, integer, jsonb) to authenticated;
+comment on function public.answer_consent(uuid[], uuid, boolean, boolean, integer, text, integer, jsonb) is
+  'A parent''s yes or no on keeping their children''s record in Rahat, for the children of one school on the page: naming which parent is answering, that they are 18 or older (a yes needs it), the version, language and revision they read, which must be the version in force, and the names the page showed, which must be today''s. A changed mind is answered the same way, either way. Only the children''s confirmed parent; all or none; returns when the answer was given; 20261225030000.';
 
 -- ─── §6 the school's side ────────────────────────────────────────────────────
 -- One child's answers, newest first. Staff who read his family (the admin,

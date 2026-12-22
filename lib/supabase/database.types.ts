@@ -14595,7 +14595,7 @@ export type Database = {
         Returns: undefined
       }
       answer_consent: {
-        Args: { p_adult: boolean | null; p_agree: boolean; p_language: string; p_revision: number; p_students: string[]; p_version: number; p_who: string }
+        Args: { p_adult: boolean | null; p_agree: boolean; p_language: string; p_revision: number; p_shown: Json; p_students: string[]; p_version: number; p_who: string }
         Returns: string
       }
       answer_meeting: {
@@ -15292,6 +15292,10 @@ export type Database = {
       family_consent_school: {
         Args: { p_student: string }
         Returns: string | null
+      }
+      family_consent_speaks_for: {
+        Args: { p_guardian: string; p_student: string; p_user: string }
+        Returns: boolean
       }
       family_consent_standing: {
         Args: { p_student: string }

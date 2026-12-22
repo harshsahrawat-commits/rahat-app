@@ -57340,12 +57340,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
       return father;
     };
-    const ANSWER = "select answer_consent($1::uuid[], $2, $3, $4, $5, $6, $7) as at";
-    const args = (who: string | null, agree: boolean | null, { students = [s.stuPriA], adult = true as boolean | null, version = 1, language = "en", revision = 1 } = {}) =>
-      [students, who, agree, adult, version, language, revision];
-    const answer = async (...a: Parameters<typeof args>) => (await rowOf<{ at: Date }>(ANSWER, args(...a))).at;
-    const refusal = async (...a: Parameters<typeof args>) => attempt(ANSWER, args(...a));
+    const ANSWER = "select answer_consent($1::uuid[], $2, $3, $4, $5, $6, $7, $8::jsonb) as at";
     const mine = async () => (await client.query<Mine>("select * from parent_consents()")).rows;
+    /** The names on the page as it is now, for the parent answering: what a press sends back. */
+    const names = async (who: string | null) =>
+      Object.fromEntries((await mine()).map((r) => {
+        const person = r.people.find((p) => p.id === who);
+        return [r.student_id, { school: r.school_name, child: r.student_name, contact: r.contact, parent: person?.name ?? null, relation: person?.relation ?? null }];
+      }));
+    const args = async (
+      who: string | null,
+      agree: boolean | null,
+      { students = [s.stuPriA], adult = true as boolean | null, version = 1, language = "en", revision = 1, shown = null as object | null } = {},
+    ) => [students, who, agree, adult, version, language, revision, JSON.stringify(shown ?? (await names(who)))];
+    const answer = async (...a: Parameters<typeof args>) => (await rowOf<{ at: Date }>(ANSWER, await args(...a))).at;
+    const refusal = async (...a: Parameters<typeof args>) => attempt(ANSWER, await args(...a));
     const mineOf = async (student: string) => (await mine()).find((r) => r.student_id === student);
     const answersOf = async (student: string) => (await client.query<Answer>("select * from child_consents($1)", [student])).rows;
     const office = async () => {
@@ -57384,7 +57393,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // What was filled into the words is kept with the answer.
         await as(null);
         expect(await rowOf("select shown, said_adult, user_id, guardian_id from family_consent_answers where student_id = $1", [s.stuPriA])).toMatchObject({
-          shown: { school: asked[0].school_name, child: "Kabir Mehta", contact: asked[0].contact },
+          shown: { school: asked[0].school_name, child: "Kabir Mehta", contact: asked[0].contact, parent: "Sunita Mehta", relation: "mother" },
           said_adult: true,
           user_id: GPAR,
           guardian_id: s.gdnS1,
@@ -57431,6 +57440,146 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await answersOf(s.stuPriB)).map((a) => [a.parent_name, a.agreed, a.stands])).toEqual([["Vikram Mehta", false, true], ["Sunita Mehta", true, false]]);
         expect((await office()).notAgreed).toContain(s.stuPriB);
       });
+    });
+
+    it("Vikram agreed under his own name on Sunita's sign-in and then gets a sign-in of his own: that yes stops counting and each of them is asked for themselves, so his Don't agree puts Riya under Not agreed", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        const father = await insId("insert into guardians (school_id, full_name) values ($1, 'Vikram Mehta') returning id", [S1]);
+        const link = await insId("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'father') returning id", [S1, s.stuPriB, father]);
+        await as(GPAR);
+        await answer(father, true, { students: [s.stuPriB] });
+        expect(await mineOf(s.stuPriB)).toMatchObject({ needs_answer: false, agreed: true, answered_by_name: "Vikram Mehta" });
+        // family() gave GPAR4 to another record of his at this school; this one takes it.
+        await as(null);
+        await client.query("update guardians set user_id = null where school_id = $1 and user_id = $2", [S1, GPAR4]);
+        await client.query("update guardians set user_id = $2 where id = $1", [father, GPAR4]);
+        await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $2 where id = $1", [link, GPAR4]);
+        for (const uid of [GPAR, GPAR4]) {
+          await as(uid);
+          expect(await mineOf(s.stuPriB), uid).toMatchObject({ needs_answer: true, agreed: null, answered_by_name: null });
+        }
+        await as(OFF);
+        expect((await office()).waiting).toContain(s.stuPriB);
+        await as(GPAR4);
+        await answer(father, false, { students: [s.stuPriB] });
+        await as(OFF);
+        expect((await office()).notAgreed).toContain(s.stuPriB);
+        expect((await answersOf(s.stuPriB)).map((a) => [a.parent_name, a.agreed, a.stands])).toEqual([["Vikram Mehta", false, true], ["Vikram Mehta", true, false]]);
+        // Her own yes, on her own sign-in, is the family's.
+        await as(GPAR);
+        await answer(s.gdnS1, true, { students: [s.stuPriB] });
+        await as(OFF);
+        expect((await office()).notAgreed).not.toContain(s.stuPriB);
+      });
+    });
+
+    it("Vikram agreed on Sunita's sign-in and the office takes him off Riya's record as a mistake: his yes stops counting, and Sunita is asked", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        const stranger = await insId("insert into guardians (school_id, full_name) values ($1, 'Vikram Mehra') returning id", [S1]);
+        const link = await insId("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'father') returning id", [S1, s.stuPriB, stranger]);
+        await as(GPAR);
+        await answer(stranger, true, { students: [s.stuPriB] });
+        await as(null);
+        await client.query("delete from student_guardians where id = $1", [link]);
+        await as(GPAR);
+        expect(await mineOf(s.stuPriB)).toMatchObject({ needs_answer: true, agreed: null, people: [{ name: "Sunita Mehta" }] });
+        await as(OFF);
+        expect((await office()).waiting).toContain(s.stuPriB);
+        expect((await answersOf(s.stuPriB)).map((a) => [a.parent_name, a.stands])).toEqual([["Vikram Mehra", false]]);
+      });
+    });
+
+    it("Sunita opened the page while it named Mrs Rao, and Mrs Gupta was chosen before she pressed: her answer is refused until she has read the page again, and the same when a name on it was corrected", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        await client.query("update staff set full_name = 'Mrs Rao' where user_id = $1 and school_id = $2", [ADM, S1]);
+        await client.query("update staff set full_name = 'Mrs Gupta' where user_id = $1 and school_id = $2", [OFF, S1]);
+        const { id: gupta } = await rowOf<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1]);
+        const both = { students: [s.stuPriA, s.stuPriB] };
+        for (const [what, change, params] of [
+          ["whom to ask", "insert into family_consent_contacts (school_id, staff_id, phone) values ($1, $2, '0141 2701234')", [S1, gupta]],
+          ["the child's name", "update students set full_name = 'Riya S. Mehta' where id = $1", [s.stuPriB]],
+          ["the parent's name", "update guardians set full_name = 'Sunita R. Mehta' where id = $1", [s.gdnS1]],
+          ["who she is to one of them", "update student_guardians set relation = 'guardian' where student_id = $1 and guardian_id = $2", [s.stuPriB, s.gdnS1]],
+        ] as [string, string, unknown[]][]) {
+          await as(GPAR);
+          const opened = await names(s.gdnS1);
+          await as(null);
+          await client.query(change, params);
+          await as(GPAR);
+          for (const agree of [true, false]) expect((await refusal(s.gdnS1, agree, { ...both, shown: opened }))?.hint, what).toBe("words_changed");
+        }
+        // Nothing, half of it or something else sent back is no proof of what she read.
+        const now = await names(s.gdnS1);
+        for (const shown of [{}, { [s.stuPriA]: now[s.stuPriA] }, { ...now, [s.stuPriB]: { child: "Riya S. Mehta" } }]) {
+          expect((await refusal(s.gdnS1, true, { ...both, shown }))?.hint, JSON.stringify(shown)).toBe("words_changed");
+        }
+        expect(await answersOf(s.stuPriB)).toEqual([]);
+        await answer(s.gdnS1, true, both);
+        await as(null);
+        expect((await rowOf<{ shown: object }>("select shown from family_consent_answers where student_id = $1", [s.stuPriB])).shown).toEqual(now[s.stuPriB]);
+        expect(now[s.stuPriB]).toMatchObject({ child: "Riya S. Mehta", contact: { name: "Mrs Gupta", phone: "0141 2701234" }, parent: "Sunita R. Mehta", relation: "guardian" });
+      });
+    });
+
+    it("The office first gave Sunita's sign-in to someone else, who said Kabir is not theirs; with her own sign-in she confirms him, and she can answer", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        await client.query("update student_guardians set denied_at = now() - interval '1 day', denied_by = $2 where id = $1", [s.sgPriA, GPAR2]);
+        await as(GPAR);
+        expect(await mineOf(s.stuPriA)).toMatchObject({ needs_answer: true, people: [{ id: s.gdnS1, name: "Sunita Mehta", relation: "mother" }] });
+        await answer(s.gdnS1, true);
+        expect(await mineOf(s.stuPriA)).toMatchObject({ needs_answer: false, agreed: true });
+      });
+    });
+
+    it("Sunita taps Agree twice at the same moment: the second press waits for the first and writes no second line", async () => {
+      // Committed for real, on two connections, then removed: one transaction cannot show one call waiting for another.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const kept = await rowOf<{ confirmed_at: Date | null; confirmed_by: string | null }>("select confirmed_at, confirmed_by from student_guardians where id = $1", [s.sgPriA]);
+      const signedIn = async (c: Client) => {
+        await c.query("begin");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: GPAR, role: "authenticated" })]);
+        await c.query("set local role authenticated");
+      };
+      try {
+        await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $2 where id = $1", [s.sgPriA, GPAR]);
+        await words(1);
+        await signedIn(client);
+        const press = await args(s.gdnS1, true);
+        const first = (await rowOf<{ at: Date }>(ANSWER, press)).at;
+        // The first is not committed yet when the second arrives on another connection.
+        await signedIn(other);
+        let settled = false;
+        const late = other.query<{ at: Date }>(ANSWER, press).then((r) => one(r).at).finally(() => {
+          settled = true;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(settled).toBe(false);
+        await client.query("commit");
+        expect(await late).toEqual(first);
+        await other.query("commit");
+        expect((await rowOf<{ n: number }>("select count(*)::int as n from family_consent_answers where student_id = $1", [s.stuPriA])).n).toBe(1);
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await other.query("rollback").catch(() => undefined);
+        await other.end();
+        // Answers and words are kept for good, so only the test's owner connection can take these away.
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from family_consent_answers");
+        await client.query("delete from family_consent_words");
+        await client.query("commit");
+        await client.query("update student_guardians set confirmed_at = $2, confirmed_by = $3 where id = $1", [s.sgPriA, kept.confirmed_at, kept.confirmed_by]);
+      }
     });
 
     it("Sunita presses Don't agree: Mrs Gupta finds Kabir under Not agreed with her name and the date, and Riya, whom nobody has answered for, still waiting", async () => {
@@ -57723,7 +57872,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const fn of [
         "public.consent_words()",
         "public.parent_consents()",
-        "public.answer_consent(uuid[], uuid, boolean, boolean, integer, text, integer)",
+        "public.answer_consent(uuid[], uuid, boolean, boolean, integer, text, integer, jsonb)",
         "public.child_consents(uuid)",
         "public.families_consent(uuid)",
         "public.set_family_consent_contact(uuid, uuid, text, text)",
@@ -57736,6 +57885,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.family_consent_version()",
         "public.family_consent_school(uuid)",
         "public.family_consent_contact(uuid)",
+        "public.family_consent_speaks_for(uuid, uuid, uuid)",
         "public.family_consent_standing(uuid)",
         "public.family_consent_kept()",
       ]) {
