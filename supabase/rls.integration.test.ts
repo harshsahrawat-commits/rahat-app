@@ -54873,6 +54873,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const { loan_id } of [late, onTime]) await client.query("select library_return($1)", [loan_id]);
         expect(await look(s.stuPriA, null)).toEqual([{ at_school: true, loan_days: 7, books_at_once: 3, renewals: 0, times_late: 1 }]);
         expect(await look(s.stuPriB, null)).toMatchObject([{ times_late: 0 }]);
+        // One day late is late.
+        const byADay = await issue("1043", { child: s.stuPriB }, await dayOf(-10), await dayOf(-1));
+        await client.query("select library_return($1)", [byADay.loan_id]);
+        expect(await look(s.stuPriB, null)).toMatchObject([{ times_late: 1 }]);
         expect(await look(null, sharma)).toEqual([{ at_school: true, loan_days: 30, books_at_once: 5, renewals: 2, times_late: 0 }]);
         expect(await hintFrom(LOOK, [S1, s.stuPriA, sharma])).toBe("library_borrower_away");
         expect(await hintFrom(LOOK, [S1, null, null])).toBe("library_borrower_away");
@@ -54954,6 +54958,277 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    /** Signed in as Mrs Joshi: the copies of a title, whatever author each book of it has. */
+    const copiesOf = async (title: string) =>
+      (await client.query("select b.author, c.accession_no, c.standing, c.reference_only from library_copies c join library_books b on b.id = c.book_id where lower(b.title) = lower($1) order by c.accession_no nulls first, b.author", [title])).rows;
+    const keptLate = async (loan: string) => one(await client.query<{ days_kept_late: number }>("select days_kept_late from library_loans where id = $1", [loan])).days_kept_late;
+
+    it("a book Aarav brought back on Friday, its due day, renewed by mistake on Monday and then typed as back on Friday, was never late; back on Saturday, it was one day late", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        for (const [no, back, late] of [["1041", -3, 0], ["1042", -2, 1]] as const) {
+          const { loan_id } = await issue(no, { child: s.stuPriA }, await dayOf(-10), await dayOf(-3));
+          await client.query("select library_renew($1, $2)", [loan_id, await dayOf(5)]);
+          expect(await keptLate(loan_id)).toBe(3);
+          await client.query("select library_return($1, $2)", [loan_id, await dayOf(back)]);
+          expect(await keptLate(loan_id), no).toBe(late);
+        }
+      });
+    });
+
+    it("a book renewed late twice keeps, for the day it is typed as back, only the days it was late up to that day", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        // Due 20 days ago and renewed 15 days ago (5 days late); due 10 days ago and renewed 4 days ago (6 days late); due again in 3 days.
+        const twice = async (no: string, child: string) => {
+          const { loan_id } = await issue(no, { child }, await dayOf(-30), await dayOf(3));
+          await as(null);
+          await client.query("update library_loans set renewals = 2, days_kept_late = 11, renewed_on = $2::date[], due_before = $3::date[] where id = $1", [
+            loan_id, [await dayOf(-15), await dayOf(-4)], [await dayOf(-20), await dayOf(-10)],
+          ]);
+          await as(LIBN);
+          return loan_id;
+        };
+        for (const [no, child, back, late] of [["1041", s.stuPriA, 0, 11], ["1042", s.stuPriA, -7, 8], ["1043", s.stuPriB, -18, 2]] as const) {
+          const loan = await twice(no, child);
+          await client.query("select library_return($1, $2)", [loan, await dayOf(back)]);
+          expect(await keptLate(loan), no).toBe(late);
+        }
+      });
+    });
+
+    it("each renewal keeps its day and the day the book was due before it", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        await client.query("update library_rules set renewals = 2 where borrower = 'child'");
+        const { loan_id } = await issue("1041", { child: s.stuPriA }, await dayOf(-10), await dayOf(-3));
+        for (const days of [5, 9]) await client.query("select library_renew($1, $2)", [loan_id, await dayOf(days)]);
+        expect(one(await client.query("select renewed_on::text[], due_before::text[] from library_loans where id = $1", [loan_id]))).toEqual({
+          renewed_on: [await dayOf(0), await dayOf(0)],
+          due_before: [await dayOf(-3), await dayOf(5)],
+        });
+      });
+    });
+
+    it("a Reference book stays in the library when its title is typed with no author, when the list has none, and when a number is typed for its only copy", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(7);
+        expect(await giveNewHint("Children's Encyclopedia", null, null, { child: s.stuPriB }, due)).toBe("library_reference");
+        // Another author's book of that title is another book.
+        await giveNew("Children's Encyclopedia", "Kingfisher", null, { child: s.stuPriA }, due);
+        await add([{ accession_no: "R-8", title: "Oxford Dictionary", reference: true }]);
+        expect(await giveNewHint("Oxford Dictionary", "Oxford", null, { child: s.stuPriB }, due)).toBe("library_reference");
+        await as(null);
+        await client.query("update library_copies set accession_no = null where accession_no = 'R-8'");
+        await as(LIBN);
+        expect(await giveNewHint("Oxford Dictionary", null, "R-8", { child: s.stuPriB }, due)).toBe("library_reference");
+        expect(await copiesOf("Oxford Dictionary")).toEqual([{ author: null, accession_no: null, standing: "shelf", reference_only: true }]);
+      });
+    });
+
+    it("a copy Mrs Joshi marked Reference stays Reference when a sheet that says nothing about it gives it its number", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const given = await giveNew("Oxford Dictionary", null, null, { child: s.stuPriA }, await dayOf(7));
+        await client.query("select library_return($1)", [given.loan_id]);
+        await client.query("update library_copies set reference_only = true where accession_no is null");
+        await add([{ accession_no: "3003", title: "Oxford Dictionary" }]);
+        expect(await copiesOf("Oxford Dictionary")).toEqual([{ author: null, accession_no: "3003", standing: "shelf", reference_only: true }]);
+      });
+    });
+
+    it("a new copy 1044 in the sheet is not taken for the copy Aarav has with no number, when 1041 to 1043 are kept already", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        await giveNew("The Blue Umbrella", "Ruskin Bond", null, { child: s.stuPriA }, await dayOf(7));
+        await add([...UMBRELLA, { ...UMBRELLA[0]!, accession_no: "1044" }]);
+        expect((await out()).map((o) => o.accession_no)).toEqual([null]);
+        expect((await copiesOf("The Blue Umbrella")).map((c) => c.accession_no)).toEqual([null, "1041", "1042", "1043", "1044"]);
+      });
+    });
+
+    it("a copy that was lost does not take the number of the book on the shelf, from the sheet or typed when it is given", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(7);
+        for (const title of ["Godaan", "Gaban"]) await giveNew(title, "Premchand", null, { child: s.stuPriA }, due);
+        await client.query("select library_mark_copy(id, 'lost') from library_copies where accession_no is null");
+        await add([{ accession_no: "2001", title: "Godaan", author: "Premchand" }]);
+        await issue("2001", { child: s.stuPriB }, null, due);
+        await giveNew("Gaban", "Premchand", "2002", { child: s.stuPriB }, due);
+        for (const [title, no] of [["Godaan", "2001"], ["Gaban", "2002"]] as const) {
+          expect(await copiesOf(title)).toEqual([
+            { author: "Premchand", accession_no: null, standing: "lost", reference_only: false },
+            { author: "Premchand", accession_no: no, standing: "shelf", reference_only: false },
+          ]);
+        }
+      });
+    });
+
+    it("one Godaan given with no number, back, and given again with its number typed is one copy; while it is out, another number is another copy", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(7);
+        for (const title of ["Godaan", "Gaban"]) {
+          const { loan_id } = await giveNew(title, "Premchand", null, { child: s.stuPriA }, due);
+          if (title === "Godaan") await client.query("select library_return($1)", [loan_id]);
+        }
+        await giveNew("Godaan", "Premchand", "2001", { child: s.stuPriB }, due);
+        expect(await copiesOf("Godaan")).toEqual([{ author: "Premchand", accession_no: "2001", standing: "shelf", reference_only: false }]);
+        await giveNew("Gaban", "Premchand", "2002", { child: s.stuPriB }, due);
+        expect((await copiesOf("Gaban")).map((c) => c.accession_no)).toEqual([null, "2002"]);
+      });
+    });
+
+    it("a number typed for a book given last week never goes on the copy another child had until today", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const his = await giveNew("Godaan", "Premchand", null, { child: s.stuPriA }, await dayOf(7));
+        await client.query("select library_return($1)", [his.loan_id]);
+        await giveNew("Godaan", "Premchand", "2001", { child: s.stuPriB }, await dayOf(7), await dayOf(-7));
+        expect((await copiesOf("Godaan")).map((c) => c.accession_no)).toEqual([null, "2001"]);
+      });
+    });
+
+    it("one Godaan given by its title alone stays one book and one copy when its author comes later, in the sheet or typed when it is given again, and takes the author", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(7);
+        for (const title of ["Godaan", "Gaban"]) {
+          const { loan_id } = await giveNew(title, null, null, { child: s.stuPriA }, due);
+          await client.query("select library_return($1)", [loan_id]);
+        }
+        await add([{ accession_no: "2001", title: "Godaan", author: "Premchand" }]);
+        expect(await copiesOf("Godaan")).toEqual([{ author: "Premchand", accession_no: "2001", standing: "shelf", reference_only: false }]);
+        const again = await giveNew("Gaban", "Premchand", null, { child: s.stuPriB }, due);
+        await client.query("select library_return($1)", [again.loan_id]);
+        // With no author typed this time, it is still that book.
+        await giveNew("Gaban", null, null, { child: s.stuPriB }, due);
+        expect(await copiesOf("Gaban")).toEqual([{ author: "Premchand", accession_no: null, standing: "shelf", reference_only: false }]);
+        expect((await client.query("select 1 from library_books where title in ('Godaan', 'Gaban')")).rowCount).toBe(2);
+        // Of a title the list has by one author, another copy given by the title alone joins that book.
+        await giveNew("The Blue Umbrella", null, null, { child: s.stuPriA }, due);
+        expect((await copiesOf("The Blue Umbrella")).map((c) => c.author)).toEqual(["Ruskin Bond", "Ruskin Bond", "Ruskin Bond", "Ruskin Bond"]);
+      });
+    });
+
+    it("where two authors' books have the same title, a copy with no author is never taken for either: not by a sheet's lines, nor by a number or a title typed", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(7);
+        const given = await giveNew("Grammar", null, null, { child: s.stuPriA }, due);
+        await client.query("select library_return($1)", [given.loan_id]);
+        await add([{ accession_no: "4001", title: "Grammar", author: "Wren" }, { accession_no: "4002", title: "Grammar", author: "Martin" }]);
+        const three = [
+          { author: null, accession_no: null, standing: "shelf", reference_only: false },
+          { author: "Wren", accession_no: "4001", standing: "shelf", reference_only: false },
+          { author: "Martin", accession_no: "4002", standing: "shelf", reference_only: false },
+        ];
+        expect(await copiesOf("Grammar")).toEqual(three);
+        await giveNew("Grammar", "Wren", "4003", { child: s.stuPriA }, due);
+        expect(await copiesOf("Grammar")).toEqual([...three, { ...three[1]!, accession_no: "4003" }]);
+        await add([{ accession_no: "5001", title: "Algebra", author: "Hall" }, { accession_no: "5002", title: "Algebra", author: "Knight" }]);
+        // Neither Hall's nor Knight's can be told from the title, so it is a book of its own until the Library puts it right.
+        await giveNew("Algebra", null, null, { child: s.stuPriB }, due);
+        expect((await copiesOf("Algebra")).map((c) => c.author)).toEqual([null, "Hall", "Knight"]);
+      });
+    });
+
+    it("a number goes on the copy that has none only when it can be no other: each case, from the sheet and typed when the book is given", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await libraryOn();
+        await joshi();
+        let kept = 0;
+        type Kept = { author?: string; isbn?: string; no?: string; lost?: true };
+        /** On the owner connection: the copies a library has of a title; the first is the one with no number. */
+        const have = async (title: string, copies: Kept[]) => {
+          let first = "";
+          for (const c of copies) {
+            const book = one(await client.query<{ id: string }>(
+              `insert into library_books (school_id, title, author, isbn) values ($1, $2, $3, $4)
+               on conflict (school_id, lower(title), lower(coalesce(author, '')), lower(coalesce(isbn, ''))) do update set title = excluded.title returning id`,
+              [S1, title, c.author ?? null, c.isbn ?? null],
+            )).id;
+            const { id } = one(await client.query<{ id: string }>(
+              "insert into library_copies (school_id, book_id, accession_no, standing) values ($1, $2, $3, $4) returning id", [S1, book, c.no ? `K-${++kept}` : null, c.lost ? "lost" : "shelf"],
+            ));
+            first ||= id;
+          }
+          return first;
+        };
+        const number = async (id: string) => one(await client.query<{ accession_no: string | null }>("select accession_no from library_copies where id = $1", [id])).accession_no;
+        const [W, M] = ["Wren", "Martin"];
+        const sheet: [string, Kept[], SheetRow[], string | null][] = [
+          ["another author's line", [{ author: W }], [{ author: M }], null],
+          ["a line with no author", [{ author: W }], [{}], "1"],
+          ["two lines, one with no author", [{ author: W }], [{ author: W }, {}], null],
+          ["two lines by two authors, a copy with none", [{}], [{ author: W }, { author: M }], null],
+          ["another author's line beside its own", [{ author: W }], [{ author: W }, { author: M }], "1"],
+          ["another author's numbered copy", [{ author: W }, { author: M, no: "9" }], [{ author: W }], "1"],
+          ["a copy with no author beside another author's numbered one", [{}, { author: M, no: "9" }], [{ author: W }], null],
+          ["a numbered copy of another ISBN", [{ author: W, isbn: "A" }, { author: W, isbn: "B", no: "9" }], [{ author: W, isbn: "A" }], "1"],
+          ["a copy with no ISBN beside a numbered one of another ISBN", [{ author: W }, { author: W, isbn: "B", no: "9" }], [{ author: W, isbn: "A" }], null],
+          ["a second copy that was lost", [{ author: W }, { author: W, lost: true }], [{ author: W }], "1"],
+          ["a second copy with no number", [{ author: W }, { author: W }], [{ author: W }], null],
+          ["its number is lost with another copy", [{ author: W }, { author: W, no: "9", lost: true }], [{ author: W }], null],
+        ];
+        for (const [n, [title, copies, lines, expected]] of sheet.entries()) {
+          await as(null);
+          const first = await have(title, copies);
+          await as(LIBN);
+          await add(lines.map((l, i) => ({ ...l, title, accession_no: `S${n}-${i + 1}` })));
+          expect((await number(first))?.slice(-1) ?? null, `sheet: ${title}`).toBe(expected);
+        }
+        const typed: [string, Kept[], string | null, boolean][] = [
+          ["typed: another author", [{ author: W }], M, false],
+          ["typed: no author", [{ author: W }], null, true],
+          ["typed: the author the list lacks", [{}], W, true],
+          ["typed: another author's numbered copy", [{ author: W }, { author: M, no: "9" }], W, true],
+          ["typed: no author in the list, another author's numbered copy", [{}, { author: M, no: "9" }], W, false],
+          ["typed: a second copy that was lost", [{ author: W }, { author: W, lost: true }], W, true],
+          ["typed: a second copy with no number", [{ author: W }, { author: W }], W, false],
+          ["typed: a numbered copy", [{ author: W }, { author: W, no: "9" }], W, false],
+        ];
+        for (const [i, [title, copies, author, takes]] of typed.entries()) {
+          await as(null);
+          const first = await have(title, copies);
+          await as(LIBN);
+          await giveNew(title, author, `T-${i}`, { child: s.stuPriA }, await dayOf(7));
+          expect(await number(first), title).toBe(takes ? `T-${i}` : null);
+          expect(await copiesOf(title), title).toHaveLength(copies.length + (takes ? 0 : 1));
+        }
+      });
+    });
+
+    it("a book with no author takes the one typed when it is given by its number, except where the list has that same book already", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(7);
+        await add([
+          { accession_no: "6001", title: "Grammar" }, { accession_no: "6002", title: "Grammar", author: "Wren" },
+          { accession_no: "6003", title: "Algebra" }, { accession_no: "6004", title: "Algebra", author: "Hall", isbn: "9788171673407" },
+        ]);
+        await giveNew("Grammar", "Wren", "6001", { child: s.stuPriA }, due);
+        await giveNew("Algebra", "Hall", "6003", { child: s.stuPriA }, due);
+        expect((await copiesOf("Grammar")).map((c) => c.author)).toEqual([null, "Wren"]);
+        expect((await copiesOf("Algebra")).map((c) => c.author)).toEqual(["Hall", "Hall"]);
+      });
+    });
+
     it("a book Aarav brought back on Friday and Mrs Joshi types on Monday came back on Friday: it is not late, and the day is never before it was given or after today", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
@@ -54986,6 +55261,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(RENEW, [loan_id, await dayOf(55)])).toBe("library_renewals");
         expect(one(await client.query<{ d: string }>(RENEW, [loan_id, await dayOf(20)])).d).toBe(await dayOf(20));
         expect(await renewals()).toBe(1);
+        // Today is the soonest it can be wanted back.
+        expect(one(await client.query<{ d: string }>(RENEW, [loan_id, await dayOf(0)])).d).toBe(await dayOf(0));
       });
     });
 

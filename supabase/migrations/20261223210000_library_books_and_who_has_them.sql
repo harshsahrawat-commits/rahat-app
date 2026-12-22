@@ -257,6 +257,11 @@ create table public.library_loans (
   -- late book and when the loan ends; for an open loan library_loans_out()
   -- says how late it is now.
   days_kept_late integer not null default 0,
+  -- The day of each renewal and, beside it, the day the book was due before
+  -- it, so a book typed later as back before a renewal is as late as it was on
+  -- the day it came back.
+  renewed_on date[] not null default '{}',
+  due_before date[] not null default '{}',
   issued_by uuid references auth.users(id) on delete set null,
   ended_on date,
   outcome text,
@@ -270,6 +275,7 @@ create table public.library_loans (
   constraint library_loans_borrower_check check ((student_id is null) <> (staff_id is null)),
   constraint library_loans_due_check check (due_on >= issued_on),
   constraint library_loans_late_check check (days_kept_late >= 0),
+  constraint library_loans_renewed_check check (cardinality(renewed_on) = cardinality(due_before)),
   constraint library_loans_ended_check check (
     (ended_on is null) = (outcome is null)
     and (ended_on is null or ended_on >= issued_on)
@@ -346,6 +352,7 @@ revoke execute on function public.library_sheet_rows(jsonb) from public, anon, a
 -- An accession number the library already has is left exactly as it is, so the
 -- same sheet can be given again. Copies of the same title, author and ISBN
 -- join one book, and a copy given before its number was typed takes its number.
+-- A sheet never takes a Reference mark away.
 create or replace function public.library_add_books(p_school uuid, p_rows jsonb)
 returns table (books_added integer, copies_added integer, copies_already integer)
 language plpgsql security definer set search_path = '' as $$
@@ -382,35 +389,49 @@ begin
   end if;
 
   -- A copy given before its number was typed (library_give_by_title()) is the
-  -- sheet's copy when the title has one such copy and the sheet one new line
-  -- for it: it takes the number, and its book the words it lacks. With more of
-  -- either, which copy is which is not Rahat's to guess, so the sheet's are
-  -- added and the Library puts it right on Books.
+  -- sheet's copy when the title has that one copy, on the shelf or out with
+  -- someone, and the sheet one new line for it: it takes the number, and its
+  -- book the words it lacks, its author among them. Where the title has a
+  -- numbered copy already, or more than one line or copy it could be, which
+  -- is which is not Rahat's to guess, so the sheet's are added and the
+  -- Library puts it right on Books.
   for v_same in
-    select min(c.id::text)::uuid as copy_id, min(b.id::text)::uuid as book_id, f.accession_no, f.reference, f.publisher, f.isbn, f.subject, f.shelf
+    select c.id as copy_id, b.id as book_id, f.accession_no, f.reference, f.author, f.publisher, f.isbn, f.subject, f.shelf,
+           -- Unless the same title is there with that author and ISBN already.
+           not exists (
+             select 1 from public.library_books o
+              where o.school_id = b.school_id and o.id <> b.id and lower(o.title) = lower(b.title)
+                and lower(coalesce(o.author, '')) = lower(coalesce(b.author, f.author, ''))
+                and lower(coalesce(o.isbn, '')) = lower(coalesce(b.isbn, f.isbn, ''))
+           ) as takes_words
       from (
-        select g.*, count(*) over (partition by lower(g.title), lower(coalesce(g.author, ''))) as lines
+        select g.*, count(*) over (partition by lower(g.title)) as title_lines,
+               count(*) over (partition by lower(g.title), lower(g.author))
+                 + count(*) filter (where g.author is null) over (partition by lower(g.title)) as author_lines
           from public.library_sheet_rows(p_rows) g
          where not exists (
            select 1 from public.library_copies k where k.school_id = p_school and lower(k.accession_no) = lower(g.accession_no))
       ) f
-      join public.library_books b on b.school_id = p_school
-       and lower(b.title) = lower(f.title) and lower(coalesce(b.author, '')) = lower(coalesce(f.author, ''))
+      join public.library_books b on b.school_id = p_school and lower(b.title) = lower(f.title)
+       and (b.author is null or f.author is null or lower(b.author) = lower(f.author))
        and (b.isbn is null or f.isbn is null or lower(b.isbn) = lower(f.isbn))
-      join public.library_copies c on c.book_id = b.id and c.school_id = b.school_id and c.accession_no is null
-     where f.lines = 1
-     group by f.ord, f.accession_no, f.reference, f.publisher, f.isbn, f.subject, f.shelf
-    having count(*) = 1
+      join public.library_copies c on c.book_id = b.id and c.school_id = b.school_id and c.accession_no is null and c.standing = 'shelf'
+     -- A line or a book with no author could be any of that title.
+     where case when b.author is null or f.author is null then f.title_lines else f.author_lines end = 1
+       and not exists (
+         select 1
+           from public.library_books ob
+           join public.library_copies o on o.book_id = ob.id and o.school_id = ob.school_id
+          where ob.school_id = p_school and lower(ob.title) = lower(b.title) and o.id <> c.id
+            and (o.accession_no is not null or o.standing = 'shelf')
+            and (ob.author is null or b.author is null or f.author is null or lower(ob.author) = lower(b.author))
+            and (ob.isbn is null or b.isbn is null or f.isbn is null or lower(ob.isbn) = lower(b.isbn)))
   loop
-    update public.library_copies set accession_no = v_same.accession_no, reference_only = v_same.reference where id = v_same.copy_id;
+    update public.library_copies set accession_no = v_same.accession_no, reference_only = reference_only or v_same.reference where id = v_same.copy_id;
     update public.library_books b
        set publisher = coalesce(b.publisher, v_same.publisher), subject = coalesce(b.subject, v_same.subject), shelf = coalesce(b.shelf, v_same.shelf),
-           -- Unless the same title is there under that ISBN already.
-           isbn = case when b.isbn is null and not exists (
-             select 1 from public.library_books o
-              where o.school_id = b.school_id and o.id <> b.id and lower(o.title) = lower(b.title)
-                and lower(coalesce(o.author, '')) = lower(coalesce(b.author, '')) and lower(coalesce(o.isbn, '')) = lower(coalesce(v_same.isbn, ''))
-           ) then v_same.isbn else b.isbn end
+           author = case when v_same.takes_words then coalesce(b.author, v_same.author) else b.author end,
+           isbn = case when v_same.takes_words then coalesce(b.isbn, v_same.isbn) else b.isbn end
      where b.id = v_same.book_id;
   end loop;
 
@@ -665,9 +686,12 @@ comment on function public.library_issue(uuid, uuid, uuid, date, date) is
 
 -- Gives a book by its words, whether or not the school's list has it: the
 -- photo of a cover, or a title typed by hand. The same title and author, in
--- any letters, is a book already in the list. With an accession number, that
--- copy of the book is given, or a new copy with that number is added; a number
--- that is on another book is refused. Without one, a copy of the book that has
+-- any letters, is a book already in the list; so is the same title when its
+-- author is missing here or in the list, as long as only one author's book can
+-- be meant, and the list then takes the author. With an accession number, that
+-- copy of the book is given; a number that is on another book is refused; a
+-- new number goes on the title's one copy when that has none yet and is on the
+-- shelf, or else on a new copy. Without one, a copy of the book that has
 -- no number and is on the shelf is given, so a book lent again and again stays
 -- one copy, or a new copy is added. Then library_issue() decides everything
 -- else, and when it refuses nothing is added. A book whose every copy is a
@@ -684,6 +708,7 @@ declare
   v_author text := public.library_words(p_author);
   v_no text := public.library_words(p_accession_no);
   v_on date := coalesce(p_on, (now() at time zone 'Asia/Kolkata')::date);
+  v_listed text := v_author;
   v_book uuid;
   v_copy uuid;
 begin
@@ -709,24 +734,60 @@ begin
     ) then
       raise exception 'this accession number is on another book' using errcode = 'check_violation', hint = 'library_number_taken';
     end if;
-  else
+    -- A new number, and the title's one copy has none: that copy, its number
+    -- typed only now. With another copy it could be, a new one is added.
+    if v_copy is null then
+      select c.id into v_copy
+        from public.library_copies c
+        join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
+       where c.school_id = p_school and c.accession_no is null and c.standing = 'shelf'
+         and lower(b.title) = lower(v_title) and (b.author is null or v_author is null or lower(b.author) = lower(v_author))
+         and not exists (
+           select 1 from public.library_loans l
+            where l.copy_id = c.id and (l.ended_on is null or l.ended_on > v_on))
+         and not exists (
+           select 1
+             from public.library_books ob
+             join public.library_copies o on o.book_id = ob.id and o.school_id = ob.school_id
+            where ob.school_id = p_school and lower(ob.title) = lower(b.title) and o.id <> c.id
+              and (o.accession_no is not null or o.standing = 'shelf')
+              and (ob.author is null or b.author is null or v_author is null or lower(ob.author) = lower(b.author)));
+      update public.library_copies set accession_no = v_no where id = v_copy;
+    end if;
+  end if;
+
+  -- The author as the list has it: as typed here when a book has it so, or
+  -- the one other book of the title it can be, with an author missing on
+  -- either side. Where none can be, or more than one, it is a book of its own.
+  if not exists (
+    select 1 from public.library_books b
+     where b.school_id = p_school and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''))
+  ) then
+    select min(b.author) into v_listed
+      from public.library_books b
+     where b.school_id = p_school and lower(b.title) = lower(v_title) and (b.author is null or v_author is null)
+    having count(distinct lower(coalesce(b.author, ''))) = 1;
+  end if;
+
+  if v_no is null then
     select c.id into v_copy
       from public.library_copies c
       join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
      where c.school_id = p_school and c.accession_no is null and c.standing = 'shelf' and not c.reference_only
-       and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''))
+       and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_listed, ''))
        and not exists (
          select 1 from public.library_loans l
           where l.copy_id = c.id and (l.ended_on is null or l.ended_on > v_on))
      order by c.created_at, c.id
      limit 1;
-    -- A book whose every copy left is a Reference one stays in the library.
+    -- A book whose every copy left is a Reference one stays in the library,
+    -- also when its author is missing here or in the list.
     if v_copy is null and (
       select bool_and(c.reference_only)
         from public.library_copies c
         join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
        where c.school_id = p_school and c.standing = 'shelf'
-         and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''))
+         and lower(b.title) = lower(v_title) and (b.author is null or v_author is null or lower(b.author) = lower(v_author))
     ) then
       raise exception 'every copy of this book stays in the library' using errcode = 'check_violation', hint = 'library_reference';
     end if;
@@ -736,13 +797,23 @@ begin
     -- The same title and author may be there under two ISBNs: the first kept.
     select b.id into v_book from public.library_books b
      where b.school_id = p_school
-       and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''))
+       and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_listed, ''))
      order by b.created_at, b.id
      limit 1;
     if v_book is null then
       insert into public.library_books (school_id, title, author) values (p_school, v_title, v_author) returning id into v_book;
     end if;
     insert into public.library_copies (school_id, book_id, accession_no) values (p_school, v_book, v_no) returning id into v_copy;
+  end if;
+
+  -- The list takes the author it lacked, unless that book is there already.
+  if v_author is not null then
+    update public.library_books b set author = v_author
+     where b.id = (select c.book_id from public.library_copies c where c.id = v_copy) and b.author is null
+       and not exists (
+         select 1 from public.library_books o
+          where o.school_id = b.school_id and o.id <> b.id and lower(o.title) = lower(b.title)
+            and lower(o.author) = lower(v_author) and lower(coalesce(o.isbn, '')) = lower(coalesce(b.isbn, '')));
   end if;
 
   return query select i.loan_id, i.due_on from public.library_issue(v_copy, p_student, p_staff, p_on, p_due) i;
@@ -801,7 +872,8 @@ begin
   end if;
   update public.library_loans l
      set renewals = l.renewals + 1, due_on = coalesce(p_due, v_today + v_rule.loan_days),
-         days_kept_late = l.days_kept_late + v_late
+         days_kept_late = l.days_kept_late + v_late,
+         renewed_on = l.renewed_on || v_today, due_before = l.due_before || v_was
    where l.id = v_loan.id;
   select o.due_on into v_due from public.library_loans_out(v_loan.school_id, p_loan => v_loan.id) o;
   if v_due <= v_was then
@@ -818,7 +890,10 @@ comment on function public.library_renew(uuid, date) is
 
 -- The copy is back on the shelf: today, or on the day it came back when that
 -- is typed later (p_on, from the day it was given), so the days until it was
--- typed never count as late. Works for someone who has left too.
+-- typed never count as late. A renewal pressed after that day, before anyone knew
+-- the book was back, adds no late day either: each due day the loan has had
+-- counts only up to the day the book came back. Works for someone who has
+-- left too.
 create or replace function public.library_return(p_loan uuid, p_on date default null)
 returns void
 language plpgsql security definer set search_path = '' as $$
@@ -841,7 +916,8 @@ begin
   end if;
   update public.library_loans l
      set ended_on = v_on, outcome = 'returned', ended_by = (select auth.uid()),
-         days_kept_late = l.days_kept_late + (select greatest(v_on - o.due_on, 0) from public.library_loans_out(l.school_id, p_loan => l.id) o)
+         days_kept_late = coalesce((select sum(greatest(least(v_on, h.renewed) - h.due, 0)) from unnest(l.renewed_on, l.due_before) h(renewed, due)), 0)
+                          + (select greatest(v_on - o.due_on, 0) from public.library_loans_out(l.school_id, p_loan => l.id) o)
    where l.id = v_loan.id;
 end;
 $$;

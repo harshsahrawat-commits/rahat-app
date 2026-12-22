@@ -7710,6 +7710,7 @@ export type Database = {
           copy_id: string
           created_at: string
           days_kept_late: number
+          due_before: string[]
           due_on: string
           ended_by: string | null
           ended_on: string | null
@@ -7718,6 +7719,7 @@ export type Database = {
           issued_on: string
           outcome: string | null
           renewals: number
+          renewed_on: string[]
           school_id: string
           staff_id: string | null
           student_id: string | null
@@ -7728,6 +7730,7 @@ export type Database = {
           copy_id: string
           created_at?: string
           days_kept_late?: number
+          due_before?: string[]
           due_on: string
           ended_by?: string | null
           ended_on?: string | null
@@ -7736,6 +7739,7 @@ export type Database = {
           issued_on: string
           outcome?: string | null
           renewals?: number
+          renewed_on?: string[]
           school_id: string
           staff_id?: string | null
           student_id?: string | null
@@ -7745,6 +7749,7 @@ export type Database = {
           copy_id?: string
           created_at?: string
           days_kept_late?: number
+          due_before?: string[]
           due_on?: string
           ended_by?: string | null
           ended_on?: string | null
@@ -7753,6 +7758,7 @@ export type Database = {
           issued_on?: string
           outcome?: string | null
           renewals?: number
+          renewed_on?: string[]
           school_id?: string
           staff_id?: string | null
           student_id?: string | null

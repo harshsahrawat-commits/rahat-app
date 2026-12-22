@@ -32,13 +32,13 @@ same people as the child's fees (2 December 2026).
 | `library_books` | A title once for all its copies: the same title, author and ISBN is one book. |
 | `library_copies` | One physical copy by the school's accession number, unique in the school, or with none until someone types it. `standing`: `shelf`, `lost` or `withdrawn`. A `reference_only` copy is never given out; other copies of the title may be. |
 | `library_rules` | Days, books at once and renewals, for children and for staff. One Class's row wins over the row for every Class. No defaults: with no rule there is no limit, and the return date is set by hand. |
-| `library_loans` | One copy with one child or one member of staff, open until returned or marked lost, then kept. `days_kept_late`: the days it was late, added up at each renewal and at the end. |
+| `library_loans` | One copy with one child or one member of staff, open until returned or marked lost, then kept. `days_kept_late`: the days it was late, added up at each renewal and at the end. `renewed_on` and `due_before`: the day of each renewal and the day the book was due before it. |
 
 | What the Library does | Function | What it refuses |
 |---|---|---|
-| Adds the sheet, all or none | `library_add_books()` | A line with no title or number, words too long, a number twice. A number already kept is left as it is, so the same sheet can be given again. A copy given before its number was typed takes the number when the title has one such copy and the sheet one new line for it |
+| Adds the sheet, all or none | `library_add_books()` | A line with no title or number, words too long, a number twice. A number already kept is left as it is, so the same sheet can be given again. A copy given before its number was typed takes the number, and its book the author and other words it lacks, when it is the title's one copy and the sheet has one new line for it; a lost one never does. A Reference mark is never taken away |
 | Gives a copy, today or up to a year back, until a day it sets or the school's days | `library_issue()` | A return date before the book is given or over a year on; no return date where the school has no rule; a copy that is out, lost or withdrawn; a Reference copy; someone not at the school; a book over the limit |
-| Gives a book by its title and author, in the list or not | `library_give_by_title()` | No title, or words too long; an accession number that is on another book; all that `library_issue()` refuses, and then nothing is added. With no number it gives a copy without one that is on the shelf before it adds another, and a book whose every copy is Reference is refused |
+| Gives a book by its title and author, in the list or not | `library_give_by_title()` | No title, or words too long; an accession number that is on another book; all that `library_issue()` refuses, and then nothing is added. A new number goes on the title's one copy when that has none and is on the shelf. With no number it gives a copy without one that is on the shelf before it adds another, and a book whose every copy is Reference is refused. An author missing here or in the list still finds the book when only one author's can be meant |
 | Renews until a day it sets, or from today by the school's days | `library_renew()` | More renewals than the school allows; someone who has left; a renewal that gives no extra day, so none is used up for nothing. A sooner day set by hand, from today on, corrects one set too far and is no renewal |
 | Takes a copy back, today or on the earlier day it came back | `library_return()` | A loan that has ended; a day before it was given or after today |
 | Marks a copy lost, withdrawn or back on the shelf | `library_mark_copy()` | Withdrawing a copy that is out. Lost ends the loan it is on |
@@ -57,7 +57,8 @@ admission, with its Class and its last day, until the new one begins
 each time it is read (`library_loans_out()`), so a holiday added after the
 book was given, or a last day moved or cleared, needs no repair. A book is
 late from the day after it is due. The days it was late are kept as they stood
-when it was renewed or came back: a holiday added later does not change them.
+when it was renewed or came back: a holiday added later does not change them. A book
+typed later as back before a renewal is late only up to the day it came back.
 
 **Who sees what.** Books, copies, rules, every loan (`library_out()`) and one
 person before a book is given (`library_borrower()`: at the school or not, the
