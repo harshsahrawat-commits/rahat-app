@@ -12,11 +12,14 @@
  * person looks after salaries (pay_finance_route(), migration
  * 20261122080000): a Finance place can carry no salaries since D5, and a
  * salary question must reach someone who can see payslips (decision 19 of
- * docs/adapting-plan.md). It goes to whoever holds Finance's Payslips job
- * first, when exactly one holder is at work that day and they can see
- * payslips, and otherwise to everyone in Finance (send_request()'s p_to_job,
- * migration 20261121180000). Inside Finance, someone who leaves or is away
- * hands it back to the others (requests_upkeep()), so a salary question no
+ * docs/adapting-plan.md). It is sent for Finance's Payslips job, which makes
+ * it a salary question: inside Finance only those who look after salaries,
+ * and the admin, read it (audit F-129, migration 20261222060000). It goes to
+ * whoever holds that job first, when exactly one holder who looks after
+ * salaries is at work that day, and otherwise to everyone in Finance who
+ * does (send_request()'s p_to_job). Inside Finance, someone who leaves, is
+ * away or stops looking after salaries hands it back to the others
+ * (requests_upkeep()), so a salary question no
  * longer moves to the admissions office when the one person it went to
  * leaves (#860). Otherwise it goes to one person, as before, only as a
  * guard: the owner wants no school to go live with nobody to handle
@@ -103,14 +106,13 @@ async function ownMonth(slug: string, monthSlugWord: unknown): Promise<Checked> 
 
 /**
  * Where it goes now: Finance while it is on and someone in it today besides
- * the person looks after salaries (pay_finance_route()), with whether its
- * Payslips holder may have it first; otherwise whom pay_contact() names for
- * the month; null for nobody, or a failure.
+ * the person looks after salaries (pay_finance_route()); otherwise whom
+ * pay_contact() names for the month; null for nobody, or a failure.
  */
 async function contactFor(
   actor: StaffActor,
   month: string,
-): Promise<{ ok: true; contact: PayContact | null; toPayslips: boolean } | { ok: false }> {
+): Promise<{ ok: true; contact: PayContact | null } | { ok: false }> {
   const finance = await actor.supabase.rpc("pay_finance_route", { p_school: actor.schoolId });
   if (finance.error) {
     console.error("[pay-ask] pay_finance_route failed:", finance.error);
@@ -121,7 +123,6 @@ async function contactFor(
     return {
       ok: true,
       contact: { kind: "department", id: route.department_id, name: route.name?.trim() || words.finance },
-      toPayslips: route.to_payslips === true,
     };
   }
 
@@ -131,8 +132,8 @@ async function contactFor(
     return { ok: false };
   }
   const row = Array.isArray(data) ? data[0] : null;
-  if (!row || !isUuid(row.staff_id)) return { ok: true, contact: null, toPayslips: false };
-  return { ok: true, contact: { kind: "staff", id: row.staff_id, name: row.full_name?.trim() || words.someone }, toPayslips: false };
+  if (!row || !isUuid(row.staff_id)) return { ok: true, contact: null };
+  return { ok: true, contact: { kind: "staff", id: row.staff_id, name: row.full_name?.trim() || words.someone } };
 }
 
 /** Whom "Not received" would reach for this month, before anything is sent. */
@@ -187,9 +188,10 @@ export async function sayPayNotReceived(
   const checked = checkRequest(
     {
       kind: "task",
-      // To Finance, its Payslips holder first when they can see payslips (D6); else to the one person.
+      // To Finance for its Payslips job, which makes it a salary question only those who look after salaries
+      // read there (audit F-129); the database gives it to that job's holder first when they do. Else to the one person.
       ...(to.kind === "department"
-        ? { toKind: "department", toStaffId: null, toDepartmentId: to.id, ...(found.toPayslips ? { toJob: PAYSLIPS_JOB_KEY } : {}) }
+        ? { toKind: "department", toStaffId: null, toDepartmentId: to.id, toJob: PAYSLIPS_JOB_KEY }
         : { toKind: "staff", toStaffId: to.id }),
       title: words.title(label),
       body: added ? `${opening}\n\n${added}` : opening,

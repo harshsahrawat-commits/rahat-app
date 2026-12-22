@@ -26,6 +26,8 @@
 
 import { cardRecordsOf, groupsOfTerm, testsOfTerm } from "./card-records";
 import type { CardRecords } from "./fill";
+import { bandsFor, readSchoolGrades } from "./grade-bands";
+import { stageForLevel } from "./hpc";
 import { compareRoll } from "@/lib/attendance/register";
 import { onePlacePerChild } from "@/lib/school/one-place";
 import { sectionLabel } from "@/lib/school/labels";
@@ -78,7 +80,7 @@ export async function readSectionCards(
   input: { sectionId: string; termId: string; today: string },
 ): Promise<SectionCards | null> {
   const { sectionId, termId, today } = input;
-  const [termRead, sectionRead, placedRead, schoolRead, principalRead] = await Promise.all([
+  const [termRead, sectionRead, placedRead, schoolRead, principalRead, grades] = await Promise.all([
     db.from("session_terms").select("id, name, starts_on, ends_on, session_id").eq("school_id", schoolId).eq("id", termId).maybeSingle(),
     db.from("sections").select("id, name, class_levels(name, short_name, standard_level)").eq("school_id", schoolId).eq("id", sectionId).maybeSingle(),
     // The children placed in the Section today.
@@ -97,6 +99,7 @@ export async function readSectionCards(
       .eq("staff_designations.built_in_key", "principal")
       .is("left_on", null)
       .limit(1),
+    readSchoolGrades(db, schoolId),
   ]);
   const term = readData(termRead);
   const sectionRow = readData(sectionRead);
@@ -109,6 +112,8 @@ export async function readSectionCards(
   };
   const schoolName = readData(schoolRead)?.name ?? null;
   const principal = (readData(principalRead) ?? [])[0]?.full_name ?? null;
+  // Every card here prints the Section's stage's card (card-layout.ts), so its grades too.
+  const bands = bandsFor(grades, stageForLevel(section.standardLevel));
 
   const placed = onePlacePerChild(readData(placedRead) ?? [])
     .map((p) => {
@@ -295,6 +300,7 @@ export async function readSectionCards(
         tests,
         marks: marksOf(c.studentId),
         remarks: remarksOf(c.studentId),
+        bands,
         today,
       }),
     };

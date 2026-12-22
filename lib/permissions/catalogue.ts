@@ -78,10 +78,15 @@ export const PERMISSIONS = [
   { code: "attendance.see", sentence: "See any {Section}'s attendance." },
   { code: "marks.enter", sentence: "Add tests and enter marks for the groups they teach, and publish them.", byReach: true },
   { code: "marks.see_published", sentence: "See marks once the teacher has published them.", byReach: true },
-  // Recording it is the medical room's alone: Rahat's own Medical kind, or a
-  // place in Medical (audit F-003, 5 December 2026; schools_i_record_health(),
-  // migration 20261221200000). Given to anyone else, it lets them see it.
-  { code: "health.manage", sentence: "See children's health information; the medical room also records it.", byReach: true },
+  // Seeing a child's health and recording it are two ticks (audit F-003, 5
+  // December 2026; migration 20261222040000). The Principal, Teacher and
+  // Counsellor kinds and the admin see it; only the family and the medical
+  // room record it.
+  { code: "health.see", sentence: "See children's health information.", byReach: true },
+  // The medical room's tick: Rahat's own Medical kind, and a place in Medical
+  // (schools_i_record_health(), migration 20261221200000). Given to anyone
+  // else, it lets them see health and record none.
+  { code: "health.manage", sentence: "See children's health information; records it only in Medical.", byReach: true },
   // A teacher's word about a child for the family, written before the
   // parent-teacher meeting and kept as it was once the Class teacher shares it
   // there (docs/school-architecture.md, "Remarks are permanent once shared";
@@ -154,7 +159,18 @@ export const PERMISSIONS = [
     sentence: "Receive the board's circulars.",
     wholeSchool: true,
   },
-  { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", notBuilt: "Not in Rahat yet." },
+  // Fees (20261222010000): the school's fee plan, what each child owes and,
+  // with the next parts, payments. The school's, not a Section's, so given or
+  // taken for the whole school only, and held only by a kind that reaches
+  // every child (staff_kinds_fees_whole_school). It reaches every child's
+  // fees once the school's fees module is on, and opens the Fee plan page
+  // (fees part 2); payments are not built yet.
+  {
+    code: "fees.manage",
+    sentence: "Keep fee schedules, charges and payments.",
+    wholeSchool: true,
+    notBuilt: "Payments are not in Rahat yet.",
+  },
   {
     code: "transport.manage",
     sentence: "Keep routes, vehicles and which children ride which service.",
@@ -262,7 +278,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
       "attendance.see",
       "marks.enter",
       "marks.see_published",
-      "health.manage",
+      "health.see",
       "remarks.write",
       "notices.send",
       "documents.capture",
@@ -292,7 +308,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
       "attendance.mark",
       "attendance.see",
       "marks.enter",
-      "health.manage",
+      "health.see",
       "remarks.write",
       "notices.send",
       "documents.capture",
@@ -305,7 +321,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     name: "Counsellor",
     description:
       "Counsellor and wellness teacher, career counsellor, special educator: every child's details, family, attendance, published marks and health; no marks entry.",
-    codes: ["pupils.details", "pupils.family", "attendance.see", "marks.see_published", "health.manage", "remarks.write"],
+    codes: ["pupils.details", "pupils.family", "attendance.see", "marks.see_published", "health.see", "remarks.write"],
     reach: "school",
   },
   {

@@ -28,7 +28,9 @@ export type DayView = {
 export type PlannerFileView = {
   /** "30 Oct, 4:10 pm". */
   uploadedWords: string;
-  /** A page's link is null when the server couldn't make it. */
+  /** Read in, so Rahat's clock erases or has erased its pages (audit F-096): its record stays, its pages open no more. */
+  erased: boolean;
+  /** A page's link is null when the server couldn't make it, or the upload is erased. */
   pages: { n: number; url: string | null }[];
 };
 

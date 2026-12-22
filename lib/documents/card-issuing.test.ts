@@ -84,6 +84,8 @@ describe("issueReportCard", () => {
     const mock = db();
     expect(await issueReportCard(mock as unknown as Db, input, COULDNT)).toEqual({ ok: true, issueId: "i1", number: "DPS/RC/2026-27/0001", replaced: null, shown: false });
     expect(mockLayout).toHaveBeenCalledWith(mock, SCHOOL, 4);
+    // The grades are those of the stage the Section's Class prints (Class 4: Preparatory), as the layout is.
+    expect(mockRecords).toHaveBeenCalledWith(mock, SCHOOL, { studentId: CHILD, termId: TERM, today: "2026-11-03", stage: "preparatory" });
     const [, printed, couldnt] = mockPrint.mock.calls[0]!;
     expect(couldnt).toBe(COULDNT);
     expect(printed).toMatchObject({

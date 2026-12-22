@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-21 at c05f76b
+verified: 2026-12-22 at b5baeb8
 ---
 # Memory: what Rahat remembers for each person
 
@@ -272,7 +272,9 @@ for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,
 - **A child's page**: at the top, for every member of staff of the school,
   "In an emergency": the child's blood group, conditions, allergies and the
   family's main contact (`child_emergency_card()`, migration
-  `20261214020000_emergency_box.sql`; Harsh, 14 December 2026), never the
+  `20261214020000_emergency_box.sql`; Harsh, 14 December 2026), with his
+  regular medicines and the family's emergency contacts in the database since
+  `20261222110000` (the page does not show them yet), never the
   health notes, which stay with the staff who teach or look after the
   child, the principal, the counsellor, the medical room and the admin. Then "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
@@ -524,10 +526,25 @@ sent in time order.
   then on Rahat sends nothing directly at that school. Turning it back on is
   the owner's later call. Decided by Harsh on 5 December 2026 (audit F-044):
   the principal can also switch direct sending off for the whole school, and
-  from then on every note waits for its writer's tap. Not built yet: that
-  switch. What reached a family stays theirs, even if the
+  from then on every note waits for its writer's tap. That switch is built
+  (migration `20261222080000`, `lib/memory/direct-sending.ts`): the
+  "Rahat to families" tile under "Your school at a glance" on the
+  principal's Home and the admin's says On or Off, who pressed it last and
+  when, and offers Turn off or Turn on, each asking first
+  (`app/[school]/DirectSendingSwitch.tsx`). Only the principal (the
+  Principal kind, not an in-charge of only some Classes) and the admin may
+  press it (`switch_direct_sending()`, with a line in the ledger); each
+  press is kept (`direct_sending_switches`), and while it is off
+  `tell_parent_direct_open()` is false, so notes go to their writers and
+  attendance lines to the Class teacher's card. A "Shouldn't have gone"
+  stop keeps it closed whatever the switch says, and Turn on is refused
+  then: the tile says when the mark stopped it and offers no button. What
+  reached a family stays theirs, even if the
   note is removed. **The writer's card and what the parent sees** are built
-  too, switched off until the bank picks who judges. Once a note on a child is
+  too, and switched on in production since 11 November 2026, when Harsh set
+  `TELL_PARENT_CHECKER` to `sonnet-low`, the bank's pick (Sonnet 5.5 at low
+  effort placed 59 of 60 notes right in each of three rounds), and
+  `TELL_PARENT_DIRECT` to `on` in Vercel. Once a note on a child is
   saved and seen, Rahat reads it with the writer's own sign-in, judges it and
   records the judgement (`lib/memory/tell-parent-flow.ts`, called from
   `saveNoteOnRecord()`); a correction is judged again as a new version, and
@@ -543,7 +560,7 @@ sent in time order.
   they clear it (`lib/waiting/told-items.ts`). Who judges is
   `TELL_PARENT_CHECKER` (`jev` or `sonnet-low`); unset, or without that
   contestant's key, no note is read. **The direct send** is built too, and
-  off until the bank passes its gate: only while `TELL_PARENT_DIRECT` is `on`
+  on since the bank passed its gate: only while `TELL_PARENT_DIRECT` is `on`
   does Rahat ask the record to send a note it judged a plain step the school
   is taking, and the record sends it only while the school's direct sending
   is open; otherwise the writer gets the card like any other. The family

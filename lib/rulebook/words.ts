@@ -12,7 +12,7 @@
 export const RULEBOOK_MAX = 2000;
 
 export const RULEBOOK_WORDS = {
-  /** The page's heading, and its row in the side menu once that is added (Harsh's own name for the page, 8 December 2026). */
+  /** The side menu's row and the page's heading (Harsh's own name for the page, 8 December 2026). */
   heading: "School rules",
   intro: "The rules your school's heads agreed when your school started on Rahat, the ones that apply to you.",
   adminIntro:
