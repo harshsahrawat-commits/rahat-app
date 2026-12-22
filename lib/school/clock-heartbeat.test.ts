@@ -28,8 +28,11 @@ describe("Rahat's clock on the admin's School set-up page", () => {
     expect(clockState({ lastRunAt: ago(23), lastOkAt: ago(16 * 60 + 21) }, NOW).kind).toBe("running");
   });
 
-  it("says Running on the clock's first hour, before any run has finished all its work", () => {
-    expect(clockState({ lastRunAt: ago(1), lastOkAt: null }, NOW).kind).toBe("running");
+  it("says Behind when the clock runs every hour but no run has ever finished all its work, since it ran long before the school joined", () => {
+    // Five days of hourly runs, each failed or stopped part-way: clock_last_run() names no finished run at all.
+    const state = clockState({ lastRunAt: ago(23), lastOkAt: null }, NOW);
+    expect(state.kind).toBe("behind");
+    expect(clockLine(state, NOW)).toBe("Behind. It last ran today at 3:07 pm, but no run has finished all its work yet.");
   });
 
   it("says Behind when runs still start but none has finished all its work in over a day", () => {

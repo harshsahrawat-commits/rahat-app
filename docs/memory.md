@@ -253,8 +253,8 @@ for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,
 "Rahat's clock").
 The admin sees whether it is running: one line at the top of School set-up,
 read through `clock_last_run()`, says Running, Behind (runs start but none
-has finished all its work in a day; a run that leaves work for the next is
-ordinary), Stopped (no run in three hours) or Not started yet, and when it is not running leads to "Tell Rahat", the Feedback
+has finished all its work in a day, or none ever has; a run that leaves work
+for the next is ordinary), Stopped (no run in three hours) or Not started yet, and when it is not running leads to "Tell Rahat", the Feedback
 and ideas box, since the admin cannot restart it herself
 (`lib/school/clock-heartbeat.ts`; should-have a13, 22 December 2026).
 

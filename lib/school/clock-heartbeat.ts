@@ -9,8 +9,8 @@
  *
  * One line says which of four states it is in:
  *   - running: a run started in the last three hours;
- *   - behind: runs still start, but none has finished all its work in a day
- *     (each failed or stopped part-way, so work is waiting);
+ *   - behind: runs still start, but none has finished all its work in a day,
+ *     or none ever has (each failed or stopped part-way, so work is waiting);
  *   - stopped: no run has started in three hours;
  *   - never: no run has started yet (the clock is not set up).
  * Three hours, not one, so a single slow or missed hour never alarms anyone:
@@ -18,8 +18,11 @@
  * because a run that stops part-way is ordinary: a large school's nightly
  * checks can take several hours of runs, each leaving the rest for the next
  * (outcome "partial"), and clock_last_run() names only the last run that
- * finished everything ("ok"). Before any run has finished everything, there
- * is nothing to measure from, so the line says running while runs start.
+ * finished everything ("ok"). No such run at all is behind too: the clock
+ * serves every school of a Rahat and runs from the day that Rahat is set up,
+ * long before a school joins, so only that Rahat's very first hours could
+ * show it before anything is wrong, and a clock that has run for days
+ * without finishing once must never read as running (review of #1529).
  *
  * Only the admin sees it (clock_last_run answers nobody else), and it is a
  * line on School set-up, never an item in "Waiting for you": the admin cannot
@@ -43,7 +46,7 @@ export type ClockTimes = { lastOkAt: string | null; lastRunAt: string | null };
 
 export type ClockState =
   | { kind: "running"; lastRunAt: string }
-  | { kind: "behind"; lastRunAt: string; lastOkAt: string }
+  | { kind: "behind"; lastRunAt: string; lastOkAt: string | null }
   | { kind: "stopped"; lastRunAt: string }
   | { kind: "never" };
 
@@ -52,7 +55,7 @@ export function clockState({ lastOkAt, lastRunAt }: ClockTimes, now: Date): Cloc
   if (!lastRunAt) return { kind: "never" };
   const at = now.getTime();
   if (at - new Date(lastRunAt).getTime() > CLOCK_LATE_HOURS * HOUR_MS) return { kind: "stopped", lastRunAt };
-  if (lastOkAt && at - new Date(lastOkAt).getTime() > CLOCK_BEHIND_HOURS * HOUR_MS) return { kind: "behind", lastRunAt, lastOkAt };
+  if (!lastOkAt || at - new Date(lastOkAt).getTime() > CLOCK_BEHIND_HOURS * HOUR_MS) return { kind: "behind", lastRunAt, lastOkAt };
   return { kind: "running", lastRunAt };
 }
 
@@ -71,7 +74,9 @@ export function clockLine(state: ClockState, now: Date): string {
     case "running":
       return `Running. Last ran ${whenInSentence(state.lastRunAt, now)}.`;
     case "behind":
-      return `Behind. It last ran ${whenInSentence(state.lastRunAt, now)}, but last finished all its work ${whenInSentence(state.lastOkAt, now)}.`;
+      return state.lastOkAt
+        ? `Behind. It last ran ${whenInSentence(state.lastRunAt, now)}, but last finished all its work ${whenInSentence(state.lastOkAt, now)}.`
+        : `Behind. It last ran ${whenInSentence(state.lastRunAt, now)}, but no run has finished all its work yet.`;
     case "stopped":
       return `Stopped. It last ran ${whenInSentence(state.lastRunAt, now)}.`;
     case "never":
