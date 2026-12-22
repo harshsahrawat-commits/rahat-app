@@ -2797,8 +2797,8 @@
     },
     {
      "label": "Not received, then Send",
-     "does": "While the school has Finance switched on with someone in it besides the person who can see payslips, sends it to Finance with Rahat's named job 'payslips' (the one Payslips holder at work that day has it at once when they can see payslips, otherwise whoever in Finance opens it first; docs/departments.md, D6). Otherwise sends whoever looks after salaries (pay_contact(): who recorded this month's payslip in force if they still look after salaries, else who recorded the school's latest save, else anyone who does; never the person) something to do in Messages, titled 'October 2026 salary not received', with 'My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.' (or '... says it is not paid yet ...') and anything added beneath, then opens the conversation. If whoever looks after salaries changed after the name was shown, nothing is sent: 'Whoever looks after salaries has changed: this now goes to Meena Joshi. Press Send again to send it to them.' (or the department's name, either way round)",
-     "calls": "whomToAskAboutPay, then sayPayNotReceived (app/actions/pay-ask.ts): pay_finance_route(), else pay_contact(); send_request() with p_to_job 'payslips' for Finance when its holder can see payslips",
+     "does": "While the school has Finance switched on with someone in it besides the person who can see payslips, sends it to Finance with Rahat's named job 'payslips' (the one Payslips holder at work that day has it at once when they can see payslips, otherwise whoever in Finance opens it first; docs/departments.md, D6). Otherwise sends whoever looks after salaries (pay_contact(): who recorded this month's payslip in force if they still look after salaries, else who recorded the school's latest save, else anyone who does; never the person) something to do in Messages, titled 'October 2026 salary not received', with 'My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.' (or '... says it is not paid yet ...') and anything added beneath, then opens the conversation. If whoever looks after salaries changed after the name was shown, nothing is sent: 'Whoever looks after salaries has changed: this now goes to Meena Joshi. Press Send again to send it to them.' (or the department's name, either way round). It is needed by the first school day on or after the day it is sent, which the screen says before Send ('If it isn't done by 22 December 2026, Rahat reminds them and then moves it up the line, as far as the principal, who sees your name and this title but not what you write.'), so once late it climbs like any late work (audit F-034 b, migration 20261222220000)",
+     "calls": "whomToAskAboutPay, then sayPayNotReceived (app/actions/pay-ask.ts): pay_finance_route(), else pay_contact(); salary_question_needed_by() for its needed-by day; send_request() with p_to_job 'payslips' for Finance when its holder can see payslips",
      "at": "app/[school]/pay/[month]/NotReceived.tsx:131"
     }
    ],
@@ -2813,7 +2813,7 @@
      "label": "Send (Not received)",
      "to": "/[school]/messages/[requestId]",
      "when": "the request was sent: the conversation opens, saying whom it went to",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:70"
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:73"
     }
    ],
    "access": [
@@ -24787,7 +24787,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:368"
+     "at": "app/[school]/messages/new/page.tsx:372"
     },
     {
      "label": "Cancel",
@@ -24799,21 +24799,21 @@
      "label": "Send",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is sent",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:197",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:202",
      "toNote": "/[school]/messages/<the new conversation>?sent=1"
     },
     {
      "label": "A child found",
      "to": "/[school]/messages/new",
      "when": "A child chosen: the same page about that child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:226",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:231",
      "toNote": "/[school]/messages/new?child=<the child>"
     },
     {
      "label": "No child",
      "to": "/[school]/messages/new",
      "when": "About a child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:221"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:226"
     },
     {
      "label": "Home",
@@ -24825,67 +24825,67 @@
      "label": "Attendance, 4-A (back), and Cancel, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask colleague' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:127"
+     "at": "app/[school]/messages/new/page.tsx:129"
     },
     {
      "label": "Home (back), and Cancel, when asking the admin",
      "to": "/[school]",
      "when": "Arriving from 'Your responsibilities' 'Ask admin' (?setup=1)",
-     "at": "app/[school]/messages/new/page.tsx:170"
+     "at": "app/[school]/messages/new/page.tsx:172"
     },
     {
      "label": "New message, when the school has no admin on Rahat",
      "to": "/[school]/messages/new",
      "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:182"
+     "at": "app/[school]/messages/new/page.tsx:184"
     },
     {
      "label": "\u2190 Notice, and Cancel, when replying to a notice",
      "to": "/[school]/notices/[noticeId]",
      "when": "Arriving from a notice's 'Reply' (?notice=; requests, R10)",
-     "at": "app/[school]/messages/new/page.tsx:270"
+     "at": "app/[school]/messages/new/page.tsx:272"
     },
     {
      "label": "New message, when the notice's sender isn't on Rahat any more",
      "to": "/[school]/messages/new",
      "when": "Replying to a notice whose sender has left the staff or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:291"
+     "at": "app/[school]/messages/new/page.tsx:293"
     },
     {
      "label": "\u2190 Waiting for you, and Cancel, when asking about late work",
      "to": "/[school]",
      "when": "Arriving from a late item's 'Ask Mr Arun' in Waiting for you (?late=; late work moving up the line)",
-     "at": "app/[school]/messages/new/page.tsx:318"
+     "at": "app/[school]/messages/new/page.tsx:322"
     },
     {
      "label": "New message, when whoever has the late work can't be written to",
      "to": "/[school]/messages/new",
      "when": "Asking about late work whose holder has left or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:339"
+     "at": "app/[school]/messages/new/page.tsx:343"
     },
     {
      "label": "\u2190 Waiting for you, and Cancel, when asking the admin about a leaver",
      "to": "/[school]",
      "when": "Arriving from the principal's day-after card 'Ask admin' (?leaver=; L14)",
-     "at": "app/[school]/messages/new/page.tsx:231"
+     "at": "app/[school]/messages/new/page.tsx:233"
     },
     {
      "label": "New message, when the school has no admin on Rahat (asking about a leaver)",
      "to": "/[school]/messages/new",
      "when": "Asking the admin about a leaver (?leaver=) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:250"
+     "at": "app/[school]/messages/new/page.tsx:252"
     },
     {
      "label": "<the person's name> or Your page (back), and Cancel, when asking to change a staff page",
      "to": "/[school]/staff/[staffId]",
      "when": "Arriving from 'Request change' on her own staff page (?page=<her staff id>; the memory page plan, P6)",
-     "at": "app/[school]/messages/new/page.tsx:200"
+     "at": "app/[school]/messages/new/page.tsx:202"
     },
     {
      "label": "New message, when the school has no admin on Rahat (asking to change a staff page)",
      "to": "/[school]/messages/new",
      "when": "Asking to change a staff page (?page=) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:212"
+     "at": "app/[school]/messages/new/page.tsx:214"
     }
    ],
    "access": [
@@ -24927,7 +24927,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:361",
+     "at": "app/[school]/messages/new/page.tsx:365",
      "text": "readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null),"
     }
    ],

@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-21 at 2596e14
+verified: 2026-12-22 at 4c28c1f
 ---
 # Requests: people reach each other through Rahat
 
@@ -651,12 +651,29 @@ gets "Ask Mr Arun" (or "Ask Finance", "Ask office" when nobody has taken
 it), New message with `?late=` written to whoever has it only, titled
 "About: Payslip question": a new conversation, never the late one's words.
 
+**A salary question** ("Not received" under a payslip, sent to Finance for
+its Payslips job, `requests.about_pay`) climbs too: Harsh's pick (b) of 5
+December 2026 (audit F-034), read with his pick (a) for F-128 that it goes
+to Finance and the principal is never asked to answer it. Rahat sets its
+needed-by day, the first school day on or after the day it is sent
+(`salary_question_needed_by()`), so one sent on a Sunday is first late on
+Tuesday. Only someone who looks after salaries is reminded or is the one
+above: Finance's head while she can see payslips, otherwise the admin
+(`late_work_above()`, `reads_salary_questions_today()`). The principal, and
+an in-charge of the whole school whom `late_work_principals()` counts as
+principal, see one item, Mrs Sharma's name and its title, never its words;
+"Ask Finance" writes for the Payslips job, so the new conversation is a
+salary question as well, read only by those who look after salaries and the
+admin (`lateAskRoute()`). A Finance member whose payslip view is taken off
+is never reminded or shown it (audit F-129). Migration
+`20261222220000_late_salary_questions_climb_to_the_principal.sql`.
+
 **The setting** is the card "Late work moving up" in School set-up's
 Settings (`saveLateWorkStepDays()`, `app/actions/setup-settings.ts`): a whole
 number of school days from 1 to 5, an empty box for Rahat's 1.
 
-Built: the database (migration `20261128100000_late_work_moves_up.sql`), the
-items, "Ask" and the setting's card.
+Built: the database (migration `20261128100000_late_work_moves_up.sql`, and
+`20261222220000` for salary questions), the items, "Ask" and the setting's card.
 
 ## 4. Rahat's part
 

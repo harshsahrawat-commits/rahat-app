@@ -77998,7 +77998,7 @@
      "kind": "assign",
      "written": "/${school}/messages/${encodeURIComponent(result.id)}?sent=1",
      "pattern": "/*/messages/*",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:197",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:202",
      "from": "screen",
      "targets": [
       "/[school]/messages/[requestId]",
@@ -78011,7 +78011,7 @@
      "kind": "assign",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:221",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:226",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78022,7 +78022,7 @@
      "kind": "assign",
      "written": "/${school}/messages/new?child=${encodeURIComponent(c.id)}",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:226",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:231",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78033,7 +78033,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:182",
+     "at": "app/[school]/messages/new/page.tsx:184",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78044,7 +78044,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:212",
+     "at": "app/[school]/messages/new/page.tsx:214",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78055,7 +78055,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:250",
+     "at": "app/[school]/messages/new/page.tsx:252",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78066,7 +78066,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:291",
+     "at": "app/[school]/messages/new/page.tsx:293",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78077,7 +78077,7 @@
      "kind": "link",
      "written": "/${school}/messages/new",
      "pattern": "/*/messages/new",
-     "at": "app/[school]/messages/new/page.tsx:339",
+     "at": "app/[school]/messages/new/page.tsx:343",
      "from": "screen",
      "targets": [
       "/[school]/messages/new",
@@ -78088,7 +78088,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/new/page.tsx:368",
+     "at": "app/[school]/messages/new/page.tsx:372",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -78100,7 +78100,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:127",
+     "at": "app/[school]/messages/new/page.tsx:129",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78122,7 +78122,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:170",
+     "at": "app/[school]/messages/new/page.tsx:172",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78144,7 +78144,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:200",
+     "at": "app/[school]/messages/new/page.tsx:202",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78166,7 +78166,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:231",
+     "at": "app/[school]/messages/new/page.tsx:233",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78188,7 +78188,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:270",
+     "at": "app/[school]/messages/new/page.tsx:272",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78210,7 +78210,7 @@
      "written": "/${school}",
      "via": "back",
      "pattern": "/*",
-     "at": "app/[school]/messages/new/page.tsx:318",
+     "at": "app/[school]/messages/new/page.tsx:322",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -78700,12 +78700,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/new/page.tsx:108",
+     "at": "app/[school]/messages/new/page.tsx:110",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/new/page.tsx:107",
+     "at": "app/[school]/messages/new/page.tsx:109",
      "from": "screen"
     },
     {
@@ -79049,7 +79049,7 @@
    "api": [
     {
      "route": "/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:384",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:389",
      "from": "screen"
     },
     {
@@ -83830,7 +83830,7 @@
      "kind": "assign",
      "written": "/${school}/messages/${encodeURIComponent(result.requestId)}?sent=1",
      "pattern": "/*/messages/*",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:70",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:73",
      "from": "screen",
      "targets": [
       "/[school]/messages/[requestId]",
@@ -84624,17 +84624,17 @@
    "actions": [
     {
      "action": "pay-ask.sayPayNotReceived",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:26",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:28",
      "from": "screen"
     },
     {
      "action": "pay-ask.whomToAskAboutPay",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:26",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:28",
      "from": "screen"
     },
     {
      "action": "pay-ask.PayContact",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:26",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:28",
      "from": "screen"
     },
     {

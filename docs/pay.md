@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-21 at d221f3f
+verified: 2026-12-22 at 4c28c1f
 ---
 # Salaries
 
@@ -395,7 +395,18 @@ their bank account changed). What the screen showed ("department:<id>" or
 would go, and if that changed in between (another person, or Finance
 switched on or off, or Finance's last other member who can see payslips
 gone), nothing is sent
-and the screen shows the new one for Send to go again. The request then
+and the screen shows the new one for Send to go again. It is needed by the first school day on or after the day it is
+sent, a day Rahat sets and the person does not choose
+(`salary_question_needed_by()`, migration `20261222220000`), and the screen
+says so before Send: "If it isn't done by 22 December 2026, Rahat reminds
+them and then moves it up the line, as far as the principal, who sees your
+name and this title but not what you write." So a salary question nobody
+deals with turns late like any other work and climbs, as far as the
+principal, who sees one item, never its words (audit F-034, Harsh's pick (b)
+on 5 December 2026; [communication](communication.md), "Late work moves up
+the line"); it goes to Finance, and the principal is never asked to answer it
+(F-128 (a)). Late work stays open until it is done, declined or taken back,
+so it no longer closes itself after seven quiet days. The request then
 lives in Messages like any other ([communication.md](communication.md)), and
 the conversation opens on Send. The screen's key makes a second press, or a
 retry after a dropped answer, send one request. It is offered only on a
