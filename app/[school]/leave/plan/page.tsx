@@ -3,7 +3,7 @@
  * for one long leave (the school's length), Rahat's suggestion by the school's
  * rules of who takes each of her classes, who stands in as Class teacher of
  * her Section, and how many periods a week nobody is free for
- * (lib/leave/long-leave-plan.ts). Once LONG_LEAVE_PLAN is on, the plan is the
+ * (lib/leave/long-leave-plan.ts). Unless LONG_LEAVE_PLAN is off, the plan is the
  * one Rahat's model wrote, with who sets each paper, what each event needs and
  * who could hold their other duties (./RahatPart.tsx); the rules' plan shows
  * until it is written, when it failed and when it is out of date, and the page

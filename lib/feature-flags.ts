@@ -43,13 +43,14 @@ export function noteLinesEnabled(env: Env = process.env): boolean {
 
 /**
  * Rahat's own plan for a long leave, written by a model
- * (lib/leave/rahat-plan-writer.ts; the owner's answer F-279). OFF until the
- * owner has picked the model from its results on the made-up schools
- * (lib/leave/rahat-plan-bank.ts); then LONG_LEAVE_PLAN=on switches it on. Off,
- * the page shows the plan by the school's rules and nothing is sent anywhere.
+ * (lib/leave/rahat-plan-writer.ts; the owner's answer F-279). ON: the owner
+ * picked the model from its results on the made-up schools and asked for it to
+ * be switched on (22 December 2026). LONG_LEAVE_PLAN=off in the deployment's
+ * environment switches it off: the page then shows the plan by the school's
+ * rules and nothing is sent anywhere.
  */
 export function longLeavePlanEnabled(env: Env = process.env): boolean {
-  return env.LONG_LEAVE_PLAN?.trim().toLowerCase() === "on";
+  return env.LONG_LEAVE_PLAN?.trim().toLowerCase() !== "off";
 }
 
 // Cloudflare's published test site key that always passes (Turnstile docs,

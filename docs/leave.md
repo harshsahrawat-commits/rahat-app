@@ -1077,7 +1077,8 @@ tenant-isolation suite compares). A new length holds at once.
   Section the most periods a week and is Class teacher of no other Section,
   never the principal, and one person stands in for one Section only (Rahat
   has no co-class teacher: `docs/school-architecture.md`).
-- **Rahat's own plan** (audit F-279), off until `LONG_LEAVE_PLAN` is `on`.
+- **Rahat's own plan** (audit F-279), on since Harsh asked for it on 22
+  December 2026; `LONG_LEAVE_PLAN=off` in Vercel switches it off.
   Off, nothing is read for it or sent anywhere, and the page is the rules'
   plan alone. On, the first person to open a plan has Rahat write it
   (`app/api/leave/plan/route.ts`, a route so that Apply can be pressed while
@@ -1206,7 +1207,7 @@ tenant-isolation suite compares). A new length holds at once.
   Substitution page's other called-off substitutions (not by name: a lesson that only begins during her
   leave is handed over whole, so the lesson names the colleague by then).
 - **Kept in the database** (migration 20261224150000; written and
-  read only while `LONG_LEAVE_PLAN` is on): `long_leave_plans`, one row for each leave, holds
+  read only while Rahat's own plan is switched on): `long_leave_plans`, one row for each leave, holds
   the plan Rahat's model wrote, the model, a fingerprint of the facts it was
   made from, and whether one is being written now. `long_leaves_i_plan()`
   says who reads it: the admin and whoever approves her leave from her

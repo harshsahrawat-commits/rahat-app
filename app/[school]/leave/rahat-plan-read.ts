@@ -2,7 +2,7 @@
  * The reads behind Rahat's own plan for a long leave (docs/leave.md, "The
  * plan for a long leave"; lib/leave/rahat-plan.ts): what the plan is made
  * from besides the timetable, the plan as it is kept, and whether it still
- * holds. Used by ./plan-read.ts once LONG_LEAVE_PLAN is on.
+ * holds. Used by ./plan-read.ts unless LONG_LEAVE_PLAN is off.
  *
  * All of it as the signed-in person: the calendar, responsibilities and
  * departments are read by all staff; the kept plan and her classes' tests

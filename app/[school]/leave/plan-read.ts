@@ -15,7 +15,7 @@
  * colleagues, never the kind of leave or her note (the owner's follow-up A of
  * 17 November 2026), so this file reads no staff_leaves row at all.
  * Lessons, teaching groups, Class teachers, covers and bell times are read by
- * all staff. Once LONG_LEAVE_PLAN is on, the plan is Rahat's own where it has
+ * all staff. Unless LONG_LEAVE_PLAN is off, the plan is Rahat's own where it has
  * written one that still holds (./rahat-plan-read.ts), else the one by rules.
  *
  * Server-only. A failed read throws (readData), so a page never shows "nobody

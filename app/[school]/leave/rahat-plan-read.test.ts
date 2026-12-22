@@ -233,7 +233,7 @@ describe("what Rahat's model is given about Mrs Sharma's leave", () => {
 
 describe("the kept plan on the page", () => {
   it("switched off, the page is today's: the plan by the school's rules, and the kept plan is never read", async () => {
-    vi.stubEnv("LONG_LEAVE_PLAN", "");
+    vi.stubEnv("LONG_LEAVE_PLAN", "off");
     const a = actor(await row());
     const page = await readLongLeavePlan(a, SHARMA, TODAY, CALENDARS);
     expect(page).not.toHaveProperty("rahat");

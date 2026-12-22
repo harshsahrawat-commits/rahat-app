@@ -31,6 +31,9 @@ function actor(responses: MockResponses) {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  // The plan by the school's rules; Rahat's own is ./rahat-plan-read.test.ts.
+  vi.stubEnv("LONG_LEAVE_PLAN", "off");
+  return () => vi.unstubAllEnvs();
 });
 
 describe("the long leaves the person sees a plan for", () => {

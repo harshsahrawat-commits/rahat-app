@@ -99,7 +99,7 @@ describe("writing Rahat's plan for a long leave", () => {
   it("switched off, or with an address that names no leave, it does nothing at all", async () => {
     const rpcs = setup();
     expect(await writeLongLeavePlan("sunrise", { staffId: "x", startsOn: "2027-01-04" })).toEqual({ ok: false, error: E.tryAgain });
-    vi.stubEnv("LONG_LEAVE_PLAN", "");
+    vi.stubEnv("LONG_LEAVE_PLAN", "off");
     expect(await writeLongLeavePlan("sunrise", INPUT)).toEqual({ ok: false, error: E.tryAgain });
     expect(mockStaffForAction).not.toHaveBeenCalled();
     expect(rpcs()).toEqual([]);
