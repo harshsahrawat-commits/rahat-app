@@ -913,7 +913,7 @@ describe("a Section the teacher named when they asked to enter its attendance or
     expect(done.card?.proposal).toMatchObject({ marks: [{ studentId: DIYA_NAIR.id }] });
   });
 
-  it("takes roll 4 and then roll 5 of 4-A on the marks card when the teacher said \"Enter Unit Test 2 marks for 4-A\", then \"roll 4 18\", then \"roll 5 20\", though their 4-B group has a roll 4 and a roll 5 too", async () => {
+  it("takes roll 4 and then roll 5 of 4-A on the marks card when the teacher said \"Enter Unit Test 2 marks for 4-A\", then \"roll 4 18\", then \"roll 5 20\", or \"Diya 18\", though their 4-B group has a roll 4, a roll 5 and a Diya too", async () => {
     const reads = marksReads([NEHA, ARJUN, DIYA_NAIR], [SWETA_RAO, KABIR, DIYA_RAO]);
     const first = await saveMarks(reads, [{ child: "roll 4", mark: "18" }], chat([say("Enter Unit Test 2 marks for 4-A"), say("roll 4 18")], "What are the marks for 4-A?"));
     expect(first.card?.proposal).toMatchObject({ marks: [{ studentId: NEHA.id }] });
@@ -923,6 +923,9 @@ describe("a Section the teacher named when they asked to enter its attendance or
     }
     const diya = await saveMarks(reads, [{ child: "Diya", mark: "22" }], chat([say("Enter Unit Test 2 marks for 4-A"), say("roll 4 18"), say("Diya 22")]));
     expect(diya.card?.proposal).toMatchObject({ marks: [{ studentId: DIYA_NAIR.id }] });
+    // The issue's own sentence: "Diya 18" straight after the request, with a Diya in each Section.
+    const diyaFirst = await saveMarks(reads, [{ child: "Diya", mark: "18" }], chat([say("Enter Unit Test 2 marks for 4-A"), say("Diya 18")], "What are the marks for 4-A?"));
+    expect(diyaFirst.card?.proposal).toMatchObject({ marks: [{ studentId: DIYA_NAIR.id }] });
   });
 
   it("still asks which child when the teacher's earlier message about 4-A was a question or a request to see it, named 4-B too, a new request came after it, or Rahat then spoke of 4-B", async () => {
