@@ -219,6 +219,7 @@ const SHORT = {
   "/[school]/staff": "People",
   "/[school]/staff/[staffId]": "A staff member's page",
   "/[school]/admin/clubs": "Clubs, houses and teams",
+  "/[school]/admin/clubs/houses": "Give houses",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },

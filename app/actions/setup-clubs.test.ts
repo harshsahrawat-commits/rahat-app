@@ -20,7 +20,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { addStudentGroup, changeStudentGroup, closeStudentGroup, reopenStudentGroup } from "./setup-clubs";
+import { addStudentGroup, changeStudentGroup, closeStudentGroup, reopenStudentGroup, saveHouses } from "./setup-clubs";
 
 const E = clubsCopy().errors;
 const SCHOOL = "school-1";
@@ -190,5 +190,94 @@ describe("closing one and opening it again", () => {
       error: "Your school already has a team with that name.",
       field: "name",
     });
+  });
+});
+
+describe("giving a Section its houses", () => {
+  const AARAV = id(11);
+  const MEERA = id(12);
+  const KABIR = id(13);
+  const NILGIRI = id(4);
+  const rpcOf = (supabase: ReturnType<typeof setup>) => supabase.callsFor("rpc.change_student_group_children").map((c) => c.args[0]);
+  const save = { "rpc.change_student_group_children": { data: { joined: 2, left: 1 } } };
+
+  it("saves Meera in Udaigiri, Kabir in Nilgiri and Aarav in none, all in one save, for this school", async () => {
+    const supabase = setup({ ...save, "student_group_members.select": { data: [{ student_id: AARAV, group_id: UDAIGIRI }] } });
+    const chosen = [
+      { student: MEERA, house: UDAIGIRI },
+      { student: KABIR, house: NILGIRI },
+      { student: AARAV, house: null },
+    ];
+    expect(await saveHouses("sunrise", chosen)).toEqual({ ok: true, changed: 3 });
+    expect(rpcOf(supabase)).toEqual([
+      {
+        p_school: SCHOOL,
+        p_changes: [
+          { group: UDAIGIRI, student: MEERA, joins: true },
+          { group: NILGIRI, student: KABIR, joins: true },
+          { group: UDAIGIRI, student: AARAV, joins: false },
+        ],
+      },
+    ]);
+    // Only the children who leave are looked up, and only their houses that have not ended: a club is never touched.
+    const read = supabase.callsFor("student_group_members");
+    expect(read.filter((c) => c.method === "in").map((c) => c.args)).toEqual([["student_id", [AARAV]]]);
+    expect(read.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", SCHOOL], ["student_groups.kind", "house"]]);
+    expect(read.filter((c) => c.method === "or").map((c) => c.args)).toEqual([["valid_to.is.null,valid_to.gte.2026-12-22"]]);
+    // The page loads itself afresh; a redraw first would show the next Section for a moment.
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+    // The database writes the ledger's line for each house itself.
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing about places when nobody leaves, and saves nothing when a child who leaves has no house any more", async () => {
+    const joins = setup(save);
+    await saveHouses("sunrise", [{ student: MEERA, house: UDAIGIRI }]);
+    expect(joins.callsFor("student_group_members")).toEqual([]);
+
+    const gone = setup({ ...save, "student_group_members.select": { data: [] } });
+    expect(await saveHouses("sunrise", [{ student: AARAV, house: null }])).toEqual({ ok: true, changed: 0 });
+    expect(rpcOf(gone)).toEqual([]);
+  });
+
+  it("turns away an empty save, the same child twice, a made-up child or house, and more than 200 children", async () => {
+    const supabase = setup(save);
+    for (const bad of [
+      [],
+      null,
+      [{ student: MEERA, house: UDAIGIRI }, { student: MEERA, house: NILGIRI }],
+      [{ student: "meera", house: UDAIGIRI }],
+      [{ student: MEERA, house: "udaigiri" }],
+      [{ student: MEERA }],
+      Array.from({ length: 201 }, (_, i) => ({ student: id(1000 + i), house: UDAIGIRI })),
+    ]) {
+      expect(await saveHouses("sunrise", bad as never)).toEqual({ ok: false, error: E.gone });
+    }
+    expect(rpcOf(supabase)).toEqual([]);
+  });
+
+  it("is the admin's alone", async () => {
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveHouses("sunrise", [{ student: MEERA, house: UDAIGIRI }])).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+
+  it("says why the database refused: a house closed meanwhile, a child who has left, someone no longer the admin", async () => {
+    const one = [{ student: MEERA, house: UDAIGIRI }];
+    const refused = async (error: Record<string, string>) => {
+      setup({ "rpc.change_student_group_children": { error } });
+      return saveHouses("sunrise", one);
+    };
+    expect(await refused({ code: "23514", hint: "student_group_closed" })).toEqual({ ok: false, error: "One of these houses is closed now. Reload the page." });
+    expect(await refused({ code: "23514", hint: "student_group_gone" })).toEqual({ ok: false, error: E.gone });
+    expect(await refused({ code: "23514", hint: "student_group_child_gone" })).toEqual({ ok: false, error: "One of these children has left the school. Reload the page." });
+    expect(await refused({ code: "42501", hint: "student_group_not_yours" })).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(await refused({ code: "08006" })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("a failed read of the places saves nothing", async () => {
+    const supabase = setup({ ...save, "student_group_members.select": { error: { message: "down" } } });
+    expect(await saveHouses("sunrise", [{ student: AARAV, house: null }])).toEqual({ ok: false, error: COULDNT_REACH });
+    expect(rpcOf(supabase)).toEqual([]);
   });
 });
