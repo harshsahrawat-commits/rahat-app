@@ -38,6 +38,8 @@ import { useSetupAction } from "../ui/useSetupAction";
 import { staffCopy, type StaffCopy } from "./copy";
 import LeavingPreview from "./LeavingPreview";
 import type { KindOption } from "./options";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type StaffView = {
   id: string;
@@ -134,7 +136,7 @@ export default function StaffManager({
 
   function left(message: string) {
     setAnnounce(message);
-    heading.current?.focus();
+    focusAfterDelete(heading.current);
   }
 
   return (
@@ -350,13 +352,12 @@ export function StaffRow({
               }
             />
           ) : null}
-          <ConfirmRemove
+          <ConfirmDelete
+            verb="remove"
             label={copy.list.remove}
             ariaLabel={copy.list.removeAria(person.name)}
-            question={copy.list.removeQuestion(person.name)}
-            confirmLabel={copy.list.removeConfirm}
-            pendingLabel={copy.list.removing}
-            cancelLabel={copy.list.cancel}
+            what={copy.list.removeWhat(person.name)}
+            note={copy.list.removeNote}
             pending={remove.pending}
             error={remove.error}
             onConfirm={() =>

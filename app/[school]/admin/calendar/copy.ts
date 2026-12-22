@@ -86,9 +86,8 @@ export function calendarCopy(t: Terms) {
       changeHeading: (name: string) => `Change ${name}`,
       remove: "Remove",
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (name: string) => `This takes ${name} off the calendar. Rahat keeps a record that it was there.`,
-      removeConfirm: "Remove",
-      removing: "Removing…",
+      removeWhat: (name: string) => `${name} from the calendar`,
+      removeNote: "Rahat keeps a record that it was there.",
       removed: (name: string) => `${name} removed.`,
     },
     form: {

@@ -1892,7 +1892,7 @@
      "label": "Done / Not done",
      "does": "Marks a promise done, or not done, in a card's whole list or the search results",
      "calls": "app/actions/memory.markCommitmentDone",
-     "at": "components/memory/NoteItem.tsx:166"
+     "at": "components/memory/NoteItem.tsx:167"
     },
     {
      "label": "Done (on a card in Promises)",
@@ -1910,19 +1910,19 @@
      "label": "Correct (then 'Save correction')",
      "does": "A new version of the note; the old wording stays, dated",
      "calls": "app/actions/memory.saveMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:171"
+     "at": "components/memory/NoteItem.tsx:172"
     },
     {
      "label": "Mark outdated / True again",
      "does": "Closes a note from today, or opens it again",
      "calls": "app/actions/memory.closeMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:176"
+     "at": "components/memory/NoteItem.tsx:177"
     },
     {
      "label": "Delete (then 'Delete forever')",
      "does": "Deletes one of the person's own notes for good, every version, in Rahat and in Supermemory",
      "calls": "app/actions/memory.forgetMemoryEntry",
-     "at": "components/memory/NoteItem.tsx:189"
+     "at": "components/memory/NoteItem.tsx:190"
     },
     {
      "label": "Add (how you like to work)",
@@ -1942,7 +1942,7 @@
      "label": "Clear",
      "to": "/[school]/memory",
      "when": "Something is searched, or what is no longer true is shown",
-     "at": "app/[school]/memory/MemoryFilterForm.tsx:36"
+     "at": "app/[school]/memory/MemoryFilterForm.tsx:37"
     },
     {
      "label": "Show more / Show older",
@@ -3309,43 +3309,43 @@
      "label": "Returned, then Confirm",
      "does": "Marks a cheque, draft, UPI, bank or card payment returned by the bank on a day, and prints the cancellation that replaces its receipt; those months are owed again",
      "calls": "cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:413"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:416"
     },
     {
      "label": "Cancel, then Confirm",
      "does": "Cancels a payment recorded in error, with the reason, and prints the cancellation that replaces its receipt",
      "calls": "cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:432"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:435"
     },
     {
      "label": "Print again",
      "does": "Prints a receipt or cancellation whose printing failed, ten minutes on, under a new number",
      "calls": "printFeeReceiptAgain",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:387"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:390"
     },
     {
      "label": "Show family",
      "does": "Shows a printed receipt or cancellation to the family when showing it failed after printing, so it reaches their Documents",
      "calls": "showFeeIssueToFamily",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:398"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:401"
     },
     {
      "label": "Add (a choice)",
      "does": "Puts the child on a choice of a head from a month, until a month or open",
      "calls": "addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:222"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:224"
     },
     {
      "label": "Add (a concession)",
      "does": "Gives the child a concession from a month, until a month or open",
      "calls": "addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:275"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:278"
     },
     {
      "label": "Remove",
      "does": "Takes a choice or a concession away",
      "calls": "removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:207"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:208"
     }
    ],
    "leadsTo": [
@@ -3353,13 +3353,13 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:152"
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:153"
     },
     {
      "label": "A receipt's or cancellation's number (in 'Payments')",
      "to": null,
      "when": "Once it is printed",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:65",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:66",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
@@ -3385,6 +3385,12 @@
      "to": "/[school]/fees/children/[studentId]",
      "when": "after a payment, a cancellation or Print again",
      "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again after a Remove, once it is confirmed",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": "after a removal",
+     "at": "components/app/ConfirmDeleteSave.tsx:42"
     }
    ],
    "access": [
@@ -3404,7 +3410,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything. A child of another school is not found.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:114",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:115",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3417,7 +3423,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:115",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:116",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3544,25 +3550,25 @@
      "label": "Start plan",
      "does": "Starts the current session's plan with how concessions count",
      "calls": "startFeePlan",
-     "at": "app/[school]/fees/plan/page.tsx:114"
+     "at": "app/[school]/fees/plan/page.tsx:116"
     },
     {
      "label": "Add head",
      "does": "Adds a fee head to the plan",
      "calls": "addFeeHead",
-     "at": "app/[school]/fees/plan/page.tsx:255"
+     "at": "app/[school]/fees/plan/page.tsx:264"
     },
     {
      "label": "Save amounts",
      "does": "Saves a head's amount for each Class; an empty box takes that Class's amount away",
      "calls": "saveClassAmounts",
-     "at": "app/[school]/fees/plan/page.tsx:186"
+     "at": "app/[school]/fees/plan/page.tsx:194"
     },
     {
      "label": "Add concession",
      "does": "Adds a concession with the heads it reduces",
      "calls": "addFeeConcession",
-     "at": "app/[school]/fees/plan/page.tsx:338"
+     "at": "app/[school]/fees/plan/page.tsx:353"
     }
    ],
    "leadsTo": [
@@ -3570,13 +3576,19 @@
      "label": "\u2190 Fees",
      "to": "/[school]/fees",
      "when": null,
-     "at": "app/[school]/fees/plan/page.tsx:61"
+     "at": "app/[school]/fees/plan/page.tsx:63"
     },
     {
      "label": "Opens this page again after every save, with 'Saved.' or the refusal",
      "to": "/[school]/fees/plan",
      "when": "after a save",
      "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again after a Remove or Delete forever, once it is confirmed",
+     "to": "/[school]/fees/plan",
+     "when": "after a removal",
+     "at": "components/app/ConfirmDeleteSave.tsx:42"
     }
    ],
    "access": [
@@ -3596,7 +3608,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
-     "at": "app/[school]/fees/plan/page.tsx:50",
+     "at": "app/[school]/fees/plan/page.tsx:52",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -3609,7 +3621,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/plan/page.tsx:51",
+     "at": "app/[school]/fees/plan/page.tsx:53",
      "text": "if (!actor) notFound();"
     },
     {
@@ -4270,7 +4282,7 @@
     "During the person's first month (fewer than 20 days on which they opened Rahat) with nothing noticed yet: only 'Rahat is learning how you use it; nothing changes for about a month.'",
     "'What Rahat changed for you': each change in force, oldest first, with why, such as '8-B register in your Quick links' and 'You open it most mornings', each with 'Undo'; 'Nothing yet.' when there are none",
     "'What Rahat has noticed': one line on what Rahat records (which page, when, and which class, child or application; never what you typed), then each habit in words, such as 'Most Tuesdays around 9 am, you open 7-C register', each with 'Forget this'",
-    "'Turn it off': 'Stop arranging' (puts everything back and keeps what was noticed) and 'Forget everything' (asks first: 'Forget everything Rahat noticed? This can't be undone.'), each with what it does",
+    "'Turn it off': 'Stop arranging' (puts everything back and keeps what was noticed) and 'Forget everything' (asks first: 'You are about to delete everything Rahat noticed. This can't be undone. Do you still want to delete it?' with Cancel and 'Forget everything'), each with what it does",
     "Once either is on, 'Turned off' with what it means, and 'Start arranging'"
    ],
    "actions": [
@@ -4278,31 +4290,31 @@
      "label": "Undo",
      "does": "Ends that one change; a suggested page stays away four weeks",
      "calls": "app/api/habits/put-back (put_it_back)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:78"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:79"
     },
     {
      "label": "Forget this",
-     "does": "Takes that habit out of every summary kept for the person and ends what rests on it; the visits stay for Recent",
+     "does": "Asks first ('You are about to delete one thing Rahat noticed.', the habit's words, 'This can't be undone. Do you still want to delete it?', with Cancel and 'Forget this'), then takes that habit out of every summary kept for the person and ends what rests on it; the visits stay for Recent",
      "calls": "app/api/habits/arrangement (forget_habit)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:99"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:100"
     },
     {
      "label": "Stop arranging",
      "does": "Puts back everything Rahat changed and changes nothing more; Rahat keeps what it noticed",
      "calls": "app/api/habits/arrangement (stop_changing_my_screens)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:139"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:140"
     },
     {
      "label": "Forget everything",
      "does": "After the question, removes every visit, summary and change for the person, stops recording, and keeps the pages they pinned themselves",
      "calls": "app/api/habits/arrangement (forget_everything)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:153"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:154"
     },
     {
      "label": "Start arranging",
      "does": "Ends either exit; after 'Forget everything' Rahat learns again from the next visit, with a new month",
      "calls": "app/api/habits/arrangement (start_arranging_again)",
-     "at": "app/[school]/me/habits/HabitsControls.tsx:127"
+     "at": "app/[school]/me/habits/HabitsControls.tsx:128"
     }
    ],
    "leadsTo": [
@@ -5305,7 +5317,7 @@
      "at": "app/[school]/admin/classes/ClassForm.tsx:118"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, removes a Class that has no Sections in any session, with the subjects set for it, then returns to the list",
      "calls": "app/actions/setup-classes.removeClass",
      "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:231"
@@ -5314,19 +5326,19 @@
      "label": "Add Section",
      "does": "Adds a Section to this Class in the shown session; when asked, first names the Class's only unnamed Section",
      "calls": "app/actions/setup-classes.addSection",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:537"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:531"
     },
     {
      "label": "Edit, then Save (a Section)",
      "does": "Changes a Section's name and capacity",
      "calls": "app/actions/setup-classes.updateSection",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:536"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:530"
     },
     {
-     "label": "Remove, then Remove (a Section)",
+     "label": "Remove, then Delete (a Section)",
      "does": "After asking, removes a Section from the session; refused if it holds records",
      "calls": "app/actions/setup-classes.removeSection",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:414"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:408"
     }
    ],
    "leadsTo": [
@@ -5340,7 +5352,7 @@
      "label": "Add your session first.",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:110"
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:112"
     },
     {
      "label": "Session pill",
@@ -5551,34 +5563,34 @@
      "label": "Add session",
      "does": "Adds the school's first academic session with its name and dates",
      "calls": "app/actions/setup-sessions.addSession",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:78"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:80"
     },
     {
      "label": "Add session",
      "does": "Opens the form for another session",
      "calls": null,
-     "at": "app/[school]/admin/session/SessionsManager.tsx:127"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:129"
     },
     {
      "label": "Add session",
      "does": "Adds another session; its dates may not overlap another session's",
      "calls": "app/actions/setup-sessions.addSession",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:118"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:120"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a session's name and dates; refused if a term, or children's places, attendance or tests, would fall outside the new dates",
      "calls": "app/actions/setup-sessions.updateSession",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:220"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:222"
     },
     {
      "label": "Make current",
      "does": "Makes this session the school's current one",
      "calls": "app/actions/setup-sessions.makeSessionCurrent",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:247"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:249"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, removes a session that is not current and has no Sections, with its terms (and, as the question says, the subjects set for its Classes)",
      "calls": "app/actions/setup-sessions.removeSession",
      "at": "app/[school]/admin/session/SessionsManager.tsx:277"
@@ -5596,10 +5608,10 @@
      "at": "app/[school]/admin/session/SessionsManager.tsx:377"
     },
     {
-     "label": "Remove, then Remove (a term)",
+     "label": "Remove, then Delete (a term)",
      "does": "After asking, removes a term from its session",
      "calls": "app/actions/setup-sessions.removeTerm",
-     "at": "app/[school]/admin/session/SessionsManager.tsx:410"
+     "at": "app/[school]/admin/session/SessionsManager.tsx:407"
     }
    ],
    "leadsTo": [
@@ -5775,32 +5787,32 @@
     "'Set rule' (under Board's rule) or 'Add rule' (under School's own rule), or Change and Remove for a rule there, opens a form under the row: Least attendance (%), Counted to (optional, inside the school year), Close (school days, 5 to start) and Source (optional), with 'Save rule' and Cancel",
     "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters",
     "A line below its board's saves and is pointed out beside it: 'CBSE asks for 75% in Class 10, so this line is below the board's.' (Classes 10 and 12 at a CBSE school), or 'The Board's rule for this Class is 80%, so this line is below the board's.' (a school's own line under the Board's rule recorded beside it)",
-    "Remove asks first: 'Remove the Board's rule for Class X? Rahat keeps it on record as removed.' with 'Remove rule' and Cancel; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
+    "Remove asks first: 'You are about to delete the Board's rule for Class X. Rahat keeps it on record as removed. Do you still want to delete it?' with Cancel and Delete; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
    ],
    "actions": [
     {
      "label": "Save rule",
      "does": "Sets the Class's rule of that kind for the school year, replacing the one before, which is kept as removed",
      "calls": "app/actions/setup-attendance-rules.saveAttendanceRule",
-     "at": "app/[school]/admin/attendance/RulesManager.tsx:252"
+     "at": "app/[school]/admin/attendance/RulesManager.tsx:251"
     },
     {
-     "label": "Remove, then Remove rule",
+     "label": "Remove, then Delete",
      "does": "After asking, takes the rule away; it is kept as removed, with every warning sent under it",
      "calls": "app/actions/setup-attendance-rules.removeAttendanceRule",
-     "at": "app/[school]/admin/attendance/RulesManager.tsx:146"
+     "at": "app/[school]/admin/attendance/RulesManager.tsx:145"
     },
     {
      "label": "Use CBSE / Use again",
      "does": "Opens the form filled with CBSE's rule or last school year's rule; nothing is saved until Save rule",
      "calls": null,
-     "at": "app/[school]/admin/attendance/RulesManager.tsx:161"
+     "at": "app/[school]/admin/attendance/RulesManager.tsx:160"
     },
     {
      "label": "Set rule / Add rule / Change",
      "does": "Opens the form under the Class's row",
      "calls": null,
-     "at": "app/[school]/admin/attendance/RulesManager.tsx:168"
+     "at": "app/[school]/admin/attendance/RulesManager.tsx:167"
     }
    ],
    "leadsTo": [
@@ -6051,67 +6063,67 @@
      "label": "Start calendar",
      "does": "Saves the school's Saturdays for the session, which starts its calendar (save_calendar_week)",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:127"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:129"
     },
     {
      "label": "Change, then Save (the school's Saturdays)",
      "does": "Changes the school's Saturdays; the week before is kept as history",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:191"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:193"
     },
     {
      "label": "Set Saturdays, then Save",
      "does": "Gives one Class Saturdays of its own, such as none for pre-primary",
      "calls": "app/actions/setup-calendar.saveCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:294"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:298"
     },
     {
      "label": "Follow school, then Follow school",
      "does": "After asking, the Class follows the school's Saturdays again",
      "calls": "app/actions/setup-calendar.removeCalendarWeek",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:263"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:267"
     },
     {
      "label": "Add day",
      "does": "Opens the form for a day",
      "calls": null,
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:438"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:442"
     },
     {
      "label": "Add day / Save",
      "does": "Adds a day, or saves a change to one as a new row that names the one it replaces (save_calendar_days)",
      "calls": "app/actions/setup-calendar.saveCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:466"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:470"
     },
     {
      "label": "Change",
      "does": "Opens the form for that day, filled in",
      "calls": null,
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:582"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:586"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, takes the day off the calendar; Rahat keeps a record that it was there",
      "calls": "app/actions/setup-calendar.removeCalendarDay",
-     "at": "app/[school]/admin/calendar/CalendarManager.tsx:594"
+     "at": "app/[school]/admin/calendar/CalendarManager.tsx:598"
     },
     {
      "label": "Tell them",
      "does": "Keeps the sentence as an announcement of that day (announce_calendar_change), which reaches every member of staff and the families of the day's Classes under For your information",
      "calls": "app/actions/setup-calendar.announceCalendarChange",
-     "at": "app/[school]/admin/calendar/TellPanel.tsx:65"
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:67"
     },
     {
      "label": "No, thanks",
      "does": "Closes the question; the change stays in the calendar and nobody is told",
      "calls": null,
-     "at": "app/[school]/admin/calendar/TellPanel.tsx:70"
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:72"
     },
     {
      "label": "Close (once told)",
      "does": "Closes the line that says they were told",
      "calls": null,
-     "at": "app/[school]/admin/calendar/TellPanel.tsx:45"
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:47"
     }
    ],
    "leadsTo": [
@@ -6313,55 +6325,55 @@
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:236"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:237"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:170"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:171"
     },
     {
      "label": "Also rename \u2026 (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:363"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:364"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:315"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:316"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:414"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:415"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:480"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:481"
     },
     {
      "label": "Remove",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:501"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:503"
     },
     {
      "label": "Save (Who parents can write to)",
      "does": "Saves whom parents may start a message to, which their New message's address book follows",
      "calls": "app/actions/setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:567"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:569"
     },
     {
      "label": "Save (Teachers' answers given again)",
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:634"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:637"
     }
    ],
    "leadsTo": [
@@ -7934,19 +7946,19 @@
      "label": "Edit, then Save",
      "does": "Changes a person's name, kind of account, post title, joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:410"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:411"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:322"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:324"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:342"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:344"
     }
    ],
    "leadsTo": [
@@ -7960,7 +7972,7 @@
      "label": "A person's name (the staff list)",
      "to": "/[school]/admin/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:250"
     },
     {
      "label": "Overview (side menu)",
@@ -8333,7 +8345,7 @@
      "label": "Add title",
      "does": "Adds a post title to the school's list",
      "calls": "app/actions/setup-staff.addDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:139"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:141"
     },
     {
      "label": "Rename, then Save",
@@ -8345,13 +8357,13 @@
      "label": "Stop using",
      "does": "Stops offering a post title for new staff; people who hold it keep it",
      "calls": "app/actions/setup-staff.archiveDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:252"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:254"
     },
     {
-     "label": "Remove, then Remove (a post title)",
+     "label": "Remove, then Delete (a post title)",
      "does": "After asking, removes a post title the school added that nobody holds",
      "calls": "app/actions/setup-staff.removeDesignation",
-     "at": "app/[school]/admin/staff/DesignationsManager.tsx:269"
+     "at": "app/[school]/admin/staff/DesignationsManager.tsx:271"
     },
     {
      "label": "Use again (a post title)",
@@ -8360,7 +8372,7 @@
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:391"
     },
     {
-     "label": "Remove, then Remove (a post title no longer used)",
+     "label": "Remove, then Delete (a post title no longer used)",
      "does": "After asking, removes a post title the school added that nobody holds from the No longer used list",
      "calls": "app/actions/setup-staff.removeDesignation",
      "at": "app/[school]/admin/staff/DesignationsManager.tsx:408"
@@ -8739,31 +8751,31 @@
      "label": "Assign (Other responsibilities)",
      "does": "Gives a person one of the school's responsibilities from a date, optionally for a Section, a Class or a subject",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:210"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:212"
     },
     {
      "label": "Ends on, then End it (Other responsibilities)",
      "does": "Ends a responsibility on a chosen date; the record stays under Earlier",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:123"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:125"
     },
     {
      "label": "Add responsibility",
      "does": "Adds a responsibility, such as Head of department, to the school's list",
      "calls": "app/actions/setup-responsibilities.addResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:357"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:359"
     },
     {
-     "label": "Remove, then Remove (a responsibility)",
+     "label": "Remove, then Delete (a responsibility)",
      "does": "After asking, removes a responsibility the school added that nobody has ever held",
      "calls": "app/actions/setup-responsibilities.removeResponsibilityKind",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:428"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:430"
     },
     {
      "label": "Stop using / Use again (a responsibility)",
      "does": "Stops giving one of Rahat's usual responsibilities, which stays on everyone who held it, or puts it back in use",
      "calls": "app/actions/setup-responsibilities.setResponsibilityKindInUse",
-     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:442"
+     "at": "app/[school]/admin/staff/ResponsibilitiesManager.tsx:444"
     }
    ],
    "leadsTo": [
@@ -8956,79 +8968,79 @@
      "label": "Put in",
      "does": "Puts a member of staff in the department from a day",
      "calls": "app/actions/setup-departments.addDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:382"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:383"
     },
     {
      "label": "Make head / Remove head",
      "does": "Names the department's head, one at a time, or takes it off",
      "calls": "app/actions/setup-departments.setDepartmentHead",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:303"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:305"
     },
     {
      "label": "Ends on, then End it",
      "does": "Ends a person's place on its last day; refused when that would leave a switched-on department with nobody",
      "calls": "app/actions/setup-departments.endDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:319"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:321"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes a place put in by mistake that has not yet begun",
      "calls": "app/actions/setup-departments.removeDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:333"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:335"
     },
     {
      "label": "Switch on",
      "does": "Switches the department on, once someone is in it for every day ahead",
      "calls": "app/actions/setup-departments.switchDepartmentOn",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:470"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:471"
     },
     {
      "label": "Switch off / Redirect work, then Switch off or Save",
      "does": "Switches the department off naming the department that is on to take its work, or changes where an off department's work goes; never the Office",
      "calls": "app/actions/setup-departments.switchDepartmentOff",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:521"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:522"
     },
     {
      "label": "Rename, then Save",
      "does": "Renames the department or changes what it is for; Rahat's own keep their key",
      "calls": "app/actions/setup-departments.changeDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:607"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:608"
     },
     {
      "label": "Give job",
      "does": "Gives a person a named job of their own department",
      "calls": "app/actions/setup-departments.giveDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:683"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:684"
     },
     {
      "label": "Take back",
      "does": "Takes a named job back from a person",
      "calls": "app/actions/setup-departments.takeBackDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:741"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:742"
     },
     {
      "label": "Rename (a named job), then Save",
      "does": "Renames a named job; Rahat's own keep their key",
      "calls": "app/actions/setup-departments.renameDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:812"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:813"
     },
     {
      "label": "Stop using, then Stop using",
      "does": "After asking, stops using one of the school's own named jobs, and whoever held it no longer does; never Rahat's own",
      "calls": "app/actions/setup-departments.retireDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:864"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:866"
     },
     {
      "label": "Add (a job of your own)",
      "does": "Adds a named job of the school's own to the department",
      "calls": "app/actions/setup-departments.addDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:893"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:895"
     },
     {
      "label": "Add (a department)",
      "does": "Adds a department of the school's own, switched off, last in the list",
      "calls": "app/actions/setup-departments.addDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:943"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:945"
     }
    ],
    "leadsTo": [
@@ -9224,19 +9236,19 @@
      "label": "Edit, then Save",
      "does": "Changes the person's name, kind of account, post title (this kind's or the school's own), joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:410"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:411"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "Ends every sign-in the person has",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:322"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:324"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes the person from the school's staff and goes back to Staff",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:342"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:344"
     },
     {
      "label": "Add teaching",
@@ -9329,7 +9341,7 @@
      "label": "The person's name",
      "to": "/[school]/admin/staff/[staffId]",
      "when": "Never here: the row shared with the Staff list makes the name a link only on the list; on this page it is plain text",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:250"
     },
     {
      "label": "Open handover",
@@ -9438,7 +9450,7 @@
      "label": "Add subjects",
      "does": "Adds several subjects at once; names already on the list, or under Not offered, are reported instead of added",
      "calls": "app/actions/setup-subjects.addSubjects",
-     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:145"
+     "at": "app/[school]/admin/subjects/SubjectsManager.tsx:147"
     },
     {
      "label": "Edit, then Save",
@@ -9447,7 +9459,7 @@
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:351"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, removes a subject taught in no Class in any session",
      "calls": "app/actions/setup-subjects.removeSubject",
      "at": "app/[school]/admin/subjects/SubjectsManager.tsx:292"
@@ -10179,37 +10191,37 @@
      "label": "Add period",
      "does": "Adds a period with its name and times to the shown session; one period may end as the next begins, but none may overlap",
      "calls": "app/actions/setup-timetable.addPeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:138"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:140"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a period's name and times in place, with the same overlap check",
      "calls": "app/actions/setup-timetable.updatePeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:189"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:191"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, removes a period; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removePeriod",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:230"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:229"
     },
     {
      "label": "Add room",
      "does": "Adds a room or lab the school's lessons can name",
      "calls": "app/actions/setup-timetable.addRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:407"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:406"
     },
     {
      "label": "Edit, then Save (a room)",
      "does": "Renames a room",
      "calls": "app/actions/setup-timetable.renameRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:446"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:445"
     },
     {
-     "label": "Remove, then Remove (a room)",
+     "label": "Remove, then Delete (a room)",
      "does": "After asking, removes a room; refused while lessons are timetabled in it",
      "calls": "app/actions/setup-timetable.removeRoom",
-     "at": "app/[school]/admin/timetable/TimetableManager.tsx:476"
+     "at": "app/[school]/admin/timetable/TimetableManager.tsx:472"
     },
     {
      "label": "Download template",
@@ -10448,19 +10460,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:236"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:238"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:306"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:308"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:349"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:348"
     }
    ],
    "leadsTo": [
@@ -10482,7 +10494,7 @@
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "nothing is taught to the Section",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222",
      "toNote": "/[school]/admin/teaching?session=<id>"
     },
     {
@@ -10955,19 +10967,19 @@
      "label": "Add lesson",
      "does": "Adds a lesson in the chosen period and day from today (or the session's first day): a subject taught to the Section, its teacher and maybe a room",
      "calls": "app/actions/setup-lessons.addLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:236"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:238"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a lesson's teacher or room; a lesson already taught ends yesterday and the changed one starts today, so the week as it was stays on record",
      "calls": "app/actions/setup-lessons.changeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:306"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:308"
     },
     {
-     "label": "Remove, then Remove",
+     "label": "Remove, then Delete",
      "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:349"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:348"
     }
    ],
    "leadsTo": [
@@ -10989,7 +11001,7 @@
      "label": "Go to Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "Never here: the link is the admin's, and the Timetable in Charge's page leaves it out",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220"
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222"
     },
     {
      "label": "automatic redirect",
@@ -11353,13 +11365,13 @@
      "label": "Name",
      "does": "For the Section's Class teacher and the admin: names the chosen colleague to take this attendance on the chosen day, today or one of the next fourteen (a Class teacher is offered days only up to the end of their own time as Class teacher), replacing an earlier name for that day. Reads Saving\u2026 while it works, on its own. The colleague finds it in their Waiting for you that day. The database decides who may name and says why when it refuses",
      "calls": "app/actions/attendance-naming.nameRegisterTeacher",
-     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:135"
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:136"
     },
     {
      "label": "Remove",
-     "does": "Asks first, then takes away the name for that day; only that row reads Saving\u2026 while it works. The Class teacher can for any name while they are the Class teacher on that day; the admin only for one an admin gave",
+     "does": "Asks first ('You are about to remove Meera Nair as the named teacher for Monday 3 November. Do you still want to remove them?', with Cancel and Remove), then takes away the name for that day; only that row reads Saving\u2026 while it works. The Class teacher can for any name while they are the Class teacher on that day; the admin only for one an admin gave",
      "calls": "app/actions/attendance-naming.nameRegisterTeacher",
-     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:161"
+     "at": "app/[school]/sections/[sectionId]/attendance/NameATeacher.tsx:162"
     },
     {
      "label": "Speak / Stop listening, and a child's name when asked which child",
@@ -12129,37 +12141,37 @@
      "label": "Save (the session)",
      "does": "Saves whether the session takes applications and the note for parents",
      "calls": "app/actions/admissions-settings.saveSessionSettings",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:203"
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:204"
     },
     {
      "label": "Change (a Class)",
      "does": "Opens or closes that Class's choices in place",
      "calls": null,
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:241"
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:242"
     },
     {
      "label": "Save (a Class)",
      "does": "Saves the Class's choices, then its age rule when one is given",
      "calls": "app/actions/admissions-settings.saveClassSettings",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:417"
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:419"
     },
     {
      "label": "Cancel",
      "does": "Closes the Class's choices without saving",
      "calls": null,
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:420"
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:422"
     },
     {
      "label": "Remove rule",
      "does": "Removes the Class's age rule for the session",
      "calls": "app/actions/admissions-settings.removeAgeRule",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:427"
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:429"
     },
     {
      "label": "Set ages",
      "does": "Fills in Delhi's 2026-27 ages for the Classes chosen as Nursery, KG and Class I",
      "calls": "app/actions/admissions-settings.fillDelhiAges",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:498"
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:507"
     },
     {
      "label": "This device",
@@ -12203,7 +12215,7 @@
      "label": "A session button",
      "to": "/[school]/admissions/settings",
      "when": "More than one session offered",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:111",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:112",
      "toNote": "/[school]/admissions/settings?session=<id>"
     },
     {
@@ -13425,7 +13437,7 @@
    "actions": [
     {
      "label": "Delete (under one of her Part B lines, on her own page only)",
-     "does": "Asks once, 'Delete this line for good? Rahat never adds it again.', with 'Keep' and 'Delete forever' (Escape keeps it); 'Delete forever' deletes the line for good through staff_pattern_delete(), which refuses anyone but her, and the page redraws without it. Says 'That line could not be deleted. Try again.' if it couldn't",
+     "does": "Asks once, 'You are about to delete this line. Rahat never adds it again. Do you still want to delete it?', with 'Cancel' and 'Delete forever' (Escape cancels); 'Delete forever' deletes the line for good through staff_pattern_delete(), which refuses anyone but her, and the page redraws without it. Says 'That line could not be deleted. Try again.' if it couldn't",
      "calls": "app/actions/staff-page.deleteLearnedLine",
      "at": "app/[school]/staff/[staffId]/DeleteLine.tsx:39"
     }
@@ -13887,25 +13899,25 @@
      "label": "Change email (then 'Save & email')",
      "does": "For the parent who signs in, whoever admits children only: Rahat gives that parent the sign-in for the email typed (found or made ready to use), records it as their email, clears the answers the old one gave, and emails the new address how to sign in. The old address no longer sees the child, nor the parent's other children",
      "calls": "parent-sign-in.changeParentSignIn",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:166"
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:169"
     },
     {
      "label": "Give sign-in / Move sign-in (then 'Give & email')",
      "does": "For a parent who doesn't sign in: gives them the sign-in for the email typed, with the welcome email, and takes it from the child's other parent who had it (one parent signs in for a child)",
      "calls": "parent-sign-in.changeParentSignIn",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:174"
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:177"
     },
     {
-     "label": "Remove sign-in (then 'Remove sign-in')",
-     "does": "Takes the sign-in off the parent's record and clears the answers it gave; the record, and the sign-in itself, stay",
+     "label": "Remove sign-in (then 'Remove')",
+     "does": "Asks first ('You are about to remove Meera Sharma from the parent sign-in.', what goes with it, 'Do you still want to remove them?', with Cancel and Remove), then takes the sign-in off the parent's record and clears the answers it gave; the record, and the sign-in itself, stay",
      "calls": "guardians.unlinkParentAccount",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:169"
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:172"
     },
     {
      "label": "Cancel",
      "does": "Closes the question without changing anything",
      "calls": null,
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:214"
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:219"
     },
     {
      "label": "Change (on a fact under 'Health', then 'Save' or 'Cancel')",
@@ -17922,25 +17934,25 @@
      "label": "Clear it",
      "does": "Clears the issue address kept on a group whose answer is no longer a build.",
      "calls": "app/actions/feedback-review.keepFeedbackIssue",
-     "at": "app/team/ReviewForms.tsx:132"
+     "at": "app/team/ReviewForms.tsx:133"
     },
     {
      "label": "Place it",
      "does": "Places a piece no group holds in one of the review's open groups, marked as placed by the team.",
      "calls": "app/actions/feedback-review.placeFeedbackPiece",
-     "at": "app/team/ReviewForms.tsx:151"
+     "at": "app/team/ReviewForms.tsx:152"
     },
     {
      "label": "Ungroup",
      "does": "Takes a piece out of its group, so the next review reads it again.",
      "calls": "app/actions/feedback-review.placeFeedbackPiece",
-     "at": "app/team/ReviewForms.tsx:182"
+     "at": "app/team/ReviewForms.tsx:183"
     },
     {
      "label": "Send back",
      "does": "On a failed review's page, sends back the piece Rahat set aside, so the next review reads it again (the same call as taking a piece out of its group).",
      "calls": "app/actions/feedback-review.placeFeedbackPiece",
-     "at": "app/team/ReviewForms.tsx:182"
+     "at": "app/team/ReviewForms.tsx:183"
     }
    ],
    "leadsTo": [
@@ -18063,7 +18075,7 @@
      "label": "Put back (a person)",
      "does": "Puts a person taken off the list back on it.",
      "calls": "app/actions/case-file.markCasePerson",
-     "at": "app/team/[school]/PeopleChosen.tsx:210"
+     "at": "app/team/[school]/PeopleChosen.tsx:211"
     },
     {
      "label": "Save",
@@ -18099,7 +18111,7 @@
      "label": "Put back (a note or a document)",
      "does": "Takes the removed mark off.",
      "calls": "app/actions/case-file.markCaseSourceRemoved",
-     "at": "app/team/[school]/SourceList.tsx:206"
+     "at": "app/team/[school]/SourceList.tsx:208"
     }
    ],
    "leadsTo": [
@@ -20266,35 +20278,35 @@
      "label": "Change (a detail under Details, or a health fact under Health)",
      "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day (a health fact the medical room changed shows 'Updated by Ms Joseph (medical room), 3 December'); a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:407"
+     "at": "app/parent/DetailsSection.tsx:408"
     },
     {
      "label": "Add, Change or Remove (an emergency contact)",
-     "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'Remove Ramesh Mehta?' with Save and Cancel. Each is saved as a change, in the visit's parent's name",
+     "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'You are about to remove Ramesh Mehta. Do you still want to remove them?' with Remove and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:809"
+     "at": "app/parent/DetailsSection.tsx:816"
     },
     {
      "label": "Send code, then Confirm (the contact email under Parents)",
      "does": "Rahat tells the address they sign in with that a new one was asked for, then emails a six-digit code to the new address (none goes out if that first email can't); once it is typed back the address is the parent's contact email, where Rahat emails the family from then on, Changes shows it, and the address they sign in with is told again, as is the earlier contact email. It is kept on the parent whose sign-in is in use, and Changes names who of the family did it ('Who is this?', as for any other detail); the office keeps the email they sign in with (the families plan, reading 5; audit F-011 b)",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:716"
+     "at": "app/parent/DetailsSection.tsx:717"
     },
     {
-     "label": "Remove (the contact email)",
-     "does": "No contact email any more: Rahat emails the address they sign in with again, and tells both addresses. Asked once more first; needs no code",
+     "label": "Remove, then Delete (the contact email)",
+     "does": "Asks first ('You are about to delete the contact email sunita@work.example. Rahat will email the address you sign in with instead. Do you still want to delete it?', with Delete and Cancel), then no contact email any more: Rahat emails the address they sign in with again, and tells both addresses. Needs no code",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:734"
+     "at": "app/parent/DetailsSection.tsx:735"
     },
     {
      "label": "Switch",
      "does": "Forgets which parent this visit speaks as, so the next change asks 'Who is this?' again",
-     "at": "app/parent/DetailsSection.tsx:265"
+     "at": "app/parent/DetailsSection.tsx:266"
     },
     {
      "label": "Show all",
      "does": "Shows every change, not only the newest five",
-     "at": "app/parent/DetailsSection.tsx:336"
+     "at": "app/parent/DetailsSection.tsx:337"
     }
    ],
    "leadsTo": [
@@ -20847,19 +20859,19 @@
      "label": "Correct (then 'Save correction')",
      "does": "A new version of the note; the old wording stays, dated",
      "calls": "PATCH /api/parent/memory/[entryId]",
-     "at": "app/parent/MemoryNote.tsx:122"
+     "at": "app/parent/MemoryNote.tsx:123"
     },
     {
      "label": "Mark outdated / True again",
      "does": "Closes a note from today, or opens it again",
      "calls": "PATCH /api/parent/memory/[entryId]",
-     "at": "app/parent/MemoryNote.tsx:126"
+     "at": "app/parent/MemoryNote.tsx:127"
     },
     {
      "label": "Delete (then 'Delete forever')",
      "does": "Deletes the note for good, every version, in Rahat and in Supermemory",
      "calls": "DELETE /api/parent/memory/[entryId]",
-     "at": "app/parent/MemoryNote.tsx:137"
+     "at": "app/parent/MemoryNote.tsx:138"
     }
    ],
    "leadsTo": [
@@ -22682,7 +22694,7 @@
    "shows": [
     "'\u2190 List' (or '\u2190 Child', '\u2190 Your Class', '\u2190 Remarks', for where the teacher came from), the heading 'Remark about Aarav Sharma' and the child's Section, '4-A'",
     "For a teacher who writes more than one remark about the child: a choice of 'Overall' (the child's Class teacher) and each subject she teaches the child; the one open is marked and is not a link",
-    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters' and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', and 'Delete' for a remark already written, which asks 'Delete this remark? It hasn't been shared, so nobody else will see it again.' first",
+    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters' and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
     "On a server where voice is on (Sarvam's key is set), above the box: 'Speak', which listens ('Listening. What you say is added at the end of the box.') until 'Stop listening'; 'Writing down what you said\u2026' while the last words are on their way; Save then says 'Your last words are still being written down. Try again once they are in the box.' instead of saving; a full box stops it with 'The box is full, so Rahat stopped listening.'",
     "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".', 'You've already written this remark. Open it from the list to change it.' and the like",
     "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with its day, or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",
@@ -22694,19 +22706,19 @@
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does)",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:105"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:106"
     },
     {
      "label": "Save",
      "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:75"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:76"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:88"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:89"
     }
    ],
    "leadsTo": [
@@ -22721,14 +22733,14 @@
      "label": "Save (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:80",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:81",
      "toNote": "back to the list the teacher came from"
     },
     {
      "label": "Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is deleted",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:93",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:94",
      "toNote": "back to the list the teacher came from"
     },
     {
@@ -23309,25 +23321,25 @@
      "label": "New document",
      "does": "Makes an empty A4 document called 'Untitled document' in the person's own Workspace and opens it. When the person has templates, their own or shared with them, it first opens 'Start from': 'Blank page', or a template ('Your template', 'Meena Iyer's template')",
      "calls": "app/actions/documents.createWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:116"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:119"
     },
     {
      "label": "New document, then a template",
      "does": "Makes a new document in the person's own Workspace with the template's name and words, not a template itself, and opens it",
      "calls": "app/actions/documents.createWorkspaceDocumentFromTemplate",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:115"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:118"
     },
     {
      "label": "Delete, then Yes, delete",
      "does": "Moves the person's own document to Deleted, where it waits 30 days",
      "calls": "app/actions/documents.deleteWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:300"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:316"
     },
     {
      "label": "Restore",
      "does": "The owner brings a deleted document back to My documents",
      "calls": "app/actions/documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:325"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:341"
     },
     {
      "label": "This device",
@@ -23353,26 +23365,26 @@
      "label": "A document's name",
      "to": "/[school]/workspace/[documentId]",
      "when": "My documents and Shared with me",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:321"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:337"
     },
     {
      "label": "Share",
      "to": "/[school]/workspace/[documentId]",
      "when": "The person's own documents",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:359",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:375",
      "toNote": "/[school]/workspace/<id>?share=1, the document with its sharing box open"
     },
     {
      "label": "New document",
      "to": "/[school]/workspace/[documentId]",
      "when": "Once the new document is made",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:93"
+     "at": "app/[school]/workspace/WorkspaceList.tsx:96"
     },
     {
      "label": "A tab",
      "to": "/[school]/workspace",
      "when": null,
-     "at": "app/[school]/workspace/WorkspaceList.tsx:136",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:139",
      "toNote": "/[school]/workspace?tab=shared or ?tab=deleted"
     },
     {
@@ -24187,25 +24199,25 @@
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
      "does": "Carries out exactly the change the card shows, or the person's edit of it, under their own sign-in (the diary's own save, for 'Add to your diary'), then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided anywhere says 'This card was already decided.' and nothing happens twice; the card leaves Waiting for you and the bell at once",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:335"
+     "at": "components/app/rahat-card.tsx:339"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the change's fields in place ('Note', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:354"
+     "at": "components/app/rahat-card.tsx:364"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is changed, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:365"
+     "at": "components/app/rahat-card.tsx:375"
     },
     {
      "label": "Undo (on a card carried out, for 30 minutes)",
      "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only",
      "calls": "POST /api/rahat/undo",
-     "at": "components/app/rahat-card.tsx:374"
+     "at": "components/app/rahat-card.tsx:384"
     },
     {
      "label": "Undo (a change in What Rahat did for you, for 30 minutes after it was made)",
@@ -24305,14 +24317,14 @@
      "label": "Scheduled tasks (on a Schedule it card once done)",
      "to": "/[school]/chats",
      "when": "A Schedule it card the person approved and has not undone; also in the panel and the bar",
-     "at": "components/app/rahat-card.tsx:306",
+     "at": "components/app/rahat-card.tsx:310",
      "toNote": "?view=scheduled"
     },
     {
      "label": "See reminders (on a Set a reminder card once done)",
      "to": "/[school]/chats",
      "when": "A reminder Rahat set, at once or once approved, and not undone; also in the panel and the bar",
-     "at": "components/app/rahat-card.tsx:316",
+     "at": "components/app/rahat-card.tsx:320",
      "toNote": "?view=reminders"
     }
    ],
@@ -24392,25 +24404,25 @@
      "label": "Approve (a card for the parent's own diary, under Rahat's answer; also in the panel beside any page)",
      "does": "Saves exactly the note the card shows, or the parent's edit of it, in their own diary at the chat's school, as their own Save on My memory does, then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided says 'This card was already decided.' and nothing is saved twice",
      "calls": "POST /api/parent/rahat/card",
-     "at": "components/app/rahat-card.tsx:335"
+     "at": "components/app/rahat-card.tsx:339"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the card's fields in place ('Note', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:354"
+     "at": "components/app/rahat-card.tsx:364"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is saved, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/parent/rahat/card",
-     "at": "components/app/rahat-card.tsx:365"
+     "at": "components/app/rahat-card.tsx:375"
     },
     {
      "label": "Undo (on a note Rahat saved, for 30 minutes)",
      "does": "Deletes the note as Delete on My memory does, or leaves it as it is when the parent changed it since, and says which; once only",
      "calls": "POST /api/parent/rahat/undo",
-     "at": "components/app/rahat-card.tsx:374"
+     "at": "components/app/rahat-card.tsx:384"
     }
    ],
    "leadsTo": [

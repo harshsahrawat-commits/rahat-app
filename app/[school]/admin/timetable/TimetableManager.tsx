@@ -32,10 +32,12 @@ import type { SetupResult } from "@/lib/school/setup-result";
 import { clockInWords, lengthInMinutes } from "@/lib/timetable/times";
 import { ADMIN_COPY } from "../copy";
 import Parts from "../ui/Parts";
-import { ConfirmRemove, PrimaryButton, TextButton } from "../ui/buttons";
+import { PrimaryButton, TextButton } from "../ui/buttons";
 import { FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { timetableCopy } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type PeriodView = { id: string; name: string; startsAt: string; endsAt: string };
 export type RoomView = { id: string; name: string };
@@ -119,7 +121,7 @@ function PeriodsBlock({
         <ul aria-label={p.listLabel(session.name)} className="mt-5 divide-y divide-border rounded-md border border-border bg-bg">
           {periods.map((period) => (
             <li key={period.id} className="px-4 py-2">
-              <PeriodRow school={school} session={session} period={period} turns={turns} onRemoved={() => heading.current?.focus()} />
+              <PeriodRow school={school} session={session} period={period} turns={turns} onRemoved={() => focusAfterDelete(heading.current)} />
             </li>
           ))}
         </ul>
@@ -215,13 +217,10 @@ function PeriodRow({
         <TextButton ref={editButton} type="button" aria-label={p.editAria(period.name)} onClick={() => setEditing(true)}>
           {COMMON.edit}
         </TextButton>
-        <ConfirmRemove
+        <ConfirmDelete
           label={COMMON.remove}
           ariaLabel={p.removeAria(period.name)}
-          question={p.removeQuestion(period.name, session.name)}
-          confirmLabel={COMMON.remove}
-          pendingLabel={COMMON.removing}
-          cancelLabel={COMMON.cancel}
+          what={p.removeWhat(period.name, session.name)}
           pending={remove.pending}
           error={removeTurn === turns.latest ? remove.error : null}
           onConfirm={() => {
@@ -391,7 +390,7 @@ function RoomsBlock({ school, rooms }: { school: string; rooms: RoomView[] }) {
         <ul aria-label={r.listLabel} className="mt-5 divide-y divide-border rounded-md border border-border bg-bg">
           {rooms.map((room) => (
             <li key={room.id} className="px-4 py-2">
-              <RoomRow school={school} room={room} turns={turns} onRemoved={() => heading.current?.focus()} />
+              <RoomRow school={school} room={room} turns={turns} onRemoved={() => focusAfterDelete(heading.current)} />
             </li>
           ))}
         </ul>
@@ -461,13 +460,10 @@ function RoomRow({ school, room, turns, onRemoved }: { school: string; room: Roo
         <TextButton ref={editButton} type="button" aria-label={r.editAria(room.name)} onClick={() => setEditing(true)}>
           {COMMON.edit}
         </TextButton>
-        <ConfirmRemove
+        <ConfirmDelete
           label={COMMON.remove}
           ariaLabel={r.removeAria(room.name)}
-          question={r.removeQuestion(room.name)}
-          confirmLabel={COMMON.remove}
-          pendingLabel={COMMON.removing}
-          cancelLabel={COMMON.cancel}
+          what={room.name}
           pending={remove.pending}
           error={removeTurn === turns.latest ? remove.error : null}
           onConfirm={() => {

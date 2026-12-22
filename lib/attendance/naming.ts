@@ -70,8 +70,8 @@ export const NAMING_WORDS = {
   namedBy: (name: string) => `named by ${name}`,
   /** Read by a screen reader for a row's button, so it says whose name goes. */
   takeAway: (name: string) => `Remove ${name}`,
-  /** The question under the row's button before anything goes. */
-  takeAwayQuestion: (name: string, day: string) => `Remove ${name}'s name for ${dayWithWeekday(day) ?? day}?`,
+  /** What the box that asks first names, after "You are about to remove". */
+  takeAwayWhat: (name: string, day: string) => `${name} as the named teacher for ${dayWithWeekday(day) ?? day}`,
   takeAwayLabel: "Remove",
   takenAway: (day: string) => `The name for ${dayWithWeekday(day) ?? day} is taken away.`,
   refusals: {
