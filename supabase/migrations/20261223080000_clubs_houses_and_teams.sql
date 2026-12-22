@@ -505,6 +505,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_m record;
+  v_places uuid[];
 begin
   select m.id, m.school_id, m.group_id, m.student_id, m.valid_from, m.valid_to into v_m
     from public.student_group_members m
@@ -525,12 +526,20 @@ begin
   ) then
     return;
   end if;
-  delete from public.student_group_posts where member_id = p_member and valid_from >= v_today;
+  -- A child taken out and put back today has the place that ended yesterday
+  -- too, and it is from there that change_student_group_children() gives the
+  -- post back when he goes out and in once more: both say the same.
+  select array_agg(m.id) into v_places
+    from public.student_group_members m
+   where m.id = p_member
+      or (v_m.valid_from = v_today and m.valid_to = v_today - 1
+          and m.group_id = v_m.group_id and m.student_id = v_m.student_id);
+  delete from public.student_group_posts where member_id = any(v_places) and valid_from >= v_today;
   update public.student_group_posts set valid_to = v_today - 1
-   where member_id = p_member and coalesce(valid_to, 'infinity'::date) >= v_today;
+   where member_id = any(v_places) and coalesce(valid_to, 'infinity'::date) >= v_today;
   if p_post is not null then
     insert into public.student_group_posts (school_id, member_id, post, valid_from)
-    values (v_m.school_id, p_member, p_post, greatest(v_today, v_m.valid_from));
+    select v_m.school_id, x.id, p_post, greatest(v_today, v_m.valid_from) from unnest(v_places) as x(id);
   end if;
   insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
   values (v_m.school_id, public.my_staff_id(v_m.school_id), 'student_group', v_m.group_id, 'student_group.post_changed',

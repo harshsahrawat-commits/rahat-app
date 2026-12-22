@@ -54202,6 +54202,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mr Rao is put in charge of the Chess Club from tomorrow: today he changes none of its children and names no captain, and from its first day he does", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await change(joins(w.chess, s.stuPriA));
+        const from = (days: number) =>
+          client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, student_group_id, valid_from) values ($1, $2, 'club_in_charge', $3, ${TODAY} + $4::integer)`,
+            [S1, rao, w.chess, days],
+          );
+        const rao = await staffOf(TSEC);
+        const leads = async () => (await client.query<{ g: string }>("select student_groups_i_lead() as g")).rows.map((r) => r.g);
+        await from(1);
+        const aarav = (await childrenOf(w.chess))[0]!.member_id;
+        await as(TSEC);
+        expect(await leads()).toEqual([w.football]);
+        expect(await refused(joins(w.chess, s.stuPriB))).toBe("student_group_not_yours");
+        expect(await refused(leaves(w.chess, s.stuPriA))).toBe("student_group_not_yours");
+        expect(await hintFrom(POST, [aarav, "captain"])).toBe("student_group_not_yours");
+        // The day it begins.
+        await as(null);
+        await client.query("delete from responsibility_assignments where student_group_id = $1 and staff_id = $2", [w.chess, rao]);
+        await as(ADM);
+        await from(0);
+        await as(TSEC);
+        expect(new Set(await leads())).toEqual(new Set([w.chess, w.football]));
+        expect(await change(joins(w.chess, s.stuPriB))).toEqual({ joined: 1, left: 0 });
+        expect(await attempt(POST, [aarav, "captain"])).toBeNull();
+      });
+    });
+
     it("a House master or mistress is of a house and a Club or activity in-charge of a club or a team, never the other way round; the group is fixed once given, nobody is given the same one twice, and one given with no group still goes through", async () => {
       await inTx(async (as) => {
         const w = await world(as);
@@ -54262,6 +54292,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await change(leaves(w.udaigiri, s.stuPriB));
         expect(Object.keys(await posts())).not.toContain(s.stuPriB);
         expect(await hintFrom(POST, [meera, "captain"])).toBe("student_group_child_gone");
+      });
+    });
+
+    it("Aarav, captain of Udaigiri since last month, is taken out and put back today, still captain; the post taken away, or changed to vice-captain, stays so when he is taken out and put back again the same day; Meera's captaincy, and his own in Udaigiri while he is Nilgiri's vice-captain, are left alone", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        const meera = await placeSince(w.udaigiri, s.stuPriB, 30);
+        for (const place of [since, meera]) {
+          await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, place]);
+        }
+        await as(ADM);
+        await change(leaves(w.udaigiri, s.stuPriB));
+        await change(joins(w.nilgiri, s.stuPriA));
+        await client.query(POST, [(await childrenOf(w.nilgiri))[0]!.member_id, "vice_captain"]);
+        await change(joins(w.udaigiri, s.stuPriA));
+        const now = async () => (await childrenOf(w.udaigiri)).find((c) => c.student_id === s.stuPriA)!;
+        expect((await now()).post).toBe("captain");
+        const outAndBack = async () => {
+          await change(leaves(w.udaigiri, s.stuPriA));
+          await change(joins(w.udaigiri, s.stuPriA));
+          return (await now()).post;
+        };
+        const name = async (post: string | null) => client.query(POST, [(await now()).member_id, post]);
+        expect(await outAndBack()).toBe("captain");
+        await name(null);
+        expect(await outAndBack()).toBeNull();
+        await name("vice_captain");
+        expect(await outAndBack()).toBe("vice_captain");
+        await change(joins(w.udaigiri, s.stuPriB));
+        expect((await childrenOf(w.udaigiri)).find((c) => c.student_id === s.stuPriB)!.post).toBe("captain");
+        await name("captain");
+        expect(await outAndBack()).toBe("captain");
+        // His month as captain, until yesterday, stays on record.
+        expect((await client.query("select post, valid_from::text, valid_to::text from student_group_posts where member_id = $1 and valid_to is not null", [since])).rows).toEqual([
+          { post: "captain", valid_from: await day(-30), valid_to: await day(-1) },
+        ]);
       });
     });
 
