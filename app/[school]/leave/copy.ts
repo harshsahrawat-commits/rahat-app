@@ -193,7 +193,7 @@ export const LEAVE_COPY = {
       intro:
         "Rahat's suggestion for the weeks they are away, from their classes, their other responsibilities, and the exams, tests and events coming up. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
       written: (day: string) => `Written on ${day}.`,
-      writing: "Rahat is writing its plan. It takes a minute or two. Until then, this is the plan by the school's rules.",
+      writing: "Rahat is writing its plan. It usually takes less than a minute. Until then, this is the plan by the school's rules.",
       failed: "Rahat couldn't write its plan just now, so this is the plan by the school's rules.",
       byRules: "Until it is written again, this is the plan by the school's rules.",
       noMoreToday: "Rahat has written this plan as often as it may today. It can write it again tomorrow.",
@@ -242,6 +242,8 @@ export const LEAVE_COPY = {
       standIn: (section: string, name: string) => `${section}: ${name} stands in`,
       why: (n: number) => `Teaches it ${n} ${n === 1 ? "period" : "periods"} a week, and is Class teacher of no other Section.`,
       nobody: (section: string) => `${section}: nobody who teaches it is free of a Section of their own.`,
+      /** By Rahat's own plan, whose reason follows. */
+      nobodyStands: (section: string) => `${section}: nobody stands in`,
     },
     left: {
       heading: "Left for a temporary teacher",
@@ -342,7 +344,7 @@ export const LEAVE_COPY = {
     planNothing: "There is nothing here for you to apply.",
     planNotSeen: "This isn't a plan you see any more. Reload the page.",
     planWriting: "Rahat is writing this plan already, or has written it as often as it may today. Reload the page in a minute.",
-    planNotWritten: "Rahat couldn't write its plan. Below is the plan by the school's rules.",
+    planNotWritten: "Rahat couldn't write it just now. The plan below is as it was.",
     planNotLong: "This leave is shorter than the school's long leave, so it has no plan.",
     planOver: "Their leave ends today, so there is nothing left to hand over.",
     planApplied: "Some of this is already applied. Reload the page to see it.",

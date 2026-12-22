@@ -214,7 +214,10 @@ export default async function LongLeavePlanPage({
                               <p className="mt-1 text-[15px] leading-[1.45] text-muted">{c.reason || P.classTeacher.why(c.standIn.periodsAWeek)}</p>
                             </>
                           ) : (
-                            <p className="text-[17px] leading-[1.35] text-text">{c.reason ? `${c.label}: ${c.reason}` : P.classTeacher.nobody(c.label)}</p>
+                            <>
+                              <p className="text-[17px] leading-[1.35] text-text">{c.reason ? P.classTeacher.nobodyStands(c.label) : P.classTeacher.nobody(c.label)}</p>
+                              {c.reason ? <p className="mt-1 text-[15px] leading-[1.45] text-muted">{c.reason}</p> : null}
+                            </>
                           )}
                         </li>
                       ))}
