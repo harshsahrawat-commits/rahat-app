@@ -265,7 +265,7 @@ describe("a day of the year planner the school has on other dates or for other C
     const terms = calendarToAdd([told(planner([july])), told(planner([december]))], held());
     expect(lines(terms)).toEqual(both);
     expect(terms.notes).toEqual([
-      "PTM is in the calendar on 11 July 2026 and 5 December 2026, as days of their own. If it is one day that moved, the admin takes the old date off on the Calendar page.",
+      "PTM is in the calendar on 11 July 2026 and 5 December 2026, as days of their own. If one of them is an old date, the admin takes it off on the Calendar page.",
     ]);
     const has = calendarToAdd([told(planner([december]))], mine([there(july)]));
     expect(lines(has)).toEqual([both[1]]);
@@ -275,6 +275,45 @@ describe("a day of the year planner the school has on other dates or for other C
     expect(lines(three)).toEqual([both[0], "PTM 2026-10-10 row-4 row-8", both[1]]);
     expect(three.notes).toEqual([CALENDAR_WORDS.againOn("PTM", ["11 July 2026", "10 October 2026", "5 December 2026"])]);
     expect(calendarToAdd([told(planner([july, PTM])), told(planner([december]))], held()).notes).toEqual([]);
+  });
+
+  it("tells the team of October's PTM where a planner that has July's and December's has moved it by three weeks or dropped it", () => {
+    const year = (...dates: string[]) => dates.map((date) => on(PTM, date));
+    const [old, moved] = [year("2026-07-11", "2026-10-10", "2026-12-05"), year("2026-07-11", "2026-10-31", "2026-12-05")];
+    const all = CALENDAR_WORDS.againOn("PTM", ["11 July 2026", "10 October 2026", "31 October 2026", "5 December 2026"]);
+    const planners = calendarToAdd([told(planner(old)), told(planner(moved))], held());
+    expect(planners.days.map((d) => d.startsOn).sort()).toEqual(["2026-07-11", "2026-10-10", "2026-10-31", "2026-12-05"]);
+    expect(planners.notes).toEqual([all]);
+    // The admin has the older three.
+    const has = calendarToAdd([told(planner(moved))], mine(old.map((d) => there(d))));
+    expect(lines(has)).toEqual(["PTM 2026-10-31 row-4 row-8"]);
+    expect(has.notes).toEqual([CALENDAR_WORDS.already(2), all]);
+    // July's, with none before it, moved by four weeks.
+    const first = calendarToAdd([told(planner(old)), told(planner(year("2026-08-08", "2026-10-10", "2026-12-05")))], held());
+    expect(first.notes).toEqual([CALENDAR_WORDS.againOn("PTM", ["11 July 2026", "8 August 2026", "10 October 2026", "5 December 2026"])]);
+    // The newer planner has one PTM in October, on a day between the older one's two.
+    const between = calendarToAdd([told(planner(year("2026-07-11", "2026-10-10", "2026-10-20", "2026-12-05"))), told(planner(year("2026-07-11", "2026-10-14", "2026-12-05")))], held());
+    expect(between.notes).toEqual([
+      CALENDAR_WORDS.twoDates("2026-27", "PTM", "14 October 2026", "10 October 2026", " for Class IV and Class VIII"),
+      CALENDAR_WORDS.againOn("PTM", ["11 July 2026", "14 October 2026", "20 October 2026", "5 December 2026"]),
+    ]);
+    // Dropped by the newer planner, or by the only one where the admin has it.
+    const three = CALENDAR_WORDS.againOn("PTM", ["11 July 2026", "10 October 2026", "5 December 2026"]);
+    expect(calendarToAdd([told(planner(old)), told(planner(year("2026-07-11", "2026-12-05")))], held()).notes).toEqual([three]);
+    expect(calendarToAdd([told(planner(year("2026-07-11", "2026-12-05")))], mine([there(old[1]!)])).notes).toEqual([three]);
+  });
+
+  it("asks nothing about a PTM the newest planner has beside all the others, or where each planner is for one half of the year", () => {
+    const year = (...dates: string[]) => dates.map((date) => on(PTM, date));
+    const [two, all] = [year("2026-07-11", "2026-12-05"), year("2026-07-11", "2026-10-10", "2026-12-05")];
+    expect(calendarToAdd([told(planner(two)), told(planner(all))], held()).notes).toEqual([]);
+    expect(calendarToAdd([told(planner(all))], mine(two.map((d) => there(d)))).notes).toEqual([CALENDAR_WORDS.already(2)]);
+    expect(calendarToAdd([told(planner(year("2026-07-11", "2026-10-10"))), told(planner(year("2026-12-05", "2027-02-13")))], held()).notes).toEqual([]);
+    // A PTM moved by a week is told as moved, and not a second time.
+    const week = calendarToAdd([told(planner(all)), told(planner(year("2026-07-11", "2026-10-17", "2026-12-05")))], held());
+    expect(week.notes).toEqual([CALENDAR_WORDS.twoDates("2026-27", "PTM", "17 October 2026", "10 October 2026", " for Class IV and Class VIII")]);
+    const kept = calendarToAdd([told(planner(year("2026-07-11", "2026-10-17", "2026-12-05")))], mine([there(all[1]!)]));
+    expect(kept.notes).toEqual([CALENDAR_WORDS.moved("PTM", "10 October 2026", "17 October 2026", " for Class IV and Class VIII")]);
   });
 
   it("takes a PTM two weeks later for the same one moved, and one a day after that for another PTM", () => {
@@ -368,6 +407,47 @@ describe("a day of the year planner the school has on other dates or for other C
       CALENDAR_WORDS.twoDates("2026-27", "PTM", "17 October 2026", "10 October 2026", " for Class VIII"),
       CALENDAR_WORDS.twoDates("2026-27", "PTM", "10 October 2026", "17 October 2026", " for Class IV"),
     ]);
+  });
+
+  it("leaves nothing of the whole school's Founder's Day on 14 November where a newer planner gives each Class its own date", () => {
+    const founders = day({ name: "Founder's Day", startsOn: "2026-11-14" });
+    const each = [on({ ...founders, wholeSchool: false, classes: ["class-4"] }, "2026-11-20"), on({ ...founders, wholeSchool: false, classes: ["class-8"] }, "2026-11-21")];
+    const own = ["Founder's Day 2026-11-20 row-4", "Founder's Day 2026-11-21 row-8"];
+    const both = [
+      CALENDAR_WORDS.twoDates("2026-27", "Founder's Day", "20 November 2026", "14 November 2026", " for Class IV"),
+      CALENDAR_WORDS.twoDates("2026-27", "Founder's Day", "21 November 2026", "14 November 2026", " for Class VIII"),
+    ];
+    const out = calendarToAdd([told(planner([founders])), told(planner(each))], held());
+    expect(lines(out)).toEqual(own);
+    expect(out.notes).toEqual(both);
+    // The date is another holiday's now.
+    const children = day({ name: "Children's Day", startsOn: "2026-11-14" });
+    const taken = calendarToAdd([told(planner([founders])), told(planner([...each, children]))], held());
+    expect(lines(taken)).toEqual([...own, "Children's Day 2026-11-14 whole school"]);
+    expect(taken.notes).toEqual(both);
+    // Class IV stays on the old date, with the other holiday beside it.
+    const stays = [{ ...founders, wholeSchool: false, classes: ["class-4"] }, each[1]!, children];
+    const beside = calendarToAdd([told(planner([founders])), told(planner(stays))], held());
+    expect(lines(beside)).toEqual(["Founder's Day 2026-11-14 row-4", own[1], "Children's Day 2026-11-14 whole school"]);
+    expect(beside.notes).toEqual([both[1], CALENDAR_WORDS.twoHolidays("Children's Day (14 November 2026)", "Founder's Day (14 November 2026)")]);
+    // The school has that other holiday already: still nothing is said to be held back.
+    const has = calendarToAdd([told(planner([founders])), told(planner(stays))], mine([there(children)]));
+    expect(lines(has)).toEqual(["Founder's Day 2026-11-14 row-4", own[1]]);
+    expect(has.notes).toEqual([CALENDAR_WORDS.already(1), CALENDAR_WORDS.twoHolidays("Founder's Day (14 November 2026)", "Children's Day (14 November 2026)"), both[1]]);
+    // An event of the older planner that the newer one gives Class IV beside another of its own: Class VIII's waits, and Class IV has both without a question.
+    const fair = calendarToAdd([told(planner([ANNUAL])), told(planner([{ ...ANNUAL, wholeSchool: false, classes: ["class-4"] }, { ...ANNUAL, name: "Science fair" }]))], held());
+    expect(lines(fair)).toEqual(["Annual Day 2026-12-12 whole school", "Science fair 2026-12-12 row-4"]);
+    expect(fair.notes).toEqual([CALENDAR_WORDS.otherName("Annual Day", "Science fair", "12 December 2026", " for Class VIII"), CALENDAR_WORDS.onlyFor(["Science fair (12 December 2026) for Class IV"])]);
+    // Sports Day moved the same way, by a planner for each Class, and Annual Day on its old date.
+    const forClass = (id: string, date: string) => ({ ...on(SPORTS, date), wholeSchool: false, classes: [id] });
+    const sports = [planner([on(SPORTS, "2026-12-12")]), planner([forClass("class-4", "2026-12-18")]), planner([forClass("class-8", "2026-12-19"), ANNUAL])];
+    const annual = calendarToAdd(sports.map((p) => told(p)), held());
+    expect(lines(annual)).toEqual(["Sports Day 2026-12-18 row-4", "Sports Day 2026-12-19 row-8", "Annual Day 2026-12-12 whole school"]);
+    expect(annual.notes.join(" ")).not.toContain("already has");
+    // A school with no Classes in Rahat yet still gets its own days, and so does one whose newest planner has each Class on the old date again.
+    expect(lines(calendarToAdd([told(planner([founders])), told(planner([ANNUAL]))], held({ classes: [] })))).toEqual(["Founder's Day 2026-11-14 whole school", "Annual Day 2026-12-12 whole school"]);
+    const again = { ...founders, wholeSchool: false, classes: ["class-4", "class-8"] };
+    expect(lines(calendarToAdd([told(planner([founders])), told(planner([each[1]!])), told(planner([again]))], held()))).toContain("Founder's Day 2026-11-14 whole school");
   });
 
   it("leaves no older planner's date in where the newest one's day stays out for a day of the school's own", () => {

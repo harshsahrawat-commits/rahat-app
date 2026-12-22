@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-22 at 52ea2d83
+verified: 2026-12-22 at 939df48f
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1186,8 +1186,12 @@ the loader's connection that refuses any database not on this machine.
     10 October for Class IV and the planner names Classes IV and VIII, only
     Class VIII's is added. A name that comes again (a PTM each term, also
     where each term has a planner of its own) is one day moved only where the
-    two dates are two weeks apart or fewer; otherwise both stand, and the
-    team is told of the dates where no one planner has them. Two holidays of
+    two dates are two weeks apart or fewer; otherwise both stand. The team is
+    told of them where one may be an old date: where no planner has the name
+    more than once, or where a planner has it before and after a date but not
+    that date. Planners for two halves of the year with several dates each,
+    or a newest planner that has every date itself, raise no question. Two
+    holidays of
     different names over some of the same dates both stand, and the team is
     asked to look them over.
   - *A holiday of the whole school goes in for all of it* where each Class is
@@ -1208,7 +1212,9 @@ the loader's connection that refuses any database not on this machine.
     school's, so the team is asked to look its days over.
   - *Several planners of one session are put together first*, the newest
     reading's dates in place of an older one's for the Classes the two share,
-    and only then set against the school's calendar. So exams that change
+    and only then set against the school's calendar. A day of the whole
+    school goes once newer planners give every Class another date, and stays
+    while one Class still has it. So exams that change
     places on a newer date sheet stand on its days, a Sports Day the school
     cancelled does not come back on an older planner's date, and where the
     newest one's day stays out the older one's does too. The team is told
