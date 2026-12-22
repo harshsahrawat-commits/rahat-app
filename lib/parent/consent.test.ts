@@ -9,6 +9,7 @@ import {
   consentAsText,
   consentFill,
   consentGroups,
+  consentShown,
   consentToAsk,
   consentToChange,
   contactLine,
@@ -163,6 +164,20 @@ describe("answering", () => {
   it("the record says who answered and the day in India: a yes at 1 AM on 14 May is 14 May", () => {
     expect(answerLine({ agreed: true, at: "2027-05-13T19:30:00Z", byName: "Sunita Mehta", byRelation: "mother" })).toBe("Agreed by Sunita Mehta (mother), 14 May 2027");
     expect(answerLine({ ...no, byRelation: null })).toBe("Not agreed by Sunita Mehta, 3 June 2027");
+  });
+});
+
+describe("the names a press sends back", () => {
+  it("Sunita answers for Kabir and Riya: for each of them the school, the child, whom to ask, her name and who she is to that child, as the page had them", () => {
+    const contact = { name: "Mrs Iyer", phone: "98100 00000", email: null };
+    const group = consentGroups([child({ contact }), child({ studentId: "riya", studentName: "Riya Mehta", contact })])[0]!;
+    const same = { school: "Sunrise Public School", contact, parent: "Sunita Mehta", relation: "mother" };
+    expect(consentShown(group, "g-sunita")).toEqual({ kabir: { ...same, child: "Kabir Mehta" }, riya: { ...same, child: "Riya Mehta" } });
+  });
+
+  it("a school with nobody to name and a parent with no relation on record are sent back as nothing, never left out", () => {
+    const group = consentGroups([child({ contact: null, people: [{ id: "g-sunita", name: "Sunita Mehta", relation: null }] })])[0]!;
+    expect(consentShown(group, "g-sunita")).toEqual({ kabir: { school: "Sunrise Public School", child: "Kabir Mehta", contact: null, parent: "Sunita Mehta", relation: null } });
   });
 });
 

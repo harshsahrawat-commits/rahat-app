@@ -47,7 +47,9 @@ function signedIn(responses: MockResponses = {}) {
   return supabase;
 }
 const get = (query = "") => GET(new Request(`http://localhost/api/parent/consent${query}`));
-const asked = { children: [KABIR, RIYA], who: SUNITA, agree: true, adult: true, version: 1, language: "en", revision: 2 };
+const names = (child: string) => ({ school: "Sunrise Public School", child, contact: { name: "Mr Verma", phone: "98100 00000", email: null }, parent: "Sunita Mehta", relation: "mother" });
+const SHOWN = { [KABIR]: names("Kabir Mehta"), [RIYA]: names("Riya Mehta") };
+const asked = { children: [KABIR, RIYA], who: SUNITA, agree: true, adult: true, version: 1, language: "en", revision: 2, shown: SHOWN };
 const post = (body: unknown) => POST(new Request("http://localhost/api/parent/consent", { method: "POST", body: JSON.stringify(body) }));
 const answerCalls = (supabase: ReturnType<typeof signedIn>) => supabase.callsFor("rpc.answer_consent").map((c) => c.args[0]);
 
@@ -104,7 +106,7 @@ describe("POST /api/parent/consent", () => {
     const supabase = signedIn();
     const res = await post(asked);
     expect(await res.json()).toEqual({ ok: true, at: AT });
-    expect(answerCalls(supabase)).toEqual([{ p_students: [KABIR, RIYA], p_who: SUNITA, p_agree: true, p_adult: true, p_version: 1, p_language: "en", p_revision: 2 }]);
+    expect(answerCalls(supabase)).toEqual([{ p_students: [KABIR, RIYA], p_who: SUNITA, p_agree: true, p_adult: true, p_version: 1, p_language: "en", p_revision: 2, p_shown: SHOWN }]);
     expect(sendConsentCopy).not.toHaveBeenCalled();
     await afterWork[0]!();
     expect(familyEmailFor).toHaveBeenCalledWith(expect.any(String), SCHOOL, "sunita@mail.test");
@@ -133,8 +135,16 @@ describe("POST /api/parent/consent", () => {
     }
   });
 
+  it("whom to ask was changed while the page was open: the database refuses the names it showed, 409, read it again", async () => {
+    signedIn({ "rpc.answer_consent": { error: { message: "no", hint: "words_changed" } } });
+    const res = await post(asked);
+    expect(res.status).toBe(409);
+    expect((await res.json()).field).toBe("changed");
+    expect(afterWork).toHaveLength(0);
+  });
+
   it("a body that names no child, no parent or no answer is refused before the database", async () => {
-    for (const [bad, status] of [[{ children: [] }, 404], [{ children: ["x"] }, 404], [{ who: "x" }, 400], [{ agree: "yes" }, 400], [{ version: "1" }, 409]] as const) {
+    for (const [bad, status] of [[{ children: [] }, 404], [{ children: ["x"] }, 404], [{ who: "x" }, 400], [{ agree: "yes" }, 400], [{ version: "1" }, 409], [{ shown: undefined }, 409], [{ shown: [SHOWN] }, 409]] as const) {
       const supabase = signedIn();
       expect((await post({ ...asked, ...bad })).status, JSON.stringify(bad)).toBe(status);
       expect(supabase.calls).toEqual([]);

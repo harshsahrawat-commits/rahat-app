@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { ChoiceGroup, FormMessage } from "@/app/[school]/admin/ui/fields";
 import { SecondaryButton } from "@/app/[school]/admin/ui/buttons";
-import { adultLine, answeredLine, answerStops, consentFill, type ConsentChild, type ConsentGroup, type ConsentLanguage } from "@/lib/parent/consent";
+import { adultLine, answeredLine, answerStops, consentFill, consentShown, type ConsentChild, type ConsentGroup, type ConsentLanguage } from "@/lib/parent/consent";
 import { parentLabel } from "@/lib/parent/details";
 import { answerConsent } from "./parent-api";
 import ConsentLine from "./ConsentLine";
@@ -37,7 +37,7 @@ export default function ConsentPage({
   /** The answer that stands, when the parent opened the page to change it. */
   standing?: ConsentChild["answer"];
   onAnswered: (agreed: boolean) => Promise<void> | void;
-  /** The words changed while the page was open: read them again. */
+  /** The words or a name on the page changed while it was open: read them again. */
   onWordsChanged: () => Promise<void> | void;
 }) {
   const id = useId();
@@ -73,6 +73,7 @@ export default function ConsentPage({
       version: current.version,
       language,
       revision: current.revision,
+      shown: consentShown(group, who),
     });
     if (answer.ok) {
       await onAnswered(agree);

@@ -129,7 +129,7 @@ export function toConsentChildren(rows: readonly ConsentRow[]): ConsentChild[] {
     schoolId: r.school_id,
     schoolName: r.school_name,
     people: (Array.isArray(r.people) ? r.people : []).flatMap((p) =>
-      record(p) && text(p.id) && text(p.name) ? [{ id: p.id, name: p.name, relation: orNull(p.relation) }] : [],
+      record(p) && text(p.id) && text(p.name) ? [{ id: p.id, name: p.name, relation: typeof p.relation === "string" ? p.relation : null }] : [],
     ),
     contact: record(r.contact) && text(r.contact.name) ? { name: r.contact.name, phone: orNull(r.contact.phone), email: orNull(r.contact.email) } : null,
     needsAnswer: r.needs_answer,
@@ -275,6 +275,24 @@ export function consentAsText(words: ConsentWords, names: ConsentFill): string {
 
 // ── An answer ────────────────────────────────────────────────────────────────
 
+/** The names one child's page was filled in with. */
+export type ConsentShown = { school: string; child: string; contact: ConsentContact | null; parent: string; relation: string | null };
+
+/**
+ * The names a press sends back, by child, each exactly as parent_consents()
+ * gave it. The database keeps them with the answer and refuses the press when
+ * one of them has changed since, so the record never names someone the parent
+ * did not read.
+ */
+export function consentShown(group: Pick<ConsentGroup, "children">, who: string): Record<string, ConsentShown> {
+  return Object.fromEntries(
+    group.children.flatMap((c) => {
+      const person = c.people.find((p) => p.id === who);
+      return person ? [[c.studentId, { school: c.schoolName, child: c.studentName, contact: c.contact, parent: person.name, relation: person.relation }]] : [];
+    }),
+  );
+}
+
 /** The body of POST /api/parent/consent. */
 export type ConsentAsked = {
   children: string[];
@@ -284,6 +302,7 @@ export type ConsentAsked = {
   version: number;
   language: string;
   revision: number;
+  shown: Record<string, ConsentShown>;
 };
 
 /** What the endpoint answers a refusal with: its words, and which of the page's own error lines says it in the parent's language. */

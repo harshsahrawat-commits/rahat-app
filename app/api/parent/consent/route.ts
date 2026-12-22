@@ -6,6 +6,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import { isId } from "@/lib/requests/compose";
 import { parentJson as json, readBody } from "@/lib/requests/family";
 import { resolveApiSession } from "@/lib/supabase/api-session";
+import type { Json } from "@/lib/supabase/database.types";
 
 export const runtime = "nodejs";
 
@@ -53,10 +54,11 @@ export async function GET(req: Request) {
 /**
  * POST /api/parent/consent — the parent's answer: Agree or Don't agree, for
  * the children of one school on the page. Body: `{ children, who, agree,
- * adult, version, language, revision }`, the last three being the words they
- * read. `answer_consent()` decides everything: that every child is the
- * caller's, that `who` may answer from this sign-in, that a yes says they are
- * 18 or older, and that these words are in force. Its refusals come back in
+ * adult, version, language, revision, shown }`: the words they read, and in
+ * `shown` the names the page was filled in with (consentShown()).
+ * `answer_consent()` decides everything: that every child is the caller's,
+ * that `who` may answer from this sign-in, that a yes says they are 18 or
+ * older, that these words are in force and that the names still stand. Its refusals come back in
  * words, with the line of the page they belong to in `field`.
  *
  * A copy of the page goes to the family's email once the answer is saved and
@@ -72,10 +74,11 @@ export async function POST(req: Request) {
   const body = await readBody(req);
   const students = Array.isArray(body.children) && body.children.length > 0 && body.children.length <= 50 && body.children.every(isId) ? (body.children as string[]) : null;
   if (!students) return refused("not_yours");
-  const { who, agree, adult, version, language, revision } = body;
+  const { who, agree, adult, version, language, revision, shown } = body;
   if (typeof agree !== "boolean") return refused("answer");
   if (!isId(who)) return refused("who");
   if (!Number.isInteger(version) || !Number.isInteger(revision) || typeof language !== "string") return refused("words");
+  if (typeof shown !== "object" || shown === null || Array.isArray(shown)) return refused("words_changed");
 
   const [before, words] = await Promise.all([session.supabase.rpc("parent_consents"), session.supabase.rpc("consent_words")]);
   const error = before.error ?? words.error;
@@ -92,6 +95,7 @@ export async function POST(req: Request) {
     p_version: read.version,
     p_language: read.language,
     p_revision: read.revision,
+    p_shown: shown as Json,
   });
   if (saved.error) {
     const hint = typeof saved.error.hint === "string" ? saved.error.hint : "";

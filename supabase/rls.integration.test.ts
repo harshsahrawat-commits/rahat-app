@@ -52,6 +52,7 @@ import { familyPackage, transferClockState, type PackageRow } from "../lib/leavi
 import { speaksFor } from "../lib/parent/details";
 import { dueByAsk } from "../lib/parent/confirmation";
 import { checkFamilyContact } from "../app/[school]/admin/settings/family-contact";
+import { consentGroups, consentShown, toConsentChildren } from "../lib/parent/consent";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
@@ -57525,6 +57526,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         expect((await rowOf<{ shown: object }>("select shown from family_consent_answers where student_id = $1", [s.stuPriB])).shown).toEqual(now[s.stuPriB]);
         expect(now[s.stuPriB]).toMatchObject({ child: "Riya S. Mehta", contact: { name: "Mrs Gupta", phone: "0141 2701234" }, parent: "Sunita R. Mehta", relation: "guardian" });
+      });
+    });
+
+    it("The names the parent's page sends back are the ones the database asks for: for two children, for a school with nobody to name, and for a parent whose relation is not on record or was saved empty", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        const shownBy = async (agree: boolean) => {
+          await as(GPAR);
+          const groups = consentGroups(toConsentChildren((await mine()) as unknown as Parameters<typeof toConsentChildren>[0]));
+          for (const g of groups) await answer(s.gdnS1, agree, { students: g.children.map((c) => c.studentId), shown: consentShown(g, s.gdnS1) });
+          return groups.map((g) => g.children.length);
+        };
+        expect(await shownBy(true)).toEqual([2]);
+        for (const [i, change] of [
+          "update staff set full_name = '' where school_id = $1 and role = 'admin'",
+          "update student_guardians set relation = null where school_id = $1",
+          "update student_guardians set relation = ' ' where school_id = $1",
+        ].entries()) {
+          await as(null);
+          await client.query(change, [S1]);
+          await shownBy(i % 2 === 1);
+          expect(await mineOf(s.stuPriB), change).toMatchObject({ agreed: i % 2 === 1 });
+        }
+        expect((await mineOf(s.stuPriB))?.contact).toBeNull();
       });
     });
 
