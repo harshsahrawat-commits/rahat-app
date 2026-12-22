@@ -32,14 +32,27 @@
 --      places children in the list's Class next year (pupils.place, which
 --      Section allotment brings for its Classes). Not next year's Class
 --      teachers, not the office, never a family.
---   §4 Which children are on a list: this year's children of the Class just
---      before it in the school's own order, until they are given a line, and
---      every child whose line is on it. The school's last Class lists its own
---      children too, as leaving, because they have finished school. A Class
---      the school no longer runs (no Section this year or next) is passed
---      over. A child no longer at the school, or already given a place in
---      next year, is on no list. A list goes with its year or its Class, so
---      it never stops the admin removing either.
+--   §4 Which children are on a list: each child starts on the list of the
+--      first Class after their own, in the school's own order, that has a
+--      Section next year (a Class added in between takes them); the school's
+--      last Class starts on its own list, as leaving, because they have
+--      finished school. A child's line counts only on the list they start on,
+--      or on their own Class's list when a person put it there (repeating, or
+--      leaving by hand): a line Rahat filled, or a line left on a Class the
+--      child is no longer in (their Class corrected during the year), stops
+--      counting, and the child is back on the list they start on, not yet
+--      placed, for its holder to place. So the present top Class of a growing
+--      school, filled as leaving, moves onto the new top Class's list once it
+--      has a Section next year. A Class the school no longer runs (no Section
+--      this year or next) is passed over. When the Class after a child's runs
+--      this year but has no Section next year (not made yet, or closed), the
+--      child waits on no list, and the admin and the principal see them
+--      waiting (next_year_children_waiting()): Rahat neither skips a Class nor
+--      marks a child as leaving on a guess (the coordinator, 22 December 2026,
+--      16:34Z, from Harsh's "a school never starts a year without its
+--      Sections", 14:53Z). A child no longer at the school, or already given
+--      a place in next year, is on no list. A list goes with its year or its
+--      Class, so it never stops the admin removing either.
 --   §5 open_next_year_list(Class, next year): makes the list and, the first
 --      time its holder opens it, fills every child on it the school's way.
 --      Keep together matches Sections by name (3-A to 4-A). Spread by results
@@ -52,8 +65,11 @@
 --   §6 set_next_year_place(list, child, outcome, Section): placed in a
 --      Section of the list's Class, leaving, or repeating. Repeating hands
 --      the child to the list of their own Class, not yet placed, for its
---      holder to place (a saved list given such a child is open again); the
---      holder who marked it may take the child back.
+--      holder to place, and is refused while that Class has no Section next
+--      year; the holder who marked it may take the child back. A saved list
+--      on which a child becomes not yet placed (handed a repeater, a repeater
+--      marked on it, or the Section a child was placed in removed) is open
+--      again, with the reason in the ledger.
 --   §7 save_next_year_list(list): refused while a child on it is not yet
 --      placed (naming the child), then saved; no approval. A saved list stays
 --      open to change until the first day makes its places.
@@ -215,22 +231,36 @@ comment on table public.next_year_list_children is
 create index next_year_list_children_list_idx on public.next_year_list_children (list_id);
 create index next_year_list_children_section_idx on public.next_year_list_children (to_section_id);
 
--- Removing next year's Section a child was placed in leaves them not yet placed.
+-- Removing next year's Section a child was placed in leaves them not yet
+-- placed, and their list open again if it was saved.
 create or replace function public.next_year_list_children_section_gone()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
+declare
+  v_list public.next_year_lists%rowtype;
 begin
   if old.to_section_id is not null and new.to_section_id is null and new.outcome = 'placed' then
     new.outcome := null;
+    update public.next_year_lists set status = 'open', saved_by = null, saved_at = null
+     where id = new.list_id and status = 'saved'
+    returning * into v_list;
+    if v_list.id is not null then
+      insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+      values (new.school_id, public.my_staff_id(new.school_id), 'next_year_list', v_list.id, 'next_year_list.reopened',
+              jsonb_build_object('reason', 'section_removed', 'student_id', new.student_id,
+                                 'section_id', old.to_section_id, 'class_level_id', v_list.class_level_id,
+                                 'session_id', v_list.session_id));
+    end if;
   end if;
   return new;
 end;
 $$;
 revoke execute on function public.next_year_list_children_section_gone() from public, anon, authenticated, service_role;
 comment on function public.next_year_list_children_section_gone() is
-  'Trigger only: when next year''s Section a child was placed in is removed, the child''s line is left not yet placed. Lane 2 (c46 + b52).';
+  'Trigger only: when next year''s Section a child was placed in is removed, the child''s line is left not yet placed, and a saved list is open again (ledger: next_year_list.reopened, reason section_removed). Lane 2 (c46 + b52).';
 create trigger next_year_list_children_section_gone
   before update of to_section_id on public.next_year_list_children
   for each row execute function public.next_year_list_children_section_gone();
@@ -323,6 +353,26 @@ comment on function public.class_before(uuid, uuid) is
 comment on function public.class_after(uuid, uuid) is
   'Internal: the Class just after this one in the school''s own order (sort_order) among those with a Section in that school year, or none. Lane 2 (c46 + b52).';
 
+-- The Class whose list this year's children of a Class start on, for a next
+-- school year: the first Class after theirs with a Section next year, unless
+-- the Class after theirs this year comes first (it runs this year and not
+-- next: none, so they wait); the Class itself when no Class comes after it in
+-- either year (the school's last Class: they finish school).
+create or replace function public.next_year_start_class(p_class_level uuid, p_session uuid) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select case
+           when nn.id is null and nw.id is null then p_class_level
+           when nn.id is not null and (nw.id is null or (nn.sort_order, nn.id) <= (nw.sort_order, nw.id)) then nn.id
+         end
+    from (select public.class_after(p_class_level, p_session) as nxt_next,
+                 public.class_after(p_class_level, public.next_year_year_before(p_session)) as nxt_now) x
+    left join public.class_levels nn on nn.id = x.nxt_next
+    left join public.class_levels nw on nw.id = x.nxt_now;
+$$;
+revoke execute on function public.next_year_start_class(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.next_year_start_class(uuid, uuid) is
+  'Internal: the Class whose next-year list this year''s children of a Class start on: the first Class after it with a Section in the next school year (a Class added in between included); the Class itself when none comes after it in either year (the school''s last Class); none when the Class after it this year has no Section next year (they wait, next_year_children_waiting()). Lane 2 (c46 + b52).';
+
 -- This year's children at the school for a next school year: each child with
 -- an open place in the year just before it, while their admission is open and
 -- their record is not archived, and not yet given a place in the next year
@@ -342,41 +392,83 @@ revoke execute on function public.next_year_children_here(uuid) from public, ano
 comment on function public.next_year_children_here(uuid) is
   'Internal: the children a next school year''s lists are made of: an open place in the year just before it, still at the school, and no place yet in the next year itself; each with that place''s Section and Class. Lane 2 (c46 + b52).';
 
--- Every child on a list now: those with a line on it, and those of the Class
--- just before it (or, for the last Class, of the Class itself) with no line
--- yet for next year; each with this year's place, and only while the child
--- is at the school.
+-- Each of this year's children for a next school year: the Class whose list
+-- they start on, if it has a Section next year, or else the Class they wait
+-- for; and their line, if it counts. A line counts on the list they start
+-- on, or on their own Class's list when a person put it there, and only
+-- while that list's Class has a Section next year.
+create or replace function public.next_year_children_lines(p_session uuid)
+returns table (student_id uuid, admission_id uuid, place_id uuid, section_id uuid, class_level_id uuid,
+               starts_on_class_level_id uuid, waits_for_class_level_id uuid, line_id uuid, line_list_id uuid)
+language sql stable security definer set search_path = '' as $$
+  with here as (
+    select h.* from public.next_year_children_here(p_session) h
+  ),
+  classes as (
+    select c.class_level_id, st.start,
+           st.start is not null and exists (
+             select 1 from public.sections sec where sec.session_id = p_session and sec.class_level_id = st.start
+           ) as start_runs,
+           public.class_after(c.class_level_id, public.next_year_year_before(p_session)) as next_now
+      from (select distinct h.class_level_id from here h) c
+      cross join lateral (select public.next_year_start_class(c.class_level_id, p_session) as start) st
+  )
+  select h.student_id, h.admission_id, h.place_id, h.section_id, h.class_level_id,
+         case when c.start_runs then c.start end,
+         case when not c.start_runs then coalesce(c.start, c.next_now) end,
+         ln.id, ln.list_id
+    from here h
+    join classes c on c.class_level_id = h.class_level_id
+    left join lateral (
+      select line.id, line.list_id
+        from public.next_year_list_children line
+        join public.next_year_lists l on l.id = line.list_id
+       where line.session_id = p_session and line.student_id = h.student_id
+         and exists (select 1 from public.sections sec
+                      where sec.session_id = p_session and sec.class_level_id = l.class_level_id)
+         and ((c.start_runs and l.class_level_id = c.start)
+              or (l.class_level_id = h.class_level_id and line.filled_by = 'by_hand'))
+    ) ln on true;
+$$;
+revoke execute on function public.next_year_children_lines(uuid) from public, anon, authenticated, service_role;
+comment on function public.next_year_children_lines(uuid) is
+  'Internal: each of this year''s children for a next school year (next_year_children_here()), with the Class whose list they start on when it has a Section next year (next_year_start_class()), else the Class they wait for, and their line when it counts: on the list they start on, or on their own Class''s list put there by hand, while that Class has a Section next year. Lane 2 (c46 + b52).';
+
+-- Every child on a list now: those whose line counts on it, and those who
+-- start on it with no line that counts; each with this year's place, and only
+-- while the child is at the school.
 create or replace function public.next_year_list_members(p_list uuid)
 returns table (student_id uuid, admission_id uuid, place_id uuid, this_year_section_id uuid,
                this_year_class_level_id uuid, line_id uuid)
 language sql stable security definer set search_path = '' as $$
-  with l as (
-    select l.*, public.class_before(l.class_level_id, public.next_year_year_before(l.session_id)) as feeding,
-           public.class_after(l.class_level_id, l.session_id) is null
-             and public.class_after(l.class_level_id, public.next_year_year_before(l.session_id)) is null as is_last
-      from public.next_year_lists l where l.id = p_list
-  ),
-  -- This year's children at the school, with their open place.
-  now_here as (
-    select h.* from l cross join lateral public.next_year_children_here(l.session_id) h
-  )
-  select h.student_id, h.admission_id, h.place_id, h.section_id, h.class_level_id, c.id
-    from l
-    join public.next_year_list_children c on c.list_id = l.id
-    join now_here h on h.student_id = c.student_id
-  union all
-  select h.student_id, h.admission_id, h.place_id, h.section_id, h.class_level_id, null::uuid
-    from l
-    join now_here h
-      on h.class_level_id = l.feeding or (l.is_last and h.class_level_id = l.class_level_id)
-   where not exists (
-     select 1 from public.next_year_list_children c
-      where c.session_id = l.session_id and c.student_id = h.student_id
-   );
+  select k.student_id, k.admission_id, k.place_id, k.section_id, k.class_level_id, k.line_id
+    from public.next_year_lists l
+    cross join lateral public.next_year_children_lines(l.session_id) k
+   where l.id = p_list
+     and (k.line_list_id = l.id or (k.line_id is null and k.starts_on_class_level_id = l.class_level_id));
 $$;
 revoke execute on function public.next_year_list_members(uuid) from public, anon, authenticated, service_role;
 comment on function public.next_year_list_members(uuid) is
-  'Internal: the children on a next-year list now: those with a line on it, and this year''s children of the Class just before it (the last Class: of itself too) with no line yet; only children still at the school and not yet given a place in the next year, each with this year''s place. Classes the school no longer runs are passed over. Lane 2 (c46 + b52).';
+  'Internal: the children on a next-year list now: those whose line counts on it, and those who start on it (next_year_children_lines()) with no line that counts, so not yet placed; only children still at the school and not yet given a place in the next year, each with this year''s place. Lane 2 (c46 + b52).';
+
+-- The children waiting for next year on no list, for the admin and the
+-- school's principal: the Class after theirs has no Section next year yet.
+create or replace function public.next_year_children_waiting(p_session uuid)
+returns table (student_id uuid, this_year_section_id uuid, this_year_class_level_id uuid,
+               waits_for_class_level_id uuid)
+language sql stable security definer set search_path = '' as $$
+  select k.student_id, k.section_id, k.class_level_id, k.waits_for_class_level_id
+    from public.academic_sessions s
+    cross join lateral public.next_year_children_lines(s.id) k
+   where s.id = p_session
+     and (public.is_admin(s.school_id) or s.school_id in (select public.schools_i_principal()))
+     and k.line_id is null and k.starts_on_class_level_id is null
+   order by k.class_level_id, k.section_id, k.student_id;
+$$;
+revoke execute on function public.next_year_children_waiting(uuid) from public, anon, service_role;
+grant execute on function public.next_year_children_waiting(uuid) to authenticated;
+comment on function public.next_year_children_waiting(uuid) is
+  'For the admin and the school''s principal: this year''s children on no list for a next school year, because the Class they go into (waits_for_class_level_id) has no Section in it yet; they join its list once it has one. Rahat neither skips a Class nor marks them leaving (the coordinator, 22 December 2026). Lane 2 (c46 + b52).';
 
 -- ─── §5 opening a list ──────────────────────────────────────────────────────
 
@@ -444,7 +536,12 @@ begin
   select v_session.school_id, v_session.id, v_list.id, m.student_id, m.admission_id, 'leaves', v_filled_by, v_staff
     from public.next_year_list_members(v_list.id) m
    where m.line_id is null and m.this_year_class_level_id = v_class.id
-  on conflict (session_id, student_id) do nothing;
+  -- A child on it with no line that counts may still have one that no longer
+  -- does (on another Class's list): it is replaced.
+  on conflict (session_id, student_id) do update
+     set list_id = excluded.list_id, admission_id = excluded.admission_id, outcome = excluded.outcome,
+         to_section_id = excluded.to_section_id, filled_by = excluded.filled_by, set_by = excluded.set_by,
+         set_at = now();
   get diagnostics v_filled = row_count;
 
   if v_way = 'spread_by_results' then
@@ -498,7 +595,10 @@ begin
         (school_id, session_id, list_id, student_id, admission_id, outcome, to_section_id, filled_by, set_by)
       values (v_session.school_id, v_session.id, v_list.id, v_child.student_id, v_child.admission_id, 'placed',
               v_secs[v_pick], v_filled_by, v_staff)
-      on conflict (session_id, student_id) do nothing;
+      on conflict (session_id, student_id) do update
+         set list_id = excluded.list_id, admission_id = excluded.admission_id, outcome = excluded.outcome,
+             to_section_id = excluded.to_section_id, filled_by = excluded.filled_by, set_by = excluded.set_by,
+             set_at = now();
       v_band[v_pick] := v_band[v_pick] + 1;
       v_total[v_pick] := v_total[v_pick] + 1;
       v_filled := v_filled + 1;
@@ -520,7 +620,10 @@ begin
          limit 1
       ) nxt on true
      where m.line_id is null and m.this_year_class_level_id <> v_class.id
-    on conflict (session_id, student_id) do nothing;
+    on conflict (session_id, student_id) do update
+       set list_id = excluded.list_id, admission_id = excluded.admission_id, outcome = excluded.outcome,
+           to_section_id = excluded.to_section_id, filled_by = excluded.filled_by, set_by = excluded.set_by,
+           set_at = now();
     get diagnostics v_added = row_count;
     v_filled := v_filled + v_added;
   end if;
@@ -575,14 +678,12 @@ begin
   if not found and p_outcome in ('placed', 'leaves') then
     -- A child of the Class feeding this list who was marked as repeating sits
     -- on their own Class's list; this list's holder may take them back.
-    select h.student_id, h.admission_id, h.place_id, h.section_id as this_year_section_id,
-           h.class_level_id as this_year_class_level_id, c.id as line_id, own.id as own_list_id
+    select k.student_id, k.admission_id, k.place_id, k.section_id as this_year_section_id,
+           k.class_level_id as this_year_class_level_id, k.line_id, own.id as own_list_id
       into v_member
-      from public.next_year_children_here(v_list.session_id) h
-      join public.next_year_list_children c on c.session_id = v_list.session_id and c.student_id = h.student_id
-      join public.next_year_lists own on own.id = c.list_id and own.class_level_id = h.class_level_id
-     where h.student_id = p_student
-       and h.class_level_id = public.class_before(v_list.class_level_id, public.next_year_year_before(v_list.session_id));
+      from public.next_year_children_lines(v_list.session_id) k
+      join public.next_year_lists own on own.id = k.line_list_id and own.class_level_id = k.class_level_id
+     where k.student_id = p_student and k.starts_on_class_level_id = v_list.class_level_id;
     if found then
       perform 1 from public.next_year_lists where id = v_member.own_list_id and status = 'done' for update;
       if found then
@@ -608,8 +709,15 @@ begin
   v_target := v_list.id;
 
   -- Repeating hands the child to the list of their own Class next year, not
-  -- yet placed, for its holder to place; that list is made if it is not there.
+  -- yet placed, for its holder to place; that list is made if it is not there,
+  -- and never for a Class with no Section next year, whose list nobody opens.
+  v_target_list := v_list;
   if p_outcome = 'repeats' and v_member.this_year_class_level_id <> v_list.class_level_id then
+    if not exists (select 1 from public.sections sec
+                    where sec.session_id = v_list.session_id and sec.class_level_id = v_member.this_year_class_level_id) then
+      raise exception 'the child''s own Class has no Sections in that school year yet'
+        using errcode = 'check_violation', hint = 'next_year_no_sections';
+    end if;
     insert into public.next_year_lists (school_id, session_id, class_level_id, opened_by)
     values (v_list.school_id, v_list.session_id, v_member.this_year_class_level_id, v_staff)
     on conflict (session_id, class_level_id) do nothing;
@@ -620,15 +728,17 @@ begin
         using errcode = 'check_violation', hint = 'next_year_list_done';
     end if;
     v_target := v_target_list.id;
-    -- A saved list given a child not yet placed is open again, for its holder
-    -- to place the child and save it once more.
-    if v_target_list.status = 'saved' then
-      update public.next_year_lists set status = 'open', saved_by = null, saved_at = null where id = v_target;
-      insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
-      values (v_list.school_id, v_staff, 'next_year_list', v_target, 'next_year_list.reopened',
-              jsonb_build_object('reason', 'repeater_handed_in', 'student_id', p_student,
-                                 'class_level_id', v_target_list.class_level_id, 'session_id', v_list.session_id));
-    end if;
+  end if;
+  -- A saved list on which a child becomes not yet placed (a repeater handed to
+  -- it, or marked on it) is open again, for its holder to place the child and
+  -- save it once more.
+  if p_outcome = 'repeats' and v_target_list.status = 'saved' then
+    update public.next_year_lists set status = 'open', saved_by = null, saved_at = null where id = v_target;
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (v_list.school_id, v_staff, 'next_year_list', v_target, 'next_year_list.reopened',
+            jsonb_build_object('reason', case when v_target = v_list.id then 'repeats_on_own_list' else 'repeater_handed_in' end,
+                               'student_id', p_student,
+                               'class_level_id', v_target_list.class_level_id, 'session_id', v_list.session_id));
   end if;
 
   insert into public.next_year_list_children
@@ -718,15 +828,20 @@ comment on function public.next_year_list_lines(uuid) is
 create or replace function public.next_year_seats(p_session uuid)
 returns table (section_id uuid, class_level_id uuid, capacity integer, on_lists integer, already_placed integer)
 language sql stable security definer set search_path = '' as $$
-  select sec.id, sec.class_level_id, sec.capacity,
-         (select count(*)::integer from public.next_year_lists l
-            cross join lateral public.next_year_list_members(l.id) m
-            join public.next_year_list_children c on c.id = m.line_id
-           where l.session_id = p_session and l.status <> 'done'
-             and c.to_section_id = sec.id and c.outcome = 'placed'),
+  with on_lists as (
+    -- The lines that count, once for the whole year, by Section.
+    select c.to_section_id, count(*)::integer as n
+      from public.next_year_children_lines(p_session) k
+      join public.next_year_list_children c on c.id = k.line_id
+      join public.next_year_lists l on l.id = c.list_id
+     where l.status <> 'done' and c.outcome = 'placed'
+     group by c.to_section_id
+  )
+  select sec.id, sec.class_level_id, sec.capacity, coalesce(ol.n, 0),
          (select count(*)::integer from public.enrollments e
            where e.section_id = sec.id and e.valid_to is null)
     from public.sections sec
+    left join on_lists ol on ol.to_section_id = sec.id
    where sec.session_id = p_session
      and public.next_year_list_visible(sec.school_id, sec.class_level_id, sec.session_id)
    order by sec.class_level_id, lower(coalesce(sec.name, '')), sec.id;

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at f62740e
+verified: 2026-12-22 at 76e5b63
 ---
 
 # How Rahat understands a school
@@ -769,22 +769,41 @@ every list; next year's Class teachers, the office and families read none.
   the children with no published marks, so every Section gets the same number
   from each band and the same number of children, give or take one
   (`open_next_year_list()`). It is plain code, with no model.
+- **A child starts on the list of the first Class after theirs that has a
+  Section next year.** The Class before or after a Class, in a year, is the
+  nearest in the school's order that has a Section in that year, so a Class
+  added between two others (a new Class V between IV and VI) takes Class IV's
+  children once its Sections are made. A child whose next Class this year
+  (Class V) has no Section next year yet waits on no list: Rahat neither skips
+  Class V nor marks them leaving on a guess, and the admin and the principal
+  see them as waiting for that Class (`next_year_children_waiting()`; the
+  coordinator's choice of 22 December 2026, from Harsh's word that a school
+  never starts a year without its Sections made). The school's last Class, with
+  no Class after it in either year, lists its own children as leaving, because
+  they have finished school; when a growing school makes a Class above it (a
+  new Class VIII next year), the leaving lines Rahat filled drop and those
+  children start on Class VIII's list, while a leaving a person marked by hand
+  stays.
+- **A line counts only on the child's start list**, or on their own Class's
+  list when a person marked them repeating there. A child whose Class is
+  corrected during the year leaves the old list and shows not yet placed on the
+  right one, for its holder to place.
 - **The person changes any child**, with `set_next_year_place()`: to another
   Section of the Class, leaving, or repeating. Repeating hands the child to
-  their own Class's list, not yet placed, for its holder to place, and sets
-  that list back to open if it was saved; a child marked repeating by mistake
-  is taken back on the list they came from while their own Class's list is not
-  done. The school's
-  last Class lists its own children as leaving, because they have finished
-  school. Each line says what filled it: Rahat (kept together, or spread by
-  results), or a person by hand, with their name and the time.
+  their own Class's list, not yet placed, for its holder to place, and is
+  refused while that Class has no Section next year (hint
+  `next_year_no_sections`); a child marked repeating by mistake is taken back
+  on the list they came from while their own Class's list is not done. Each
+  line says what filled it: Rahat (kept together, or spread by results), or a
+  person by hand, with their name and the time.
 - **Saving needs every child placed or leaving**, and no one's approval
   (`save_next_year_list()`, hint `next_year_child_unplaced`, naming the child).
   A child who joins the Class after the list was filled is on it, not yet
   placed, and a child who leaves the school, or already has a place next year,
-  drops off it. The Class before or after a Class is the nearest in the
-  school's order that has a Section in that year. A saved list can still be changed until the first day makes its
-  places.
+  drops off it. A saved list can still be changed until the first day makes its
+  places. Whenever a child on a saved list becomes not yet placed again (marked
+  repeating onto it, or their Section removed from next year), the list goes
+  back to open, and the school's record says why (`next_year_list.reopened`).
 - **A Section over its seats is counted, never refused** (`next_year_seats()`).
 
 Nothing about a child's place changes until the new year's first day: only a

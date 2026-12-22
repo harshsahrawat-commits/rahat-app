@@ -16705,6 +16705,34 @@ export type Database = {
         }[]
       }
       // Called only by the next-year list functions (no grant to anyone).
+      // Kept by hand: a child waiting has no Class to start on, and a child
+      // with no line that counts has no line.
+      next_year_children_lines: {
+        Args: { p_session: string }
+        Returns: {
+          admission_id: string
+          class_level_id: string
+          line_id: string | null
+          line_list_id: string | null
+          place_id: string
+          section_id: string
+          starts_on_class_level_id: string | null
+          student_id: string
+          waits_for_class_level_id: string | null
+        }[]
+      }
+      // For the admin and the principal: children waiting on no list because
+      // the Class they go into has no Section next year yet.
+      next_year_children_waiting: {
+        Args: { p_session: string }
+        Returns: {
+          student_id: string
+          this_year_class_level_id: string
+          this_year_section_id: string
+          waits_for_class_level_id: string
+        }[]
+      }
+      // Called only by the next-year list functions (no grant to anyone).
       next_year_list_arranger: {
         Args: { p_class_level: string; p_school: string; p_session: string }
         Returns: boolean
@@ -16753,6 +16781,12 @@ export type Database = {
       }
       // Called only inside open_next_year_list() (no grant to anyone).
       next_year_sections_way: { Args: { p_school: string }; Returns: string }
+      // Called only by the next-year list functions (no grant to anyone); empty
+      // when the children wait.
+      next_year_start_class: {
+        Args: { p_class_level: string; p_session: string }
+        Returns: string | null
+      }
       // Called only by the next-year list functions (no grant to anyone).
       next_year_year_before: { Args: { p_session: string }; Returns: string }
       normalize_admission_no: { Args: { raw: string }; Returns: string }
