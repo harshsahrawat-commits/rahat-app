@@ -10,8 +10,8 @@
  * typed (staffAsker and ask), so it reads and proposes exactly as they may;
  * a task's skill is read under their sign-in too (skills-read.ts,
  * readSkillInUse), and the socket hands the run its version in use. Whether
- * a skill they can't read is still in use, and only waits for its line of
- * School rules, is the service role's to say (readSkillsWaiting).
+ * a skill they can't use now only waits for its line of School rules is the
+ * service role's to say (readSkillsWaiting).
  * Rahat's clock uses the same deps while the person is away (./away-deps.ts,
  * with awayAsker): the run is then kept as started "while_away".
  */

@@ -18,7 +18,7 @@
  *     job was the skill's. A school skill that came with a line of School
  *     rules is still in use while the admin has the line out, or has it for
  *     other people, so its task only moves on to its next time without a
- *     run, and runs again once the person reads the line again.
+ *     run, and runs again once the line is back for them.
  *   - Run it as a question the person asked, under their own sign-in, with
  *     the task's words, in a new chat named after the task, marked as
  *     prepared on arrival and tied to the task (socket.ts), following the

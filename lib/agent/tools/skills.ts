@@ -54,6 +54,9 @@ const STATUS_WORDS: Record<FoundSkill["status"], string> = {
   stopped: "stopped",
 };
 
+/** Where a skill stands, in words; while its rule is taken out of School rules only the admin finds it, and nobody uses it. */
+const standing = (s: FoundSkill) => (s.status === "active" && s.ruleOut ? "not in use for now: its rule is taken out of School rules" : STATUS_WORDS[s.status]);
+
 /** What the tools read, handed in so the tests run without a database. */
 export type SkillReads = {
   /** The person's own user, as the context names them. */
@@ -124,7 +127,7 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
           skills: found.map((s) => ({
             name: s.name,
             whose: s.scope === "personal" ? "theirs" : "the school's",
-            status: STATUS_WORDS[s.status],
+            status: standing(s),
             version: s.n,
             steps: stepList(s.steps),
           })),
@@ -300,7 +303,7 @@ export function skillsTools(ctx: StaffToolContext, reads: SkillReads = REAL_READ
       if (!userId) return { output: { notProposed: "The person is not signed in." }, line: "Not signed in" };
       const found = pick(await reads.skills(ctx, userId), input.skill, "school");
       if (!("skill" in found)) return found;
-      if (found.skill.status !== "waiting") return { output: { notProposed: `"${found.skill.name}" is not waiting for an answer: it is ${STATUS_WORDS[found.skill.status]}.` }, line: "Not waiting" };
+      if (found.skill.status !== "waiting") return { output: { notProposed: `"${found.skill.name}" is not waiting for an answer: it is ${standing(found.skill)}.` }, line: "Not waiting" };
       const proposedBy = found.skill.proposedBy ? await reads.staffName(ctx, found.skill.proposedBy) : null;
       const proposal = { skillId: found.skill.skillId, name: found.skill.name, approve: input.approve, proposedBy, steps: found.skill.steps };
       return {

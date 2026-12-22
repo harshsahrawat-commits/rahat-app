@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { planBody, planNow } from "@/app/team/[school]/plan/plan-view";
+import { ruleIsOut } from "@/lib/agent/skills-read";
 import { testLimit } from "@/lib/test-time";
 import { createSchool, parseCreateArgs } from "@/scripts/school-import/school-create.mjs";
 import { importPackage } from "@/scripts/school-import/school-import.mjs";
@@ -401,6 +402,15 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
           [schoolId],
         )
       ).map((r) => [r.name, r.steps]);
+    /** The same for the admin, with whether the skill's rule is taken out, worked out as Your skills does (ruleIsOut). */
+    const adminFinds = async () =>
+      (
+        await as(
+          users.admin,
+          "select s.name, s.rulebook_id, (select jsonb_build_object('removed_at', r.removed_at) from public.school_rulebook r where r.id = s.rulebook_id) as school_rulebook from public.rahat_skills s where s.school_id = $1 and s.scope = 'school' and s.status = 'active' order by s.name",
+          [schoolId],
+        )
+      ).map((r) => [r.name, ruleIsOut(r as Parameters<typeof ruleIsOut>[0]) ? "rule out" : "in use"]);
     const skill = (name: string) => one("select id, status, rulebook_id from public.rahat_skills where school_id = $1 and name = $2 order by created_at desc limit 1", [schoolId, name]);
     const ruleOf = async (name: string) => {
       const s = await skill(name);
@@ -503,8 +513,11 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
 
     it("gives Late bus back to its rule when the admin changed its steps, took its rule out, and the plan is applied again", async () => {
       const old = (await skill("Late bus")).rulebook_id;
+      expect(await adminFinds()).toEqual([["Late bus", "in use"]]);
       await db.query("update public.school_rulebook set removed_at = now() where id = $1", [old]);
       expect(await inUseFor(users.sharma)).toEqual([]);
+      // The admin still finds it, to stop it, and Your skills tells her that nobody uses it for now.
+      expect(await adminFinds()).toEqual([["Late bus", "rule out"]]);
       // Rahat's server can still tell that it only waits for its rule (readSkillsWaiting), so a task on it is not ended.
       await db.query("begin");
       await db.query("set local role service_role");

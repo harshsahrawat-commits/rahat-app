@@ -2041,13 +2041,13 @@
      "label": "Show more / Show older",
      "to": "/[school]/memory",
      "when": "More found than are shown",
-     "at": "app/[school]/memory/page.tsx:345"
+     "at": "app/[school]/memory/page.tsx:346"
     },
     {
      "label": "Show older",
      "to": "/[school]/memory",
      "when": "A card's whole list is longer than is shown",
-     "at": "app/[school]/memory/page.tsx:407"
+     "at": "app/[school]/memory/page.tsx:408"
     },
     {
      "label": "Priya's page / See all 3 on Priya's page",
@@ -2065,7 +2065,7 @@
      "label": "Open skills",
      "to": "/[school]/memory/skills",
      "when": "The cards show (nothing searched, no card opened)",
-     "at": "app/[school]/memory/page.tsx:272"
+     "at": "app/[school]/memory/page.tsx:273"
     }
    ],
    "access": [
@@ -2089,7 +2089,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own memory: their own diary and the notes they put on the record about children and applications they still reach. Nobody else's.",
-     "at": "app/[school]/memory/page.tsx:81",
+     "at": "app/[school]/memory/page.tsx:82",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -5418,7 +5418,7 @@
     "With no skills: how to keep one ('keep this as a skill' in the Rahat bar)",
     "For the admin, first 'Waiting for your answer': each skill a member of staff proposed for the school, 'Proposed by Mrs Sunita Sharma on 4 November. Version 1', its steps, 'Approve' and Decline",
     "'Yours': each of the person's own skills, 'Version 2, written on 30 October. Used 6 times, last on 6 November', its numbered steps, 'Edit steps', 'Older versions' (when it has more than one) and 'Stop using it'",
-    "'From the school': each school skill in use, 'Approved by Ms Anita Bose on 20 October. Version 1. Used twice, last on 3 November' (or 'From School rules on 3 November. \u2026' for a procedure that came with a line of School rules, shown only to whoever that line is for and the admin), its steps; the admin also has 'Edit steps', 'Older versions' and 'Stop using it'",
+    "'From the school': each school skill in use, 'Approved by Ms Anita Bose on 20 October. Version 1. Used twice, last on 3 November' (or 'From School rules on 3 November. \u2026' for a procedure that came with a line of School rules, shown only to whoever that line is for and the admin; while the line is taken out, to the admin alone, with 'Its rule is taken out of School rules, so nobody can use it for now. It comes back with the rule.'), its steps; the admin also has 'Edit steps', 'Older versions' and 'Stop using it'",
     "'Waiting for the admin', for whoever proposed a school skill: 'Proposed by you on 4 November. Version 1' and its steps"
    ],
    "actions": [

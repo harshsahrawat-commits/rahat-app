@@ -59,6 +59,7 @@ export default function SkillItem({ slug, card, mode }: { slug: string; card: Sk
       <div className="min-w-0 flex-1">
         <h3 className="font-heading font-semibold text-text text-[22px] leading-[1.3]">{card.name}</h3>
         <p className="mt-1 text-muted text-[15px] leading-[1.5]">{card.line}</p>
+        {card.ruleOut ? <p className="mt-1 text-text text-[15px] leading-[1.5]">{COPY.ruleOut}</p> : null}
         {card.schedules.map((w) => (
           <p key={w} className="mt-1 text-text text-[15px] leading-[1.5]">
             {w}
@@ -160,7 +161,7 @@ export default function SkillItem({ slug, card, mode }: { slug: string; card: Sk
           <ConfirmRemove
             label={COPY.stop}
             ariaLabel={COPY.stopLabel(card.name)}
-            question={COPY.stopQuestion(card.name, card.scope === "school", card.schedules.length > 0, card.fromRules)}
+            question={COPY.stopQuestion(card.name, card.scope === "school", card.schedules.length > 0, card.fromRules, card.ruleOut)}
             confirmLabel={COPY.stopConfirm}
             pendingLabel={COPY.stopping}
             cancelLabel={COPY.cancel}

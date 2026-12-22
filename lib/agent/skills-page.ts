@@ -10,7 +10,9 @@
  *   and under From the school.
  * - From the school: the school's skills in use, read by all its staff, or,
  *   for one that came with a line of School rules, by whoever that line is
- *   for; the admin alone changes or stops them (rahat_skill_to_change).
+ *   for; the admin alone changes or stops them (rahat_skill_to_change). One
+ *   whose line is taken out shows to the admin alone, and says that nobody
+ *   can use it for now.
  * - Waiting for your answer: for the admin, the school's skills a member of
  *   staff proposed, with Approve and Decline.
  * - Waiting for the admin: for whoever proposed one, while it waits.
@@ -37,6 +39,8 @@ export type PageSkill = {
   decidedBy: string | null;
   /** Kept with a line of School rules when the school's plan was applied: for whoever that line is for. */
   fromRules?: boolean;
+  /** That line is taken out of School rules: only the admin still finds the skill, and nobody uses it. */
+  ruleOut?: boolean;
 };
 
 export type PageVersion = { id: string; skillId: string; n: number; steps: string; writtenAt: string };
@@ -66,6 +70,8 @@ export type SkillCard = {
   mayChange: boolean;
   /** Set when it belongs to a line of School rules. */
   fromRules?: true;
+  /** Set while that line is taken out, so nobody can use it. */
+  ruleOut?: true;
 };
 
 export type SkillsPageModel = {
@@ -107,14 +113,17 @@ export const SKILLS_PAGE_COPY = {
 
   stop: "Stop using it",
   stopLabel: (name: string) => `Stop using ${name}`,
-  stopQuestion: (name: string, school: boolean, scheduled = false, fromRules = false) =>
+  stopQuestion: (name: string, school: boolean, scheduled = false, fromRules = false, ruleOut = false) =>
     `${
-      school && fromRules
+      school && ruleOut
+        ? `Stop "${name}" for good? It won't come back with its rule. A stopped skill can't be started again; you can keep a new one.`
+        : school && fromRules
         ? `Stop "${name}" for everyone its line in School rules is for? The line stays. A stopped skill can't be started again; you can keep a new one.`
         : school
         ? `Stop "${name}" for every member of staff? A stopped skill can't be started again; you can keep a new one.`
         : `Stop using "${name}"? A stopped skill can't be started again; you can keep a new one.`
     }${school || scheduled ? " A scheduled task that follows it won't run again." : ""}`,
+  ruleOut: "Its rule is taken out of School rules, so nobody can use it for now. It comes back with the rule.",
   onSchedule: (when: string) => `On a schedule: ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
   stopConfirm: "Stop using it",
   stopping: "Stopping…",
@@ -215,6 +224,7 @@ export function skillsPage(
         .map((v) => ({ n: v.n, line: `Version ${v.n}, written on ${dayWords(v.writtenAt, today)}`, steps: stepList(v.steps) })),
       mayChange: s.scope === "personal" || input.admin,
       ...(s.fromRules ? { fromRules: true as const } : {}),
+      ...(s.ruleOut ? { ruleOut: true as const } : {}),
     };
     if (s.scope === "personal") model.yours.push(card);
     else if (s.status === "active") model.school.push(card);

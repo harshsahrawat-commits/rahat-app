@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 0ebb44ad
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1083,8 +1083,9 @@ teacher, and is Finance switched on with someone in it who can sign in
   the rulebook's own read rule: "Cash counting", made from a line for the
   office, is a skill Mrs Das (office) can use and Mr Dev (teacher) never
   sees. While the admin has the line taken out, the skill is the admin's alone
-  to read, as the line is: it still holds its name, so the admin finds it and
-  can stop it. It returns to the others when the line is put back in.
+  to read, as the line is: it still holds its name, so the admin finds it on
+  Your skills and can stop it, and Rahat follows it for nobody. It returns to
+  the others when the line is put back in.
 - **A procedure's name and steps** are `procedure_name` and
   `procedure_steps` (one step a line) on its finding (`case_findings`, the
   same migration), only while the finding is sorted as written down: sorting
