@@ -28370,6 +28370,172 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       }
     });
+
+    describe("whoever arranges a list sees the published marks of the children coming up to it (20261225003000)", () => {
+      /** Inside inTx: which of the given marks whoever is signed in reads. */
+      const marksSeen = async (ids: string[]) =>
+        (await client.query<{ id: string }>("select id from marks where id = any($1::uuid[]) order by id", [ids])).rows.map((r) => r.id);
+      /** Inside inTx: which of the given tests whoever is signed in reads. */
+      const testsSeen = async (ids: string[]) =>
+        (await client.query<{ id: string }>("select id from assessments where id = any($1::uuid[]) order by id", [ids])).rows.map(
+          (r) => r.id,
+        );
+
+      it("Mrs Rao (teacher; Section allotment for Class IV) sees Meera's published English mark in 3-A once Class IV's 2027-28 list is open, and that test, but never Meera's mark in a test not yet published, nor that test, and nothing more of Meera's than her published marks", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await as(RAO);
+          const codes = async () =>
+            one(await client.query<{ c: string[] }>("select public.codes_for_child($1, $2) as c", [S1, s.stuPriA])).c;
+          // Before any list of next year is open, none of Meera's marks.
+          expect(await marksSeen([s.mrkPubPriA, s.mrkPriA])).toEqual([]);
+          const before = await codes();
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA, s.mrkPriA])).toEqual([s.mrkPubPriA]);
+          expect(await testsSeen([s.asmPubPriA, s.asmPriA])).toEqual([s.asmPubPriA]);
+          // What reaches Meera for her gains published marks alone: not her details, family, health, place or remarks.
+          const after = await codes();
+          expect(after.filter((c) => !before.includes(c))).toEqual(["marks.see_published"]);
+          expect(before.filter((c) => !after.includes(c))).toEqual([]);
+          expect(await seen(`public.remark_child_results('${s.stuPriA}')`)).toBe(0);
+        });
+      });
+
+      it("Mrs Rao sees no other Class's children: not the published mark of Arjun in 7-A while Class VIII's list for 2027-28 is open too; and Mr Das (teacher; Section allotment for Class III) does not see Meera's when she is marked as repeating into his Class III list, because she is not coming up to him", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const eight = await newClass(S1, "Class VIII", "8", 18, 8);
+          await insSection(S1, fx.next, eight, "A");
+          await as(ADM);
+          await open(eight, fx.next);
+          await as(RAO);
+          const four = await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA, s.mrkPubSec])).toEqual([s.mrkPubPriA]);
+          expect(await testsSeen([s.asmPubPriA, s.asmPubSec])).toEqual([s.asmPubPriA]);
+          expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+          await as(TSEC);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([]);
+        });
+      });
+
+      it("whoever holds a Class the school adds between two others sees the published marks of the children coming up to it: with a new Bridge Class between Class III and Class IV next year, Mr Das (teacher; Section allotment for Class III and the Bridge Class) sees Meera's published mark once the Bridge Class's list is open, and Mrs Rao, whose Class IV list no longer has Meera, does not", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await client.query("update class_levels set sort_order = 15 where id = $1", [fx.four]);
+          const bridge = await newClass(S1, "Bridge Class", "BR", 14, 4);
+          await insSection(S1, fx.next, bridge, "A");
+          await responsibility(TSEC, S1, "section_allotment", { classes: [bridge] });
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          await as(TSEC);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          await open(bridge, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([s.mrkPubPriA]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([s.asmPubPriA]);
+        });
+      });
+
+      it("Mrs Rao stops seeing a child who is no longer coming up to her: Meera once Mrs Rao marks her as repeating, and Kabir once his leaving is recorded for ten days from now", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const kabirsTest = await insAssessment(S1, s.grpPriB);
+          const kabirsMark = await insMark(S1, kabirsTest, s.stuPriB);
+          await client.query("update assessments set published_at = now() where id = $1", [kabirsTest]);
+          await as(RAO);
+          const four = await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA, kabirsMark].sort())).toEqual([s.mrkPubPriA, kabirsMark].sort());
+          expect(await hintFrom(SET, [four, s.stuPriA, "repeats", null])).toBe("no error");
+          expect(await marksSeen([s.mrkPubPriA, kabirsMark])).toEqual([kabirsMark]);
+          await as(null);
+          // As a recorded leaving does: his place ends on his last day, then his admission.
+          await client.query(
+            `update enrollments set valid_to = (now() at time zone 'Asia/Kolkata')::date + 10, status = 'withdrawn'
+              where student_id = $1 and valid_to is null`,
+            [s.stuPriB],
+          );
+          await client.query(
+            `update student_admissions set left_on = (now() at time zone 'Asia/Kolkata')::date + 10, leaving_reason = 'Moved city'
+              where student_id = $1`,
+            [s.stuPriB],
+          );
+          await as(RAO);
+          expect(await marksSeen([s.mrkPubPriA, kabirsMark])).toEqual([]);
+          expect(await testsSeen([s.asmPubPriA, kabirsTest])).toEqual([]);
+        });
+      });
+
+      it("Mrs Rao stops seeing Meera's published mark once putting children into Class IV's Sections is taken away from her, though she still holds Section allotment for Class IV", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([s.mrkPubPriA]);
+          await as(null);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+             values ($1, $2, 'pupils.place', false, 'classes', $3, '2026-04-01')`,
+            [S1, await staffOf(RAO), [fx.four]],
+          );
+          await as(RAO);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([]);
+        });
+      });
+
+      it("Mrs Rao stops seeing Meera's published mark when her Section allotment for Class IV ended yesterday, and when the first day has carried Class IV's list out", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await as(RAO);
+          await open(fx.four, fx.next);
+          await as(null);
+          await client.query(
+            `update responsibility_assignments set valid_to = (now() at time zone 'Asia/Kolkata')::date - 1
+              where staff_id = $1 and code = 'section_allotment'`,
+            [await staffOf(RAO)],
+          );
+          await as(RAO);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([]);
+        });
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await as(RAO);
+          const list = await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([s.mrkPubPriA]);
+          await as(null);
+          await client.query("update next_year_lists set status = 'done', saved_at = now() where id = $1", [list]);
+          await as(RAO);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([]);
+        });
+      });
+
+      it("published marks taken away from Mrs Rao stay closed to her though Class IV's list is open", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+             values ($1, $2, 'marks.see_published', false, 'school', '2026-04-01')`,
+            [S1, await staffOf(RAO)],
+          );
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([]);
+        });
+      });
+
+      it("its two inner helpers are Rahat's own: no signed-in person runs them", async () => {
+        for (const role of ["anon", "authenticated", "service_role"]) {
+          for (const fn of ["next_year_incoming_sections()", "next_year_incoming_children()"]) {
+            const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+            expect([role, fn, ok]).toEqual([role, fn, false]);
+          }
+        }
+      });
+    });
   });
 
   describe("a Workspace file may be a sheet (20261110090000)", () => {
