@@ -228,4 +228,21 @@ describe("a child's name on the Rahat bar's marks card, under the marks sheet's 
     const typedIn = await saveMark(reads, "Mohammad", typed("Unit Test 2 for 4-A: Mohammad 18"));
     expect(typedIn.card?.proposal).toMatchObject({ marks: [{ studentId: MOHAMMAD.id, name: "Mohammad Ali" }] });
   });
+
+  it("asks the teacher to name the child when they say \"Mohammad\" with Mohammed Khan on the sheet too and the model passes Mohammad Ali's whole name, and takes Mohammad Ali when they typed it", async () => {
+    const reads = marksReads([MOHAMMAD, MOHAMMED], [KABIR]);
+    const said = await saveMark(reads, MOHAMMAD.name, spoken("Unit Test 2 for 4-A: Mohammad 18"));
+    expect(said.card).toBeUndefined();
+    expect(said.line).toBe("Not named by the person");
+    expect(said.output).toMatchObject({ notNamedByThem: ["Mohammad Ali"] });
+    const typedIn = await saveMark(reads, MOHAMMAD.name, typed("Unit Test 2 for 4-A: Mohammad 18"));
+    expect(typedIn.card?.proposal).toMatchObject({ marks: [{ studentId: MOHAMMAD.id, name: "Mohammad Ali" }] });
+  });
+
+  it("puts no mark on the card for a child the teacher never named, when the model passes Zubin Rao from the sheet", async () => {
+    const reads = marksReads([SHWETA, ZUBIN], [KABIR]);
+    const done = await saveMark(reads, ZUBIN.name, spoken("Unit Test 2 for 4-A: Shweta 18"));
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: ["Zubin Rao"] });
+  });
 });

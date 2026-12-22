@@ -29,7 +29,7 @@ import { MARKS_ITEM_COPY } from "@/lib/waiting/marks-items";
 import { CARD_WAITING } from "../cards";
 import { MARKS_MAX, MARKS_TOOL, SheetMarks, marksTitle } from "../changes/marks";
 import { onPageOf, sectionNamedIn, type StaffToolContext } from "./context";
-import { matchChild, type HowNamed, type RosterChild } from "./register";
+import { matchChild, namedByNobody, type HowNamed, type RosterChild } from "./register";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** The newest tests of a group one read lists. */
@@ -265,7 +265,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       const where = (c: RosterChild) => (pool ? `${named(c)} in ${pool.groupOf.get(c.id)}` : named(c));
       const unclear: { asked: string; children?: string[] }[] = [];
       const wrong: { child: string; mark: string; why: string }[] = [];
-      const asked = new Map<string, { child: RosterChild; mark: string }>();
+      const asked = new Map<string, { child: RosterChild; mark: string; by: string }>();
       for (const m of marks) {
         const hit = matchChild(among, m.child, how);
         if (!("found" in hit) || !onSheet.has(hit.found.id)) {
@@ -280,7 +280,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         }
         const why = markProblem(m.mark, t.maxMarks);
         if (why) wrong.push({ child: hit.found.name, mark: m.mark, why });
-        else asked.set(hit.found.id, { child: hit.found, mark: asCard(m.mark) });
+        else asked.set(hit.found.id, { child: hit.found, mark: asCard(m.mark), by: m.child });
       }
       if (unclear.length > 0 || wrong.length > 0) {
         return {
@@ -292,6 +292,22 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
           },
           line: unclear.length > 0 ? "Some names are not clear" : "Some marks are not right",
         };
+      }
+      // In a chat, only children the person named go on the card, as on the register card (#631): the model may pass a
+      // child's whole name from the sheet though the person's own words name someone else too ("Mohammad" said, with a
+      // Mohammed Khan in the group) or nobody at all.
+      if (turn) {
+        const picked = [...asked.values()].map((a) => ({ asked: a.by, child: a.child }));
+        const notNamed = namedByNobody(turn.heard, picked, among, asked.size === roster.length, how.typed ?? null);
+        if (notNamed.length > 0) {
+          return {
+            output: {
+              notProposed: `Only children the person named in this chat go on a marks card. Ask the person to name each child with their mark.`,
+              notNamedByThem: notNamed,
+            },
+            line: "Not named by the person",
+          };
+        }
       }
 
       const now = new Map(page.rows.map((r) => [r.studentId, cardMark(r.mark)] as const));
