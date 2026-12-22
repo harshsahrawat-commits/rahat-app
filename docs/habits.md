@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-12-21 at 3e0dde2
+verified: 2026-12-22 at 6d6cda2
 ---
 # Habits: screens that learn each person's usual work
 
@@ -89,8 +89,11 @@ F-076; built 21 Dec 2026, migration `20261221220000`).
   this one home page, with sections added by what they hold (audit F-159).
   The principal's is the same page with her own sections, from which she
   reaches every employee under her and any child or Class with how they are
-  doing, in studies and beyond (audit F-160). Today her extra section is
-  "Your school at a glance", numbers only, which the admin has too; the rest is not built yet.
+  doing, in studies and beyond (audit F-160). Her extra section is "Your
+  school at a glance", which the admin has too: "Find child" first, then
+  numbers only; the staff and the Classes stay in her side menu (Harsh's
+  choice (a), 22 December 2026). How a child is doing beyond their studies
+  is not built yet.
 
 ## 2. The places that learn
 
