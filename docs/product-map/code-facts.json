@@ -101933,7 +101933,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:144",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:146",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101943,7 +101943,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${entry.sourceDocumentId}?correct=${entry.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:150",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:152",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -101953,7 +101953,7 @@
      "kind": "link",
      "written": "/api/paper/${copy.id}?school=${schoolId}",
      "pattern": "/api/paper/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:201",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:203",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101963,7 +101963,7 @@
      "kind": "link",
      "written": "/api/signed/${copy.id}/pdf?school=${schoolId}",
      "pattern": "/api/signed/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:211",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:213",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101973,7 +101973,7 @@
      "kind": "link",
      "written": "/api/notices/${f.noticeId}/files/${f.rowId}?school=${schoolId}",
      "pattern": "/api/notices/*/files/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:243",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:245",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"

@@ -84,6 +84,8 @@ export default function ChildDocuments({
     try {
       const done = await markPaperFormMistake(school, { paperId, studentId });
       if (!done.ok) setProblem(done.error);
+      // A plain page load redraws Signed forms without the slip (a router refresh could stall, #252).
+      else window.location.reload();
     } finally {
       setBusy(null);
       setWrong(null);

@@ -14225,13 +14225,13 @@
      "label": "Show family, then Show family to confirm (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:157"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:159"
     },
     {
      "label": "Mistake, then Mark mistake (on a slip signed on paper, in 'Signed forms')",
      "does": "For whoever recorded the slip, while still on the staff, and the admin: marks a slip recorded beside the wrong child a mistake, once asked to be sure. The record stays with who marked it and when, and the mark is never taken off; the slip leaves the list, and unless another answer of the family stands, the family shows again under 'Families who haven't done it' and may sign on Rahat (the coordinator's choice of 22 December 2026, for Harsh to overrule)",
      "calls": "app/actions/paper-forms.markPaperFormMistake",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:205"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:207"
     },
     {
      "label": "Add / Change, then Save (beside 'APAAR ID' or 'PEN')",
@@ -14408,28 +14408,28 @@
      "label": "Download PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:144",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:146",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:150",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:152",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
     },
     {
      "label": "Download photo (in 'Signed forms')",
      "to": null,
      "when": "Each slip the child's family signed in ink that the school recorded, for whoever may read it (should-have a80)",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:201",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:203",
      "toNote": "the photo or scan of the slip, through /api/paper/<record>, which reads the record as the person"
     },
     {
      "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:211",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:213",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -14449,7 +14449,7 @@
      "label": "Download (in 'From the family')",
      "to": null,
      "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:243",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:245",
      "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],
