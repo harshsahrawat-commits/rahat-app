@@ -38,6 +38,8 @@ export const MENU_COPY = {
   admissions: "Admissions",
   /** Every employee's pay, for whoever looks after salaries (docs/pay.md; the owner's 3a, 15 November 2026). */
   salaries: "Salaries",
+  /** The school's fee plan, for whoever keeps fees and the admin (docs/fees.md; the owner, 21 December 2026). */
+  fees: "Fees",
   setUp: "School set-up",
   chats: "Your chats",
   /** The person's own pay, month by month, at the foot above My details (docs/pay.md; the owner's 1b). */
@@ -90,6 +92,7 @@ export type MenuPlace =
   | "workspace"
   | "admissions"
   | "salaries"
+  | "fees"
   | "setUp"
   | "chats"
   | "memory"
@@ -125,6 +128,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("workspace")) return "workspace";
   if (under("admissions")) return "admissions";
   if (under("salaries")) return "salaries";
+  if (under("fees")) return "fees";
   if (under("admin")) return "setUp";
   if (under("chats")) return "chats";
   if (under("memory")) return "memory";

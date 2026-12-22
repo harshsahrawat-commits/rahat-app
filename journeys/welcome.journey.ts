@@ -1,15 +1,20 @@
-// User journeys of people joining the school (docs/user-journeys.md,
-// journeys 7 and 11): a new family applies on the public admission form and
-// the office admits the child, and the admin adds a new teacher who signs in.
-// What each expects comes from decisions already recorded (docs/admissions.md,
-// docs/staff-kinds.md), never from what the code happens to do.
+// User journeys of people joining and leaving the school (docs/user-journeys.md,
+// journeys 7, 11 and 17): a new family applies on the public admission form and
+// the office admits the child, the admin adds a new teacher who signs in, and a
+// leaving teacher's handover notes reach the admin and wait for the new teacher
+// who takes her work. What each expects comes from decisions already recorded
+// (docs/admissions.md, docs/staff-kinds.md, docs/leaving.md), never from what
+// the code happens to do.
 //
 // This file runs last of all (Playwright takes the files in the order of
 // their names, and "welcome" comes after every other): it adds a child to 4-A
-// and a teacher to 8-A, and the journeys before it count the children of 4-A
-// and the teachers free for a substitution as the sample school has them.
-// A new journey that adds people to the school goes here.
-import { SCHOOL, expect, step, test, walks } from "./kit";
+// and teachers to the staff, and gives Sunita a last day, and the journeys
+// before it count the children of 4-A, the teachers free for a substitution
+// and Sunita's classes as the sample school has them. A new journey that adds
+// people to the school, or gives one a last day, goes here, and journey 17,
+// which ends Sunita's work, stays the last of all.
+import { testLimit } from "../lib/test-time";
+import { SCHOOL, expect, pdfWords, spoken, step, test, today, walks } from "./kit";
 
 test("7. A new family applies and the office admits the child: Omkar opens admissions, the Guptas apply for Class IV, and Vihaan joins 4-A's attendance register", async ({ cast }) => {
   walks(
@@ -152,5 +157,96 @@ test("11. A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who t
   await step("Finish: School set-up tells Ravi the page is for the school's admin", async () => {
     await teacher.goto(`${SCHOOL}/admin`);
     await expect(teacher.getByRole("heading", { level: 1, name: "This page is for the school's admin." })).toBeVisible();
+  });
+});
+
+/** The day after `day` ("2026-12-22" gives "2026-12-23"). */
+function dayAfter(day: string): string {
+  const next = new Date(`${day}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+}
+
+test("17. A leaver's notes reach whoever takes her work: Anita saves today as Sunita's last day and gives her classes to Neha Kapoor, a new teacher; Sunita leaves a note for Hindi, 4-A; Anita reads it on Sunita's handover and in its PDF; Neha's part opens to her only from tomorrow", async ({ cast }) => {
+  walks("/[school]/admin/staff", "/[school]/admin/staff/add", "/[school]/admin/staff/people", "/[school]/admin/staff/[staffId]", "/[school]", "/[school]/handover/[staffId]");
+  const sunita = "Sunita Teacher Test";
+  const neha = { name: "Neha Kapoor", email: "neha.kapoor@dev-school.test" };
+  const note = "Chapter 7 is half-done. The poem recitation marks are in the Hindi register in the staff room.";
+  // The day after her last day, when each part of her work opens to whoever took it (docs/leaving.md, "The staff handover package").
+  const from = `${spoken(dayAfter(today())).replace(/^(\w+) /, "$1, ")} ${dayAfter(today()).slice(0, 4)}`;
+
+  // Anita (admin) has hired Neha to take over from Sunita (teacher; Class teacher of 8-A, teaches 8-A and 4-A's Hindi).
+  const anita = await cast.as("anita");
+  await step("Step 1: Anita adds Neha Kapoor as a TGT teacher", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff/add`);
+    const add = anita.getByRole("region", { name: "Add person" });
+    await add.getByRole("combobox", { name: /^Post title/ }).selectOption({ label: "TGT" });
+    await add.getByRole("textbox", { name: /^Full name/ }).fill(neha.name);
+    await add.getByRole("textbox", { name: /^Email address/ }).fill(neha.email);
+    await add.getByRole("button", { name: "Add person" }).click();
+    await expect(add.getByText(new RegExp(`^Added ${neha.name}\\. Their sign-in is ready`))).toBeVisible();
+  });
+
+  await step("Step 2: Anita saves today as Sunita's last day, and her page lists what stands on Sunita after it", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff/people`);
+    await anita.getByRole("link", { name: sunita, exact: true }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: sunita })).toBeVisible();
+    const details = anita.getByRole("region", { name: "Details" });
+    await details.getByRole("button", { name: `Edit ${sunita}` }).click();
+    await details.getByRole("textbox", { name: /^Left on/ }).fill(today());
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByText(new RegExp(`Last day ${Number(today().slice(8))} `))).toBeVisible();
+    await expect(anita.getByRole("region", { name: /^\w+ things? stands? on Sunita Teacher Test after / })).toBeVisible();
+  });
+
+  await step("Step 3: under After Sunita leaves, Anita gives everything nobody has taken to Neha, from tomorrow", async () => {
+    const plan = anita.getByRole("region", { name: `After ${sunita} leaves` });
+    await plan.getByRole("combobox", { name: "New teacher" }).selectOption({ label: neha.name });
+    await plan.getByRole("button", { name: "Give remaining" }).click();
+    await anita.getByRole("button", { name: "Give", exact: true }).click();
+    await expect(plan.getByText(`Given to ${neha.name}.`)).toBeVisible();
+    await expect(plan.getByText(`Hindi, 4-A: ${neha.name} from ${from}`)).toBeVisible();
+    await expect(plan.getByText(`Class teacher of 8-A: ${neha.name} from ${from}`)).toBeVisible();
+  });
+
+  // Sunita, on her last day, finds what only she can finish on her home page.
+  const leaver = await cast.as("sunita");
+  await step("Step 4: Sunita finds Handover notes under Before your last day and saves a note for Hindi, 4-A", async () => {
+    const before = leaver.getByRole("region", { name: "Before your last day" });
+    await expect(before.getByRole("heading", { level: 3, name: "Handover notes" })).toBeVisible();
+    await expect(before.getByText("0 of 5 parts have a note.", { exact: false })).toBeVisible();
+    const part = before.getByRole("listitem").filter({ has: leaver.getByRole("textbox", { name: "Hindi, 4-A", exact: true }) });
+    await part.getByRole("textbox", { name: "Hindi, 4-A", exact: true }).fill(note);
+    await part.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(part.getByRole("status")).toHaveText("Saved.");
+  });
+
+  await step("Step 5: Anita opens Sunita's handover: Hindi, 4-A is taken by Neha from tomorrow, with Sunita's note", async () => {
+    await anita.reload();
+    await anita.getByRole("link", { name: "Open handover" }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: `${sunita}'s handover` })).toBeVisible();
+    const card = anita.locator("section, article, li").filter({ has: anita.getByRole("heading", { name: "Hindi, 4-A", exact: true }) }).last();
+    await expect(card.getByText(`Taken by ${neha.name} from ${from}`)).toBeVisible();
+    await expect(card.getByText(note)).toBeVisible();
+  });
+
+  await step("Step 6: Anita downloads the handover as a PDF, which holds Sunita's note for Hindi, 4-A", async () => {
+    // The PDF is printed with Chromium on the server, which starts for the first print (up to 25 seconds, lib/documents/print/pdf.ts).
+    const download = anita.waitForEvent("download", { timeout: testLimit(60_000) });
+    await anita.getByRole("button", { name: "Download PDF" }).click();
+    const file = await (await download).createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of file) chunks.push(chunk as Buffer);
+    const words = await pdfWords(Buffer.concat(chunks));
+    expect(words).toContain("Hindi, 4-A");
+    expect(words).toContain(note);
+  });
+
+  // Neha signs in on her first day; Sunita's work is hers only from the day after Sunita's last day (Harsh, 3 December 2026).
+  const teacher = await cast.asNewcomer(neha.name, neha.email);
+  await step("Finish: today Neha has no Handed over to you on her home page, and Sunita's handover shows her nothing yet", async () => {
+    await expect(teacher.getByRole("heading", { name: "Handed over to you" })).toHaveCount(0);
+    await teacher.goto(anita.url().replace(/^https?:\/\/[^/]+/, ""));
+    await expect(teacher.getByText("There is nothing here for you.")).toBeVisible();
   });
 });

@@ -3,48 +3,23 @@
     "app/[school]/classes/attendance-rules/page.tsx": [
       "Attendance this term"
     ],
-    "app/[school]/messages/[requestId]/page.tsx": [
-      "Who teaches what"
-    ],
-    "app/layout.tsx": [
-      "Skip to content"
-    ],
     "app/parent/MemoryNote.tsx": [
       "No longer true"
     ],
     "app/parent/ResultsSection.tsx": [
       "Session Every session"
     ],
-    "app/team/FeedbackReview.tsx": [
-      "Read the pieces ( )"
-    ],
-    "app/team/ReviewForms.tsx": [
-      "Not answered yet"
-    ],
-    "app/team/[school]/AddNote.tsx": [
-      "My own observation",
-      "Someone else at the school"
-    ],
-    "app/team/[school]/UploadFiles.tsx": [
-      "Nobody in particular"
-    ],
     "app/team/[school]/page.tsx": [
       "Feedback and ideas",
-      "Feedback and ideas",
-      "The week-two plan"
-    ],
-    "app/team/[school]/plan/PlanForms.tsx": [
-      "Build for all"
+      "Feedback and ideas"
     ],
     "app/team/[school]/sources/[source]/ListAnswers.tsx": [
       "A Class of the school's own",
       "A Class with its Section",
-      "As the list says",
       "Before Class I",
       "Not a Class: a remark or a page's number",
       "Not placed before Class I",
-      "Reading… this can take a minute or two.",
-      "Word for Class"
+      "Reading… this can take a minute or two."
     ],
     "app/team/[school]/sources/[source]/SalaryColumns.tsx": [
       "Reading… this can take a minute or two."
