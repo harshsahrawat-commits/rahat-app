@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at dd9d3b1
+verified: 2026-12-22 at 9aefec6
 ---
 # Fees
 

@@ -260,6 +260,7 @@
     "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4",
     "20261222150000_the_rahat_team_types_its_code_before_the_database_lets_it_in.sql": "sha256:dc85aa4383298633d39b541990e03c4079ff2bf2f86ddb2199c6fe651d878007",
     "20261222170000_office_types_a_childs_apaar_id_and_pen.sql": "sha256:61b4533553e46460f2b654337175d41f28d5a4fcc4348d0403a5da4472aa7398",
+    "20261222175000_families_keep_a_contact_email.sql": "sha256:b69e6b772fe5a6675d7b6435da6aaaa237c621ce2e8bf1afe7c23efc27fca869",
     "20261223020000_only_the_admin_sets_the_ways_to_pay.sql": "sha256:930553c6330c46540facf6aeadaa9d56ae46bdf780026be3dc660a71a5913a72"
   }
 }

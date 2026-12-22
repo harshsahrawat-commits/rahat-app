@@ -12722,9 +12722,20 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${found.slug}/feedback",
+     "pattern": "/*/feedback",
+     "at": "app/[school]/admin/page.tsx:283",
+     "from": "screen",
+     "targets": [
+      "/[school]/feedback",
+      "/parent/feedback"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:297",
+     "at": "app/[school]/admin/page.tsx:333",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -12746,7 +12757,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/page.tsx:275",
+     "at": "app/[school]/admin/page.tsx:311",
      "from": "screen"
     },
     {
@@ -13268,12 +13279,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:54",
+     "at": "app/[school]/admin/page.tsx:61",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:48",
+     "at": "app/[school]/admin/page.tsx:55",
      "from": "screen"
     },
     {
