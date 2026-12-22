@@ -531,6 +531,64 @@ const pointsBack = (question: string) => {
 export type NameInChat = { how: HowNamed; sectionNamed: (label: string) => boolean };
 
 /**
+ * Words by which a message asks to enter a Section's attendance ("Mark 4-A's attendance today", "4-A में दीया
+ * अनुपस्थित") or a test's marks ("Enter Unit Test 2 marks for 4-A"), so that the names said after it, while the person
+ * goes on with that sheet, are that Section's children (#1733).
+ */
+export const ENTERS = {
+  attendance: new Set(["mark", "attendance", "register", "absent", "present", "हाज़िरी", "हाजिरी", "उपस्थिति", "अनुपस्थित", "उपस्थित"].map((w) => w.normalize("NFC"))),
+  marks: new Set(["marks", "test", "exam", "अंक", "टेस्ट", "परीक्षा"].map((w) => w.normalize("NFC"))),
+} as const;
+
+/** Words that make a message a question or a request to see, never one to enter a sheet: "Who was absent in 4-A yesterday", "Show 4-A's attendance". */
+const ASKS = new Set(["who", "whom", "whose", "what", "which", "when", "where", "why", "how", "कौन", "क्या", "कब", "कहाँ", "कैसे", "क्यों", "किसने", "किसका", "किसके"].map((w) => w.normalize("NFC")));
+const ASKS_OR_LOOKS_FIRST = new Set([
+  ...ASKS,
+  ...["did", "does", "do", "is", "are", "was", "were", "can", "could", "will", "would", "shall", "should", "has", "have", "show", "open", "see", "view", "tell", "list", "read", "दिखाओ", "दिखाइए", "खोलो", "बताओ", "बताइए"].map((w) => w.normalize("NFC")),
+]);
+
+/**
+ * Words a person says while going on with a sheet, besides numbers and children's names: "roll 4 is absent", "Diya 22",
+ * "हाँ". A message with any other word is a new request ("tell the parents of roll 4 ...") and keeps no Section.
+ */
+const GOING_ON = new Set(
+  [
+    ...["roll", "no", "number", "is", "are", "was", "were", "and", "also", "too", "absent", "present", "late", "leave", "on", "marks", "got", "out", "of", "today"],
+    ...["yes", "yeah", "haan", "han", "ji", "ok", "okay", "not", "sir", "maam", "madam", "please"],
+    ...["रोल", "नंबर", "अंक", "है", "हैं", "था", "थी", "थे", "और", "भी", "को", "के", "ने", "का", "की", "अनुपस्थित", "उपस्थित", "छुट्टी", "हाँ", "हां", "जी", "नहीं"],
+  ].map((w) => w.normalize("NFC")),
+);
+
+/** What a card hands nameInChat so a Section named when the person asked to enter its sheet holds for what they say next. */
+export type GoingOn = { entering: ReadonlySet<string>; names: readonly string[] };
+
+/** Whether a word is a word of one of these names, as written or a small slip of it ("Kabeer" for Kabir). */
+const wordOfNames = (word: string, names: readonly string[]) =>
+  names.some((name) => namingWords(name).some((w) => w === word || (LETTERS.test(word) && LETTERS.test(w) && softSlip(nameKey(word), nameKey(w)))));
+
+/**
+ * Whether the person named this Section, and none other, when they asked to enter its attendance or marks, and every
+ * message of theirs since only goes on with that sheet (roll numbers, marks, a status, yes or no, children's names),
+ * while Rahat's last message names no other Section: "Enter Unit Test 2 marks for 4-A", then "roll 4 18", then "roll 5
+ * 20" are 4-A's roll 4 and roll 5, as on the live site (#1733). A question or a request to see 4-A ("Who was absent in
+ * 4-A yesterday", "Show 4-A's attendance"), or a new request after it, keeps nothing.
+ */
+function stillEntering(turn: ToolTurn, messages: readonly SaidMessage[], at: number, label: string, labels: readonly string[], going: GoingOn, asked: string): boolean {
+  const names = (m: SaidMessage) => labels.filter((l) => sectionNamedIn(m.words, l));
+  const k = messages.findLastIndex((m) => names(m).length > 0);
+  if (k < 0 || k >= at) return false;
+  const named = names(messages[k]!);
+  if (!named.every((l) => squash(l) === squash(label)) || !sectionNamedIn(messages[k]!.words, label)) return false;
+  const opening = messages[k]!.words;
+  const first = tokens(opening);
+  if (opening.includes("?") || ASKS_OR_LOOKS_FIRST.has(first[0] ?? "") || first.some((w) => ASKS.has(w)) || !first.some((w) => going.entering.has(w))) return false;
+  const childNames = [asked, ...going.names];
+  const goesOn = (m: SaidMessage) => tokens(m.words).every((w) => /^\p{N}+$/u.test(w) || GOING_ON.has(w) || wordOfNames(w, childNames));
+  if (!messages.slice(k + 1).every(goesOn)) return false;
+  return !labels.some((l) => squash(l) !== squash(label) && sectionNamedIn(turn.rahatAsked ?? "", l));
+}
+
+/**
  * One name Rahat asked by, read from the chat (the review of #1636). It came in the latest of the person's messages
  * with a word of it, or the latest message when none has (a name in another script, or Rahat's spelling of a
  * "yes"). It counts as typed when that message was typed: "Mark Mohammad absent" typed, then "4-A" typed to Rahat's
@@ -541,8 +599,10 @@ export type NameInChat = { how: HowNamed; sectionNamed: (label: string) => boole
  * Section and none other of `labels`: "Mark 4-A's attendance today", "Who is absent in 4-A?", "Sweta is absent"
  * (the second reading of #1636). A message that makes a new request answers no question of Rahat's: "Would you like to
  * see the rest of 4-A's week?" then "Mark Sweta absent today" says nothing of which Sweta (the third reading of #1636).
+ * With `going`, it settles it too while the person goes on with the sheet they asked to enter for that Section:
+ * "Enter Unit Test 2 marks for 4-A", "roll 4 18", "roll 5 20" (stillEntering, #1733).
  */
-export function nameInChat(turn: ToolTurn, asked: string, labels: readonly string[] = []): NameInChat {
+export function nameInChat(turn: ToolTurn, asked: string, labels: readonly string[] = [], going?: GoingOn): NameInChat {
   const messages = messagesOf(turn);
   let at = messages.length - 1;
   while (at > 0 && !hasWordOf(messages[at]!.words, asked)) at -= 1;
@@ -555,7 +615,8 @@ export function nameInChat(turn: ToolTurn, asked: string, labels: readonly strin
       (at === messages.length - 1 &&
         at > 0 &&
         askedAboutAlone(turn.rahatAsked, label, labels) &&
-        messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))),
+        messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))) ||
+      (going !== undefined && stillEntering(turn, messages, at, label, labels, going, asked)),
   };
 }
 
@@ -858,7 +919,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       const asked = new Map<string, { child: RosterChild; status: AttendanceStatus }>();
       const picked: PickedChild[] = [];
       for (const m of children) {
-        const inChat = turn ? nameInChat(turn, m.child, sections.map((s) => s.label)) : null;
+        const inChat = turn ? nameInChat(turn, m.child, sections.map((s) => s.label), { entering: ENTERS.attendance, names: (pool?.children ?? roster).map((c) => c.name) }) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !inChat.sectionNamed(found.label) ? pool : null;
         const among = wide?.children ?? roster;

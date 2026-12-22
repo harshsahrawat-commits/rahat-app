@@ -29,7 +29,7 @@ import { MARKS_ITEM_COPY } from "@/lib/waiting/marks-items";
 import { CARD_WAITING } from "../cards";
 import { MARKS_MAX, MARKS_TOOL, SheetMarks, marksTitle } from "../changes/marks";
 import { onPageOf, type StaffToolContext } from "./context";
-import { answerTo, lastMessage, matchChild, nameInChat, namedByNobody, offeredBy, type HowNamed, type PickedChild, type RosterChild } from "./register";
+import { ENTERS, answerTo, lastMessage, matchChild, nameInChat, namedByNobody, offeredBy, type HowNamed, type PickedChild, type RosterChild } from "./register";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** The newest tests of a group one read lists. */
@@ -267,7 +267,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       const wrong: { child: string; mark: string; why: string }[] = [];
       const asked = new Map<string, { child: RosterChild; mark: string; pick: PickedChild }>();
       for (const m of marks) {
-        const inChat = turn ? nameInChat(turn, m.child, labels) : null;
+        const inChat = turn ? nameInChat(turn, m.child, labels, { entering: ENTERS.marks, names: (pool?.children ?? roster).map((c) => c.name) }) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !page.group.sections.some((s) => inChat.sectionNamed(s.label)) ? pool : null;
         const among = wide?.children ?? roster;
