@@ -281,6 +281,20 @@ describe("a request for a Section's page that names no Section (#1583; the coord
     expect(await replyTo("open my calendar", TEACHER, takesOnly("s-4a", "s-8b"))).toMatchObject({ screen: "/calendar" });
   });
 
+  it("opens 8-B's attendance register when Sunita (teacher) answers \"8-B\" to a request of eight words, and 1-A's or Class 1's when Sunita says \"one A\" or \"Class one\"", async () => {
+    const sections = [...SECTIONS, { id: "s-1a", label: "1-A" }, { id: "s-c1", label: "Class 1" }];
+    const replyTo = (after: string, reply: string) =>
+      matchPage(reply, { school: "dev-school", sections, reach: TEACHER, opens: takesOnly("s-1a", "s-c1", "s-8b"), after });
+    const longest = "please take me to the attendance register page";
+    expect(await matchPage(longest, { school: "dev-school", sections, reach: TEACHER, opens: takesOnly("s-1a", "s-c1", "s-8b") })).toMatchObject({ ask: "Which Section?" });
+    expect(await replyTo(longest, "8-B")).toEqual({ screen: REGISTER, href: "/dev-school/sections/s-8b/attendance", title: "8-B register" });
+    const oneA = { screen: REGISTER, href: "/dev-school/sections/s-1a/attendance", title: "1-A register" };
+    expect(await replyTo("open the register", "one A")).toEqual(oneA);
+    expect(await replyTo("open the register", "yes, one A")).toEqual(oneA);
+    expect(await replyTo("open the register", "the one A one")).toEqual(oneA);
+    expect(await replyTo("open the register", "Class one")).toEqual({ screen: REGISTER, href: "/dev-school/sections/s-c1/attendance", title: "Class 1 register" });
+  });
+
   it("takes Mrs Rao (principal), who also takes 8-B's attendance register, to it rather than asking among every register Mrs Rao only reads", async () => {
     expect(await match("open the register", PRINCIPAL, takesOnly("s-8b"))).toEqual({ screen: REGISTER, href: "/dev-school/sections/s-8b/attendance", title: "8-B register" });
   });

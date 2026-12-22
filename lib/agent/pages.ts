@@ -241,7 +241,10 @@ export type OpensPage = (screen: string, sectionIds: readonly string[]) => Promi
 /** Of the pages that open, those left once a page that stands in for another that also opens is set aside. */
 const actedOn = (open: readonly PageWords[]) => open.filter((p) => !p.insteadOf || !open.some((o) => o.screen === p.insteadOf));
 
-/** Words a reply to "Which Section?" may say around the Section's name and still ask nothing more: "yes, 8-B", "the 4-A one". */
+/**
+ * Words a reply to "Which Section?" may say around the Section's name and still ask nothing more: "yes, 8-B", "the 4-A one".
+ * Set aside only once the Section is read, so "one A" and "Class one" still name 1-A and Class 1.
+ */
 const REPLY_WORDS = new Set(["yes", "one"]);
 
 /**
@@ -250,9 +253,9 @@ const REPLY_WORDS = new Set(["yes", "one"]);
  * named; otherwise null, and the reply is a question of its own.
  */
 function sectionReply(after: string, reply: string, sections: readonly SectionRef[]): string | null {
-  const words = pageWords(reply).filter((w) => !SPOKEN_SOUNDS.has(w) && !SPOKEN_OPENERS.has(w) && !ONLY_GOING.has(w) && !REPLY_WORDS.has(w));
+  const words = pageWords(reply).filter((w) => !SPOKEN_SOUNDS.has(w) && !SPOKEN_OPENERS.has(w) && !ONLY_GOING.has(w));
   const { section, rest } = sectionIn(words, sections, true);
-  return section && section !== "many" && rest.length === 0 ? `${after} ${section.label}` : null;
+  return section && section !== "many" && rest.every((w) => REPLY_WORDS.has(w)) ? `${after} ${section.label}` : null;
 }
 
 /**
@@ -272,10 +275,10 @@ export async function matchPage(
     after = null,
   }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage; after?: string | null },
 ): Promise<PageMatch | PageChoice | null> {
-  const replied = after ? sectionReply(after, question, sections) : null;
-  if (replied) return matchPage(replied, { school, sections, reach, opens });
-  if (!mayNamePage(question)) return null;
-  const { words, going } = saidWords(question);
+  // The request answered was short enough to name a page, so the Section added to it never makes it too long (#1583).
+  const replied = after && mayNamePage(after) ? sectionReply(after, question, sections) : null;
+  if (!replied && !mayNamePage(question)) return null;
+  const { words, going } = saidWords(replied ?? question);
   const { section, rest } = sectionIn(words, sections, going);
   if (section === "many") return null;
   const phrase = rest.filter((w) => !ONLY_GOING.has(w)).join(" ");
