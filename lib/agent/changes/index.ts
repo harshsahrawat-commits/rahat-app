@@ -7,6 +7,7 @@
  * still be read and declined, never approved.
  */
 
+import { CLUB_CHILDREN_CHANGES } from "./club-children";
 import { diaryChange } from "./diary";
 import { answerChange, buildListChange, checkClaimsChange, decideClaimChange, endOfferChange } from "./entry-level";
 import { marksChange } from "./marks";
@@ -68,6 +69,7 @@ export const CHANGES: readonly AnyChangeSpec[] = [
   ...SETUP_CALENDAR_CHANGES,
   ...SETUP_DEPARTMENT_CHANGES,
   ...SETUP_CLUB_CHANGES,
+  ...CLUB_CHILDREN_CHANGES,
   keepSkillChange,
   changeSkillChange,
   useVersionChange,

@@ -90,11 +90,14 @@
  * in, a house's points for whoever may see them, and for the admin how the
  * families' choice of clubs stands (./clubs.ts), with the admin's cards to
  * add, change, close and reopen one and to give the houses points
- * (./setup-clubs.ts).
+ * (./setup-clubs.ts), and the cards to change its children and name its
+ * captains, for the admin and whoever is in charge of it
+ * (./club-children.ts).
  */
 
 import { calendarTools } from "./calendar";
 import { childrenTools } from "./children";
+import { clubChildrenTools } from "./club-children";
 import { clubTools } from "./clubs";
 import { diaryTools } from "./diary";
 import { entryLevelTools } from "./entry-level";
@@ -145,7 +148,7 @@ export function schoolSetUpTools(ctx: StaffToolContext): AnyRahatTool[] {
 }
 
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...resultsTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...schoolSetUpTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx), ...attendanceRuleTools(ctx), ...schoolRulesTools(ctx), ...clubTools(ctx), ...housePointTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...resultsTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...schoolSetUpTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx), ...attendanceRuleTools(ctx), ...schoolRulesTools(ctx), ...clubTools(ctx), ...housePointTools(ctx), ...clubChildrenTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

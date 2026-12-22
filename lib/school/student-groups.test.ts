@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PRESET_RESPONSIBILITIES } from "./presets";
 import {
+  atTheSchool,
   checkStudentGroup,
   HOUSE_COLOURS,
   IN_CHARGE_CODE,
@@ -105,5 +106,18 @@ describe("a club and a team that share a name", () => {
   it("leave a closed club of the same kind and name out of it: its kind tells nothing apart", () => {
     const closed = { ...club, id: "closed" };
     expect(studentGroupCalled([club, closed], club)).toBe("Football");
+  });
+});
+
+describe("a child who may be put in a house, a club or a team", () => {
+  const left = (leftOn: string | null) => ({ studentId: "diya", leftOn });
+
+  it("is one still at the school, up to their last day and that day too", () => {
+    expect([null, "2026-12-23", "2026-12-22", "2026-12-21"].map((d) => atTheSchool([left(d)], "2026-12-22"))).toEqual([true, true, true, false]);
+  });
+
+  it("is one who left and came back, and not one never admitted", () => {
+    expect(atTheSchool([left("2026-06-30"), left(null)], "2026-12-22")).toBe(true);
+    expect(atTheSchool([], "2026-12-22")).toBe(false);
   });
 });

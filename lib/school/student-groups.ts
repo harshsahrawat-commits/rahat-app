@@ -64,6 +64,19 @@ export function isStudentGroupPost(value: unknown): value is StudentGroupPost {
   return typeof value === "string" && (STUDENT_GROUP_POSTS as readonly string[]).includes(value);
 }
 
+/** One of a child's admissions that was not entered in error, and its last day, once saved. */
+export type ChildAdmission = { studentId: string; leftOn: string | null };
+
+/**
+ * Whether a child with these admissions may be put in a house, a club or a
+ * team: one of them is not over before today. change_student_group_children()
+ * decides it again; the tenant-isolation case "Rahat puts on a card exactly
+ * the children the database lets into a club" compares the two.
+ */
+export function atTheSchool(own: readonly ChildAdmission[], today: string): boolean {
+  return own.some((a) => a.leftOn === null || a.leftOn >= today);
+}
+
 export type StudentGroupDetails = { name: string; colour: HouseColour | null; note: string | null };
 
 /** What the admin typed, tidied and checked as the database will check it. */
