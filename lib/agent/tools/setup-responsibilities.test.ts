@@ -293,6 +293,18 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
       expect((await give({ on: "2026-11-06" }, endsToday)).card).toMatchObject({ tool: "give_responsibility", proposal: { classIds: [], departmentIds: [], from: "2026-11-06" } });
     });
 
+    it("names the latest last day when Sunita is Leave approver for Class I until 20 November and Class II until 20 December: the whole school can start on 21 December", async () => {
+      const two = holding(at(86, 62, "leave_approver", { classIds: [uid(11)], to: "2026-11-20" }), at(87, 62, "leave_approver", { classIds: [uid(12)], to: "2026-12-20" }));
+      expect((await give({}, two)).output).toEqual({
+        notProposed: "Sunita Teacher Test already holds Leave approver (Class I) and Leave approver (Class II): ask the admin which other Classes or departments, or give it for the whole school from 21 Dec 2026, the day after they end.",
+      });
+    });
+
+    it("gives the school's own Quiz club this session although Sunita looked after it in 4-A of last session with no last day, as that Section is not this session's", async () => {
+      const lastYear = holding(at(87, 62, "quiz_club", { sectionId: uid(49), from: "2025-04-01" }));
+      expect((await give({ responsibility: "Quiz club" }, lastYear)).card).toMatchObject({ tool: "give_responsibility", proposal: { sectionId: null, classId: null } });
+    });
+
     it("asks which other Class, Section or subject when the school's own Quiz club is asked with nothing named while Sunita holds it in 4-A, never the whole school instead", async () => {
       const inSection = holding(at(87, 62, "quiz_club", { sectionId: uid(41) }));
       const none = await give({ responsibility: "Quiz club" }, inSection);
@@ -327,6 +339,27 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     it("ends the one for Mathematics in every Class when the admin names Mathematics alone, beside one for Class I and Mathematics", async () => {
       const both = [at(87, 62, "quiz_club", { classId: uid(11), subjectId: uid(71) }), at(88, 62, "quiz_club", { subjectId: uid(71) })];
       expect((await end({ subject: "Maths" }, ...both)).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(88) } });
+    });
+
+    it("ends the whole-school one when nothing is named, and says on the card and in the reply that Sunita keeps it for Class I", async () => {
+      const both = [at(87, 62, "quiz_club"), at(88, 62, "quiz_club", { classId: uid(11) })];
+      const ended = await end({}, ...both);
+      expect(ended.card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(87), keeps: ["Quiz club (Class I)"] } });
+      expect(ended.output).toMatchObject({ keeps: "Sunita Teacher Test keeps Quiz club (Class I)." });
+    });
+
+    it("ends today the Class I one that is running, not the whole-school one that starts on 1 January 2027, and says that one still starts then", async () => {
+      const both = [at(87, 62, "quiz_club", { from: "2027-01-01" }), at(88, 62, "quiz_club", { classId: uid(11), to: "2026-12-31" })];
+      const ended = await end({ on: "2026-11-05" }, ...both);
+      expect(ended.card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(88), on: "2026-11-05", keeps: ["Quiz club from 1 Jan 2027"] } });
+      expect(ended.output).toMatchObject({ keeps: "Sunita Teacher Test keeps Quiz club from 1 Jan 2027." });
+    });
+
+    it("says nothing is kept when Sunita holds Quiz club once", async () => {
+      const ended = await end({}, at(88, 62, "quiz_club", { classId: uid(11) }));
+      expect(ended.card).toMatchObject({ proposal: { assignmentId: uid(88) } });
+      expect(ended.card?.proposal).not.toHaveProperty("keeps");
+      expect(ended.output).not.toHaveProperty("keeps");
     });
 
     it("still asks which one when nothing named matches either row exactly", async () => {

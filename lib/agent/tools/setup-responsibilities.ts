@@ -357,6 +357,9 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       const p = personOf(r, a.person);
       if ("output" in p) return p;
       const day = a.on ?? ctx.today;
+      // A job held in a Section belongs to that Section's session, and nothing ends
+      // it when the session does: one of another session's Sections is not held now (#1611's review).
+      const ofThisSession = (h: DutyHeld) => h.sectionId === null || r.label.has(h.sectionId);
       const classOf = (asked: string): SetupClass | ToolOutcome =>
         classNamed(r.classes, asked) ?? { output: { notFound: `No Class called "${asked}".`, classes: r.classes.map((c) => c.name) }, line: "Which Class?" };
       let section: TeachSection | null = null;
@@ -410,18 +413,26 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
             ? not(`${p.name} holds ${andWords(otherwise.map(r.what))}, not just what was named, and an end ends all of it: ask the admin.`, "Held differently")
             : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
         }
+        // A row that has begun by that day is the one an end on that day means; one
+        // that starts later is picked only when none has begun (#1611's review).
+        const begun = theirs.filter((h) => h.from <= day);
+        const among = begun.length > 0 ? begun : theirs;
         // Two rows may both fit what was named, such as one for Class I and one for
         // Class I and Mathematics: the one that names nothing more is the one meant,
         // or the wider row could never be ended (#1611's review).
-        const exactly = theirs.filter((h) => (section || h.sectionId === null) && (subject || h.subjectId === null) && (placesNamed || (reaches(h).every((id) => id === section?.classId) && (h.departmentIds ?? []).length === 0)));
-        const one = theirs.length === 1 ? theirs : exactly;
+        const exactly = among.filter((h) => (section || h.sectionId === null) && (subject || h.subjectId === null) && (placesNamed || (reaches(h).every((id) => id === section?.classId) && (h.departmentIds ?? []).length === 0)));
+        const one = among.length === 1 ? among : exactly;
         if (one.length !== 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
         const h = one[0]!;
         if (day < h.from) return not(`${p.name} has held it since ${formatDate(h.from)}: their last day can't be before that.`, "Before it started");
         const what = r.what(h);
-        const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day, until: h.to });
+        // What else of the job goes on after that day is named on the card and in
+        // the reply, so the admin never thinks the whole job is over (#1611's review).
+        const keeps = held.filter((x) => x !== h && endsAfter(x.to, day) && ofThisSession(x)).map((x) => (x.from > day ? `${r.what(x)} from ${formatDate(x.from)}` : r.what(x)));
+        const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day, until: h.to, ...(keeps.length > 0 ? { keeps } : {}) });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
-        return card(END_RESPONSIBILITY_TOOL, SETUP_DUTY_TITLES.end(p.name, what), c.data, true, `end ${p.name}'s time as ${what}`);
+        const proposed = card(END_RESPONSIBILITY_TOOL, SETUP_DUTY_TITLES.end(p.name, what), c.data, true, `end ${p.name}'s time as ${what}`);
+        return keeps.length > 0 ? { ...proposed, output: { ...(proposed.output as Record<string, unknown>), keeps: `${p.name} keeps ${andWords(keeps)}.` } } : proposed;
       }
 
       if (k.archived) return not(`The school has stopped using ${k.label}: use it again first.`, "Not in use");
@@ -461,7 +472,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       // its list and departments alone, none being the whole school (#1578), and
       // what a person's rows reach together counts; any other reaches its one Class
       // and subject together, a place left empty reaching every one.
-      const live = r.held.filter((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day));
+      const live = r.held.filter((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day) && ofThisSession(h));
       const open = live.filter((h) => h.sectionId === (section?.id ?? null));
       const holds = (rows: DutyHeld[]) => `${p.name} already holds ${andWords(rows.map(r.what))}`;
       // In a Section the database keeps one of a job a person holds, whatever else it names.
