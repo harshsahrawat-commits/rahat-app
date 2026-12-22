@@ -134,6 +134,13 @@ describe("the children tools", () => {
     expect(done.output).not.toHaveProperty("soundsAlike");
   });
 
+  it("says more children sound like the name than it shows, so Rahat asks for more of it (#1536)", async () => {
+    const r = reads({ searchChildren: vi.fn(async () => ({ children: [], more: false })), searchChildrenBySound: vi.fn(async () => ({ children: [kabir, kabeer], more: true })) });
+    const done = await tool(childrenTools(context(), r), "find_child").run({ name: "Kabeer" }, undefined);
+    expect(done.output).toMatchObject({ children: [{ name: "Kabir Test" }, { name: "Kabeer Shah" }], more: expect.stringContaining("Ask for more of the name"), soundsAlike: expect.any(String) });
+    expect(done.line).toBe("2+ children found");
+  });
+
   it("finds children by name with where each is today, so Rahat can ask which one", async () => {
     const r = reads();
     const ctx = context();

@@ -34,17 +34,23 @@ export function soundsLike(asked: string, name: string): boolean {
 }
 
 // The spellings each sound of a smoothed word may have been written with.
-const WRITTEN: Record<string, string> = { i: "[ie]+", u: "[uo]+", x: "(x|ksh)+", f: "(f|ph)+", t: "(t|th)+", v: "[vw]+" };
+const WRITTEN: Record<string, string> = { i: "[ie]", u: "[uo]", x: "x|ksh", f: "f|ph", t: "t|th", v: "[vw]" };
+
+// A Latin letter the smoothing reads without its accent (ī as i), or an accent written on its own.
+const ACCENTED = "[\\u00c0-\\u024f\\u0300-\\u036f]";
+// What the smoothing leaves out between a word's letters: a digit, ASCII punctuation, a curly apostrophe.
+const BETWEEN = "[\\x21-\\x40\\x5b-\\x60\\x7b-\\x7e\\u2018\\u2019\\u00b4]*";
 
 /**
  * A regular expression, for PostgreSQL's case-insensitive `~*` (and
  * JavaScript's with the i flag), that a name holding a word with this
  * smoothed sound matches: every spelling the smoothing turns into it, as a
- * whole word, with an apostrophe or a full stop allowed between letters
- * ("D'Souza"). It is wider than the smoothing, which then decides
- * (`soundsLike`), so it narrows the rows read and never loses a spelling.
+ * whole word, whatever accents it carries ("Kabīr") and whatever the
+ * smoothing leaves out between its letters ("D'Souza"). It is wider than
+ * the smoothing, which then decides (`soundsLike`), so it narrows the rows
+ * read and never loses a spelling.
  */
 export function soundPattern(key: string): string {
-  const letters = [...key].map((c) => WRITTEN[c] ?? `${c}+`);
-  return `(^|[^a-zA-Z])${letters.join("['’.]?")}([^a-zA-Z]|$)`;
+  const letters = [...key].map((c) => `(${WRITTEN[c] ?? c}|${ACCENTED})+`);
+  return `(^|[^a-zA-Z])${letters.join(BETWEEN)}([^a-zA-Z]|$)`;
 }

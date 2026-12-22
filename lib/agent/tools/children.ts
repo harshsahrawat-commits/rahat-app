@@ -52,20 +52,22 @@ export function childrenTools(ctx: StaffToolContext, reads: ChildReads = REAL): 
       // A name said to the bar may be spelt as the speech service heard it ("Kabeer" for Kabir, #1536):
       // children whose names sound like it are found too, so Rahat names the child as the school writes
       // it, or asks which when two fit. Not when the letters alone already found more than it shows.
-      const heard = found.more ? [] : (await reads.searchChildrenBySound(reader, name, ctx.today)).children.filter((c) => !found.children.some((f) => f.id === c.id));
+      const bySound = found.more ? { children: [], more: false } : await reads.searchChildrenBySound(reader, name, ctx.today);
+      const heard = bySound.children.filter((c) => !found.children.some((f) => f.id === c.id));
+      const more = found.more || bySound.more;
       const all = [...found.children, ...heard];
       const children = all.map((c) => ({ id: c.id, name: c.name, admissionNo: c.admissionNo, where: whereInWords(c.place) }));
       return {
         output: {
           children,
-          ...(found.more ? { more: "More children match than these. Ask for more of the name." } : {}),
+          ...(more ? { more: "More children match than these. Ask for more of the name." } : {}),
           ...(heard.length > 0
             ? {
                 soundsAlike: `${heard.map((c) => c.name).join(", ")}: a name that sounds like "${name}" but is written another way, as the speech service may spell a name it heard. Call each child by the name as the school writes it, and ask which child when more than one fits.`,
               }
             : {}),
         },
-        line: children.length === 1 ? "1 child found" : `${children.length}${found.more ? "+" : ""} children found`,
+        line: children.length === 1 ? "1 child found" : `${children.length}${more ? "+" : ""} children found`,
       };
     },
   };
