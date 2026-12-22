@@ -1,0 +1,112 @@
+---
+purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
+read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
+kind: living
+verified: 2026-12-22 at 52ea2d8
+---
+# Early collection
+
+At 11:40 Aarav's father, Rajesh Kumar, is at reception to take Aarav (3-A) to
+the doctor. Mrs Gupta (office) checks his school parent ID card and records
+Aarav collected at 11:42. His family and Mrs Iyer (Class teacher of 3-A) can
+read it at once, and 3-A's attendance register for the day shows "Left early
+at 11:42". Before this, Rahat had nowhere to record it.
+
+## The owner's decisions
+
+- **The office records it at reception, after an ID check** (office release
+  A5b, 30 November 2026): the school's own parent ID card, or another photo ID.
+  A digital parent ID card comes later.
+- **No default: early collection is off until the school names who may
+  collect** (audit F-100, pick c, 5 December 2026). The school answers it in its
+  onboarding week (`docs/school-onboarding-plan.md`, question 12).
+- **Each school picks whether the office or the parents add names to the
+  list** (audit F-012, pick c, 5 December 2026).
+
+## The school's choice
+
+The setting `early_collection` in `school_settings`, which the admin saves like
+every other setting (`lib/settings/registry.ts`):
+
+| Value | Who may collect | Who keeps the list |
+| --- | --- | --- |
+| no row | nobody: early collection is off | nobody |
+| `parents_only` | the child's parents | no list |
+| `family_list` | the parents and the people on the list | the family, from its own sign-in |
+| `office_list` | the parents and the people on the list | the office and the admin |
+
+"The parents" are the child's parents and guardians on his record, with or
+without a sign-in of their own, leaving out one whose sign-in answered "This
+isn't my child" (only that sign-in sets the link's `denied_at`). Such a parent
+is left out until the office corrects the sign-in, which clears the answer.
+
+## The list
+
+`early_collection_people` holds each person other than the parents (name,
+relation, mobile), who added them and when, and who took them off and when. A
+name taken off stays, so the record keeps who was on the list on any day. A
+list holds at most ten people at once.
+
+- `add_collect_person()` and `remove_collect_person()`: at a `family_list`
+  school only the child's confirmed family, naming which parent is acting (the
+  list says "added by Sunita Kumar (mother)"); at an `office_list` school only
+  the office and the admin (`pupils.admit` within reach). Nobody at a
+  `parents_only` school or one with early collection off. Only while the child
+  is at the school.
+- When the school changes who keeps the list (Family list to Office list or
+  back, or either to Parents only or off), everyone on it is taken off, by
+  whoever changed the setting (`early_collection_list_ends_with_its_keeper()`,
+  a trigger on `school_settings`). A name counts only while the side that added
+  it keeps the list: at an `office_list` school nobody the office never saw is
+  handed a child, and old names do not come back with an old setting. Each name
+  keeps the side that added it (`added_by_side`), and
+  `record_early_collection()` accepts only a name of the side that keeps the
+  list now. Adding a name holds the school's setting until it is done, so a
+  name a parent adds at the very moment the admin changes the setting is either
+  taken off with the rest or refused.
+- Who reads the list: the admin, staff whose reach gives them the child's
+  family or his admission (`pupils.family`, `pupils.admit`), and his family.
+
+## Each collection
+
+`early_collections` holds each early collection: the day and the time, who
+collected him (a parent, or a person on the list, with the name and relation
+kept as they were then), the ID checked (`parent_card` or `photo_id`), who
+recorded it, and, if it was recorded in error, who said so and when.
+
+- `record_early_collection()`: the office and the admin (`pupils.admit` within
+  reach), now, while the child is at the school, once an ID was checked, once
+  a day, by one of his parents or, at a school with a list, by a person on it.
+  Each refusal carries a hint the screen turns into words: `off`, `who`,
+  `parents_only`, `not_listed`, `id_checked`, `already`.
+- `early_collection_in_error()`: the office and the admin (`pupils.admit`
+  within reach), on the same day, so a colleague at reception can put right a
+  fresh mistake, as with an admission entered in error (#575); the row keeps
+  who said so. The row stays; the attendance register's line and the Class teacher's
+  item go, and the family reads that it was recorded in error. The child can
+  then be recorded again.
+- Who reads it: whoever reads the list, and his Class teacher of the day.
+
+## What each person sees
+
+- `child_collect_rule()`: the school's rule for a child, who keeps his list,
+  and whether the signed-in person may add names, record a collection or mark
+  one recorded in error (`may_mark_wrong`, the reach of
+  `early_collection_in_error()`). For the child's record and the family's page.
+- `child_collect_parents()`: his parents as `record_early_collection()` accepts
+  them, leaving out one whose sign-in answered that the child is not theirs
+  (name and relation only), for whoever may record a collection for him now,
+  who need not see his family's contacts.
+- `section_children_collected_early()`: the time each child of a Section left
+  on a day, for whoever reads that Section's attendance register that day
+  (the same people as `section_children_on_leave()`). It never says who took
+  the child.
+- `early_collections_to_tell_me()`: the collections the signed-in member of
+  staff hears of in "For your information": her own Sections' children, as
+  their Class teacher. The principal and the admin are told nothing item by
+  item; they read a child's collections on his record.
+
+Not built yet: the screens (the admin's setting, "Collect early" on the
+child's record, the family's list, the attendance register's line and the two
+"For your information" items) come in the next pull request; a photo of each
+person on the list is not built.
