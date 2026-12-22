@@ -87,7 +87,7 @@ describe("checking a request", () => {
     expect(checkRequest({ ...toFinance, aboutStudentId: CHILD }, "parent", TODAY)).toMatchObject({ ok: false, field: "to" });
   });
 
-  it("names a job only inside a department, and only one of Rahat's own (D6)", () => {
+  it("names a job only inside a department or of one person, and only one of Rahat's own (D6; one person since audit F-129 and F-034 b, 20261222220000)", () => {
     const DEPT = "33333333-3333-4333-8333-333333333333";
     const toPayslips = { ...base, toKind: "department", toStaffId: null, toDepartmentId: DEPT, toJob: "payslips" };
     const checked = checkRequest(toPayslips, "staff", TODAY);
@@ -96,9 +96,15 @@ describe("checking a request", () => {
     // No job, no p_to_job.
     const plain = checkRequest({ ...toPayslips, toJob: undefined }, "staff", TODAY);
     expect(plain.ok && "p_to_job" in sendArgs("school", "key", "staff", plain.request)).toBe(false);
-    // A job the school typed is a label, never a route; and a job needs a department.
+    // A job the school typed is a label, never a route.
     expect(checkRequest({ ...toPayslips, toJob: "Fee receipts" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
-    expect(checkRequest({ ...base, toJob: "payslips" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+    // "Not received" sent to one person while Finance is off names the Payslips job too, so the database marks it as a
+    // salary question and it climbs only to those who may see it (the second sensitive review of #1540, audit F-129).
+    const toOne = checkRequest({ ...base, toJob: "payslips" }, "staff", TODAY);
+    expect(toOne).toMatchObject({ ok: true, request: { toKind: "staff", toStaffId: STAFF, toJob: "payslips" } });
+    expect(toOne.ok && sendArgs("school", "key", "staff", toOne.request)).toMatchObject({ p_to_staff_id: STAFF, p_to_job: "payslips" });
+    // Never to the office or a family.
+    expect(checkRequest({ ...base, toKind: "office", toStaffId: null, toJob: "payslips" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
   });
 
   it("writes to a family only about its child", () => {

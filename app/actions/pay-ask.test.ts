@@ -131,6 +131,9 @@ describe("sayPayNotReceived", () => {
       // Needed by the day Rahat sets, so it turns late and climbs, as far as the principal (audit F-034 b, 20261222220000).
       p_needed_by: NEEDED,
       p_drafted: false,
+      // For the Payslips job, as to Finance, so it is a salary question and climbs only to those who may see it
+      // (audit F-129; the second sensitive review of #1540, 20261222220000).
+      p_to_job: "payslips",
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });

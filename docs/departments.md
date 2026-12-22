@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-22 at 4c28c1f
+verified: 2026-12-22 at aa4a832
 ---
 # Departments
 
@@ -318,7 +318,11 @@ work, else the Office (`department_for_work()`), and is refused with
 request only its asker could read would wait for nobody. With a named job it is
 already with the job's holder when exactly one holder is in the department
 today, at work (not away for the whole day) and not the asker
-(`staff_away_until()`); otherwise it waits for everyone in it. Each
+(`staff_away_until()`); otherwise it waits for everyone in it. `payslips`
+may also name one person (`p_to_kind` `staff`), as "Not received" does
+while Finance is off: it marks the request a salary question and is refused
+with `request_out_of_reach` unless that person reads salary questions
+(migration `20261222220000`). Each
 `request_recipients` row names its department (`department_id`) and the job
 it was sent for (`job_id`), kept as written. A request to the office keeps
 its kind `office`, now with the Office's `department_id`; one to any other

@@ -161,7 +161,7 @@ export type RequestInput = {
   toStaffId: unknown;
   /** The department it goes to, for toKind "department". */
   toDepartmentId?: unknown;
-  /** Rahat's named job in that department whose holder gets it first ("payslips"; send_request()'s p_to_job). */
+  /** Rahat's named job ("payslips"; send_request()'s p_to_job): in a department its holder gets it first; to one person it marks a salary question. */
   toJob?: unknown;
   title: unknown;
   body: unknown;
@@ -218,14 +218,15 @@ export function checkRequest(
   const toStaffId = optionalId(input.toStaffId);
   // A department is named by its id, and only a member of staff writes to one (parents write to the office).
   const toDepartmentId = optionalId(input.toDepartmentId);
-  // Only Rahat's own named jobs route work, and only inside a department (send_request(), migration 20261121180000).
+  // Only Rahat's own named jobs route work: inside a department (send_request(), migration 20261121180000), or as a
+  // salary question to one person, "Not received" while Finance is off (20261222220000; audit F-129).
   const toJob = isRequestToJob(input.toJob) ? input.toJob : null;
   if (
     !toKind ||
     (toKind === "staff") !== (toStaffId !== null) ||
     (toKind === "department") !== (toDepartmentId !== null) ||
     ((toKind === "family" || toKind === "department") && side === "parent") ||
-    (input.toJob !== undefined && input.toJob !== null && (!toJob || toKind !== "department"))
+    (input.toJob !== undefined && input.toJob !== null && (!toJob || (toKind !== "department" && toKind !== "staff")))
   ) {
     return { ok: false, error: REQUEST_WORDS.errors.to, field: "to" };
   }

@@ -28,7 +28,9 @@
  * pay_contact() gives for the month, whoever recorded the payslip in
  * force, if they still look after salaries; else whoever recorded the
  * school's latest save; else anyone who does. Never the person themselves;
- * nobody when no one on Rahat looks after salaries.
+ * nobody when no one on Rahat looks after salaries. It goes to that person
+ * for the Payslips job too, so it is a salary question there as well
+ * (send_request(), migration 20261222220000).
  *
  * It is needed by the first school day on or after the day it is sent
  * (salary_question_needed_by(), migration 20261222220000), a day Rahat sets
@@ -220,10 +222,11 @@ export async function sayPayNotReceived(
     {
       kind: "task",
       // To Finance for its Payslips job, which makes it a salary question only those who look after salaries
-      // read there (audit F-129); the database gives it to that job's holder first when they do. Else to the one person.
+      // read there (audit F-129); the database gives it to that job's holder first when they do. Else to the one
+      // person, for the same job, so it is a salary question there too and climbs only to those who may see it.
       ...(to.kind === "department"
         ? { toKind: "department", toStaffId: null, toDepartmentId: to.id, toJob: PAYSLIPS_JOB_KEY }
-        : { toKind: "staff", toStaffId: to.id }),
+        : { toKind: "staff", toStaffId: to.id, toJob: PAYSLIPS_JOB_KEY }),
       title: words.title(label),
       body: added ? `${opening}\n\n${added}` : opening,
       // Needed by a day, so it turns late and climbs, as far as the principal, when nobody deals with it (F-034 b).

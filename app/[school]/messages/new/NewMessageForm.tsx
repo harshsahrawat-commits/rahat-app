@@ -56,7 +56,7 @@ import { sendRequest } from "@/app/actions/requests";
 import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_WORDS, type RequestField, type RequestKind, type RequestToJob } from "@/lib/requests/compose";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS } from "@/lib/requests/cover";
-import { MESSAGES_WORDS, personValue, pickerMatches } from "@/lib/requests/messages";
+import { MESSAGES_WORDS, personValue, pickerHint, pickerMatches } from "@/lib/requests/messages";
 import { NOTICE_ASK_KEY, NOTICE_ASK_WORDS, unpackNoticeAsk } from "@/lib/requests/notice-ask";
 import { NOTICE_REPLY_WORDS } from "@/lib/requests/notice-reply";
 import type { RequestPerson } from "@/lib/requests/read";
@@ -266,14 +266,7 @@ export default function NewMessageForm({
               <ul className="max-w-[36rem] divide-y divide-border rounded-md border border-border bg-surface">
                 {listed.map((p) => {
                   const value = personValue(p);
-                  const hint =
-                    p.kind === "office"
-                      ? words.officeHint
-                      : p.kind === "family"
-                        ? words.familyHint
-                        : p.kind === "department"
-                          ? words.departmentHint(p.label)
-                          : p.label;
+                  const hint = pickerHint(p, reply?.toJob);
                   return (
                     <li key={value}>
                       <label className="flex min-h-[44px] cursor-pointer items-start gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-text/[0.06] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:-outline-offset-2">

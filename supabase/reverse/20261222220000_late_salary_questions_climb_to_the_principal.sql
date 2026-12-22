@@ -1,7 +1,9 @@
 -- Reverse of migration 20261222220000_late_salary_questions_climb_to_the_principal.sql:
 -- a late salary question is listed again only to those who may open it, so
 -- the principal it climbs to is not shown it, and its one above is
--- Finance's head whether or not she can see payslips.
+-- Finance's head whether or not she can see payslips; and a request to one
+-- person names no job again, so "Not received" sent to one person is not a
+-- salary question.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes
 -- with a tested way back (docs/operations.md, "The reverse of a migration").
@@ -14,9 +16,13 @@
 -- is shown to nobody. Steps already taken stay in request_escalations.
 -- Salary questions already sent keep their needed-by day, so they stay late
 -- work and climb as before; new ones get none once the app is put back.
+-- One already sent to one person stays marked as a salary question.
 --
 -- HOW TO USE IT: first put back app/actions/pay-ask.ts (it asks
--- salary_question_needed_by() for the day "Not received" carries) and the
+-- salary_question_needed_by() for the day "Not received" carries, and sends
+-- it to one person for the Payslips job, which send_request() refuses once
+-- this has run), lib/requests/compose.ts (which lets a job go to one
+-- person) and the
 -- late item's "Ask" (app/[school]/messages/new/page.tsx and
 -- lib/requests/late.ts, which read late_work_i_see()'s about_pay and
 -- department_id) as they were before this change, then copy this file to a
@@ -27,6 +33,254 @@ set lock_timeout = '10s';
 -- Each function as its latest migration before 20261222220000 left it.
 
 drop function public.salary_question_needed_by(uuid);
+
+-- send_request(), as 20261222060000_salary_questions_reach_only_who_sees_payslips left it.
+create or replace function public.send_request(
+  p_school_id uuid,
+  p_request_key uuid,
+  p_side text,
+  p_to_kind text,
+  p_to_staff_id uuid,
+  p_kind text,
+  p_title text,
+  p_body text,
+  p_about_student_id uuid default null,
+  p_about_section_id uuid default null,
+  p_about_on date default null,
+  p_needed_by date default null,
+  p_closes_by text default null,
+  p_drafted boolean default false,
+  p_to_department_id uuid default null,
+  p_to_job text default null
+) returns table (request_id uuid, recipient_name text, recipient_label text)
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_me uuid;
+  v_name text;
+  v_existing public.requests%rowtype;
+  v_title text := btrim(coalesce(p_title, ''));
+  v_body text := btrim(coalesce(p_body, ''));
+  v_to record;
+  v_dept public.departments%rowtype;
+  v_office uuid;
+  v_job uuid;
+  v_holder uuid;
+  v_holders uuid[];
+  -- A salary question ("Not received" under a payslip) is sent for Rahat's
+  -- Payslips job, and stays one wherever it is read (audit F-129).
+  v_about_pay boolean := coalesce(p_to_job = 'payslips', false);
+  v_id uuid := gen_random_uuid();
+begin
+  -- The asking side: a member of staff of this school today, or a confirmed
+  -- parent of the child the request is about.
+  if p_side = 'staff' then
+    v_me := public.my_staff_id(p_school_id);
+    if v_me is null or not public.is_school_staff(p_school_id) then
+      raise exception 'only the school''s staff ask as staff'
+        using errcode = 'insufficient_privilege', hint = 'request_not_staff';
+    end if;
+    v_name := public.request_writer_name(p_school_id, 'staff', null);
+  elsif p_side = 'parent' then
+    if p_about_student_id is null
+       or not exists (
+         select 1 from public.students stu
+          where stu.id = p_about_student_id and stu.school_id = p_school_id and stu.archived_at is null
+       ) then
+      v_name := null;
+    else
+      v_name := public.request_writer_name(p_school_id, 'family', p_about_student_id);
+    end if;
+    if v_name is null then
+      raise exception 'only a child''s parent asks about the child'
+        using errcode = 'insufficient_privilege', hint = 'request_not_parent';
+    end if;
+  else
+    raise exception 'no such side' using errcode = 'check_violation', hint = 'request_side';
+  end if;
+
+  -- A second press of the same Send finds the request the first one made.
+  -- Two presses at once wait their turn on the key, so the second looks only
+  -- once the first has finished, and finds its request rather than failing
+  -- on the unique key.
+  if p_request_key is null then
+    raise exception 'a request needs the form''s key' using errcode = 'check_violation', hint = 'request_key_taken';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('request:' || p_school_id::text || ':' || p_request_key::text, 0));
+  select r.* into v_existing from public.requests r
+   where r.school_id = p_school_id and r.request_key = p_request_key;
+  if found then
+    if v_existing.sent_by is distinct from (select auth.uid()) then
+      raise exception 'that key belongs to another request' using errcode = 'check_violation', hint = 'request_key_taken';
+    end if;
+    return query
+      select v_existing.id, rr.name, rr.label from public.request_recipients rr
+       where rr.request_id = v_existing.id and rr.school_id = v_existing.school_id
+       order by rr.reached_at, rr.id
+       limit 1;
+    return;
+  end if;
+
+  -- The words and the dates.
+  if p_kind is null or p_kind not in ('question', 'task') or (p_kind = 'task' and p_side <> 'staff') then
+    raise exception 'a request is a question, or something to do asked by staff'
+      using errcode = 'check_violation', hint = 'request_kind';
+  end if;
+  if char_length(v_title) not between 1 and 120 then
+    raise exception 'a request needs a title of up to 120 characters' using errcode = 'check_violation', hint = 'request_title';
+  end if;
+  if char_length(v_body) not between 1 and 2000 then
+    raise exception 'a message holds 1 to 2000 characters' using errcode = 'check_violation', hint = 'request_body';
+  end if;
+  if p_needed_by is not null and p_needed_by < v_today then
+    raise exception 'needed by cannot be before today' using errcode = 'check_violation', hint = 'request_needed_by';
+  end if;
+
+  -- What it is about, within the asker's reach. A parent writes about their
+  -- own child, nothing else. A member of staff writes to a child's family
+  -- within their reach for notices, as request_people() offers it, and to a
+  -- colleague, the office or a department about a child within their reach
+  -- for the details.
+  if p_side = 'parent' and p_about_section_id is not null then
+    raise exception 'a parent writes about their own child' using errcode = 'check_violation', hint = 'request_about';
+  end if;
+  if p_side = 'staff' and p_about_student_id is not null
+     and not (p_about_student_id in (
+       select public.children_in_scope(case when p_to_kind = 'family' then 'notices.send' else 'pupils.details' end)
+     )) then
+    raise exception 'that child is not within your reach' using errcode = 'insufficient_privilege', hint = 'request_out_of_reach';
+  end if;
+  if p_about_section_id is not null
+     and not exists (select 1 from public.sections sec where sec.id = p_about_section_id and sec.school_id = p_school_id) then
+    raise exception 'that Section is not the school''s' using errcode = 'insufficient_privilege', hint = 'request_out_of_reach';
+  end if;
+  if p_closes_by is not null
+     and (p_closes_by <> 'register' or p_kind <> 'task' or p_about_section_id is null or p_about_on is null) then
+    raise exception 'only something to do about one Section''s register on one day closes by the register'
+      using errcode = 'check_violation', hint = 'request_closes_by';
+  end if;
+
+  -- Who it goes to: someone the address book offers the asker, or a
+  -- department of the school, for a member of staff.
+  if p_to_kind is null or p_to_kind not in ('staff', 'office', 'family', 'department')
+     or (p_to_kind = 'staff') <> (p_to_staff_id is not null)
+     or (p_to_kind = 'department') <> (p_to_department_id is not null)
+     or (p_to_job is not null and (p_to_kind <> 'department' or p_to_job not in ('payslips'))) then
+    raise exception 'a request goes to a member of staff, the office, a department or a family'
+      using errcode = 'check_violation', hint = 'request_to';
+  end if;
+  if p_to_kind = 'staff' and p_to_staff_id = v_me then
+    raise exception 'a request goes to someone else' using errcode = 'check_violation', hint = 'request_to_self';
+  end if;
+  select o.id into v_office from public.departments o where o.school_id = p_school_id and o.built_in_key = 'office';
+
+  if p_to_kind = 'department' then
+    if p_side <> 'staff' then
+      raise exception 'a parent writes to the office' using errcode = 'insufficient_privilege', hint = 'request_out_of_reach';
+    end if;
+    select d.* into v_dept from public.departments d
+     where d.id = public.department_for_work(p_school_id, p_to_department_id) and d.school_id = p_school_id;
+    if not found then
+      raise exception 'that department is not the school''s' using errcode = 'insufficient_privilege', hint = 'request_out_of_reach';
+    end if;
+    -- Someone besides the asker: a request the asker alone could read would
+    -- wait for nobody.
+    if not exists (
+      select 1 from public.department_people_today(p_school_id, v_dept.id) as p(id) where p.id is distinct from v_me
+         and (not v_about_pay or public.reads_salary_questions_today(p_school_id, p.id))
+    ) then
+      raise exception 'nobody is there to answer it today' using errcode = 'check_violation', hint = 'request_nobody';
+    end if;
+    -- Rahat's named job in the department the work reaches. A department
+    -- standing in for another has none of its jobs: everyone in it sees it.
+    if p_to_job is not null then
+      select j.id into v_job from public.department_jobs j
+       where j.department_id = v_dept.id and j.school_id = p_school_id and j.built_in_key = p_to_job
+         and j.retired_at is null;
+    end if;
+    if v_job is not null then
+      select coalesce(array_agg(distinct m.staff_id), '{}') into v_holders
+        from public.department_member_jobs mj
+        join public.department_members m on m.id = mj.member_id and m.school_id = mj.school_id
+       where mj.job_id = v_job and mj.school_id = p_school_id
+         and m.valid_from <= v_today and (m.valid_to is null or m.valid_to >= v_today)
+         and m.staff_id in (select public.department_people_today(p_school_id, v_dept.id))
+         and (not v_about_pay or public.reads_salary_questions_today(p_school_id, m.staff_id))
+         and m.staff_id is distinct from v_me
+         and public.staff_away_until(p_school_id, m.staff_id, v_today) is null;
+      if cardinality(v_holders) = 1 then
+        v_holder := v_holders[1];
+      end if;
+    end if;
+    select case when v_dept.built_in_key = 'office' then 'office' else 'department' end as kind,
+           null::uuid as staff_id, null::uuid as student_id,
+           case when v_dept.built_in_key = 'office' then 'office' else 'department' end as via,
+           null::uuid as via_section_id, null::uuid as via_teaching_group_id,
+           case when v_dept.built_in_key = 'office' then 'The office' else v_dept.name end as name,
+           (select j.name from public.department_jobs j where j.id = v_job) as label,
+           v_dept.id as department_id
+      into v_to;
+  else
+    select p.*, case when p.kind = 'office' then v_office end as department_id into v_to
+      from public.request_people(p_school_id, p_side, p_about_student_id) p
+     where p.kind = p_to_kind
+       and (p_to_kind <> 'staff' or p.staff_id = p_to_staff_id)
+       and (p_to_kind <> 'family' or p.student_id = p_about_student_id)
+     order by p.sort_order
+     limit 1;
+    if not found then
+      if p_to_kind = 'office'
+         or (p_to_kind = 'family' and p_side = 'staff' and p_about_student_id is not null
+             and p_about_student_id in (select public.children_in_scope('notices.send'))) then
+        raise exception 'nobody is there to answer it today' using errcode = 'check_violation', hint = 'request_nobody';
+      end if;
+      raise exception 'that person is not someone you may write to'
+        using errcode = 'insufficient_privilege', hint = 'request_out_of_reach';
+    end if;
+  end if;
+
+  insert into public.requests (
+    id, school_id, request_key, asker_kind, asker_staff_id, asker_student_id, sent_by, asker_name,
+    kind, title, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_on, expires_on, about_pay
+  ) values (
+    v_id, p_school_id, p_request_key,
+    case when p_side = 'staff' then 'staff' else 'family' end,
+    v_me,
+    case when p_side = 'parent' then p_about_student_id end,
+    (select auth.uid()), v_name,
+    p_kind, v_title, p_about_student_id, p_about_section_id, p_about_on, p_closes_by, p_needed_by,
+    v_today, greatest(v_today + 7, coalesce(p_needed_by, v_today)), v_about_pay
+  );
+
+  insert into public.request_recipients (
+    request_id, school_id, kind, staff_id, student_id, via, via_section_id, via_teaching_group_id, name, label,
+    department_id, job_id, claimed_by, claimed_at
+  ) values (
+    v_id, p_school_id, v_to.kind, v_to.staff_id, v_to.student_id, v_to.via, v_to.via_section_id,
+    v_to.via_teaching_group_id, v_to.name, v_to.label,
+    v_to.department_id, v_job, v_holder, case when v_holder is not null then now() end
+  );
+
+  insert into public.request_messages (
+    request_id, school_id, side, author_user_id, author_staff_id, author_name, body, drafted, message_key
+  ) values (
+    v_id, p_school_id, 'asker', (select auth.uid()), v_me, v_name, v_body, coalesce(p_drafted, false), p_request_key
+  );
+
+  insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+  values (p_school_id, v_me, 'request', v_id, 'request.sent',
+          jsonb_build_object('to', v_to.kind, 'via', v_to.via, 'kind', p_kind, 'drafted', coalesce(p_drafted, false))
+          || case when p_to_kind = 'department'
+                  then jsonb_build_object('department', v_to.department_id, 'job', p_to_job)
+                  else '{}'::jsonb end);
+  if v_holder is not null then
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (p_school_id, null, 'request', v_id, 'request.claimed', jsonb_build_object('job', p_to_job, 'by', v_holder));
+  end if;
+
+  return query select v_id, v_to.name, v_to.label;
+end;
+$$;
 
 -- late_work_above(), as 20261128100000_late_work_moves_up left it.
 create or replace function public.late_work_above(s uuid, p_request uuid, p_holder uuid, p_asker uuid)

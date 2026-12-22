@@ -2797,7 +2797,7 @@
     },
     {
      "label": "Not received, then Send",
-     "does": "While the school has Finance switched on with someone in it besides the person who can see payslips, sends it to Finance with Rahat's named job 'payslips' (the one Payslips holder at work that day has it at once when they can see payslips, otherwise whoever in Finance opens it first; docs/departments.md, D6). Otherwise sends whoever looks after salaries (pay_contact(): who recorded this month's payslip in force if they still look after salaries, else who recorded the school's latest save, else anyone who does; never the person) something to do in Messages, titled 'October 2026 salary not received', with 'My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.' (or '... says it is not paid yet ...') and anything added beneath, then opens the conversation. If whoever looks after salaries changed after the name was shown, nothing is sent: 'Whoever looks after salaries has changed: this now goes to Meena Joshi. Press Send again to send it to them.' (or the department's name, either way round). It is needed by the first school day on or after the day it is sent, which the screen says before Send ('If it isn't done by 22 December 2026, Rahat reminds them and then moves it up the line, as far as the principal, who sees your name and this title but not what you write.'), so once late it climbs like any late work (audit F-034 b, migration 20261222220000)",
+     "does": "While the school has Finance switched on with someone in it besides the person who can see payslips, sends it to Finance with Rahat's named job 'payslips' (the one Payslips holder at work that day has it at once when they can see payslips, otherwise whoever in Finance opens it first; docs/departments.md, D6). Otherwise sends whoever looks after salaries (pay_contact(): who recorded this month's payslip in force if they still look after salaries, else who recorded the school's latest save, else anyone who does; never the person) something to do in Messages, titled 'October 2026 salary not received', with 'My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.' (or '... says it is not paid yet ...') and anything added beneath, then opens the conversation. If whoever looks after salaries changed after the name was shown, nothing is sent: 'Whoever looks after salaries has changed: this now goes to Meena Joshi. Press Send again to send it to them.' (or the department's name, either way round). It is needed by the first school day on or after the day it is sent, which the screen says before Send ('If it isn't done by 22 December 2026, Rahat reminds them and then moves it up the line, as far as the principal, who sees your name and this title.'), so once late it climbs like any late work (audit F-034 b, migration 20261222220000)",
      "calls": "whomToAskAboutPay, then sayPayNotReceived (app/actions/pay-ask.ts): pay_finance_route(), else pay_contact(); salary_question_needed_by() for its needed-by day; send_request() with p_to_job 'payslips' for Finance when its holder can see payslips",
      "at": "app/[school]/pay/[month]/NotReceived.tsx:131"
     }
@@ -24779,7 +24779,7 @@
      "label": "Find child (typing)",
      "does": "Looks for children within the person's reach for notices by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:369"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:362"
     }
    ],
    "leadsTo": [
@@ -24793,7 +24793,7 @@
      "label": "Cancel",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:361"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:354"
     },
     {
      "label": "Send",

@@ -41711,6 +41711,73 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    /** As Mrs Sharma: "Not received" as her screen sends it while Finance is off, to one person for the Payslips job (app/actions/pay-ask.ts). */
+    const PAY_TO_ONE = `select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'task', 'October 2026 salary not received',
+                                                 'My October 2026 salary has not reached me.', null, null, null, ${TODAY}, null, false, null, $3)`;
+
+    it("check 5: with Finance switched off, Mrs Sharma's \"Not received\" goes to Mr Arun alone as a salary question, never to someone who cannot see payslips; two school days late it reaches the admin, not the head of the office or the whole school's in-charge, neither of whom can see payslips, and three days late the principal (audit F-034 b and F-129, 20261222220000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S5]);
+        // Mr Arun, who looks after salaries, works in the office; a teacher with no payslip view (e5t2) heads it.
+        await client.query(
+          `insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, false, null), ($1, $2, $4, true, ${TODAY})`,
+          [S5, office, w.ar, w.t2],
+        );
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S5, w.ar],
+        );
+        await as(AD);
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, office]);
+        await as(SH);
+        // Only someone who looks after salaries takes a salary question; a plain message still reaches the head of the office.
+        expect(await hintFrom(PAY_TO_ONE, [S5, w.t2, "payslips"])).toBe("request_out_of_reach");
+        expect(await hintFrom(PAY_TO_ONE, [S5, w.t2, null])).toBe("no error");
+        const request = one(await client.query<Sent>(PAY_TO_ONE, [S5, w.ar, "payslips"])).request_id;
+        await as(null);
+        expect(one(await client.query("select about_pay from requests where id = $1", [request]))).toEqual({ about_pay: true });
+        await lateBy(request, 1);
+        await upkeep();
+        await lateBy(request, 2);
+        await upkeep();
+        expect((await steps(request)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.ad, reached_as: "admin", school_days_late: 2 }]);
+        expect((await lateFor(as, AD)).map((r) => [r.request_id, r.reached_as])).toEqual([[request, "admin"]]);
+        for (const uid of [T2, VP, PR]) expect(await lateFor(as, uid), uid).toEqual([]);
+        await lateBy(request, 3);
+        await upkeep();
+        expect((await lateFor(as, PR)).map((r) => [r.request_id, r.reached_as, r.opens])).toEqual([[request, "principal", false]]);
+        expect(await lateFor(as, T2)).toEqual([]);
+      });
+    });
+
+    it("check 6: a salary question Rahat moved to one person, once Finance was switched off and its work sent to a department where nobody looks after salaries, is listed to the admin it reaches two school days late (audit F-129, 20261222220000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const library = await insId("select id from departments where school_id = $1 and built_in_key = 'library'", [S5]);
+        await client.query("insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3)", [S5, library, w.t2]);
+        await client.query("update departments set is_on = true where id = $1", [library]);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY})`,
+          [S5, w.ar],
+        );
+        await as(SH);
+        const request = await ask({ toDepartment: w.finance, job: "payslips" });
+        await as(AD);
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, library]);
+        await as(null);
+        await upkeep();
+        const held = one(await client.query<{ kind: string }>("select kind from request_recipients where request_id = $1 and current", [request]));
+        expect(held).toEqual({ kind: "staff" });
+        await lateBy(request, 1);
+        await upkeep();
+        await lateBy(request, 2);
+        await upkeep();
+        expect((await steps(request)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.ad, reached_as: "admin", school_days_late: 2 }]);
+        expect((await lateFor(as, AD)).map((r) => [r.request_id, r.reached_as])).toEqual([[request, "admin"]]);
+      });
+    });
+
     it("a teacher in no department: the in-charge of the Class it is about, before one of the whole school; never the asker; the school's own step", async () => {
       await inTx(async (as) => {
         const w = await school();

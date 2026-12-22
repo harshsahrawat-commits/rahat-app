@@ -34,7 +34,7 @@
  * Pure: no Supabase, no React.
  */
 
-import { DECLINE_WORDS, type RequestKind } from "./compose";
+import { DECLINE_WORDS, type RequestKind, type RequestToJob } from "./compose";
 import { requestNews } from "./news";
 import type { RequestMessage, RequestState, RequestSummary } from "./read";
 
@@ -179,6 +179,14 @@ export const MESSAGES_WORDS = {
       purpose && purpose.replace(/[.\s]+$/, "")
         ? `${purpose.replace(/[.\s]+$/, "")}. Everyone in it can read it; whoever opens it first is handling it.`
         : "Everyone in it can read it; whoever opens it first is handling it.",
+    /**
+     * Under the department when a salary question goes to it (the principal's Ask about a late one): inside it only
+     * those who look after salaries, and the admin, read it (audit F-129, migration 20261222060000).
+     */
+    salaryDepartmentHint: (purpose: string | null) =>
+      purpose && purpose.replace(/[.\s]+$/, "")
+        ? `${purpose.replace(/[.\s]+$/, "")}. Only those in it who look after salaries can read it.`
+        : "Only those in it who look after salaries can read it.",
     familyHint: "Every parent of the child on Rahat can read it and answer.",
     kindLegend: "What is it?",
     kindHints: { question: "They answer in words.", task: "They press I'll do it, then Done." } satisfies Record<RequestKind, string>,
@@ -412,6 +420,19 @@ export const PICKER_FIRST = 8;
  * person whose name or role matches each word. The address book's order is
  * kept.
  */
+/**
+ * The line under a choice in the New message picker: who can read it. A department asked for its Payslips job (the
+ * principal's Ask about a late salary question, lateAskRoute() in lib/requests/late.ts) is read inside only by those
+ * who look after salaries, so it says so rather than "everyone in it" (audit F-034 b and F-129, 20261222220000).
+ */
+export function pickerHint(p: Pick<PickerPerson, "kind" | "label">, toJob: RequestToJob | null | undefined): string | null {
+  const w = MESSAGES_WORDS.compose;
+  if (p.kind === "office") return w.officeHint;
+  if (p.kind === "family") return w.familyHint;
+  if (p.kind === "department") return toJob === "payslips" ? w.salaryDepartmentHint(p.label) : w.departmentHint(p.label);
+  return p.label;
+}
+
 export function pickerMatches<T extends PickerPerson>(people: readonly T[], typed: string): { shown: T[]; more: number } {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) {
