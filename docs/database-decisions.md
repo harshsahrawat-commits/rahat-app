@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-12-14 at 553ed2a
+verified: 2026-12-21 at d221f3f
 ---
 
 # Database decisions
@@ -95,13 +95,19 @@ store, and a full event-stream stack, were rejected.
   tests carry no such columns.
 - **Evidence.** A stored file is write-once for signed-in people: the
   `documents` bucket allows only reading and adding
-  (`supabase/storage/documents_bucket.sql`). The one exception is the
+  (`supabase/storage/documents_bucket.sql`). One exception is the
   Workspace's uploads, in the `workspace-files` bucket (the owner, 1 November
   2026; confirmed by Harsh on 5 Dec 2026, audit F-139): an upload nothing
   refers to has its bytes erased 30 days after it arrived, so a file in use
   that is deleted keeps its bytes until about 30 days after the deletion, once
   it has left the Deleted list; its record and fingerprint stay
-  ([documents](documents.md), section 9). A `documents` row is not: its
+  ([documents](documents.md), section 9). The other is the school's year
+  planner, in the `school-guides` bucket (the owner, 5 December 2026, answer
+  C2 (a); audit F-096): a data upload Rahat reads in, whose pages' bytes are
+  erased once a day of the calendar is saved from it, or 30 days after it
+  arrived if none ever is; each page's `calendar_files` row and fingerprint
+  stay (`20261222070000`; [operations](operations.md), "The school guides
+  bucket"). A `documents` row is not: its
   status and reading change by design. Since step 5a nobody signed in can
   delete a `documents` row or change or delete a `document_links` row (#146),
   and the rows, the links and the bucket admitted only the five original
@@ -215,9 +221,10 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    parents want the school to know) is the family's personal information,
    recorded and changed only by the parents and by the medical-room staff (the
    nurse, the doctor or the teacher in the medical room); the admin sees it and
-   never records it. Not built yet: today the database lets the admin, and
-   whoever holds health within reach, record it (#64; the owner, 3 October
-   2026), and no screen records it.
+   never records it. Built (migration `20261221200000`): only the medical room records
+   it (`schools_i_record_health()`); the admin and whoever else holds health
+   within reach read it. Not built yet: no screen records it, and the parents
+   cannot yet.
    Decided by Harsh on 14 Dec 2026: every member of staff of the school reads
    a child's blood group, conditions, allergies and the family's main contact
    in the "In an emergency" box on the child's page, so whoever reaches a

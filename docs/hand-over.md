@@ -3,7 +3,7 @@ purpose: Where Rahat's build stands and what comes next, so a fresh Claude Code 
 read_when: Starting a new Claude Code project or session on Rahat, or choosing what to build next
 kind: plan
 delete_when: Every must-have below is built, or the owner moves what is left into docs/build-plan.md
-verified: 2026-12-21 at 84911e1
+verified: 2026-12-22 at 97bb1b3
 ---
 
 # Hand-over
@@ -16,13 +16,15 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 - Production (Supabase `rahat-v1`) holds no accounts, only schema; all data anywhere is made up. NextGen, the made-up school, lives on the owner's Mac on the local stack.
 - Migrations reach production through the GitHub job "Promote migration" (`CLAUDE.md`, "Claude Code projects").
 - The owner's goal for 31 December 2026: a launch video, a demo video and a few feature videos. His order (21 December): be sure everything planned is built; load NextGen and run it as a school with agents acting as its users, fixing what they find; then the videos.
-- On 21 December every plan was checked against the code: 250 items, 136 built. The check found 114 others; one of them, the Rahat bar answering from the school's rules, merged afterwards (#1471), and the School rules page merged too, all but its side-menu row (#1468). The 113 left were sorted into what a school needs on its first day (below); the rows still in progress at that check were read again at c05f76b.
+- On 21 December every plan was checked against the code: 250 items, 136 built. The check found 114 others; one of them, the Rahat bar answering from the school's rules, merged afterwards (#1471), and the School rules page merged too (#1468), its side-menu row afterwards (D-6d). The 113 left were sorted into what a school needs on its first day (below); the rows still in progress at that check were read again at c05f76b.
 
 ## What a school needs first
 
 Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
 
-### Must-have (37)
+### Must-have (31)
+
+Built since the sort: the 'See only' health ability for teachers with the check that full health notes reach only the decided list (migration `20261222040000`), the principal's switch for Rahat's messages to families (migration `20261222080000`), and each stage's own report-card grades (migration `20261222090000`). Rahat's judge of which notes reach parents turned out to be on in production since 11 November 2026.
 
 | Area | Item | Needs first | Simulation | Videos |
 |---|---|---|---|---|
@@ -34,23 +36,17 @@ Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a rea
 | Families | Office types APAAR and PEN, sends 'Ask the family to check' | Family address once; APAAR ID and PEN on the record | yes |  |
 | Families | Parents record health conditions, staff add dated notes | Family's page to change and confirm a child's details | yes |  |
 | Privacy | Admin no longer records health |  |  |  |
-| Privacy | 'See only' health ability for teachers | Admin no longer records health |  |  |
-| Privacy | Check full health notes reach only the decided list | 'See only' health ability for teachers |  |  |
 | Privacy | Stop the parents' 'last looked' mark |  |  |  |
 | Privacy | Delete a data upload once read in |  |  |  |
 | Privacy | Salary questions reach only Finance with payslip access |  |  |  |
 | Privacy | Admin adds each Office clerk; nobody joins alone |  |  |  |
 | Privacy | Each school picks who issues each kind of document |  |  |  |
-| Rahat itself | Rahat judges which notes reach parents (switched on) |  | yes | yes |
-| Rahat itself | Principal's switch to stop Rahat's direct sends | Rahat judges which notes reach parents (switched on) | yes |  |
 | Rahat itself | Warning before Supermemory credits run out |  |  |  |
 | First school | Stronger Rahat team sign-in (#1003, #1022) |  |  |  |
 | First school | Second copy of uploaded files |  |  |  |
 | First school | Onboarding-week questions for each school |  |  |  |
 | First school | A real school on the live system | Stronger Rahat team sign-in (#1003, #1022); Second copy of uploaded files; Onboarding-week questions for each school |  |  |
 | First school | Check Supermemory search works live | A real school on the live system |  |  |
-| Finishing | Holidays inside a leave, school's choice |  | yes |  |
-| Finishing | School rules page's side-menu row |  | yes | yes |
 | Finishing | Button words: 53 long labels left |  | yes | yes |
 | Finishing | Leaver's handover journey (#1337) |  | yes |  |
 | Testing | NextGen loader second half |  | yes | yes |

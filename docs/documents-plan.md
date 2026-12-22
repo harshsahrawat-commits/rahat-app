@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides and the Rahat bar's document tools are built, the gate's checks have run, and a living document describes them
-verified: 2026-12-21 at 84911e1
+verified: 2026-12-22 at 97bb1b3
 ---
 # Capability 5: documents inside Rahat
 
@@ -209,9 +209,10 @@ transfer certificate, gets its header, number and date and is frozen when the
 issuer sends it for signing, and its issue completes with the issuer's own
 signature or final tap (built: [documents](documents.md), section 4,
 "Signing"); the admin or the principal still
-decides whether it carries the header. Who may issue: whoever's kind holds `reports.issue`
-(the Principal preset has it, [catalogue.ts](../lib/permissions/catalogue.ts)), the admin as the admin, and
-any kind the admin ticks it for. The admin issues too ("For now, let's give
+decides whether it carries the header. Who may issue: whoever holds the kind's own issue tick
+(`reports.issue` for report cards, `documents.issue_<kind>` for the others since migration `20261221230000`;
+the Principal preset holds all but the relieving letter's, [catalogue.ts](../lib/permissions/catalogue.ts)), the admin as the admin, and
+any kind or person the admin ticks it for. The admin issues too ("For now, let's give
 admin the capability to issue documents as well", the owner, 21 October 2026):
 issuing adds a document to a child's record and edits no field of that record,
 so it sat beside the admin's rule of 3 October 2026, "sees everything about

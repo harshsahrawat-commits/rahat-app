@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-21 at 4ab54e9
+verified: 2026-12-22 at 6c7be79
 ---
 # Departments
 
@@ -37,46 +37,31 @@ All nine start switched off, except the Office.
 
 The Office is switched on from the school's first admin and is never switched
 off (hint `office_stays_on`). While it is still off, the Office takes in every
-admin and whoever admits children that day (`pupils.admit` on their kind or
-given to them, and not taken away from them for the whole school), and
-switches itself on. Once it is on,
-only the person who has just become an admin joins it
+admin and switches itself on, so the first admin is its first member
 (`office_takes_its_people(school, person)`, called by the triggers on
-`staff`), so a clerk the admin took out of the Office is not put back the next
-time someone becomes an admin. A person becomes an admin when their kind of
-account changes, so the trigger watches the row, not the `role` column.
+`staff`). Once it is on, nobody joins it by themselves: not a clerk, not
+someone whose kind or own abilities come to admit children, and not a later
+admin, who reads every department's messages anyway. The admin adds each
+person on the Departments page, as Mrs Rao (admin) adds Mrs Gupta (office
+clerk), and from that day she reads the office's messages, families'
+included. A clerk who joins the staff before the admin adds her reads none
+of them. Decided by Harsh on 5 December 2026 (audit F-167, pick (c)), built
+by `20261222050000_nobody_joins_the_office_by_themselves.sql`, which took
+away the rule of 21 November 2026 (#929) that put whoever admits children in
+the Office by themselves. Those already in it stay. So an admin hands the
+Office over by hand: while the first admin is its only member, her last day
+is refused (`department_would_be_empty`, below) until she or another admin
+puts someone else in it, a second admin included.
 
-Once the Office is on, someone added to the staff on a kind that admits
-children, or whose kind changes to one, joins it from that day, with no
-last day on the place, as a place the admin adds by default; like anyone,
-they count in it only from their joining day to their last day, so the place
-follows those days when the admin corrects them
-(`office_takes_new_clerks(school, person)`, called by the
-`staff_clerk_joins_office` triggers; the owner, 21 November 2026, #929), so a
-clerk added after the admin reads the office's messages at once. The kind is
-what counts: `pupils.admit` among its codes, and not taken away from them for
-the whole school today; an ability the admin gives one person moves nobody,
-an admin keeps the rule above, and someone who has left does not join. The
-admin may take them out, and someone taken out stays out whatever happens
-to their kind later: anyone who has ever had a place in the Office is not
-added again, and nor is someone whose place was removed before it began.
-Remove on the Departments page deletes the row, so the rule reads the
-removal's `department.member_removed` line in the events ledger, and the
-database writes that line itself in the same transaction, with who removed
-it (`department_member_removed_line()`), rather than the page writing it
+Remove on the Departments page deletes the row, and the database writes the
+removal's `department.member_removed` line in the events ledger itself, in
+the same transaction, with who removed it
+(`department_member_removed_line()`), rather than the page writing it
 afterwards on a best-effort basis. Only the database writes that kind of
 line: any member of staff may add other lines to the ledger, but one of
 this kind written through the API is refused
-(`department_member_removed_line_guard`), so nobody can write one to keep a
-colleague out. A place that goes with its school, its department or its
-person leaves no line. The migration that brought this in
-(20261122040000) also put in the Office everyone already on such a kind who
-had never had a place in it.
-
-Decided by Harsh on 5 Dec 2026 (audit F-167): nobody joins the Office by
-themselves; the admin adds each clerk by hand. Not built yet: whoever admits
-children still joins it by themselves, when it switches on and when they join
-the staff later (#929), as described above.
+(`department_member_removed_line_guard`). A place that goes with its school,
+its department or its person leaves no line.
 
 "The office" as a shared inbox is this department since D3: whoever is in
 it today and on Rahat reads the office's requests, and the admin
@@ -363,8 +348,8 @@ review of one on request. Nor does the admin open a Workspace document of a
 colleague on the staff that she has not shared or sent to be issued (added by
 Harsh on 8 Dec 2026, audit F-041; built, [documents](documents.md), "Who may
 read what"). A
-department's messages are within what the admin reads. Not built yet: the admin can still
-change a child's personal details ([Not built yet](#not-built-yet)).
+department's messages are within what the admin reads. Nor does the admin change a child's
+personal details or record their health (built, migration `20261221200000`).
 
 **Handling, with no button for it.** The owner decided on 21 November 2026
 that nobody presses "Take it": Rahat notes who is handling an item from what
@@ -626,13 +611,16 @@ members' rules, which only the admin passes. The tests are in
 access (20261122070000)", and the way back is
 `supabase/reverse/20261122070000_departments_carry_access.sql`.
 
-The admin reads every child's health information and, since #1051, records
-it and reads every payslip, without a place in Medical or Finance, under the
-owner's rule of 21 November 2026 that the admin can do anything inside their
-school. Decided by Harsh on 5 Dec 2026 (audit F-003): the admin sees every
-child's health information but does not record it; the parents keep it, with
-the staff of the medical room (a teacher, the nurse or the doctor). Not built
-yet: the admin can still record it.
+The admin reads every child's health information and every payslip, without
+a place in Medical or Finance, under the owner's rule of 21 November 2026 that
+the admin can do anything inside their school. Decided by Harsh on 5 Dec 2026
+(audit F-003): the admin sees every child's health information but does not
+record it; the parents keep it, with the staff of the medical room (a teacher,
+the nurse or the doctor). Built (migration `20261221200000`): only Rahat's own Medical kind and a
+place in Medical that carries its access record it (`schools_i_record_health()`).
+The admin, the principal, teachers and the counsellor read it with the
+see-only tick `health.see` (migration `20261222040000`).
+Not built yet: the parents' own screen.
 
 ## What is built: salary questions go to Finance (D6)
 
@@ -641,14 +629,32 @@ have not received it" under her October payslip. While the school has
 Finance switched on and someone in it today besides her looks after
 salaries, it goes to Finance, the department, by the school's name for it
 ("This goes to Accounts office, who look after salaries at your school."),
-with Rahat's named job "payslips": Ms Kapoor, who holds Finance's Payslips
-job, has it already when she is the one holder at work that day and can see
-payslips; otherwise it waits for everyone in Finance, and whoever opens it
-first is handling it. If Ms Kapoor leaves Finance or is away past its day, it
-goes back to the others in Finance, not to the admissions office (#860). If
-the admin switches Finance off while it is open, it moves to the department
-that takes Finance's work, the Office unless they chose another, like any
-other request (#971).
+with Rahat's named job "payslips", which makes it a salary question
+(`requests.about_pay`, kept as sent). Only those in Finance who look after
+salaries today (`pay_office_today()`), and the admin, read it, open it,
+answer it, are handed it or are reminded when it is late: Mr Bose, in Finance
+with his payslip view taken off, never sees it, though he still reads
+Finance's other messages (audit F-129, Harsh's pick (b) on 5 December 2026;
+migration `20261222060000_salary_questions_reach_only_who_sees_payslips.sql`,
+`reads_salary_questions_today()`). Ms Kapoor, who holds Finance's Payslips
+job, has it already when she is the one holder at work that day who can see
+payslips; otherwise it waits for everyone in Finance who can, and whoever
+opens it first is handling it. If Ms Kapoor leaves Finance, is away past its
+day or stops looking after salaries, it goes back to the others in Finance
+who can, not to the admissions office (#860; reason `no_pay_view` for the
+last). If the admin switches Finance off while it is open, it moves to the
+department that takes Finance's work, the Office unless they chose another,
+like any other request (#971), where again only those who look after
+salaries, and the admin, read it. Wherever it waits, once nobody there
+besides Mrs Sharma looks after salaries (that department has nobody who
+does, or Ms Kapoor was the last and her view was taken off), the clock moves
+it to the one person Rahat names for pay, as a question sent then would have
+gone: who recorded the school's latest pay save, if they still look after
+salaries, else anyone who does, else the admin (`salary_question_contact()`;
+reason `no_pay_view`), with Rahat's line. "Hand to" offers only those
+`hand_request()` takes, from the database (`request_hand_to_today()`), so a
+salary question is never offered to Mr Bose. Late, it is listed only to
+those who may open it, so the principal above Finance is not shown it.
 
 A place in Finance whose salaries the admin unticked, or took away on the
 Staff page (D5), does not count: the owner wants a salary question always to
@@ -658,7 +664,11 @@ where it goes, for the school's own staff: Finance, by its name, while it is
 on and someone in it today besides the asker is among those who look after
 salaries (`pay_office_today()`); and `to_payslips`, whether every Payslips
 holder `send_request()` could hand it to today can see payslips. It gives
-back nothing else, never who looks after salaries.
+back nothing else, never who looks after salaries. Since `20261222060000`
+the page always sends for the Payslips job and no longer reads
+`to_payslips`: `send_request()` itself passes over a holder who cannot see
+payslips, and refuses a salary question (`request_nobody`) where nobody
+besides the asker can.
 
 Otherwise, while Finance is off or has nobody besides the person asking who
 can see payslips, it goes to one person who looks after salaries, as before
@@ -673,8 +683,10 @@ through `pay_finance_route()`; the request names the job through `toJob` in
 `20261121180000`). [Salaries](pay.md), "Not received", has the
 screen's words. The tests are in `supabase/rls.integration.test.ts`, "a
 salary question goes to Finance only while someone there can see payslips
-(20261122080000)", and the way back is
-`supabase/reverse/20261122080000_pay_goes_to_finance.sql`.
+(20261122080000)" and, for F-129, the cases of "work reaches a department"
+and "late work moves up the line" marked 20261222060000; the ways back are
+`supabase/reverse/20261122080000_pay_goes_to_finance.sql` and
+`supabase/reverse/20261222060000_salary_questions_reach_only_who_sees_payslips.sql`.
 
 ## What is built: a notice to a department, and the principal's tile (D7)
 
@@ -881,9 +893,10 @@ below, and each is built as it reads.
 - The admin, and nobody else, sets up departments, in School set-up and
   through the Rahat bar by card. A head runs the department's inbox but does
   not add or remove members.
-- A new school starts with the Office switched on, holding its admin and
-  whoever admits children, and the other eight ready to switch on as the admin
-  names their first member. Onboarding ([capability 6](adapting-plan.md)) asks
+- A new school starts with the Office switched on, holding its admin, and
+  the other eight ready to switch on as the admin names their first member.
+  The admin adds each clerk to the Office (audit F-167, 5 December 2026,
+  in place of the reading that put whoever admits children in it). Onboarding ([capability 6](adapting-plan.md)) asks
   the school who is in each.
 - Named jobs the admin adds in the school's own words are labels a colleague
   can see ("Ms Kapoor: Fee receipts"). Only the named jobs Rahat ships change
@@ -935,7 +948,8 @@ below, and each is built as it reads.
   5 Dec 2026, audit F-016). Harsh's list of what the admin does not do (audit
   F-041, F-003, F-025; "Who reads it", above) is built only in part: the
   admin already opens no conversation between two people, diary, chat with
-  Rahat or unshared Workspace document of a colleague, but can still change
-  a child's personal details and record their health information.
+  Rahat or unshared Workspace document of a colleague, and since migration
+  `20261221200000` changes no child's personal details and records no health
+  information.
 - **A meeting cannot invite a department** yet: meetings keep only the
   families' audiences (D7, above).

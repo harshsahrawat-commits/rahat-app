@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-16 at 6f85ed1
+verified: 2026-12-22 at b5baeb8
 ---
 # Memory: what Rahat remembers for each person
 
@@ -81,8 +81,8 @@ under the same kind of row rules as marks and health:
   its version links, and its copy's state and Supermemory ids. A correction is
   a new row pointing at the old one, which is closed. Deleting removes the whole
   chain and its copy.
-- Beside them: `person_state`, one row per person per school with "last looked"
-  (`note_visit()`, migration `20261027120000`), `cleared_items` for what a person
+- Beside them: `person_state`, one row per member of staff per school with "last looked"
+  (`note_visit()`, migration `20261027120000`; staff only since `20261221220000`, because Rahat records nothing about a parent's visits), `cleared_items` for what a person
   cleared from "For your information", `assessment_releases`, the history of
   every Publish, Unpublish, Share and Un-share of a test (migration
   `20261030120000`), `clock_runs` (migration `20261031200000`) and
@@ -247,8 +247,10 @@ space. A family's parent-side diary and space go seven days after the 90 days
 that follow their last child's last day at the school, or the day their last
 counted link there ended (`family_leaver_due()`, migrations `20261202210000`
 and `20261216140000`; `docs/leaving.md`, "What a family keeps").
-Supermemory reports no credit balance, so the clock notices a refusal for
-want of credit but cannot warn before it (#452).
+The same run warns the Rahat team by email before Supermemory's credit runs
+out: once a day it reads the balance, and it emails on the day of a refusal
+for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,
+"Rahat's clock").
 
 ## 3. The screens
 
@@ -475,8 +477,6 @@ sent in time order.
   section 15). So the first check on app.userahat.com comes once the first
   school is loaded: a note that names a day becomes a promise, and a search
   finds a note by meaning (#490).
-- **The credit warning**: Supermemory reports no balance, so the clock cannot
-  warn before the credits run out (#452).
 - **The clock's heartbeat for the admin**: `clock_last_run()` is there for the
   admin's set-up page, which is still to build.
 - **Rahat choosing who should know about a note, and telling the parent** (the
@@ -524,10 +524,25 @@ sent in time order.
   then on Rahat sends nothing directly at that school. Turning it back on is
   the owner's later call. Decided by Harsh on 5 December 2026 (audit F-044):
   the principal can also switch direct sending off for the whole school, and
-  from then on every note waits for its writer's tap. Not built yet: that
-  switch. What reached a family stays theirs, even if the
+  from then on every note waits for its writer's tap. That switch is built
+  (migration `20261222080000`, `lib/memory/direct-sending.ts`): the
+  "Rahat to families" tile under "Your school at a glance" on the
+  principal's Home and the admin's says On or Off, who pressed it last and
+  when, and offers Turn off or Turn on, each asking first
+  (`app/[school]/DirectSendingSwitch.tsx`). Only the principal (the
+  Principal kind, not an in-charge of only some Classes) and the admin may
+  press it (`switch_direct_sending()`, with a line in the ledger); each
+  press is kept (`direct_sending_switches`), and while it is off
+  `tell_parent_direct_open()` is false, so notes go to their writers and
+  attendance lines to the Class teacher's card. A "Shouldn't have gone"
+  stop keeps it closed whatever the switch says, and Turn on is refused
+  then: the tile says when the mark stopped it and offers no button. What
+  reached a family stays theirs, even if the
   note is removed. **The writer's card and what the parent sees** are built
-  too, switched off until the bank picks who judges. Once a note on a child is
+  too, and switched on in production since 11 November 2026, when Harsh set
+  `TELL_PARENT_CHECKER` to `sonnet-low`, the bank's pick (Sonnet 5.5 at low
+  effort placed 59 of 60 notes right in each of three rounds), and
+  `TELL_PARENT_DIRECT` to `on` in Vercel. Once a note on a child is
   saved and seen, Rahat reads it with the writer's own sign-in, judges it and
   records the judgement (`lib/memory/tell-parent-flow.ts`, called from
   `saveNoteOnRecord()`); a correction is judged again as a new version, and
@@ -543,7 +558,7 @@ sent in time order.
   they clear it (`lib/waiting/told-items.ts`). Who judges is
   `TELL_PARENT_CHECKER` (`jev` or `sonnet-low`); unset, or without that
   contestant's key, no note is read. **The direct send** is built too, and
-  off until the bank passes its gate: only while `TELL_PARENT_DIRECT` is `on`
+  on since the bank passed its gate: only while `TELL_PARENT_DIRECT` is `on`
   does Rahat ask the record to send a note it judged a plain step the school
   is taking, and the record sends it only while the school's direct sending
   is open; otherwise the writer gets the card like any other. The family

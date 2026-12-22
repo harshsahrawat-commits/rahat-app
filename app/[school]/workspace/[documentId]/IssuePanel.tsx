@@ -140,7 +140,12 @@ export default function IssuePanel({
   onSentForSigning?: (signingId: string) => void;
 }) {
   const sending = mode === "send";
-  const [kind, setKind] = useState<IssueKind | "">(sent?.kind ?? start.kind ?? "");
+  // The kinds offered: each has its own issue tick (migration 20261221230000),
+  // so an issuer sees only the kinds they may issue; whoever sends it to be
+  // issued chooses from every kind, and whoever may issue that kind answers.
+  const offered: readonly IssueKind[] = start.staff ? (["letter"] as const) : sending ? ISSUE_KINDS : start.kinds;
+  const firstKind = sent?.kind ?? start.kind ?? "";
+  const [kind, setKind] = useState<IssueKind | "">(firstKind !== "" && offered.includes(firstKind) ? firstKind : "");
   const [picked, setPicked] = useState<FormatChild | null>(null);
   const [title, setTitle] = useState(firstTitle);
   const [note, setNote] = useState("");
@@ -306,7 +311,7 @@ export default function IssuePanel({
       >
         {kind === "" ? <option value="">{w.chooseKind}</option> : null}
         {/* A letter about a member of staff is issued as a letter, and nothing else (start_issue()). */}
-        {(start.staff ? (["letter"] as const) : ISSUE_KINDS).map((k) => (
+        {offered.map((k) => (
           <option key={k} value={k}>
             {w.kinds[k]}
           </option>

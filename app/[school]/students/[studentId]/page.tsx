@@ -46,6 +46,7 @@ import EnteredInError from "./EnteredInError";
 import ChildLeaves from "./ChildLeaves";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
 import { EMERGENCY_COPY, emergencyRows, ERROR_COPY } from "./copy";
+import { seesFullHealth } from "@/lib/school/health-readers";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
@@ -69,10 +70,11 @@ export const metadata = { title: "Student — Rahat" };
  * phone numbers and emails) through child_record and child_family_contacts,
  * which give each part only to whoever the rule reaches with
  * "pupils.details" or "pupils.family"; health information by codes_for_child
- * ("health.manage"). A teacher holds these for the children she teaches or
- * looks after; the principal, counsellor and office for every child (health:
- * not the office); the admin every child of the school, and changes them too
- * (the owner's rule of 21 November 2026; #1051). The page never reads those parts from
+ * ("health.see", or the medical room's "health.manage"; seesFullHealth()). A
+ * teacher holds these for the children she teaches or looks after; the
+ * principal, counsellor and office for every child (health: not the office,
+ * who see only the emergency box); the admin every child of the school (the
+ * owner's rule of 21 November 2026; #1051), and records no health (audit F-003). The page never reads those parts from
  * the child's own row: the tidy-up keeps them out of it for everyone.
  *
  * It shows only what the record itself holds. Details read from photographed
@@ -229,7 +231,7 @@ export default async function StudentRecordPage({
   const sees = {
     details: details?.sees_details === true,
     family: details?.sees_family === true,
-    health: isAdmin || codes.includes("health.manage"),
+    health: seesFullHealth(isAdmin, codes),
   };
   const contacts = sees.family
     ? (readData(await supabase.rpc("child_family_contacts", { p_student: studentId })) ?? [])
@@ -309,7 +311,7 @@ export default async function StudentRecordPage({
   const comingSection = comingPlace?.sections?.class_levels
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
-  const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.mayIssue);
+  const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.kinds.includes("certificate"));
   const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
   const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
   const terms = termsFor(settings);
@@ -654,6 +656,7 @@ export default async function StudentRecordPage({
             signed={issued.signed}
             family={issued.family}
             mayIssue={issued.mayIssue}
+            kinds={issued.kinds}
           />
         ) : null}
 
