@@ -80,7 +80,7 @@ describe("readFitRequest", () => {
   it("reads a request just sent and keeps what Rahat found: its run, its card and its words (Ready, nothing changed yet)", async () => {
     const { db, found } = asking({ "fit_requests.select": { data: SENT, error: null }, "fit_request_answers.select": { data: [], error: null }, "rpc.fit_request_read": { data: "ready", error: null } });
     mockRunReading.mockResolvedValue({ runId: "run-1", cards: ["card-1"], rule: null, words: "Mr Amit Kumar (teacher) can also see 5-A's published marks." });
-    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
     expect(mockRunReading).toHaveBeenCalledWith(
       { asker: found.asker, deps: found.deps, tools: found.tools, setUp: found.setUp },
       { id: REQ, words: SENT.words, updatedAt: SENT.updated_at, teamWords: null },
@@ -93,7 +93,7 @@ describe("readFitRequest", () => {
   it("keeps a protective rule with no card, so the request is Not possible at once", async () => {
     const { db } = asking({ "fit_requests.select": { data: SENT, error: null }, "fit_request_answers.select": { data: [], error: null } });
     mockRunReading.mockResolvedValue({ runId: "run-2", cards: [], rule: "unpublished_marks", words: "" });
-    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: true });
     expect(db.callsFor("rpc.fit_request_read")[0]!.args).toEqual([{ p_request: REQ, p_run: "run-2", p_cards: [], p_rule: "unpublished_marks", p_words: null }]);
   });
 
@@ -110,15 +110,15 @@ describe("readFitRequest", () => {
       },
     });
     mockRunReading.mockResolvedValue(null);
-    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: false });
     expect(mockRunReading.mock.calls[0]![1]).toEqual({ id: REQ, words: SENT.words, updatedAt: "2026-12-10T01:00:00Z", teamWords: "Give him marks.see_published for 5-A from 1 January." });
   });
 
   it("runs no reading for a request already read or answered, nor for one she cannot read, and keeps nothing when the reading did not finish", async () => {
     asking({ "fit_requests.select": { data: { ...SENT, readings: 1 }, error: null }, "fit_request_answers.select": { data: [], error: null } });
-    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: false });
     asking({ "fit_requests.select": { data: { ...SENT, state: "ready", readings: 1 }, error: null }, "fit_request_answers.select": { data: [], error: null } });
-    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: false });
     // Not the admin: the row rules hide the request.
     asking({ "fit_requests.select": { data: null, error: null }, "fit_request_answers.select": { data: [], error: null } });
     expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: false, error: FIT_WORDS.errors.notAdmin });
@@ -126,7 +126,7 @@ describe("readFitRequest", () => {
 
     const { db } = asking({ "fit_requests.select": { data: SENT, error: null }, "fit_request_answers.select": { data: [], error: null } });
     mockRunReading.mockResolvedValue(null);
-    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true });
+    expect(await readFitRequest({ school: "dev-school", id: REQ })).toEqual({ ok: true, read: false });
     expect(db.callsFor("rpc.fit_request_read")).toEqual([]);
   });
 

@@ -28,8 +28,10 @@ export type FitRequestView = {
   /** The state as the database keeps it, and as she reads it. */
   state: FitState;
   shown: Exclude<FitState, "to_prepare">;
-  /** "With the Rahat team. You'll have an answer by 8 AM on 10 December." while it is with the team. */
+  /** "With the Rahat team. You'll have an answer by 8 AM on 10 December." while it is with the team, or that it is late once that time has passed. */
   due: string | null;
+  /** The Rahat team asked Rahat to prepare it: the page has Rahat read it again, under her sign-in, when she opens it. */
+  preparing: boolean;
   rahatWords: string | null;
   rule: FitRule | null;
   cards: ShownCard[];
@@ -75,13 +77,15 @@ export async function readFitRequests(db: ServerSupabase, schoolId: string, now:
       .map((a) => ({ id: a.id, side: a.side === "team" ? ("team" as const) : ("school" as const), kind: a.kind, words: a.words, at: a.written_at }));
     // Back with the team after her answer to its question: due the morning after that answer.
     const lastSent = said.filter((a) => a.side === "school").at(-1)?.at ?? r.sent_at;
+    const due = answerDueBy(new Date(lastSent));
     return {
       id: r.id,
       words: r.words,
       sentOn: sentDay(r.sent_at),
       state,
       shown: shownState(state),
-      due: open ? FIT_WORDS.dueBy(dueWords(answerDueBy(new Date(lastSent)))) : null,
+      due: open ? (now.getTime() < due.getTime() ? FIT_WORDS.dueBy(dueWords(due)) : FIT_WORDS.late) : null,
+      preparing: state === "to_prepare",
       rahatWords: r.rahat_words,
       rule: isFitRule(r.not_possible) ? r.not_possible : null,
       cards: (r.card_ids ?? []).flatMap((id) => {

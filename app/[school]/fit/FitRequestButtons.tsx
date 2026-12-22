@@ -4,11 +4,13 @@
  * A request's own buttons on Fit my school: Withdraw while it is still with
  * the Rahat team, and Answer when the team asked her something back. Each
  * goes through its server action (app/actions/fit.ts), then the page opens
- * again as a full page load, so the request shows where it now stands.
+ * again as a full page load, so the request shows where it now stands. Also
+ * PrepareReading, which has Rahat read a request the team asked it to
+ * prepare, since a reading runs under her own sign-in, never the team's.
  */
 
-import { useId, useState } from "react";
-import { answerFitQuestion, withdrawFitRequest } from "@/app/actions/fit";
+import { useEffect, useId, useRef, useState } from "react";
+import { answerFitQuestion, readFitRequest, withdrawFitRequest } from "@/app/actions/fit";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { checkFitWords } from "@/lib/fit/rules";
@@ -91,5 +93,35 @@ export function AnswerForm({ school, id }: { school: string; id: string }) {
         </PrimaryButton>
       </div>
     </form>
+  );
+}
+
+/**
+ * A request the Rahat team asked Rahat to prepare: Rahat reads it again with
+ * the team's words as soon as she opens the page, then the page opens again
+ * if the reading was kept. Once per page load, so a reading that keeps
+ * nothing is not tried in a loop; the request then stays with the team.
+ */
+export function PrepareReading({ school, id }: { school: string; id: string }) {
+  const started = useRef(false);
+  const [reading, setReading] = useState(true);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void readFitRequest({ school, id })
+      .then((result) => {
+        if (result.ok && result.read) return window.location.reload();
+        setReading(false);
+      })
+      .catch((e: unknown) => {
+        console.error("[fit] preparing the request failed:", e);
+        setReading(false);
+      });
+  }, [school, id]);
+  if (!reading) return null;
+  return (
+    <p role="status" className="text-[15px] text-muted">
+      {WORDS.preparing}
+    </p>
   );
 }

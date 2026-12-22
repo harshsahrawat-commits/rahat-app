@@ -46,6 +46,10 @@ export const FIT_WORDS = {
   },
   /** The line under a request that is still with the Rahat team. */
   dueBy: (when: string) => `With the Rahat team. You'll have an answer by ${when}.`,
+  /** Once that time has passed with no answer, no promise that is already broken. */
+  late: "With the Rahat team. Your answer is taking longer than usual.",
+  /** While Rahat reads a request again with the Rahat team's words, when she opens the page. */
+  preparing: "Rahat is preparing the Rahat team's answer…",
   /** Above Rahat's card: how it understood her. */
   understood: "How Rahat understood it",
   readyNote: "Nothing changes until you press Approve. Not now leaves everything as it is.",

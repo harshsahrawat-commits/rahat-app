@@ -308,20 +308,31 @@ begin
     raise exception 'no such rule' using errcode = 'check_violation', hint = 'fit_rule';
   end if;
 
-  -- A protective rule answers at once; a card waits for her Approve; with
-  -- neither, the request is with the Rahat team.
+  -- A protective rule answers at once, and no card goes with a request that
+  -- cannot be done; a card waits for her Approve; with neither, the request
+  -- is with the Rahat team.
+  if p_rule is not null then
+    v_cards := '{}';
+  end if;
   v_state := case when p_rule is not null then 'not_possible' when cardinality(v_cards) > 0 then 'ready' else 'sent' end;
   update public.fit_requests
      set state = v_state, readings = readings + 1, run_id = p_run, card_ids = v_cards,
          not_possible = p_rule, rahat_words = v_words, read_at = now(), updated_at = now()
    where id = p_request;
+  -- Every other card the reading proposed is let go, so nothing outside the
+  -- request waits for her Approve in the Rahat bar or the bell: all of them
+  -- when a rule answers it, and any past the five a request keeps.
+  update public.rahat_cards c
+     set status = 'cancelled', decided_at = now()
+   where c.run_id = p_run and c.user_id = v_me and c.status = 'waiting'
+     and not (c.id = any (v_cards));
   return v_state;
 end;
 $$;
 revoke execute on function public.fit_request_read(uuid, uuid, uuid[], text, text) from public, anon, service_role;
 grant execute on function public.fit_request_read(uuid, uuid, uuid[], text, text) to authenticated;
 comment on function public.fit_request_read(uuid, uuid, uuid[], text, text) is
-  'Fit my school: keeps what Rahat''s reading of a request found, and answers where it now stands: not_possible for one of the three protective rules (p_rule), ready with the cards Rahat proposed, or sent to the Rahat team with neither. Only for the school''s admin (42501, fit_not_admin), on a request waiting for a reading (fit_not_open), with her own run at the school that no other request holds (fit_not_her_run) and at most five of its cards still waiting (fit_not_her_cards). Keeping the same run again changes nothing.';
+  'Fit my school: keeps what Rahat''s reading of a request found, and answers where it now stands: not_possible for one of the three protective rules (p_rule), ready with the cards Rahat proposed, or sent to the Rahat team with neither. Only for the school''s admin (42501, fit_not_admin), on a request waiting for a reading (fit_not_open), with her own run at the school that no other request holds (fit_not_her_run) and at most five of its cards still waiting (fit_not_her_cards). The run''s other waiting cards are cancelled, every one when a rule answers it, so none waits outside the request. Keeping the same run again changes nothing.';
 
 -- §4 ─────────────────────────────────────────────────────────────────────────
 

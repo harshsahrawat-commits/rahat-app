@@ -54,9 +54,11 @@ export async function sendFitRequest(input: { school: string; words: string; key
  * Rahat reads one request, when it still needs a reading (lib/fit/rules.ts,
  * needsReading): just sent, or asked by the Rahat team to prepare. Answers ok
  * when there was nothing to read or the reading ended without finding
- * anything to keep: the page then shows the request as it stands.
+ * anything to keep: the page then shows the request as it stands. `read` says
+ * whether a reading was kept, so the page opens again only when something
+ * changed (app/[school]/fit/FitRequestButtons.tsx, PrepareReading).
  */
-export async function readFitRequest(input: { school: string; id: string }): Promise<FitResult> {
+export async function readFitRequest(input: { school: string; id: string }): Promise<{ ok: true; read: boolean } | { ok: false; error: string }> {
   if (!okSchool(input?.school) || typeof input.id !== "string" || !ID.test(input.id)) return { ok: false, error: FIT_WORDS.errors.failed };
   const asking = await staffAsker(input.school);
   if (!asking.ok) return { ok: false, error: asking.refusal === "not_staff" ? FIT_WORDS.errors.notAdmin : FIT_WORDS.errors.failed };
@@ -73,7 +75,7 @@ export async function readFitRequest(input: { school: string; id: string }): Pro
   if (!request.data) return { ok: false, error: FIT_WORDS.errors.notAdmin };
   const r = request.data;
   const said = answers.data ?? [];
-  if (!needsReading({ state: r.state as FitState, readings: r.readings, answers: said.length })) return { ok: true };
+  if (!needsReading({ state: r.state as FitState, readings: r.readings, answers: said.length })) return { ok: true, read: false };
   // The team's latest "prepare it" is what Rahat prepares from.
   const teamWords = r.state === "to_prepare" ? (said.findLast((a) => a.side === "team" && a.kind === "prepare")?.words ?? null) : null;
 
@@ -85,9 +87,9 @@ export async function readFitRequest(input: { school: string; id: string }): Pro
     );
   } catch (error) {
     console.error("[fit] the reading failed:", error instanceof Error ? error.message : "error", readingKey(r.id, r.updated_at));
-    return { ok: true };
+    return { ok: true, read: false };
   }
-  if (!reading) return { ok: true };
+  if (!reading) return { ok: true, read: false };
 
   const kept = await asking.db.rpc("fit_request_read", {
     p_request: r.id,
@@ -99,9 +101,9 @@ export async function readFitRequest(input: { school: string; id: string }): Pro
   if (kept.error) {
     // Moved on meanwhile (withdrawn, answered): the page shows where it stands.
     if (kept.error.hint !== "fit_not_open") console.error("[fit] the reading could not be kept:", kept.error.code, kept.error.hint);
-    return { ok: true };
+    return { ok: true, read: false };
   }
-  return { ok: true };
+  return { ok: true, read: true };
 }
 
 export async function withdrawFitRequest(input: { school: string; id: string }): Promise<FitResult> {

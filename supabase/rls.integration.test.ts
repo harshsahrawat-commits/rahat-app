@@ -54197,12 +54197,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const marks = await send("Let Mr Amit Kumar see 3-A's marks before they are published");
         const register = await send("Mr Amit Kumar takes 3-A's attendance register every morning");
         const odd = await send("Something");
+        // Rahat proposed a card before it named the rule: the rule settles it, and the card is let go,
+        // so nothing waits for her Approve in the Rahat bar or the bell.
+        let proposed = "";
         for (const [id, rule] of [[marks, "unpublished_marks"], [register, null]] as const) {
           const run = await runFor(ADM);
+          if (rule) proposed = await cardFor(ADM, run);
           await as(ADM);
-          expect(await read(id, run, [], rule, "  ")).toBe(rule ? "not_possible" : "sent");
+          expect(await read(id, run, rule ? [proposed] : [], rule, "  ")).toBe(rule ? "not_possible" : "sent");
         }
         expect(await request(marks)).toMatchObject({ state: "not_possible", readings: 1, not_possible: "unpublished_marks", card_ids: [], rahat_words: null });
+        expect(one(await client.query<{ status: string }>("select status from rahat_cards where id = $1", [proposed])).status).toBe("cancelled");
         expect(await request(register)).toMatchObject({ state: "sent", readings: 1, not_possible: null, card_ids: [] });
         // A rule that is not one of the three is refused.
         const run = await runFor(ADM);
@@ -54246,6 +54251,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(ADM);
         expect(await hintFrom(READ, [id, mine, six, null, null])).toBe("fit_not_her_cards");
         expect(await read(id, mine, [ok])).toBe("ready");
+        // The run's other waiting cards of hers, the six past the five a request keeps among them, are let go;
+        // a card that is not hers, one already decided and one of another run stay as they were.
+        await as(null);
+        const statuses = new Map(
+          (await client.query<{ id: string; status: string }>("select id, status from rahat_cards where id = any($1)", [[ok, p1Card, fromOtherRun, decided, ...six]])).rows.map((r) => [r.id, r.status]),
+        );
+        expect([ok, p1Card, fromOtherRun, decided].map((c) => statuses.get(c))).toEqual(["waiting", "waiting", "waiting", "declined"]);
+        expect(six.map((c) => statuses.get(c))).toEqual(Array(6).fill("cancelled"));
+        await as(ADM);
         // The run now belongs to this request: another request cannot keep it.
         expect(await hintFrom(READ, [other, mine, [], null, null])).toBe("fit_not_her_run");
         // Another admin's request is not hers to read, and her reading of it is refused.

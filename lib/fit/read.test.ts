@@ -5,7 +5,7 @@ import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { readFitRequests, REQUESTS_SHOWN } from "./read";
 
 const SCHOOL = "00000000-0000-0000-0000-0000000000aa";
-const NOW = new Date("2026-12-10T10:00:00+05:30");
+const NOW = new Date("2026-12-09T16:00:00+05:30");
 
 const card = (id: string) => ({
   id,
@@ -53,12 +53,19 @@ describe("Fit my school's page", () => {
     expect(chain).toContainEqual(expect.objectContaining({ method: "limit", args: [REQUESTS_SHOWN] }));
   });
 
-  it("shows a request the Rahat team is preparing as Sent, still with the team", async () => {
-    const db = createMockSupabase({ responses: { "fit_requests.select": { data: [request({ state: "to_prepare" })], error: null }, "fit_request_answers.select": { data: [], error: null } } });
-    const [shown] = await readFitRequests(db as never, SCHOOL, NOW);
-    expect(shown.state).toBe("to_prepare");
-    expect(shown.shown).toBe("sent");
-    expect(shown.canWithdraw).toBe(true);
+  it("shows a request the Rahat team asked Rahat to prepare as Sent, and has Rahat prepare it when she opens the page", async () => {
+    const db = createMockSupabase({ responses: { "fit_requests.select": { data: [request({ state: "to_prepare" }), request({ id: "r2" })], error: null }, "fit_request_answers.select": { data: [], error: null } } });
+    const [preparing, sent] = await readFitRequests(db as never, SCHOOL, NOW);
+    expect(preparing).toMatchObject({ state: "to_prepare", shown: "sent", canWithdraw: true, preparing: true });
+    expect(sent.preparing).toBe(false);
+  });
+
+  it("once 8 AM on 10 December has passed with no answer, her request sent at 2 PM on 9 December no longer promises that time", async () => {
+    const db = createMockSupabase({ responses: { "fit_requests.select": { data: [request({})], error: null }, "fit_request_answers.select": { data: [], error: null } } });
+    const [late] = await readFitRequests(db as never, SCHOOL, new Date("2026-12-15T09:00:00+05:30"));
+    expect(late.due).toBe("With the Rahat team. Your answer is taking longer than usual.");
+    const [onTime] = await readFitRequests(db as never, SCHOOL, new Date("2026-12-10T07:59:00+05:30"));
+    expect(onTime.due).toBe("With the Rahat team. You'll have an answer by 8 AM on 10 December.");
   });
 
   it("once she answers the Rahat team's question at 3 PM on 10 December, the answer is due by 8 AM on 11 December, not the morning after she first sent it", async () => {
@@ -74,7 +81,7 @@ describe("Fit my school's page", () => {
         },
       },
     });
-    const [shown] = await readFitRequests(db as never, SCHOOL, NOW);
+    const [shown] = await readFitRequests(db as never, SCHOOL, new Date("2026-12-10T16:00:00+05:30"));
     expect(shown.due).toBe("With the Rahat team. You'll have an answer by 8 AM on 11 December.");
     expect(shown.answers.map((a) => [a.side, a.kind])).toEqual([
       ["team", "question"],

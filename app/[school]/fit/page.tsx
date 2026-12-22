@@ -10,7 +10,7 @@ import { signedInAs } from "@/lib/school/signed-in-as";
 import { staffForPage } from "@/lib/school/staff-actor";
 import FitAsk from "./FitAsk";
 import FitCards from "./FitCards";
-import { AnswerForm, WithdrawButton } from "./FitRequestButtons";
+import { AnswerForm, PrepareReading, WithdrawButton } from "./FitRequestButtons";
 
 // Fit my school (docs/fit-my-school.md; decision cards D-0010 to D-0012; the
 // owner, 8 December 2026), the admin's own page from its row in the side menu
@@ -70,6 +70,7 @@ export default async function FitPage({ params }: { params: Promise<{ school: st
                   </div>
                   <p className="whitespace-pre-line text-[18px] leading-[1.55] text-text">{r.words}</p>
                   {r.due ? <p className="text-[15px] text-muted">{r.due}</p> : null}
+                  {r.preparing ? <PrepareReading school={school} id={r.id} /> : null}
                   {r.rule ? <p className="text-[15px] leading-[1.5] text-text">{WORDS.rules[r.rule]}</p> : null}
                   {r.rahatWords && (r.cards.length > 0 || r.rule) ? (
                     <div className="flex flex-col gap-1">
