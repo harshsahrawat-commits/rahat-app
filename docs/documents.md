@@ -2,7 +2,7 @@
 purpose: What documents are in Rahat as built (capability 5's core and its signing), with the Workspace, the editor, the sheet, slides, downloads and uploads, the school's look and formats, issuing, signing and the check page, what a notice carries (a form families sign, a file they upload, a template for staff), a Section's report cards, the family's side, the file store and the clock's 30 days
 read_when: Changing anything under app/[school]/workspace, app/[school]/admin/documents, app/[school]/report-cards, app/[school]/signing, app/check, lib/documents, a notice's form, file or template, a parent's signing card, upload or signature photo, or the documents' and signing's tables and functions; or building requests, the Rahat bar's document tools, the sheet or slides on top of documents
 kind: living
-verified: 2026-12-22 at 77580e1
+verified: 2026-12-22 at 4f3144e
 ---
 # Documents: the school's files, made, worked on and issued in Rahat
 
@@ -103,7 +103,17 @@ An uploaded file is shown on its page ([FileView.tsx](../app/[school]/workspace/
 
 Open file shows a PDF, a picture or a text file in a new tab and saves any other kind under its own name, since a browser cannot show a Word, Excel or PowerPoint file in a tab of its own and would leave the tab empty (`browserShows` in [kinds.ts](../lib/documents/reading/kinds.ts)); Save copy always saves the file under its own name. On a Rahat document, sheet or presentation made from an upload, Open original goes to that upload's own page in the Workspace, read as the person so that only an upload they may open counts, one still in the Workspace before one in Deleted (`readOriginalUpload` in [reads.ts](../lib/documents/reads.ts)); a colleague who may open only what was made from it is given Save original instead, which saves the file under its own name (#813).
 
-The person who uploaded a `.docx` makes a Rahat document from it, with the original kept beside it (`makeDocumentFromUpload`), an `.xlsx` or CSV file a Rahat sheet (section 2, "A sheet from an uploaded Excel or CSV file"), and a `.pptx` a Rahat presentation (section 2, "A presentation from an uploaded PowerPoint file"); its text, headings, lists and simple tables survive, checked on the fixture's Word downloads and on Word's own files ([reading/word.test.ts](../lib/documents/reading/word.test.ts)). The older `.doc`, `.xls` and `.ppt` open as they are, and Kruti Dev text is not converted yet. An instruction found inside a file is never followed. Decided by Harsh on 5 Dec 2026 (audit F-271): Word, Excel and PowerPoint uploads each become a Rahat copy, as above, and Rahat is also to offer a way to edit a PDF, such as by turning it into a Rahat document first. Not built yet: a PDF is only viewed.
+The person who uploaded a `.docx` makes a Rahat document from it, with the original kept beside it (`makeDocumentFromUpload`), an `.xlsx` or CSV file a Rahat sheet (section 2, "A sheet from an uploaded Excel or CSV file"), and a `.pptx` a Rahat presentation (section 2, "A presentation from an uploaded PowerPoint file"); its text, headings, lists and simple tables survive, checked on the fixture's Word downloads and on Word's own files ([reading/word.test.ts](../lib/documents/reading/word.test.ts)). The older `.doc`, `.xls` and `.ppt` open as they are, and Kruti Dev text is not converted yet. An instruction found inside a file is never followed. Word, Excel and PowerPoint uploads each become a Rahat copy, and so does a PDF (Harsh, 5 Dec 2026, audit F-271).
+
+**A document from an uploaded PDF.** The person who uploaded a PDF presses Make document, and a new Rahat document opens with the PDF kept beside it, unchanged. No file goes to an outside service and no model reads it:
+
+- The PDF is read by PDF.js in the person's own browser ([pdf-document.ts](../app/[school]/workspace/[documentId]/pdf-document.ts)). It gives letters at places on a page, not paragraphs, so [pdf-pages.ts](../lib/documents/reading/pdf-pages.ts) collects them and [pdf-layout.ts](../lib/documents/reading/pdf-layout.ts) works out headings, whole paragraphs, bold, italic and underlined words, lists, tables with joined cells and pictures. A letterhead repeated on every page is kept once, and page numbers are dropped.
+- The server action `makeDocumentFromPdf` ([documents.ts](../app/actions/documents.ts)) checks the person, the file and every block by the editor's own schema, as it checks a Word file and a typed page. A link, a script or a picture kept elsewhere is refused, and the reader never makes one.
+- Fonts, colours and drawn shapes do not come across. The page says so beside the file, before Make document is pressed.
+- A page that is a photo or a scan, or whose letters do not read out right (as in many Hindi PDFs), comes as a picture and is named before the document opens; a page whose words a scanner read is named to be checked. A PDF with no page Rahat can read as words makes no document and says why, and so does one locked with a password.
+- At most 100 pages. "Reading page 3 of 40" shows with Stop beside it, and leaving the page stops it too. Pictures share 1.5 MB, so the document stays inside its 2 MB; what did not fit is counted before the document opens.
+
+Journey 32 walks it, and the hard cases are in [pdf.test.ts](../lib/documents/reading/pdf.test.ts).
 
 ## 3. The school's look and its formats
 

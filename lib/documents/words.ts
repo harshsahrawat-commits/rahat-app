@@ -7,6 +7,7 @@
 
 import type { DocumentsRefusal } from "./operations";
 import type { DownloadKind } from "./print/downloads";
+import { PDF_PAGES_SHOWN, PDF_TYPE } from "./reading/kinds";
 import { COMMENT_MAX, DELETED_DAYS, TITLE_MAX, UPLOADS_AT_ONCE, VERSION_NAME_MAX, type ShareAccess, type UploadProblem } from "./rules";
 import { SCHOOL_DOCUMENT_KIND_NAMES } from "./school-documents";
 
@@ -282,6 +283,19 @@ export const DOWNLOAD_WORDS = {
   failed: "Rahat could not make the file just now. Try again in a moment.",
 } as const;
 
+/** "Page 2", "Pages 2 and 5", "Pages 2 to 9": pages in a row are said as one run. */
+function pageList(pages: number[]): string {
+  const runs: [number, number][] = [];
+  for (const p of pages) {
+    const last = runs[runs.length - 1];
+    if (last && p === last[1] + 1) last[1] = p;
+    else runs.push([p, p]);
+  }
+  const said = runs.flatMap(([a, b]) => (a === b ? [`${a}`] : b === a + 1 ? [`${a}`, `${b}`] : [`${a} to ${b}`]));
+  const all = said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}` : said[0];
+  return `${pages.length === 1 ? "Page" : "Pages"} ${all}`;
+}
+
 /**
  * Uploading files into the Workspace and reading them there (the documents'
  * core, pull request 6): the Upload button, the file's page, and what the
@@ -323,6 +337,37 @@ export const FILE_WORDS = {
   notWord: "Only a Word file (.docx) can be made into a Rahat document.",
   notYourUpload: "Only the person who uploaded this file can make a Rahat document from it. Press Open file, save it, and upload your own copy.",
   wordTooLarge: "This Word file is too large for one Rahat document. Split it into two in Word, then upload each part.",
+  // A PDF made into a document (audit F-271), read in the person's own browser.
+  makePdfNote: "Press Make document to edit this PDF's words in Rahat. Fonts, colours and drawn shapes don't come across. This file stays as it is, beside it.",
+  notPdf: "Only a PDF can be made into a Rahat document this way.",
+  readingPage: (page: number, pages: number) => (pages === 0 ? "Opening the PDF…" : `Reading page ${page} of ${pages}…`),
+  readingLabel: "Pages read",
+  savingPdf: "Saving the document…",
+  stop: "Stop",
+  stopped: "Stopped. No document was made.",
+  pdfProblems: {
+    locked: "This PDF is locked with a password. Open it with its password, save a copy without one, then upload that copy.",
+    unreadable: "Rahat couldn't read this PDF. It may be damaged. Press Open file to try it on your computer.",
+    too_long: `This PDF has more than ${PDF_PAGES_SHOWN} pages. Split it into smaller PDFs, then upload each part.`,
+    scan: "This PDF's pages are photos or scans, so it has no words to edit. Ask for the original Word file, or type it into a new document.",
+    scrambled: "The letters in this PDF don't read out right, as in many Hindi PDFs, so Rahat would get its words wrong. Ask for the original Word file, or type it into a new document.",
+    empty: "This PDF has nothing on its pages to edit.",
+    too_large: "This PDF is too large for one Rahat document. Split it into two, then upload each part.",
+  },
+  documentMade: "The Rahat document is made, with this PDF kept beside it.",
+  scanPages: (pages: number[]) =>
+    pages.length === 1 ? `Page ${pages[0]} is a photo or a scan, so its words can't be edited. It is in the document as a picture.` : `${pageList(pages)} are photos or scans, so their words can't be edited. They are in the document as pictures.`,
+  scrambledPages: (pages: number[]) =>
+    pages.length === 1
+      ? `The letters on page ${pages[0]} don't read out right, so its words can't be edited. It is in the document as a picture.`
+      : `The letters on ${pageList(pages).toLowerCase()} don't read out right, so their words can't be edited. They are in the document as pictures.`,
+  scannerPages: (pages: number[]) => `The words of ${pageList(pages).toLowerCase()} were read by a scanner. Check them against the PDF before you use them.`,
+  pagesLeftOut: (pages: number[]) =>
+    pages.length === 1
+      ? `Page ${pages[0]} can't be edited, and there was no room for its picture. It is only in the PDF.`
+      : `${pageList(pages)} can't be edited, and there was no room for their pictures. They are only in the PDF.`,
+  pdfPicturesLeftOut: (n: number) => (n === 1 ? "1 picture stayed in the PDF: one behind the words, or one there was no room for." : `${n} pictures stayed in the PDF: ones behind the words, or ones there was no room for.`),
+  openDocument: "Open document",
   makeSheet: "Make sheet",
   makeSheetNote:
     "Press Make sheet to edit, share and download this file in Rahat. Its values, the formulas Rahat knows, number formats, tabs and column widths come across; charts and colours do not. This file stays as it is, beside it.",
@@ -361,7 +406,7 @@ export const FILE_WORDS = {
   openDeck: "Open slides",
   // The original a Rahat document (a Word file), sheet (an Excel or CSV file) or presentation (a PowerPoint file) was made from.
   madeFrom: (name: string, contentType: string) =>
-    `Made from the ${contentType === "text/csv" ? "CSV" : contentType.includes("spreadsheetml") ? "Excel" : contentType.includes("presentationml") ? "PowerPoint" : "Word"} file "${name}", kept beside it.`,
+    `Made from the ${contentType === "text/csv" ? "CSV" : contentType.includes("spreadsheetml") ? "Excel" : contentType.includes("presentationml") ? "PowerPoint" : contentType === PDF_TYPE ? "PDF" : "Word"} file "${name}", kept beside it.`,
   // To the original upload's own page in the Workspace, when it is the person's to open (#813).
   openOriginal: "Open original",
   // When it is not (a colleague's file, shared only as the document made from it): saved under its own name.
