@@ -17355,6 +17355,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await mayClose(trip)).toBe(false);
           expect(await hintFrom(CLOSE, [trip])).toBe("notice_not_overdue");
 
+          // Nor on its deadline day itself: it is overdue only from the day after.
+          await as(null);
+          await dueOn(trip, 0);
+          await as(P1);
+          expect(await mayClose(trip)).toBe(false);
+          expect(await hintFrom(CLOSE, [trip])).toBe("notice_not_overdue");
+
           await as(null);
           await dueOn(trip, -1);
           await as(NCT);
@@ -17397,6 +17404,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [trip])).rows.map((r) => r.student_id),
           ).toContain(s.stuPriB);
           expect(await hintFrom("select remind_notice($1)", [trip])).toBe("notice_closed");
+          // Closed stays closed, by the same person and name, even on the owner connection.
+          await as(null);
+          for (const set of ["closed_at = null", "closed_by_user_id = null", "closed_by_name = 'Someone else'"]) {
+            expect(await hintFrom(`update notices set ${set} where id = $1`, [trip]), set).toBe("notice_closed");
+          }
 
           // The Class teacher of 3-B no longer has it among the notices waiting on families.
           await as(NCT);
@@ -17448,7 +17460,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("once Mr Verma's last day has passed, the admin closes his overdue bus form to 3-A, not Mr Rao who took 3-A's Class after him; while Mr Verma is on the staff she cannot", async () => {
+      it("once Mr Verma's last day has passed, the admin closes his overdue bus form to 3-A, not Mr Rao who took 3-A's Class after him; while Mr Verma is on the staff, his last day included, she cannot", async () => {
         await inTx(async (as) => {
           await as(null);
           // Mr Verma (TPRI), Class teacher of 3-A, sent 3-A's families a bus
@@ -17467,6 +17479,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
              returning id`,
             [S1, verma, s.secPriA],
           );
+          await as(ADM);
+          expect(await mayClose(form)).toBe(false);
+          expect(await hintFrom(CLOSE, [form])).toBe("notice_not_yours");
+
+          // On his last day itself he is still on the staff, so she cannot yet.
+          await as(null);
+          await client.query(`update staff set left_on = ${TODAY} where id = $1`, [verma]);
           await as(ADM);
           expect(await mayClose(form)).toBe(false);
           expect(await hintFrom(CLOSE, [form])).toBe("notice_not_yours");
@@ -17518,7 +17537,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             return id;
           };
           const copies = { open: await copyOf(open), closed: await copyOf(closed) };
+          // A notice to one child's family is closed like one to a Section.
           await as(TPRI);
+          expect(await mayClose(closed)).toBe(true);
           expect(await hintFrom(CLOSE, [closed])).toBe("no error");
 
           await as(GPAR);
@@ -17545,6 +17566,70 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           for (const [sql, params] of writes(open, copies.open)) {
             expect((await attempt(sql, [...params]))?.code, sql).toBe("23503");
           }
+        });
+      });
+
+      it("Aarav's family, whose signature was in before Mr Verma closed the trip consent, still get their signed copy finished and their Done; Riya's family, still short of a signature, do not", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const yesterday = one(await client.query<{ d: string }>(`select (${TODAY} - 1)::text as d`)).d;
+          // Mr Verma (TPRI) asked each family to sign the trip consent by
+          // yesterday. Aarav's mother signed; Rahat had not yet finished her
+          // family's copy (its last step failed) when he closed the notices.
+          const aarav = await rawNotice(s.stuPriA, 2, { asks: false, due: yesterday });
+          const riya = await rawNotice(s.stuPriB, 2, { asks: false, due: yesterday });
+          await client.query("set local session_replication_role = replica");
+          // Each copy is of the consent form the notice carried, as issued.
+          const copyOf = async (notice: string, child: string) => {
+            const issue = await insId(
+              "insert into issued_documents (school_id, kind, session_id, seq, number, title, issued_on, verification_hash) values ($1, 'form', gen_random_uuid(), 1, $2, 'Trip consent', current_date, $3) returning id",
+              [S1, `a46-${randomUUID()}`, createHash("sha256").update(randomUUID()).digest("hex")],
+            );
+            return insId(
+              "insert into signed_copies (school_id, issue_id, notice_id, student_id, signatures_needed) values ($1, $2, $3, $4, 1) returning id",
+              [S1, issue, notice, child],
+            );
+          };
+          const copies = { aarav: await copyOf(aarav, s.stuPriA), riya: await copyOf(riya, s.stuPriB) };
+          await client.query(
+            "insert into document_signatures (school_id, copy_id, copy_slot, user_id, typed_name, role_label, agreed_words, file_id, sha256) values ($1, $2, 1, $3, 'Sunita Sharma', 'Mother', 'I agree.', gen_random_uuid(), repeat('a', 64))",
+            [S1, copies.aarav, GPAR],
+          );
+          await client.query("set local session_replication_role = origin");
+          await as(TPRI);
+          for (const notice of [aarav, riya]) {
+            expect(await hintFrom(CLOSE, [notice])).toBe("no error");
+          }
+
+          // Rahat's server finishes the copies whose signatures are all in.
+          await as(null);
+          await client.query("set local role service_role");
+          const madeFile = async () => {
+            const id = randomUUID();
+            await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'made.pdf', null)", [
+              S1,
+              id,
+              `${S1}/signing/${id}.pdf`,
+              createHash("sha256").update(id).digest("hex"),
+            ]);
+            return id;
+          };
+          expect(await hintFrom("select complete_signed_copy($1, $2)", [copies.aarav, await madeFile()])).toBe("no error");
+          expect(await hintFrom("select complete_signed_copy($1, $2)", [copies.riya, await madeFile()])).toBe("signing_not_ready");
+
+          await as(null);
+          expect(
+            (await client.query<{ id: string }>("select id from signed_copies where id = any($1) and completed_at is not null", [[copies.aarav, copies.riya]])).rows.map((r) => r.id),
+          ).toEqual([copies.aarav]);
+          expect(
+            (await client.query<{ student_id: string }>("select student_id from notice_recipients where notice_id = any($1) and done_at is not null", [[aarav, riya]])).rows.map(
+              (r) => r.student_id,
+            ),
+          ).toEqual([s.stuPriA]);
+          // Riya's family's copy, still short of its signature, is not finished any other way either.
+          expect(await hintFrom("update signed_copies set latest_file_id = gen_random_uuid(), completed_at = now() where id = $1", [copies.riya])).toBe(
+            "notice_closed",
+          );
         });
       });
     });

@@ -272,6 +272,6 @@
     "20261223020000_only_the_admin_sets_the_ways_to_pay.sql": "sha256:930553c6330c46540facf6aeadaa9d56ae46bdf780026be3dc660a71a5913a72",
     "20261223025000_several_dated_remarks.sql": "sha256:4f90602316a009d75eafa70d1088093bdff3a954edc579819a673b2e99e9a84e",
     "20261223040000_parents_read_their_schools_quiet_hours.sql": "sha256:8edff9223aa5479a193d11c280a2a409e5cbae15e3beefbe2a2e3143c4f0b241",
-    "20261223050000_sender_closes_an_overdue_family_item.sql": "sha256:6a35a419bc92372d321a044e9010f9e40bfeb225918be8e2cb5969b9cb2a83f3"
+    "20261223050000_sender_closes_an_overdue_family_item.sql": "sha256:e5ce43f14221f2694e8845a0b71606cdecef994256df2cd2273f2f9c242862bf"
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readHeldNotices, readNotice } from "./read";
+import { readHeldNotices, readNotice, readSentNotices } from "./read";
 
 /**
  * readHeldNotices() with Supabase mocked: the notices still collecting answers
@@ -172,5 +172,46 @@ describe("an overdue family deadline item its sender may close", () => {
     });
     const admin = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-adm", userId: "adm", role: "admin", fullName: "Office Admin", codes: [] } as unknown as StaffActor;
     expect(await readNotice(admin, "n1", "adm")).toEqual(expect.objectContaining({ closedByName: "Meena Sharma", closedByMe: false }));
+  });
+});
+
+describe("the notices you sent, once one is closed past its deadline (should-have a46)", () => {
+  const askAarav = {
+    ...tripMoney,
+    notice_id: "n2",
+    audience: "child",
+    audience_label: "Aarav Sharma's parents",
+    title: "Trip consent",
+    due_on: "2026-12-15",
+    asks_reply: true,
+    recipient_count: 1,
+    done_count: 0,
+  };
+
+  it("Mrs Sharma's list knows her notice asking Aarav's parents to reply was closed on 16 December, and her Trip money notice was not, reading when from the notices she may read", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "sharma" },
+      responses: {
+        "rpc.sent_notices": { data: [tripMoney, askAarav] },
+        "notices.select": { data: [{ id: "n2", closed_at: "2026-12-16T05:00:00+00:00" }] },
+      },
+    });
+    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
+    const sent = await readSentNotices(me);
+    expect(sent.map((n) => [n.id, n.closedAt])).toEqual([
+      ["n1", null],
+      ["n2", "2026-12-16T05:00:00+00:00"],
+    ]);
+    const read = supabase.callsFor("notices").map((c) => [c.method, ...c.args]);
+    expect(read).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["not", "closed_at", "is", null]]));
+  });
+
+  it("a failed read of which notices were closed is an error, not a list that still waits for replies", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "sharma" },
+      responses: { "rpc.sent_notices": { data: [askAarav] }, "notices.select": { error: { message: "permission denied", code: "42501" } } },
+    });
+    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
+    await expect(readSentNotices(me)).rejects.toThrow();
   });
 });

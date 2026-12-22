@@ -387,6 +387,22 @@ describe("finishing", () => {
     expect(adminCall("complete_signed_copy")).toEqual({ p_copy: COPY, p_file: filed[0]!.p_file_id });
   });
 
+  it("finishes the copy of a family whose signatures were all in when its sender closed the notice after its deadline, and waits no longer for one still short of a signature (should-have a46)", async () => {
+    const one = await pdf(2);
+    stored.set(`${SCHOOL}/signing/${COPY}/one.pdf`, one);
+    itemRow = item({ copy_id: COPY, signatures_done: 1, copy_path: `${SCHOOL}/signing/${COPY}/one.pdf` });
+    const closed = { closedAt: "2026-12-16T05:00:00Z" };
+    expect(await finishFamilyCopy(parentDb(closed) as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT }, COULDNT)).toEqual({ ok: true });
+    expect(adminCall("complete_signed_copy")).toMatchObject({ p_copy: COPY });
+    mockAdminRpc.mockClear();
+    itemRow = item({ families_sign: 2, copy_id: COPY, signatures_done: 1, copy_path: ISSUE_PATH });
+    expect(await finishFamilyCopy(parentDb(closed) as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT }, COULDNT)).toEqual({
+      ok: false,
+      error: f.errors.notOpen,
+    });
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+  });
+
   it("changes nothing once the copy is finished", async () => {
     itemRow = item({ copy_id: COPY, signatures_done: 1, copy_path: ISSUE_PATH, copy_completed_at: "2026-11-12T05:00:00Z" });
     expect(await finishFamilyCopy(parentDb() as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT }, COULDNT)).toEqual({

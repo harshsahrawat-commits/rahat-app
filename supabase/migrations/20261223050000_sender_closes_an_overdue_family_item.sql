@@ -39,7 +39,7 @@ alter table public.notices
 comment on column public.notices.closed_at is
   'When an overdue notice to parents was closed without being withdrawn (decision 11, "closed by the sender"; should-have a46). Written once by close_notice(); empty while it is open.';
 comment on column public.notices.closed_by_user_id is
-  'The account that closed the notice: its sender, or the colleague holding it after the sender left. Written once by close_notice().';
+  'The account that closed the notice: its sender, or the school''s admin once the sender''s last day has passed. Written once by close_notice().';
 comment on column public.notices.closed_by_name is
   'The name, that day, of whoever closed the notice, which its pages show ("Closed by Mrs Rao"). Written once by close_notice().';
 
@@ -194,6 +194,12 @@ comment on function public.close_notice(uuid) is
 -- ── A closed notice takes no new answer ──────────────────────────────────
 -- Done, a reply, an upload, a signed copy begun or completed, a signature on
 -- one: each is refused once the notice is closed, wherever it comes from.
+-- One answer was already in before the closing: a family whose signatures
+-- are all in, but whose signed copy Rahat had not finished (its last step
+-- failed, or the closing came in the seconds between). That copy is still
+-- completed (complete_signed_copy(), from the family's Finish), and the Done
+-- it brings in the same step follows, so closing keeps every answer already
+-- in. A copy still short of a signature stays refused.
 create or replace function public.notice_closed_takes_nothing() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -201,6 +207,16 @@ declare
 begin
   if tg_table_name = 'notice_recipients' then
     if not ((old.done_at is null and new.done_at is not null) or (old.reply_text is null and new.reply_text is not null)) then
+      return new;
+    end if;
+    -- The Done that complete_signed_copy() writes in the same transaction as
+    -- the copy it finishes (now() is the transaction's start, so it matches
+    -- only that step; a family's own Done is a request of its own).
+    if new.reply_text is not distinct from old.reply_text
+       and exists (
+         select 1 from public.signed_copies c
+          where c.notice_id = new.notice_id and c.student_id = new.student_id and c.completed_at = now()
+       ) then
       return new;
     end if;
     v_notice := new.notice_id;
@@ -212,6 +228,10 @@ begin
   elsif tg_table_name = 'signed_copies' then
     if tg_op = 'UPDATE' then
       if not (old.completed_at is null and new.completed_at is not null) then
+        return new;
+      end if;
+      -- Every signature was in before the closing: the copy is still finished.
+      if (select count(*) from public.document_signatures d where d.copy_id = new.id) >= new.signatures_needed then
         return new;
       end if;
     end if;

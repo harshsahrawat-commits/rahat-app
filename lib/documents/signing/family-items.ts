@@ -51,13 +51,17 @@ export type FamilySignState = "open" | "finishing" | "complete" | "closed";
  * open: a signature is still to give; finishing: every signature is in but the
  * copy wasn't finished (a failed last step, which Finish tries again);
  * complete: the signed copy is finished; closed: the notice was withdrawn,
- * or its sender closed it after its deadline (should-have a46).
+ * or its sender closed it after its deadline (should-have a46) before every
+ * signature was in. A family whose signatures were all in when the notice was
+ * closed has already answered, so its copy is still finished ("finishing"):
+ * closing keeps the answers already in.
  */
-export function signState(c: Pick<FamilyCarry, "sign">, shut: boolean): FamilySignState | null {
+export function signState(c: Pick<FamilyCarry, "sign">, withdrawn: boolean, closed = false): FamilySignState | null {
   if (!c.sign) return null;
   if (c.sign.completedAt) return "complete";
-  if (shut) return "closed";
-  return c.sign.done >= c.sign.needed ? "finishing" : "open";
+  if (withdrawn) return "closed";
+  if (c.sign.done >= c.sign.needed) return "finishing";
+  return closed ? "closed" : "open";
 }
 
 /** The rows of one notice, child by child, in the order the database gave them. */

@@ -588,7 +588,13 @@ still names the families who were waiting. The database holds who may close
 and when (`notice_may_close()`, `close_notice()`, migration 20261223050000):
 its sender, or, once the sender's last day has passed, the admin (not their
 post's next holder, who holds a leaver's notice only while it still collects
-answers); and it refuses any new answer to a closed notice.
+answers); and it refuses any new answer to a closed notice. One answer was
+already in: a family whose signatures were all in before the closing still
+gets its signed copy finished, and its Done with it. As for a withdrawn
+notice, a closed one that asked a family for a reply no longer says one is
+awaited on the sender's page or the Notices list, and leaves the handover's
+open notices and the sender's "For your information" (`noticeStands()` in
+`lib/notices/closing.ts`); a reply that came before the closing stays shown.
 
 ### The admin's two settings
 

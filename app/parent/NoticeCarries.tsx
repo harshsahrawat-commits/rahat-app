@@ -255,7 +255,7 @@ function SignCard({
   // One family account gives both signatures of a two-signature form, so the
   // photo starts unticked there: it belongs on the signed-in parent's own only.
   const photoFirst = sign.needed === 1;
-  const state = signState(carry, notice.withdrawnAt !== null || notice.closedAt !== null);
+  const state = signState(carry, notice.withdrawnAt !== null, notice.closedAt !== null);
   const headingId = `sign-${carry.studentId}`;
   const [answer, setAnswer] = useState<"" | "consent" | "no_consent">("");
   const [typedName, setTypedName] = useState("");

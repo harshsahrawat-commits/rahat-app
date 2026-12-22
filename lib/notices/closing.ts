@@ -16,6 +16,8 @@
  * Pure: no Supabase, no React.
  */
 
+import { repliesCloseOn } from "./compose";
+
 const families = (n: number) => (n === 1 ? "family who hasn't" : `${n} families who haven't`);
 
 export const CLOSE_WORDS = {
@@ -59,3 +61,33 @@ export const CLOSE_REFUSALS: Readonly<Record<string, string>> = {
  * has not done it, since a notice everyone has done needs no closing.
  */
 export const offersClose = (mayClose: boolean, waitingFamilies: number) => mayClose && waitingFamilies > 0;
+
+/**
+ * A notice still stands: neither withdrawn nor closed. Only a standing
+ * notice waits on a family's reply, since the database refuses a reply to
+ * either (notice_closed_takes_nothing()); a reply already in stays shown.
+ */
+export const noticeStands = (n: { withdrawnAt: string | null; closedAt: string | null }) => n.withdrawnAt === null && n.closedAt === null;
+
+/**
+ * Whether the sender's page shows the family's reply part on a notice that
+ * asked for one: the reply once in, or "No reply yet" while the notice
+ * stands; nothing on a withdrawn or closed notice they never replied to.
+ */
+export const showsTheirReply = (n: { asksReply: boolean; reply: unknown; withdrawnAt: string | null; closedAt: string | null }) =>
+  n.asksReply && (n.reply !== null || noticeStands(n));
+
+/**
+ * The Notices list's word on a notice that asked one child's family for a
+ * reply: Replied; No reply once replies have closed; No reply yet while they
+ * are open; nothing for a withdrawn or closed notice with none.
+ */
+export function replyState(
+  n: { asksReply: boolean; replies: number; sentAt: string; dueOn: string | null; withdrawnAt: string | null; closedAt: string | null },
+  today: string,
+): "replied" | "noReply" | "noReplyYet" | null {
+  if (!n.asksReply) return null;
+  if (n.replies > 0) return "replied";
+  if (!noticeStands(n)) return null;
+  return today > repliesCloseOn(n.sentAt, n.dueOn) ? "noReply" : "noReplyYet";
+}

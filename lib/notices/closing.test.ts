@@ -4,7 +4,7 @@
 // supabase/rls.integration.test.ts); these are the page's words and its one rule
 // of its own: Close shows only while a family is still waiting.
 import { describe, expect, it } from "vitest";
-import { CLOSE_REFUSALS, CLOSE_WORDS, offersClose } from "./closing";
+import { CLOSE_REFUSALS, CLOSE_WORDS, offersClose, replyState, showsTheirReply } from "./closing";
 
 describe("Close on the sender's page of an overdue family deadline item", () => {
   it("shows when the database says Mrs Rao may close it and 4 families haven't done it", () => {
@@ -31,6 +31,42 @@ describe("Close on the sender's page of an overdue family deadline item", () => 
     for (const label of [CLOSE_WORDS.button, CLOSE_WORDS.confirm, CLOSE_WORDS.keep]) {
       expect(label.split(/\s+/).length).toBeLessThanOrEqual(2);
     }
+  });
+
+  it("Mrs Rao closed her notice asking Aarav's parents to reply, with no reply in: her page and her Notices list no longer say a reply is awaited, as for a withdrawn notice", () => {
+    // Sent on Monday 14 December, due the 15th: replies would stay open until the 21st. Closed on the 16th.
+    const asked = { asksReply: true, replies: 0, reply: null, sentAt: "2026-12-14T05:00:00Z", dueOn: "2026-12-15", withdrawnAt: null, closedAt: null };
+    expect(showsTheirReply(asked)).toBe(true);
+    expect(replyState(asked, "2026-12-16")).toBe("noReplyYet");
+    expect(replyState(asked, "2026-12-22")).toBe("noReply");
+
+    const closed = { ...asked, closedAt: "2026-12-16T05:00:00Z" };
+    expect(showsTheirReply(closed)).toBe(false);
+    expect(replyState(closed, "2026-12-16")).toBeNull();
+    expect(replyState(closed, "2026-12-22")).toBeNull();
+    const withdrawn = { ...asked, withdrawnAt: "2026-12-16T05:00:00Z" };
+    expect(showsTheirReply(withdrawn)).toBe(false);
+    expect(replyState(withdrawn, "2026-12-16")).toBeNull();
+  });
+
+  it("a reply that came before Mrs Rao closed the notice stays shown on her page and her Notices list", () => {
+    const replied = {
+      asksReply: true,
+      replies: 1,
+      reply: { text: "Aarav will come.", at: "2026-12-15T05:00:00Z" },
+      sentAt: "2026-12-14T05:00:00Z",
+      dueOn: "2026-12-15",
+      withdrawnAt: null,
+      closedAt: "2026-12-16T05:00:00Z",
+    };
+    expect(showsTheirReply(replied)).toBe(true);
+    expect(replyState(replied, "2026-12-16")).toBe("replied");
+  });
+
+  it("asks nothing about replies of a notice that never asked for one", () => {
+    const plain = { asksReply: false, replies: 0, reply: null, sentAt: "2026-12-14T05:00:00Z", dueOn: "2026-12-15", withdrawnAt: null, closedAt: null };
+    expect(showsTheirReply(plain)).toBe(false);
+    expect(replyState(plain, "2026-12-16")).toBeNull();
   });
 
   it("puts each of the database's refusals into words", () => {

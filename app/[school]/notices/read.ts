@@ -35,6 +35,8 @@ export type SentNotice = {
   dueOn: string | null;
   level: NoticeLevel;
   withdrawnAt: string | null;
+  /** When it was closed past its deadline without being withdrawn (should-have a46), or null. */
+  closedAt: string | null;
   recipients: number;
   noSignIn: number;
   done: number;
@@ -45,9 +47,31 @@ export type SentNotice = {
   replies: number;
 };
 
+/**
+ * When each notice the person may read here was closed in the last year
+ * (should-have a46), by its id. sent_notices() does not say, and a closed
+ * notice takes no more replies, so its row and "For your information" stop
+ * waiting for one. Closed notices are few: they are read all at once, by the
+ * table's own rule (their sender, or the school's admin and principal).
+ */
+export async function readClosedAt(actor: StaffActor): Promise<Map<string, string>> {
+  const yearAgo = new Date(Date.now() - 366 * 24 * 60 * 60 * 1000).toISOString();
+  const rows =
+    readData(
+      await actor.supabase
+        .from("notices")
+        .select("id, closed_at")
+        .eq("school_id", actor.schoolId)
+        .not("closed_at", "is", null)
+        .gte("closed_at", yearAgo),
+    ) ?? [];
+  return new Map(rows.flatMap((r) => (r.closed_at ? [[r.id, r.closed_at] as const] : [])));
+}
+
 /** The notices the person sent here in the last year, the newest first, with their counts. */
 export async function readSentNotices(actor: StaffActor): Promise<SentNotice[]> {
-  const rows = readData(await actor.supabase.rpc("sent_notices", { s: actor.schoolId })) ?? [];
+  const [sent, closed] = await Promise.all([actor.supabase.rpc("sent_notices", { s: actor.schoolId }), readClosedAt(actor)]);
+  const rows = readData(sent) ?? [];
   return rows.map((r) => ({
     id: r.notice_id,
     audience: r.audience as NoticeAudience,
@@ -57,6 +81,7 @@ export async function readSentNotices(actor: StaffActor): Promise<SentNotice[]> 
     dueOn: r.due_on,
     level: r.level as NoticeLevel,
     withdrawnAt: r.withdrawn_at,
+    closedAt: closed.get(r.notice_id) ?? null,
     recipients: r.recipient_count,
     noSignIn: r.no_sign_in_count,
     done: r.done_count,
@@ -86,6 +111,8 @@ export async function readHeldNotices(actor: StaffActor): Promise<HeldNotice[]> 
     dueOn: r.due_on,
     level: r.level as NoticeLevel,
     withdrawnAt: r.withdrawn_at,
+    // A notice is held only until its deadline (notices_i_hold()), and closed only after it.
+    closedAt: null,
     recipients: r.recipient_count,
     noSignIn: r.no_sign_in_count,
     done: r.done_count,
@@ -119,8 +146,6 @@ export type OneNotice = SentNotice & {
   withdrawnByName: string | null;
   /** The signed-in person withdrew it themselves. */
   withdrawnByMe: boolean;
-  /** When it was closed past its deadline without being withdrawn (should-have a46), or null. */
-  closedAt: string | null;
   /** Who closed it, by name that day. */
   closedByName: string | null;
   /** The signed-in person closed it themselves. */

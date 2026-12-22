@@ -6,7 +6,7 @@ import { readNoticeFamilyFiles } from "@/lib/documents/signing/family-file-reads
 import { readNoticeConsents } from "@/lib/documents/signing/notice-forms";
 import { readData } from "@/lib/supabase/read-guard";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
-import { CLOSE_WORDS, offersClose } from "@/lib/notices/closing";
+import { CLOSE_WORDS, offersClose, showsTheirReply } from "@/lib/notices/closing";
 import { REMINDER_WORDS, remindableCount } from "@/lib/notices/reminder";
 import { onRahatCount, WAITING_FAMILIES_WORDS, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -187,7 +187,7 @@ export default async function NoticePage({
           ) : (
             <p className="text-[18px] text-muted">{copy.page.noText}</p>
           )}
-          {n.asksReply && (n.reply || !n.withdrawnAt) ? <TheirReply notice={n} copy={copy} /> : null}
+          {showsTheirReply(n) ? <TheirReply notice={n} copy={copy} /> : null}
           {consents ? <NoticeConsents consents={consents} schoolId={actor.schoolId} /> : null}
           {familyFiles ? <NoticeFamilyFiles files={familyFiles} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}
           {template ? <NoticeSubmissions template={template} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}

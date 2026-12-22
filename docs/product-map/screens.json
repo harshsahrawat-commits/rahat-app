@@ -17554,13 +17554,13 @@
      "label": "Write notice",
      "to": "/[school]/notices/new",
      "when": null,
-     "at": "app/[school]/notices/page.tsx:51"
+     "at": "app/[school]/notices/page.tsx:52"
     },
     {
      "label": "A notice's row",
      "to": "/[school]/notices/[noticeId]",
      "when": "Every notice the person sent or took over",
-     "at": "app/[school]/notices/page.tsx:101"
+     "at": "app/[school]/notices/page.tsx:102"
     },
     {
      "label": "Home",
@@ -17618,7 +17618,7 @@
      ],
      "result": "opens",
      "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (the whole school's parents and all staff, since #1051), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
-     "at": "app/[school]/notices/page.tsx:35",
+     "at": "app/[school]/notices/page.tsx:36",
      "text": "if (kinds.length === 0) {"
     },
     {
@@ -17628,7 +17628,7 @@
      ],
      "result": "refused",
      "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Home', beside the side menu (#228)",
-     "at": "app/[school]/notices/page.tsx:40",
+     "at": "app/[school]/notices/page.tsx:41",
      "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
     }
    ],
