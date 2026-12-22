@@ -24,7 +24,7 @@ request bank's second paid run (its first fell short; section 2), and Hindi afte
 | 14 Nov 2026 | **Trial voices are the owner plus three to five family or friends**, for now (answer 4a) |
 | 14 Nov 2026 | **Sarvam only**, with the ₹400 the owner put in his Sarvam account: no ElevenLabs, Google or Microsoft, and no four-service trial. The trial checks Sarvam against the two bars instead |
 | 14 Nov 2026 | **Speech goes to Sarvam a piece at a time, cut at the teacher's pauses, through Rahat's server** (the build thread's choice; the owner can overrule it). Sarvam has no short-lived pass for a browser, so its live connection would need the key in every visitor's browser; its one-request path takes the names list for certain, needs no new package and works the same on the Mac and on Vercel. A mark still appears about a second after she says it; what is lost is seeing words appear while she is mid-sentence |
-| 22 Dec 2026 | **A misheard name is worked out from who is speaking and what they can open** (the owner, by voice: "we use things such as contextual awareness. To see what that specific user, who it is, what they have access to, and then like figure out what they were trying to say", then "build this and test it"). The coordinator set the bounds: an offer for one tap, never a silent change; never on the class attendance page; switched off until the owner has seen the test and picked the model (section 6) |
+| 22 Dec 2026 | **A misheard name is worked out from who is speaking and what they can open** (the owner, by voice: "we use things such as contextual awareness. To see what that specific user, who it is, what they have access to, and then like figure out what they were trying to say", then "build this and test it"). The coordinator set the bounds: an offer for one tap, never a silent change; never on the class attendance page; switched off. Having heard the test's results the owner chose the model the same day ("let's go with Opus 5.5"), asked at low effort as tested; it stays switched off until the owner says to turn it on (section 6) |
 
 ## 2. The speech door and Sarvam
 
@@ -315,8 +315,9 @@ The rules of sections 2 and 3 place a name by its spelling, and what they cannot
 six" says no child on the sheet matches, and "Prabhbar's attention drifts" stays as heard in Prajwal's remark. Here
 one direct call to an Anthropic model works out who the teacher meant, from who she is and what is on her page, and
 Rahat **offers** that child for one tap. **It is built and switched off everywhere** (`HEARD_NAMES`,
-`heardNamesEnabled` in `lib/feature-flags.ts`) until the owner has picked the model from the test below; with it off
-both pages are as sections 2 and 3 say and nothing more is sent.
+`heardNamesEnabled` in `lib/feature-flags.ts`) until the owner says to turn it on; with it off both pages are as
+sections 2 and 3 say and nothing more is sent. The model is Opus 5.5 at low effort (`HEARD_NAME_MODEL` in
+`lib/ai-models.ts`), which the owner chose on 22 December 2026 from the test below.
 
 **What the teacher sees.** On the test sheet, "Did you mean Souvik Das? Rahat heard "swavik thirty six"." with his name
 on a button; the tap saves the 36 as a typed mark is saved. With two children it is "Which child is "swavik thirty
