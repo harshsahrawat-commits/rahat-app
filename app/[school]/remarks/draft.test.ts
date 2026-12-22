@@ -10,6 +10,7 @@ import {
   hasDraft,
   keepDraft,
   keptKey,
+  keyAfterEdit,
   letGoWords,
   readDraft,
   setAsideForDelete,
@@ -340,11 +341,38 @@ describe("Mrs Sharma saves again after the answer to her Save was lost (#1638)",
     keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
     const seventeenth = carryToSaved(drafts, newEnglish, "remark-17-dec", FOUR_LINES);
     expect(seventeenth).toEqual({ staffId: SHARMA, studentId: AARAV, subjectId: ENGLISH, remarkId: "remark-17-dec" });
+    if (seventeenth === null) throw new Error("her words were carried nowhere");
     expect(hasDraft(drafts, newEnglish)).toBe(false);
     expect(keptKey(drafts, newEnglish)).toBeNull();
     expect(readDraft(drafts, seventeenth, "Aarav reads aloud")).toBe(FOUR_LINES);
     expect(draftNote(drafts, seventeenth)).toBe("savedBefore");
     expect(draftNote(drafts, tenDecember)).toBeNull();
     expect(boxHref("sunrise", seventeenth, "/sunrise/remarks")).toBe(`/sunrise/remarks/children/${AARAV}?subject=${ENGLISH}&remark=remark-17-dec&back=%2Fsunrise%2Fremarks`);
+  });
+
+  it("other changes of hers already wait in the remark of 17 December's own box: nothing is written over, her new words stay where they are, and the same words move as before", () => {
+    const drafts: Drafts = new Map();
+    const seventeenthBox = { ...newEnglish, remarkId: "remark-17-dec" };
+    keepDraft(drafts, seventeenthBox, "Aarav reads aloud with care.", "Aarav reads aloud", BEFORE_MEETING);
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
+    expect(carryToSaved(drafts, newEnglish, "remark-17-dec", FOUR_LINES)).toBeNull();
+    expect(readDraft(drafts, seventeenthBox, "Aarav reads aloud")).toBe("Aarav reads aloud with care.");
+    expect(draftNote(drafts, seventeenthBox)).toBeNull();
+    expect(readDraft(drafts, newEnglish, "")).toBe(FOUR_LINES);
+    expect(keptKey(drafts, newEnglish)).toBe("key-1");
+    // The very words that wait there are no loss: they move as before.
+    keepDraft(drafts, seventeenthBox, FOUR_LINES, "Aarav reads aloud", BEFORE_MEETING);
+    expect(carryToSaved(drafts, newEnglish, "remark-17-dec", FOUR_LINES)).toEqual(seventeenthBox);
+    expect(hasDraft(drafts, newEnglish)).toBe(false);
+  });
+
+  it("she empties the new box and writes a different remark: it gets a key of its own, so it is never taken for the remark the lost Save wrote; typing on keeps the key", () => {
+    let made = 1;
+    const fresh = () => `key-${++made}`;
+    expect(keyAfterEdit("key-1", FOUR_LINES, "", fresh)).toBe("key-2");
+    expect(keyAfterEdit("key-1", FOUR_LINES, "   ", fresh)).toBe("key-3");
+    expect(keyAfterEdit("key-1", "Aarav reads", "Aarav reads aloud", fresh)).toBe("key-1");
+    expect(keyAfterEdit("key-1", "", "A", fresh)).toBe("key-1");
+    expect(keyAfterEdit("key-1", "", "", fresh)).toBe("key-1");
   });
 });

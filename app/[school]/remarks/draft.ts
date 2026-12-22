@@ -128,11 +128,15 @@ export function draftNote(drafts: Drafts | null, box: DraftBox): DraftNote | nul
  * that remark was written (#1638): Rahat keeps the remark as written and drops
  * the new words. They leave the new box, its key with them, and wait in the
  * box of the remark already saved, to be saved there with Change. Answers that
- * box.
+ * box, or null when other words already wait there: those are never written
+ * over, and nothing moves.
  */
-export function carryToSaved(drafts: Drafts | null, from: DraftBox, remarkId: string, words: string): DraftBox {
+export function carryToSaved(drafts: Drafts | null, from: DraftBox, remarkId: string, words: string): DraftBox | null {
   const to: DraftBox = { ...from, remarkId };
   if (!drafts) return to;
+  // Other words already waiting in that remark's own box are never written over: nothing moves, and the box she is in says why.
+  const waiting = drafts.get(draftKey(to));
+  if (waiting && waiting.words !== words) return null;
   const seen = drafts.get(draftKey(from))?.seen ?? 0;
   drafts.delete(draftKey(from));
   drafts.set(draftKey(to), { box: to, words, seen, note: "savedBefore" });
@@ -145,6 +149,14 @@ export function carryToSaved(drafts: Drafts | null, from: DraftBox, remarkId: st
  * them, as a full page load would not (#1637). Another teacher's words, left
  * in the same tab, never hold her to it.
  */
+/**
+ * The save key of a new remark's box as she edits it (#1638): once its words are emptied, the box starts a new remark with a
+ * key of its own, so a different remark typed after is never taken for the one an earlier Save, whose answer was lost, wrote.
+ */
+export function keyAfterEdit(key: string, before: string, after: string, fresh: () => string): string {
+  return before.trim() !== "" && after.trim() === "" ? fresh() : key;
+}
+
 export function wordsWaiting(drafts: Drafts | null, staffId: string): boolean {
   if (!drafts) return false;
   for (const { box } of drafts.values()) if (box.staffId === staffId) return true;

@@ -45,7 +45,7 @@
  * waits for words still being written down.
  */
 
-import { useEffect, useId, useMemo, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteRemark, openRemarksAbout, saveRemark } from "@/app/actions/remarks";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
@@ -63,6 +63,7 @@ import {
   draftNote,
   forgetClosed,
   keepDraft,
+  keyAfterEdit,
   keptKey,
   letGoWords,
   readDraft,
@@ -131,6 +132,12 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     setLetGo(letGoWords(remarkLetGo(), staffId, studentId));
   }, [staffId, studentId, open]);
   useEffect(() => keepDraft(remarkDrafts(), box, body, saved, seen, box.remarkId === null ? key : undefined), [box, body, saved, seen, key]);
+  // Emptied, by typing or by voice, a new remark's box starts a new remark, with a save key of its own (#1638).
+  const before = useRef(body);
+  useEffect(() => {
+    if (box.remarkId === null) setKey((now) => keyAfterEdit(now, before.current, body, () => crypto.randomUUID()));
+    before.current = body;
+  }, [box, body]);
 
   /** The words she is being shown as she presses Save or Delete: anything else Rahat's answer takes out of a box she has yet to see. */
   function shown(): string[] {
@@ -194,6 +201,11 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
         // The remark was written by a Save whose answer was lost, without these words: they go to its box, to be saved there with Change (#1638).
         setAnswered(true);
         const target = carryToSaved(remarkDrafts(), box, result.savedAs, body);
+        // Other words of hers already wait in that remark's box: nothing is written over, her words stay here, and the line says why.
+        if (!target) {
+          setError(result.error);
+          return;
+        }
         startTransition(() => router.push(boxHref(slug, target, back)));
         return;
       }
