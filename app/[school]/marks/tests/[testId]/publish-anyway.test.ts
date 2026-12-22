@@ -61,6 +61,7 @@ function show(diya: MarkValue, { withDiya = true, sharedBefore = false, voiceOn 
         testName: "Unit test 7",
         afterDelete: "/dev-school/marks",
         rows: [child("aarav", "Aarav Test", { kind: "marks", value: 12 }), ...(withDiya ? [child("diya", "Diya Test", { ...diya })] : [])],
+        elsewhere: 0,
       }),
     ),
   );

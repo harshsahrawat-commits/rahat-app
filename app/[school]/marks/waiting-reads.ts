@@ -14,13 +14,12 @@
  */
 
 import { addDays } from "@/lib/attendance/register";
-import { countSheet, markValue } from "@/lib/marks/sheet";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { INFO_DAYS } from "@/lib/waiting/information";
 import type { PublishedTest, TestToMark } from "@/lib/waiting/marks-items";
 import { readMyClassSections } from "../your-class/read";
-import { describeGroups } from "./read";
+import { countTest, describeGroups, readClosedAmong } from "./read";
 
 /** The person's tests that have been held and are not yet published, with how far their marks have got. */
 /**
@@ -62,19 +61,16 @@ export async function readTestsToMark(actor: Pick<StaffActor, "supabase" | "scho
   const memberships = readData(membershipsRes) ?? [];
   const marks = readData(marksRes) ?? [];
   const sharedBefore = new Set((readData(sharesRes) ?? []).map((r) => r.assessment_id));
+  // Children whose marks someone else enters wait for that person, not for this one (#1672).
+  const closed = await readClosedAmong(
+    actor,
+    memberships.map((m) => m.student_id),
+  );
   return tests.flatMap((t) => {
     // A closed group drops out of describeGroups, and its tests with it.
     const label = labelOf.get(t.teaching_group_id);
     if (label === undefined) return [];
-    const day = t.conducted_on ?? today;
-    const children = [
-      ...new Set(
-        memberships
-          .filter((m) => m.teaching_group_id === t.teaching_group_id && m.valid_from <= day && (m.valid_to === null || m.valid_to >= day))
-          .map((m) => m.student_id),
-      ),
-    ];
-    const byChild = new Map(marks.filter((m) => m.assessment_id === t.id).map((m) => [m.student_id, m] as const));
+    const ofGroup = memberships.filter((m) => m.teaching_group_id === t.teaching_group_id);
     return [
       {
         testId: t.id,
@@ -83,7 +79,7 @@ export async function readTestsToMark(actor: Pick<StaffActor, "supabase" | "scho
         conductedOn: t.conducted_on,
         marksDueOn: t.marks_due_on,
         classLevelIds: classesOf.get(t.teaching_group_id) ?? [],
-        counts: countSheet(children.map((c) => markValue(byChild.get(c)))),
+        counts: countTest(t, ofGroup, marks, today, closed),
         correcting: sharedBefore.has(t.id),
       },
     ];

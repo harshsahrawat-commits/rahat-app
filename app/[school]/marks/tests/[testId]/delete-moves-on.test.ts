@@ -65,6 +65,7 @@ describe("Deleting a test that was never published", () => {
           testName: "Unit test 6",
           afterDelete: "/dev-school/marks/groups/group-4a-maths",
           rows: [{ studentId: "aarav", name: "Aarav Test", rollNo: "1", mark: { kind: "none" }, note: null, blank: false }],
+          elsewhere: 0,
         }),
       ),
     );
@@ -77,5 +78,30 @@ describe("Deleting a test that was never published", () => {
     expect(deleteTest).toHaveBeenCalledWith("dev-school", { testId: "test-6" });
     expect(assign).toHaveBeenCalledWith("/dev-school/marks/groups/group-4a-maths");
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("before Mrs Sharma deletes the Reading test, the box says that any mark of Meera of 3-B, who isn't listed, goes with it too (#1672)", () => {
+    act(() =>
+      root.render(
+        createElement(TestSheet, {
+          slug: "dev-school",
+          schoolId: "school-1",
+          voiceOn: false,
+          asksNames: false,
+          testId: "test-7",
+          maxMarks: 20,
+          state: "working",
+          mine: true,
+          sharedBefore: false,
+          everPublished: false,
+          testName: "Reading test",
+          afterDelete: "/dev-school/marks/groups/group-remedial",
+          rows: [{ studentId: "aarav", name: "Aarav Test", rollNo: "1", mark: { kind: "marks", value: 14 }, note: null, blank: false }],
+          elsewhere: 1,
+        }),
+      ),
+    );
+    act(() => button(page, "Delete").click());
+    expect(page.querySelector("dialog")!.textContent).toContain("The 1 mark listed here goes with it, for good, and so does any mark of the child who isn't listed.");
   });
 });

@@ -84,6 +84,12 @@ describe("the sheet", () => {
     expect(readyToPublish(countSheet([{ kind: "marks", value: 3 }, { kind: "absent" }]))).toBe(true);
     expect(readyToPublish(countSheet([]))).toBe(false);
   });
+
+  it("keeps the children whose marks someone else enters out of its counts, and says how many they are (#1672)", () => {
+    expect(countSheet([{ kind: "marks", value: 3 }, { kind: "none" }], 2)).toEqual({ marked: 1, absent: 0, missing: 1, total: 2, elsewhere: 2 });
+    // With none, the counts are as they always were.
+    expect(countSheet([{ kind: "none" }], 0)).toEqual({ marked: 0, absent: 0, missing: 1, total: 1 });
+  });
 });
 
 describe("the question before Publish while the teacher keeps typing (part 55's review of #1740)", () => {

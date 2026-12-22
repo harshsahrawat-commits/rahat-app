@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 35c60623
+verified: 2026-12-26 at fd3d3d75
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -274,7 +274,12 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   December 2026). A child who has left the school counts in the last Section they sat in. "No
   mark yet" and the number Publish asks about leave such a child out, so neither says whether
   they have a mark; another teacher of the group enters it, or the test goes out with a gap.
-  Sharing with parents needs
+  The mark sheet, the lists of tests, "Waiting for you" and the Rahat bar leave those children
+  out of their counts, and the sheet and the bar say how many they are and why
+  (`children_closed_to_me_among()` for a teacher's lists, `test_children_closed_to_me()` for one
+  test, also for a coordinator, who can't read who is in a group she doesn't teach;
+  `app/[school]/marks/read.ts`). Before a delete the sheet says that any mark of theirs goes
+  with the test too. Sharing with parents needs
   publishing first (`share_needs_publish`), and unpublishing withdraws the share; a parent sees
   shared marks through `parent_child_results(child)`, with the class average and when a
   correction reached them (migration `20261030120000`, which also keeps every Publish,

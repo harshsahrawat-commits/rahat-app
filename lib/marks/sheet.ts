@@ -103,19 +103,28 @@ export type SheetCounts = {
   /** Children with neither: what stands between the test and Publish. */
   missing: number;
   total: number;
+  /**
+   * Children of the class left out of the counts above, because the school has
+   * someone else enter (or see) their marks (#1672). Not there when there are none.
+   */
+  elsewhere?: number;
 };
 
-export function countSheet(values: readonly MarkValue[]): SheetCounts {
+export function countSheet(values: readonly MarkValue[], elsewhere = 0): SheetCounts {
   let marked = 0;
   let absent = 0;
   for (const v of values) {
     if (v.kind === "marks") marked += 1;
     else if (v.kind === "absent") absent += 1;
   }
-  return { marked, absent, missing: values.length - marked - absent, total: values.length };
+  const counts = { marked, absent, missing: values.length - marked - absent, total: values.length };
+  return elsewhere > 0 ? { ...counts, elsewhere } : counts;
 }
 
-/** Whether the sheet is complete enough to publish: every child has a mark or absent. */
+/**
+ * Whether the sheet is complete enough to publish: every child has a mark or absent.
+ * Nothing is known here of a child left out of it (elsewhere, #1672).
+ */
 export function readyToPublish(counts: SheetCounts): boolean {
   return counts.total > 0 && counts.missing === 0;
 }

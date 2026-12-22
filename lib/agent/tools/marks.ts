@@ -82,7 +82,13 @@ export function pickGroups(groups: readonly MarkGroup[], asked: string): MarkGro
 function stands(t: TestRow): string {
   const state = testState(t);
   if (state !== "working") return MARKS_COPY.state[state];
-  return t.counts.total > 0 && t.counts.missing === 0 ? MARKS_ITEM_COPY.ready : MARKS_COPY.state.working(t.counts);
+  return t.counts.total > 0 && t.counts.missing === 0 && !t.counts.elsewhere ? MARKS_ITEM_COPY.ready : MARKS_COPY.state.working(t.counts);
+}
+
+/** The children of the class left out of a sheet, and why, in the sheet's own words (#1672); nothing when all are on it. */
+function leftOut(t: TestRow, enters: boolean): { childrenNotListed?: string } {
+  const n = t.counts.elsewhere ?? 0;
+  return n > 0 ? { childrenNotListed: MARKS_COPY.test.notListed(n, { enters, publishes: testState(t) === "working" && t.counts.total > 0 }) } : {};
 }
 
 const markShown = (v: MarkValue) => (v.kind === "marks" ? formatMarks(v.value) : v.kind === "absent" ? MARKS_COPY.sheet.absent : "No mark yet");
@@ -147,6 +153,8 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
                 absent: t.counts.absent,
                 noMarkYet: t.counts.missing,
                 children: t.counts.total,
+                // These are groups whose marks the person keeps.
+                ...leftOut(t, true),
               })),
               ...(tests.length > TESTS_SHOWN ? { olderTestsNotListed: tests.length - TESTS_SHOWN } : {}),
             };
@@ -176,6 +184,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
           stands: stands(t),
           keptByThisPerson: page.mine,
           counts: { marked: t.counts.marked, absent: t.counts.absent, noMarkYet: t.counts.missing, children: t.counts.total },
+          ...leftOut(t, page.mine),
           classAverage: page.average.value === null ? "Shown once 5 marks are in" : formatMarks(Number(page.average.value.toFixed(2))),
           children: page.rows.map((r) => ({ name: r.name, rollNo: r.rollNo, mark: markShown(r.mark) })),
         },
@@ -301,6 +310,8 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
             notProposed: `Some marks for ${t.name}, ${page.group.label} can't go on a card yet. Ask the person.`,
             ...(unclear.length > 0 ? { namesNotClear: unclear } : {}),
             ...(wrong.length > 0 ? { marksNotRight: wrong } : {}),
+            // A name not found may be a child whose marks someone else enters.
+            ...(unclear.length > 0 ? leftOut(t, true) : {}),
             outOf: formatMarks(t.maxMarks),
           },
           line: unclear.length > 0 ? "Some names are not clear" : "Some marks are not right",
@@ -345,6 +356,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
           marks: proposal.marks.length,
           ...(alreadyWords.length > 0 ? { alreadyMarkedSo: alreadyWords } : {}),
           stillWithoutMark: Math.max(0, t.counts.missing - proposal.marks.filter((m) => now.get(m.studentId) === null).length),
+          ...leftOut(t, true),
         },
         line: `Card waiting: ${proposal.marks.length} ${proposal.marks.length === 1 ? "mark" : "marks"} for ${t.name}, ${page.group.label}`,
         card: { tool: MARKS_TOOL, title: marksTitle(t.name, page.group.label), proposal: checked.data, cannotUndo: false },

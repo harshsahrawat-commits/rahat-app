@@ -47,6 +47,7 @@ const draw = (rows = ROWS) =>
         testName: "Unit test 7",
         afterDelete: "/dev-school/marks",
         rows,
+        elsewhere: 0,
       }),
     ),
   );

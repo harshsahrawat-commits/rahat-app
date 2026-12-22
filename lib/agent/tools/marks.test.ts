@@ -142,6 +142,52 @@ describe("test_marks", () => {
   });
 });
 
+// "Add tests and enter marks" taken away from Mrs Sharma for one Section her
+// group draws on: those children are left out of her sheets (#1672).
+describe("the marks tools, with children whose marks the person doesn't enter (#1672)", () => {
+  const LEFT_OUT = "1 child of this class isn't listed, because you don't enter their marks. If that's wrong, ask the admin to update it in School set-up. If they have no mark when you publish the test, they stay blank.";
+  const hers = page({}, { counts: { marked: 3, absent: 0, missing: 0, total: 3, elsewhere: 1 } });
+
+  it("my_tests and test_marks count the children listed, say how many aren't and why, and never call the test ready to publish", async () => {
+    const tests = await marksTool("my_tests", marksReads({ groups: vi.fn(async () => [MATHS]), tests: vi.fn(async () => [hers.test]) })).run({ group: null }, undefined);
+    expect((tests.output as { groups: { tests: unknown[] }[] }).groups[0]!.tests[0]).toMatchObject({
+      stands: "Every child you enter marks for has one",
+      marked: 3,
+      noMarkYet: 0,
+      children: 3,
+      childrenNotListed: LEFT_OUT,
+    });
+    const sheet = await marksTool("test_marks", marksReads({ page: vi.fn(async () => hers) })).run({ testId: TEST }, undefined);
+    expect(sheet.output).toMatchObject({ counts: { children: 3 }, childrenNotListed: LEFT_OUT });
+  });
+
+  it("my_tests says of a test with every child left out that she enters none of its marks, and nothing about publishing it", async () => {
+    const none = page({}, { counts: { marked: 0, absent: 0, missing: 0, total: 0, elsewhere: 2 } });
+    const tests = await marksTool("my_tests", marksReads({ groups: vi.fn(async () => [MATHS]), tests: vi.fn(async () => [none.test]) })).run({ group: null }, undefined);
+    expect((tests.output as { groups: { tests: unknown[] }[] }).groups[0]!.tests[0]).toMatchObject({
+      stands: "You enter none of its marks",
+      childrenNotListed: "2 children of this class aren't listed, because you don't enter their marks. If that's wrong, ask the admin to update it in School set-up.",
+    });
+  });
+
+  it("test_marks tells a coordinator reading a published test that they don't see those marks", async () => {
+    const read = page({ mine: false }, { publishedAt: "2026-11-03T10:00:00Z", counts: { marked: 3, absent: 0, missing: 0, total: 3, elsewhere: 2 } });
+    const sheet = await marksTool("test_marks", marksReads({ page: vi.fn(async () => read) })).run({ testId: TEST }, undefined);
+    expect((sheet.output as { childrenNotListed: string }).childrenNotListed).toBe(
+      "2 children of this class aren't listed, because you don't see their marks. If that's wrong, ask the admin to update it in School set-up.",
+    );
+  });
+
+  it("save_marks says so when a name isn't on the sheet, proposing nothing, and beside a card for the children who are", async () => {
+    const done = await marksTool("save_marks", marksReads({ page: vi.fn(async () => hers) })).run({ testId: TEST, marks: [{ child: "Zoya", mark: "10" }] }, undefined);
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ namesNotClear: [{ asked: "Zoya" }], childrenNotListed: LEFT_OUT });
+    // On a card for the children who are on it, the answer says so too.
+    const card = await marksTool("save_marks", marksReads({ page: vi.fn(async () => hers) })).run({ testId: TEST, marks: [{ child: "Diya", mark: "10" }] }, undefined);
+    expect(card.output).toMatchObject({ waiting: CARD_WAITING, marks: 1, childrenNotListed: LEFT_OUT });
+  });
+});
+
 describe("save_marks", () => {
   it("proposes the named marks as a card, in roll order, with each child's mark before, and writes nothing", async () => {
     const reads = marksReads();

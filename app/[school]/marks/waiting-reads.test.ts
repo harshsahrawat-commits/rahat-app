@@ -76,6 +76,22 @@ describe("the tests a teacher still has to mark", () => {
     expect(filters).toContainEqual(["lte", "conducted_on", TODAY]);
   });
 
+  it("leaves out the children whose marks someone else enters, and asks the database who they are (#1672)", async () => {
+    const { actor, supabase } = actorWith({
+      ...GROUP_8B,
+      "rpc.groups_i_mark": { data: ["g1"] },
+      "assessments.select": { data: [{ id: "t1", name: "Unit test 2", conducted_on: "2026-11-12", marks_due_on: null, teaching_group_id: "g1" }] },
+      "subject_enrollments.select": {
+        data: ["a", "b", "c"].map((c) => ({ teaching_group_id: "g1", student_id: c, valid_from: "2026-04-01", valid_to: null })),
+      },
+      "marks.select": { data: [{ assessment_id: "t1", student_id: "a", status: "submitted", obtained_marks: 20 }] },
+      "assessment_releases.select": { data: [] },
+      "rpc.children_closed_to_me_among": { data: ["c"] },
+    });
+    expect((await readTestsToMark(actor, TODAY))[0]!.counts).toEqual({ marked: 1, absent: 0, missing: 1, total: 2, elsewhere: 1 });
+    expect(supabase.callsFor("rpc.children_closed_to_me_among")).toMatchObject([{ args: [{ p_code: "marks.enter", p_children: ["a", "b", "c"] }] }]);
+  });
+
   it("throws on a failed read rather than say nothing is waiting", async () => {
     const { actor } = actorWith({ "rpc.groups_i_mark": { data: null, error: { message: "boom" } } });
     await expect(readTestsToMark(actor, TODAY)).rejects.toThrow();

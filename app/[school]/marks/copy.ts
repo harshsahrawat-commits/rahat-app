@@ -39,9 +39,13 @@ export const MARKS_COPY = {
   state: {
     working: (c: SheetCounts) =>
       c.total === 0
-        ? "No children yet"
+        ? c.elsewhere
+          ? "You enter none of its marks"
+          : "No children yet"
         : readyToPublish(c)
-          ? "Every child has a mark: ready to publish"
+          ? c.elsewhere
+            ? "Every child you enter marks for has one"
+            : "Every child has a mark: ready to publish"
           : `Marks being entered: ${c.total - c.missing} of ${c.total}`,
     published: "Published",
     shared: "Shared with parents",
@@ -86,13 +90,22 @@ export const MARKS_COPY = {
       [
         `${c.marked} marked`,
         c.absent > 0 ? `${c.absent} absent` : null,
-        c.missing === 0 ? "everyone done" : `${c.missing} still to do`,
+        c.missing > 0 ? `${c.missing} still to do` : c.elsewhere ? "everyone listed done" : "everyone done",
       ]
         .filter(Boolean)
         .join(" · "),
     average: (avg: string, outOf: string) => `Class average: ${avg} out of ${outOf}`,
     averageLater: "The class average shows once 5 marks are in.",
     noChildren: "No children were in this class on the day of the test.",
+    /** Children the school has someone else enter the marks of, or see (#1672). */
+    notListed: (n: number, o: { enters: boolean; publishes: boolean }) =>
+      [
+        `${n === 1 ? "1 child of this class isn't" : `${n} children of this class aren't`} listed, because you don't ${o.enters ? "enter" : "see"} their marks.`,
+        "If that's wrong, ask the admin to update it in School set-up.",
+        o.enters && o.publishes ? "If they have no mark when you publish the test, they stay blank." : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
     frozen: "Published: the marks can't be changed. To correct one, unpublish the test first.",
     readOnly: "Only the teachers of this class change its marks.",
   },
@@ -143,8 +156,16 @@ export const MARKS_COPY = {
     deleteAria: (name: string) => `Delete ${name}`,
     // The shared box (components/app/ConfirmDelete.tsx) reads "You are about to delete Unit test 6." and asks
     // "Do you still want to delete it?"; this line says what goes with the test.
-    deleteNote: (marks: number) =>
-      marks === 0 ? "It has no marks yet." : marks === 1 ? "Its 1 mark goes with it, for good." : `Its ${marks} marks go with it, for good.`,
+    deleteNote: (marks: number, elsewhere = 0) => {
+      // Children who aren't listed (#1672) lose their marks too, and whether they have any isn't known here.
+      const theirs = elsewhere === 1 ? "any mark of the child who isn't listed" : `any marks of the ${elsewhere} children who aren't listed`;
+      if (elsewhere > 0) {
+        return marks === 0
+          ? `${theirs[0]!.toUpperCase()}${theirs.slice(1)} ${elsewhere === 1 ? "goes" : "go"} with it, for good.`
+          : `The ${marks === 1 ? "1 mark listed here goes" : `${marks} marks listed here go`} with it, for good, and so ${elsewhere === 1 ? "does" : "do"} ${theirs}.`;
+      }
+      return marks === 0 ? "It has no marks yet." : marks === 1 ? "Its 1 mark goes with it, for good." : `Its ${marks} marks go with it, for good.`;
+    },
     deleteConfirm: "Delete forever",
     deleting: "Deleting…",
     share: "Share marks",

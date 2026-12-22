@@ -128,6 +128,7 @@ export default async function TestPage({
         testName={test.name}
         afterDelete={`/${school}/marks/groups/${group.id}`}
         rows={rows}
+        elsewhere={test.counts.elsewhere ?? 0}
       />
 
       {steps.length > 0 ? (

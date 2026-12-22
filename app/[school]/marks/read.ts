@@ -13,6 +13,12 @@
  * may read. A failed read throws (readData), so a page never
  * shows an empty list for a read that failed (#75).
  *
+ * A child whose marks the school has taken away from the person (for their
+ * Section, or its Class) is left out of a sheet and its counts, which say how
+ * many are: the database hands back no mark of theirs and refuses one, so a
+ * row would read as a child still to be marked (readClosedAmong() and
+ * test_children_closed_to_me(), #1672).
+ *
  * Server-only. Each read takes only the person's sign-in and school, so
  * Rahat reads a mark sheet with them too (lib/agent/tools/marks.ts).
  */
@@ -179,18 +185,35 @@ function membersOn(rows: readonly Membership[], day: string): string[] {
 }
 
 /**
+ * Of the children of the person's own groups, those whose marks the school has taken
+ * away from them, whichever groups they teach (children_closed_to_me_among(); #1672).
+ */
+export async function readClosedAmong(actor: Reader, children: readonly string[]): Promise<Set<string>> {
+  const asked = [...new Set(children)];
+  if (asked.length === 0) return new Set();
+  return new Set(readData(await actor.supabase.rpc("children_closed_to_me_among", { p_code: "marks.enter", p_children: asked })) ?? []);
+}
+
+/**
  * How far one test's marks have got: the children on the group's list on its day (today
- * for a test with no day yet), each counted by their mark. handover_class_tests_on()
- * counts the same way in the database; supabase/rls.integration.test.ts compares the two.
+ * for a test with no day yet), each counted by their mark, and those of `closed` with no
+ * mark to show counted apart. handover_class_tests_on() counts the same way in the
+ * database (all of them); supabase/rls.integration.test.ts compares the two.
  */
 export function countTest(
   test: { id: string; conducted_on: string | null },
   memberships: readonly Membership[],
   marks: readonly { assessment_id: string; student_id: string; status: string; obtained_marks: number | null }[],
   today: string,
+  closed: ReadonlySet<string> = new Set(),
 ): SheetCounts {
   const byChild = new Map(marks.filter((m) => m.assessment_id === test.id).map((m) => [m.student_id, m] as const));
-  return countSheet(membersOn(memberships, test.conducted_on ?? today).map((c) => markValue(byChild.get(c))));
+  const children = membersOn(memberships, test.conducted_on ?? today);
+  const listed = children.filter((c) => byChild.has(c) || !closed.has(c));
+  return countSheet(
+    listed.map((c) => markValue(byChild.get(c))),
+    children.length - listed.length,
+  );
 }
 
 async function readMemberships(actor: Reader, groupId: string): Promise<Membership[]> {
@@ -283,7 +306,7 @@ export type TestRow = {
   counts: SheetCounts;
 };
 
-/** A group's tests, newest first, each with how far its marks have got. */
+/** A group's tests, newest first, each with how far its marks have got, for someone who keeps the group's marks. */
 export async function readGroupTests(actor: Reader, groupId: string): Promise<TestRow[]> {
   const { supabase, schoolId } = actor;
   const [testsRes, memberships] = await Promise.all([
@@ -298,19 +321,22 @@ export async function readGroupTests(actor: Reader, groupId: string): Promise<Te
     readMemberships(actor, groupId),
   ]);
   const tests = readData(testsRes) ?? [];
-  const marks =
-    tests.length === 0
-      ? []
-      : (readData(
-          await supabase
-            .from("marks")
-            .select("assessment_id, student_id, status, obtained_marks")
-            .eq("school_id", schoolId)
-            .in(
-              "assessment_id",
-              tests.map((t) => t.id),
-            ),
-        ) ?? []);
+  if (tests.length === 0) return [];
+  const [marksRes, closed] = await Promise.all([
+    supabase
+      .from("marks")
+      .select("assessment_id, student_id, status, obtained_marks")
+      .eq("school_id", schoolId)
+      .in(
+        "assessment_id",
+        tests.map((t) => t.id),
+      ),
+    readClosedAmong(
+      actor,
+      memberships.map((m) => m.student_id),
+    ),
+  ]);
+  const marks = readData(marksRes) ?? [];
   const today = todayInIndia();
   return tests.map((t) => {
     return {
@@ -323,7 +349,7 @@ export async function readGroupTests(actor: Reader, groupId: string): Promise<Te
       component: t.component,
       publishedAt: t.published_at,
       sharedAt: t.shared_with_parents_at,
-      counts: countTest(t, memberships, marks, today),
+      counts: countTest(t, memberships, marks, today, closed),
     };
   });
 }
@@ -381,8 +407,9 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
   const mine = myGroups.includes(group.id);
   const day = test.conducted_on ?? todayInIndia();
 
-  const [memberships, marksRes, stepsRes, averageRes, choices] = await Promise.all([
+  const [memberships, closedRes, marksRes, stepsRes, averageRes, choices] = await Promise.all([
     readMemberships(actor, group.id),
+    supabase.rpc("test_children_closed_to_me", { p_test: testId }),
     supabase.from("marks").select("student_id, status, obtained_marks, notes").eq("school_id", schoolId).eq("assessment_id", testId),
     supabase.from("assessment_releases").select("step, at, by_staff").eq("school_id", schoolId).eq("assessment_id", testId).order("seq"),
     supabase.rpc("test_average", { p_test: testId }),
@@ -392,7 +419,14 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
   const markOf = new Map(marks.map((m) => [m.student_id, m] as const));
   // The group's children on the test's day, and anyone with a mark who has
   // since left the group: a mark is never hidden by a later move.
-  const ids = [...new Set([...membersOn(memberships, day), ...marks.map((m) => m.student_id)])];
+  const members = membersOn(memberships, day);
+  // Of those with no mark to show, the ones whose marks someone else enters
+  // (or sees) are left out, and the page says how many (#1672). The database
+  // names them for the test: a coordinator who doesn't teach the group reads
+  // its marks and not who is in it.
+  const leftOut = new Set((readData(closedRes) ?? []).filter((c) => !markOf.has(c)));
+  const listed = members.filter((c) => !leftOut.has(c));
+  const ids = [...new Set([...listed, ...marks.map((m) => m.student_id)])];
   const [studentsRes, placesRes, blanksRes] =
     ids.length === 0
       ? [null, null, null]
@@ -456,7 +490,11 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
       component: test.component,
       publishedAt: test.published_at,
       sharedAt: test.shared_with_parents_at,
-      counts: countSheet(membersOn(memberships, day).map((c) => markValue(markOf.get(c)))),
+      // As the sheet counts them: the children it lists.
+      counts: countSheet(
+        rows.map((r) => r.mark),
+        leftOut.size,
+      ),
     },
     rows,
     steps,

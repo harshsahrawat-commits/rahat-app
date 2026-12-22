@@ -29,6 +29,8 @@ export const MARKS_ITEM_COPY = {
   notStarted: "No marks entered yet",
   progress: (done: number, total: number) => `${done} of ${total} marked`,
   ready: "Every child has a mark: ready to publish",
+  /** The class has children whose marks someone else enters (#1672): whether they have theirs isn't known here. */
+  yoursDone: "Every child you enter marks for has one",
   correcting: "Being corrected: publish and share it again when it's done",
   enterAction: "Enter marks",
   publishAction: "Publish",
@@ -64,16 +66,18 @@ export type TestToMark = {
 
 /**
  * A teacher's "Enter marks" for one test, or null for a test not held yet,
- * which has nothing to mark. It stays until the test is published.
+ * which has nothing to mark, and for one whose children's marks are all
+ * entered by someone else (#1672). It stays until the test is published.
  */
 export function enterMarksItem(slug: string, t: TestToMark, today: string, calendar?: MarksCalendar): WaitingItem | null {
   if (!t.conductedOn || t.conductedOn > today) return null;
+  if (t.counts.total === 0 && t.counts.elsewhere) return null;
   const done = t.counts.marked + t.counts.absent;
   const ready = t.counts.total > 0 && t.counts.missing === 0;
   return {
     key: `marks:${t.testId}`,
     what: COPY.enter(t.name, t.groupLabel),
-    detail: t.correcting ? COPY.correcting : ready ? COPY.ready : done === 0 ? COPY.notStarted : COPY.progress(done, t.counts.total),
+    detail: t.correcting ? COPY.correcting : ready ? (t.counts.elsewhere ? COPY.yoursDone : COPY.ready) : done === 0 ? COPY.notStarted : COPY.progress(done, t.counts.total),
     dueOn: dueOn(t, calendar),
     arrivedOn: t.conductedOn,
     arrived: null,

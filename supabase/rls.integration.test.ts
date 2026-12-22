@@ -21147,6 +21147,41 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("the children the marks page lists for Mrs Sharma are the ones whose mark the database takes from her, and the ones it leaves out are the ones it refuses: with nothing taken away, with 3-B taken and with Class VII taken; with the whole of Class III taken the test itself is no longer hers", async () => {
+        for (const where of [{}, { section: s.secPriB }, { classes: [s.lvl7] }] as { section?: string; classes?: string[] }[]) {
+          await inTx(async (as) => {
+            const { group, test } = await remedialEnglish();
+            if (where.section || where.classes) await takeAway(TPRI, "marks.enter", where);
+            await as(TPRI);
+            // As readGroupTests() and readTestPage() read them, before any mark is in.
+            const members = (
+              await client.query<{ student_id: string; valid_from: string; valid_to: string | null }>(
+                "select student_id, valid_from::text, valid_to::text from subject_enrollments where teaching_group_id = $1 and status = 'active'",
+                [group],
+              )
+            ).rows;
+            const out = new Set(await closed("marks.enter", members.map((m) => m.student_id)));
+            const ofTest = (await client.query<{ id: string }>("select id from test_children_closed_to_me($1) as id", [test])).rows.map((r) => r.id).sort();
+            expect(ofTest).toEqual([...out].sort());
+            const day = one(await client.query<{ d: string }>("select conducted_on::text as d from assessments where id = $1", [test])).d;
+            const counts = countTest({ id: test, conducted_on: day }, members, [], day, out);
+            const outcomes: Record<string, string | undefined> = {};
+            for (const child of both()) outcomes[child] = await enters(test, child, 10);
+            const refused = both().filter((c) => outcomes[c] === "42501");
+            expect([...out].sort()).toEqual(refused);
+            expect(both().filter((c) => outcomes[c] === "entered")).toEqual(both().filter((c) => !out.has(c)));
+            expect([counts.total, counts.elsewhere ?? 0]).toEqual([2 - refused.length, refused.length]);
+          });
+        }
+        await inTx(async (as) => {
+          const { group, test } = await remedialEnglish();
+          await takeAway(TPRI, "marks.enter", { classes: [s.lvl3] });
+          await as(TPRI);
+          expect(await marksGroups()).not.toContain(group);
+          expect((await client.query("select id from assessments where id = $1", [test])).rowCount).toBe(0);
+        });
+      });
+
       it("names no other school's child to a teacher, and no child to a parent", async () => {
         await inTx(async (as) => {
           await takeAway(TPRI, "marks.enter", {});
