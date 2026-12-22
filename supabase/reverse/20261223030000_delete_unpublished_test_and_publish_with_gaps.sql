@@ -1,6 +1,6 @@
 -- Reverse of 20261223030000_delete_unpublished_test_and_publish_with_gaps.sql.
 --
--- Takes away delete_test(), puts back Publish waiting for every child's mark
+-- Takes away delete_test() and blank_marks_i_see(), puts back Publish waiting for every child's mark
 -- or absent, and parent_child_results giving a line for a row with only the
 -- teacher's note, each as 20261030120000 left them.
 --
@@ -12,6 +12,7 @@
 set lock_timeout = '10s';
 
 drop function public.delete_test(uuid);
+drop function public.blank_marks_i_see(uuid[]);
 
 create or replace function public.assessments_publish_complete()
 returns trigger

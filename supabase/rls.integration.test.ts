@@ -33,7 +33,6 @@ import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
-import { markValue } from "../lib/marks/sheet";
 import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-contents";
 import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
@@ -17888,6 +17887,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("staff read No mark yet for the children of a published test left blank, one with only a note and one with nothing, never for the absent, the marked or a child who joined the group after the test, and only those who see the children's marks (Harsh, 22 December 2026, audit F-268; blank_marks_i_see)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await fillThreeA();
+        const [noted, empty, away, marked, ...rest] = await childrenOfGroup();
+        expect(marked).toBeDefined();
+        // Joins 3-A, and so English for 3-A, after the test's day.
+        const late = await insStudent(S1, "Mark child late");
+        await client.query("select public.admit_student($1, null, '2026-06-01', $2, '15')", [late, s.secPriA]);
+        expect(
+          (await client.query("select valid_from::text from subject_enrollments where teaching_group_id = $1 and student_id = $2", [s.grpPriA, late])).rows,
+        ).toEqual([{ valid_from: "2026-06-01" }]);
+        const everyone = [noted, empty, away, marked, ...rest, late];
+        await as(TPRI);
+        const test = await newTest("Blanks");
+        await client.query("insert into marks (school_id, assessment_id, student_id, notes) values ($1, $2, $3, 'Was at the dentist')", [S1, test.id, noted]);
+        await giveMark(test.id, away, "absent");
+        for (const child of [marked, ...rest]) await giveMark(test.id, child, 14);
+        const blanks = async () =>
+          (
+            await client.query<{ student_id: string }>(
+              "select student_id from blank_marks_i_see($1) where test_id = $2 order by student_id",
+              [everyone, test.id],
+            )
+          ).rows.map((r) => r.student_id);
+        // Not published yet: no blank to show anyone.
+        expect(await blanks()).toEqual([]);
+        await client.query("update assessments set published_at = now() where id = $1", [test.id]);
+        const expected = [noted, empty].sort();
+        // Its teacher, the principal and the admin see both blanks.
+        for (const uid of [TPRI, P1, ADM]) {
+          await as(uid);
+          expect(await blanks(), uid).toEqual(expected);
+        }
+        // A teacher of another Class, a parent and another school's principal see none.
+        for (const uid of [TSEC, GPAR, P2]) {
+          await as(uid);
+          expect(await blanks(), uid).toEqual([]);
+        }
+      });
+    });
+
     describe("a test is deleted only before it was ever published, its marks with it (Harsh, 22 December 2026, audit F-268, pick c; 20261223030000)", () => {
       const del = "select delete_test($1) as n";
       const left = async (test: string) => {
@@ -17948,7 +17989,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a parent reads no line for a shared test their child has no mark in, even with the teacher's note beside it, and the staff's page for the child leaves out the same row", async () => {
+      it("a parent reads no line for a shared test their child has no mark in, even with the teacher's note beside it", async () => {
         await inTx(async (as) => {
           await as(null);
           await fillThreeA();
@@ -17963,10 +18004,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(
             (await client.query("select test_id from parent_child_results($1) where test_id = $2", [s.stuPriA, test.id])).rows,
           ).toEqual([]);
-          // The staff's page for the child (readChildResults) drops a row markValue() reads as "none": the same row.
-          await as(TPRI);
-          const row = (await client.query("select status, obtained_marks from marks where assessment_id = $1 and student_id = $2", [test.id, s.stuPriA])).rows[0];
-          expect(markValue(row).kind).toBe("none");
         });
       });
     });

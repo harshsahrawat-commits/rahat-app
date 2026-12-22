@@ -265,6 +265,6 @@
     "20261222185000_families_confirm_each_session.sql": "sha256:7affd02558b0f2988422e4da322c536e5c7f7d8c7f8483ea55c403888bf33f50",
     "20261222190000_every_test_has_its_day.sql": "sha256:e3f96d5ae239776b50e12e5073294e347f878b4b01564106329ba925a6cb3d8c",
     "20261223025000_several_dated_remarks.sql": "sha256:4f90602316a009d75eafa70d1088093bdff3a954edc579819a673b2e99e9a84e",
-    "20261223030000_delete_unpublished_test_and_publish_with_gaps.sql": "sha256:84be7edeb534f865e835504c57cd18f869f5dc17971262985aacfa3ee4f04acf"
+    "20261223030000_delete_unpublished_test_and_publish_with_gaps.sql": "sha256:630dc65f2aa20d99306220db3191787858fdb303f9f832ccf17fdff6681dee3f"
   }
 }

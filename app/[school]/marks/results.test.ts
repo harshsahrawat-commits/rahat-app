@@ -88,14 +88,24 @@ describe("one child's results (#456)", () => {
     expect(results.map((r) => r.conductedOn)).toEqual([...results.map((r) => r.conductedOn)].sort().reverse());
   });
 
-  it("leaves out a test published with Aarav blank, his row holding only the teacher's note, as on his parent's page (Harsh, 22 December 2026, audit F-268)", async () => {
-    const tests = [test(1), test(2)];
+  it("lists Unit test 7 and Unit test 8, which Aarav was left blank on, as No mark yet, as the database names them (blank_marks_i_see), so a Class teacher looking at Aarav alone sees them (Harsh, 22 December 2026, audit F-268)", async () => {
+    const tests = [test(1), test(7), test(8)];
     const marks = [
       { assessment_id: "t1", status: "submitted", obtained_marks: 15 },
-      { assessment_id: "t2", status: "submitted", obtained_marks: null },
+      // Only the teacher's note beside Unit test 7.
+      { assessment_id: "t7", status: "submitted", obtained_marks: null },
     ];
-    const { actor } = actorWith({
+    const { actor, supabase } = actorWith({
       "marks.select": (chain) => ({ data: page(marks, chain) }),
+      "rpc.blank_marks_i_see": (chain) => ({
+        data: page(
+          [
+            { test_id: "t7", student_id: "aarav" },
+            { test_id: "t8", student_id: "aarav" },
+          ],
+          chain,
+        ),
+      }),
       "assessments.select": (chain) => ({ data: tests.filter((t) => inList(chain, "id")?.includes(t.id)) }),
       "teaching_groups.select": (chain) => ({ data: (inList(chain, "id") ?? []).map((id) => ({ id, subject_id: "sub1" })) }),
       "subjects.select": { data: [{ id: "sub1", name: "Mathematics" }] },
@@ -104,7 +114,12 @@ describe("one child's results (#456)", () => {
 
     const results = await readChildResults(actor, "aarav");
 
-    expect(results.map((r) => [r.id, r.mark])).toEqual([["t1", { kind: "marks", value: 15 }]]);
+    expect(Object.fromEntries(results.map((r) => [r.id, r.mark]))).toEqual({
+      t1: { kind: "marks", value: 15 },
+      t7: { kind: "none" },
+      t8: { kind: "none" },
+    });
+    expect(supabase.callsFor("rpc.blank_marks_i_see")[0].args).toEqual([{ p_students: ["aarav"] }]);
   });
 });
 
@@ -170,15 +185,7 @@ describe("a Section's results", () => {
     ]);
   });
 
-  it("reads No mark yet for Diya and Kabir, in 4-A Mathematics on the day of Unit test 7 and left blank when it was published, and a dash for Meera, who joined the group after it (Harsh, 22 December 2026, audit F-268)", async () => {
-    const memberships = [
-      { teaching_group_id: "g1", student_id: "aarav", valid_from: "2026-04-01", valid_to: null },
-      { teaching_group_id: "g1", student_id: "diya", valid_from: "2026-04-01", valid_to: null },
-      { teaching_group_id: "g1", student_id: "kabir", valid_from: "2026-04-01", valid_to: null },
-      { teaching_group_id: "g1", student_id: "meera", valid_from: "2026-12-01", valid_to: null },
-      // Another group's member, on another test's list.
-      { teaching_group_id: "g2", student_id: "meera", valid_from: "2026-04-01", valid_to: null },
-    ];
+  it("reads No mark yet for Diya and Kabir, whom the database names as left blank on Unit test 7 (blank_marks_i_see), and a dash for Meera, whom it does not, as she joined 4-A Mathematics after the test (Harsh, 22 December 2026, audit F-268)", async () => {
     const { actor, supabase } = actorWith({
       "sections.select": { data: { id: "sec4a", name: "A", class_levels: { name: "Class 4", short_name: "4" } } },
       "teaching_group_sections.select": { data: [{ teaching_group_id: "g1" }] },
@@ -198,9 +205,14 @@ describe("a Section's results", () => {
           chain,
         ),
       }),
-      "subject_enrollments.select": (chain) => ({
+      "rpc.blank_marks_i_see": (chain) => ({
         data: page(
-          memberships.filter((m) => inList(chain, "teaching_group_id")?.includes(m.teaching_group_id) && inList(chain, "student_id")?.includes(m.student_id)),
+          [
+            { test_id: "t7", student_id: "diya" },
+            { test_id: "t7", student_id: "kabir" },
+            // A test of another Section's group, not on this page.
+            { test_id: "t9", student_id: "meera" },
+          ],
           chain,
         ),
       }),
@@ -215,7 +227,8 @@ describe("a Section's results", () => {
       diya: { kind: "none" },
       kabir: { kind: "none" },
     });
-    expect(supabase.callsFor("subject_enrollments")).toContainEqual(expect.objectContaining({ method: "eq", args: ["status", "active"] }));
+    expect(results?.marks.has("t9")).toBe(false);
+    expect(supabase.callsFor("rpc.blank_marks_i_see")[0].args).toEqual([{ p_students: ["aarav", "diya", "kabir", "meera"] }]);
   });
 
   it("gives each test its term and its subject, and skips the class averages when asked to", async () => {

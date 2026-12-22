@@ -901,9 +901,12 @@ after its onboarding week. Not built yet.
   stay blank, never a zero: "No mark yet" on the test's sheet and in the
   Section's results (a dash there still means the child was not in the
   test's group that day), left out of the class average and of a report
-  card's totals. A child's own pages list no line for that test: the parent's
-  (`parent_child_results`, which leaves out a row with only the teacher's
-  note) and the staff's (`readChildResults`). A mark given later follows the rule for
+  card's totals. The staff's page for the child shows the test with "No mark
+  yet" too, so a Class teacher looking at one child does not miss it; the
+  database names each blank only to those who see that child's marks
+  (`blank_marks_i_see`). The parent's page has no line for it until there is
+  a mark (`parent_child_results`, which leaves out a row with only the
+  teacher's note). A mark given later follows the rule for
   any published test: unpublish, correct, publish again. Until then Publish
   waited for every mark or "absent" (`publish_needs_every_mark`, migration
   `20261030120000`).

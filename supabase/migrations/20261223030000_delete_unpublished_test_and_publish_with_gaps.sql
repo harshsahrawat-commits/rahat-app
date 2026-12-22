@@ -29,13 +29,21 @@
 --      (hint test_published). The screen warns first.
 --   §3 parent_child_results(child) leaves out a row with neither a number
 --      nor absent.
+--   §4 blank_marks_i_see(children): the published tests each child was in
+--      the group of on the test's day and has no mark or absent in, only
+--      where the person reads that child's marks of that test (marks_read).
+--      Staff screens show these as "No mark yet": the Section's results and
+--      the child's page, so a Class teacher looking at Aarav alone does not
+--      miss a test he was left blank on. A missing row alone cannot say
+--      whether a child was left blank or is out of the person's reach.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. §1 is a new function nothing calls
 -- yet. §2 only lets through a Publish the deployed screen never sends (its
 -- Publish button waits for every mark), and the deployed action's words for
 -- the old refusal are simply never used. §3 returns the same columns; the
 -- rows it leaves out are ones the deployed parent page showed as a dash and
--- the Rahat bar as "Absent", which was wrong.
+-- the Rahat bar as "Absent", which was wrong. §4 is a new function nothing
+-- calls yet.
 --
 -- Its reverse is supabase/reverse/20261223030000_delete_unpublished_test_and_publish_with_gaps.sql.
 
@@ -181,3 +189,48 @@ $$;
 
 comment on function public.parent_child_results(uuid) is
   'A confirmed parent''s view of one child''s results: only tests the teacher published and shared with parents, never archived ones, never notes, and no line where the child has no mark (a blank, Harsh, 22 December 2026, audit F-268); with the part of assessment in the school''s words, the class average (empty below five marks, absent children not counted), when parents first saw the test, when this child''s mark was corrected after that and the correction was shared, and the session and term the test belongs to.';
+
+-- ─── §4 the blanks a person sees ─────────────────────────────────────────────
+
+create or replace function public.blank_marks_i_see(p_students uuid[])
+returns table (test_id uuid, student_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select a.id, se.student_id
+  from public.assessments a
+  join public.subject_enrollments se
+    on se.teaching_group_id = a.teaching_group_id
+   and se.school_id = a.school_id
+   and se.status = 'active'
+   and a.conducted_on between se.valid_from and coalesce(se.valid_to, a.conducted_on)
+  where se.student_id = any(p_students)
+    and a.published_at is not null
+    and a.archived_at is null
+    and not exists (
+      select 1 from public.marks mk
+      where mk.assessment_id = a.id
+        and mk.student_id = se.student_id
+        and (mk.status = 'absent' or mk.obtained_marks is not null)
+    )
+    -- A test the person reads (assessments_read) ...
+    and (
+      a.teaching_group_id in (select public.groups_i_may_mark())
+      or a.teaching_group_id in (select public.groups_i_see_published())
+    )
+    -- ... and this child's mark in it (marks_read), so a blank is never told
+    -- apart from a mark the person may not see.
+    and (
+      a.id in (select public.tests_i_mark())
+      or a.id in (select public.published_tests_i_see_whole())
+      or se.student_id in (select public.children_in_scope('marks.see_published'))
+    );
+$$;
+
+comment on function public.blank_marks_i_see(uuid[]) is
+  'The published tests each named child was in the group of on the test''s day and has neither a mark nor absent in (a blank, Harsh, 22 December 2026, audit F-268), only where the person reads the test and that child''s mark in it; staff screens show them as "No mark yet".';
+
+revoke execute on function public.blank_marks_i_see(uuid[]) from public, anon;
+grant execute on function public.blank_marks_i_see(uuid[]) to authenticated;
