@@ -57,6 +57,7 @@ import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
 import TransferPackage, { type PackageSend } from "./TransferPackage";
+import ChildIds from "./ChildIds";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -66,7 +67,9 @@ export const metadata = { title: "Student — Rahat" };
  * the parent's sign-in (docs/admissions.md, step 9a): whoever admits children
  * (the office by default) corrects the email a parent signs in with, gives the
  * sign-in to the child's other parent, or takes it away (ParentSignIn.tsx); the
- * admin sees it.
+ * admin sees it. And the child's APAAR ID and PEN, beside the admission number:
+ * the admin and whoever admits children read them, and whoever admits children
+ * types and corrects them (ChildIds.tsx; the families-own-details plan, P6).
  *
  * Every member of staff finds any child: their name, admission number, and
  * Class and Section today. The rest is shown by what reaches this child for
@@ -298,6 +301,9 @@ export default async function StudentRecordPage({
   const canChange = can(actor, "pupils.admit");
   const signIns = canChange || isAdmin ? await readParentsOnRecord(supabase, schoolId, studentId) : [];
   const otherChildren = canChange ? await readOtherChildren(supabase, schoolId, signIns.map((p) => p.guardianId), studentId) : {};
+  // The child's APAAR ID and PEN (the families-own-details plan, P6): child_ids() answers the admin and whoever
+  // admits children, and nobody else on the staff, so nobody else is asked; whoever admits children types them.
+  const childIds = canChange || isAdmin ? ((readData(await supabase.rpc("child_ids", { p_student: studentId })) ?? [])[0] ?? null) : null;
   const recordParents: RecordParent[] = signIns.map(({ at, ...p }) => ({
     ...p,
     atWords: at ? receivedAt(at) : null,
@@ -521,6 +527,15 @@ export default async function StudentRecordPage({
               <dt className="text-muted text-[15px]">Roll number</dt>
               <dd className="mt-0.5 text-text text-[18px] tabular-nums">{placeNow.roll_no}</dd>
             </div>
+          ) : null}
+          {childIds ? (
+            <ChildIds
+              school={school}
+              studentId={studentId}
+              first={first}
+              ids={{ apaar: childIds.apaar_id, pen: childIds.pen }}
+              canChange={canChange && !takenBack}
+            />
           ) : null}
         </dl>
 
