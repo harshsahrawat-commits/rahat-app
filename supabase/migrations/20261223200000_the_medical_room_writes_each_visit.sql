@@ -82,8 +82,12 @@ create table public.medical_visits (
   in_error_by_staff_id uuid references public.staff(id) on delete set null,
   in_error_by_name text,
   in_error_at timestamptz,
-  -- The key of the form it was saved from.
+  -- The key of the form it was saved from, and which of its two times were
+  -- typed: an empty one means now, or not known, so a time cleared since then
+  -- is a change (review of #1554).
   request_key uuid not null,
+  came_typed boolean not null default false,
+  left_typed boolean not null default false,
   unique (school_id, request_key),
   foreign key (student_id, school_id) references public.students(id, school_id) on delete cascade,
   check (came_on = (came_at at time zone 'Asia/Kolkata')::date),
@@ -213,7 +217,8 @@ begin
 
   -- A second press of the same Save finds the visit the first one wrote; two
   -- at once wait their turn on the key. With anything changed since, she is
-  -- told that the first is saved rather than that the change is.
+  -- told that the first is saved rather than that the change is. So is she when
+  -- the visit was finished or marked as a wrong entry in between.
   if p_key is null then
     raise exception 'each form carries its own key'
       using errcode = 'invalid_parameter_value', hint = 'key';
@@ -229,9 +234,12 @@ begin
       and v_saved.details is not distinct from v_details
       and v_saved.given is not distinct from v_given
       and v_saved.outcome is not distinct from p_outcome
+      and v_saved.came_typed = (p_came_at is not null)
       and (p_came_at is null or v_saved.came_at = v_came)
+      and v_saved.left_typed = (p_left_at is not null)
       and (p_left_at is null or v_saved.left_at is not distinct from v_left)
       and v_saved.told_family = coalesce(p_tell_family, true)
+      and v_saved.in_error_at is null
     then
       return v_saved.id;
     end if;
@@ -284,7 +292,7 @@ begin
   insert into public.medical_visits (
     school_id, student_id, came_on, came_at, reason, details, given, outcome, left_at, told_family,
     written_by_staff_id, written_by_name, finished_by_staff_id, finished_by_name, finished_at,
-    request_key
+    request_key, came_typed, left_typed
   ) values (
     v_school, p_student, v_today, v_came, p_reason, v_details, v_given, p_outcome, v_left,
     coalesce(p_tell_family, true),
@@ -292,7 +300,7 @@ begin
     case when p_outcome is not null then v_me end,
     case when p_outcome is not null then v_name end,
     case when p_outcome is not null then clock_timestamp() end,
-    p_key
+    p_key, p_came_at is not null, p_left_at is not null
   )
   returning id into v_id;
   return v_id;

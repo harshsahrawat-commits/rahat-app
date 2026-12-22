@@ -7733,6 +7733,7 @@ export type Database = {
         Row: {
           came_at: string
           came_on: string
+          came_typed: boolean
           details: string | null
           finished_at: string | null
           finished_by_name: string | null
@@ -7743,6 +7744,7 @@ export type Database = {
           in_error_by_name: string | null
           in_error_by_staff_id: string | null
           left_at: string | null
+          left_typed: boolean
           outcome: string | null
           reason: string
           request_key: string
@@ -7756,6 +7758,7 @@ export type Database = {
         Insert: {
           came_at: string
           came_on: string
+          came_typed?: boolean
           details?: string | null
           finished_at?: string | null
           finished_by_name?: string | null
@@ -7766,6 +7769,7 @@ export type Database = {
           in_error_by_name?: string | null
           in_error_by_staff_id?: string | null
           left_at?: string | null
+          left_typed?: boolean
           outcome?: string | null
           reason: string
           request_key: string
@@ -7779,6 +7783,7 @@ export type Database = {
         Update: {
           came_at?: string
           came_on?: string
+          came_typed?: boolean
           details?: string | null
           finished_at?: string | null
           finished_by_name?: string | null
@@ -7789,6 +7794,7 @@ export type Database = {
           in_error_by_name?: string | null
           in_error_by_staff_id?: string | null
           left_at?: string | null
+          left_typed?: boolean
           outcome?: string | null
           reason?: string
           request_key?: string
