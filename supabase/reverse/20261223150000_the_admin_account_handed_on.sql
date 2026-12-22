@@ -1,18 +1,23 @@
 -- Reverse of 20261223150000_the_admin_account_handed_on.sql: puts
 -- requests_i_see() and request_side_of_me() back as 20261222060000 left
 -- them, file_readable() as 20261203090000 left it, my_signature_image() and
--- the policy signature_images_own_read as 20261111060000 left them,
+-- the policy signature_images_own_read as 20261111060000 left them, the
+-- policies staff_leaving_notices_read as 20261130120000 and
+-- feedback_to_rahat_own as 20261201180000 left them,
 -- staff_role_write_guard() as 20261003120000 left it, and
 -- staff_patterns_to_check() and the comment on staff_patterns as
 -- 20261214040000 left them; drops the trigger
 -- document_signatures_image_in_holders_time and its function,
--- hand_on_admin_account(), admin_hand_on_offered(), my_own_pay_from(), pay_names_in_month(),
--- in_my_time(), and the trigger admin_handed_on_line_guard and its function; and
+-- hand_on_admin_account(), admin_hand_on_offered(), admin_hand_on_finished(),
+-- admin_hand_ons_to_finish(), my_own_pay_from(), pay_names_in_month(),
+-- admin_hand_over_months(), in_my_time(), and the trigger
+-- admin_handed_on_line_guard and its function; and
 -- drops the column staff.held_since; and puts the list of Rahat's lines in a
 -- conversation back as 20261110150000 left it. What a hand-over erased (the diary, the
 -- chats, what Rahat learned about the person before) stays erased, and an
--- account handed on keeps its next holder's name and address: nothing here can
--- bring the person before's records back.
+-- account handed on keeps its next holder's name and address, with no last
+-- day, and a notice of leaving the hand-over settled stays settled: nothing
+-- here can bring the person before's records back. The ledger keeps its lines.
 
 set lock_timeout = '10s';
 
@@ -149,6 +154,19 @@ comment on function public.my_signature_image(uuid) is
 drop policy signature_images_own_read on public.signature_images;
 create policy signature_images_own_read on public.signature_images for select to authenticated
   using (user_id = (select auth.uid()));
+
+drop policy staff_leaving_notices_read on public.staff_leaving_notices;
+create policy staff_leaving_notices_read on public.staff_leaving_notices for select to authenticated
+  using (
+    staff_id in (select public.my_staff_ids())
+    or school_id in (select public.schools_i_admin())
+    or school_id in (select public.schools_i_principal())
+  );
+
+drop policy feedback_to_rahat_own on public.feedback_to_rahat;
+create policy feedback_to_rahat_own on public.feedback_to_rahat
+  for select to authenticated
+  using (written_by = (select auth.uid()));
 
 create or replace function public.staff_role_write_guard()
 returns trigger
@@ -287,9 +305,12 @@ comment on table public.staff_patterns is
   'Part B of a staff member''s page, what Rahat learned about how she works (the memory page, Harsh 14 December 2026): read by every member of the school''s staff, deleted only by her through staff_pattern_delete(), never a line that counts lateness; written only by staff_patterns_record() from her work records.';
 
 drop function public.admin_hand_on_offered(uuid, uuid);
+drop function public.admin_hand_ons_to_finish(interval, integer);
+drop function public.admin_hand_on_finished(bigint, text);
 drop function public.hand_on_admin_account(uuid, uuid, text, text);
 drop trigger admin_handed_on_line_guard on public.events;
 drop function public.admin_handed_on_line_guard();
+drop function public.admin_hand_over_months(uuid);
 drop function public.pay_names_in_month(uuid, date);
 drop function public.my_own_pay_from(uuid);
 drop function public.in_my_time(uuid, timestamptz);

@@ -27,8 +27,11 @@
 --      My pay never shows the person before's pay as the next holder's;
 --      pay_names_in_month(school, month): the name and address an account
 --      handed on since carried in a month, so Salaries, its pay sheet and a
---      payslip's PDF name the person before on their own months; only the
---      hand-over itself writes the line it reads (admin_handed_on_line_guard).
+--      payslip's PDF name the person before on their own months;
+--      admin_hand_over_months(school): where each holder's months begin, so
+--      the pay sheet counts an employee code only within one holder's
+--      months; only the hand-over itself writes the line these read
+--      (admin_handed_on_line_guard).
 --   §3 hand_on_admin_account(): the principal in force, or another admin
 --      (never the account's own holder), hands an admin account on. It puts
 --      the next person's name and address on the account, clears the phone
@@ -42,18 +45,26 @@
 --      closes each one-to-one conversation with a colleague still open, with
 --      Rahat's line naming who looks after the account now (line
 --      'handed_on'), and each salary question the person before asked, with
---      Rahat's line telling Finance to reach them directly, and clears what
---      would let the person before back in:
---      an address change they started, a code they asked for, and a phone
---      (auth.users). Pressed again after the sign-in failed to move, it
+--      Rahat's line telling Finance to reach them directly (but not a
+--      colleague's accepted request to take today's attendance register,
+--      which gives them that register), and clears what would let the
+--      person before back in: an address change they started, a code they
+--      asked for, and a phone (auth.users). It clears a last day the person
+--      before was given and settles their open notice of leaving, since the
+--      account stays. Pressed again after the sign-in failed to move, it
 --      still names the person before. Rahat's server then moves the
 --      sign-in to the new address, ends every session and tells both
---      addresses (app/actions/admin-hand-on.ts). An account whose sign-in
+--      addresses (app/actions/admin-hand-on.ts), and removes the diary's
+--      copies, writing a line for each step (admin_hand_on_finished());
+--      pressed again once the sign-in has moved, an unfinished hand-over is
+--      answered again for the server to finish, and Rahat's clock finishes
+--      one nobody does (admin_hand_ons_to_finish()). An account whose sign-in
 --      opens another account too (staff elsewhere, or a family's) is not
 --      handed on, so nothing else passes with it. admin_hand_on_offered()
 --      asks its first three refusals as a question, for the person's page.
 --   §4 staff_role_write_guard(): the hand-over may change only the name,
---      the address and the phone; held_since changes only by a hand-over;
+--      the address and the phone, and clear a last day the person before
+--      was given; held_since changes only by a hand-over;
 --      and an admin account is given a last day only while another admin
 --      account with a sign-in has none, so the school is never locked out
 --      (hint admin_account_stays).
@@ -63,7 +74,9 @@
 --      a check on every signature recorded leave out a picture saved before
 --      the hand-over), and the one-to-one messages between the account and
 --      a colleague from before it, with the salary questions the account
---      asked (requests_i_see(), request_side_of_me()). Other messages with
+--      asked (requests_i_see(), request_side_of_me()), a notice of leaving
+--      the person before gave (staff_leaving_notices_read), and the feedback
+--      they sent the Rahat team (feedback_to_rahat_own). Other messages with
 --      families, the Office and departments are the school's business, not a
 --      person's, and stay. request_messages takes Rahat's new line
 --      'handed_on'.
@@ -155,7 +168,33 @@ grant execute on function public.pay_names_in_month(uuid, date) to authenticated
 comment on function public.pay_names_in_month(uuid, date) is
   'For the school''s payslips of a month, the name and sign-in address each admin account handed on since carried then (audit F-039): the person before the first hand-over whose next holder''s own months began after it. Only for those who read the school''s payslips. Salaries, its pay sheet and a payslip''s PDF use it in place of the staff row''s.';
 
--- Only hand_on_admin_account() writes a hand-over's line. events_member_insert
+-- The pay sheet also knows a person by the employee code an earlier payslip
+-- carried, and Anita's code would otherwise still mean the account in
+-- Kavita's months: a January row "Anita Rao, EMP-014" would be saved as
+-- Kavita's payslip. So it counts a code only from payslips of the same
+-- holder's months, and needs where each holder's months begin: for every
+-- hand-over of an admin account, the next holder's first own month, as
+-- my_own_pay_from() and pay_names_in_month() count it. Only for those who
+-- read the school's payslips, as pay_names_in_month().
+create or replace function public.admin_hand_over_months(p_school uuid)
+returns table (staff_id uuid, first_month date)
+language sql stable security definer set search_path = '' as $$
+  select e.entity_id,
+         (date_trunc('month', ((e.created_at at time zone 'Asia/Kolkata')::date - 1)::timestamp) + interval '1 month')::date
+    from public.events e
+   where e.school_id = p_school and e.entity_type = 'staff'
+     and e.action = 'staff.admin_account_handed_on'
+     and p_school in (select public.schools_i_pay())
+   order by e.entity_id, e.created_at;
+$$;
+revoke execute on function public.admin_hand_over_months(uuid) from public, anon, service_role;
+grant execute on function public.admin_hand_over_months(uuid) to authenticated;
+comment on function public.admin_hand_over_months(uuid) is
+  'For each hand-over of an admin account at the school, the next holder''s first own month (audit F-039), so the pay sheet counts an employee code only from payslips of the same holder''s months. Only for those who read the school''s payslips.';
+
+-- Only hand_on_admin_account() writes a hand-over's line, and only
+-- admin_hand_on_finished() (§3) the line that a step of it is done, which
+-- decides whether a press again or the clock finishes it. events_member_insert
 -- lets any member of staff add a row to the ledger, and pay_names_in_month()
 -- and a second press of Hand on read this line, so a line typed by anyone
 -- else would rename a colleague's payslips: refused, as
@@ -173,7 +212,7 @@ $$;
 revoke execute on function public.admin_handed_on_line_guard() from public, anon, authenticated, service_role;
 create trigger admin_handed_on_line_guard
   before insert on public.events
-  for each row when (new.action = 'staff.admin_account_handed_on')
+  for each row when (new.action in ('staff.admin_account_handed_on', 'staff.admin_hand_on_finished'))
   execute function public.admin_handed_on_line_guard();
 
 -- ─── §3 handing the account on ──────────────────────────────────────────────
@@ -203,6 +242,9 @@ declare
   v_offers integer;
   v_talks integer;
   v_n integer;
+  v_event bigint;
+  v_by_name text;
+  v_notice uuid;
 begin
   if v_me is null then
     raise exception 'sign in first'
@@ -247,6 +289,37 @@ begin
   end if;
   select u.email into v_old_email from auth.users u where u.id = v_target.user_id;
   if lower(coalesce(v_old_email, '')) = v_email then
+    -- The sign-in already moved to this address, but Rahat's server lost its
+    -- answer before it finished (ending sessions, telling both addresses,
+    -- removing the diary's copies). Pressed again with the same address, the
+    -- account's latest hand-over, still unfinished, is answered again and
+    -- nothing changes here: the server finishes it. Rahat's clock finishes
+    -- one nobody presses again (admin_hand_ons_to_finish()).
+    select e.id, e.payload into v_event, v_last from public.events e
+     where e.school_id = p_school and e.entity_type = 'staff' and e.entity_id = v_target.id
+       and e.action = 'staff.admin_account_handed_on'
+     order by e.id desc
+     limit 1;
+    if v_event is not null and lower(coalesce(v_last->>'next_email', '')) = v_email
+       and not exists (
+         select 1 from public.events f
+          where f.school_id = p_school and f.entity_type = 'staff' and f.entity_id = v_target.id
+            and f.action = 'staff.admin_hand_on_finished'
+            and f.payload->>'hand_over' = v_event::text and f.payload->>'step' = 'signed_in') then
+      return jsonb_build_object(
+        'hand_over', v_event,
+        'user_id', v_target.user_id,
+        'previous_name', v_last->>'previous_name',
+        'previous_email', v_last->>'previous_email',
+        'next_name', v_last->>'next_name',
+        'copies', case when exists (
+                         select 1 from public.events f
+                          where f.school_id = p_school and f.entity_type = 'staff' and f.entity_id = v_target.id
+                            and f.action = 'staff.admin_hand_on_finished'
+                            and f.payload->>'hand_over' = v_event::text and f.payload->>'step' = 'copies')
+                       then '[]'::jsonb else coalesce(v_last->'copies', '[]'::jsonb) end
+      );
+    end if;
     raise exception 'this address already signs in to the account'
       using errcode = 'check_violation', hint = 'admin_hand_on_same';
   end if;
@@ -264,7 +337,7 @@ begin
   select e.payload into v_last from public.events e
    where e.school_id = p_school and e.entity_type = 'staff' and e.entity_id = v_target.id
      and e.action = 'staff.admin_account_handed_on'
-   order by e.created_at desc
+   order by e.id desc
    limit 1;
   if v_last is not null and lower(coalesce(v_last->>'previous_email', '')) = lower(coalesce(v_old_email, '')) then
     v_before_name := coalesce(v_last->>'previous_name', v_before_name);
@@ -287,20 +360,41 @@ begin
   end if;
 
   -- The account's own row: the next holder's name and address, no phone of
-  -- the person before, and when it was handed on. staff_role_write_guard()
+  -- the person before, no last day the person before was given (the
+  -- account stays, with the next holder: kept, Kavita would be shut out of
+  -- it the day after), and when it was handed on. staff_role_write_guard()
   -- lets exactly this through, for this row, inside this function.
   perform set_config('rahat.handing_on_admin', v_target.id::text, true);
   update public.staff st
-     set full_name = v_name, email = v_email, phone = null, held_since = now()
+     set full_name = v_name, email = v_email, phone = null, left_on = null, held_since = now()
    where st.id = v_target.id;
   perform set_config('rahat.handing_on_admin', '', true);
+
+  -- A notice of leaving the person before gave and nobody settled yet is
+  -- settled by the hand-over: their last day with the account is today, and
+  -- it leaves the admin's Waiting for you. Notices from before the hand-over
+  -- stay closed to the next holder (staff_leaving_notices_read, §5).
+  update public.staff_leaving_notices n
+     set settled_at = now(), settled_by_staff_id = public.my_staff_id(p_school), settled_last_day = v_today
+   where n.staff_id = v_target.id and n.school_id = p_school
+     and n.taken_back_at is null and n.settled_at is null
+  returning n.id into v_notice;
+  if v_notice is not null then
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (p_school, public.my_staff_id(p_school), 'staff_leaving_notice', v_notice, 'staff_leaving_notice.settled',
+            jsonb_build_object('staff_id', v_target.id, 'last_day', v_today, 'handed_on', true));
+  end if;
 
   -- One-to-one messages between the account and a colleague (audit F-026):
   -- Rahat cannot tell a question about the school from a personal one, so
   -- none passes to the next holder (the coordinator, 22 December 2026). Each
   -- still open is closed now, and Rahat's line in it tells the colleague who
   -- looks after the account from today; requests_i_see() keeps every one
-  -- from before closed to the next holder. The salary questions the person
+  -- from before closed to the next holder. One stays open: a colleague's
+  -- "I'll do it" to the account's request to take a Section's attendance
+  -- register on a day not yet over, which is what gives them that register
+  -- (registers_open_on()); it ends with its day, as before, still closed to
+  -- the next holder. The salary questions the person
   -- before asked about their own pay go the same way (the next holder's own
   -- pay starts at the hand-over, the coordinator, 22 December 2026), and
   -- Rahat's line tells Finance to reach that person directly. Other
@@ -309,6 +403,10 @@ begin
   with talks as (
     select r.id, r.about_pay from public.requests r
      where r.school_id = p_school and r.state = 'open' and r.asker_kind = 'staff'
+       and not (r.closes_by = 'register' and r.about_on >= v_today
+                and exists (select 1 from public.request_recipients x
+                             where x.request_id = r.id and x.school_id = r.school_id and x.current
+                               and x.kind = 'staff' and x.accepted_at is not null))
        and ((r.about_pay and r.asker_staff_id = v_target.id)
             or (not exists (select 1 from public.request_recipients x
                              where x.request_id = r.id and x.school_id = r.school_id and x.kind <> 'staff')
@@ -367,6 +465,11 @@ begin
   delete from public.rahat_reminders
    where school_id = p_school and user_id = v_target.user_id;
   get diagnostics v_reminders = row_count;
+  -- The skills Rahat might offer, found in the person before's routines,
+  -- first: removing the last habit summary removes them too
+  -- (rahat_skill_offers_follow_record()), and the ledger counts them here.
+  delete from public.rahat_skill_offers where school_id = p_school and user_id = v_target.user_id;
+  get diagnostics v_offers = row_count;
   delete from public.habit_visits where school_id = p_school and user_id = v_target.user_id;
   get diagnostics v_habits = row_count;
   delete from public.habit_summaries where school_id = p_school and user_id = v_target.user_id;
@@ -375,9 +478,6 @@ begin
   delete from public.habit_arrangement where school_id = p_school and user_id = v_target.user_id;
   get diagnostics v_n = row_count;
   v_habits := v_habits + v_n;
-  -- The skills Rahat might offer, found in the person before's routines.
-  delete from public.rahat_skill_offers where school_id = p_school and user_id = v_target.user_id;
-  get diagnostics v_offers = row_count;
   -- What Rahat learned about how the person before works (Part B of the
   -- account's page on People) is about them, not the next holder: it goes,
   -- and tonight's checks start again from the hand-over (§6).
@@ -388,21 +488,35 @@ begin
    where w.school_id = p_school and w.user_id = v_target.user_id and w.on_since is not null;
   delete from public.rahat_remembered_sign_ins where user_id = v_target.user_id;
 
+  -- The line also keeps what Rahat's server still has to do, so a press
+  -- again or Rahat's clock can finish it if the server stops before it
+  -- writes the finishing lines (admin_hand_on_finished()): the addresses to
+  -- tell, who handed it on, and the diary's Supermemory copies to remove.
+  -- The ledger is read by nobody at the school.
+  select st.full_name into v_by_name from public.staff st where st.id = public.my_staff_id(p_school);
   insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
   values (p_school, public.my_staff_id(p_school), 'staff', v_target.id, 'staff.admin_account_handed_on',
           jsonb_build_object(
             'previous_name', v_before_name,
             'previous_email', v_old_email,
+            'next_name', v_name,
+            'next_email', v_email,
+            'by_name', v_by_name,
+            'last_day_cleared', v_target.left_on,
+            'copies', to_jsonb(v_copies),
             'erased', jsonb_build_object(
               'diary', v_diary, 'chats', v_chats, 'steps', v_steps, 'cards', v_cards,
               'tasks', v_tasks, 'skills', v_skills, 'reminders', v_reminders, 'habits', v_habits,
               'offers', v_offers, 'learned', v_lines),
-            'messages_closed', v_talks));
+            'messages_closed', v_talks))
+  returning id into v_event;
 
   return jsonb_build_object(
+    'hand_over', v_event,
     'user_id', v_target.user_id,
     'previous_name', v_before_name,
     'previous_email', v_old_email,
+    'next_name', v_name,
     'copies', to_jsonb(v_copies)
   );
 end;
@@ -411,6 +525,92 @@ revoke execute on function public.hand_on_admin_account(uuid, uuid, text, text) 
 grant execute on function public.hand_on_admin_account(uuid, uuid, text, text) to authenticated;
 comment on function public.hand_on_admin_account(uuid, uuid, text, text) is
   'The principal in force or another admin (never its holder) hands a school''s admin account to the next person (audit F-039; Harsh, 16 December 2026): the account keeps its work and takes the next holder''s name and address, with no phone of the person before; what is erased when someone leaves (the diary, chats with Rahat and their steps, cards, scheduled tasks, own skills, reminders, habit records) goes at once, Rahat stops working for the account while away and forgets its remembered devices. Refused for an account whose sign-in opens another account too, or an address that signs in elsewhere. Answers the sign-in to move, the name and address before, and the Supermemory copies to remove; Rahat''s server moves the sign-in and ends its sessions.';
+
+-- Rahat's server finishes a hand-over after the function above: it moves
+-- the sign-in, ends its sessions and tells both addresses (step
+-- 'signed_in'), and removes the person before's diary copies from
+-- Supermemory (step 'copies'). Each step done is a line in the ledger,
+-- written here, for Rahat's server and its clock only.
+create or replace function public.admin_hand_on_finished(p_hand_over bigint, p_step text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_line public.events%rowtype;
+begin
+  if p_step is null or p_step not in ('signed_in', 'copies') then
+    raise exception 'a hand-over finishes its sign-in or its copies'
+      using errcode = 'check_violation', hint = 'admin_hand_on_step';
+  end if;
+  select * into v_line from public.events e
+   where e.id = p_hand_over and e.action = 'staff.admin_account_handed_on';
+  if v_line.id is null then
+    raise exception 'that is not a hand-over of an admin account'
+      using errcode = 'check_violation', hint = 'admin_hand_on_step';
+  end if;
+  insert into public.events (school_id, entity_type, entity_id, action, payload)
+  select v_line.school_id, 'staff', v_line.entity_id, 'staff.admin_hand_on_finished',
+         jsonb_build_object('hand_over', v_line.id, 'step', p_step)
+   where not exists (
+     select 1 from public.events f
+      where f.school_id = v_line.school_id and f.entity_type = 'staff' and f.entity_id = v_line.entity_id
+        and f.action = 'staff.admin_hand_on_finished'
+        and f.payload->>'hand_over' = v_line.id::text and f.payload->>'step' = p_step);
+end;
+$$;
+revoke execute on function public.admin_hand_on_finished(bigint, text) from public, anon, authenticated;
+grant execute on function public.admin_hand_on_finished(bigint, text) to service_role;
+comment on function public.admin_hand_on_finished(bigint, text) is
+  'For Rahat''s server and clock only: records that a step of a hand-over of an admin account is done, its sign-in (moved, sessions ended, both addresses told) or its diary''s Supermemory copies (removed), once each (audit F-039).';
+
+-- The hand-overs Rahat's clock finishes because nobody did: settled for a
+-- while (so it never races a press of Hand on), with the sign-in step of
+-- each account's latest hand-over still to do (an earlier one was replaced
+-- by a press again with another address), or copies still to remove. A
+-- few each hour.
+create or replace function public.admin_hand_ons_to_finish(p_settled interval default interval '15 minutes', p_limit integer default 20)
+returns table (
+  hand_over bigint, school_id uuid, school_name text, staff_id uuid, user_id uuid,
+  previous_name text, previous_email text, next_name text, next_email text, by_name text,
+  sign_in boolean, copies text[]
+)
+language sql stable security definer set search_path = '' as $$
+  with lines as (
+    select e.id, e.school_id, e.entity_id, e.payload,
+           e.id = max(e.id) over (partition by e.school_id, e.entity_id) as latest,
+           exists (select 1 from public.events f
+                    where f.school_id = e.school_id and f.entity_type = 'staff' and f.entity_id = e.entity_id
+                      and f.action = 'staff.admin_hand_on_finished'
+                      and f.payload->>'hand_over' = e.id::text and f.payload->>'step' = 'signed_in') as signed_in,
+           exists (select 1 from public.events f
+                    where f.school_id = e.school_id and f.entity_type = 'staff' and f.entity_id = e.entity_id
+                      and f.action = 'staff.admin_hand_on_finished'
+                      and f.payload->>'hand_over' = e.id::text and f.payload->>'step' = 'copies') as copies_gone,
+           e.created_at
+      from public.events e
+     where e.entity_type = 'staff' and e.action = 'staff.admin_account_handed_on'
+  ),
+  due as (
+    select l.*,
+           (l.latest and not l.signed_in and st.user_id is not null and st.role = 'admin') as sign_in,
+           case when l.copies_gone then '{}'::text[]
+                else coalesce(array(select jsonb_array_elements_text(coalesce(l.payload->'copies', '[]'::jsonb))), '{}') end as copies,
+           st.user_id
+      from lines l
+      join public.staff st on st.id = l.entity_id and st.school_id = l.school_id
+     where l.created_at < now() - p_settled
+  )
+  select d.id, d.school_id, sc.name, d.entity_id, d.user_id,
+         d.payload->>'previous_name', d.payload->>'previous_email', d.payload->>'next_name', d.payload->>'next_email',
+         d.payload->>'by_name', d.sign_in, d.copies
+    from due d
+    join public.schools sc on sc.id = d.school_id
+   where d.sign_in or cardinality(d.copies) > 0
+   order by d.id
+   limit greatest(coalesce(p_limit, 20), 0);
+$$;
+revoke execute on function public.admin_hand_ons_to_finish(interval, integer) from public, anon, authenticated;
+grant execute on function public.admin_hand_ons_to_finish(interval, integer) to service_role;
+comment on function public.admin_hand_ons_to_finish(interval, integer) is
+  'For Rahat''s clock only: hand-overs of an admin account that Rahat''s server did not finish, settled for p_settled: the latest one of an account whose sign-in step is not done, and any whose diary copies are still to remove, with what finishing needs (audit F-039).';
 
 -- Whether the person's page offers "Hand on" to the signed-in person: the
 -- first three refusals of hand_on_admin_account() above, asked as a question,
@@ -437,7 +637,8 @@ comment on function public.admin_hand_on_offered(uuid, uuid) is
 -- ─── §4 the staff row's guard ──────────────────────────────────────────────
 
 -- 20261003120000's, with three additions: a hand-over changes only the name,
--- the address and the phone of the row it hands on; held_since changes only
+-- the address and the phone of the row it hands on, and clears its last
+-- day; held_since changes only
 -- by a hand-over; and a school's last admin account is never given a last
 -- day (F-039: the account stays and is handed on).
 create or replace function public.staff_role_write_guard()
@@ -472,7 +673,10 @@ begin
     v_removes_admin := old.role = 'admin' and old.user_id is not null;
   else
     -- Inside hand_on_admin_account(), for the row it hands on: the name, the
-    -- address and the phone, and the hand-over's own time, nothing else. Any
+    -- address and the phone, the hand-over's own time, and a last day the
+    -- person before was given, cleared (the account stays, with the next
+    -- holder; staff_left_on_saved_on_keep() clears the day it was saved
+    -- with it), nothing else. Any
     -- caller can set the setting, so the path is only for what that function
     -- may do itself: an admin account in use, by the principal in force or
     -- another admin, never its holder.
@@ -484,9 +688,10 @@ begin
                 where st.school_id = old.school_id and st.user_id = (select auth.uid()) and st.role = 'principal'
                   and (st.left_on is null or st.left_on >= (now() at time zone 'Asia/Kolkata')::date)))
          or new.held_since is distinct from now()
-         or (to_jsonb(new) - array['full_name', 'email', 'phone', 'held_since', 'updated_at'])
-            is distinct from (to_jsonb(old) - array['full_name', 'email', 'phone', 'held_since', 'updated_at']) then
-        raise exception 'handing on an admin account changes only its name, address and phone (staff %)', old.id
+         or (new.left_on is distinct from old.left_on and new.left_on is not null)
+         or (to_jsonb(new) - array['full_name', 'email', 'phone', 'held_since', 'left_on', 'left_on_saved_on', 'updated_at'])
+            is distinct from (to_jsonb(old) - array['full_name', 'email', 'phone', 'held_since', 'left_on', 'left_on_saved_on', 'updated_at']) then
+        raise exception 'handing on an admin account changes only its name, address and phone, and clears its last day (staff %)', old.id
           using errcode = 'insufficient_privilege', hint = 'staff_held_since';
       end if;
       return new;
@@ -749,6 +954,28 @@ language sql stable security definer set search_path = '' as $$
   from public.requests r
   where r.id = p_request_id;
 $$;
+
+-- A notice of leaving given on the account before it was handed on was the
+-- person before's: their last day and their note ("My mother is unwell")
+-- stay with the admin and the principal, who read every notice, and are
+-- closed to the next holder. 20261130120000's rule, with that.
+drop policy staff_leaving_notices_read on public.staff_leaving_notices;
+create policy staff_leaving_notices_read on public.staff_leaving_notices for select to authenticated
+  using (
+    (staff_id in (select public.my_staff_ids()) and public.in_my_time(school_id, given_at))
+    or school_id in (select public.schools_i_admin())
+    or school_id in (select public.schools_i_principal())
+  );
+
+-- Feedback to the Rahat team is read "by the person who sent it and by the
+-- Rahat team, never by anyone else at the school, the admin and the
+-- principal included" (20261201180000), and the sign-in that wrote it now
+-- opens the next holder's account: a piece the person before sent from the
+-- account is closed to them. A parent's side is as it was.
+drop policy feedback_to_rahat_own on public.feedback_to_rahat;
+create policy feedback_to_rahat_own on public.feedback_to_rahat
+  for select to authenticated
+  using (written_by = (select auth.uid()) and (side <> 'staff' or public.in_my_time(school_id, sent_at)));
 
 -- ─── §6 what Rahat learns about the account is the present holder's ───────
 

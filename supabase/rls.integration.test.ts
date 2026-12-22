@@ -31,6 +31,7 @@ import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
+import { holderOf } from "../lib/pay/salaries";
 import { sideOf } from "../lib/requests/read";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
@@ -52835,9 +52836,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
     const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
     const lineIds = async () => (await client.query<{ id: string }>("select id from staff_patterns")).rows.map((r) => r.id);
-    /** On the owner connection: one substitution Mrs Sharma (TPRI here) took last week, for a colleague's English lesson. */
+    /**
+     * On the owner connection: one substitution Mrs Sharma (TPRI here) took last week, for a colleague's English lesson,
+     * or on the day given (an SQL date, never a Sunday), for that weekday's lesson.
+     */
     let periods = 0;
-    const substitutionOf = async (uid: string) => {
+    const substitutionOf = async (uid: string, day?: string) => {
       periods += 1;
       const period = await insId(
         `insert into timetable_periods (school_id, session_id, name, starts_at, ends_at)
@@ -52846,10 +52850,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
       const lesson = await insId(
         `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
-         values ($1, $2, $3, 1, $4, $5, '2026-04-01') returning id`,
-        [S1, s.sess1, period, s.grpPriA, await staffOf(TSEC)],
+         values ($1, $2, $3, $6, $4, $5, '2026-04-01') returning id`,
+        [S1, s.sess1, period, s.grpPriA, await staffOf(TSEC), day ? one(await client.query<{ w: number }>(`select extract(isodow from ${day})::int as w`)).w : 1],
       );
-      const monday = one(await client.query<{ d: string }>(`select (${TODAYD} - extract(isodow from ${TODAYD})::int - 6)::text as d`)).d;
+      const monday = one(
+        await client.query<{ d: string }>(`select (${day ?? `${TODAYD} - extract(isodow from ${TODAYD})::int - 6`})::text as d`),
+      ).d;
       return insId(
         "insert into substitutions (school_id, lesson_id, on_date, kind, staff_id, confirmed_by) values ($1, $2, $3::date, 'substitute', $4, $5) returning id",
         [S1, lesson, monday, await staffOf(uid), await staffOf(P1)],
@@ -53123,11 +53129,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("When Mrs Kapoor hands Anita's admin account to Kavita, what Rahat learned about Anita's work leaves the account's page, and the nightly checks read only what the account did after the hand-over (audit F-039; 20261223150000)", async () => {
+    it("When Mrs Kapoor hands Anita's admin account to Kavita, what Rahat learned about Anita's work leaves the account's page, and the nightly checks read only what the account did after the hand-over: its substitutions on later days, its attendance marks and its replies to families (audit F-039; 20261223150000)", async () => {
       await inTx(async (as) => {
         await as(null);
         const adm = await staffOf(ADM);
-        // Before the hand-over: a register Anita took four days ago, a family she answered five days ago, and a line Rahat learned from them.
+        // Before the hand-over: a substitution Anita took last week, a register she took four days ago, a family she answered five days ago, and a line Rahat learned from them.
+        const subBefore = await substitutionOf(ADM);
         const markBefore = await markOf(ADM, { day: `${TODAYD} - 4`, at: `((${TODAYD} - 4)::timestamp + time '08:10') at time zone 'Asia/Kolkata'` });
         const answeredBefore = await insId(
           `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id,
@@ -53154,9 +53161,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(`update staff set held_since = ((${TODAYD} - 3)::timestamp + time '12:00') at time zone 'Asia/Kolkata' where id = $1`, [adm]);
         const markAfter = await markOf(ADM, { section: s.secPriB, student: s.stuPriB });
         const answeredAfter = await familyMessage(ADM);
-        type Row = { staff_id: string; registers: { attendanceId: string }[]; replies: { requestId: string }[] };
+        // A substitution on a later day (yesterday, or the day before when yesterday was a Sunday) is Kavita's.
+        const subAfter = await substitutionOf(ADM, `${TODAYD} - case when extract(isodow from ${TODAYD} - 1) = 7 then 2 else 1 end`);
+        type Row = { staff_id: string; substitutions: { id: string }[]; registers: { attendanceId: string }[]; replies: { requestId: string }[] };
         const listed = (await client.query<Row>("select * from staff_patterns_to_check(500)")).rows.find((r) => r.staff_id === adm);
         expect(listed).toBeDefined();
+        expect(listed!.substitutions.map((x) => x.id)).toEqual([subAfter]);
+        expect(listed!.substitutions.map((x) => x.id)).not.toContain(subBefore);
         expect(listed!.registers.map((x) => x.attendanceId)).toEqual([markAfter]);
         expect(listed!.replies.map((x) => x.requestId)).toEqual([answeredAfter]);
       });
@@ -54882,7 +54893,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const KAVITA = "kavita.rao@example.test";
     const IYER = "00000000-9595-9595-9595-000000000001"; // Mrs Iyer, a second admin account at School One
     const sha = (text: string) => createHash("sha256").update(text).digest("hex");
-    type Handed = { user_id: string; previous_name: string; previous_email: string; copies: string[] };
+    type Handed = { hand_over: number; user_id: string; previous_name: string; previous_email: string; next_name: string; copies: string[] };
     const staffOf = (uid: string, school = S1) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
     /** Inside inTx, signed in: hands Anita's account (ADM) on to Kavita. */
     const handOn = async (staff: string, name = "Kavita Rao", email = KAVITA) =>
@@ -54904,7 +54915,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, ADM],
         );
         await as(P1);
-        expect(await handOn(adm)).toEqual({ user_id: ADM, previous_name: "adm", previous_email: "adm@example.test", copies: [] });
+        expect(await handOn(adm)).toEqual({
+          hand_over: expect.any(Number),
+          user_id: ADM,
+          previous_name: "adm",
+          previous_email: "adm@example.test",
+          next_name: "Kavita Rao",
+          copies: [],
+        });
         await as(null);
         expect(await accountRow(adm)).toEqual({ full_name: "Kavita Rao", email: KAVITA, phone: null, role: "admin", user_id: ADM, handed: true });
         // The account's work goes with it: Kavita opens its working document and is the school's admin.
@@ -54914,12 +54932,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         expect(
           one(
-            await client.query<{ actor_id: string; was: string }>(
-              "select actor_id, payload->>'previous_name' as was from events where entity_id = $1 and action = 'staff.admin_account_handed_on'",
+            await client.query<{ actor_id: string; was: string; next: string; at: string; by: string }>(
+              "select actor_id, payload->>'previous_name' as was, payload->>'next_name' as next, payload->>'next_email' as at, payload->>'by_name' as by from events where entity_id = $1 and action = 'staff.admin_account_handed_on'",
               [adm],
             ),
           ),
-        ).toEqual({ actor_id: await staffOf(P1), was: "adm" });
+        ).toEqual({ actor_id: await staffOf(P1), was: "adm", next: "Kavita Rao", at: KAVITA, by: one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [P1, S1])).n });
       });
     });
 
@@ -54982,7 +55000,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 5: at the hand-over Anita's diary, chats with Rahat, cards, scheduled tasks, reminders, screen visits and the skills Rahat found in her routines are erased, Let Rahat work while I'm gone is switched off and her remembered devices are forgotten, and the Supermemory copy of her diary is named for removal; Mrs Sharma's stay", async () => {
+    it("check 5: at the hand-over Anita's diary, chats with Rahat and their steps, cards, scheduled tasks, her own skills, reminders, screen visits, habit summaries, the changes Rahat made to her screens and the skills Rahat found in her routines are erased, Let Rahat work while I'm gone is switched off and her remembered devices are forgotten, and the Supermemory copy of her diary is named for removal; Mrs Sharma's stay", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         const fill = async (uid: string) => {
@@ -55004,6 +55022,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, uid],
           );
           await client.query("insert into habit_visits (school_id, user_id, screen) values ($1, $2, '/[school]/staff')", [S1, uid]);
+          await client.query(
+            `insert into habit_summaries (school_id, user_id, summarised_on, school_days, habits)
+             values ($1, $2, current_date - 1, 20, '[{"key": "register", "screen": "/sections/[sectionId]/attendance", "hour": 8}]')`,
+            [S1, uid],
+          );
+          await client.query(
+            `insert into habit_arrangement (school_id, user_id, kind, key, value, because)
+             values ($1, $2, 'change', 'register', jsonb_build_object('slot', 'quick_links', 'habit', 'register'),
+                     'Rahat put this here because you open it most mornings.')`,
+            [S1, uid],
+          );
+          const run = await insId(
+            "insert into rahat_runs (school_id, user_id, side, started_by, routed_by, request_key) values ($1, $2, 'staff', 'asked', 'fixed', gen_random_uuid()) returning id",
+            [S1, uid],
+          );
+          await client.query(
+            "insert into rahat_steps (school_id, run_id, n, tool, does, input, result) values ($1, $2, 1, 'attendance.read', 'read', '{\"section\": \"3-A\"}', '2 absent')",
+            [S1, run],
+          );
+          await client.query(
+            "insert into rahat_skills (school_id, scope, owner_user_id, side, proposed_by, name, origin, status) values ($1, 'personal', $2, 'staff', null, 'Fee reminders on Fridays', 'asked', 'active')",
+            [S1, uid],
+          );
           await client.query(
             `insert into rahat_skill_offers (school_id, user_id, key, tools, weekday, days, out_of, steady_since, seen_on)
              values ($1, $2, 'fees.overdue|5', '{fees.overdue}', 5, 3, 4, current_date, current_date)`,
@@ -55029,14 +55070,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                       (select count(*) from rahat_scheduled_tasks where user_id = $1)::int as tasks,
                       (select count(*) from rahat_reminders where user_id = $1)::int as reminders,
                       (select count(*) from habit_visits where user_id = $1)::int as visits,
+                      (select count(*) from habit_summaries where user_id = $1)::int as summaries,
+                      (select count(*) from habit_arrangement where user_id = $1)::int as arranged,
+                      (select count(*) from rahat_steps s join rahat_runs r on r.id = s.run_id where r.user_id = $1)::int as steps,
+                      (select count(*) from rahat_skills where owner_user_id = $1)::int as skills,
                       (select count(*) from rahat_skill_offers where user_id = $1)::int as offers,
                       (select count(*) from rahat_away_switches where user_id = $1 and on_since is not null)::int as away_on,
                       (select count(*) from rahat_remembered_sign_ins where user_id = $1)::int as devices`,
               [uid],
             ),
           );
-        expect(await left(ADM)).toEqual({ diary: 0, chats: 0, cards: 0, tasks: 0, reminders: 0, visits: 0, offers: 0, away_on: 0, devices: 0 });
-        expect(await left(TPRI)).toEqual({ diary: 1, chats: 1, cards: 1, tasks: 1, reminders: 1, visits: 1, offers: 1, away_on: 1, devices: 1 });
+        expect(await left(ADM)).toEqual({
+          diary: 0, chats: 0, cards: 0, tasks: 0, reminders: 0, visits: 0, summaries: 0, arranged: 0, steps: 0, skills: 0, offers: 0, away_on: 0, devices: 0,
+        });
+        expect(await left(TPRI)).toEqual({
+          diary: 1, chats: 1, cards: 1, tasks: 1, reminders: 1, visits: 1, summaries: 1, arranged: 1, steps: 1, skills: 1, offers: 1, away_on: 1, devices: 1,
+        });
         // The ledger keeps how many went, never what they said.
         expect(
           one(
@@ -55045,7 +55094,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               [adm],
             ),
           ).erased,
-        ).toEqual({ diary: 1, chats: 1, steps: 0, cards: 1, tasks: 1, skills: 0, reminders: 1, habits: 1, offers: 1, learned: 0 });
+        ).toEqual({ diary: 1, chats: 1, steps: 1, cards: 1, tasks: 1, skills: 1, reminders: 1, habits: 3, offers: 1, learned: 0 });
       });
     });
 
@@ -55299,7 +55348,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 12: the hand-over clears what would let Anita back in to the account: an address change she started, the codes she asked for and her phone; Mrs Sharma's sign-in keeps hers", async () => {
+    it("check 12: the hand-over clears what would let Anita back in to the account: an address change she started, the codes she asked for, those waiting in Supabase's list of emailed codes, and her phone; Mrs Sharma's sign-in keeps hers", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         const pending = `update auth.users
@@ -55310,9 +55359,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           where id = $1`;
         await client.query(pending, [ADM]);
         await client.query(pending, [TPRI]);
+        // Hosted Supabase keeps the codes it emails in auth.one_time_tokens, which this test database has none of: a small one stands in.
+        await client.query(
+          "create table auth.one_time_tokens (id uuid primary key default gen_random_uuid(), user_id uuid not null, token_type text not null, token_hash text not null, relates_to text not null)",
+        );
+        for (const uid of [ADM, TPRI]) {
+          await client.query(
+            "insert into auth.one_time_tokens (user_id, token_type, token_hash, relates_to) values ($1, 'recovery_token', 'hash', 'adm@example.test')",
+            [uid],
+          );
+        }
         await as(P1);
         await handOn(adm);
         await as(null);
+        const codes = async (uid: string) => (await client.query("select 1 from auth.one_time_tokens where user_id = $1", [uid])).rowCount;
+        expect(await codes(ADM)).toBe(0);
+        expect(await codes(TPRI)).toBe(1);
         const signIn = async (uid: string) =>
           one(
             await client.query(
@@ -55469,6 +55531,261 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await attempt("insert into events (school_id, entity_type, action) values ($1, 'student', 'student.updated')", [S1])).toBe(null);
       });
     });
+
+    it("check 17: a last day Anita's account was given, and the notice of leaving she gave, do not pass to Kavita: the hand-over clears the account's last day and settles the notice with today as Anita's last day, so no screen lists it as open; Kavita reads it only as the school's admin, as Mrs Iyer does, and once her account is moved to the office's kind she no longer reads it, while a notice Kavita gave after the hand-over stays hers", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        // Mrs Iyer's admin account stays, so Anita's can be given a last day in 10 days, after the notice she gave.
+        await addStaff(IYER, S1, "admin", "Mrs Iyer");
+        await client.query(`update staff set left_on = ${TODAY} + 10 where id = $1`, [adm]);
+        const notice = await insId(
+          `insert into staff_leaving_notices (school_id, staff_id, last_day, note, given_at, request_key)
+           values ($1, $2, ${TODAY} + 10, 'Moving to Pune', now() - interval '5 days', gen_random_uuid()) returning id`,
+          [S1, adm],
+        );
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        expect(one(await client.query<{ left_on: string | null }>("select left_on::text from staff where id = $1", [adm])).left_on).toBe(null);
+        expect(
+          one(
+            await client.query<{ settled: boolean; day: string; by: string }>(
+              "select settled_at is not null as settled, settled_last_day::text as day, settled_by_staff_id as by from staff_leaving_notices where id = $1",
+              [notice],
+            ),
+          ),
+        ).toEqual({ settled: true, day: today, by: await staffOf(P1) });
+        expect(
+          one(
+            await client.query<{ cleared: string; settled: string }>(
+              `select (select payload->>'last_day_cleared' from events where entity_id = $1 and action = 'staff.admin_account_handed_on') as cleared,
+                      (select payload->>'last_day' from events where entity_id = $2 and action = 'staff_leaving_notice.settled') as settled`,
+              [adm, notice],
+            ),
+          ),
+        ).toEqual({
+          cleared: one(await client.query<{ d: string }>(`select (${TODAY} + 10)::text as d`)).d,
+          settled: today,
+        });
+        const notices = async (uid: string) => {
+          await as(uid);
+          const ids = (await client.query<{ id: string }>("select id from staff_leaving_notices where staff_id = $1", [adm])).rows.map((r) => r.id);
+          await as(null);
+          return ids;
+        };
+        // No screen lists it as open: My page, the admin's Waiting for you and the account's page read open notices only.
+        await as(ADM);
+        expect((await client.query("select 1 from staff_leaving_notices where staff_id = $1 and taken_back_at is null and settled_at is null", [adm])).rowCount).toBe(0);
+        await as(null);
+        expect(await notices(P1)).toEqual([notice]);
+        expect(await notices(IYER)).toEqual([notice]);
+        // The admin reads every notice of the school (docs/leaving.md), so Kavita does too while the account is the school's admin.
+        expect(await notices(ADM)).toEqual([notice]);
+        const kavitas = await insId(
+          `insert into staff_leaving_notices (school_id, staff_id, last_day, given_at, request_key) values ($1, $2, ${TODAY} + 30, now(), gen_random_uuid()) returning id`,
+          [S1, adm],
+        );
+        // Mrs Iyer moves the account to the office's kind: Kavita reads her own notice only, never Anita's.
+        await client.query(
+          "update staff set role = 'office', kind_id = (select id from staff_kinds where school_id = $1 and built_in_key = 'office') where id = $2",
+          [S1, adm],
+        );
+        expect(await notices(ADM)).toEqual([kavitas]);
+      });
+    });
+
+    it("check 18: Anita's request that Tarun (teacher) take 3-A's attendance register today, to which he said I'll do it, stays open through the hand-over, so he still takes 3-A's attendance register today; the same request nobody has taken on yet, and one for yesterday, are closed with Rahat's line", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tarun = await staffOf(TSEC);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        const askTarun = async (day: string, accepted: boolean) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, about_section_id, about_on,
+                                   closes_by, needed_by, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, 'adm', 'task', 'Take 3-A''s attendance', $3, ${day},
+                     'register', ${day}, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 6) returning id`,
+            [S1, adm, s.secPriA],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at, accepted_at, accepted_by)
+             values ($1, $2, 'staff', $3, 'person', 'tsec', now() - interval '1 day', $4, $5)`,
+            [request, S1, tarun, accepted ? new Date(Date.now() - 3_600_000).toISOString() : null, accepted ? TSEC : null],
+          );
+          return request;
+        };
+        const takenOn = await askTarun(TODAY, true);
+        const notYet = await askTarun(TODAY, false);
+        const yesterdays = await askTarun(`${TODAY} - 1`, true);
+        const covers = async () => {
+          await as(TSEC);
+          const rows = (await client.query<{ section_id: string; day: string; why: string }>("select section_id, day::text, why from registers_i_cover()")).rows;
+          await as(null);
+          return rows;
+        };
+        expect(await covers()).toEqual([{ section_id: s.secPriA, day: today, why: "asked" }]);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(await covers()).toEqual([{ section_id: s.secPriA, day: today, why: "asked" }]);
+        const state = async (request: string) =>
+          one(
+            await client.query<{ state: string; line: string | null }>(
+              "select r.state, (select m.line from request_messages m where m.request_id = r.id and m.line = 'handed_on') as line from requests r where r.id = $1",
+              [request],
+            ),
+          );
+        expect(await state(takenOn)).toEqual({ state: "open", line: null });
+        expect(await state(notYet)).toEqual({ state: "expired", line: "handed_on" });
+        expect(await state(yesterdays)).toEqual({ state: "expired", line: "handed_on" });
+        // Kept open, it is still Anita's, so it stays out of Kavita's messages.
+        await as(ADM);
+        expect((await client.query<{ r: string }>("select r from requests_i_see() r")).rows.map((x) => x.r)).not.toContain(takenOn);
+      });
+    });
+
+    it("check 19: what Anita sent the Rahat team in Feedback and ideas before the hand-over is not Kavita's to read, what Kavita sends after is hers, Mrs Sharma keeps hers and a parent keeps theirs", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const send = async (uid: string, side: string, words: string) => {
+          await as(uid);
+          const id = one(await client.query<{ id: string }>("select send_feedback($1, $2, $3, gen_random_uuid()) as id", [S1, side, words])).id;
+          await as(null);
+          return id;
+        };
+        const mine = async (uid: string) => {
+          await as(uid);
+          const ids = (await client.query<{ id: string }>("select id from feedback_to_rahat order by sent_at, id")).rows.map((r) => r.id);
+          await as(null);
+          return ids;
+        };
+        const anitas = await send(ADM, "staff", "The fee screen is slow on Mondays");
+        // Sent three days before the hand-over (a send in this test's own moment would share the hand-over's time).
+        await client.query("update feedback_to_rahat set sent_at = now() - interval '3 days' where id = $1", [anitas]);
+        const sharmas = await send(TPRI, "staff", "Please add a homework tab");
+        const parents = await send(GPAR, "parent", "The bus times are hard to find");
+        expect(await mine(ADM)).toEqual([anitas]);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(await mine(ADM)).toEqual([]);
+        const kavitas = await send(ADM, "staff", "Thank you for the clear menus");
+        expect(await mine(ADM)).toEqual([kavitas]);
+        expect(await mine(TPRI)).toEqual([sharmas]);
+        expect(await mine(GPAR)).toEqual([parents]);
+      });
+    });
+
+    it("check 20: the pay sheet learns where each holder's months begin only where its person looks after salaries: Kavita (admin) reads that the account handed to her on 22 December and to Ravi on 15 March is hers from January and his from April; a teacher and another school's principal read nothing; and for every month the sheet's count of holders agrees with whom Salaries names", async () => {
+      await inTx(async (as) => {
+        const twice = "00000000-9595-9595-9595-000000000018";
+        for (const [at, was] of [
+          ["2026-12-22 10:30:00+05:30", "Anita Rao"],
+          ["2027-03-15 09:00:00+05:30", "Kavita Rao"],
+        ] as const) {
+          await client.query(
+            "insert into events (school_id, entity_type, entity_id, action, payload, created_at) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('previous_name', $3::text), $4)",
+            [S1, twice, was, at],
+          );
+        }
+        const months = async (uid: string, school = S1) => {
+          await as(uid);
+          const rows = (await client.query<{ staff_id: string; first_month: string }>("select staff_id, first_month::text from admin_hand_over_months($1)", [school])).rows;
+          await as(null);
+          return rows;
+        };
+        const kavita = await months(ADM);
+        expect(kavita).toEqual([
+          { staff_id: twice, first_month: "2027-01-01" },
+          { staff_id: twice, first_month: "2027-04-01" },
+        ]);
+        expect(await months(TPRI)).toEqual([]);
+        expect(await months(P2)).toEqual([]);
+        // The pay sheet (app/actions/pay-sheet.ts) counts a code only from a payslip of the same holder as the sheet's month
+        // (holderOf), and Salaries names the person before by pay_names_in_month(): the two agree on who held every month.
+        const first = kavita.map((r) => r.first_month);
+        await as(ADM);
+        for (const month of ["2026-11-01", "2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"]) {
+          const named = (await client.query<{ staff_id: string; name: string }>("select staff_id, name from pay_names_in_month($1, $2::date)", [S1, month])).rows.find(
+            (r) => r.staff_id === twice,
+          );
+          const holder = holderOf(first, month);
+          expect(holder < first.length, month).toBe(!!named);
+          if (named) expect(named.name, month).toBe(["Anita Rao", "Kavita Rao"][holder]);
+        }
+      });
+    });
+
+    it("check 21: a hand-over Rahat's server left half done is finished, and only by Rahat: pressed again with Kavita's address after the sign-in moved, it answers the same hand-over and changes nothing; once the server records the sign-in done, a press again is refused; Rahat's clock lists it, settled, until the sign-in and the diary's copies are both recorded; nobody signed in records a step or reads the clock's list, and nobody adds a finishing line by hand", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query(
+          "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key, copy_document_id) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'Call the bus contractor', current_date, gen_random_uuid(), 'copy-anita')",
+          [S1, ADM],
+        );
+        await as(P1);
+        const first = await handOn(adm);
+        expect(first).toMatchObject({ previous_name: "adm", next_name: "Kavita Rao", copies: ["copy-anita"] });
+        // The server moved the sign-in to Kavita's address, then stopped. Mrs Kapoor presses Hand on again.
+        await as(null);
+        await client.query("update auth.users set email = $2 where id = $1", [ADM, KAVITA]);
+        const before = await accountRow(adm);
+        await as(P1);
+        expect(await handOn(adm)).toEqual(first);
+        await as(null);
+        expect(await accountRow(adm)).toEqual(before);
+        const lines = async (action: string) => (await client.query("select 1 from events where entity_id = $1 and action = $2", [adm, action])).rowCount;
+        expect(await lines("staff.admin_account_handed_on")).toBe(1);
+        type Due = { hand_over: number; staff_id: string; next_email: string; previous_email: string; by_name: string; sign_in: boolean; copies: string[] };
+        const clock = async (settled = "-1 minute") => {
+          await client.query("set local role service_role");
+          const rows = (
+            await client.query<Due>(
+              "select hand_over, staff_id, next_email, previous_email, by_name, sign_in, copies from admin_hand_ons_to_finish($1::interval) where staff_id = $2",
+              [settled, adm],
+            )
+          ).rows;
+          await as(null);
+          return rows.map((r) => ({ ...r, hand_over: Number(r.hand_over) }));
+        };
+        const finish = async (step: string, hand = first.hand_over) => {
+          await client.query("set local role service_role");
+          const hint = await hintFrom("select admin_hand_on_finished($1, $2)", [hand, step]);
+          await as(null);
+          return hint;
+        };
+        // Just handed on, the clock leaves it to the press in progress; settled (as if fifteen minutes had passed), it lists it.
+        expect(await clock("15 minutes")).toEqual([]);
+        expect(await clock()).toEqual([
+          { hand_over: Number(first.hand_over), staff_id: adm, next_email: KAVITA, previous_email: "adm@example.test", by_name: expect.any(String), sign_in: true, copies: ["copy-anita"] },
+        ]);
+        expect(await finish("signed_in")).toBe("no error");
+        expect(await finish("signed_in")).toBe("no error");
+        expect(await lines("staff.admin_hand_on_finished")).toBe(1);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_same");
+        await as(null);
+        expect(await clock()).toMatchObject([{ sign_in: false, copies: ["copy-anita"] }]);
+        expect(await finish("copies")).toBe("no error");
+        expect(await clock()).toEqual([]);
+        expect(await finish("emails")).toBe("admin_hand_on_step");
+        expect(await finish("copies", 0)).toBe("admin_hand_on_step");
+        for (const uid of [ADM, P1, TPRI]) {
+          await as(uid);
+          expect((await attempt("select admin_hand_on_finished($1, 'copies')", [first.hand_over]))?.code, uid).toBe("42501");
+          expect((await attempt("select * from admin_hand_ons_to_finish()"))?.code, uid).toBe("42501");
+        }
+        const typed =
+          "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'staff', $2, 'staff.admin_hand_on_finished', jsonb_build_object('hand_over', $3::bigint, 'step', 'signed_in'))";
+        await as(TPRI);
+        expect((await attempt(typed, [S1, adm, first.hand_over]))?.code).toBe("42501");
+        await as(null);
+        await client.query("set local role service_role");
+        expect((await attempt(typed, [S1, adm, first.hand_over]))?.code).toBe("42501");
+        await as(null);
+      });
+    });
   });
 
   describe("function privileges — nothing full-power is open to everyone", () => {
@@ -55620,6 +55937,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "in_my_time(uuid,timestamp with time zone)",
         "my_own_pay_from(uuid)",
         "pay_names_in_month(uuid,date)",
+        "admin_hand_over_months(uuid)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [
@@ -55634,6 +55952,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "set_admission_code(text,text,text,boolean)",
         "admission_status(text,text,text)",
         "ask_admission_question(text,text,text,text)",
+        // Rahat's server and clock finish a hand-over of an admin account (20261223150000).
+        "admin_hand_on_finished(bigint,text)",
+        "admin_hand_ons_to_finish(interval,integer)",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
