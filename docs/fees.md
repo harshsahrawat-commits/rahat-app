@@ -1,8 +1,8 @@
 ---
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
-read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), fee_child_months() or fee_school_months(), the tick fees.manage, or any fees screen
+read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 7fe1af1
+verified: 2026-12-22 at 4fa0db3
 ---
 # Fees
 
@@ -178,10 +178,42 @@ Who reads a claim and its lines: whoever may see the child's fees, as a
 payment. Only the child's own family claims; only whoever keeps fees
 confirms one or marks it not received.
 
+## Part 6: the family's Fees page
+
+Sunita opens Fees in the parent side menu, which shows it only once a child's
+school keeps fees in Rahat (`fees` on each child of GET /api/parent/children,
+from `fees_on()`; check 10). Kabir's months are listed oldest first, each
+with its due day and "Owed ₹7,000", "Waiting for the school to confirm" or
+"Paid"; opening a month shows its heads. Where the school takes UPI or a bank
+transfer and something is owed, "Pay ₹7,000" (what is owed of the months
+already due) or "Pay ahead" opens the pay panel; with neither way on there is
+no "Pay" (check 8).
+
+The panel ticks the months already due, adds them up and asks
+`fees_pay_note()` for the note (NG4127-DEC). For UPI it draws the school's
+QR in the browser from a `upi://pay` link (`lib/fees/upi.ts`, NPCI's UPI
+linking fields: `pa`, `pn`, `mc` and `tr` for a merchant QR, `am`, `cu=INR`,
+`tn`), with "Open app" for a phone; for a bank transfer it shows the account
+and the note to write in the remarks. "I've paid" sends the bank reference
+and the day; the server works out the lines from what is still owed of the
+chosen months (`claimLines()` in `lib/parent/fees.ts`) and calls
+`fees_claim_payment()`, whose refusals reach the family in words
+(`CLAIM_REFUSALS`). "Your payments" lists each claim, waiting, confirmed or
+not received with the school's note.
+
+| Endpoint | What it does |
+|---|---|
+| GET `/api/parent/children/[studentId]/fees` | `{ today, fees }`: the session, months and heads, the ways to pay that are on, and the claims; `fees: null` when the school takes fees at the office |
+| GET `.../fees/note?months=` | The note for those months, from `fees_pay_note()` |
+| POST `.../fees/claim` | `{ way, reference, paidOn, months, amount }`: the family's "I've paid"; refused when the months no longer come to `amount` (another guardian paid one meanwhile), so a claim never records less than was paid, or when they carry more than 60 heads-and-months |
+
+They follow the other parent endpoints (`resolveApiSession`, a rate limit, a
+child that isn't the caller's is a 404) and read through RLS only, so Android
+and iOS can use them as they are.
+
 ## Not built yet
 
-The parent's Fees page with Pay, the QR and "I've paid", Accounts' pay
-settings page and "Payments to confirm", "Fees not paid" and the principal's
+Accounts' pay settings page and "Payments to confirm", "Fees not paid" and the principal's
 tile, and "paid" in the Fees totals by Class and Section. The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up (audit F-024), uploading the
