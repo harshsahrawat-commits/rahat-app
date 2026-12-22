@@ -6318,62 +6318,69 @@
     "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that the principal and the admin see it as the pass line on each Section's 'How it is doing' page in Classes, with no pass line while none is set",
     "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
     "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
-    "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+    "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'",
+    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only and Office list, each with a line on what it means, a note that the office checks an ID and records each collection and that changing who keeps the list takes everyone off it, and 'Save'"
    ],
    "actions": [
     {
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:237"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:242"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:171"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:176"
     },
     {
      "label": "Also rename \u2026 (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:364"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:369"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:316"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:321"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:415"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:420"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:481"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:486"
     },
     {
      "label": "Remove",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:503"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:508"
     },
     {
      "label": "Save (Who parents can write to)",
      "does": "Saves whom parents may start a message to, which their New message's address book follows",
      "calls": "app/actions/setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:569"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:574"
     },
     {
      "label": "Save (Teachers' answers given again)",
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:637"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:725"
+    },
+    {
+     "label": "Save (Early collection)",
+     "does": "Saves who may collect a child early; a change of who keeps the list first asks ('You are about to remove everyone the families have listed to collect a child early.', Cancel or 'Save & remove'), as it takes everyone off every child's list; when the school's choice changed since the page opened, saves nothing and says the present one; Off takes the setting away, so nobody can be recorded as collecting a child early",
+     "calls": "app/actions/setup-settings.saveEarlyCollection",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:661"
     }
    ],
    "leadsTo": [
@@ -13912,7 +13919,8 @@
     "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by \u2026', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'",
     "Under 'Documents', 'From the family' when the child's family has uploaded a file a notice asked for and the person may read it: 'Files the family uploaded because a notice asked for them.', and each one as 'A photo of the child's Aadhaar card \u00b7 Uploaded 13 November 2026' (the file's own name where the person may not read the notice), 'For the notice \"Class 4 trip\"' where they may, and 'Download'",
     "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 \u00b7 Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download copy' (the signing tail's S4c)",
-    "'Leave' (docs/children-leave.md), for whoever may read the child's leave (the child's Class teacher today, the principal, the office and the admin) once there is one, and always for whoever records one (the Class teacher, the office and the admin, for a child on the roll): 'Leave Aarav's family told the school about, and leave recorded here for a parent who phoned. Nobody approves it.' (for a reader who records none, 'Leave Aarav's family told the school about. Nobody approves it.'), then each leave not over, the soonest first: 'Away 20 to 22 November' ('Away now' once begun), 'Family matter \u00b7 Told by Sunita Mehta' or 'Recorded by Meena Gupta' ('Recorded by you'), the teller's words in quotes, and for whoever records, 'Take back' up to its first day or 'Back today' once it has begun; with none, 'No leave told for Aarav.' (or 'No leave coming up for Aarav.' when only earlier leave exists) 'Record leave' (spoken as 'Record leave for Aarav'; 'For a parent who phoned or sent word.') opens the same days, reason and words as the parent's form, the words 'Only the school reads it, never the family.', with 'Record leave'; after it, 'Recorded: Aarav will be away 20 to 22 November.' 'Earlier leave' opens the ones over or taken back. Left out for everyone else"
+    "'Leave' (docs/children-leave.md), for whoever may read the child's leave (the child's Class teacher today, the principal, the office and the admin) once there is one, and always for whoever records one (the Class teacher, the office and the admin, for a child on the roll): 'Leave Aarav's family told the school about, and leave recorded here for a parent who phoned. Nobody approves it.' (for a reader who records none, 'Leave Aarav's family told the school about. Nobody approves it.'), then each leave not over, the soonest first: 'Away 20 to 22 November' ('Away now' once begun), 'Family matter \u00b7 Told by Sunita Mehta' or 'Recorded by Meena Gupta' ('Recorded by you'), the teller's words in quotes, and for whoever records, 'Take back' up to its first day or 'Back today' once it has begun; with none, 'No leave told for Aarav.' (or 'No leave coming up for Aarav.' when only earlier leave exists) 'Record leave' (spoken as 'Record leave for Aarav'; 'For a parent who phoned or sent word.') opens the same days, reason and words as the parent's form, the words 'Only the school reads it, never the family.', with 'Record leave'; after it, 'Recorded: Aarav will be away 20 to 22 November.' 'Earlier leave' opens the ones over or taken back. Left out for everyone else",
+    "'Early collection' (docs/early-collection.md), for the admin and whoever admits children always, and for whoever reads the child's family while the school has a rule or a collection is on record (child_collect_rule()): the school's rule for the child ('Aarav's parents may collect Aarav early, and so may the people the family lists here.'); at a school with a list, 'Who else may collect' with each person's name, relation and mobile, who added them, and those taken off; and each early collection, its day and 'Collected at 11:42 am by Ramesh Kumar (grandfather). Another photo ID checked by Omkar Mehta.', struck through with 'Recorded in error' when it was a wrong entry, or 'No early collections recorded.'"
    ],
    "actions": [
     {
@@ -14040,6 +14048,30 @@
      "does": "Only for the child's Class teacher and the admin (may_mark_telling_wrong(), Harsh, 16 December 2026). Asks first, then records that Rahat's direct send was wrong; from then on Rahat tells no family at the school on its own, for notes and pattern lines alike, and a teacher is asked first",
      "calls": "app/actions/memory-page.markPatternToldShouldNotHaveGone",
      "at": "components/memory/RahatLines.tsx:61"
+    },
+    {
+     "label": "Collect early (then 'Collected by', 'ID checked' and 'Record')",
+     "does": "For the office and the admin while the school has a rule: records the child collected early now, by one of his parents (child_collect_parents()) or a person on his list, once the ID is checked; once a day. A refusal says why in words (early collection off, parents only, not on the list, no ID checked, already collected today)",
+     "calls": "app/actions/early-collection.recordEarlyCollection",
+     "at": "components/early-collection/CollectPanel.tsx:207"
+    },
+    {
+     "label": "Wrong entry",
+     "does": "On the day only, for the office and the admin (child_collect_rule()'s may_mark_wrong): marks the collection recorded in error; it stays, struck through, and the child can be recorded again",
+     "calls": "app/actions/early-collection.markCollectionWrong",
+     "at": "components/early-collection/CollectPanel.tsx:165"
+    },
+    {
+     "label": "Add (Name, Relation, Mobile)",
+     "does": "At a school where the office keeps the list, for the office and the admin: adds a person who may collect the child (at most ten)",
+     "calls": "app/actions/early-collection.addCollectPersonAsOffice",
+     "at": "components/early-collection/CollectPanel.tsx:288"
+    },
+    {
+     "label": "Remove",
+     "does": "At a school where the office keeps the list: asks first ('You are about to remove Ramesh Kumar from the people who may collect Aarav early.', 'Do you still want to remove them?', Cancel or Remove), then takes the person off; the record keeps that they were on it",
+     "calls": "app/actions/early-collection.removeCollectPersonAsOffice",
+     "at": "components/early-collection/CollectPanel.tsx:129"
     }
    ],
    "leadsTo": [
@@ -14047,7 +14079,7 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:508"
+     "at": "app/[school]/students/[studentId]/page.tsx:517"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
@@ -14203,7 +14235,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:193",
+     "at": "app/[school]/students/[studentId]/page.tsx:195",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -14217,7 +14249,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:206",
+     "at": "app/[school]/students/[studentId]/page.tsx:208",
      "text": "if (!student) notFound();"
     },
     {
@@ -14231,7 +14263,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:192",
+     "at": "app/[school]/students/[studentId]/page.tsx:194",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -23498,7 +23530,7 @@
     "'Save template' on a Rahat document that is not one, for anyone who can open it: then 'Saved as a template in My documents. New document offers it to start from.' with 'Open template'. A template's own page says 'This is a template. New document offers it to start from, and a change here changes the template.'",
     "An uploaded file: its name and 'PDF, 240 KB' with 'Open file' (a new tab for a PDF, a picture or a text file; any other kind saved under its own name) and 'Save copy' (saved under its own name), then the file inside the page: a PDF page after page at the column's width ('Annual Day.pdf, Page 2 of 7'; the first 100 pages, then 'Showing the first 100 of 140 pages. Press Open file for the rest.'); a picture as it is; a Word file on the A4 page as it reads in Rahat, under 'How this Word file reads in Rahat. Press Open file to see it exactly as Word shows it.' and, when pictures could not be kept, '1 picture in the file couldn't be shown here; it is still in the file.'; an Excel or CSV file as a table with column letters and row numbers, a button per sheet, and 'Showing the first 500 of 3,500 rows. Press Open file for all of them.'; a PowerPoint file as 'Slide 1', 'Slide 2'\u2026 with each title and its words under 'The words on each slide. Press Open file to see the slides as they look.'; a text file as its words. The older Word, Excel and PowerPoint formats say 'Rahat can't show this older kind of file. Press Open file to read it on your computer.', and a damaged file 'Rahat couldn't read this file. \u2026' with 'Try again'",
     "On the person's own uploaded Word file: 'Make document', which makes an editable Rahat document from it and opens it; that document says 'Made from the Word file \"PTM letter.docx\", kept beside it.' with 'Open original', which goes to the upload's own page ('Save original', saving the file under its own name, for a colleague who may open only the document)",
-    "On the person's own uploaded PDF: 'Make document', under 'Press Make document to edit this PDF's words in Rahat. Fonts, colours and drawn shapes don't come across. This file stays as it is, beside it.' While it is read, 'Reading page 3 of 40…' with a bar and 'Stop' ('Stopped. No document was made.'). When a page stayed a picture, was read by a scanner or was left out, the page says which before the document opens, such as 'Page 2 is a photo or a scan, so its words can't be edited. It is in the document as a picture.', with 'Open document'. A PDF that is only scans, whose letters don't read out right, that is locked with a password or has more than 100 pages makes no document, and the page says why",
+    "On the person's own uploaded PDF: 'Make document', under 'Press Make document to edit this PDF's words in Rahat. Fonts, colours and drawn shapes don't come across. This file stays as it is, beside it.' While it is read, 'Reading page 3 of 40\u2026' with a bar and 'Stop' ('Stopped. No document was made.'). When a page stayed a picture, was read by a scanner or was left out, the page says which before the document opens, such as 'Page 2 is a photo or a scan, so its words can't be edited. It is in the document as a picture.', with 'Open document'. A PDF that is only scans, whose letters don't read out right, that is locked with a password or has more than 100 pages makes no document, and the page says why",
     "For the owner, 'Share' opens the sharing box: 'Share \"PTM letter, Term 2\"', 'Add colleague' (the school's current staff), 'Can view' or 'Can edit', 'People who can open it' with each person's access to change and Remove, and 'Only your school's current staff can be added. \u2026'",
     "Typing '@' and part of a colleague's name in a document, while editing it, opens 'Colleagues' under the cursor (the school's current staff, as in the Share box); picking one writes '@Ritu Sharma' and closes the list. When it isn't shared with her yet, its owner is asked 'Share with Ritu Sharma?' ('It isn't shared with Ritu Sharma yet. Once you share it, they find it under Shared with me.') with 'Can view' or 'Can edit' and Share or 'Not now', and nothing is shared until Share; anyone else who edits it is told 'Only <owner>, who owns this document, can share it with Ritu Sharma.' (the owner's answer F-272 a, 5 December 2026)",
     "For the principal (anyone given 'Prepare and issue report cards and certificates') and the school's admin, 'Issue' beside Download on a Rahat document (pull request 10, the owner's answers 1a and 2b of 3 November 2026): the panel beside the page becomes 'Issue this document', with Kind (Certificate, Letter, Circular, Form, Something else; already chosen for a document started from one of the school's documents), About (the child it was made for; or a child to find by name; or 'No child. It is the school's own.' for a circular), Title, 'Show it to <child>'s family on Rahat' (ticked, with 'They see it on the child's page. Once shown, it can't be hidden again.'), what happens, and 'Issue', which asks 'Issue it now? Once issued, it can't be changed.' with 'Issue'",
@@ -23584,7 +23616,7 @@
     },
     {
      "label": "Make document (on a PDF)",
-     "does": "The person who uploaded a PDF makes a Rahat document from it: their own browser reads the PDF page by page ('Reading page 3 of 40…', with Stop), then the document is saved with the PDF kept beside it and opens, or first names the pages that came as pictures, need checking or stayed in the PDF",
+     "does": "The person who uploaded a PDF makes a Rahat document from it: their own browser reads the PDF page by page ('Reading page 3 of 40\u2026', with Stop), then the document is saved with the PDF kept beside it and opens, or first names the pages that came as pictures, need checking or stayed in the PDF",
      "calls": "app/actions/documents.makeDocumentFromPdf",
      "at": "app/[school]/workspace/[documentId]/FileView.tsx:176"
     },
