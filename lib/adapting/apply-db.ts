@@ -28,20 +28,24 @@
  *
  * WHAT THIS WRITES: the people, Classes and Sections of the school's staff
  * list and student list, through the loader's import code
- * (./apply-lists-db.ts); the school's rulebook; and Finance switched on with
- * the people the owner named in it (decision 19), each matched by name to
- * exactly one member of the school's staff. A put back leaves the staff and
- * children in Rahat, marked as loaded by the plan (the owner, 28 November
- * 2026). The school's calendar and the settings a plan line names in words
- * are not here yet; the other readings are named as still to set up by hand.
+ * (./apply-lists-db.ts); its year planner's days, in the school calendar
+ * (./apply-calendar-db.ts); the settings the plan names in words, by the
+ * exact change Claude Code wrote for each (./apply-settings.ts); the school's
+ * rulebook; and Finance switched on with the people the owner named in it
+ * (decision 19), each matched by name to exactly one member of the school's
+ * staff. A put back leaves the staff and children in Rahat, marked as loaded
+ * by the plan (the owner, 28 November 2026). The other readings are named as
+ * still to set up by hand.
  *
  * NO MODEL. Plain code decides every row.
  */
 
 import type { PlanCase } from "@/app/team/[school]/plan/plan-view";
 import { batchForCase, countAfter, stillByHand, type Application, type Batch, type CountInput, type Counted, type ListTallies, type PlanVersion } from "./apply";
+import { loadCalendars, putBackCalendar } from "./apply-calendar-db";
 import { LIST_WORDS } from "./apply-lists";
 import { loadLists, type FetchFile } from "./apply-lists-db";
+import { SETTINGS_WORDS, settingsToApply } from "./apply-settings";
 import { whoForOf } from "./who-for";
 
 /** The one thing this needs of a database connection: pg's Client has it. */
@@ -50,7 +54,7 @@ export type Sql = { query: (text: string, values?: unknown[]) => Promise<{ rows:
 /** Where the change line of a list the plan loaded points: the loader's own record of what came in, by the list's source. */
 const LISTS_TABLE = "import_records";
 /** The school tables a batch writes row by row, and so the only ones a put back touches; never the ledger, a document or a file. */
-export const APPLIED_TABLES = ["school_rulebook", "department_members", "departments"] as const;
+export const APPLIED_TABLES = ["calendar_weeks", "calendar_days", "school_rulebook", "school_settings", "department_members", "departments"] as const;
 export type AppliedTable = (typeof APPLIED_TABLES)[number];
 
 /** A summary line is at most this long (case_applied_changes_summary_check). */
@@ -168,9 +172,10 @@ async function rowOf(db: Sql, table: AppliedTable, id: string): Promise<Record<s
  * at `slug`, as one batch, and counts the school after. `today` is the day in
  * India, from which new Finance members belong and up to which children who
  * have joined go in. `fetchFile` fetches a file of the case, which a student
- * list's children are read from again.
+ * list's children are read from again. `settings` is the exact change written
+ * for each line of the plan about a setting, as JSON (./apply-settings.ts).
  */
-export async function applyPlan(db: Sql, slug: string, today: string, { fetchFile }: { fetchFile?: FetchFile } = {}): Promise<ApplyResult> {
+export async function applyPlan(db: Sql, slug: string, today: string, { fetchFile, settings }: { fetchFile?: FetchFile; settings?: unknown } = {}): Promise<ApplyResult> {
   try {
     return await inTransaction(db, async () => {
       const read = await readSchoolCase(db, slug);
@@ -179,6 +184,8 @@ export async function applyPlan(db: Sql, slug: string, today: string, { fetchFil
       if (!answer.ok) throw new Refused(answer.why);
       const batch = answer.batch;
       const { schoolId, caseId } = read;
+      const chosen = settingsToApply(batch.rulebook, settings, read.c.whoFor);
+      if (!chosen.ok) throw new Refused(chosen.why);
 
       const applicationId = (
         await db.query("insert into public.case_applications (case_id, school_id, plan_id) values ($1, $2, $3) returning id", [caseId, schoolId, batch.planId])
@@ -199,8 +206,13 @@ export async function applyPlan(db: Sql, slug: string, today: string, { fetchFil
       const lists = await loadLists(db, { id: schoolId, slug, name: read.c.schoolName }, batch.readings, today, fetchFile);
       if (!lists.ok) throw new Refused(lists.why);
       for (const list of lists.changes) await note(LISTS_TABLE, { source: list.source }, list.summary, null, { source: list.source, added: list.added });
+
+      // Then the year planner's days, which may be for a Class the student list has just brought in.
+      const calendar = await loadCalendars(db, schoolId, caseId, batch.readings);
+      if (!calendar.ok) throw new Refused(calendar.why);
+      for (const ch of calendar.changes) await record(ch.table, ch.row.id as string, ch.summary, null, ch.row);
       const byHand = stillByHand(batch.readings);
-      const notes = [...lists.notes, ...(byHand.length > 0 ? [LIST_WORDS.byHand(byHand)] : [])];
+      const notes = [...lists.notes, ...calendar.notes, ...chosen.left.map(SETTINGS_WORDS.leftAsItIs), ...(byHand.length > 0 ? [LIST_WORDS.byHand(byHand)] : [])];
 
       // Finance's people, by name: a plan that names someone the school does not have is refused whole.
       const finance = (await db.query("select id, is_on from public.departments where school_id = $1 and built_in_key = 'finance'", [schoolId])).rows[0];
@@ -238,6 +250,36 @@ export async function applyPlan(db: Sql, slug: string, today: string, { fetchFil
           )
         ).rows[0]!.row as Record<string, unknown>;
         await record("school_rulebook", row.id as string, `Added to the rulebook: ${line.words}`, null, row);
+      }
+
+      // The settings, each as exactly written for the plan's own line; one that holds the value already is left as it is,
+      // and so is one the school moved away from that value after an earlier applying.
+      for (const c of chosen.changes) {
+        const standing = (
+          await db.query("select id, to_jsonb(s.*) as row, value = $3::jsonb as same from public.school_settings s where school_id = $1 and key = $2", [schoolId, c.key, JSON.stringify(c.value)])
+        ).rows[0];
+        if (standing?.same === true) {
+          notes.push(SETTINGS_WORDS.already(c.key, c.value));
+          continue;
+        }
+        const before = (standing?.row as Record<string, unknown> | undefined) ?? null;
+        const movedAway = await db.query(
+          `select 1 from public.case_applied_changes
+            where case_id = $1 and table_name = 'school_settings' and put_back = 'changed_since' and after ->> 'key' = $2 and after -> 'value' = $3::jsonb`,
+          [caseId, c.key, JSON.stringify(c.value)],
+        );
+        if (movedAway.rows.length > 0) {
+          notes.push(SETTINGS_WORDS.changed(c.key, before?.value));
+          continue;
+        }
+        if (c.who !== undefined) notes.push(SETTINGS_WORDS.forSome(c.key, c.who));
+        const row = (
+          await db.query(
+            "insert into public.school_settings (school_id, key, value) values ($1, $2, $3) on conflict (school_id, key) do update set value = excluded.value returning to_jsonb(school_settings.*) as row",
+            [schoolId, c.key, JSON.stringify(c.value)],
+          )
+        ).rows[0]!.row as Record<string, unknown>;
+        await record("school_settings", row.id as string, SETTINGS_WORDS.set(c.key, c.value, before?.value, c.line), before, row);
       }
 
       // Finance: each person named, unless already in it from today for good, then switched on (decision 19).
@@ -369,6 +411,13 @@ async function putBackOne(
   office: unknown,
   applicationId: string,
 ): Promise<string | null> {
+  if (table === "calendar_weeks" || table === "calendar_days") return putBackCalendar(db, table, id);
+  if (table === "school_settings") {
+    // As it was: the value it had, or no choice of the school's at all, which reads as Rahat's own default.
+    if (before === null) await db.query("delete from public.school_settings where id = $1", [id]);
+    else await db.query("update public.school_settings set value = $2 where id = $1", [id, JSON.stringify(before.value)]);
+    return null;
+  }
   if (table === "school_rulebook") {
     // Taken out, never deleted.
     await db.query("update public.school_rulebook set removed_at = now() where id = $1", [id]);

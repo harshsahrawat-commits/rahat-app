@@ -74,7 +74,7 @@ import { COVER_WORDS, coverHref, offersCover } from "@/lib/requests/cover";
 import { NAMED_ROLES, colleaguesToName, namesToList, namingDays, offeredDays, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { openTodayWhy, registersIKeep, registersOpenToday } from "@/lib/attendance/takers";
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
-import { readRequestPeople, readRequestsAbout } from "@/lib/requests/read";
+import { readRequestPeople, readRequestsAbout, staffMe } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
 import ConversationRow from "../../../messages/ConversationRow";
 import { readNames } from "../../../messages/names";
@@ -291,7 +291,7 @@ export default async function AttendancePage({
     ? await readRequestsAbout(
         supabase,
         schoolId,
-        { staffId: actor.staffId, childIds: new Set() },
+        await staffMe(supabase, actor.staffId),
         { sectionId, on: day, studentIds: rows.map((r) => r.studentId) },
       )
     : [];

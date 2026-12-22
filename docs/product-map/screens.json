@@ -2823,8 +2823,8 @@
     },
     {
      "label": "Not received, then Send",
-     "does": "While the school has Finance switched on with someone in it besides the person who can see payslips, sends it to Finance with Rahat's named job 'payslips' (the one Payslips holder at work that day has it at once when they can see payslips, otherwise whoever in Finance opens it first; docs/departments.md, D6). Otherwise sends whoever looks after salaries (pay_contact(): who recorded this month's payslip in force if they still look after salaries, else who recorded the school's latest save, else anyone who does; never the person) something to do in Messages, titled 'October 2026 salary not received', with 'My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.' (or '... says it is not paid yet ...') and anything added beneath, then opens the conversation. If whoever looks after salaries changed after the name was shown, nothing is sent: 'Whoever looks after salaries has changed: this now goes to Meena Joshi. Press Send again to send it to them.' (or the department's name, either way round)",
-     "calls": "whomToAskAboutPay, then sayPayNotReceived (app/actions/pay-ask.ts): pay_finance_route(), else pay_contact(); send_request() with p_to_job 'payslips' for Finance when its holder can see payslips",
+     "does": "While the school has Finance switched on with someone in it besides the person who can see payslips, sends it to Finance with Rahat's named job 'payslips' (the one Payslips holder at work that day has it at once when they can see payslips, otherwise whoever in Finance opens it first; docs/departments.md, D6). Otherwise sends whoever looks after salaries (pay_contact(): who recorded this month's payslip in force if they still look after salaries, else who recorded the school's latest save, else anyone who does; never the person) something to do in Messages, titled 'October 2026 salary not received', with 'My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.' (or '... says it is not paid yet ...') and anything added beneath, then opens the conversation. If whoever looks after salaries changed after the name was shown, nothing is sent: 'Whoever looks after salaries has changed: this now goes to Meena Joshi. Press Send again to send it to them.' (or the department's name, either way round). It is needed by the first school day on or after the day it is sent, which the screen says before Send ('If it isn't done by 22 December 2026, Rahat reminds them and then moves it up the line, as far as the principal, who sees your name and this title.'), so once late it climbs like any late work (audit F-034 b, migration 20261222220000)",
+     "calls": "whomToAskAboutPay, then sayPayNotReceived (app/actions/pay-ask.ts): pay_finance_route(), else pay_contact(); salary_question_needed_by() for its needed-by day; send_request() with p_to_job 'payslips' for Finance when its holder can see payslips",
      "at": "app/[school]/pay/[month]/NotReceived.tsx:131"
     }
    ],
@@ -2839,7 +2839,7 @@
      "label": "Send (Not received)",
      "to": "/[school]/messages/[requestId]",
      "when": "the request was sent: the conversation opens, saying whom it went to",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:70"
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:73"
     }
    ],
    "access": [
@@ -17070,31 +17070,31 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:304"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:310"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name that fits two children or none saves nothing until the teacher chooses",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:122"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:128"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:440"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:446"
     },
     {
      "label": "Speak / Stop listening (in a note)",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:569"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:575"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
      "does": "Takes the step; the database refuses Publish while a child has no mark or Absent, and writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:196"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:202"
     },
     {
      "label": "Save changes",
@@ -22738,21 +22738,21 @@
    "actions": [
     {
      "label": "Speak / Stop listening",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does)",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:106"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:108"
     },
     {
      "label": "Save",
      "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:76"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:78"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, then goes back to the list",
      "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:89"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:91"
     }
    ],
    "leadsTo": [
@@ -22767,14 +22767,14 @@
      "label": "Save (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:81",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:83",
      "toNote": "back to the list the teacher came from"
     },
     {
      "label": "Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is deleted",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:94",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:96",
      "toNote": "back to the list the teacher came from"
     },
     {
@@ -22826,7 +22826,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:268",
+     "at": "app/[school]/remarks/read.ts:305",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {
@@ -24600,7 +24600,7 @@
      "label": "New message",
      "to": "/[school]/messages/new",
      "when": null,
-     "at": "app/[school]/messages/page.tsx:94"
+     "at": "app/[school]/messages/page.tsx:96"
     },
     {
      "label": "A conversation's row",
@@ -24612,14 +24612,14 @@
      "label": "All, Nobody handling yet, You're handling, Everything open",
      "to": "/[school]/messages",
      "when": "Someone in a department, the admin, or anyone with a department's message in the list",
-     "at": "app/[school]/messages/page.tsx:185",
+     "at": "app/[school]/messages/page.tsx:187",
      "toNote": "/[school]/messages?view=waiting, ?view=mine or, for a head or the admin, ?view=open"
     },
     {
      "label": "Show unhandled",
      "to": "/[school]/messages",
      "when": "Opened by its address from a bookmark or an old link, narrowed to families' messages to the office (?from=families&to=<the Office department>); 'The office today' no longer links here (audit F-170)",
-     "at": "app/[school]/messages/page.tsx:109",
+     "at": "app/[school]/messages/page.tsx:111",
      "toNote": "/[school]/messages?view=waiting"
     },
     {
@@ -24668,8 +24668,8 @@
      ],
      "result": "opens",
      "note": "Every member of staff, each with their own conversations as asker or recipient (row-level security, requests_i_see(), migration 20261110150000); someone in a department also with the department's, and the admin with every department's (migration 20261121180000). The principal reads no one else's, and the admin no one else's conversation with a person",
-     "at": "app/[school]/messages/page.tsx:66",
-     "text": "readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() }),"
+     "at": "app/[school]/messages/page.tsx:67",
+     "text": "// A question their own family wrote from the parent side lives there, not in their staff list (#934)."
     }
    ],
    "differences": "Each person sees only the conversations they are a side of. Someone in a department also sees the messages sent to it, and the admin every department's, with the 'Nobody handling yet' and 'You're handling' tabs and who is handling each. Only a department's head today and the admin have 'Everything open', for the departments they run.",
@@ -24756,7 +24756,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:201"
+     "at": "app/[school]/messages/[requestId]/page.tsx:203"
     },
     {
      "label": "Hand over",
@@ -24787,7 +24787,7 @@
      "label": "Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they pressed Accept (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:224",
+     "at": "app/[school]/messages/[requestId]/page.tsx:226",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -24807,13 +24807,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:271"
+     "at": "app/[school]/messages/[requestId]/page.tsx:273"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:274"
+     "at": "app/[school]/messages/[requestId]/page.tsx:276"
     }
    ],
    "access": [
@@ -24855,7 +24855,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or anyone in the department it went to, and the admin, for a department's (row-level security, requests_i_see(), migrations 20261110150000 and 20261121180000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:135",
+     "at": "app/[school]/messages/[requestId]/page.tsx:137",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -24869,7 +24869,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal included, and the admin for a conversation that is not a department's), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:135",
+     "at": "app/[school]/messages/[requestId]/page.tsx:137",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
@@ -24906,7 +24906,7 @@
      "label": "Find child (typing)",
      "does": "Looks for children within the person's reach for notices by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:369"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:362"
     }
    ],
    "leadsTo": [
@@ -24914,33 +24914,33 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:368"
+     "at": "app/[school]/messages/new/page.tsx:369"
     },
     {
      "label": "Cancel",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:361"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:354"
     },
     {
      "label": "Send",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is sent",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:197",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:202",
      "toNote": "/[school]/messages/<the new conversation>?sent=1"
     },
     {
      "label": "A child found",
      "to": "/[school]/messages/new",
      "when": "A child chosen: the same page about that child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:226",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:231",
      "toNote": "/[school]/messages/new?child=<the child>"
     },
     {
      "label": "No child",
      "to": "/[school]/messages/new",
      "when": "About a child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:221"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:226"
     },
     {
      "label": "Home",
@@ -24952,67 +24952,67 @@
      "label": "Attendance, 4-A (back), and Cancel, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask colleague' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:127"
+     "at": "app/[school]/messages/new/page.tsx:131"
     },
     {
      "label": "Home (back), and Cancel, when asking the admin",
      "to": "/[school]",
      "when": "Arriving from 'Your responsibilities' 'Ask admin' (?setup=1)",
-     "at": "app/[school]/messages/new/page.tsx:170"
+     "at": "app/[school]/messages/new/page.tsx:174"
     },
     {
      "label": "New message, when the school has no admin on Rahat",
      "to": "/[school]/messages/new",
      "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:182"
+     "at": "app/[school]/messages/new/page.tsx:186"
     },
     {
      "label": "\u2190 Notice, and Cancel, when replying to a notice",
      "to": "/[school]/notices/[noticeId]",
      "when": "Arriving from a notice's 'Reply' (?notice=; requests, R10)",
-     "at": "app/[school]/messages/new/page.tsx:270"
+     "at": "app/[school]/messages/new/page.tsx:274"
     },
     {
      "label": "New message, when the notice's sender isn't on Rahat any more",
      "to": "/[school]/messages/new",
      "when": "Replying to a notice whose sender has left the staff or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:291"
+     "at": "app/[school]/messages/new/page.tsx:295"
     },
     {
      "label": "\u2190 Waiting for you, and Cancel, when asking about late work",
      "to": "/[school]",
      "when": "Arriving from a late item's 'Ask Mr Arun' in Waiting for you (?late=; late work moving up the line)",
-     "at": "app/[school]/messages/new/page.tsx:318"
+     "at": "app/[school]/messages/new/page.tsx:319"
     },
     {
      "label": "New message, when whoever has the late work can't be written to",
      "to": "/[school]/messages/new",
      "when": "Asking about late work whose holder has left or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:339"
+     "at": "app/[school]/messages/new/page.tsx:340"
     },
     {
      "label": "\u2190 Waiting for you, and Cancel, when asking the admin about a leaver",
      "to": "/[school]",
      "when": "Arriving from the principal's day-after card 'Ask admin' (?leaver=; L14)",
-     "at": "app/[school]/messages/new/page.tsx:231"
+     "at": "app/[school]/messages/new/page.tsx:235"
     },
     {
      "label": "New message, when the school has no admin on Rahat (asking about a leaver)",
      "to": "/[school]/messages/new",
      "when": "Asking the admin about a leaver (?leaver=) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:250"
+     "at": "app/[school]/messages/new/page.tsx:254"
     },
     {
      "label": "<the person's name> or Your page (back), and Cancel, when asking to change a staff page",
      "to": "/[school]/staff/[staffId]",
      "when": "Arriving from 'Request change' on her own staff page (?page=<her staff id>; the memory page plan, P6)",
-     "at": "app/[school]/messages/new/page.tsx:200"
+     "at": "app/[school]/messages/new/page.tsx:204"
     },
     {
      "label": "New message, when the school has no admin on Rahat (asking to change a staff page)",
      "to": "/[school]/messages/new",
      "when": "Asking to change a staff page (?page=) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:212"
+     "at": "app/[school]/messages/new/page.tsx:216"
     }
    ],
    "access": [
@@ -25054,7 +25054,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:361",
+     "at": "app/[school]/messages/new/page.tsx:362",
      "text": "readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null),"
     }
    ],
@@ -25092,19 +25092,19 @@
      "label": "See payslip",
      "to": "/[school]/your-time/pay/[month]",
      "when": null,
-     "at": "app/[school]/your-time/page.tsx:103"
+     "at": "app/[school]/your-time/page.tsx:104"
     },
     {
      "label": "Download PDF / Download Excel",
      "to": "/[school]/[...rest]",
      "when": "a Rahat document, sheet or presentation: the file downloads from /api/documents/[documentId]/download, and a refusal is shown beside the button",
-     "at": "app/[school]/your-time/page.tsx:157"
+     "at": "app/[school]/your-time/page.tsx:158"
     },
     {
      "label": "Open (a message to the office)",
      "to": "/[school]/your-time/messages/[requestId]",
      "when": null,
-     "at": "app/[school]/your-time/page.tsx:191"
+     "at": "app/[school]/your-time/page.tsx:192"
     },
     {
      "label": "Download (an upload)",

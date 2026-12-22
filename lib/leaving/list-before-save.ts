@@ -58,6 +58,7 @@ export const CHILD_LIST_COVERS: Readonly<Record<string, readonly ChildStandItem[
   "request_recipients.student_id": ["request"],
   "requests.asker_student_id": ["request"],
   "requests.about_student_id": ["request"],
+  "section_move_plans.student_id": { noLine: "A move to another Section planned for him is called off at once, as his leaving is recorded (20261222215000); nothing waits on anyone." },
   "student_admissions.student_id": { noLine: "His admission ends with the save itself." },
   "student_guardians.student_id": { noLine: "His family stays linked to him (L10)." },
   "student_guardians.guardian_id": { noLine: "His family stays linked to him (L10)." },

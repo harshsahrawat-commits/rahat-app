@@ -11762,6 +11762,134 @@ export type Database = {
           },
         ]
       }
+      section_move_plans: {
+        Row: {
+          first_day: string
+          from_section_id: string
+          id: string
+          last_refusal: string | null
+          last_tried_at: string | null
+          moved_from: string | null
+          new_place_id: string | null
+          place_id: string
+          planned_at: string
+          planned_by: string | null
+          reason: string | null
+          roll_no: string | null
+          school_id: string
+          settled_at: string | null
+          status: string
+          student_id: string
+          to_section_id: string | null
+          tries: number
+        }
+        ComputedFields: never
+        Insert: {
+          first_day: string
+          from_section_id: string
+          id?: string
+          last_refusal?: string | null
+          last_tried_at?: string | null
+          moved_from?: string | null
+          new_place_id?: string | null
+          place_id: string
+          planned_at?: string
+          planned_by?: string | null
+          reason?: string | null
+          roll_no?: string | null
+          school_id: string
+          settled_at?: string | null
+          status?: string
+          student_id: string
+          to_section_id?: string | null
+          tries?: number
+        }
+        Update: {
+          first_day?: string
+          from_section_id?: string
+          id?: string
+          last_refusal?: string | null
+          last_tried_at?: string | null
+          moved_from?: string | null
+          new_place_id?: string | null
+          place_id?: string
+          planned_at?: string
+          planned_by?: string | null
+          reason?: string | null
+          roll_no?: string | null
+          school_id?: string
+          settled_at?: string | null
+          status?: string
+          student_id?: string
+          to_section_id?: string | null
+          tries?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "section_move_plans_from_section_id_school_id_fkey"
+            columns: ["from_section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "section_move_plans_new_place_id_school_id_fkey"
+            columns: ["new_place_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_roster"
+            referencedColumns: ["enrollment_id", "school_id"]
+          },
+          {
+            foreignKeyName: "section_move_plans_new_place_id_school_id_fkey"
+            columns: ["new_place_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "section_move_plans_place_id_school_id_fkey"
+            columns: ["place_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_roster"
+            referencedColumns: ["enrollment_id", "school_id"]
+          },
+          {
+            foreignKeyName: "section_move_plans_place_id_school_id_fkey"
+            columns: ["place_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "section_move_plans_planned_by_school_id_fkey"
+            columns: ["planned_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "section_move_plans_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "section_move_plans_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "section_move_plans_to_section_id_school_id_fkey"
+            columns: ["to_section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       sections: {
         Row: {
           capacity: number | null
@@ -14598,6 +14726,8 @@ export type Database = {
       change_leave_last_day: { Args: { p_last_on: string; p_leave: string }; Returns: undefined }
       cancel_meeting: { Args: { p_meeting_id: string }; Returns: undefined }
       cancel_meeting_day: { Args: { p_meeting_id: string; p_on: string }; Returns: undefined }
+      call_off_section_move: { Args: { p_plan_id: string }; Returns: undefined }
+      carry_out_section_moves: { Args: { p_now?: string }; Returns: Json }
       // case_rows, case_add, case_change and case_unlink are the Rahat team's
       // only way to a school's case file: nobody holds a right on a case
       // table, so there is no .from() for one. Each refuses anyone who is not
@@ -15995,14 +16125,18 @@ export type Database = {
         Returns: { reached_as: string; staff_id: string }[]
       }
       // Kept by hand: holder_staff_id and holder_name are empty for a
-      // department's work nobody is handling, department_name for work to a
-      // person; Postgres records no "may be empty" for a returned column.
+      // department's work nobody is handling, department_name and
+      // department_id for work to a person; Postgres records no "may be
+      // empty" for a returned column.
       late_work_i_see: {
         Args: { s: string }
         Returns: {
+          about_pay: boolean
           asker_kind: string
           asker_name: string
+          department_id: string | null
           department_name: string | null
+          holder_looks_after_salaries: boolean
           holder_name: string | null
           holder_staff_id: string | null
           kind: string
@@ -16459,6 +16593,10 @@ export type Database = {
       memory_unsent_copies: {
         Args: { p_limit?: number }
         Returns: { entry: Json; rahat_table: string }[]
+      }
+      move_preview: {
+        Args: { p_enrollment_id: string; p_on: string; p_to_section_id: string }
+        Returns: Json
       }
       move_student: {
         Args: {
@@ -17182,6 +17320,15 @@ export type Database = {
         Args: { p_from: string; p_roll_no?: string; p_section_id: string; p_student_id: string }
         Returns: string
       }
+      plan_section_move: {
+        Args: {
+          p_enrollment_id: string
+          p_on: string
+          p_roll_no?: string
+          p_to_section_id: string
+        }
+        Returns: string
+      }
       // Kept by hand: a child may have no admission number, no place today and
       // no last day; Postgres records no nullability for a RETURNS TABLE column.
       possible_same_child: {
@@ -17722,6 +17869,8 @@ export type Database = {
       // Kept by hand: the day counted up to, "close" and the source may be
       // left empty (the school year's last day, 5 days, none).
       salary_question_contact: { Args: { p_asker: string; s: string }; Returns: string }
+      // Kept by hand: empty for a caller who may not send a request at the school.
+      salary_question_needed_by: { Args: { s: string }; Returns: string | null }
       save_attendance_rule: {
         Args: {
           p_class_level: string

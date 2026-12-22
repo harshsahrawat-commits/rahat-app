@@ -62,7 +62,7 @@ type School = { id: string; slug: string; name: string };
 type OpenList = { source: string } & ({ kind: "staff_list"; proposal: StaffListProposal } | { kind: "student_list"; proposal: StudentListProposal; records: StudentRecords });
 
 /** Where a reading's records are noted in import_records: a source of its own for each reading. */
-const sourceOf = (readingId: string) => `plan-${readingId.replaceAll("-", "")}`;
+export const sourceOf = (readingId: string) => `plan-${readingId.replaceAll("-", "")}`;
 
 const jsonLines = (text: string | undefined) => (text ?? "").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as never);
 
@@ -118,7 +118,7 @@ async function openLists(db: Sql, readings: readonly ReadingInPlan[], fetchFile:
 }
 
 /** The rows a reading loaded, now or an earlier time: the list's record → the row in Rahat. */
-async function loadedBy(db: Sql, schoolId: string, source: string, kind: string): Promise<Map<string, string>> {
+export async function loadedBy(db: Sql, schoolId: string, source: string, kind: string): Promise<Map<string, string>> {
   const got = await db.query("select source_id, rahat_id from public.import_records where school_id = $1 and source = $2 and kind = $3", [schoolId, source, kind]);
   return new Map(got.rows.map((r) => [r.source_id as string, r.rahat_id as string]));
 }
