@@ -104418,7 +104418,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1067",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1068",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104428,7 +104428,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingLine ?",
      "pattern": "/*/workspace/*${correctingLine ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1079",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1080",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104438,7 +104438,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1239",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1240",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
