@@ -94,151 +94,157 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:157"
+     "at": "components/app/SideMenu.tsx:158"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:163"
+     "at": "components/app/SideMenu.tsx:164"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:167"
+     "at": "components/app/SideMenu.tsx:168"
     },
     {
      "label": "People",
      "to": "/[school]/staff",
      "when": "Every member of staff (Harsh's answer (a), 14 December 2026)",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:172"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:175"
+     "at": "components/app/SideMenu.tsx:176"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:180"
+     "at": "components/app/SideMenu.tsx:181"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:185"
+     "at": "components/app/SideMenu.tsx:186"
     },
     {
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:190"
+     "at": "components/app/SideMenu.tsx:191"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:194"
+     "at": "components/app/SideMenu.tsx:195"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:198"
+     "at": "components/app/SideMenu.tsx:199"
     },
     {
      "label": "Substitution",
      "to": "/[school]/cover",
      "when": "Whoever arranges substitutions for a Section of this school today: the Substitution in Charge of some Classes, the principal for any Class without one, or the admin for every Section (sections_i_arrange())",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Timetable",
      "to": "/[school]/timetable",
      "when": "Staff who are the Timetable in Charge of a Section, not the admin (sections_i_timetable(); audit F-250)",
-     "at": "components/app/SideMenu.tsx:207"
+     "at": "components/app/SideMenu.tsx:208"
     },
     {
      "label": "Leave",
      "to": "/[school]/leave",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:212"
+     "at": "components/app/SideMenu.tsx:213"
     },
     {
      "label": "School rules",
      "to": "/[school]/rules",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:216"
+     "at": "components/app/SideMenu.tsx:217"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:220"
+     "at": "components/app/SideMenu.tsx:221"
     },
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
      "when": "Whoever looks after salaries at the school today, and the admin (schools_i_pay(); the Accounts kind by default; #1051)",
-     "at": "components/app/SideMenu.tsx:225"
+     "at": "components/app/SideMenu.tsx:226"
     },
     {
      "label": "Fees",
      "to": "/[school]/fees",
      "when": "Whoever keeps fees at the school today, and the admin, while the school uses Rahat's fees (schools_i_keep_fees(); the Accounts kind by default; docs/fees.md)",
-     "at": "components/app/SideMenu.tsx:230"
+     "at": "components/app/SideMenu.tsx:231"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:235"
+     "at": "components/app/SideMenu.tsx:236"
+    },
+    {
+     "label": "Fit my school",
+     "to": "/[school]/fit",
+     "when": "Admin only (decision card D-0010)",
+     "at": "components/app/SideMenu.tsx:242"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:244"
+     "at": "components/app/SideMenu.tsx:251"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:247"
+     "at": "components/app/SideMenu.tsx:254"
     },
     {
      "label": "My pay",
      "to": "/[school]/pay",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:251"
+     "at": "components/app/SideMenu.tsx:258"
     },
     {
      "label": "Feedback and ideas",
      "to": "/[school]/feedback",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:255"
+     "at": "components/app/SideMenu.tsx:262"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:258"
+     "at": "components/app/SideMenu.tsx:265"
     },
     {
      "label": "Parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:263"
+     "at": "components/app/SideMenu.tsx:270"
     }
    ]
   },
@@ -2094,6 +2100,120 @@
    ],
    "differences": "Each person sees only what they sent (the owner's answer 3a, 28 November 2026): no shared board, no votes.",
    "asBuilt": "Sent through send_feedback() and read back from feedback_to_rahat, whose one rule lets the writer alone read a row (migration 20261201180000); nobody is granted insert, update or delete on it. The Rahat team reads a school's on /team/[school]/feedback. The fortnightly review (F2) and hearing back (F3) come later (docs/adapting-plan.md, section 5.8)."
+  },
+  {
+   "route": "/[school]/fit",
+   "name": "Fit my school",
+   "area": "Staff",
+   "purpose": "Where the school's admin asks Rahat, in her own words, to change how Rahat works for her school, and sees where each request stands (decision cards D-0010 to D-0012; the owner, 8 December 2026). Rahat shows at once how it understood her, as cards she approves, and nothing changes until she presses Approve; what goes against a rule that protects people at every school comes back Not possible with that rule; what Rahat can't do yet goes to the Rahat team, who answer by 8 AM the next morning. From its own row in the side menu, right after School set-up.",
+   "shows": [
+    "The heading 'Fit my school' and 'Ask Rahat to change how it works for your school, in your own words. Rahat shows you how it understood you, and nothing changes until you press Approve. What Rahat can't do yet goes to the Rahat team, who answer by the next morning.'",
+    "Across a wide screen, two columns: the box on the left, 'Your request' ('Who it is about, what should change, and from when. Up to 2,000 characters.') with 'Send'; and 'Your requests' on the right, newest first, or 'Nothing yet.'",
+    "After a Send: 'Rahat is reading your request\u2026' while Rahat reads it under her own sign-in, then the page again with the request at the top; a refusal in words under the box ('Write something first.', 'That is longer than 2,000 characters. \u2026', 'You have sent 20 today. Send the rest tomorrow.', 'Couldn't send it just now. Try again.')",
+    "Each request: where it stands (Sent, Question, Ready, Done, Not now, Planned, Not possible or Withdrawn), 'Sent on 9 December 2026' and her words; while it is with the Rahat team, 'With the Rahat team. You'll have an answer by 8 AM on 10 December.', or once that time has passed 'With the Rahat team. Your answer is taking longer than usual.'; while Rahat prepares what the Rahat team asked it to, 'Rahat is preparing the Rahat team's answer\u2026', then the page again",
+    "A request Rahat understood: 'How Rahat understood it' and Rahat's words, which stay once it is Done or Not now, and its cards she can read (each with Approve, Edit and Not now, 'Nothing changes until you press Approve.'), with 'Not now leaves everything as it is.' under a card still waiting",
+    "A request against a protective rule: Not possible and that rule's one line, such as 'Marks stay with their teacher until the teacher publishes them, at every school. Rahat can let someone see marks once they are published.'",
+    "The Rahat team's answers and hers, each under 'The Rahat team' or 'You'; 'Your answer' with 'Answer' while the team's question waits for her"
+   ],
+   "actions": [
+    {
+     "label": "Send",
+     "does": "Sends the words as a request (send_fit_request(): twenty a day, and a second press of the same Send writes nothing new), then has Rahat read it under her own sign-in with the tools she holds and record how it understood it (fit_request_read()): a change it can make becomes cards waiting for her, a protective rule makes it Not possible, anything else stays Sent for the Rahat team",
+     "calls": "app/actions/fit.sendFitRequest, app/actions/fit.readFitRequest",
+     "at": "app/[school]/fit/FitAsk.tsx:79"
+    },
+    {
+     "label": "Approve",
+     "does": "The card's own Approve: makes the change Rahat proposed, as on any of Rahat's cards; the request becomes Done",
+     "calls": "/api/rahat/card",
+     "at": "components/app/rahat-card.tsx:343"
+    },
+    {
+     "label": "Not now",
+     "does": "The card's decline, named for this page: nothing changes and the request shows Not now",
+     "calls": "/api/rahat/card",
+     "at": "components/app/rahat-card.tsx:373"
+    },
+    {
+     "label": "Answer",
+     "does": "Answers the Rahat team's question; the request goes back to the team as Sent, due by 8 AM the morning after",
+     "calls": "app/actions/fit.answerFitQuestion",
+     "at": "app/[school]/fit/FitRequestButtons.tsx:89"
+    },
+    {
+     "label": "Withdraw",
+     "does": "Takes back a request still with the Rahat team; it shows Withdrawn and stays in the list",
+     "calls": "app/actions/fit.withdrawFitRequest",
+     "at": "app/[school]/fit/FitRequestButtons.tsx:34"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "Staff who are not the school's admin",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "Sign out (the refusal's own button)",
+     "to": "/sign-in",
+     "when": "Never here: the shared refusal offers Sign out only to someone whose time at the school has ended, which the school's frame shows",
+     "at": "app/actions/auth.ts:36"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin opens her own requests and the box. The database lets only the school's admin read or send a request (migration 20261223010000).",
+     "at": "app/[school]/fit/page.tsx:47",
+     "text": "const requests = await readFitRequests(actor.supabase, actor.schoolId);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228).",
+     "at": "app/[school]/fit/page.tsx:45",
+     "text": "return <RefusalView words={refusalWords({ why: \"admin_only\" }, await signedInAs(actor.supabase, actor.userId, actor.schoolId))} />;"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The admin's alone (decision card D-0010). The person a change is about is not told yet (a later step). Rahat reads a request once as it stands; the Rahat team's 'prepare' answer has it read again with the team's words.",
+   "asBuilt": "Requests in fit_requests and the answers in fit_request_answers, which the school's admin alone reads (migration 20261223010000). Rahat reads a request through the same Rahat bar agent as a question in the bar (lib/fit/reading.ts), with only the reading tools and the school set-up tools she holds, plus one tool that names a protective rule; its cards are ordinary Rahat cards, and a trigger moves the request to Done or Not now as they are decided. The Rahat team answers on its own list (team_fit_requests(), team_answer_fit_request()), never changing a setting. docs/fit-my-school.md."
   },
   {
    "route": "/[school]/cover",

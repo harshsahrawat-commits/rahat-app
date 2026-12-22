@@ -267,6 +267,7 @@
     "20261222210000_who_may_collect_a_child_early.sql": "sha256:3c8ade5c10888fe80c328033751e821b0ae7e4e7b6b115471f7920aa0dc85b97",
     "20261222215000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql": "sha256:63459e368857872cba5bd6d1e6988fdfa1bd3a2ee8ab7c61cb8d61e56c0188f6",
     "20261222220000_late_salary_questions_climb_to_the_principal.sql": "sha256:7bbbb46bc8495a4076ac752e24cc01b3b25bd0ba49868d84a1e75dd4e5388476",
-    "20261222230000_fee_certificate_for_income_tax.sql": "sha256:d119fc7a09dfc5a11d20abac81b33e4301249f45cf18c4a31d33c7825cbddf57"
+    "20261222230000_fee_certificate_for_income_tax.sql": "sha256:d119fc7a09dfc5a11d20abac81b33e4301249f45cf18c4a31d33c7825cbddf57",
+    "20261223010000_fit_my_school.sql": "sha256:5b73ab94a3e9493373cc9ecb1d04a4df5ec0bd9d9c30b334233c5b16ef4956f0"
   }
 }
