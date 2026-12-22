@@ -1,0 +1,158 @@
+import { describe, expect, it } from "vitest";
+import { placesToMove, ridersOf, rideAt, seatsLeft, stopsForTrip, stopsOf, type Place, type RouteWithStops } from "./riders";
+import type { Ahead } from "./view";
+
+const TODAY = "2026-12-22";
+const AARAV = "aarav";
+const DIYA = "diya";
+const KABIR = "kabir";
+const names = new Map([AARAV, DIYA, KABIR].map((id) => [id, { name: id }]));
+const place = (studentId: string, stopId: string, trip: Place["trip"], from: string, to: string | null = null): Place => ({ studentId, stopId, trip, from, to });
+const always = <V,>(value: V): Ahead<V> => ({ now: { from: "2026-07-01", to: null, value }, next: [] });
+const never: Ahead<string> = { now: { from: TODAY, to: null, value: null }, next: [] };
+
+/** Bus 4 runs Rohini Sector 21 up to 10 January, Bus 9 from the 11th to the 15th, then Bus 4 again. */
+const rohini: RouteWithStops = {
+  route: {
+    id: "rohini",
+    name: "Rohini Sector 21",
+    stopCount: 2,
+    bus: {
+      now: { from: "2026-07-01", to: "2027-01-10", value: "bus4" },
+      next: [
+        { from: "2027-01-11", to: "2027-01-15", value: "bus9" },
+        { from: "2027-01-16", to: null, value: "bus4" },
+      ],
+    },
+  },
+  stops: [
+    { id: "market", name: "Sector 21 market", times: { to_school: always("07:05"), to_home: always("14:35") } },
+    { id: "metro", name: "Rohini West metro", times: { to_school: always("07:15"), to_home: never } },
+  ],
+};
+
+describe("a child's stops, today and as planned", () => {
+  it("check 2: Aarav is on no bus up to 3 January, and boards at Sector 21 market from the 4th, both ways", () => {
+    const places = [place(AARAV, "market", "to_school", "2027-01-04"), place(AARAV, "market", "to_home", "2027-01-04")];
+    const stops = stopsOf(places, AARAV, TODAY);
+    expect(stops.to_school).toEqual({ now: { from: TODAY, to: "2027-01-03", value: null }, next: [{ from: "2027-01-04", to: null, value: "market" }] });
+    expect(stops.to_home.next).toMatchObject([{ from: "2027-01-04", value: "market" }]);
+    expect(stopsOf(places, AARAV, "2027-01-04").to_school.now.value).toBe("market");
+  });
+
+  it("check 3: a child may ride one bus to school and another home", () => {
+    const stops = stopsOf([place(DIYA, "market", "to_school", "2026-07-01"), place(DIYA, "tower", "to_home", "2026-07-01")], DIYA, TODAY);
+    expect([stops.to_school.now.value, stops.to_home.now.value]).toEqual(["market", "tower"]);
+  });
+
+  it("a ride says the stop, the time, the route and the bus of that day", () => {
+    expect(rideAt([rohini], "market", "to_school", TODAY)).toEqual({ stop: "Sector 21 market", at: "07:05", routeId: "rohini", route: "Rohini Sector 21", busId: "bus4" });
+    expect(rideAt([rohini], "market", "to_school", "2027-01-11")?.busId).toBe("bus9");
+    expect(rideAt([rohini], "gone", "to_school", TODAY)).toBeNull();
+  });
+
+  it("a child is only offered stops the bus is at on that journey", () => {
+    expect(stopsForTrip([rohini], "to_school")[0]!.stops.map((s) => s.name)).toEqual(["Sector 21 market", "Rohini West metro"]);
+    expect(stopsForTrip([rohini], "to_home")[0]!.stops.map((s) => s.name)).toEqual(["Sector 21 market"]);
+    expect(stopsForTrip([{ ...rohini, stops: [] }], "to_school")).toEqual([]);
+  });
+});
+
+describe("the children of a route", () => {
+  it("come in the order the bus meets them: by stop, then by name, with one who joins later among them", () => {
+    const places = [
+      place(KABIR, "metro", "to_school", "2026-07-01"),
+      place(DIYA, "market", "to_school", "2026-07-01"),
+      place(DIYA, "market", "to_home", "2026-07-01"),
+      place(AARAV, "market", "to_school", "2027-01-04"),
+      place(AARAV, "market", "to_home", "2027-01-04"),
+    ];
+    const riders = ridersOf(places, rohini.stops, names, TODAY);
+    expect(riders.map((r) => r.id)).toEqual([AARAV, DIYA, KABIR]);
+    expect(riders.find((r) => r.id === KABIR)!.stops.to_home.now.value).toBeNull();
+  });
+
+  it("leave out one whose days on the route are over", () => {
+    expect(ridersOf([place(KABIR, "metro", "to_school", "2026-07-01", "2026-12-21")], rohini.stops, names, TODAY)).toEqual([]);
+    expect(ridersOf([place(KABIR, "metro", "to_school", "2026-07-01", TODAY)], rohini.stops, names, TODAY)).toHaveLength(1);
+  });
+});
+
+describe("the seats left on a route", () => {
+  const seats = new Map([
+    ["bus4", 2],
+    ["bus9", 1],
+  ]);
+
+  it("check 4: one of two leaves the bus on 5 January, so a seat is free from the 6th; each journey is counted on its own", () => {
+    const places = [place(AARAV, "market", "to_school", "2026-07-01"), place(DIYA, "market", "to_school", "2026-07-01", "2027-01-05")];
+    const bus = always("bus4");
+    expect(seatsLeft(bus, seats, places, "to_school", TODAY)).toEqual({
+      now: { from: TODAY, to: "2027-01-05", value: 0 },
+      next: [{ from: "2027-01-06", to: null, value: 1 }],
+    });
+    expect(seatsLeft(bus, seats, places, "to_home", TODAY)).toEqual({ now: { from: TODAY, to: null, value: 2 }, next: [] });
+  });
+
+  it("the days Bus 9 runs the route are counted with Bus 9's seats, and a child to come takes a seat from the first day", () => {
+    const places = [place(AARAV, "market", "to_school", "2026-07-01"), place(DIYA, "market", "to_school", "2027-01-20")];
+    const left = seatsLeft(rohini.route.bus, seats, places, "to_school", TODAY);
+    expect([left.now, ...left.next].map((s) => [s.from, s.value])).toEqual([
+      [TODAY, 1],
+      ["2027-01-11", 0],
+      ["2027-01-16", 1],
+      ["2027-01-20", 0],
+    ]);
+  });
+
+  it("a day with no bus has no seats to count", () => {
+    expect(seatsLeft(never, seats, [], "to_school", TODAY).now.value).toBeNull();
+  });
+});
+
+describe("the children ticked on a route, and what Move saves for each", () => {
+  const FROM = "2027-01-11";
+  const BOTH_TO_METRO = [{ stop: "metro", trips: ["to_school", "to_home"] as Place["trip"][] }];
+  const ON_ROUTE = [
+    place(AARAV, "market", "to_school", "2026-07-01"),
+    place(AARAV, "market", "to_home", "2026-07-01"),
+    // Kabir rides this route only to school; his way home is on another route, so it is not among this route's places.
+    place(KABIR, "market", "to_school", "2026-07-01"),
+  ];
+
+  it("a journey a child doesn't ride on the route stays as it is, so nobody is given a ride they never had", () => {
+    expect(placesToMove([AARAV, KABIR], BOTH_TO_METRO, ON_ROUTE, FROM, null)).toEqual([
+      { student: AARAV, stop: "metro", trips: ["to_school", "to_home"] },
+      { student: KABIR, stop: "metro", trips: ["to_school"] },
+    ]);
+  });
+
+  it("a child with neither chosen journey on the route can't be moved, and then nobody is", () => {
+    expect(placesToMove([AARAV, KABIR], [{ stop: "metro", trips: ["to_home"] }], ON_ROUTE, FROM, null)).toBeNull();
+    expect(placesToMove([AARAV, DIYA], BOTH_TO_METRO, ON_ROUTE, FROM, null)).toBeNull();
+  });
+
+  it("a child who is to leave the bus on 14 January can be moved up to that day, and not for good or past it", () => {
+    const leaving = [place(DIYA, "market", "to_school", "2026-07-01", "2027-01-14")];
+    const metro = [{ stop: "metro", trips: ["to_school"] as Place["trip"][] }];
+    expect(placesToMove([DIYA], metro, leaving, FROM, "2027-01-14")).toEqual([{ student: DIYA, stop: "metro", trips: ["to_school"] }]);
+    expect(placesToMove([DIYA], metro, leaving, FROM, "2027-01-15")).toBeNull();
+    expect(placesToMove([DIYA], metro, leaving, FROM, null)).toBeNull();
+  });
+
+  it("a child who joins on 12 January can be moved from that day, and not from the day before", () => {
+    const joining = [place(DIYA, "market", "to_school", "2027-01-12")];
+    const metro = [{ stop: "metro", trips: ["to_school"] as Place["trip"][] }];
+    expect(placesToMove([DIYA], metro, joining, "2027-01-12", null)).toHaveLength(1);
+    expect(placesToMove([DIYA], metro, joining, FROM, null)).toBeNull();
+  });
+
+  it("a child on another stop of the same route for some of the days rides it on all of them, and moves", () => {
+    const twoStops = [
+      place(DIYA, "market", "to_school", "2026-07-01", "2027-01-12"),
+      place(DIYA, "metro", "to_school", "2027-01-13", "2027-01-13"),
+      place(DIYA, "market", "to_school", "2027-01-14"),
+    ];
+    expect(placesToMove([DIYA], [{ stop: "metro", trips: ["to_school"] }], twoStops, FROM, null)).toHaveLength(1);
+  });
+});

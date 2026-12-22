@@ -258,6 +258,8 @@ describe("the pages Quick links can name", () => {
       "/students/[studentId]/attendance-letter",
       "/transport/buses/[busId]",
       "/transport/changes",
+      "/transport/children",
+      "/transport/children/[studentId]",
       "/transport/routes/[routeId]",
       "/workspace/[documentId]",
       "/your-time",

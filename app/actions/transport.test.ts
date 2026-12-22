@@ -15,7 +15,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // A school day before the changes below.
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-12-22" }));
 
-import { addBus, addRoute, addStop, changeBus, changeRoute, changeStop, removeBus, removeRoute, removeStop, setBusCrew, setRouteBus, setStopTimes } from "./transport";
+import { addBus, addRoute, addStop, changeBus, changeRoute, changeStop, moveChildren, placeChild, removeBus, removeRoute, removeStop, setBusCrew, setRouteBus, setStopTimes, takeChildOff } from "./transport";
 import { TRANSPORT_WORDS } from "@/lib/transport/words";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -25,6 +25,9 @@ const BUS_9 = id(9);
 const ROUTE = id(21);
 const STOP = id(31);
 const SURESH = id(41);
+const AARAV = id(51);
+const DIYA = id(52);
+const RIYA = id(53);
 
 function setup(responses: MockResponses = {}) {
   const supabase = createMockSupabase({ user: { id: "khan" }, responses });
@@ -295,6 +298,116 @@ describe("a route's stops and their times", () => {
   });
 });
 
+describe("a child's place on a bus", () => {
+  const at = (query: string) => `/nextgen/transport/children/${AARAV}?${query}`;
+  const onRoute = (query: string) => `/nextgen/transport/routes/${ROUTE}?${query}&at=children#children`;
+  const BOTH = { to_school: STOP, to_home: STOP, from: "2027-01-04" };
+
+  it("check 2: Mr Khan puts Aarav on the stop Sector 21 market from 4 January, to school and home", async () => {
+    const supabase = setup({ "rpc.place_children_on_buses": { data: null } });
+    expect(await landing(placeChild("nextgen", AARAV, form(BOTH)))).toBe(at("saved=1"));
+    expect(asked(supabase, "place_children_on_buses")).toEqual([
+      { p_school: SCHOOL, p_places: [{ student: AARAV, stop: STOP, trips: ["to_school", "to_home"] }], p_from: "2027-01-04", p_until: undefined, p_reason: undefined },
+    ]);
+  });
+
+  /** The route's stops, and a child's rows at one of them, as the database answers them. */
+  const MARKET_ROW = id(61);
+  const placeRow = (n: number, student_id: string, trip: string, valid_from = "2026-07-01", valid_to: string | null = null) =>
+    ({ id: id(n), student_id, stop_id: MARKET_ROW, trip, valid_from, valid_to });
+  const routeOf = (...places: ReturnType<typeof placeRow>[]): MockResponses => ({
+    "bus_stops.select": { data: [{ id: MARKET_ROW }, { id: STOP }] },
+    // Read a page at a time, so only the first page has them.
+    "bus_places.select": (chain) => ({ data: chain.some((c) => c.method === "range" && c.args[0] === 0) ? places : [] }),
+    "rpc.place_children_on_buses": { data: null },
+  });
+  const ticked = (fields: Record<string, string>, ...children: string[]) => {
+    const f = form(fields);
+    for (const child of children) f.append("child", child);
+    return f;
+  };
+
+  it("the children ticked on a route move together, in one step, for some days and with the reason", async () => {
+    const supabase = setup(routeOf(placeRow(71, AARAV, "to_school"), placeRow(72, DIYA, "to_school")));
+    const days = { to_school: STOP, to_home: "", from: "2027-01-11", until: "2027-01-15", reason: "Road closed" };
+    expect(await landing(moveChildren("nextgen", ROUTE, ticked(days, AARAV, DIYA, AARAV)))).toBe(onRoute("saved=1"));
+    expect(asked(supabase, "place_children_on_buses")).toEqual([
+      {
+        p_school: SCHOOL,
+        p_places: [AARAV, DIYA].map((student) => ({ student, stop: STOP, trips: ["to_school"] })),
+        p_from: "2027-01-11",
+        p_until: "2027-01-15",
+        p_reason: "Road closed",
+      },
+    ]);
+    // Only this route's places at this school were read.
+    const eq = supabase.calls.filter((c) => c.method === "eq").map((c) => [c.table, ...c.args]);
+    expect(eq).toContainEqual(["bus_stops", "route_id", ROUTE]);
+    expect(eq).toContainEqual(["bus_stops", "school_id", SCHOOL]);
+    expect(supabase.callsFor("bus_places").find((c) => c.method === "in")?.args).toEqual(["stop_id", [MARKET_ROW, STOP]]);
+  });
+
+  it("Riya rides this route only to school: moved with Aarav on both journeys, her way home stays as it is", async () => {
+    const supabase = setup(routeOf(placeRow(71, AARAV, "to_school"), placeRow(72, AARAV, "to_home"), placeRow(73, RIYA, "to_school")));
+    expect(await landing(moveChildren("nextgen", ROUTE, ticked(BOTH, AARAV, RIYA)))).toBe(onRoute("saved=1"));
+    expect(asked(supabase, "place_children_on_buses")).toMatchObject([
+      { p_places: [{ student: AARAV, stop: STOP, trips: ["to_school", "to_home"] }, { student: RIYA, stop: STOP, trips: ["to_school"] }] },
+    ]);
+  });
+
+  it("when a ticked child is to leave the bus on 10 January, moving everyone from the 4th for good is refused, and nobody is moved", async () => {
+    const supabase = setup(routeOf(placeRow(71, AARAV, "to_school"), placeRow(72, RIYA, "to_school", "2026-07-01", "2027-01-10")));
+    expect(await landing(moveChildren("nextgen", ROUTE, ticked(BOTH, AARAV, RIYA)))).toBe(onRoute("error=not_on_route"));
+    expect(asked(supabase, "place_children_on_buses")).toHaveLength(0);
+  });
+
+  it("when the children's places can't be read, nobody is moved and it says to try again", async () => {
+    const supabase = setup({ ...routeOf(), "bus_places.select": { error: { code: "57014", message: "timeout" } } });
+    expect(await landing(moveChildren("nextgen", ROUTE, ticked(BOTH, AARAV)))).toBe(onRoute("error=try_again"));
+    expect(asked(supabase, "place_children_on_buses")).toHaveLength(0);
+  });
+
+  it("with no child ticked, no stop chosen or no first day, nothing is asked of the database", async () => {
+    const supabase = setup();
+    expect(await landing(moveChildren("nextgen", ROUTE, form(BOTH)))).toBe(onRoute("error=child"));
+    expect(await landing(placeChild("nextgen", AARAV, form({ ...BOTH, to_school: "", to_home: "" })))).toBe(at("error=child_stop"));
+    expect(await landing(placeChild("nextgen", AARAV, form({ ...BOTH, from: "" })))).toBe(at("error=day"));
+    expect(await landing(placeChild("nextgen", "aarav", form(BOTH)))).toBe("/nextgen/transport/children?error=try_again");
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("check 3: Aarav is taken off the bus from 1 February, so 31 January is his last day on it", async () => {
+    const supabase = setup({ "rpc.take_child_off_bus": { data: null } });
+    expect(await landing(takeChildOff("nextgen", AARAV, form({ journey: "both", from: "2027-02-01" })))).toBe(at("saved=1"));
+    await landing(takeChildOff("nextgen", AARAV, form({ journey: "to_home", from: "2027-02-01", until: "2027-02-05", reason: "Dance class" })));
+    expect(asked(supabase, "take_child_off_bus")).toEqual([
+      { p_student: AARAV, p_trips: ["to_school", "to_home"], p_last: "2027-01-31", p_until: undefined, p_reason: undefined },
+      { p_student: AARAV, p_trips: ["to_home"], p_last: "2027-01-31", p_until: "2027-02-05", p_reason: "Dance class" },
+    ]);
+  });
+
+  it("each refusal of the database arrives in its own words: check 4's full bus, a stop with no time, a child not at the school that day", async () => {
+    for (const [hint, error] of [
+      ["bus_full", "no_seat"],
+      ["bus_stop_no_time", "stop_no_time"],
+      ["bus_place_begun", "place_begun"],
+      ["bus_child_not_here", "child_not_here"],
+      ["bus_route_no_bus", "route_no_bus"],
+      ["transport_removed", "removed"],
+    ]) {
+      setup({ "rpc.place_children_on_buses": { error: { code: "P0001", message: "x", hint } } });
+      expect(await landing(placeChild("nextgen", AARAV, form(BOTH))), hint).toBe(at(`error=${error}`));
+    }
+    for (const [hint, error] of [
+      ["bus_no_place", "no_place"],
+      ["bus_place_begun", "place_begun"],
+    ]) {
+      setup({ "rpc.take_child_off_bus": { error: { code: "P0001", message: "x", hint } } });
+      expect(await landing(takeChildOff("nextgen", AARAV, form({ journey: "both", from: "2027-02-01" }))), hint).toBe(at(`error=${error}`));
+    }
+  });
+});
+
 describe("who may save", () => {
   it("someone signed out, or not of this school, is told so on every save, and nothing is asked of the database", async () => {
     for (const [refusal, error] of [
@@ -316,6 +429,9 @@ describe("who may save", () => {
         changeStop("nextgen", ROUTE, STOP, form({ name: "Sector 21 market" })),
         setStopTimes("nextgen", ROUTE, STOP, form(MARKET)),
         removeStop("nextgen", ROUTE, STOP),
+        placeChild("nextgen", AARAV, form({ to_school: STOP, from: "2027-01-04" })),
+        moveChildren("nextgen", ROUTE, form({ child: AARAV, to_school: STOP, from: "2027-01-04" })),
+        takeChildOff("nextgen", AARAV, form({ journey: "both", from: "2027-01-04" })),
       ];
       for (const save of saves) expect(await landing(save), refusal).toContain(`?error=${error}`);
     }

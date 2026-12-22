@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { addStop, changeRoute, changeStop, removeRoute, removeStop, setRouteBus, setStopTimes } from "@/app/actions/transport";
+import { addStop, changeRoute, changeStop, moveChildren, removeRoute, removeStop, setRouteBus, setStopTimes } from "@/app/actions/transport";
 import { ConfirmDeleteSave } from "@/components/app/ConfirmDeleteSave";
 import { SaveForm } from "@/components/app/SaveForm";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -8,15 +8,18 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { clockInWords } from "@/lib/timetable/times";
 import { NO_BUS, TRIPS, type Trip } from "@/lib/transport/form";
-import { readBuses, readRoutes, readStops, transportForPage } from "@/lib/transport/reads";
-import type { Ahead, Stop } from "@/lib/transport/view";
+import { readBuses, readChildren, readPlaces, readRoutesWithStops, transportForPage, type ChildHere } from "@/lib/transport/reads";
+import { ridersOf, seatsLeft, type Rider } from "@/lib/transport/riders";
+import { firstOf, type Stop } from "@/lib/transport/view";
 import { TRANSPORT_WORDS as words } from "@/lib/transport/words";
-import { ADD, type Asked, BOX, BUTTON, BusChoice, DaysBoxes, HINT, LABEL, Notice, PlaceBox, SUMMARY } from "../../parts";
+import { ADD, type Asked, BOX, BUTTON, BusChoice, DaysBoxes, HINT, LABEL, Notice, PlaceBox, StopChoices, SUMMARY } from "../../parts";
 
 // One route's page (docs/transport.md, part 2): Mr Khan (Transport in-charge)
 // gives it its bus, and its stops with the time children are picked up and
 // dropped at each, for good or for some days, as when Bus 9 runs it for the
-// week Bus 4 is in the workshop, or a closed road moves a stop's time.
+// week Bus 4 is in the workshop, or a closed road moves a stop's time. Below
+// are the seats left on each journey and the children who ride it, who can be
+// moved to another stop or route together.
 //
 // The database tells the families a change reaches (bus_rides_changed()), and
 // refuses one that would leave a child without a seat, a bus or a time.
@@ -32,9 +35,14 @@ export default async function RoutePage({ params, searchParams }: { params: Prom
   if (!actor || !isUuid(routeId)) notFound();
   const asked = await searchParams;
   const today = todayInIndia();
-  const [{ buses }, routes, stops] = await Promise.all([readBuses(actor, today), readRoutes(actor, today), readStops(actor, routeId, today)]);
-  const route = routes.find((r) => r.id === routeId);
-  if (!route) notFound();
+  const [{ buses }, routes] = await Promise.all([readBuses(actor, today), readRoutesWithStops(actor, today)]);
+  const found = routes.find((r) => r.route.id === routeId);
+  if (!found) notFound();
+  const { route, stops } = found;
+  const places = await readPlaces(actor, { stops: stops.map((s) => s.id) }, today);
+  const children = await readChildren(actor, [...new Set(places.map((p) => p.studentId))], today);
+  const riders = ridersOf(places, stops, children, today);
+  const seats = new Map(buses.map((b) => [b.id, b.seats]));
   const busName = (id: string | null) => buses.find((b) => b.id === id)?.name ?? words.noBus;
   const { now, next } = route.bus;
 
@@ -141,14 +149,116 @@ export default async function RoutePage({ params, searchParams }: { params: Prom
           </div>
         </SaveForm>
       </section>
+
+      <section id="children" className="mt-10">
+        <h2 className="font-heading text-[26px] font-semibold text-text">{words.childrenTitle}</h2>
+        <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{words.routeChildrenIntro}</p>
+        <p className="mt-2">
+          <a href={`/${school}/transport/children`} className="text-[16px] font-medium text-primary underline underline-offset-4">
+            {words.findChild}
+          </a>
+        </p>
+        <Notice asked={asked} at="children" />
+        <dl className="mt-4 flex flex-wrap gap-x-12 gap-y-3">
+          {TRIPS.map((trip) => {
+            const left = seatsLeft(route.bus, seats, places, trip, today);
+            return (
+              <div key={trip}>
+                <dt className="text-[15px] text-muted">{words.way[trip]}</dt>
+                <dd className={`text-[18px] font-medium ${(left.now.value ?? 0) > 0 ? "text-text" : "text-error"}`}>{words.seatsLeft(left.now.value)}</dd>
+                {left.next.map((span) => (
+                  <dd key={span.from} className="text-[14px] text-muted">
+                    {words.planned(words.seatsLeft(span.value), span.from, span.to)}
+                  </dd>
+                ))}
+              </div>
+            );
+          })}
+        </dl>
+        {riders.length === 0 ? (
+          <p className="mt-4 text-[18px] text-text">{words.noRiders}</p>
+        ) : (
+          <SaveForm action={moveChildren.bind(null, school, route.id)} className="mt-4">
+            <RidersTable school={school} riders={riders} names={children} stops={stops} />
+            <details className="mt-4">
+              <summary className={SUMMARY}>{words.move}</summary>
+              <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{words.moveIntro}</p>
+              <div className="mt-3 flex flex-col items-start gap-4">
+                <StopChoices routes={routes} />
+                <DaysBoxes today={today} id="move" hint={words.placeHint} reasonHint={words.familyReasonHint} />
+                <button type="submit" className={BUTTON}>
+                  {words.move}
+                </button>
+              </div>
+            </details>
+          </SaveForm>
+        )}
+      </section>
     </div>
   );
 }
 
-const timeInWords = (at: string | null) => (at ? clockInWords(at) : words.notUsed);
+/** The children of the route, each with a box to tick for Move, and the stop of each journey, today and as planned. */
+function RidersTable({
+  school,
+  riders,
+  names,
+  stops,
+}: {
+  school: string;
+  riders: readonly Rider[];
+  names: ReadonlyMap<string, ChildHere>;
+  stops: readonly Stop[];
+}) {
+  const stopName = (id: string | null) => stops.find((s) => s.id === id)?.name ?? words.offRoute;
+  return (
+    <table className="w-full border-collapse text-left text-[16px]">
+      <thead className="text-[15px] text-muted">
+        <tr>
+          <td className="w-12" />
+          {[words.child, words.section, ...TRIPS.map((trip) => words.way[trip])].map((head) => (
+            <th key={head} scope="col" className="py-2 pr-6 font-medium">
+              {head}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {riders.map((rider) => {
+          const name = names.get(rider.id)?.name ?? words.unknown;
+          return (
+            <tr key={rider.id} className="border-t border-border align-top">
+              <td className="py-3">
+                <input type="checkbox" name="child" value={rider.id} aria-label={words.tick(name)} className="h-6 w-6 accent-primary" />
+              </td>
+              <th scope="row" className="break-words py-3 pr-6 font-medium">
+                <a href={`/${school}/transport/children/${rider.id}`} className="text-primary underline underline-offset-4">
+                  {name}
+                </a>
+              </th>
+              <td className="py-3 pr-6 text-text">{names.get(rider.id)?.section ?? words.nothing}</td>
+              {TRIPS.map((trip) => {
+                const { now, next } = rider.stops[trip];
+                return (
+                  <td key={trip} className="break-words py-3 pr-6">
+                    <span className={now.value ? "text-text" : "text-muted"}>{now.value ? stopName(now.value) : words.nothing}</span>
+                    {next.map((span) => (
+                      <span key={span.from} className="block text-[14px] text-muted">
+                        {words.planned(stopName(span.value), span.from, span.to)}
+                      </span>
+                    ))}
+                  </td>
+                );
+              })}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
 
-/** The time a box starts with: today's, or the first one planned where the bus does not stop there today. */
-const shown = (time: Ahead<string>) => time.now.value ?? time.next.find((s) => s.value !== null)?.value ?? null;
+const timeInWords = (at: string | null) => (at ? clockInWords(at) : words.notUsed);
 
 function StopRows({ school, routeId, stop, today }: { school: string; routeId: string; stop: Stop; today: string }) {
   const planned = (trip: Trip) => stop.times[trip].next.length > 0;
@@ -178,7 +288,8 @@ function StopRows({ school, routeId, stop, today }: { school: string; routeId: s
               {words.edit}
             </summary>
             <SaveForm action={setStopTimes.bind(null, school, routeId, stop.id)} className="mt-2 flex flex-col items-start gap-3">
-              <TimeBoxes times={{ to_school: shown(stop.times.to_school), to_home: shown(stop.times.to_home) }} keep={kept} hintId={`times-${stop.id}`} />
+              {/* Each box starts with today's time, or the first one planned where the bus does not stop there today. */}
+              <TimeBoxes times={{ to_school: firstOf(stop.times.to_school), to_home: firstOf(stop.times.to_home) }} keep={kept} hintId={`times-${stop.id}`} />
               {kept.length > 0 ? <p className={HINT}>{words.keepTimeHint}</p> : null}
               {TRIPS.some((trip) => planned(trip) && !kept.includes(trip)) ? <p className={HINT}>{words.notBegunHint}</p> : null}
               <DaysBoxes today={today} id={`stop-${stop.id}`} hint={words.timesHint} reasonHint={words.familyReasonHint} fromToday />

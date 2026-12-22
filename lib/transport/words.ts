@@ -74,12 +74,44 @@ export const TRANSPORT_WORDS = {
   timesHint: "Leave Until empty when it is for good. With a last day, the time before it is back by itself the day after. A time you don't touch stays as planned.",
   changeStop: (stop: string) => `Change ${stop}`,
 
+  // The children, each with the stop they board and get off at.
+  childrenTitle: "Children",
+  childrenIntro: "Find a child to put them on a bus, move them to another stop or take them off. Nothing here changes the child's fees.",
+  findChild: "Find child",
+  findHint: "Type part of the name, or the admission number.",
+  find: "Find",
+  noMatch: "No child of the school has that name or number.",
+  moreMatch: "More children match. Type more of the name.",
+  routeChildrenIntro: "Everyone who boards or gets off on this route, today or from a day to come, in the order the bus meets them.",
+  noRiders: "No child rides this route yet.",
+  child: "Child",
+  section: "Section",
+  seatsLeft: (n: number | null) => (n === null ? "No bus" : n <= 0 ? "No seat left" : n === 1 ? "1 seat left" : `${n} seats left`),
+  /** "Sector 21 market at 7:05 am, Rohini Sector 21, Bus 4". */
+  ride: (stop: string, at: string | null, route: string, bus: string) => `${stop}${at ? ` at ${at}` : ""}, ${route}, ${bus}`,
+  /** "Bus 4, Sector 21 market at 7:05 am". */
+  childRide: (bus: string, stop: string, at: string) => `${bus}, ${stop} at ${at}`,
+  noStopNow: "Not on a bus",
+  offRoute: "Not on this route",
+  noChange: "No change",
+  placeTitle: "Stops",
+  placeIntro: "Choose the stop for the way to school, the way home, or both. The bus must have a seat free on every one of those days.",
+  placeHint: "Leave Until empty when it is for good. With a last day, the stop before it holds again by itself the day after.",
+  takeOff: "Take off",
+  takeOffHint: "From is the first day without the bus. Leave Until empty when it is for good. With a last day, the child rides again by itself the day after.",
+  journey: "Journey",
+  bothWays: "Both ways",
+  move: "Move",
+  moveIntro: "Tick children above, then choose their new stop and the days. A child who goes to another route leaves this one the same day. A journey a child doesn't ride on this route stays as it is.",
+  tick: (child: string) => `Move ${child}`,
+
   // What is planned: "Bus 9 from 11 January 2027 to 15 January 2027".
   planned: (what: string, from: string, to: string | null) => (to === from ? `${what} on ${day(from)}` : `${what} from ${day(from)}${to ? ` to ${day(to)}` : ""}`),
   keepTime: "Keep",
   keepTimeOf: (time: string) => `Keep ${time}`,
   keepTimeHint: "To take back a planned change, tick Keep under that time: the time in the box then holds from the first day on.",
   notBegunHint: "To take back a time that has not begun, empty its box.",
+  takeBackChild: "To take back a planned change, save the stop before it again, or take the child off if there was none, from the day the change begins.",
   takeBack: "To take back a planned change, save what stood before again, from the day the change begins.",
 
   // The days of a change, and why.
@@ -156,6 +188,15 @@ export const TRANSPORT_WORDS = {
   stopInUse: "Children use this stop, now or from a coming day. Move them to another stop first.",
   crewBegun: "Someone began this job after that day. Choose a later day.",
   crewNotHere: "They don't work at the school on the first day. Choose another day or another person.",
+  badChild: "Tick the children to move.",
+  notOnRoute: "A ticked child doesn't ride the chosen journey on this route on every one of those days, so nobody was moved. Untick that child, or change them on their own page.",
+  badChildStop: "Choose a stop for the way to school, the way home, or both.",
+  noSeat: "No seat is free on that bus on some of those days. The route's page shows which. Choose other days, or another stop.",
+  placeBegun: "A child began on a bus after that day. Choose a later day.",
+  childNotHere: "A child is not at the school on the first day. Choose another day.",
+  stopNoTime: "The bus doesn't stop there on that journey on some of those days. Choose another stop.",
+  routeNoBus: "No bus runs that route on some of those days. Give the route a bus first.",
+  noPlace: "The child has no bus to be taken off on those days.",
   crewElsewhere: "They have a job on another bus, or the other job on this one, on those days. Take them off it first.",
 } as const;
 
@@ -186,6 +227,15 @@ export const TRANSPORT_ERRORS = {
   crew_begun: TRANSPORT_WORDS.crewBegun,
   crew_not_here: TRANSPORT_WORDS.crewNotHere,
   crew_elsewhere: TRANSPORT_WORDS.crewElsewhere,
+  child: TRANSPORT_WORDS.badChild,
+  not_on_route: TRANSPORT_WORDS.notOnRoute,
+  child_stop: TRANSPORT_WORDS.badChildStop,
+  no_seat: TRANSPORT_WORDS.noSeat,
+  place_begun: TRANSPORT_WORDS.placeBegun,
+  child_not_here: TRANSPORT_WORDS.childNotHere,
+  stop_no_time: TRANSPORT_WORDS.stopNoTime,
+  route_no_bus: TRANSPORT_WORDS.routeNoBus,
+  no_place: TRANSPORT_WORDS.noPlace,
 } as const;
 
 export type TransportError = keyof typeof TRANSPORT_ERRORS;

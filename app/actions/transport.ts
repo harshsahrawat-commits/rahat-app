@@ -4,7 +4,8 @@
  * The Transport pages' saves (docs/transport.md, part 2): whoever keeps
  * transport, and the admin, add, change and remove a bus, a route and a stop,
  * and for good or for some days name a bus's driver and marshal, the bus of a
- * route and the times of a stop. Each runs from a SaveForm
+ * route, the times of a stop, and the stop each child boards and gets off at.
+ * Nothing here changes a fee. Each runs from a SaveForm
  * (components/app/SaveForm.tsx) or a Remove box and answers with the page's
  * address, with ?saved or ?error=<word> (lib/transport/words.ts,
  * TRANSPORT_ERRORS), which the form opens.
@@ -27,6 +28,7 @@
 
 import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
+import { addDays } from "@/lib/calendar/days";
 import { saveMark } from "@/lib/fees/plan-form";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
@@ -36,7 +38,9 @@ import {
   NO_BUS,
   PLACE_NAME_MAX,
   TRIPS,
+  type StopForTrips,
   changeDaysFrom,
+  childStopsFrom,
   isCrewJob,
   nameFrom,
   plateFrom,
@@ -44,7 +48,10 @@ import {
   stopTimesFrom,
   timeFrom,
   timesToChange,
+  tripsFrom,
 } from "@/lib/transport/form";
+import { readPlacesOnRoute } from "@/lib/transport/reads";
+import { placesToMove } from "@/lib/transport/riders";
 import type { TransportError } from "@/lib/transport/words";
 
 type Outcome = { ok: true } | { ok: false; error: TransportError };
@@ -64,6 +71,10 @@ const REFUSALS: Readonly<Record<string, TransportError>> = {
   bus_crew_begun: "crew_begun",
   bus_crew_not_here: "crew_not_here",
   bus_crew_elsewhere: "crew_elsewhere",
+  bus_place_begun: "place_begun",
+  bus_child_not_here: "child_not_here",
+  bus_route_no_bus: "route_no_bus",
+  bus_no_place: "no_place",
 };
 
 function refused(error: { code?: string; hint?: string | null }, what: string): Outcome {
@@ -96,6 +107,7 @@ function answer(slug: string, path: string, outcome: Outcome, at?: string): stri
 
 const busPath = (busId: string) => (isUuid(busId) ? `/buses/${busId}` : "");
 const routePath = (routeId: string) => (isUuid(routeId) ? `/routes/${routeId}` : "");
+const childPath = (studentId: string) => (isUuid(studentId) ? `/children/${studentId}` : "/children");
 
 /** What a change of one row answered: no row means it is not this person's to change, or not there. */
 function changed(got: { data: unknown[] | null; error: { code?: string; hint?: string | null } | null }, what: string): Outcome {
@@ -347,4 +359,60 @@ async function endStop(slug: string, stopId: string): Promise<Outcome> {
     await supabase.from("bus_stops").update({ removed_at: new Date().toISOString() }).eq("id", stopId).eq("school_id", schoolId).select("id"),
     "removing a stop",
   );
+}
+
+// ─── the children, and the stop each boards and gets off at ─────────────────
+
+/** From a day, until a day or for good, gives one child a stop to school, a stop home, or both. */
+export async function placeChild(slug: string, studentId: string, form: FormData): Promise<string> {
+  return answer(slug, childPath(studentId), await savePlaces(slug, [studentId], form));
+}
+
+/** The same for the children ticked on a route's page, all of them or none, each only on the journeys they ride this route (placesToMove). */
+export async function moveChildren(slug: string, routeId: string, form: FormData): Promise<string> {
+  return answer(slug, routePath(routeId), await savePlaces(slug, [...new Set(form.getAll("child"))], form, { onRoute: routeId }), "children");
+}
+
+async function savePlaces(slug: string, children: readonly unknown[], form: FormData, move?: { onRoute: string }): Promise<Outcome> {
+  const me = await who(slug);
+  if (!me.ok) return me;
+  if (children.length === 0) return no("child");
+  if (!children.every(isUuid) || (move && !isUuid(move.onRoute))) return no("try_again");
+  const stops = childStopsFrom({ to_school: form.get("to_school"), to_home: form.get("to_home") });
+  if (!stops) return no("child_stop");
+  const days = daysFrom(form);
+  if ("error" in days) return no(days.error);
+  let places: ({ student: string } & StopForTrips)[] | null = children.flatMap((student) => stops.map((s) => ({ student, ...s })));
+  if (move) {
+    try {
+      places = placesToMove(children, stops, await readPlacesOnRoute(me.actor, move.onRoute, days.p_from), days.p_from, days.p_until ?? null);
+    } catch (error) {
+      console.error("[transport] reading a route's children failed:", error);
+      return no("try_again");
+    }
+    if (!places) return no("not_on_route");
+  }
+  const { error } = await me.actor.supabase.rpc("place_children_on_buses", { p_school: me.actor.schoolId, p_places: places, ...days });
+  // The same refusals as for a bus with fewer seats and a stop with no time, but here it is the children's choice that doesn't fit.
+  if (error?.hint === "bus_full") return no("no_seat");
+  if (error?.hint === "bus_stop_no_time") return no("stop_no_time");
+  return error ? refused(error, "placing children on a bus") : { ok: true };
+}
+
+/** From a day, until a day or for good, takes a child off the bus, one way or both. */
+export async function takeChildOff(slug: string, studentId: string, form: FormData): Promise<string> {
+  return answer(slug, childPath(studentId), await endPlace(slug, studentId, form));
+}
+
+async function endPlace(slug: string, studentId: string, form: FormData): Promise<Outcome> {
+  const me = await who(slug);
+  if (!me.ok) return me;
+  const trips = tripsFrom(form.get("journey"));
+  if (!isUuid(studentId) || !trips) return no("try_again");
+  const days = daysFrom(form);
+  if ("error" in days) return no(days.error);
+  // The page asks for the first day without the bus; the database takes the last day on it.
+  const { p_from, ...rest } = days;
+  const { error } = await me.actor.supabase.rpc("take_child_off_bus", { p_student: studentId, p_trips: trips, p_last: addDays(p_from, -1), ...rest });
+  return error ? refused(error, "taking a child off the bus") : { ok: true };
 }

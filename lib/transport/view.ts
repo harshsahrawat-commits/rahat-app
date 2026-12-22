@@ -107,6 +107,16 @@ export function ahead<V>(spans: readonly Span<V>[], today: string): Ahead<V> {
   return { now, next };
 }
 
+/** What holds on one day from today on; null when nothing does. */
+export function onDay<V>(what: Ahead<V>, day: string): V | null {
+  return [what.now, ...what.next].find((s) => s.from <= day && (s.to === null || s.to >= day))?.value ?? null;
+}
+
+/** What holds first, today or on a day to come; null when nothing ever does. */
+export function firstOf<V>(what: Ahead<V>): V | null {
+  return [what.now, ...what.next].find((s) => s.value !== null)?.value ?? null;
+}
+
 /** A stop with its time on each journey, "07:05" (lib/timetable/times.ts, shortTime), today and as planned. */
 export type Stop = { id: string; name: string; times: Record<Trip, Ahead<string>> };
 
@@ -116,7 +126,7 @@ export type Stop = { id: string; name: string; times: Record<Trip, Ahead<string>
  * stop that is not used yet goes by its first planned time.
  */
 export function stopsInOrder(stops: readonly Stop[]): Stop[] {
-  const first = (stop: Stop, trip: Trip) => [stop.times[trip].now, ...stop.times[trip].next].find((s) => s.value !== null)?.value ?? null;
+  const first = (stop: Stop, trip: Trip) => firstOf(stop.times[trip]);
   const by = (a: string | null, b: string | null) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a.localeCompare(b));
   return [...stops].sort(
     (a, b) =>

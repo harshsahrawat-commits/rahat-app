@@ -21,22 +21,27 @@ const LIST = "page.tsx";
 const BUS = path.join("buses", "[busId]", "page.tsx");
 const ROUTE = path.join("routes", "[routeId]", "page.tsx");
 const CHANGES = path.join("changes", "page.tsx");
-/** The pages something is saved on; Changes is only read. */
-const SAVED = [LIST, BUS, ROUTE];
-const PAGES = [...SAVED, CHANGES];
+const CHILDREN = path.join("children", "page.tsx");
+const CHILD = path.join("children", "[studentId]", "page.tsx");
+/** The pages something is saved on; Changes is only read, and Children only finds a child. */
+const SAVED = [LIST, BUS, ROUTE, CHILD];
+const PAGES = [...SAVED, CHANGES, CHILDREN];
 
 describe("the Transport pages", () => {
   it("open only for whoever keeps transport, and are not found for anyone else", () => {
     expect(src(LIST)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
     expect(src(BUS)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(busId\)\) notFound\(\);/);
     expect(src(CHANGES)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+    expect(src(CHILDREN)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+    expect(src(CHILD)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(studentId\)\) notFound\(\);/);
     expect(src(ROUTE)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(routeId\)\) notFound\(\);/);
     for (const file of PAGES) expect(src(file), file).not.toMatch(/createAdminClient|service_role/);
   });
 
-  it("a bus or a route of another school, or one that was removed, is not found", () => {
-    // readBuses() and readRoutes() read this school's buses and routes in use only.
-    expect(src(ROUTE)).toMatch(/const route = routes\.find\(\(r\) => r\.id === routeId\);\s*if \(!route\) notFound\(\);/);
+  it("a bus, a route or a child of another school, or a bus or a route that was removed, is not found", () => {
+    // readBuses(), readRoutesWithStops() and readChildren() read this school's own only, and buses and routes in use.
+    expect(src(ROUTE)).toMatch(/const found = routes\.find\(\(r\) => r\.route\.id === routeId\);\s*if \(!found\) notFound\(\);/);
+    expect(src(CHILD)).toMatch(/const child = \(await readChildren\(actor, \[studentId\], today\)\)\.get\(studentId\);\s*if \(!child\) notFound\(\);/);
     expect(src(BUS)).toMatch(/const bus = all\.buses\.find\(\(b\) => b\.id === busId\);\s*if \(!bus\) notFound\(\);/);
   });
 
@@ -60,7 +65,7 @@ describe("the Transport pages", () => {
 
   it("how a save went is said at the part of the page it was made in, so a refusal is never out of sight", () => {
     const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", "transport.ts"), "utf8"));
-    const page: Record<string, string> = { crew: BUS, routes: LIST, bus: ROUTE, stops: ROUTE };
+    const page: Record<string, string> = { crew: BUS, routes: LIST, bus: ROUTE, stops: ROUTE, children: ROUTE };
     const parts = new Set([...action.matchAll(/answer\([^\n]*, "([a-z]+)"\)/g)].map((m) => m[1]!));
     expect([...parts].sort()).toEqual(Object.keys(page).sort());
     for (const at of parts) {
@@ -75,6 +80,18 @@ describe("the Transport pages", () => {
     expect(src(LIST)).toContain("href={`/${school}/transport/changes`}");
     expect(src(BUS)).toContain("href={`/${school}/transport/changes?bus=${bus.id}`}");
     expect(src(ROUTE)).toContain("href={`/${school}/transport/changes?route=${route.id}`}");
+  });
+
+  it("the children of a route are ticked and moved in one form, and each opens the page of that child's bus", () => {
+    const route = src(ROUTE);
+    expect(route).toMatch(/<SaveForm action=\{moveChildren\.bind\(null, school, route\.id\)\}[^>]*>\s*<RidersTable /);
+    expect(route).toMatch(/<input type="checkbox" name="child" value=\{rider\.id\} aria-label=\{words\.tick\(name\)\}/);
+    for (const file of [ROUTE, CHILDREN]) expect(src(file), file).toMatch(/href=\{`\/\$\{school\}\/transport\/children\/\$\{(rider|child)\.id\}`\}/);
+  });
+
+  it("check 9: a child's page and a route's say that nothing there changes a fee, and neither touches one", () => {
+    expect(words.childrenIntro).toMatch(/Nothing here changes the child's fees/);
+    for (const file of [...PAGES, "parts.tsx"]) expect(src(file), file).not.toMatch(/fee_|lib\/fees|actions\/fees/);
   });
 
   it("a mistake is said in words, and an address nobody sent says nothing", () => {

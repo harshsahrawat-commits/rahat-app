@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeDaysFrom, dayFrom, isCrewJob, isTrip, nameFrom, plateFrom, seatsFrom, stopTimesFrom, timeFrom, timesToChange } from "./form";
+import { changeDaysFrom, childStopsFrom, dayFrom, isCrewJob, isTrip, nameFrom, plateFrom, seatsFrom, stopTimesFrom, timeFrom, timesToChange, tripsFrom } from "./form";
 
 describe("what the Transport in-charge types", () => {
   it("a bus's name is tidied, and an empty or too long one is refused", () => {
@@ -56,6 +56,31 @@ describe("what the Transport in-charge types", () => {
     expect(changeDaysFrom({ from: "2027-01-11", until: "soon", reason: "" }, today)).toEqual({ error: "until" });
     expect(changeDaysFrom({ from: "2027-01-11", until: "", reason: "x".repeat(200) }, today)).toMatchObject({ reason: "x".repeat(200) });
     expect(changeDaysFrom({ from: "2027-01-11", until: "", reason: "x".repeat(201) }, today)).toEqual({ error: "reason" });
+  });
+});
+
+describe("a child's stops", () => {
+  const MARKET = "00000000-0000-4000-8000-000000000031";
+  const TOWER = "00000000-0000-4000-8000-000000000032";
+
+  it("one stop for both ways is one entry, and a journey left as it is is not sent", () => {
+    expect(childStopsFrom({ to_school: MARKET, to_home: MARKET })).toEqual([{ stop: MARKET, trips: ["to_school", "to_home"] }]);
+    expect(childStopsFrom({ to_school: MARKET, to_home: TOWER })).toEqual([
+      { stop: MARKET, trips: ["to_school"] },
+      { stop: TOWER, trips: ["to_home"] },
+    ]);
+    expect(childStopsFrom({ to_school: "", to_home: TOWER })).toEqual([{ stop: TOWER, trips: ["to_home"] }]);
+  });
+
+  it("no stop chosen, or something that is no stop, is refused", () => {
+    expect(childStopsFrom({ to_school: "", to_home: null })).toBeUndefined();
+    expect(childStopsFrom({ to_school: MARKET, to_home: "the market" })).toBeUndefined();
+  });
+
+  it("a child is taken off the way to school, the way home, or both", () => {
+    expect(tripsFrom("both")).toEqual(["to_school", "to_home"]);
+    expect(tripsFrom("to_home")).toEqual(["to_home"]);
+    expect(tripsFrom("to_market")).toBeUndefined();
   });
 });
 

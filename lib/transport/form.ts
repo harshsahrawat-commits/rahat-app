@@ -12,6 +12,7 @@
  */
 
 import { dayInWords } from "@/lib/school/dates";
+import { isUuid } from "@/lib/school/sessions";
 import { checkTime } from "@/lib/timetable/times";
 
 export const BUS_NAME_MAX = 40;
@@ -121,4 +122,38 @@ export function stopTimesFrom(boxes: Record<Trip, unknown>): StopTimes | undefin
 export function timesToChange(now: StopTimes, typed: StopTimes, keep: readonly Trip[] = []): Partial<StopTimes> | undefined {
   const moved = TRIPS.filter((trip) => typed[trip] !== now[trip] || keep.includes(trip));
   return moved.length ? Object.fromEntries(moved.map((trip) => [trip, typed[trip]])) : undefined;
+}
+
+/** What a child's stop list sends when that journey is left as it is. */
+export const NO_CHANGE = "";
+
+/** A stop with the journeys a child rides from or to it, as place_children_on_buses() takes them. */
+export type StopForTrips = { stop: string; trips: Trip[] };
+
+/**
+ * The stops chosen for a child: one for the way to school, one for the way
+ * home, or both, with a journey left as it is not sent at all. One stop for
+ * both ways is one entry, so the log holds one line for it. Undefined when
+ * neither was chosen, or for anything that is no stop.
+ */
+export function childStopsFrom(boxes: Record<Trip, unknown>): StopForTrips[] | undefined {
+  const chosen: StopForTrips[] = [];
+  for (const trip of TRIPS) {
+    const stop = boxes[trip];
+    if (stop === NO_CHANGE || stop === null || stop === undefined) continue;
+    if (!isUuid(stop)) return undefined;
+    const same = chosen.find((c) => c.stop === stop);
+    if (same) same.trips.push(trip);
+    else chosen.push({ stop, trips: [trip] });
+  }
+  return chosen.length ? chosen : undefined;
+}
+
+/** What the Journey list sends for both ways. */
+export const BOTH_WAYS = "both";
+
+/** The journeys a child is taken off: one of them or both; undefined for anything else. */
+export function tripsFrom(raw: unknown): Trip[] | undefined {
+  if (raw === BOTH_WAYS) return [...TRIPS];
+  return isTrip(raw) ? [raw] : undefined;
 }

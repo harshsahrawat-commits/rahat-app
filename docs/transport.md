@@ -151,7 +151,9 @@ only, and a kind that reaches only its own children cannot hold it.
 |---|---|
 | Transport (`/transport`) | Sees every bus, Bus 4 before Bus 10, with its number plate, its seats, who drives it today, who its marshal is and who has either job next. A bus with nobody on a job today says so in red. Below them, every route with the bus that runs it today, the bus planned after it, and how many stops it has. Adds a bus, or a route with its bus. |
 | One bus (`/transport/buses/[busId]`) | Changes its name, number plate and seats, removes it, and names its driver and marshal: from a day, until a day or for good, with an optional reason. Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself. The routes the bus runs are listed there. |
-| One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). |
+| One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). Below are the seats left on the way to school and on the way home, and every child who rides the route in the order the bus meets them; ticked children move to another stop or route together, all or none, each only on the journeys they ride this route. |
+| Children (`/transport/children`) | Finds a child by name or admission number, with the Students page's own search, and sees the stop, the time, the route and the bus that take them to school and home today. |
+| One child (`/transport/children/[studentId]`) | Sees which bus takes Aarav (6-B) to school and home, today and as planned, in the words his family reads (`child_bus()`). Gives him a stop for one journey or both, or takes him off, from a day, until a day or for good, with an optional reason the family reads. |
 | Changes (`/transport/changes`) | Reads the log (`bus_changes`), newest first, fifty lines a page: who changed what, when, why, for which days, what it was and what it became. What one person saved in one step stands together. Opened from a bus or a route it holds only that one's changes, without the children's own moves. |
 
 - **Who opens them:** whoever `schools_i_keep_transport()` names, the admin
@@ -174,15 +176,25 @@ only, and a kind that reaches only its own children cannot hold it.
 - **A planned change is read from the same dated rows the family is told
   from.** `ahead()` puts them in order for the pages, and one test on a real
   database compares it with `child_bus()` day by day.
+- **Moving many children never adds a ride.** A ticked child moves only on the
+  journeys they ride this route (`placesToMove()`), and a way home on another
+  route stays. When a ticked child rides a chosen journey here on only some of
+  the days, because they are to join or leave, or rides neither, nobody is moved
+  and that child is changed on their own page.
+- **The seats left are counted for each day to come,** from the bus that runs
+  the route that day and the children who ride it (`seatsLeft()`). The database
+  alone gives or refuses a seat, and one test on a real database tries a child
+  on each day and compares the two.
+- **Nothing on these pages changes a fee.**
 - **The person is chosen from the staff list,** those with a bus title first,
   each with the bus they are on. The admin's account is left out, because it is
   nobody's driver (the owner, 3 October 2026).
 
 ## Not built yet
 
-Transport in the side menu; the children on a bus with the seats left and the
-printed Bus list; the bus in the family's app and on the child's page; the late-bus notice to one bus's families; a
-family asking for a stop. Until those pages come, the list shown before a
+Transport in the side menu; the printed Bus list; the bus in the family's app
+and on the child's page; the late-bus notice to one bus's families; a family
+asking for a stop. Until those pages come, the list shown before a
 member of staff's last day is saved does not say that a bus is left without
 its driver or marshal. After those: Driver and Marshal as user types with a
 page of their own, the boarding record, handing a small child over at the
