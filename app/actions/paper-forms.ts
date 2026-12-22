@@ -12,6 +12,11 @@
  * them, records the file as the person's (record_upload()) and the slip on
  * the notice (record_signed_on_paper(), migration 20261223060000), which
  * decides who may and marks the family done.
+ *
+ * A slip recorded beside the wrong child is marked a mistake from the
+ * child's page (markPaperFormMistake(); the coordinator's choice of 22
+ * December 2026, for Harsh to overrule): the database decides who may
+ * (whoever recorded it, or the admin) and whether the family waits again.
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -129,5 +134,33 @@ export async function recordPaperForm(
   revalidatePath(`/${slug}/notices/${input.noticeId.toLowerCase()}`);
   revalidatePath(`/${slug}/your-class`);
   revalidatePath(`/${slug}/students/${input.studentId.toLowerCase()}`);
+  return { ok: true };
+}
+
+/** What the database's refusals of a mistake mark mean to the person. */
+const MISTAKE_REFUSALS: Record<string, string> = {
+  paper_not_yours: w.errors.mistakeNotYours,
+  paper_mistake_marked: w.errors.mistakeAlready,
+};
+
+/**
+ * Marks a slip recorded beside the wrong child a mistake
+ * (mark_paper_form_mistake()): the record stays, and the family waits again
+ * unless another answer of theirs stands.
+ */
+export async function markPaperFormMistake(slug: string, input: { paperId: string; studentId: string }): Promise<{ ok: true } | Failure> {
+  if (!isUuid(input?.paperId) || !isUuid(input?.studentId)) return { ok: false, error: w.errors.mistakeFailed };
+  const g = await signedIn(slug);
+  if (!g.ok) return g;
+  const marked = await g.actor.supabase.rpc("mark_paper_form_mistake", { p_paper: input.paperId.toLowerCase() });
+  if (marked.error) {
+    const said = MISTAKE_REFUSALS[marked.error.hint ?? ""];
+    if (!said) console.error("[paper-forms] marking the slip a mistake failed:", marked.error);
+    return { ok: false, error: said ?? w.errors.mistakeFailed };
+  }
+  // The child's page, every notice's page and "Your Class" show the family again.
+  revalidatePath(`/${slug}/students/${input.studentId.toLowerCase()}`);
+  revalidatePath(`/${slug}/notices`, "layout");
+  revalidatePath(`/${slug}/your-class`);
   return { ok: true };
 }

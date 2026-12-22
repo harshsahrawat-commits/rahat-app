@@ -97,6 +97,7 @@ export default function PaperSlip({ school, noticeId, studentId, name }: { schoo
       <ChoiceGroup
         name={`${id}-answer`}
         legend={w.answer}
+        hint={w.twoAnswers}
         options={[
           { value: "consent", label: w.consent },
           { value: "no_consent", label: w.noConsent },

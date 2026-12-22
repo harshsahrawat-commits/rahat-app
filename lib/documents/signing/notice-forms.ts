@@ -166,6 +166,34 @@ export function consentTally(copies: readonly FamilyConsent[]): { signed: number
   return { signed: consent + noConsent + mixed, consent, noConsent, mixed, started };
 }
 
+/** An ISO time to the microsecond, as Postgres keeps it, so two slips less than a millisecond apart order as the database orders them. */
+function micros(iso: string): number {
+  const fraction = /\.(\d+)/.exec(iso)?.[1] ?? "";
+  return Date.parse(iso) * 1000 + Number(`${fraction}000000`.slice(3, 6));
+}
+
+/** A slip signed in ink as the notice's page reads it (forms_signed_on_paper). */
+export type SlipRow = { id: string; student_id: string; answer: string; recorded_at: string; mistake_marked_at: string | null };
+
+/**
+ * Each child's slip that counts on a notice, as child_forms_signed_on_paper()
+ * picks it (migration 20261223060000): never one marked a mistake (recorded
+ * beside the wrong child), and of the rest the newest, the lower id first
+ * when two were recorded at the same moment. A family whose every slip was
+ * a mistake has none, and waits again.
+ */
+export function standingSlips<T extends SlipRow>(rows: readonly T[]): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const p of rows) {
+    if (p.mistake_marked_at != null) continue;
+    const had = out.get(p.student_id);
+    const at = micros(p.recorded_at);
+    const hadAt = had ? micros(had.recorded_at) : Number.NEGATIVE_INFINITY;
+    if (!had || at > hadAt || (at === hadAt && p.id < had.id)) out.set(p.student_id, p);
+  }
+  return out;
+}
+
 /**
  * The notice's form, its families' signed copies and the slips signed in ink
  * recorded on it (each family's newest, in place of a copy it had begun), as
@@ -187,14 +215,13 @@ export async function readNoticeConsents(
       .select("id, student_id, signatures_needed, completed_at, started_at")
       .eq("notice_id", noticeId)
       .order("started_at", { ascending: true }),
-    // The slips signed in ink recorded on this notice, newest first: a family's newest counts.
+    // The slips signed in ink recorded on this notice; each family's standing one counts (standingSlips()).
     familiesSign
-      ? db.from("forms_signed_on_paper").select("id, student_id, answer, recorded_at").eq("notice_id", noticeId).order("recorded_at", { ascending: false })
+      ? db.from("forms_signed_on_paper").select("id, student_id, answer, recorded_at, mistake_marked_at").eq("notice_id", noticeId)
       : Promise.resolve(null),
   ]);
   const issueRow = readData(issue);
-  const paperOf = new Map<string, { id: string; answer: string; recorded_at: string }>();
-  for (const p of (papers ? readData(papers) : null) ?? []) if (!paperOf.has(p.student_id)) paperOf.set(p.student_id, p);
+  const paperOf = standingSlips((papers ? readData(papers) : null) ?? []);
   // A family recorded on paper is answered by its slip: a copy it had begun on Rahat no longer counts.
   const copyRows = (readData(copies) ?? []).filter((c) => !paperOf.has(c.student_id));
   const base = { issue: issueRow ? { id: issueRow.id, number: issueRow.number, title: issueRow.title } : null, familiesSign };

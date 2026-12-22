@@ -1038,6 +1038,13 @@ export const PAPER_FORM_WORDS = {
   saving: "Saving…",
   cancel: "Cancel",
   saved: (name: string) => `Recorded: ${name}'s family signed the form on paper.`,
+  /** Under the answer: two parents who answered differently on one slip (the coordinator's choice, 22 December 2026). */
+  twoAnswers: "If the parents ticked different answers, choose No consent.",
+  /** On the child's page, beside a slip recorded beside the wrong child: whoever recorded it, or the admin. */
+  mistake: "Mistake",
+  mistakeAria: (title: string) => `Mistake: ${title}`,
+  mistakeSure: "Was this slip recorded for the wrong child? It stays on record, marked a mistake, and can't be unmarked. The family is asked to sign again unless another answer of theirs stands.",
+  mistakeYes: "Mark mistake",
   /** In place of the button, beside a family that signed already and owes only the file the notice also asks for. */
   signedAlready: (on: "rahat" | "paper") => (on === "paper" ? "Signed on paper; file to come" : "Signed on Rahat; file to come"),
   errors: {
@@ -1050,6 +1057,9 @@ export const PAPER_FORM_WORDS = {
     noForm: "This notice has no form to sign any more, or it was withdrawn.",
     signedOnRahat: "This family has already signed the form on Rahat.",
     failed: "Rahat couldn't record the slip. Try again.",
+    mistakeNotYours: "Only whoever recorded this slip, or the admin, can mark it a mistake.",
+    mistakeAlready: "This slip is already marked a mistake.",
+    mistakeFailed: "Rahat couldn't mark the slip. Try again.",
   },
 } as const;
 

@@ -62,6 +62,8 @@ export type SignedCopyRow = {
    * was recorded, and the download is the slip's photo.
    */
   paper?: true;
+  /** On a slip signed in ink: whether the person may mark it recorded beside the wrong child (whoever recorded it, or the admin). */
+  canMarkMistake?: true;
 };
 
 export type ChildDocuments = {

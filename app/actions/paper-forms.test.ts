@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ storage: { from: () => ({ download: mockDownload, createSignedUploadUrl: mockSignedUpload }) } }),
 }));
 
-import { paperSlipLink, recordPaperForm } from "./paper-forms";
+import { markPaperFormMistake, paperSlipLink, recordPaperForm } from "./paper-forms";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -128,5 +128,42 @@ describe("Mrs Sharma records Aarav's trip consent slip, signed in ink", () => {
     expect((await paperSlipLink("sunrise", { type: "image/png", size: 100 })).ok).toBe(false);
     expect(mockDownload).not.toHaveBeenCalled();
     expect(mockSignedUpload).not.toHaveBeenCalled();
+  });
+});
+
+describe("Mrs Sharma marks a slip she recorded beside the wrong child a mistake", () => {
+  const PAPER = id(6);
+  const wrong = { paperId: PAPER, studentId: AARAV };
+
+  it("marks it through the database and refreshes Aarav's page, the notices and Your Class, where his family shows as waiting again", async () => {
+    const db = sharma({ "rpc.mark_paper_form_mistake": { data: null } });
+    expect(await markPaperFormMistake("sunrise", wrong)).toEqual({ ok: true });
+    expect(db.calls).toContainEqual(expect.objectContaining({ table: "rpc.mark_paper_form_mistake", method: "rpc", args: [{ p_paper: PAPER }] }));
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${AARAV}`);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/notices", "layout");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/your-class");
+  });
+
+  it("puts the database's refusals in words: not hers to mark, already marked", async () => {
+    const cases: [string | undefined, string][] = [
+      ["paper_not_yours", W.errors.mistakeNotYours],
+      ["paper_mistake_marked", W.errors.mistakeAlready],
+      [undefined, W.errors.mistakeFailed],
+    ];
+    for (const [hint, words] of cases) {
+      sharma({ "rpc.mark_paper_form_mistake": { error: { message: "refused", hint } } });
+      expect(await markPaperFormMistake("sunrise", wrong)).toEqual({ ok: false, error: words });
+    }
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing of the database for a slip or child that is not a Rahat id, or for someone not signed in as staff", async () => {
+    const db = sharma();
+    expect(await markPaperFormMistake("sunrise", { paperId: "slip-1", studentId: AARAV })).toEqual({ ok: false, error: W.errors.mistakeFailed });
+    expect(await markPaperFormMistake("sunrise", { paperId: PAPER, studentId: "aarav" })).toEqual({ ok: false, error: W.errors.mistakeFailed });
+    expect(rpcs(db)).toEqual([]);
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "not_staff" });
+    expect((await markPaperFormMistake("sunrise", wrong)).ok).toBe(false);
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });

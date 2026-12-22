@@ -20,7 +20,10 @@
  * Below them, the forms the child's family signed (the signing tail's S4c;
  * decision 9): each finished signed copy the person may read, with the
  * family's answers and the day it was signed, to download with Rahat's
- * certificate of completion at its end.
+ * certificate of completion at its end, or the photo of a slip signed in
+ * ink (a80). Whoever recorded a slip, or the admin, may mark one recorded
+ * beside the wrong child a Mistake, once asked to be sure: it leaves the
+ * list, and the family is asked to sign again unless another answer stands.
  *
  * The part is left out when the person may read nothing here (the page
  * decides), so it never says "nothing issued" to someone who simply cannot
@@ -29,9 +32,10 @@
 
 import { useState } from "react";
 import { showIssuedDocumentToFamily } from "@/app/actions/issue";
+import { markPaperFormMistake } from "@/app/actions/paper-forms";
 import Button from "@/components/ui/Button";
 import type { ChildDocument } from "@/lib/documents/child-documents";
-import { CHILD_DOCUMENTS_WORDS as w, CHILD_FAMILY_FILES_WORDS, CHILD_SIGNED_WORDS, FAMILY_SIGNING_WORDS, ISSUE_WORDS } from "@/lib/documents/words";
+import { CHILD_DOCUMENTS_WORDS as w, CHILD_FAMILY_FILES_WORDS, CHILD_SIGNED_WORDS, FAMILY_SIGNING_WORDS, ISSUE_WORDS, PAPER_FORM_WORDS } from "@/lib/documents/words";
 import type { ChildFamilyFile } from "@/lib/documents/signing/family-file-reads";
 import type { SignedCopyRow } from "@/lib/parent/documents";
 import { dayInWords } from "@/lib/school/dates";
@@ -71,6 +75,20 @@ export default function ChildDocuments({
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+
+  // A slip the person is being asked about, and the one being marked.
+  const [wrong, setWrong] = useState<string | null>(null);
+  const markMistake = async (paperId: string) => {
+    setBusy(paperId);
+    setProblem(null);
+    try {
+      const done = await markPaperFormMistake(school, { paperId, studentId });
+      if (!done.ok) setProblem(done.error);
+    } finally {
+      setBusy(null);
+      setWrong(null);
+    }
+  };
 
   const show = async (entry: ChildDocument) => {
     setBusy(entry.id);
@@ -177,15 +195,33 @@ export default function ChildDocuments({
                   ) : null}
                 </div>
                 {copy.paper ? (
-                  // The photo of the slip signed in ink (a80).
-                  <a href={`/api/paper/${copy.id}?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
-                    {CHILD_SIGNED_WORDS.photo}
-                  </a>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* The photo of the slip signed in ink (a80). */}
+                    <a href={`/api/paper/${copy.id}?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
+                      {CHILD_SIGNED_WORDS.photo}
+                    </a>
+                    {copy.canMarkMistake && wrong !== copy.id ? (
+                      <Button type="button" variant="secondary" aria-label={PAPER_FORM_WORDS.mistakeAria(copy.title)} onClick={() => setWrong(copy.id)}>
+                        {PAPER_FORM_WORDS.mistake}
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : (
                   <a href={`/api/signed/${copy.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
                     {CHILD_SIGNED_WORDS.download}
                   </a>
                 )}
+                {wrong === copy.id ? (
+                  <div className="flex basis-full flex-wrap items-center gap-2 border-t border-border pt-2 text-[15px]">
+                    <p className="min-w-0 flex-1 text-text">{PAPER_FORM_WORDS.mistakeSure}</p>
+                    <Button type="button" busy={busy === copy.id} onClick={() => void markMistake(copy.id)}>
+                      {PAPER_FORM_WORDS.mistakeYes}
+                    </Button>
+                    <button type="button" className={QUIET} onClick={() => setWrong(null)}>
+                      {PAPER_FORM_WORDS.cancel}
+                    </button>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

@@ -1,7 +1,8 @@
 /**
  * A family's form signed on paper (should-have a80; Harsh, 22 December 2026,
  * option a; migration 20261223060000): the answers a slip can carry, and
- * which notices offer "Signed on paper" to the signed-in member of staff.
+ * which notices offer "Signed on paper" to the signed-in member of staff,
+ * and which slips they may mark a mistake.
  * The database decides who may record a family's slip
  * (record_signed_on_paper()); paper_form_families() says, for the notices a
  * page shows, which waiting families' answers this person follows and
@@ -46,11 +47,20 @@ export async function paperFormFamilies(db: SupabaseClient<Database>, noticeIds:
 
 /**
  * A child's forms signed on paper (child_forms_signed_on_paper(), the newest
- * for each notice), as rows of "Signed forms": the slip's answer, and when
- * the school recorded it.
+ * standing slip for each notice), as rows of "Signed forms": the slip's
+ * answer, when the school recorded it, and whether this person may mark it
+ * a mistake.
  */
 export function toPaperForms(rows: readonly PaperRpcRow[]): SignedCopyRow[] {
-  return rows.map((r) => ({ id: r.paper_id, number: r.issue_number, title: r.issue_title, completedAt: r.recorded_at, answers: [r.answer], paper: true }));
+  return rows.map((r) => ({
+    id: r.paper_id,
+    number: r.issue_number,
+    title: r.issue_title,
+    completedAt: r.recorded_at,
+    answers: [r.answer],
+    paper: true,
+    ...(r.can_mark_mistake ? { canMarkMistake: true as const } : {}),
+  }));
 }
 
 /** The forms signed on Rahat and on paper together, newest first. */
