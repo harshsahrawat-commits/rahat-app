@@ -27,13 +27,32 @@
 --   would otherwise own the draft of her own letter, which the leaver never
 --   reads while it is written, and issue it herself.
 -- - One maker writes a person's letter at a time (hint
---   documents_letter_being_written): while a letter about Mr Khan waits in
---   someone else's Workspace, not deleted and not yet issued as a printed
---   copy, nobody else makes one, so the admin and Mrs Iyer, who cannot see
---   each other's Workspace, never issue two letters that both stand. A
---   letter in signing, or whose signing was withdrawn, is still being
---   written; a deleted one is not. A maker's own letters are as before: the
+--   documents_letter_being_written): while a letter about Mr Khan is being
+--   written in someone else's Workspace, nobody else makes one, so the admin
+--   and Mrs Iyer, who cannot see each other's Workspace, never issue two
+--   letters that both stand. A maker's own letters are as before: the
 --   admin's page lists them, and the admin could always make another.
+--
+-- A letter about a member of staff is being written
+-- (staff_letter_being_written()) until it is issued as a printed copy, and
+-- only while one of these holds:
+--
+-- - An issue made from it collects signatures and its sender is still on
+--   the staff, so the signing can still complete and issue it, even once the
+--   letter itself is in the Deleted list.
+-- - It is in its owner's Workspace, not deleted, and its owner may still
+--   issue relieving letters: on the staff today and the admin or holding the
+--   tick (relieving_letter_issuer_today(), which asks for the writer what
+--   documents_may_issue_kind() asks for the signed-in person). A letter Mr
+--   Verma left unfinished when his own last day passed, or after the admin
+--   took the tick away from him, stays with him, where nobody else opens,
+--   deletes or takes it over; it no longer stops the admin, or the admin
+--   after her, making Mr Khan's letter (docs/leaving.md, "When the admin
+--   writing it leaves").
+--
+-- restore_document() asks the same: a letter about a member of staff
+-- comes back from the Deleted list only while nobody else is writing one
+-- about them, so a letter deleted for a colleague's cannot return beside it.
 --
 -- staff_letters_being_written(s) tells the makers which letters are being
 -- written and by whom, since nobody reads another person's Workspace: the
@@ -45,11 +64,79 @@
 -- school (admin_holds()), so every letter the deployed app makes is still
 -- made; the deployed app offers "Make letter" to the admin alone, so no
 -- letter about a member of staff sits in anyone else's Workspace to refuse
--- the admin a new one, and the admin is never refused their own.
+-- the admin a new one or the return of a deleted one, and the admin is
+-- never refused their own. restore_document() takes the same argument and
+-- answers as before for every document about nobody.
 --
 -- REVERSE: supabase/reverse/20261223160000_whoever_issues_relieving_letters_makes_them.sql.
 
 set lock_timeout = '10s';
+
+-- Whether a person may issue the school's relieving letters today, asked
+-- about a letter's writer rather than the signed-in person: what
+-- documents_may_issue_kind(s, null, 'letter', true) answers when they ask
+-- it themselves (is_school_staff(), then is_admin() or has_ability() through
+-- holds_ability()'s kind and given abilities, a school-wide taking away
+-- winning). A test compares the two for each way of holding it.
+create function public.relieving_letter_issuer_today(s uuid, p_user uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  with me as (
+    select st.id, st.role, coalesce(k.codes, '{}') as codes
+      from public.staff st
+      left join public.staff_kinds k on k.id = st.kind_id and k.school_id = st.school_id
+     where st.school_id = s and st.user_id = p_user
+       and (st.left_on is null or st.left_on >= (now() at time zone 'Asia/Kolkata')::date)
+  ),
+  ab as (
+    select a.given, a.scope
+      from public.staff_abilities a
+      join me on me.id = a.staff_id
+     where a.school_id = s and a.code = public.documents_issue_code('letter', true)
+       and a.valid_from <= (now() at time zone 'Asia/Kolkata')::date
+       and (a.valid_to is null or a.valid_to >= (now() at time zone 'Asia/Kolkata')::date)
+  )
+  select p_user is not null
+     and exists (select 1 from me where me.role in ('admin', 'principal', 'teacher', 'office', 'counselor', 'custom'))
+     and (
+       exists (select 1 from me where me.role = 'admin')
+       or (not exists (select 1 from ab where not ab.given and ab.scope = 'school')
+           and (exists (select 1 from me where public.documents_issue_code('letter', true) = any(me.codes))
+                or exists (select 1 from ab where ab.given)))
+     );
+$$;
+revoke execute on function public.relieving_letter_issuer_today(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.relieving_letter_issuer_today(uuid, uuid) is
+  'Whether a person may issue the school''s relieving letters today, as documents_may_issue_kind(s, null, ''letter'', true) answers it for them: on the staff today, and the admin or holding documents.issue_relieving by their kind or a given ability not taken away school-wide. Called only by staff_letter_being_written(). Audit F-062, 20261223160000.';
+
+-- Whether a letter about a member of staff is being written, so that nobody
+-- else makes another (see above): not issued as a printed copy, and either
+-- collecting signatures for a sender still on the staff, deleted or not, or
+-- in its owner's Workspace, not deleted, while its owner may still issue
+-- relieving letters.
+create function public.staff_letter_being_written(s uuid, p_document uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.workspace_documents d
+     where d.id = p_document and d.school_id = s and d.staff_id is not null and not d.is_template
+       and not exists (
+         select 1 from public.issued_documents i
+          where i.school_id = s and i.source_document_id = d.id and i.pdf_file_id is not null
+       )
+       and (
+         exists (
+           select 1 from public.issued_documents i
+             join public.document_signings g on g.issue_id = i.id and g.school_id = i.school_id
+            where i.school_id = s and i.source_document_id = d.id
+              and g.completed_at is null and g.withdrawn_at is null
+              and public.signing_staff_today(s, g.sent_by)
+         )
+         or (d.deleted_at is null and public.relieving_letter_issuer_today(s, d.owner_id))
+       )
+  );
+$$;
+revoke execute on function public.staff_letter_being_written(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.staff_letter_being_written(uuid, uuid) is
+  'Whether a letter about a member of staff is being written: not issued as a printed copy, and collecting signatures for a sender still on the staff (deleted or not), or not deleted while its owner may still issue relieving letters (relieving_letter_issuer_today()). Called only by create_staff_letter(), staff_letters_being_written() and restore_document(). Audit F-062, 20261223160000.';
 
 create or replace function public.create_staff_letter(
   p_school_id uuid, p_staff uuid, p_title text, p_body jsonb
@@ -81,11 +168,7 @@ begin
     select 1 from public.workspace_documents d
      where d.school_id = p_school_id and d.staff_id = p_staff
        and d.owner_id <> (select auth.uid())
-       and d.deleted_at is null and not d.is_template
-       and not exists (
-         select 1 from public.issued_documents i
-          where i.school_id = p_school_id and i.source_document_id = d.id and i.pdf_file_id is not null
-       )
+       and public.staff_letter_being_written(p_school_id, d.id)
   ) then
     raise exception 'someone else is already writing a relieving letter about this member of staff'
       using errcode = 'unique_violation', hint = 'documents_letter_being_written';
@@ -120,15 +203,46 @@ language sql stable security definer set search_path = '' as $$
    where public.documents_may_issue_kind(s, null, 'letter', true)
      and d.school_id = s
      and d.staff_id is not null
-     and d.deleted_at is null
-     and not d.is_template
-     and not exists (
-       select 1 from public.issued_documents i
-        where i.school_id = s and i.source_document_id = d.id and i.pdf_file_id is not null
-     )
+     and public.staff_letter_being_written(s, d.id)
+     -- One's own deleted letter, still being signed, is not one to open:
+     -- the leaver's page shows its signing, and its owner may make another.
+     and (d.deleted_at is null or d.owner_id <> (select auth.uid()))
    order by d.created_at desc;
 $$;
 revoke execute on function public.staff_letters_being_written(uuid) from public, anon;
 grant execute on function public.staff_letters_being_written(uuid) to authenticated;
 comment on function public.staff_letters_being_written(uuid) is
-  'For whoever issues the school''s relieving letters: each letter about a member of staff being written (in a Workspace, not deleted, not issued as a printed copy), newest first, with whose Workspace it is in and whether that is the asker''s own. Nothing for anyone else. Audit F-062, 20261223160000.';
+  'For whoever issues the school''s relieving letters: each letter about a member of staff being written (staff_letter_being_written(); one''s own only when not deleted), newest first, with whose Workspace it is in and whether that is the asker''s own. Nothing for anyone else. Audit F-062, 20261223160000.';
+
+-- The owner restores a document from the Deleted list, as 20261101200000
+-- made it; a letter about a member of staff only while nobody else is
+-- writing one about them (see above).
+create or replace function public.restore_document(p_document uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v public.workspace_documents%rowtype := public.documents_for_change(p_document, 'deleted');
+begin
+  if v.owner_id <> (select auth.uid()) then
+    raise exception 'only the owner restores a document'
+      using errcode = 'insufficient_privilege', hint = 'documents_no_access';
+  end if;
+  if v.staff_id is not null and not v.is_template then
+    -- As create_staff_letter(): a maker pressing Make letter meanwhile waits, then sees this one back.
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('create_staff_letter ' || v.staff_id::text, 0));
+    if exists (
+      select 1 from public.workspace_documents d
+       where d.school_id = v.school_id and d.staff_id = v.staff_id and d.id <> v.id
+         and d.owner_id <> (select auth.uid())
+         and public.staff_letter_being_written(v.school_id, d.id)
+    ) then
+      raise exception 'someone else is now writing a relieving letter about this member of staff'
+        using errcode = 'unique_violation', hint = 'documents_letter_being_written';
+    end if;
+  end if;
+  update public.workspace_documents d set deleted_at = null, deleted_by = null where d.id = v.id;
+end;
+$$;
+revoke execute on function public.restore_document(uuid) from public, anon;
+grant execute on function public.restore_document(uuid) to authenticated;
+comment on function public.restore_document(uuid) is
+  'The owner restores a document from the Deleted list; a letter about a member of staff only while nobody else is writing one about them (staff_letter_being_written(), audit F-062, 20261223160000).';

@@ -26,8 +26,10 @@ export type LetterState = "issued" | "signing" | "withdrawn";
 /** A relieving letter on the leaver's page: those being written, and each issue, newest first. */
 export type RelievingLettersView = {
   writing: { id: string; title: string }[];
-  /** Whoever else is writing a letter about them, in a Workspace the admin cannot open (staff_letters_being_written(), audit F-062; "" when their name is not saved). */
+  /** Whoever else is writing a letter about them (staff_letters_being_written(), audit F-062; "" when their name is not saved), so the admin is not offered a Make letter the database refuses. */
   writtenBy: string | null;
+  /** Whether that letter is one they shared with the admin, listed under writing to open (#1573 review). */
+  writerShared: boolean;
   issued: { id: string; number: string; title: string; issuedOn: string; state: LetterState; replacedBy: string | null }[];
 };
 
@@ -83,10 +85,13 @@ export async function readRelievingLetters(db: Db, schoolId: string, staffId: st
   };
   const open = (writing ?? []).filter((d) => !issuedFrom.has(d.id));
   const opens = new Set(open.map((d) => d.id));
+  // Someone else's letter, whether or not they shared it with the admin: either way Make letter is refused (#1573 review).
+  const theirs = (beingWritten ?? []).filter((r) => r.staff_id === staffId && !r.mine);
   return {
     // A letter once issued is no longer being written; a correction starts from its issued copy.
     writing: open.map((d) => ({ id: d.id, title: d.title })),
-    writtenBy: (beingWritten ?? []).find((r) => r.staff_id === staffId && !opens.has(r.document_id))?.writer ?? null,
+    writtenBy: theirs[0]?.writer ?? null,
+    writerShared: theirs.some((r) => opens.has(r.document_id)),
     issued: issues.flatMap((i) => {
       const state = stateOf(i);
       return state ? [{ id: i.id, number: i.number, title: i.title, issuedOn: i.issued_on, state, replacedBy: replacedBy.get(i.id) ?? null }] : [];
