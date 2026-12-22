@@ -134,7 +134,7 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
   });
 });
 
-test("20. A family keeps a child's health right: Pooja adds Aarav's inhaler to his regular medicines, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
+test("21. A family keeps a child's health right: Pooja adds Aarav's inhaler to his regular medicines, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
   // His medicines, not his allergies: journey 16 reads Aarav's allergies in the emergency box as the sample school has them.
   const medicines = "Inhaler before games";
