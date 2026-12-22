@@ -465,7 +465,10 @@ describe("a name the speech service spelt a little differently (#1550)", () => {
       { studentId: "sauvik", name: "Sauvik Das", rollNo: "2" },
     ]);
     expect(read("Savik 36")).toEqual(["several 36"]);
-    expect(read("Souvik 36, Sauvik 30")).toEqual(["souvik 36", "sauvik 30"]);
+    // Souvik and Sauvik are one name sounding the same, whose spelling the speech service chose: said in full, each
+    // still asks (the coordinator, 22 December 2026: two spellings of one sound in a Section are always asked).
+    expect(read("Souvik 36, Sauvik 30")).toEqual(["several 36", "several 30"]);
+    expect(read("Souvik Banerjee 36, Sauvik Das 30")).toEqual(["souvik 36", "sauvik 30"]);
   });
 
   it("never gives a different name's mark to the one child whose name is close to it", () => {
@@ -520,6 +523,13 @@ describe("a name the speech service spelt a little differently (#1550)", () => {
     const withoutRoll23 = TRIAL_SHEET.filter((c) => c.rollNo !== "23");
     expect(on(withoutRoll23)("Roll 23 has 40")).toEqual(["none 40"]);
     expect(on(withoutRoll23)("Roll 231 has 40")).toEqual(["none 40"]);
+  });
+
+  // Round 2 of the review of #1586: another child's name, said by mistake, is asked about even when only one child is
+  // a slip from it, and so is a name said twice when the second word names nobody here.
+  it("asks about Harpreet when only Gurpreet is on the sheet, and about 'Rohit, Mohit' when only Rohit is", () => {
+    expect(on([{ studentId: "gurpreet", name: "Gurpreet Kaur", rollNo: "1" }])("Harpreet 40")).toEqual(["several 40"]);
+    expect(on([{ studentId: "rohit", name: "Rohit Sharma", rollNo: "1" }])("Rohit, Mohit 40")).toEqual(["none 40"]);
   });
 
   it("drops a name said twice only when the first word fits no other child", () => {
