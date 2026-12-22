@@ -468,6 +468,7 @@ export default function IssuePanel({
               />
               {rows.length > (iSign ? 0 : 1) ? (
                 <div>
+                  {/* delete-confirm-allow: takes an unsaved signer row off the form; nothing saved is deleted. */}
                   <TextButton type="button" onClick={() => setRows((all) => all.filter((x) => x.key !== row.key))}>
                     {sw.remove}
                   </TextButton>

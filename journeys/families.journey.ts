@@ -229,10 +229,12 @@ test("23. A family keeps its own contact email: Pooja sets her work email on Aar
   await step("Finish: she removes the contact email, is asked once more, and Rahat emails the address she signs in with again", async () => {
     await pooja.goto("/parent");
     await contact.getByRole("button", { name: "Remove" }).click();
-    // Every removal asks once more first (Harsh, 22 December 2026).
-    await expect(contact.getByText(`Remove ${work}? Rahat will email the address you sign in with instead.`)).toBeVisible();
+    // Every delete asks first, in the owner's words (Harsh, 22 December 2026).
+    await expect(
+      contact.getByText(`You are about to delete the contact email ${work}. Rahat will email the address you sign in with instead. Do you still want to delete it?`),
+    ).toBeVisible();
     const since = Date.now() - 2_000;
-    await contact.getByRole("button", { name: "Remove" }).click();
+    await contact.getByRole("button", { name: "Delete" }).click();
     await expect(contact.getByText("None: Rahat emails the address you sign in with.")).toBeVisible();
     await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was removed", since);
     await mailTo(work, "This is no longer your contact email at Dev School (local only)", since);

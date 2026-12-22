@@ -31,9 +31,16 @@ test("12. An attendance rule finds a child below it: Anita sets Class IV's least
   });
 
   // Anita sees whether Rahat's clock is running on School set-up (should-have a13, docs/memory.md section 8): one
-  // of four states, and "Tell Rahat" whenever it is not running well, since she cannot restart it herself.
-  await step("Step 1a: Anita's School set-up says how Rahat's clock is doing, with Tell Rahat unless it is running", async () => {
+  // of four states, and "Tell Rahat" whenever it is not running well, since she cannot restart it herself. Its
+  // areas sit under five headings, Leave beside Staff as step 7 (audit F-254, arranged 22 December 2026).
+  await step("Step 1a: Anita's School set-up shows its areas under five headings and says how Rahat's clock is doing, with Tell Rahat unless it is running", async () => {
     await anita.goto(`${SCHOOL}/admin`);
+    for (const group of ["School year", "Classes", "Your staff", "Teaching", "Your school"]) {
+      await expect(anita.getByRole("region", { name: group, exact: true }), group).toBeVisible();
+    }
+    const leave = anita.getByRole("region", { name: "Your staff", exact: true }).getByRole("link", { name: /Leave/ });
+    await expect(leave).toContainText("Step 7");
+    await expect(leave).toHaveAttribute("href", `${SCHOOL}/admin/leave`);
     const clock = anita.getByRole("region", { name: "Rahat's clock" });
     await expect(clock.getByText(/^(Running|Behind|Stopped|Not started yet)\b/)).toBeVisible();
     if (!(await clock.getByText(/^Running\./).isVisible())) {
