@@ -49,7 +49,8 @@ import { readChildCollect } from "@/lib/early-collection/read";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
 import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines, moveCopy } from "./copy";
 import MoveSection from "./MoveSection";
-import { readSectionMove } from "@/lib/school/section-move";
+import PlannedMove from "./PlannedMove";
+import { calledOffReason, readSectionMove } from "@/lib/school/section-move";
 import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
@@ -148,8 +149,11 @@ export const metadata = { title: "Student — Rahat" };
  * Moving to another Section (docs/build-plan.md, 4.1): whoever places
  * children in the child's Section and another of the Class this school year
  * (the Section allotment teacher for the Class, or the admin; never the
- * office by default) moves the child from a day (MoveSection.tsx). A move
- * recorded ahead shows under the child's Section for everyone.
+ * office by default) moves the child from today or plans the move for a later
+ * day (MoveSection.tsx), and may call a waiting plan off (PlannedMove.tsx). A
+ * move recorded ahead or planned shows under the child's Section for every
+ * member of staff, with any reason Rahat could not make it yet, and a plan
+ * called off says so for 30 days.
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -470,10 +474,17 @@ export default async function StudentRecordPage({
   const leaves = childLeaves ?? [];
   const recordsLeave = mayRecordLeave === true && !student.archived_at;
   const leaveShown = recordsLeave || leaves.length > 0;
-  // Moving the child to another Section of the Class (lib/school/section-move.ts): a move recorded ahead for
-  // everyone, and the form for whoever places children in both Sections (the Section allotment teacher, the admin).
-  const { pending: movePending, move } = await readSectionMove(supabase, {
+  // Moving the child to another Section of the Class (lib/school/section-move.ts): a move recorded ahead or planned
+  // for everyone, and the form or "Call off" for whoever places children in both Sections (the Section allotment
+  // teacher, the admin).
+  const {
+    pending: movePending,
+    plan: movePlan,
+    calledOff: moveCalledOff,
+    move,
+  } = await readSectionMove(supabase, {
     schoolId,
+    studentId,
     place: placeNow
       ? {
           id: placeNow.id,
@@ -570,9 +581,15 @@ export default async function StudentRecordPage({
           <div>
             <dt className="text-muted text-[15px]">{`${terms.Class} and ${terms.Section}`}</dt>
             <dd className="mt-0.5 text-text text-[18px]">{section ?? `Not in a ${terms.Section} today`}</dd>
-            {movePending ? (
+            {movePending ?? movePlan ? (
               <dd className="mt-0.5 text-muted text-[15px]">
-                {moveCopy(terms).pending(movePending.toLabel, dayWithWeekday(movePending.firstDay) ?? movePending.firstDay)}
+                {moveCopy(terms).pending((movePending ?? movePlan)!.toLabel, dayWithWeekday((movePending ?? movePlan)!.firstDay) ?? (movePending ?? movePlan)!.firstDay)}
+              </dd>
+            ) : null}
+            {movePlan?.refusal && section ? <dd className="mt-0.5 max-w-[40ch] text-muted text-[15px]">{moveCopy(terms).notYet(movePlan.refusal, section)}</dd> : null}
+            {moveCalledOff ? (
+              <dd className="mt-0.5 max-w-[40ch] text-muted text-[15px]">
+                {moveCopy(terms).calledOff(moveCalledOff.toLabel, dayWithWeekday(moveCalledOff.firstDay) ?? moveCalledOff.firstDay, calledOffReason(moveCalledOff.reason, Boolean(leaving?.leftOn)))}
               </dd>
             ) : null}
           </div>
@@ -759,7 +776,10 @@ export default async function StudentRecordPage({
           <ChildLeaves school={school} studentId={studentId} first={first} today={today} leaves={leaves} mayRecord={recordsLeave} ownChild={ownChild === true} />
         ) : null}
 
-        {move ? <MoveSection school={school} studentId={studentId} first={first} move={move} terms={terms} /> : null}
+        {move ? <MoveSection school={school} studentId={studentId} first={first} move={move} today={today} terms={terms} /> : null}
+        {movePlan?.mayCallOff && section ? (
+          <PlannedMove school={school} studentId={studentId} first={first} fromLabel={section} plan={movePlan} terms={terms} />
+        ) : null}
 
         {collectShown && childCollect ? (
           <ChildEarlyCollection school={school} studentId={studentId} first={first} today={today} collect={childCollect} />

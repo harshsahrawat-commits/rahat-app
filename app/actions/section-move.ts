@@ -3,13 +3,17 @@
 /**
  * Moving a child to another Section of their Class mid-year, from the child's
  * record (docs/build-plan.md, 4.1; lib/school/section-move.ts): the new
- * Section, the first day there and, if given, a roll number. move_student()
- * runs as the person, so the table rule on places decides who may: whoever
- * holds pupils.place for both Sections (the Section allotment teacher for
- * the Class, or the admin; the owner, 3 October 2026, audit F-172 (a)). The
- * old place ends the day before, marked as a Section change, the new one
- * begins, the ledger records it, and the child's groups follow (#1001).
- * Nothing is deleted. The school comes from the address (#34).
+ * Section, the first day there and, if given, a roll number. From today,
+ * move_student() runs as the person, so the table rule on places decides who
+ * may: whoever holds pupils.place for both Sections (the Section allotment
+ * teacher for the Class, or the admin; the owner, 3 October 2026, audit F-172
+ * (a)). The old place ends the day before, marked as a Section change, the
+ * new one begins, the ledger records it, and the child's groups follow
+ * (#1001). For a later day, plan_section_move() saves a plan instead, which
+ * asks the same of the person, and Rahat makes the move at five past
+ * midnight in India on its day (migration 20261222215000); the same people
+ * may call a waiting plan off (callOffMove). Nothing is deleted. The school
+ * comes from the address (#34).
  */
 
 import { revalidatePath } from "next/cache";
@@ -36,19 +40,31 @@ function refusal(error: DbError): string {
   if (error.hint === "place_would_strand_attendance") return words.attendanceAfter;
   if (error.hint === "membership_would_strand_marks") return words.marksAfter;
   if (error.hint === "membership_has_undated_marks") return words.marksUndated;
+  // A plan's own refusals (plan_section_move(), call_off_section_move()).
+  if (error.hint === "move_same_class") return words.sameClass;
+  if (error.hint === "not_admitted") return words.notPlaced;
+  if (error.hint === "roll_no_too_long") return words.rollTooLong;
+  // The later day became today while the form was open: a plan needs a later day, and only Rahat moves from one.
+  if (error.hint === "move_plan_day" || error.hint === "move_ahead_is_planned") return words.dayTurned;
+  if (error.hint === "move_plan_settled") return words.settled;
+  // Someone planned a move for the child while the form was open: it is called off before the child moves.
+  if (error.hint === "move_is_planned") return words.planned;
   if (error.code === "42501") return words.notAllowed;
-  console.error("[section-move] move_student failed:", error);
+  console.error("[section-move] the move or its plan failed:", error);
   return words.tryAgain;
 }
 
 export async function moveToSection(
   slug: string,
-  input: { studentId: string; toSectionId: string; firstDay: string; rollNo: string },
+  /** `plan` is true when the screen offered to plan the move ("Plan move") rather than make it. */
+  input: { studentId: string; toSectionId: string; firstDay: string; rollNo: string; plan?: boolean },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isUuid(input?.studentId)) return { ok: false, error: words.notPlaced };
   const today = todayInIndia();
   const problem = moveProblem({ firstDay: input.firstDay, toSectionId: input.toSectionId, rollNo: input.rollNo }, today);
   if (problem) return { ok: false, error: words[problem] };
+  // The day planned for became today while the form was open: never make at once a move the screen called a plan.
+  if (input.plan && input.firstDay <= today) return { ok: false, error: words.dayTurned };
   const gate = await staffForAction(slug);
   if (!gate.ok) return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "try_again" ? words.tryAgain : words.notAllowed };
   if (!can(gate.actor, "pupils.place")) return { ok: false, error: words.notAllowed };
@@ -97,13 +113,39 @@ export async function moveToSection(
   if (!scope?.includes(place.section_id) || !scope.includes(to.id)) return { ok: false, error: words.notAllowed };
 
   const rollNo = cleanRollNo(input.rollNo);
-  const { error } = await supabase.rpc("move_student", {
-    p_enrollment_id: place.id,
-    p_to_section_id: to.id,
-    p_on: input.firstDay,
-    ...(rollNo ? { p_roll_no: rollNo } : {}),
-  });
+  const args = { p_enrollment_id: place.id, p_to_section_id: to.id, p_on: input.firstDay, ...(rollNo ? { p_roll_no: rollNo } : {}) };
+  // The form is not offered while a plan waits, so one found here was saved after the page opened: keep it.
+  if (input.firstDay > today) {
+    const waiting = await supabase
+      .from("section_move_plans")
+      .select("id")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .eq("status", "waiting")
+      .maybeSingle();
+    if (waiting.error) return { ok: false, error: refusal(waiting.error) };
+    if (waiting.data) return { ok: false, error: words.planned };
+  }
+  // From today the move is made now; for a later day it is planned, and Rahat makes it on its day.
+  const { error } = input.firstDay > today ? await supabase.rpc("plan_section_move", args) : await supabase.rpc("move_student", args);
   if (error) return { ok: false, error: refusal(error) };
   revalidatePath(`/${slug}/students/${studentId}`);
+  return { ok: true };
+}
+
+/**
+ * Calling off a move planned for a later day, before Rahat makes it. The
+ * database decides who may (call_off_section_move(): whoever places children
+ * in both Sections, as for planning it) and refuses a plan already made or
+ * called off. The child stays where they are; the plan is kept, called off.
+ */
+export async function callOffMove(slug: string, input: { studentId: string; planId: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isUuid(input?.studentId) || !isUuid(input?.planId)) return { ok: false, error: words.settled };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "try_again" ? words.tryAgain : words.notAllowed };
+  if (!can(gate.actor, "pupils.place")) return { ok: false, error: words.notAllowed };
+  const { error } = await gate.actor.supabase.rpc("call_off_section_move", { p_plan_id: input.planId.toLowerCase() });
+  if (error) return { ok: false, error: refusal(error) };
+  revalidatePath(`/${slug}/students/${input.studentId.toLowerCase()}`);
   return { ok: true };
 }

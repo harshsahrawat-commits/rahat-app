@@ -99749,27 +99749,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:194",
+     "at": "app/[school]/students/[studentId]/page.tsx:198",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:196",
+     "at": "app/[school]/students/[studentId]/page.tsx:200",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:208",
+     "at": "app/[school]/students/[studentId]/page.tsx:212",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:195",
+     "at": "app/[school]/students/[studentId]/page.tsx:199",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:210",
+     "at": "app/[school]/students/[studentId]/page.tsx:214",
      "from": "screen"
     },
     {
@@ -100136,7 +100136,7 @@
     },
     {
      "action": "section-move.moveToSection",
-     "at": "app/[school]/students/[studentId]/MoveSection.tsx:20",
+     "at": "app/[school]/students/[studentId]/MoveSection.tsx:22",
      "from": "screen"
     },
     {
@@ -100147,6 +100147,11 @@
     {
      "action": "parent-sign-in.changeParentSignIn",
      "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:29",
+     "from": "screen"
+    },
+    {
+     "action": "section-move.callOffMove",
+     "at": "app/[school]/students/[studentId]/PlannedMove.tsx:14",
      "from": "screen"
     },
     {
