@@ -178,8 +178,10 @@ export function timetableToAdd(given: Sheets, bell: unknown, held: TimetableHeld
   const leftOut = sheets.flatMap(({ title, proposal }) =>
     (proposal.leftOut ?? []).flatMap((l) => {
       const section = l.section === null ? undefined : sectionOf(l.section);
+      // On one sheet "1" and "P1" are one period, called as its lessons call it.
+      const period = proposal.periods.find((p) => l.period !== null && periodKey(p) === periodKey(l.period)) ?? l.period;
       // An empty line of a printed sheet says neither subject nor teacher, and counts for nothing.
-      return section && (l.subject !== null || l.teacher !== null) ? [{ title, section, day: l.day, period: l.period, subject: l.subject === null ? null : subjectName(l.subject) }] : [];
+      return section && (l.subject !== null || l.teacher !== null) ? [{ title, section, day: l.day, period, subject: l.subject === null ? null : subjectName(l.subject) }] : [];
     }),
   );
 
@@ -191,33 +193,52 @@ export function timetableToAdd(given: Sheets, bell: unknown, held: TimetableHeld
     sheetOf.set(section.id, title);
   }
 
-  const periodsOnSheet = new Map(sheets.flatMap((s) => s.proposal.periods.map((p) => [periodKey(p), p] as const)));
-  const allPeriods = new Set([...periodsOnSheet.keys(), ...sheets.flatMap((s) => (s.proposal.leftOut ?? []).map((l) => periodKey(l.period ?? "")))]);
-  const times = bellTimes(bell, allPeriods);
+  // The periods as the sheets write them: those with a lesson, and those only a row the reading left out names.
+  const written = new Set(sheets.flatMap((s) => s.proposal.periods));
+  const writtenLeftOut = sheets.flatMap((s) => (s.proposal.leftOut ?? []).flatMap((l) => l.period ?? []));
+  const onSheets = new Set([...written, ...writtenLeftOut].map(periodKey));
+  const times = bellTimes(bell, onSheets);
   if (typeof times === "string") return { ok: false, why: times };
 
-  // Each period by its name, the sheet's or the bell times'; then as "1", "P1" and "Period 1" are one, where the school
-  // has one such period; and only then is a bare "1" the school's one period with that number, such as Lesson 1. A
-  // period the sheets name as well, such as Activity 1, is that only where the bell times ring the two together.
-  const inSchool = (key: string, onSheet: string, time: BellTime | undefined): TimetableHeld["periods"][number] | undefined => {
+  // The school's period a sheet means: by its name there, or the bell times' name for it. "1" can also be the school's P1,
+  // Period 1 or Lesson 1: the one the bell times ring it with; else the one P1 or Period 1; else the one period with that
+  // number, unless the sheets name that one as well, such as Activity 1. Undefined where it could be more than one.
+  const inSchool = (words: string): TimetableHeld["periods"][number] | undefined => {
+    const key = periodKey(words);
+    const time = times.get(key);
+    const only = (found: TimetableHeld["periods"]) => (found.length === 1 ? found[0] : undefined);
     const called = (name: string) => held.periods.find((p) => nameKey(p.name) === nameKey(name));
-    const alike = held.periods.filter((p) => periodKey(p.name) === key);
-    const ringsWith = (p: { startsAt: string; endsAt: string }) => time !== undefined && shortTime(p.startsAt) === time.startsAt && shortTime(p.endsAt) === time.endsAt;
-    const byNumber = periodFinder(held.periods.filter((p) => !allPeriods.has(periodKey(p.name)) || ringsWith(p)));
-    return called(onSheet) ?? (time && called(time.name)) ?? (alike.length === 1 ? alike[0] : byNumber(onSheet));
+    const couldBe = held.periods.filter((p) => periodFinder([p])(words));
+    // Lesson 1 rings when the bell times say it does, and otherwise when the school has it.
+    const ringsWith = (p: TimetableHeld["periods"][number]) => {
+      const other = (periodKey(p.name) !== key && times.get(periodKey(p.name))) || p;
+      return time !== undefined && shortTime(other.startsAt) === time.startsAt && shortTime(other.endsAt) === time.endsAt;
+    };
+    const byNumber = only(couldBe);
+    return (
+      called(words) ??
+      (time && called(time.name)) ??
+      only(couldBe.filter(ringsWith)) ??
+      only(couldBe.filter((p) => periodKey(p.name) === key)) ??
+      (byNumber && !onSheets.has(periodKey(byNumber.name)) ? byNumber : undefined)
+    );
   };
   const newPeriods: WeekToAdd["periods"] = [];
   const periodName = new Map<string, string>();
-  const untimed: string[] = [];
-  for (const [key, onSheet] of periodsOnSheet) {
+  const untimed = new Map<string, string>();
+  for (const words of new Set([...written, ...writtenLeftOut])) {
+    const key = periodKey(words);
     const time = times.get(key);
-    const has = inSchool(key, onSheet, time);
-    if (!has && !time) untimed.push(onSheet);
-    else periodName.set(key, (has ?? time)!.name);
-    if (!has && time) newPeriods.push({ id: `new:period|${key}`, ...time });
+    const has = inSchool(words);
+    const is = has ?? time;
+    if (is) periodName.set(words, is.name);
+    // A period with no lesson is not added, and needs no bell time.
+    if (has || !written.has(words)) continue;
+    if (!time) untimed.set(key, words);
+    else if (!newPeriods.some((p) => p.id === `new:period|${key}`)) newPeriods.push({ id: `new:period|${key}`, ...time });
   }
-  if (untimed.length > 0) return { ok: false, why: TIMETABLE_WORDS.bellNeeded(untimed) };
-  const cells = (l: ProposedLesson) => [String(l.day), periodName.get(periodKey(l.period))!, l.section, l.subject, l.teacher, l.room ?? ""];
+  if (untimed.size > 0) return { ok: false, why: TIMETABLE_WORDS.bellNeeded([...untimed.values()]) };
+  const cells = (l: ProposedLesson) => [String(l.day), periodName.get(l.period)!, l.section, l.subject, l.teacher, l.room ?? ""];
   const table = [UPLOAD_COLUMNS.map((c) => words.columns[c]), ...lines.map((l) => cells(l.lesson))];
 
   // What else the school does not have yet, found by reading the sheet: a name it cannot match is added, and the sheet read again.
@@ -294,7 +315,7 @@ export function timetableToAdd(given: Sheets, bell: unknown, held: TimetableHeld
   }
 
   /** When a row is: its period, by the name it has in Rahat where the sheets write it two ways, and its day. */
-  const when = (day: number | null, period: string | null) => (day === null || period === null ? null : `${periodName.get(periodKey(period)) ?? periodKey(period)}|${day}`);
+  const when = (day: number | null, period: string | null) => (day === null || period === null ? null : `${periodName.get(period) ?? periodKey(period)}|${day}`);
   // Every row that says a Section: those the matched lessons came from, and those the reading left out, which are no lesson.
   const groupById = new Map(groups().map((g) => [g.id, g] as const));
   const lessonsRead = reading.sheet;
@@ -407,14 +428,17 @@ export function timetableToAdd(given: Sheets, bell: unknown, held: TimetableHeld
     }
   }
 
-  // A period the school has keeps its times.
+  // A period the school has keeps its times. One bell time can be of two, the school's P1 and its Period 1; and two of one.
+  const otherTimes = new Set<string>();
   for (const [key, time] of times) {
-    const id = lessons.find((l) => periodKey(lineOf(l.row).lesson.period) === key)?.periodId;
-    const has = held.periods.find((p) => p.id === id);
-    if (has && (shortTime(has.startsAt) !== time.startsAt || shortTime(has.endsAt) !== time.endsAt)) {
-      notes.push(TIMETABLE_WORDS.otherTimes(has.name, `${shortTime(has.startsAt)} to ${shortTime(has.endsAt)}`, `${time.startsAt} to ${time.endsAt}`));
+    for (const id of new Set(lessons.filter((l) => periodKey(lineOf(l.row).lesson.period) === key).map((l) => l.periodId))) {
+      const has = held.periods.find((p) => p.id === id);
+      if (has && (shortTime(has.startsAt) !== time.startsAt || shortTime(has.endsAt) !== time.endsAt)) {
+        otherTimes.add(TIMETABLE_WORDS.otherTimes(has.name, `${shortTime(has.startsAt)} to ${shortTime(has.endsAt)}`, `${time.startsAt} to ${time.endsAt}`));
+      }
     }
   }
+  notes.push(...otherTimes);
 
   return {
     ok: true,
