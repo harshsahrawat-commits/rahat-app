@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentProps } from "react";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { DELETE_WORDS } from "@/components/app/delete-words";
@@ -95,17 +95,25 @@ export default function DetailsSection({
   const { reread } = useParentLists();
 
   const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
+  // The newest read asked for. An older one that answers later is dropped, so it never puts an old value back (#1758).
+  const newest = useRef(0);
   useEffect(() => {
-    let live = true;
+    const turn = ++newest.current;
     setResult(null);
     setEditing(null);
     void read().then((next) => {
-      if (live) setResult(next);
+      if (turn === newest.current) setResult(next);
     });
     return () => {
-      live = false;
+      newest.current++;
     };
   }, [read]);
+  /** Reads the page again after a change. A failed second read keeps what is on screen. */
+  const readAgain = async () => {
+    const turn = ++newest.current;
+    const next = await read();
+    if (next.ok && turn === newest.current) setResult(next);
+  };
 
   return (
     <section id="details" aria-labelledby="details-heading" className="scroll-mt-6">
@@ -134,54 +142,50 @@ export default function DetailsSection({
             who={who}
             showAll={showAll}
             onShowAll={() => setShowAll(true)}
-            save={async (change) => {
-              const answer = await whileSaving(() => changeChildDetail(studentId, change));
-              if (answer.ok) {
-                setWho(change.who);
-                setEditing(null);
-                // A confirmation, or a change of a detail the school asked about, may take "Check Aarav's details" out of
-                // Waiting for you, which is on this page too.
-                if ((result.value.confirmation && isDue(result.value.confirmation)) || result.value.checks.length > 0) reread();
-                // A failed second read keeps what is on screen: the change itself was saved.
-                void read().then((next) => {
-                  if (next.ok) setResult(next);
-                });
-                if (change.kind === "detail" && change.field === "full_name") onNameChanged();
-              } else if (answer.field === "who") {
-                // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
-                // link denied, while the page was open): forget them and read the parents again, so the question
-                // offers only those who may still be named.
-                setWho(null);
-                void read().then((next) => {
-                  if (next.ok) setResult(next);
-                });
-              }
-              return answer;
-            }}
-            onSwitch={() => setWho(null)}
-            contactEmail={async (asked) => {
-              const answer = await whileSaving(() => contactEmailStep(studentId, asked));
-              const readAgain = () =>
-                void read().then((next) => {
-                  if (next.ok) setResult(next);
-                });
-              if (answer.ok) {
-                setWho(asked.who);
-                // A new contact email, or none any more: read the page again so it and Changes show it.
-                if (asked.step !== "send") {
+            save={(change) =>
+              whileSaving(async () => {
+                const answer = await changeChildDetail(studentId, change);
+                if (answer.ok) {
+                  setWho(change.who);
                   setEditing(null);
-                  readAgain();
+                  // A confirmation, or a change of a detail the school asked about, may take "Check Aarav's details" out of
+                  // Waiting for you, which is on this page too.
+                  if ((result.value.confirmation && isDue(result.value.confirmation)) || result.value.checks.length > 0) reread();
+                  // Not waited for: the change itself was saved.
+                  void readAgain();
+                  if (change.kind === "detail" && change.field === "full_name") onNameChanged();
+                } else if (answer.field === "who") {
+                  // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
+                  // link denied, while the page was open): forget them and read the parents again, so the question
+                  // offers only those who may still be named. Nothing else is changed until that read answers.
+                  setWho(null);
+                  await readAgain();
                 }
-              } else if (answer.field === "who") {
-                // As for a refused save above: ask again, offering only those who may still be named.
-                setWho(null);
-                readAgain();
-              } else if (asked.step === "check" && answer.field === null) {
-                // Not kept, and the earlier one may have gone with it: show what holds now.
-                readAgain();
-              }
-              return answer;
-            }}
+                return answer;
+              })
+            }
+            onSwitch={() => setWho(null)}
+            contactEmail={(asked) =>
+              whileSaving(async () => {
+                const answer = await contactEmailStep(studentId, asked);
+                if (answer.ok) {
+                  setWho(asked.who);
+                  // A new contact email, or none any more: read the page again so it and Changes show it.
+                  if (asked.step !== "send") {
+                    setEditing(null);
+                    void readAgain();
+                  }
+                } else if (answer.field === "who") {
+                  // As for a refused save above: ask again, offering only those who may still be named.
+                  setWho(null);
+                  await readAgain();
+                } else if (asked.step === "check" && answer.field === null) {
+                  // Not kept, and the earlier one may have gone with it: show what holds now.
+                  void readAgain();
+                }
+                return answer;
+              })
+            }
           />
         </Saving.Provider>
       )}
