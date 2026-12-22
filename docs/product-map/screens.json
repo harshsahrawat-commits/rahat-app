@@ -602,40 +602,46 @@
      "at": "app/parent/ParentSideMenu.tsx:115"
     },
     {
+     "label": "Fees",
+     "to": "/parent/fees",
+     "when": "A parent with a confirmed child whose school keeps fees in Rahat",
+     "at": "app/parent/ParentSideMenu.tsx:121"
+    },
+    {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:120"
+     "at": "app/parent/ParentSideMenu.tsx:126"
     },
     {
      "label": "Your chats",
      "to": "/parent/chats",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:131"
+     "at": "app/parent/ParentSideMenu.tsx:137"
     },
     {
      "label": "My memory",
      "to": "/parent/memory",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:137"
+     "at": "app/parent/ParentSideMenu.tsx:143"
     },
     {
      "label": "Feedback and ideas",
      "to": "/parent/feedback",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:143"
+     "at": "app/parent/ParentSideMenu.tsx:149"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:147"
+     "at": "app/parent/ParentSideMenu.tsx:153"
     },
     {
      "label": "Staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:151"
+     "at": "app/parent/ParentSideMenu.tsx:157"
     }
    ]
   },
@@ -20045,7 +20051,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a child that isn't theirs, the page still opens but shows 'Not on your list' and 'That child isn't on your list.'",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20154,7 +20160,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the guide of each school where they have one.",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20254,7 +20260,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only the notices that reached their own confirmed children.",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20292,6 +20298,129 @@
    ],
    "differences": "A parent sees only the notices that reached one of their confirmed children, from the last 365 days; a notice that reached two of them shows once, naming both.",
    "asBuilt": "Everything comes from GET /api/parent/notices, which reads parent_notices() (migration 20261029180000), self-scoped to the parent's own confirmed children, and folds each notice's rows into one (lib/notices/parent-items.ts, familyNotices). 'Needs you' follows the same rule as 'Waiting for you' (needsFamily). The page is read-only; Done, 'I know' and the reply are on the notice's own page."
+  },
+  {
+   "route": "/parent/fees",
+   "name": "Fees (parent)",
+   "area": "Parents",
+   "purpose": "A family's fees, each child's month by month and head by head, as on a fee receipt (the owner, 30 November 2026), with the school's own ways to pay from Rahat (docs/fees.md, part 6). Where the school takes UPI, 'Pay' shows the school's UPI QR with the amount and a note such as NG4127-DEC filled in; where it takes bank transfers, its account. 'I've paid' tells the school the bank reference, and the months then wait for Accounts to confirm; the receipt is made only then (check 6). One page for the whole family, from the side menu, which shows Fees only once a child's school keeps fees in Rahat (check 10).",
+   "shows": [
+    "The heading 'Fees' and 'Each child's fees month by month, head by head, as on a fee receipt. Pay the school directly from here, or at the office.'",
+    "For each child whose school keeps fees in Rahat: the child's name, 'Session 2026-27', and every month with anything due, paid or waiting, oldest first: the month ('December 2026'), 'Due 10 December 2026', what it comes to, and 'Owed \u20b97,000', 'Waiting for the school to confirm' or 'Paid'. Opening a month shows its heads (Fee head, Due, Paid, Waiting, Owed)",
+    "'Nothing is owed. Receipts are in each child's Documents.' once nothing is owed",
+    "'Pay \u20b97,000' (what is owed of the months already due) or 'Pay ahead' (when only later months are owed), only where the school takes UPI or bank transfer and something is owed (check 8)",
+    "The pay panel, 'Pay Kabir Mehta's fees': the owed months to tick, those already due ticked, and 'Total \u20b97,000'; 'Way to pay' (UPI or Bank transfer) when the school takes both; for UPI, the QR, 'To NextGen Public School (nextgen@upi)', 'Scan with any UPI app. The amount and the note NG4127-DEC are filled in.' and 'Open app'; for a bank transfer, the account holder, number, IFSC, bank and the note to write in the remarks",
+    "'After paying': 'Bank reference' with 'The UTR or reference number your app shows once the payment goes through.', 'Paid on' (today, or up to 30 days back), 'I've paid' and 'Close'. Once sent: 'Thank you. The school will confirm NG4127-DEC once it reaches its bank; the receipt then appears in Documents.' A refusal shows in words, such as 'This bank reference was already given for a payment. Check it and try again.'",
+    "'Your payments': each 'I've paid', newest first: '\u20b97,000 by UPI, reference 412345678901, paid 21 December 2026', its months, and 'Waiting for the school to confirm', 'Confirmed: the receipt is in Documents' or 'The school did not receive it. These months are owed again.' with the school's note (check 7)",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the children can't be read",
+    "The parent side menu, with 'Fees' marked"
+   ],
+   "actions": [
+    {
+     "label": "Pay \u20b97,000 / Pay ahead",
+     "does": "Opens the pay panel under the child's months",
+     "calls": null,
+     "at": "app/parent/FamilyFees.tsx:139"
+    },
+    {
+     "label": "Open app (UPI)",
+     "does": "Opens the phone's UPI app with the school, the amount and the note filled in",
+     "calls": null,
+     "at": "app/parent/FamilyFees.tsx:385"
+    },
+    {
+     "label": "I've paid",
+     "does": "Tells the school the bank reference, the day and the amount the panel showed; the months then wait for Accounts to confirm, and no receipt is made until it does. Refused, with words, for a reference already given, a day more than 30 days back, more months than one payment carries, or when what the months come to changed while the family was paying (another guardian paid one meanwhile)",
+     "calls": "POST /api/parent/children/[studentId]/fees/claim",
+     "at": "app/parent/FamilyFees.tsx:450"
+    },
+    {
+     "label": "Close",
+     "does": "Closes the pay panel",
+     "calls": null,
+     "at": "app/parent/FamilyFees.tsx:453"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Open app (UPI)",
+     "to": null,
+     "when": "The school takes UPI: a upi:// link to the phone's UPI app",
+     "at": "app/parent/FamilyFees.tsx:385"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out here",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:199",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting. Shows each confirmed child whose school keeps fees in Rahat; with none, 'The school takes fees at the office.'",
+     "at": "app/parent/parent-view.ts:240",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sees only their own confirmed children, and only those whose school keeps fees in Rahat; the school's UPI ID and bank account show only while the school has that way switched on.",
+   "asBuilt": "Everything comes from GET /api/parent/children/[studentId]/fees (fee_child_months, fees_pay_ways, the family's fee_pay_claims), GET .../fees/note (fees_pay_note) and POST .../fees/claim (fees_claim_payment), the endpoints Android and iOS will read too."
   },
   {
    "route": "/parent/memory",
@@ -20374,7 +20503,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own notes.",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20475,7 +20604,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only what they themselves sent from the parent side.",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20632,7 +20761,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a notice that wasn't sent to one of their children, the page still opens but shows 'Not on your list' and 'That notice wasn't sent to your family.'",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20744,7 +20873,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, with the family's conversations at every school of their children.",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20878,7 +21007,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. If the address names a conversation that isn't their family's, or none, the page still opens but shows 'Not on your list' and 'That conversation isn't yours.'",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -20992,7 +21121,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting. Only the family's own children can be chosen, and only the people the child's address book offers (request_people()); sending checks both again.",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -23485,7 +23614,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows the days of their children's Classes only.",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {
@@ -23931,7 +24060,7 @@
      ],
      "result": "opens",
      "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only their own chats with Rahat.",
-     "at": "app/parent/parent-view.ts:238",
+     "at": "app/parent/parent-view.ts:240",
      "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
     },
     {

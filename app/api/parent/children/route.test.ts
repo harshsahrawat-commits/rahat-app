@@ -102,6 +102,7 @@ describe("GET /api/parent/children", () => {
           lastDay: null,
           readsUntil: null,
           atSchool: true,
+          fees: false,
         },
         {
           id: "stu-2",
@@ -114,9 +115,33 @@ describe("GET /api/parent/children", () => {
           lastDay: "2026-12-15",
           readsUntil: "2027-03-15",
           atSchool: false,
+          fees: false,
         },
       ],
     });
+  });
+
+  it("says which children's schools keep fees in Rahat, so Fees shows in the side menu only then (check 10)", async () => {
+    const supabase = signedIn({
+      "students.select": { data: [row()] },
+      "rpc.parent_children_display": { data: [label()] },
+      "rpc.fees_on": { data: true },
+    });
+    const body = await (await GET(req())).json();
+    expect(body.children[0].fees).toBe(true);
+    expect(supabase.callsFor("rpc.fees_on")[0]!.args[0]).toEqual({ s: SCHOOL });
+  });
+
+  it("hides Fees when the school's fees can't be read, and still lists the children", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    signedIn({
+      "students.select": { data: [row()] },
+      "rpc.parent_children_display": { data: [label()] },
+      "rpc.fees_on": { error: { message: "boom" } },
+    });
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    expect((await res.json()).children[0].fees).toBe(false);
   });
 
   it("spans every school the parent is a guardian in", async () => {

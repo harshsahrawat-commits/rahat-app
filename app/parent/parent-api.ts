@@ -15,6 +15,7 @@ import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
+import type { ChildFees } from "@/lib/parent/fees";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -667,4 +668,26 @@ export function fetchFeedback(schoolId: string): Promise<Loaded<SentFeedbackRow[
 /** One piece of feedback or an idea. The key is the screen's own id for this Send, so a repeated Send writes one piece. */
 export function sendFeedback(piece: { schoolId: string; key: string; words: string }): Promise<Loaded<null>> {
   return request("/api/parent/feedback", () => null, post(piece));
+}
+
+/** One child's fees (docs/fees.md, part 6): null when the school takes fees at the office. */
+export function fetchFees(studentId: string): Promise<Loaded<{ today: string; fees: ChildFees | null }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees`, (b) => ({
+    today: typeof b.today === "string" ? b.today : "",
+    fees: (b.fees ?? null) as ChildFees | null,
+  }));
+}
+
+/** The note a payment for these months carries, such as NG4127-DEC, from the database. */
+export function fetchPayNote(studentId: string, months: string[]): Promise<Loaded<string>> {
+  const query = new URLSearchParams({ months: months.join(",") });
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/note?${query.toString()}`, (b) => String(b.note ?? ""));
+}
+
+/** The family's "I've paid": it then waits for the school to confirm. */
+export function sendPaid(
+  studentId: string,
+  paid: { way: "upi" | "bank_transfer"; reference: string; paidOn: string; months: string[]; amount: string },
+): Promise<Loaded<{ note: string }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/claim`, (b) => ({ note: String(b.note ?? "") }), post(paid));
 }
