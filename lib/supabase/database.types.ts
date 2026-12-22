@@ -10843,6 +10843,7 @@ export type Database = {
           class_level_ids: string[] | null
           code: string
           created_at: string
+          department_ids: string[] | null
           id: string
           note: string | null
           school_id: string
@@ -10858,6 +10859,7 @@ export type Database = {
           class_level_ids?: string[] | null
           code: string
           created_at?: string
+          department_ids?: string[] | null
           id?: string
           note?: string | null
           school_id: string
@@ -10873,6 +10875,7 @@ export type Database = {
           class_level_ids?: string[] | null
           code?: string
           created_at?: string
+          department_ids?: string[] | null
           id?: string
           note?: string | null
           school_id?: string
@@ -15284,6 +15287,7 @@ export type Database = {
         Returns: number
       }
       leave_staff_classes: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
+      leave_staff_departments: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
       leave_without_pay_days: {
         Args: { p_month: string; p_school: string }
         Returns: { days: number; staff_id: string }[]
