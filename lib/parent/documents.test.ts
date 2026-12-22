@@ -14,6 +14,7 @@ const row = (o: Partial<Parameters<typeof toChildDocuments>[0][number]> = {}) =>
   replaces: null,
   replaced_by: null,
   term: null,
+  stands: true,
   ...o,
 });
 

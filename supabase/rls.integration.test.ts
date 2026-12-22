@@ -54020,6 +54020,650 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
+
+    // ─── Part 9: the yearly fee certificate for income tax (20261222230000) ─
+    type TaxYear = { tax_year: number; state: string; counted: string; unsaid: string[]; issue_id: string | null; number: string | null; issued_on: string | null; paid_to: string | null; total: string | null; stands: boolean | null };
+    type Certificate = { id: string; number: string; issued_on: string; is_new: boolean };
+    const YEARS = "select tax_year, state, counted::text, unsaid, issue_id, number, issued_on::text, paid_to::text, total::text, stands from fees_tax_years($1, $2)";
+    const MAKE = "select id, number, issued_on::text, is_new from fees_make_tax_certificate($1, $2, $3, $4)";
+    const taxYears = async (student = s.stuPriA) => (await client.query<TaxYear>(YEARS, [S1, student])).rows;
+    const taxYear = async (year: number, student = s.stuPriA) => (await taxYears(student)).find((y) => y.tax_year === year);
+    /** Signed in: the certificate for a year, with the check code given. */
+    const makeCertificate = async (year: number, code: string = randomUUID(), student = s.stuPriA) =>
+      one(await client.query<Certificate>(MAKE, [S1, student, year, sha(code)]));
+    const makeHint = (year: number, student = s.stuPriA) => hintFrom(MAKE, [S1, student, year, sha(randomUUID())]);
+    /** The year India's tax year now running starts: 2026 from 1 April 2026 to 31 March 2027. */
+    const runningYear = async () => {
+      const [year, month] = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d.split("-").map(Number);
+      return month < 4 ? year - 1 : year;
+    };
+    const today = async () => one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+    /** Signed in as Mr Arun: whether what is paid under a head counts for income tax. */
+    const headCounts = async (head: string, counts: boolean | null) =>
+      expect((await client.query("update fee_heads set counts_for_tax = $2 where id = $1", [head, counts])).rowCount).toBe(1);
+    /** On the owner connection: the day a payment was received, moved. */
+    async function receivedOn(payment: string, day: string): Promise<void> {
+      await client.query("alter table fee_payments disable trigger fee_payments_guard");
+      await client.query("update fee_payments set received_on = $2 where id = $1", [payment, day]);
+      await client.query("alter table fee_payments enable trigger fee_payments_guard");
+    }
+    /** On the owner connection: a certificate numbered that many minutes ago. */
+    async function numberedAgo(issue: string, minutes: number): Promise<void> {
+      await client.query("alter table issued_documents disable trigger issued_documents_guard");
+      await client.query("update issued_documents set issued_at = now() - make_interval(mins => $2) where id = $1", [issue, minutes]);
+      await client.query("alter table issued_documents enable trigger issued_documents_guard");
+    }
+    type CertificateData = {
+      number: string; school: string; name: string; admission_no: string | null; class_label: string | null; session: string | null;
+      tax_year: number; paid_to: string; total: number; left_out: string[]; replaces: string | null;
+      receipts: { number: string; received_on: string; payer: string | null; amount: number }[];
+      heads: { head: string; amount: number }[];
+    };
+    const certificateData = async (issue: string) => {
+      const d = one(await client.query<{ d: CertificateData | null }>("select fees_tax_certificate_data($1) as d", [issue])).d;
+      // Whatever it is for, its total is what its receipts and its heads each add up to.
+      const sum = (rows: { amount: number }[]) => rows.reduce((all, r) => all + r.amount, 0);
+      if (d) expect([sum(d.receipts), sum(d.heads)]).toEqual([d.total, d.total]);
+      return d;
+    };
+    /** As Rahat's server inside inTx: the PDF it printed, filed but not shown to the family yet. */
+    async function filed(issue: string): Promise<string> {
+      const file = randomUUID();
+      await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'certificate.pdf', null)", [S1, file, `${S1}/issued/${file}.pdf`, sha(file)]);
+      return hintFrom("select finish_issue($1, $2)", [issue, file]);
+    }
+    const checked = async (code: string) =>
+      one(await client.query<{ status: string; replaced_by: string | null; kind: string }>("select status, replaced_by, kind from verify_document($1)", [code]));
+
+    it("fee certificate, check 1: once the tax year is over Sunita gets Kabir's certificate for 1 April to 31 March, with its number and check code, and it is in his documents", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const year = (await runningYear()) - 1;
+        const first = await record([{ head_id: p.tuition, month: "2026-04-01", amount: 5000 }]);
+        const second = await record([{ head_id: p.tuition, month: "2026-05-01", amount: 5000 }], { payer: "Rohit Mehta" });
+        await as(null);
+        await receivedOn(first.payment_id, `${year}-04-01`);
+        await receivedOn(second.payment_id, `${year + 1}-03-31`);
+        await as(GPAR);
+        expect(await taxYears()).toEqual([
+          { tax_year: year, state: "due", counted: "10000.00", unsaid: [], issue_id: null, number: null, issued_on: null, paid_to: null, total: null, stands: null },
+        ]);
+        const made = await makeCertificate(year, "tax-code-check-1");
+        const day = await today();
+        await as(null);
+        const session = await sessionName();
+        expect(made).toEqual({ id: expect.any(String), number: `NGPS/FT/${session}/0001`, issued_on: day, is_new: true });
+        await asServer();
+        // Numbered but not printed yet, its code says nothing.
+        expect((await client.query("select 1 from verify_document('tax-code-check-1')")).rowCount).toBe(0);
+        const data = await certificateData(made.id);
+        expect(data).toEqual({
+          number: made.number, issued_on: day, school: expect.any(String), name: expect.any(String), admission_no: null,
+          // Kabir joined III-A after that year ended, so it names his first Class.
+          class_label: "3-A", session, tax_year: year, paid_to: `${year + 1}-03-31`, total: 10000, left_out: [], replaces: null,
+          receipts: [
+            { number: first.number, received_on: `${year}-04-01`, payer: "Sunita Mehta", amount: 5000 },
+            { number: second.number, received_on: `${year + 1}-03-31`, payer: "Rohit Mehta", amount: 5000 },
+          ],
+          heads: [{ head: "Tuition", amount: 10000 }],
+        });
+        await printed(made.id);
+        expect(await checked("tax-code-check-1")).toEqual({ status: "valid", replaced_by: null, kind: "fee_tax_certificate" });
+        await as(GPAR);
+        const title = `Fee certificate for income tax ${year}-${String((year + 1) % 100).padStart(2, "0")} for ${data?.name}`;
+        expect((await client.query("select number, kind, title, stands from parent_child_documents($1)", [s.stuPriA])).rows)
+          .toEqual([{ number: made.number, kind: "fee_tax_certificate", title, stands: true }]);
+        expect(await taxYear(year)).toEqual({
+          tax_year: year, state: "current", counted: "10000.00", unsaid: [], issue_id: made.id, number: made.number,
+          issued_on: day, paid_to: `${year + 1}-03-31`, total: "10000.00", stands: true,
+        });
+      });
+    });
+
+    it("fee certificate, check 2: Kabir's tuition counts and his bus does not: the total is the tuition alone, and the certificate names Transport as paid but not counted", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await headCounts(p.transport, false);
+        const pay = await record(octToDec(p));
+        const year = await runningYear();
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "due", counted: "15000.00", unsaid: [] });
+        const made = await makeCertificate(year);
+        const day = await today();
+        await asServer();
+        expect(await certificateData(made.id)).toMatchObject({
+          total: 15000, left_out: ["Transport"], heads: [{ head: "Tuition", amount: 15000 }],
+          // While the year runs it counts to the day it is made.
+          tax_year: year, paid_to: day,
+          // The cheque was ₹21,000; ₹15,000 of it counts.
+          receipts: [{ number: pay.number, amount: 15000 }],
+        });
+      });
+    });
+
+    it("fee certificate, check 3: April's tuition paid on 28 March is on the year that ends that March, and March's paid on 2 April is not; 31 March and 1 April fall on either side", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const year = (await runningYear()) - 1;
+        const april = await record([{ head_id: p.tuition, month: "2026-04-01", amount: 1000 }]);
+        const march = await record([{ head_id: p.tuition, month: "2027-03-01", amount: 300 }]);
+        await as(null);
+        await receivedOn(april.payment_id, `${year + 1}-03-28`);
+        await receivedOn(march.payment_id, `${year + 1}-04-02`);
+        await as(GPAR);
+        const counted = async () => (await taxYears()).map((y) => [y.tax_year, y.counted]);
+        expect(await counted()).toEqual([[year + 1, "300.00"], [year, "1000.00"]]);
+        const made = await makeCertificate(year);
+        await asServer();
+        expect((await certificateData(made.id))?.receipts.map((r) => r.number)).toEqual([april.number]);
+        await as(null);
+        await receivedOn(april.payment_id, `${year + 1}-03-31`);
+        await receivedOn(march.payment_id, `${year + 1}-04-01`);
+        await as(GPAR);
+        expect(await counted()).toEqual([[year + 1, "300.00"], [year, "1000.00"]]);
+      });
+    });
+
+    it("fee certificate, check 4: while Mr Arun has not said whether Transport counts there is no certificate for a year Sunita paid it, and his page names the head", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const last = await record([{ head_id: p.tuition, month: "2026-04-01", amount: 5000 }]);
+        await record(octToDec(p));
+        const year = await runningYear();
+        await as(null);
+        await receivedOn(last.payment_id, `${year}-03-15`);
+        for (const uid of [GPAR, FEEACC]) {
+          await as(uid);
+          expect(await taxYear(year), uid).toMatchObject({ state: "heads", unsaid: ["Transport"] });
+          expect(await makeHint(year), uid).toBe("fees_tax_heads");
+        }
+        // The year before, she paid tuition alone, so nothing is missing.
+        await as(GPAR);
+        expect(await taxYear(year - 1)).toMatchObject({ state: "due", unsaid: [] });
+        // No number was spent.
+        await as(null);
+        expect((await client.query("select 1 from issued_documents where kind = 'fee_tax_certificate'")).rowCount).toBe(0);
+        await as(FEEACC);
+        await headCounts(p.transport, false);
+        await as(GPAR);
+        expect((await makeCertificate(year)).is_new).toBe(true);
+      });
+    });
+
+    it("fee certificate, check 5: asked for twice it is the same certificate and number; after another payment a new number replaces the old one", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await headCounts(p.transport, false);
+        await record(octToDec(p).slice(0, 2));
+        const year = await runningYear();
+        await as(GPAR);
+        const first = await makeCertificate(year, "tax-code-first");
+        await asServer();
+        await printed(first.id);
+        await as(GPAR);
+        expect(await makeCertificate(year)).toEqual({ ...first, is_new: false });
+        // Mr Arun asking gets the family's own.
+        await as(FEEACC);
+        expect(await makeCertificate(year)).toEqual({ ...first, is_new: false });
+        // November's bus alone counts for nothing, so the certificate is still right.
+        await record([{ head_id: p.transport, month: "2026-11-01", amount: 2000 }]);
+        expect(await taxYear(year)).toMatchObject({ state: "current", number: first.number });
+        await record([{ head_id: p.tuition, month: "2026-11-01", amount: 5000 }]);
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "due", counted: "10000.00", number: first.number, total: "5000.00", stands: true });
+        const second = await makeCertificate(year, "tax-code-second");
+        expect(second.is_new).toBe(true);
+        expect(second.number).toBe(first.number.replace("/0001", "/0002"));
+        await asServer();
+        // Until the new one is printed, the old one is still what the family holds.
+        expect((await checked("tax-code-first")).status).toBe("valid");
+        expect(await certificateData(second.id)).toMatchObject({ total: 10000, replaces: first.number });
+        await printed(second.id);
+        expect(await checked("tax-code-first")).toMatchObject({ status: "replaced", replaced_by: second.number });
+        expect((await checked("tax-code-second")).status).toBe("valid");
+        await as(GPAR);
+        expect((await client.query("select number, replaced_by from parent_child_documents($1) where kind = 'fee_tax_certificate' order by number", [s.stuPriA])).rows)
+          .toEqual([{ number: first.number, replaced_by: second.number }, { number: second.number, replaced_by: null }]);
+        expect(await taxYear(year)).toMatchObject({ state: "current", number: second.number });
+      });
+    });
+
+    it("fee certificate, check 6: when the bank returns a cheque it counted, its check code no longer says valid, the family's documents say it no longer stands, and the next one leaves the cheque out", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const kept = await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const cheque = await record([{ head_id: p.tuition, month: "2026-11-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(GPAR);
+        const first = await makeCertificate(year, "tax-code-returned");
+        await asServer();
+        await printed(first.id);
+        await as(FEEACC);
+        await client.query(`select * from fees_cancel_payment($1, 'returned', ${TODAY}, 'Funds insufficient', $2)`, [cheque.payment_id, sha("bounced")]);
+        await asServer();
+        // The page says it lapsed and nothing about why.
+        const page = one(await client.query("select * from verify_document('tax-code-returned')"));
+        expect(page).toMatchObject({ status: "lapsed", kind: "fee_tax_certificate", number: first.number, replaced_by: null });
+        expect(JSON.stringify(page)).not.toMatch(/Kabir|Funds|insufficient|returned/i);
+        await as(GPAR);
+        const inDocuments = async () => (await client.query("select number, stands, replaced_by from parent_child_documents($1) where kind = 'fee_tax_certificate' order by number", [s.stuPriA])).rows;
+        expect(await inDocuments()).toEqual([{ number: first.number, stands: false, replaced_by: null }]);
+        expect(await taxYear(year)).toMatchObject({ state: "due", counted: "5000.00", number: first.number, total: "10000.00", stands: false });
+        const second = await makeCertificate(year, "tax-code-after");
+        await asServer();
+        expect(await certificateData(second.id)).toMatchObject({ total: 5000, receipts: [{ number: kept.number, amount: 5000 }] });
+        await printed(second.id);
+        expect(await checked("tax-code-returned")).toMatchObject({ status: "replaced", replaced_by: second.number });
+        expect((await checked("tax-code-after")).status).toBe("valid");
+        await as(GPAR);
+        expect(await inDocuments()).toEqual([
+          { number: first.number, stands: false, replaced_by: second.number },
+          { number: second.number, stands: true, replaced_by: null },
+        ]);
+        // The rest cancelled too: nothing is left to certify, and the last certificate stays, no longer standing.
+        await as(FEEACC);
+        await client.query(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY}, 'Typed for the wrong child', $2)`, [kept.payment_id, sha("wrong child")]);
+        await as(GPAR);
+        expect(await taxYears()).toEqual([expect.objectContaining({ tax_year: year, state: "none", counted: "0", number: second.number, stands: false })]);
+        expect(await makeHint(year)).toBe("fees_tax_nothing");
+      });
+    });
+
+    it("fee certificate, check 8: only Kabir's own family, Mr Arun and the admin make or list his certificates; his Class teacher and the principal read a printed one and make none, and another family or school gets nothing", async () => {
+      await inTx(async (as) => {
+        await makeClassTeacher(TPRI, s.secPriA);
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        for (const uid of [TPRI, P1, TSEC, OFF, CNS, GPAR2, P2]) {
+          await as(uid);
+          expect(await hintFrom(YEARS, [S1, s.stuPriA]), uid).toBe("fees_not_yours");
+          expect(await makeHint(year), uid).toBe("fees_not_yours");
+        }
+        await as(GPAR);
+        // Sunita asks for Kabir alone, never for another family's child.
+        expect(await makeHint(year, s.stuPriB)).toBe("fees_not_yours");
+        expect(await hintFrom(YEARS, [S1, s.stuPriB])).toBe("fees_not_yours");
+        // Nor for Kabir as if he were at another school.
+        expect(await hintFrom(MAKE, [S2, s.stuPriA, year, sha("other school")])).toBe("fees_not_yours");
+        for (const params of [[null, s.stuPriA], [S1, null]]) {
+          expect(await hintFrom(YEARS, params)).toBe("fees_not_yours");
+          expect(await hintFrom(MAKE, [...params, year, sha("nobody")])).toBe("fees_not_yours");
+        }
+        const made = await makeCertificate(year);
+        await asServer();
+        await printed(made.id);
+        await as(ADM);
+        expect(await makeCertificate(year)).toEqual({ ...made, is_new: false });
+        const reads = async () => (await client.query("select 1 from issued_documents where id = $1", [made.id])).rowCount;
+        const readable = async () => one(await client.query<{ ok: boolean }>("select issued_document_readable($1) as ok", [made.id])).ok;
+        for (const uid of [FEEACC, ADM, TPRI, P1]) {
+          await as(uid);
+          expect(await reads(), uid).toBe(1);
+          expect(await readable(), uid).toBe(true);
+        }
+        // The office, the counselor, another teacher, another family and another school read none of it.
+        for (const uid of [OFF, CNS, TSEC, GPAR2, P2]) {
+          await as(uid);
+          expect(await reads(), uid).toBe(0);
+          expect(await readable(), uid).toBe(false);
+        }
+        await as(GPAR2);
+        expect((await client.query("select 1 from parent_child_documents($1)", [s.stuPriA])).rowCount).toBe(0);
+        // Nobody reads the two tables behind it directly, or writes them.
+        for (const uid of [GPAR, FEEACC, ADM, P1]) {
+          await as(uid);
+          for (const table of ["fee_tax_certificates", "fee_tax_certificate_lines"]) {
+            expect((await attempt(`select 1 from ${table}`))?.code, `${uid} ${table}`).toBe("42501");
+            expect((await attempt(`delete from ${table}`))?.code, `${uid} ${table}`).toBe("42501");
+          }
+        }
+        await asServer();
+        expect((await attempt("select 1 from fee_tax_certificates"))?.code).toBe("42501");
+        expect((await attempt("select 1 from fee_tax_certificate_lines"))?.code).toBe("42501");
+        // Once Sunita says Kabir is not her child, his certificates are out of her reach.
+        await as(null);
+        await client.query("update student_guardians set denied_at = now(), denied_by = $2 where student_id = $1", [s.stuPriA, GPAR]);
+        await as(GPAR);
+        expect(await makeHint(year)).toBe("fees_not_yours");
+      });
+    });
+
+    it("fee certificate: Kabir left more than 90 days ago, so his family's side has closed and Mr Arun makes the certificate for them", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await record([{ head_id: p.tuition, month: "2026-04-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(null);
+        await client.query(`update enrollments set valid_to = ${TODAY} - 91, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+        await client.query(`update student_admissions set left_on = ${TODAY} - 91, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+        await as(GPAR);
+        expect(await makeHint(year)).toBe("fees_not_yours");
+        await as(FEEACC);
+        const made = await makeCertificate(year);
+        await asServer();
+        expect((await certificateData(made.id))?.class_label).toBe("3-A");
+      });
+    });
+
+    it("fee certificate, check 9: a year in which nothing Sunita paid counts has no certificate, and neither has a year she paid nothing", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.transport, false);
+        await record([{ head_id: p.transport, month: "2026-10-01", amount: 2000 }]);
+        const year = await runningYear();
+        await as(GPAR);
+        expect(await taxYears()).toEqual([expect.objectContaining({ tax_year: year, state: "none", counted: "0", unsaid: [], number: null, stands: null })]);
+        for (const none of [year, year - 1, year + 1, 1999, 2101]) expect(await makeHint(none), String(none)).toBe("fees_tax_nothing");
+        expect(await hintFrom(MAKE, [S1, s.stuPriA, null, sha("no year")])).toBe("fees_tax_nothing");
+      });
+    });
+
+    it("fee certificate, check 10: a school without the fees module has none; switched off, nobody makes one and the family keeps those it has", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        expect(await hintFrom(YEARS, [S1, s.stuPriA])).toBe("fees_not_yours");
+        expect(await makeHint(await runningYear())).toBe("fees_not_yours");
+        await as(null);
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(GPAR);
+        const made = await makeCertificate(year);
+        await asServer();
+        await printed(made.id);
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+        for (const uid of [GPAR, FEEACC, ADM]) {
+          await as(uid);
+          expect(await hintFrom(YEARS, [S1, s.stuPriA]), uid).toBe("fees_not_yours");
+          expect(await makeHint(year), uid).toBe("fees_not_yours");
+        }
+        await as(GPAR);
+        expect((await client.query("select number from parent_child_documents($1) where kind = 'fee_tax_certificate'", [s.stuPriA])).rows).toEqual([{ number: made.number }]);
+      });
+    });
+
+    it("a fee certificate made while the year runs is made again in full once the year is over, even when nothing more was paid", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const pay = await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(GPAR);
+        const made = await makeCertificate(year);
+        await asServer();
+        await printed(made.id);
+        // The same certificate, as if it had been made the year before on 20 December.
+        await as(null);
+        await receivedOn(pay.payment_id, `${year - 1}-10-08`);
+        const paidTo = async (day: string) => {
+          await as(null);
+          await client.query("alter table fee_tax_certificates disable trigger fee_tax_certificates_guard");
+          await client.query("update fee_tax_certificates set tax_year = $2, paid_to = $3 where issue_id = $1", [made.id, year - 1, day]);
+          await client.query("alter table fee_tax_certificates enable trigger fee_tax_certificates_guard");
+          await as(GPAR);
+          return (await taxYear(year - 1))?.state;
+        };
+        expect(await paidTo(`${year - 1}-12-20`)).toBe("due");
+        expect(await paidTo(`${year}-03-30`)).toBe("due");
+        // One that already counts to 31 March is still right.
+        expect(await paidTo(`${year}-03-31`)).toBe("current");
+      });
+    });
+
+    it("a head whose answer changes, or a head paid before the school answered, asks for a new fee certificate; the earlier one still checks as valid until it is replaced", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await headCounts(p.transport, true);
+        await record(octToDec(p).slice(0, 2));
+        const year = await runningYear();
+        await as(GPAR);
+        const made = await makeCertificate(year, "tax-code-heads");
+        await asServer();
+        expect(await certificateData(made.id)).toMatchObject({ total: 7000, heads: [{ head: "Tuition", amount: 5000 }, { head: "Transport", amount: 2000 }], left_out: [] });
+        await printed(made.id);
+        await as(FEEACC);
+        await headCounts(p.transport, false);
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "due", counted: "5000.00", stands: true });
+        await asServer();
+        expect((await checked("tax-code-heads")).status).toBe("valid");
+        await as(FEEACC);
+        await headCounts(p.transport, null);
+        expect(await taxYear(year)).toMatchObject({ state: "heads", unsaid: ["Transport"], number: made.number });
+      });
+    });
+
+    it("Kabir's name put right after his fee certificate was printed: asking again gives a new one in the right name, and the old one still checks as valid until then", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(null);
+        await client.query("update students set full_name = 'Kabeer Mehta' where id = $1", [s.stuPriA]);
+        await as(GPAR);
+        const first = await makeCertificate(year, "tax-code-name");
+        await asServer();
+        await printed(first.id);
+        await as(null);
+        await client.query("update students set full_name = 'Kabir Mehta' where id = $1", [s.stuPriA]);
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "due", number: first.number, stands: true });
+        const second = await makeCertificate(year);
+        expect(second.is_new).toBe(true);
+        await asServer();
+        expect((await checked("tax-code-name")).status).toBe("valid");
+        expect((await certificateData(second.id))?.name).toBe("Kabir Mehta");
+        // Reprinted from its own record, the first still carries the name it was given with.
+        expect((await certificateData(first.id))?.name).toBe("Kabeer Mehta");
+      });
+    });
+
+    it("a fee certificate asked for twice at once is numbered once; one whose printing failed gets a new number after two minutes, and the failed one is never filed", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(GPAR);
+        const failed = await makeCertificate(year);
+        expect(await taxYear(year)).toMatchObject({ state: "making", number: null, stands: null });
+        expect(await makeHint(year)).toBe("fees_tax_making");
+        // Not printed, it is in nobody's documents.
+        expect((await client.query("select 1 from parent_child_documents($1)", [s.stuPriA])).rowCount).toBe(0);
+        // A payment recorded meanwhile makes it out of date, so a new one may be made at once.
+        await as(FEEACC);
+        await record([{ head_id: p.tuition, month: "2026-11-01", amount: 5000 }]);
+        expect((await taxYear(year))?.state).toBe("due");
+        const second = await makeCertificate(year);
+        expect(second.number).toBe(failed.number.replace("/0001", "/0002"));
+        await as(null);
+        await numberedAgo(second.id, 1);
+        await as(GPAR);
+        expect(await makeHint(year)).toBe("fees_tax_making");
+        await as(null);
+        await numberedAgo(second.id, 2);
+        await as(GPAR);
+        const third = await makeCertificate(year, "tax-code-third");
+        expect(third.number).toBe(failed.number.replace("/0001", "/0003"));
+        await asServer();
+        // Neither failed number is ever filed, before the third is printed or after.
+        for (const issue of [failed.id, second.id]) expect(await filed(issue)).toBe("fees_print_not_due");
+        // It replaces nothing the family ever held.
+        expect((await certificateData(third.id))?.replaces).toBeNull();
+        await printed(third.id);
+        for (const issue of [failed.id, second.id]) expect(await filed(issue)).toBe("fees_print_not_due");
+        expect((await checked("tax-code-third")).status).toBe("valid");
+        await as(GPAR);
+        expect((await client.query("select number, replaces from parent_child_documents($1)", [s.stuPriA])).rows).toEqual([{ number: third.number, replaces: null }]);
+      });
+    });
+
+    it("a cheque returned while its fee certificate is being printed: that one is never filed, and Sunita keeps the earlier certificate, which is still right", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(GPAR);
+        const good = await makeCertificate(year, "tax-code-good");
+        await asServer();
+        await printed(good.id);
+        await as(FEEACC);
+        const cheque = await record([{ head_id: p.tuition, month: "2026-11-01", amount: 5000 }]);
+        const printing = await makeCertificate(year);
+        expect(printing.is_new).toBe(true);
+        await client.query(`select * from fees_cancel_payment($1, 'returned', ${TODAY}, 'Funds insufficient', $2)`, [cheque.payment_id, sha("returned while printing")]);
+        await asServer();
+        expect(await filed(printing.id)).toBe("fees_print_not_due");
+        expect(await checked("tax-code-good")).toMatchObject({ status: "valid", replaced_by: null });
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "current", number: good.number, stands: true });
+        expect(await makeCertificate(year)).toEqual({ ...good, is_new: false });
+      });
+    });
+
+    it("a fee certificate printed but not shown to Sunita is never called ready; asked for again it is the same one, and then it is in Kabir's documents", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(GPAR);
+        const made = await makeCertificate(year);
+        await asServer();
+        expect(await filed(made.id)).toBe("no error");
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "hidden", issue_id: null, number: null, stands: null });
+        expect((await client.query("select 1 from parent_child_documents($1)", [s.stuPriA])).rowCount).toBe(0);
+        expect(await makeCertificate(year)).toEqual({ ...made, is_new: false });
+        await asServer();
+        await client.query("select fees_issue_shown($1)", [made.id]);
+        await as(GPAR);
+        expect(await taxYear(year)).toMatchObject({ state: "current", issue_id: made.id, number: made.number, stands: true });
+        expect((await client.query("select id from parent_child_documents($1)", [s.stuPriA])).rows).toEqual([{ id: made.id }]);
+      });
+    });
+
+    it("a fee certificate names the Class and Section Kabir was in that year: 3-B for 2025-26, and 3-A for this year", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const last = await record([{ head_id: p.tuition, month: "2026-09-01", amount: 5000 }]);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        await as(null);
+        await receivedOn(last.payment_id, "2026-02-10");
+        const past = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id", [S1]);
+        const pastSection = await insSection(S1, past, s.lvl3, "B");
+        await client.query("set local session_replication_role = replica");
+        await client.query("update student_admissions set admitted_on = '2025-04-01' where id = $1", [s.admPriA]);
+        await client.query("set local session_replication_role = origin");
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status) values ($1, $2, $3, $4, $5, '2025-04-01', '2026-03-31', 'promoted')",
+          [S1, s.stuPriA, s.admPriA, pastSection, past],
+        );
+        const thisSession = await sessionName();
+        await as(GPAR);
+        const then = await makeCertificate(2025);
+        const now = await makeCertificate(await runningYear());
+        await asServer();
+        expect(await certificateData(then.id)).toMatchObject({ class_label: "3-B", session: "2025-26", tax_year: 2025, paid_to: "2026-03-31" });
+        expect(await certificateData(now.id)).toMatchObject({ class_label: "3-A", session: thisSession });
+      });
+    });
+
+    it("a certificate for one child or one year never holds back another's", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const year = await runningYear();
+        const last = await record([{ head_id: p.tuition, month: "2026-09-01", amount: 5000 }]);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        await record([{ head_id: p.tuition, month: "2026-10-01", amount: 4000 }], { student: s.stuPriB });
+        await as(null);
+        await receivedOn(last.payment_id, `${year}-02-10`);
+        await as(FEEACC);
+        const kabir = await makeCertificate(year);
+        const kabirLast = await makeCertificate(year - 1);
+        const ishaan = await makeCertificate(year, "tax-code-ishaan", s.stuPriB);
+        await asServer();
+        for (const c of [kabir, kabirLast, ishaan]) await printed(c.id);
+        expect((await certificateData(ishaan.id))?.total).toBe(4000);
+        await as(FEEACC);
+        expect((await taxYears()).map((y) => [y.tax_year, y.state, y.number])).toEqual([[year, "current", kabir.number], [year - 1, "current", kabirLast.number]]);
+        expect((await taxYears(s.stuPriB)).map((y) => [y.tax_year, y.state, y.number])).toEqual([[year, "current", ishaan.number]]);
+      });
+    });
+
+    it("a fee certificate and what it counted never change, the school sets its number prefix first, and its server prints this kind alone from it", async () => {
+      await inTx(async (as) => {
+        const p = await kabirOwes(as);
+        await headCounts(p.tuition, true);
+        const pay = await record([{ head_id: p.tuition, month: "2026-10-01", amount: 5000 }]);
+        const year = await runningYear();
+        await as(null);
+        await client.query("update document_settings set number_prefix = null where school_id = $1", [S1]);
+        await as(GPAR);
+        expect(await makeHint(year)).toBe("documents_no_prefix");
+        await as(null);
+        await prefix();
+        await as(GPAR);
+        expect(await hintFrom(MAKE, [S1, s.stuPriA, year, "short"])).toBe("documents_issue");
+        const made = await makeCertificate(year);
+        await as(null);
+        for (const sql of [
+          "update fee_tax_certificates set total = 1 where issue_id = $1",
+          "delete from fee_tax_certificates where issue_id = $1",
+          "update fee_tax_certificate_lines set amount = 1 where issue_id = $1",
+          "delete from fee_tax_certificate_lines where issue_id = $1",
+        ]) {
+          expect((await attempt(sql, [made.id]))?.hint, sql).toBe("fees_tax_standing");
+        }
+        // It is always about a child, from no Workspace document, as a receipt is.
+        expect(
+          (await attempt(
+            "insert into issued_documents (school_id, kind, session_id, seq, number, title, issued_on, verification_hash) values ($1, 'fee_tax_certificate', $2, 99, 'NGPS/FT/0099', 'For nobody', current_date, $3)",
+            [S1, session1, sha("for nobody")],
+          ))?.message,
+        ).toContain("issued_documents_fees_check");
+        await asServer();
+        expect(await certificateData(pay.receipt_id)).toBeNull();
+        expect(one(await client.query<{ d: unknown }>("select fees_receipt_data($1) as d", [made.id])).d).toBeNull();
+      });
+    });
+
+    it("the certificate functions are for signed-in people, Rahat's server prints and shows one, and the helpers are for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+      for (const fn of ["public.fees_tax_years(uuid, uuid)", "public.fees_make_tax_certificate(uuid, uuid, integer, text)", "public.parent_child_documents(uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["public.fees_tax_certificate_data(uuid)", "public.fees_issue_shown(uuid)", "public.verify_document(text)"]) {
+        expect(await can("service_role", fn), fn).toBe(true);
+        expect(await can("authenticated", fn), fn).toBe(false);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of [
+        "public.fees_tax_year_of(date)", "public.fees_tax_mine(uuid, uuid)", "public.fees_tax_lines_of(uuid, uuid, integer)",
+        "public.fees_tax_stands(uuid)", "public.fees_tax_right(uuid)", "public.fees_tax_state_of(uuid, uuid, integer)", "public.fee_tax_certificates_guard()",
+        "public.fees_issue_start(uuid, uuid, text, text, uuid, text)", "public.issued_documents_fees_current()",
+      ]) {
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
   });
 
   describe("function privileges — nothing full-power is open to everyone", () => {

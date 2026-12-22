@@ -5595,6 +5595,7 @@ export type Database = {
       fee_heads: {
         Row: {
           charged_by: string
+          counts_for_tax: boolean | null
           created_at: string
           due_day: number
           id: string
@@ -5608,6 +5609,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           charged_by: string
+          counts_for_tax?: boolean | null
           created_at?: string
           due_day: number
           id?: string
@@ -5620,6 +5622,7 @@ export type Database = {
         }
         Update: {
           charged_by?: string
+          counts_for_tax?: boolean | null
           created_at?: string
           due_day?: number
           id?: string
@@ -6035,6 +6038,115 @@ export type Database = {
           },
           {
             foreignKeyName: "fee_rates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_tax_certificate_lines: {
+        Row: {
+          amount: number
+          head: string
+          head_id: string
+          id: string
+          issue_id: string
+          payment_id: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          head: string
+          head_id: string
+          id?: string
+          issue_id: string
+          payment_id: string
+          school_id: string
+        }
+        Update: {
+          amount?: number
+          head?: string
+          head_id?: string
+          id?: string
+          issue_id?: string
+          payment_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_tax_certificate_lines_head_id_school_id_fkey"
+            columns: ["head_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_heads"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_tax_certificate_lines_issue_id_school_id_fkey"
+            columns: ["issue_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_tax_certificates"
+            referencedColumns: ["issue_id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_tax_certificate_lines_payment_id_school_id_fkey"
+            columns: ["payment_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_payments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_tax_certificate_lines_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_tax_certificates: {
+        Row: {
+          issue_id: string
+          left_out: string[]
+          made_at: string
+          name: string
+          paid_to: string
+          school_id: string
+          tax_year: number
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          issue_id: string
+          left_out?: string[]
+          made_at?: string
+          name: string
+          paid_to: string
+          school_id: string
+          tax_year: number
+          total: number
+        }
+        Update: {
+          issue_id?: string
+          left_out?: string[]
+          made_at?: string
+          name?: string
+          paid_to?: string
+          school_id?: string
+          tax_year?: number
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_tax_certificates_issue_id_school_id_fkey"
+            columns: ["issue_id", "school_id"]
+            isOneToOne: true
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_tax_certificates_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -14846,6 +14958,15 @@ export type Database = {
           number: string
         }[]
       }
+      fees_make_tax_certificate: {
+        Args: { p_code_hash: string; p_school: string; p_student: string; p_year: number }
+        Returns: {
+          id: string
+          is_new: boolean
+          issued_on: string
+          number: string
+        }[]
+      }
       fees_on: { Args: { s: string }; Returns: boolean }
       fees_paid_of: {
         Args: { p_session: string; s: string; stu: string }
@@ -14914,6 +15035,24 @@ export type Database = {
           p_upi_on: boolean
         }
         Returns: undefined
+      }
+      fees_tax_certificate_data: { Args: { p_issue: string }; Returns: Json }
+      // Kept by hand: a year with no printed certificate carries none of its
+      // details; Postgres records no nullability for a RETURNS TABLE column.
+      fees_tax_years: {
+        Args: { s: string; stu: string }
+        Returns: {
+          counted: number
+          issue_id: string | null
+          issued_on: string | null
+          number: string | null
+          paid_to: string | null
+          stands: boolean | null
+          state: string
+          tax_year: number
+          total: number | null
+          unsaid: string[]
+        }[]
       }
       file_excerpt_from: {
         Args: { p_document: string }
@@ -16079,6 +16218,7 @@ export type Database = {
           replaced_by: string | null
           replaces: string | null
           shown_at: string
+          stands: boolean
           storage_path: string
           term: string | null
           title: string
