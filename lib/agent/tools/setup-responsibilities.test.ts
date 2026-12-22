@@ -208,6 +208,60 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect((await give({ responsibility: "Quiz club", classes: ["Class I", "Class IV"] })).card).toBeUndefined();
   });
 
+  // #1564: "Make Sunita a leave approver for Class IV too" was refused because she held it for Class I.
+  describe("a job Sunita (teacher) already holds somewhere, asked for somewhere else (#1564)", () => {
+    const holding = (...rows: DutyHeld[]) => ({ held: vi.fn(async () => [...HELD, ...rows]) });
+    const forClassI = at(86, 62, "leave_approver", { classIds: [uid(11)] });
+
+    it("gives Sunita Leave approver for Class IV too while she holds it for Class I, as a second one the Staff page also saves", async () => {
+      const second = await give({ className: "Class IV" }, holding(forClassI));
+      expect(second.card).toMatchObject({ tool: "give_responsibility", title: "Sunita Teacher Test holds Leave approver (Class IV)", proposal: { classIds: [uid(14)], departmentIds: [] } });
+      // A department she does not hold it for yet is somewhere else too.
+      expect((await give({ departments: ["Finance"] }, holding(forClassI))).card).toMatchObject({ proposal: { classIds: [], departmentIds: [uid(91)] } });
+    });
+
+    it("refuses Leave approver for Class I again, and says she holds it for Class I", async () => {
+      expect((await give({ className: "Class I" }, holding(forClassI))).output).toEqual({ notProposed: "Sunita Teacher Test already holds Leave approver (Class I)." });
+      // Held for Class I and Class II, Class II alone is already held too.
+      const wider = at(86, 62, "leave_approver", { classIds: [uid(11), uid(12)] });
+      expect((await give({ className: "Class II" }, holding(wider))).output).toEqual({ notProposed: "Sunita Teacher Test already holds Leave approver (Class I and Class II)." });
+    });
+
+    it("refuses Leave approver for Class IV when she holds it for the whole school, and says so", async () => {
+      const whole = await give({ className: "Class IV" }, holding(at(86, 62, "leave_approver", { classIds: null })));
+      expect(whole.card).toBeUndefined();
+      expect(whole.output).toEqual({ notProposed: "Sunita Teacher Test already holds Leave approver (the whole school)." });
+    });
+
+    it("asks for Class IV alone when Class I and Class IV are asked while she holds Class I, never giving Class I twice", async () => {
+      const both = await give({ classes: ["Class I", "Class IV"] }, holding(forClassI));
+      expect(both.card).toBeUndefined();
+      expect(both.output).toEqual({ notProposed: "Sunita Teacher Test already holds Leave approver (Class I): ask the admin whether to give it for Class IV alone." });
+    });
+
+    it("asks which other Classes when none are named while she holds it for Class I, never reaching the whole school instead", async () => {
+      const none = await give({}, holding(forClassI));
+      expect(none.card).toBeUndefined();
+      expect(none.output).toEqual({ notProposed: "Sunita Teacher Test already holds Leave approver (Class I): ask the admin which other Classes or departments, or end that one first to give it for the whole school." });
+    });
+
+    it("gives Sunita Head of department for English while she is Head of department for Mathematics, and refuses Mathematics again", async () => {
+      const subjects = vi.fn(async () => [...SUBJECTS, { id: uid(73), name: "English", shortName: "Eng", archived: false }]);
+      const english = await give({ responsibility: "Head of department", subject: "English" }, { subjects });
+      expect(english.card).toMatchObject({ title: "Sunita Teacher Test holds Head of department (English)", proposal: { subjectId: uid(73) } });
+      expect((await give({ responsibility: "Head of department", subject: "Maths" }, { subjects })).output).toEqual({ notProposed: "Sunita Teacher Test already holds Head of department (Mathematics)." });
+      // No subject named: which other subject is asked, as for Classes.
+      expect((await give({ responsibility: "Head of department" }, { subjects })).output).toEqual({
+        notProposed: "Sunita Teacher Test already holds Head of department (Mathematics): ask the admin which other subject, or end that one first to give it for the whole school.",
+      });
+    });
+
+    it("counts only what she still holds on the day it would start: one ended before then is no reason to refuse", async () => {
+      const ended = at(86, 62, "leave_approver", { classIds: [uid(11)], to: "2026-11-01" });
+      expect((await give({ className: "Class I" }, holding(ended))).card).toMatchObject({ proposal: { classIds: [uid(11)] } });
+    });
+  });
+
   it("says a Leave approver saved the old way, with one Class and an empty list, is for the whole school, and names no Class", async () => {
     const asSaved = asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]), held: vi.fn(async () => [at(86, 62, "leave_approver", { classId: uid(14) })]) }));
     expect((await run(asSaved, "school_responsibilities", READ)).output).toMatchObject({ otherResponsibilities: ["Leave approver (the whole school): Sunita Teacher Test (from 1 Apr 2026)"] });
