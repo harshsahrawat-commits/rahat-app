@@ -387,17 +387,23 @@ test("24. A lesson plan reaches a colleague only when its owner shares it: Tarun
   await step("Step 7: Tarun presses Messages and then Back before it has loaded, and the plan stays", async () => {
     // Messages, not yet opened in this journey, is made slow, so that Back is pressed while it is still on its way (#1657).
     const messages = new RegExp(`${SCHOOL}/messages`);
+    // Settles once the slow answer has been handed to the page, all of it. Waiting on the request to "finish" never
+    // settles when the page stops reading an answer it has left.
+    let handedOver!: () => void;
+    const answered = new Promise<void>((done) => (handedOver = done));
     await tarun.route(messages, async (route) => {
       const asked = route.request().headers();
-      if (asked["rsc"] && !asked["next-router-prefetch"]) await new Promise((done) => setTimeout(done, 2000));
-      await route.continue();
+      if (!asked["rsc"] || asked["next-router-prefetch"]) return route.continue();
+      const response = await route.fetch();
+      await new Promise((done) => setTimeout(done, 2000));
+      await route.fulfill({ response }).catch(() => undefined);
+      handedOver();
     });
     await tarun.getByRole("navigation").getByRole("link", { name: /^Messages/ }).first().click();
     await expect(tarun).toHaveURL(/\/messages$/);
-    const answered = tarun.waitForResponse((r) => messages.test(r.url()) && !r.request().headers()["next-router-prefetch"]);
     await tarun.goBack();
-    // The slow answer has to be in, and given a moment to be drawn, before what is on screen says anything.
-    await (await answered).finished();
+    // Given a moment to be drawn, before what is on screen says anything.
+    await answered;
     await tarun.waitForTimeout(1500);
     await expect(tarun.getByRole("textbox", { name: "Untitled document" })).toContainText("Bring the chart paper.");
     await expect(tarun.getByRole("heading", { level: 1, name: "Messages" })).toHaveCount(0);
