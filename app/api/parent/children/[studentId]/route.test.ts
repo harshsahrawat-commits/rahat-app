@@ -28,13 +28,15 @@ function childRow(over: Record<string, unknown> = {}) {
   };
 }
 
-/** The caller's own children, as parent_children_display() names them, and
- * the child's details as child_record() gives them to the confirmed parent. */
+/** The caller's own children, as parent_children_display() names them, the
+ * child's details as child_record() gives them to the confirmed parent, and
+ * the APAAR ID and PEN the office typed, as child_ids() gives them to her. */
 const OWN: MockResponses = {
   "rpc.parent_children_display": { data: [{ student_id: STUDENT, school_id: "school-1", school_name: "Sunrise", class_label: "Class 4" }] },
   "rpc.child_record": {
     data: [{ student_id: STUDENT, sees_details: true, date_of_birth: "2017-06-01", sees_family: true, father_name: "Karthik Iyer", mother_name: null }],
   },
+  "rpc.child_ids": { data: [{ apaar_id: "123456789012", pen: null }] },
 };
 
 function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
@@ -73,6 +75,18 @@ describe("GET /api/parent/children/[studentId]", () => {
     expect(supabase.callsFor("rpc.child_record")[0]!.args[0]).toEqual({ p_student: STUDENT });
   });
 
+  it("reads the APAAR ID and PEN through child_ids, for this child only (the families-own-details plan, P6)", async () => {
+    const supabase = signedIn({ "students.select": { data: childRow() }, ...OWN });
+    await GET(req(), params(STUDENT));
+    expect(supabase.callsFor("rpc.child_ids").map((c) => c.args[0])).toEqual([{ p_student: STUDENT }]);
+  });
+
+  it("502s rather than showing no APAAR ID when that read fails", async () => {
+    signedIn({ "students.select": { data: childRow() }, ...OWN, "rpc.child_ids": { error: { message: "boom" } } });
+    const res = await GET(req(), params(STUDENT));
+    expect(res.status).toBe(502);
+  });
+
   it("returns the identity fields the family holds the pen on", async () => {
     signedIn({ "students.select": { data: childRow() }, ...OWN });
 
@@ -89,6 +103,9 @@ describe("GET /api/parent/children/[studentId]", () => {
         fatherName: "Karthik Iyer",
         motherName: null,
         admissionNo: "602001",
+        // Check 8 of the families-own-details plan: his mother sees the APAAR ID the office typed.
+        apaarId: "123456789012",
+        pen: null,
         identityConfirmed: false,
         identityConfirmedAt: null,
       },

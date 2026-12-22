@@ -1034,8 +1034,11 @@ async function inTx<T>(
         await client.query("select set_config('request.jwt.claims', '', true)");
       } else {
         await client.query("set local role authenticated");
+        // aal2: the level a sign-in reaches once the Rahat team's authenticator
+        // code is typed (#1003). Only is_rahat_team() reads it, so a member of
+        // staff or a parent answers the same at either level.
         await client.query("select set_config('request.jwt.claims', $1, true)", [
-          JSON.stringify({ sub: uid, role: "authenticated" }),
+          JSON.stringify({ sub: uid, role: "authenticated", aal: "aal2" }),
         ]);
       }
     });
@@ -14828,6 +14831,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await compare(as, "archived")).toEqual([]);
           });
         });
+
+        it("The child's page offers Change on Kabir's health to exactly those whose change is saved: the medical room, and nobody else on the staff (review of #1518)", async () => {
+          // The page shows Change when codes_for_child holds health.manage and
+          // schools_i_record_health() holds the school; student_health_update
+          // decides whether the change is saved. Compared for each person.
+          await inTx(async (as) => {
+            await family();
+            const offered: string[] = [];
+            for (const uid of [TPRI, CT3, MED, ADM, OFF, TSEC, P1, CNS, GPAR]) {
+              await as(uid);
+              const codes = (await rowOf<{ c: string[] | null }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c ?? [];
+              const schools = (await client.query<{ s: string }>("select schools_i_record_health() as s")).rows.map((r) => r.s);
+              const page = codes.includes("health.manage") && schools.includes(S1);
+              const saved = (await client.query("update student_health set notes = 'Checked' where student_id = $1", [s.stuPriA])).rowCount === 1;
+              expect(saved, uid).toBe(page);
+              if (page) offered.push(uid);
+            }
+            expect(offered).toEqual([MED]);
+          });
+          // Nine people, four reads and a write each: past the default 5 seconds on GitHub's runners (main 0326f11).
+        }, testLimit(20000));
       });
     });
 
@@ -23003,6 +23027,43 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Harsh, 5 Dec 2026 (audit F-040 a): "Admin may invite families like a
+    // notice: Mrs Rao invites Class 3's parents to the briefing." The admin
+    // writes notices to the whole school's parents since #1051, so her
+    // meeting reaches them the same way.
+    it("the admin invites the parents of Class III to a briefing as her notices reach them, and each of those families sees it on its calendar (audit F-040 a)", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const offered = (await client.query<{ a: string; t: string | null }>("select audience as a, target_id as t from meeting_audiences($1)", [S1])).rows.map(
+          (r) => (r.t ? `${r.a}:${r.t}` : r.a),
+        );
+        expect(offered).toEqual(
+          expect.arrayContaining(["school", `classes:${s.lvl3}`, `classes:${s.lvl7}`, `section:${s.secPriA}`, `section:${s.secPriB}`, "staff"]),
+        );
+        expect(
+          one(
+            await client.query<{ family_count: number }>("select family_count from meeting_reach($1, $2::jsonb)", [
+              S1,
+              JSON.stringify([{ audience: "classes", targets: [s.lvl3] }]),
+            ]),
+          ).family_count,
+        ).toBeGreaterThanOrEqual(2);
+        const briefing = await add({ title: "Class III parents' briefing", invites: [{ audience: "classes", targets: [s.lvl3] }] });
+        // The whole school's parents, and one child's, are hers to invite too.
+        expect(await addHint({ invites: [{ audience: "school" }] })).toBe("no error");
+        expect(await addHint({ invites: [{ audience: "child", targets: [s.stuSec] }] })).toBe("no error");
+        // The family of a child in 3-A and the family of a child in 3-B see it.
+        await as(GPAR);
+        expect(await parentSeen()).toContain(`${briefing}:${s.stuPriA}`);
+        await as(GPAR2);
+        expect(await parentSeen()).toContain(`${briefing}:${s.stuPriB}`);
+        await as(null);
+        expect(
+          one(await client.query<{ label: string }>("select label from meeting_invites where meeting_id = $1", [briefing])).label,
+        ).toMatch(/Class III/);
+      });
+    });
+
     it("checks its name, note, link, place, length and days", async () => {
       await inTx(async (as) => {
         await as(TPRI);
@@ -29829,6 +29890,265 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await can("authenticated", fn), fn).toBe(true);
           expect(await can("anon", fn), fn).toBe(false);
         }
+      });
+
+      // The families-own-details plan, P6, check 8 (Harsh, 2 December 2026; audit F-006 a): the office types a
+      // child's APAAR ID and PEN after admission and corrects a wrong one; the family reads them and changes neither.
+      describe("the office types a child's APAAR ID and PEN (20261222170000)", () => {
+        const IDS = "select apaar_id, pen from child_ids($1)";
+        type Ids = { apaar_id: string | null; pen: string | null };
+        const ids = async (student = s.stuPriA) => (await client.query<Ids>(IDS, [student])).rows;
+        const setId = async (kind: string, value: string, student = s.stuPriA, school = S1) =>
+          one(await client.query<{ r: string }>("select set_child_id($1, $2, $3, $4) as r", [school, student, kind, value])).r;
+        const setHint = (kind: string, value: string, student = s.stuPriA, school = S1) =>
+          hintFrom("select set_child_id($1, $2, $3, $4)", [school, student, kind, value]);
+        const cover = async () => one(await client.query<{ d: { apaar_id: string | null; pen: string | null } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+        /** On the owner connection: every claim of a kind on a child, oldest first. */
+        const claims = async (kind: string, student = s.stuPriA) =>
+          (
+            await client.query<{ value: string; closed: boolean; by: string | null }>(
+              "select value, valid_to is not null as closed, verified_by::text as by from identity_claims where school_id = $1 and student_id = $2 and claim_type = $3 order by created_at, valid_to nulls last",
+              [S1, student, kind],
+            )
+          ).rows;
+
+        it("Mrs Gupta (office) types Aarav's APAAR ID once and it prints on his transfer cover page; his mother sees it and cannot change it (check 8)", async () => {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await recordLeaving(as, await dayIs(-1));
+            await as(OFF);
+            expect(await ids()).toEqual([{ apaar_id: null, pen: null }]);
+            expect(await setId("apaar", "1234 5678 9012")).toBe("added");
+            expect(await ids()).toEqual([{ apaar_id: "123456789012", pen: null }]);
+            expect(await client.query<{ m: string[] }>("select transfer_ids_missing($1, $2) as m", [S1, s.stuPriA]).then((r) => one(r).m)).toEqual(["pen"]);
+            await asServer();
+            expect(await cover()).toMatchObject({ apaar_id: "123456789012", pen: null });
+            await as(GPAR);
+            expect(await ids()).toEqual([{ apaar_id: "123456789012", pen: null }]);
+            expect(await setHint("apaar", "999988887777")).toBe("child_id_not_allowed");
+            expect((await attempt("insert into identity_claims (school_id, student_id, claim_type, value) values ($1, $2, 'apaar', '999988887777')", [S1, s.stuPriA]))?.code).toBe("42501");
+            await as(null);
+            const office = one(await client.query<{ id: string }>("select id::text from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+            expect(await claims("apaar")).toEqual([{ value: "123456789012", closed: false, by: office }]);
+          });
+        });
+
+        it("Mrs Gupta corrects a mistyped APAAR ID: the cover page prints the new one, the old one stays on record closed, and the mistyped number can then go on the child it belongs to", async () => {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await recordLeaving(as, await dayIs(-1));
+            await as(OFF);
+            // Kabir's APAAR ID typed on Aarav's record by mistake.
+            expect(await setId("apaar", "111122223333")).toBe("added");
+            expect(await setHint("apaar", "111122223333", s.stuPriB)).toBe("child_id_taken");
+            expect(await setId("apaar", "444455556666")).toBe("changed");
+            expect(await setId("apaar", "111122223333", s.stuPriB)).toBe("added");
+            // Saving the number he already has writes nothing.
+            expect(await setId("apaar", "4444-5555-6666")).toBe("unchanged");
+            expect(await ids()).toEqual([{ apaar_id: "444455556666", pen: null }]);
+            await asServer();
+            expect((await cover()).apaar_id).toBe("444455556666");
+            await as(null);
+            expect((await claims("apaar")).map((c) => [c.value, c.closed])).toEqual([
+              ["111122223333", true],
+              ["444455556666", false],
+            ]);
+            expect((await claims("apaar", s.stuPriB)).map((c) => [c.value, c.closed])).toEqual([["111122223333", false]]);
+            expect(
+              one(await client.query<{ n: number }>("select count(*)::int as n from events where school_id = $1 and entity_id = $2 and action = 'child_id.set'", [S1, s.stuPriA])).n,
+            ).toBe(2);
+          });
+        });
+
+        it("Mrs Gupta takes Kabir's APAAR ID off Aarav, who has none of his own, with an empty box; it stays on record closed and goes on Kabir", async () => {
+          await inTx(async (as) => {
+            await as(OFF);
+            expect(await setId("apaar", "111122223333")).toBe("added");
+            expect(await setHint("apaar", "111122223333", s.stuPriB)).toBe("child_id_taken");
+            expect(await setId("apaar", " ")).toBe("removed");
+            expect(await ids()).toEqual([{ apaar_id: null, pen: null }]);
+            // Nothing standing: an empty box writes nothing more.
+            expect(await setId("apaar", "")).toBe("unchanged");
+            expect(await setId("apaar", "111122223333", s.stuPriB)).toBe("added");
+            await as(null);
+            expect((await claims("apaar")).map((c) => [c.value, c.closed])).toEqual([["111122223333", true]]);
+            expect(
+              (await client.query<{ p: Record<string, unknown> }>("select payload as p from events where school_id = $1 and entity_id = $2 and action = 'child_id.set' order by created_at, id", [S1, s.stuPriA])).rows.map((r) => r.p),
+            ).toEqual(expect.arrayContaining([{ kind: "apaar", removed: true }]));
+          });
+        });
+
+        it("a record taken back as entered in error gives Aarav's APAAR ID back, as it gives its admission number back; a child admitted for real keeps his", async () => {
+          await inTx(async (as) => {
+            const today = await dayIs(0);
+            // Aarav admitted a second time by mistake, his APAAR ID typed on that record.
+            await as(null);
+            const twin = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Test') returning id", [S1]);
+            await as(OFF);
+            await client.query("select public.admit_student($1, $2, $3::date)", [twin, s.lvl3, today]);
+            await client.query("select public.place_student($1, $2, $3::date)", [twin, s.secPriB, today]);
+            expect(await setId("apaar", "777788889999", twin)).toBe("added");
+            expect(await setHint("apaar", "777788889999")).toBe("child_id_taken");
+            // The office takes the mistaken admission back (#575): the number is free for the real Aarav.
+            await client.query("select enter_admission_in_error($1, null)", [twin]);
+            expect(await setId("apaar", "777788889999")).toBe("added");
+            expect(await ids()).toEqual([{ apaar_id: "777788889999", pen: null }]);
+            await as(null);
+            expect((await claims("apaar", twin)).map((c) => [c.value, c.closed])).toEqual([["777788889999", true]]);
+            const line = one(await client.query<{ p: Record<string, unknown> }>("select payload as p from events where school_id = $1 and entity_id = $2 and action = 'child_id.set'", [S1, s.stuPriA])).p;
+            expect(line).toEqual({ kind: "apaar", corrected: false, released_from: twin });
+          });
+        });
+
+        it("Aarav, admitted for real, keeps his APAAR ID although an earlier admission of his was entered in error; Kabir is refused it", async () => {
+          await inTx(async (as) => {
+            await as(OFF);
+            expect(await setId("apaar", "777788889999")).toBe("added");
+            // An earlier admission on Aarav's own record, taken back as entered in error, beside his real one.
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            await client.query(
+              `insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason, entered_in_error_at)
+               values ($1, $2, '2020-04-01', '2020-04-02', 'Entered in error', now())`,
+              [S1, s.stuPriA],
+            );
+            await client.query("set local session_replication_role = origin");
+            await as(OFF);
+            expect(await setHint("apaar", "777788889999", s.stuPriB)).toBe("child_id_taken");
+            expect(await ids()).toEqual([{ apaar_id: "777788889999", pen: null }]);
+            expect(await ids(s.stuPriB)).toEqual([{ apaar_id: null, pen: null }]);
+          });
+        });
+
+        it("a number taken off is missing again on Aarav's transfer package card, and when his numbers last changed moves to the take-off", async () => {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await recordLeaving(as, await dayIs(-1));
+            await as(OFF);
+            expect(await setId("apaar", "123456789012")).toBe("added");
+            expect(await setId("pen", "12345678901")).toBe("added");
+            const missing = async () => one(await client.query<{ m: string[] }>("select transfer_ids_missing($1, $2) as m", [S1, s.stuPriA])).m;
+            expect(await missing()).toEqual([]);
+            // Typed an hour ago: the take-off below is the newest change (one transaction shares one now()).
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            await client.query(
+              "update identity_claims set created_at = now() - interval '1 hour', updated_at = now() - interval '1 hour' where school_id = $1 and student_id = $2",
+              [S1, s.stuPriA],
+            );
+            await client.query("set local session_replication_role = origin");
+            await as(OFF);
+            expect(one(await client.query<{ hour: boolean }>("select changed_at = now() - interval '1 hour' as hour from child_ids($1)", [s.stuPriA])).hour).toBe(true);
+            expect(await setId("pen", "")).toBe("removed");
+            expect(await missing()).toEqual(["pen"]);
+            expect(one(await client.query<{ now: boolean }>("select changed_at = now() as now from child_ids($1)", [s.stuPriA])).now).toBe(true);
+            await asServer();
+            expect((await cover()).pen).toBeNull();
+          });
+        });
+
+        it("Aarav's cover page, printed before Mrs Gupta typed his APAAR ID, is due again, and the office's send waits for it, as the clock does", async () => {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await recordLeaving(as, await dayIs(-1));
+            await rahatIssues("progress_record");
+            const printed = await rahatIssues("transfer_cover");
+            // Printed an hour ago, as the clock does at 6 PM on his last day.
+            await backdate(printed.id, "issued_at = issued_at - interval '1 hour'");
+            await as(null);
+            for (const d of (await client.query<{ id: string }>("select id from issued_documents where school_id = $1 and student_id = $2 and id <> $3", [S1, s.stuPriA, printed.id])).rows) {
+              await backdate(d.id, "family_visible_from = now() - interval '2 hours', issued_at = issued_at - interval '2 hours'");
+            }
+            // What the office's send weighs (app/actions/transfer-package.ts) against what the clock weighs (transfer_cover_wanted()).
+            const both = async () => {
+              await as(OFF);
+              const rows = (await client.query<PackageRow>(
+                "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package($1, $2)",
+                [S1, s.stuPriA],
+              )).rows;
+              const read = (await client.query<SendIssue>(
+                "select id, kind, number, title, to_json(issued_at) #>> '{}' as issued_at, to_json(family_visible_from) #>> '{}' as family_visible_from from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+                [S1, s.stuPriA],
+              )).rows;
+              const changed = one(await client.query<{ c: string | null }>("select to_json(changed_at) #>> '{}' as c from child_ids($1)", [s.stuPriA])).c;
+              await asServer();
+              const d = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+              await as(null);
+              const wanted = one(await client.query<{ wanted: boolean }>("select wanted from transfer_cover_wanted($1, $2)", [S1, s.stuPriA])).wanted;
+              return [packageProblem(rows, read, d.documents.map((x) => x.number), changed), wanted];
+            };
+            expect(await both()).toEqual([null, false]);
+            await as(OFF);
+            expect(await setId("apaar", "123456789012")).toBe("added");
+            expect(await both()).toEqual(["cover_behind", true]);
+            await asServer();
+            expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1 and kind = 'transfer_cover'", [s.stuPriA])).rowCount).toBe(1);
+          });
+        });
+
+        it("the admin types a PEN too; a teacher, the counsellor, another child's family and another school's principal and admin neither read nor type Aarav's numbers", async () => {
+          await inTx(async (as) => {
+            await as(ADM);
+            expect(await setId("pen", "12345678901")).toBe("added");
+            expect(await ids()).toEqual([{ apaar_id: null, pen: "12345678901" }]);
+            for (const uid of [TPRI, CNS, GPAR2, P2]) {
+              await as(uid);
+              expect(await ids(), uid).toEqual([]);
+              expect(await setHint("pen", "10987654321"), uid).toBe("child_id_not_allowed");
+            }
+            // An admin of another school, naming her own school, types nothing on a child of this one.
+            await as(null);
+            await client.query(
+              "insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'admin', 'ADM in S2')",
+              [S2, ADM],
+            );
+            await as(ADM);
+            expect(await setHint("pen", "10987654321", s.stuPriA, S2)).toBe("child_id_no_child");
+            await as(null);
+            expect((await claims("pen")).map((c) => c.value)).toEqual(["12345678901"]);
+          });
+        });
+
+        it("an APAAR ID is 12 digits and a PEN 11; anything else, or another kind of number, is refused", async () => {
+          await inTx(async (as) => {
+            await as(OFF);
+            for (const [kind, value] of [
+              ["apaar", "12345678901"],
+              ["apaar", "1234567890123"],
+              ["apaar", "ABCD56789012"],
+              ["pen", "123456789012"],
+              ["pen", "1234567890"],
+              // An empty box takes a number off (the self-check of 22 December 2026), so it is no format to refuse.
+              ["pen", "1234567890-X"],
+            ]) {
+              expect(await setHint(kind, value), `${kind} ${value}`).toBe("child_id_format");
+            }
+            expect(await setHint("admission_no", "123456789012")).toBe("child_id_kind");
+            expect(await setHint("aadhaar", "123456789012")).toBe("child_id_kind");
+            expect(await ids()).toEqual([{ apaar_id: null, pen: null }]);
+          });
+        });
+
+        it("both functions are for signed-in people only, and the numbers' table stays closed to everyone", async () => {
+          const can = async (role: string, fn: string) =>
+            one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+          for (const fn of ["child_ids(uuid)", "set_child_id(uuid,uuid,text,text)"]) {
+            expect(await can("authenticated", fn), fn).toBe(true);
+            expect(await can("anon", fn), fn).toBe(false);
+          }
+          for (const role of ["anon", "authenticated", "service_role"]) {
+            for (const right of ["select", "insert", "update", "delete"]) {
+              expect(
+                one(await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.identity_claims', $2) as ok", [role, right])).ok,
+                `${role} ${right}`,
+              ).toBe(false);
+            }
+          }
+        });
       });
     });
 
@@ -43004,6 +43324,39 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TEAM2);
         expect(await isTeam()).toBe(true);
         expect(await myName()).toBe("Back Again");
+      });
+    });
+
+    it("a Rahat team member whose sign-in stopped after the password is not on the team to the database, and reads nothing of a case, until the authenticator app's code is typed (#1003; 20261222150000)", async () => {
+      await inTx(async (as) => {
+        const c = await fullCase(as);
+        /** Signed in as `uid` at this level: aal1 after the password alone, aal2 once the code was typed. */
+        const signedIn = async (uid: string, aal: "aal1" | "aal2" | null) => {
+          await client.query("set local role authenticated");
+          await client.query("select set_config('request.jwt.claims', $1, true)", [
+            JSON.stringify({ sub: uid, role: "authenticated", ...(aal ? { aal } : {}) }),
+          ]);
+        };
+        await signedIn(TEAM, "aal1");
+        expect(await isTeam()).toBe(false);
+        expect(await hintFrom(ROWS, ["case_people", c.id])).toBe("case_team_only");
+        // The team's list still answers before the code: the app asks it to
+        // send a member who owes the code to the code page (onTeamList(),
+        // lib/supabase/access.ts), and it opens nothing of a case.
+        expect(await myName()).toBe("Harsh");
+        await as(null);
+        await signedIn(TEAM, null);
+        expect(await isTeam()).toBe(false);
+        await as(null);
+        await signedIn(TEAM, "aal2");
+        expect(await isTeam()).toBe(true);
+        expect((await rows("case_people", c.id)).map((r) => r.full_name).sort()).toEqual(["Mr Verma", "Mrs Sharma"]);
+        await as(null);
+        // The code is no way onto the team: someone who is not on it stays off it at aal2.
+        await signedIn(EX, "aal2");
+        expect(await isTeam()).toBe(false);
+        expect(await myName()).toBeNull();
+        await as(null);
       });
     });
 

@@ -1513,12 +1513,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -1608,12 +1608,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -1693,12 +1693,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -2440,12 +2440,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -2535,12 +2535,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -2620,12 +2620,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -3389,12 +3389,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -3479,12 +3479,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -3564,12 +3564,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -4338,12 +4338,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -4428,12 +4428,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -4513,12 +4513,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -5342,12 +5342,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -5432,12 +5432,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -5517,12 +5517,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -6317,12 +6317,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -6407,12 +6407,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -6492,12 +6492,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -7279,12 +7279,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -7369,12 +7369,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -7454,12 +7454,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -8296,12 +8296,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -8386,12 +8386,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -8471,12 +8471,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -9301,12 +9301,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -9391,12 +9391,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -9476,12 +9476,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -10361,12 +10361,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -10451,12 +10451,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -10536,12 +10536,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -11379,12 +11379,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -11469,12 +11469,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -11554,12 +11554,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -12337,12 +12337,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -12427,12 +12427,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -12512,12 +12512,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -12662,9 +12662,20 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${found.slug}/feedback",
+     "pattern": "/*/feedback",
+     "at": "app/[school]/admin/page.tsx:283",
+     "from": "screen",
+     "targets": [
+      "/[school]/feedback",
+      "/parent/feedback"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:297",
+     "at": "app/[school]/admin/page.tsx:333",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -12686,7 +12697,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/page.tsx:275",
+     "at": "app/[school]/admin/page.tsx:311",
      "from": "screen"
     },
     {
@@ -13208,12 +13219,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:54",
+     "at": "app/[school]/admin/page.tsx:61",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:48",
+     "at": "app/[school]/admin/page.tsx:55",
      "from": "screen"
     },
     {
@@ -13313,12 +13324,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "screen"
     },
     {
@@ -13388,12 +13399,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "screen"
     },
     {
@@ -13453,12 +13464,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -14245,12 +14256,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -14335,12 +14346,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -14420,12 +14431,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -15202,12 +15213,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -15292,12 +15303,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -15377,12 +15388,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -16270,12 +16281,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -16360,12 +16371,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -16445,12 +16456,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -17303,12 +17314,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -17393,12 +17404,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -17478,12 +17489,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -18341,12 +18352,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -18431,12 +18442,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -18516,12 +18527,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -19338,12 +19349,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -19428,12 +19439,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -19513,12 +19524,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -20331,12 +20342,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -20421,12 +20432,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -20506,12 +20517,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -21349,12 +21360,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -21439,12 +21450,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -21524,12 +21535,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -22377,12 +22388,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -22467,12 +22478,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -22552,12 +22563,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -23399,12 +23410,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -23489,12 +23500,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -23574,12 +23585,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -24439,12 +24450,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -24529,12 +24540,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -24614,12 +24625,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -25402,12 +25413,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -25492,12 +25503,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -25577,12 +25588,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -26390,12 +26401,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -26480,12 +26491,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -26565,12 +26576,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -27383,12 +27394,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -27473,12 +27484,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -27558,12 +27569,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -28393,12 +28404,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -28483,12 +28494,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -28568,12 +28579,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -29356,12 +29367,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -29451,12 +29462,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -29536,12 +29547,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -30287,12 +30298,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -30382,12 +30393,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -30457,12 +30468,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -31244,12 +31255,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -31339,12 +31350,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -31414,12 +31425,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -32219,12 +32230,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -32314,12 +32325,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -32389,12 +32400,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -33102,12 +33113,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -33197,12 +33208,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -33272,12 +33283,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -33983,12 +33994,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -34078,12 +34089,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -34153,12 +34164,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -34853,12 +34864,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -34948,12 +34959,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -35023,12 +35034,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -35741,12 +35752,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -35836,12 +35847,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -35911,12 +35922,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -36671,12 +36682,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -36766,12 +36777,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -36841,12 +36852,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -37584,12 +37595,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -37669,12 +37680,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -37744,12 +37755,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -38486,12 +38497,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -38581,12 +38592,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -38656,12 +38667,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -39346,12 +39357,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -39441,12 +39452,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -39516,12 +39527,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -40236,12 +40247,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -40331,12 +40342,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -40406,12 +40417,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -41145,12 +41156,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -41240,12 +41251,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -41325,12 +41336,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -42038,12 +42049,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -42133,12 +42144,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -42218,12 +42229,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -43021,12 +43032,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "screen"
     },
     {
@@ -43096,12 +43107,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "screen"
     },
     {
@@ -43136,12 +43147,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -43896,12 +43907,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -43981,12 +43992,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -44066,12 +44077,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -44746,12 +44757,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -44841,12 +44852,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -44926,12 +44937,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -45645,12 +45656,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -45735,12 +45746,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -45820,12 +45831,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -46501,12 +46512,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -46591,12 +46602,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -46676,12 +46687,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -47377,12 +47388,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -47467,12 +47478,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -47552,12 +47563,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -48228,12 +48239,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -48323,12 +48334,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -48408,12 +48419,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -49105,12 +49116,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -49200,12 +49211,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -49285,12 +49296,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -49981,12 +49992,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -50076,12 +50087,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -50161,12 +50172,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -50857,12 +50868,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -50952,12 +50963,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -51037,12 +51048,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -51748,12 +51759,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -51838,12 +51849,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -51918,12 +51929,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -52604,12 +52615,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -52694,12 +52705,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -52779,12 +52790,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -53471,12 +53482,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -53566,12 +53577,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -53651,12 +53662,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -54344,12 +54355,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -54439,12 +54450,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -54524,12 +54535,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -55266,12 +55277,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "screen"
     },
     {
@@ -55316,12 +55327,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -55406,12 +55417,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -56168,12 +56179,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -56263,12 +56274,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -56348,12 +56359,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -57044,12 +57055,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -57139,12 +57150,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -57224,12 +57235,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -57926,12 +57937,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -58016,12 +58027,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -58101,12 +58112,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -58812,12 +58823,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -58902,12 +58913,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -58987,12 +58998,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -59682,12 +59693,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -59772,12 +59783,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -59857,12 +59868,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -60553,12 +60564,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -60648,12 +60659,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -60733,12 +60744,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -61440,12 +61451,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -61535,12 +61546,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -61620,12 +61631,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -62361,12 +62372,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -62456,12 +62467,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -62541,12 +62552,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -63272,12 +63283,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -63367,12 +63378,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -63452,12 +63463,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -64129,12 +64140,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -64224,12 +64235,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -64309,12 +64320,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -65050,12 +65061,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -65145,12 +65156,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -65230,12 +65241,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -65917,12 +65928,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -66012,12 +66023,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -66097,12 +66108,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -66778,12 +66789,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -66873,12 +66884,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -66958,12 +66969,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -67664,12 +67675,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -67759,12 +67770,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -67844,12 +67855,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -68534,12 +68545,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -68624,12 +68635,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -68709,12 +68720,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -69434,12 +69445,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -69524,12 +69535,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -69609,12 +69620,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -70300,12 +70311,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -70395,12 +70406,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -70480,12 +70491,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -71225,12 +71236,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -71320,12 +71331,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -71405,12 +71416,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -72086,12 +72097,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -72181,12 +72192,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -72266,12 +72277,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -72937,12 +72948,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -73032,12 +73043,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -73117,12 +73128,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -73863,12 +73874,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -73928,12 +73939,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -74008,12 +74019,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -74745,12 +74756,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -74835,12 +74846,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -74920,12 +74931,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -75664,12 +75675,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -75759,12 +75770,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -75844,12 +75855,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -76620,12 +76631,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -76705,12 +76716,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -76785,12 +76796,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -77677,12 +77688,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -77762,12 +77773,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -77842,12 +77853,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -78810,12 +78821,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -78895,12 +78906,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -78970,12 +78981,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -79680,12 +79691,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -79775,12 +79786,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -79860,12 +79871,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -80650,12 +80661,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -80735,12 +80746,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -80820,12 +80831,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -81545,12 +81556,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -81640,12 +81651,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -81715,12 +81726,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -82422,12 +82433,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -82517,12 +82528,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -82592,12 +82603,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -83414,12 +83425,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "screen"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "screen"
     },
     {
@@ -83504,12 +83515,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "screen"
     },
     {
@@ -83579,12 +83590,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "screen"
     },
     {
@@ -84422,12 +84433,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -84517,12 +84528,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -84602,12 +84613,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -85313,12 +85324,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -85408,12 +85419,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -85493,12 +85504,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -86176,12 +86187,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -86271,12 +86282,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -86356,12 +86367,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -87053,12 +87064,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -87148,12 +87159,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -87233,12 +87244,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -87948,12 +87959,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -88043,12 +88054,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -88128,12 +88139,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -88810,12 +88821,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -88905,12 +88916,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -88990,12 +89001,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -89601,12 +89612,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "screen"
     },
     {
@@ -89686,12 +89697,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -89781,12 +89792,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -90476,12 +90487,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "screen"
     },
     {
@@ -90566,12 +90577,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -90661,12 +90672,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -91401,12 +91412,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -91496,12 +91507,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -91581,12 +91592,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -92271,12 +92282,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -92366,12 +92377,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -92451,12 +92462,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -93142,12 +93153,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -93237,12 +93248,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -93322,12 +93333,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -94053,12 +94064,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -94148,12 +94159,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -94233,12 +94244,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -94967,12 +94978,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -95057,12 +95068,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -95127,12 +95138,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -95848,12 +95859,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -95943,12 +95954,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -96028,12 +96039,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -96733,12 +96744,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -96823,12 +96834,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -96908,12 +96919,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -97588,12 +97599,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -97678,12 +97689,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -97763,12 +97774,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -98449,12 +98460,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -98544,12 +98555,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -98629,12 +98640,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -99351,12 +99362,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -99446,12 +99457,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -99521,12 +99532,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -100250,27 +100261,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:185",
+     "at": "app/[school]/students/[studentId]/page.tsx:189",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:187",
+     "at": "app/[school]/students/[studentId]/page.tsx:191",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:199",
+     "at": "app/[school]/students/[studentId]/page.tsx:203",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:186",
+     "at": "app/[school]/students/[studentId]/page.tsx:190",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:201",
+     "at": "app/[school]/students/[studentId]/page.tsx:205",
      "from": "screen"
     },
     {
@@ -100360,12 +100371,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -100450,12 +100461,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -100535,12 +100546,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -100553,6 +100564,26 @@
     {
      "action": "issue.showIssuedDocumentToFamily",
      "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:29",
+     "from": "screen"
+    },
+    {
+     "action": "child-health.addHealthNote",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "child-health.recordHealthFact",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "child-health.HealthFact",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "child-ids.saveChildId",
+     "at": "app/[school]/students/[studentId]/ChildIds.tsx:23",
      "from": "screen"
     },
     {
@@ -100592,7 +100623,7 @@
     },
     {
      "action": "section-move.moveToSection",
-     "at": "app/[school]/students/[studentId]/MoveSection.tsx:19",
+     "at": "app/[school]/students/[studentId]/MoveSection.tsx:20",
      "from": "screen"
     },
     {
@@ -101366,12 +101397,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -101461,12 +101492,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -101536,12 +101567,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -102243,12 +102274,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -102338,12 +102369,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -102423,12 +102454,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -103128,12 +103159,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -103218,12 +103249,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -103303,12 +103334,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -104046,12 +104077,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -104136,12 +104167,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -104221,12 +104252,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -105026,12 +105057,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -105121,12 +105152,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -105206,12 +105237,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -106121,12 +106152,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -106216,12 +106247,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -106301,12 +106332,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -107157,12 +107188,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -107252,12 +107283,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -107332,12 +107363,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -107953,12 +107984,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "screen"
     },
     {
@@ -108043,12 +108074,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -108138,12 +108169,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -108889,12 +108920,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -108984,12 +109015,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -109069,12 +109100,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -109795,12 +109826,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -109890,12 +109921,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -109975,12 +110006,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -110665,12 +110696,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:153",
+     "at": "app/[school]/information.ts:159",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:207",
+     "at": "app/[school]/information.ts:215",
      "from": "layout"
     },
     {
@@ -110760,12 +110791,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:79",
+     "at": "app/[school]/report-cards/waiting-reads.ts:82",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/report-cards/waiting-reads.ts:105",
+     "at": "app/[school]/report-cards/waiting-reads.ts:108",
      "from": "layout"
     },
     {
@@ -110845,12 +110876,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:23",
+     "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/documents/issuer-cards.ts:42",
+     "at": "lib/documents/issuer-cards.ts:43",
      "from": "layout"
     },
     {
@@ -111575,7 +111606,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -111968,7 +111999,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -112346,7 +112377,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -112715,7 +112746,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -112737,7 +112768,7 @@
     {
      "kind": "link",
      "computed": "link",
-     "at": "app/parent/FamilyFees.tsx:385",
+     "at": "app/parent/FamilyFees.tsx:450",
      "from": "screen"
     },
     {
@@ -113084,7 +113115,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -113453,7 +113484,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -113822,7 +113853,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -114191,7 +114222,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -114572,7 +114603,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -114935,7 +114966,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -115308,7 +115339,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -115677,7 +115708,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -116063,7 +116094,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -116446,7 +116477,7 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
