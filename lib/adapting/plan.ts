@@ -25,6 +25,7 @@
  * Pure: no Supabase, no React.
  */
 
+import { sameSkillName, stepList } from "@/lib/agent/skills";
 import { rolesToShow, whoSays, type GroupMember } from "./attribution";
 import { namesPerson, PLACES, type Outcome } from "./night";
 import type { WhoFor } from "./who-for";
@@ -69,6 +70,9 @@ export type PlanFinding = {
    */
   forKind?: string | null;
   forCode?: string | null;
+  /** For a rule that is written down and is a procedure: its name and its steps, one a line, as the Rahat team typed them; both or neither. */
+  procedureName?: string | null;
+  procedureSteps?: string | null;
 };
 
 /** One contradiction the case holds, with the finding the heads chose once they have. */
@@ -96,17 +100,25 @@ export type PlanInput = {
   whoFor?: WhoFor;
 };
 
+/** A procedure of the school: its short name ("Late bus") and its steps in words, in order. */
+export type Procedure = { name: string; steps: string[] };
+
 /**
  * One line of the plan, and the words that say who backs it by role ("Three
  * Class teachers say"), or null when it carries no source. A line that goes
  * into the rulebook for one kind of staff or one responsibility names it
  * ("Office"); a line for everyone has no forWho at all, so a version saved
- * before lines named who they are for reads the same.
+ * before lines named who they are for reads the same. In the same way only a
+ * procedure whose steps were given has a `procedure`.
  */
-export type PlanLine = { text: string; whoSays: string | null; forWho?: string };
+export type PlanLine = { text: string; whoSays: string | null; forWho?: string; procedure?: Procedure };
 
-/** One line of the school's rulebook as applying writes it: where it belongs, its words, and who it is for (both null: everyone). */
-export type RuleLine = { place: string; words: string; forKind: string | null; forCode: string | null };
+/**
+ * One line of the school's rulebook as applying writes it: where it belongs,
+ * its words, who it is for (both null: everyone) and, for a procedure, the
+ * name and steps it becomes a school skill with.
+ */
+export type RuleLine = { place: string; words: string; forKind: string | null; forCode: string | null; procedure?: Procedure };
 
 export type WeekTwoPlan = {
   schoolName: string;
@@ -115,7 +127,7 @@ export type WeekTwoPlan = {
   setUp: { heading: string; lines: PlanLine[] }[];
   finance: string[];
   access: string[];
-  /** How this school does things: the procedures Rahat has written down. */
+  /** How this school does things: the rules and procedures Rahat has written down. */
   procedures: PlanLine[];
   /** Where the school said two things, for the heads to choose. */
   choices: { what: string; accounts: PlanLine[] }[];
@@ -190,6 +202,19 @@ export function groupLeads(findings: readonly Pick<PlanFinding, "id" | "sameAs">
     const loop = path.slice(path.indexOf(at));
     return loop.reduce((a, b) => (order.get(b)! < order.get(a)! ? b : a));
   };
+}
+
+/**
+ * The findings of one group that hold a procedure's name and steps: the one
+ * that speaks for the group first, then the case's order. The plan takes the
+ * first. The team may have written the steps before Rahat found that another
+ * interview says the same, and that other finding now speaks for the group;
+ * the steps are the rule's all the same. The plan's screen changes them where
+ * they are held.
+ */
+export function holdersOfSteps<F extends Pick<PlanFinding, "id" | "procedureName" | "procedureSteps"> & { outcome: string | null }>(leadId: string, group: readonly F[]): F[] {
+  const holds = group.filter((f) => f.outcome === "written_down" && tidy(f.procedureName ?? "") !== "" && stepList(f.procedureSteps ?? "").length > 0);
+  return [...holds.filter((f) => f.id === leadId), ...holds.filter((f) => f.id !== leadId)];
 }
 
 /** The plan from the case, never throwing; what is missing comes back beside it. */
@@ -276,16 +301,24 @@ export function makePlan(input: PlanInput): PlanCheck {
     if ((forKind !== null || forCode !== null) && !name) nobodyFor.push(tidy(lead.sentence));
     return { forKind, forCode, name: name || null };
   };
+  // A procedure is a rule written down whose name and steps the team gave.
+  const procedureOf = (lead: PlanFinding): Procedure | null => {
+    if (lead.outcome !== "written_down") return null;
+    const holder = holdersOfSteps(lead.id, groups.get(lead.id) ?? [])[0];
+    return holder ? { name: tidy(holder.procedureName ?? ""), steps: stepList(holder.procedureSteps ?? "") } : null;
+  };
   const ruleLineOf = (root: string): PlanLine => {
     const lead = findingById.get(root)!;
     const { name } = forOf(lead);
-    return name === null ? lineOf(root) : { ...lineOf(root), forWho: name };
+    const procedure = procedureOf(lead);
+    return { ...lineOf(root), ...(name === null ? {} : { forWho: name }), ...(procedure ? { procedure } : {}) };
   };
   // A sentence of nothing but spaces makes no rule.
   const rule = (place: string, lead: PlanFinding) => {
     const words = tidy(lead.sentence);
     const { forKind, forCode } = forOf(lead);
-    if (words !== "") rules.push({ place, words, forKind, forCode });
+    const procedure = procedureOf(lead);
+    if (words !== "") rules.push({ place, words, forKind, forCode, ...(procedure ? { procedure } : {}) });
   };
   const notYet: WeekTwoPlan["notYet"] = [];
   const findingLines: string[] = [];
@@ -350,6 +383,12 @@ export function makePlan(input: PlanInput): PlanCheck {
   for (const s of unanswered) missing.push(`Your answer is needed on something Rahat does not do yet: "${s}"`);
   // forOf() is asked twice for each rule line (its line and its rule): each sentence is named once.
   for (const s of [...new Set(nobodyFor)]) missing.push(`A rule is for a kind of staff or a responsibility the school does not have: "${s}"`);
+  // Each becomes a school skill staff ask for by its name, so no two can share one.
+  const given = procedures.flatMap((l) => (l.procedure ? [l.procedure.name] : []));
+  for (const name of given.filter((n, i) => given.findIndex((g) => sameSkillName(g, n)) < i)) missing.push(`Two procedures are called "${name}": give one of them another name.`);
+  // One rule for the same people is one line of the rulebook, and a line holds one skill.
+  const written = rules.filter((r) => r.procedure).map((r) => ({ words: r.words, of: JSON.stringify([r.words, r.forKind, r.forCode]) }));
+  for (const r of written.filter((r, i) => written.findIndex((x) => x.of === r.of) < i)) missing.push(`Two procedures are written for one rule, "${r.words}": keep the steps under one of them.`);
   const finance = input.finance.map(tidy).filter((n) => n !== "");
   if (finance.length === 0) missing.push("Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.");
 
@@ -376,7 +415,7 @@ export function makePlan(input: PlanInput): PlanCheck {
   // documents' lines name people by design.
   findingLines.push(
     ...setUp.flatMap((s) => s.lines.filter((l) => !documentLines.has(l)).map((l) => l.text)),
-    ...procedures.map((l) => l.text),
+    ...procedures.flatMap((l) => [l.text, ...(l.procedure ? [l.procedure.name, ...l.procedure.steps] : [])]),
     ...choices.flatMap((c) => [c.what, ...c.accounts.map((l) => l.text)]),
     ...notYet.map((l) => l.text),
   );
@@ -425,19 +464,31 @@ export function withSource(line: PlanLine): string {
   return `${sentence(`${line.text.replace(/\.$/, "")} (${who} so)`)}${forWho}`;
 }
 
+/** How this school does things, as the document lays it out: the rules that are one line, then each procedure with its steps. */
+export function splitProcedures(procedures: readonly PlanLine[]): { rules: PlanLine[]; drawn: (PlanLine & { procedure: Procedure })[] } {
+  const drawn = (l: PlanLine): l is PlanLine & { procedure: Procedure } => l.procedure !== undefined;
+  return { rules: procedures.filter((l) => !drawn(l)), drawn: procedures.filter(drawn) };
+}
+
 /**
  * The plan as the document the heads read, in Markdown: what Rahat will set
  * up (with who handles finance and who will be able to see what), how this
  * school does things, where the school said two things, and what Rahat does
  * not do yet. A part with nothing in it is left out, except who handles
- * finance, which the plan never goes without (decision 19).
+ * finance, which the plan never goes without (decision 19). The page and the
+ * PDF draw a procedure's flow diagram beside the steps written here.
  */
 export function planText(plan: WeekTwoPlan): string {
   const out: string[] = [`# The plan for ${plan.schoolName}`, "", `Made on ${dateWords(plan.madeOn)}.`, "", "## What Rahat will set up"];
   for (const part of plan.setUp) out.push("", `### ${part.heading}`, "", ...part.lines.map((l) => `- ${withSource(l)}`));
   out.push("", "### Who handles finance", "", ...(plan.finance.length > 0 ? plan.finance.map((n) => `- ${n}`) : ["- Nobody yet."]));
   if (plan.access.length > 0) out.push("", "### Who will be able to see what", "", ...plan.access.map((l) => `- ${sentence(l)}`));
-  if (plan.procedures.length > 0) out.push("", "## How this school does things", "", ...plan.procedures.map((l) => `- ${withSource(l)}`));
+  if (plan.procedures.length > 0) {
+    const { rules, drawn } = splitProcedures(plan.procedures);
+    out.push("", "## How this school does things");
+    if (rules.length > 0) out.push("", ...rules.map((l) => `- ${withSource(l)}`));
+    for (const l of drawn) out.push("", `### ${l.procedure.name}`, "", withSource(l), "", ...l.procedure.steps.map((s, i) => `${i + 1}. ${s}`));
+  }
   if (plan.choices.length > 0) {
     out.push("", "## Where the school said two things", "", "For each, please choose the one Rahat should follow.");
     for (const c of plan.choices) out.push("", `### ${c.what}`, "", ...c.accounts.map((l) => `- ${withSource(l)}`));

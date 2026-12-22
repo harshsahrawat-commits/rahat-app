@@ -15,7 +15,10 @@
  *     have closed the day since the task was kept).
  *   - A task that follows a skill no longer in use (the person stopped it,
  *     or the admin stopped the school's) is stopped instead of run: its
- *     job was the skill's.
+ *     job was the skill's. A school skill that came with a line of School
+ *     rules is still in use while the admin has the line out, or has it for
+ *     other people, so its task only moves on to its next time without a
+ *     run, and runs again once the person reads the line again.
  *   - Run it as a question the person asked, under their own sign-in, with
  *     the task's words, in a new chat named after the task, marked as
  *     prepared on arrival and tied to the task (socket.ts), following the
@@ -68,6 +71,8 @@ export type DueDeps = {
   claim(taskId: string, was: string, next: Date | null, stop: boolean): Promise<boolean>;
   /** Whether a skill is still one the person can use (their own in use, or the school's approved). */
   skillInUse(skillId: string): Promise<boolean>;
+  /** For a skill they can't use: whether the school still has it in use, and it only waits for its line of School rules to be theirs again. */
+  skillWaits(skillId: string): Promise<boolean>;
   /** Runs the task's words as the person's question; answers the run's id, or null when none started. */
   run(task: DueTask, requestKey: string): Promise<string | null>;
   /** Keeps the run on the task: when it ran last, and which run. */
@@ -109,16 +114,19 @@ export async function runDue(deps: DueDeps, mode: DueMode = "on_arrival"): Promi
   let held = 0;
   const quietEnd = mode === "while_away" ? quietEndAfter(now, rules.quiet) : null;
   for (const task of due) {
-    // A task whose skill is no longer in use is stopped, not run, also inside quiet hours.
+    const when = { weekdays: task.weekdays, onDate: task.onDate, at: task.at };
+    const once = task.onDate !== null;
+    // A task whose skill is no longer in use is stopped, not run, also inside quiet hours; one whose skill only waits
+    // for its line of School rules moves on, unless it was for one date.
     if (task.skillId !== null && !(await deps.skillInUse(task.skillId))) {
-      if (await deps.claim(task.id, task.nextRunAt, null, true)) skipped += 1;
+      const over = once || !(await deps.skillWaits(task.skillId));
+      if (await deps.claim(task.id, task.nextRunAt, over ? null : nextRun(now, when, rules), over)) skipped += 1;
       continue;
     }
     if (quietEnd !== null) {
       if (await deps.claim(task.id, task.nextRunAt, quietEnd, false)) held += 1;
       continue;
     }
-    const when = { weekdays: task.weekdays, onDate: task.onDate, at: task.at };
     // Did one of its days come, with the school open, between falling due and now?
     // Quiet hours do not hold back a run on arrival.
     const open = { closed: rules.closed, quiet: null };
@@ -127,7 +135,6 @@ export async function runDue(deps: DueDeps, mode: DueMode = "on_arrival"): Promi
     const since = new Date(new Date(task.nextRunAt).getTime() - 86_400_000);
     const first = nextRun(since, when, open);
     const runs = first !== null && first.getTime() <= now.getTime();
-    const once = task.onDate !== null;
     const next = once ? null : nextRun(now, when, rules);
     if (!(await deps.claim(task.id, task.nextRunAt, next, once))) continue;
     if (!runs) {

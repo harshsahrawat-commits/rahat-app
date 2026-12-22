@@ -2,8 +2,9 @@
  * The reads behind "Your skills" (lib/agent/skills-page.ts shapes them), all
  * under the person's own sign-in, so the database decides what they find
  * (rahat_skills_read, migration 20261104120000): their own skills at the
- * school, the school's once approved, and the school's waiting ones for the
- * admin and for whoever proposed one. "Used 6 times" counts the person's own
+ * school, the school's once approved (one that came with a line of School
+ * rules only for whoever that line is for, migration 20261224110000), and the
+ * school's waiting ones for the admin and for whoever proposed one. "Used 6 times" counts the person's own
  * runs that did one of the skill's versions' job (rahat_runs_own,
  * followed_skill): a question that only changed, stopped or read the skill
  * is not a use (issue #599). "On a
@@ -28,7 +29,7 @@ export async function readSkillsPage(db: ServerSupabase, schoolId: string, userI
     readData(
       await db
         .from("rahat_skills")
-        .select("id, name, scope, status, current_version, created_at, proposed_by, decided_at, decided_by")
+        .select("id, name, scope, status, current_version, created_at, proposed_by, decided_at, decided_by, rulebook_id")
         .eq("school_id", schoolId)
         .eq("side", "staff")
         .in("status", ["active", "waiting"]),
@@ -46,6 +47,7 @@ export async function readSkillsPage(db: ServerSupabase, schoolId: string, userI
             proposedBy: s.proposed_by,
             decidedAt: s.decided_at,
             decidedBy: s.decided_by,
+            fromRules: s.rulebook_id !== null,
           },
         ]
       : [],

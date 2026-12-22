@@ -372,4 +372,211 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
       await db.query("delete from public.staff_kinds where id = $1", [retired]);
     }
   });
+
+  describe("a procedure with steps becomes a school skill (Harsh, 28 November 2026)", () => {
+    const LATE_BUS = "Added the school skill: Late bus";
+    const CASH = "Added the school skill: Cash counting";
+    const LATE_RULE = "Added to the rulebook: A late bus is told to the parents.";
+    const CASH_RULE = "Added to the rulebook: Cash is counted every evening.";
+    const STEPS = "Ring the driver\nIf the bus is more than 15 minutes late: ring each parent";
+    const users = { admin: "", sharma: randomUUID(), das: randomUUID(), dev: randomUUID() };
+
+    /** Runs one statement as someone signed in, under the rules of the tables. */
+    const as = async (userId: string, sql: string, values: unknown[] = []) => {
+      await db.query("begin");
+      await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })]);
+      await db.query("set local role authenticated");
+      try {
+        return (await db.query(sql, values)).rows;
+      } finally {
+        await db.query("commit");
+      }
+    };
+    /** The school skills in use a person's sign-in reads, with the steps in use. */
+    const inUseFor = async (userId: string) =>
+      (
+        await as(
+          userId,
+          "select s.name, v.steps from public.rahat_skills s join public.rahat_skill_versions v on v.skill_id = s.id and v.n = s.current_version where s.school_id = $1 and s.scope = 'school' and s.status = 'active' order by s.name",
+          [schoolId],
+        )
+      ).map((r) => [r.name, r.steps]);
+    const skill = (name: string) => one("select id, status, rulebook_id from public.rahat_skills where school_id = $1 and name = $2 order by created_at desc limit 1", [schoolId, name]);
+    const ruleOf = async (name: string) => {
+      const s = await skill(name);
+      return one("select words, removed_at is not null as out from public.school_rulebook where id = $1", [s.rulebook_id]);
+    };
+    const procedure = (sentence: string, name: string, steps: string, forKind: string | null = null) =>
+      db.query(
+        `insert into public.case_findings (case_id, school_id, source_id, page, kind, read_kind, sentence, read_sentence, words, outcome, for_kind, procedure_name, procedure_steps)
+         select case_id, school_id, id, 2, 'written_policy', 'written_policy', $2, $2, 'as written', 'written_down', $3, $4, $5 from public.case_sources where case_id = $1 and title = 'Staff handbook'`,
+        [caseId, sentence, forKind, name, steps],
+      );
+    const applied = async () => {
+      const out = await applyPlan(db, SLUG, TODAY);
+      if (!out.ok) throw new Error(out.why);
+      return out;
+    };
+    const back = async () => {
+      const out = await putBackPlan(db, SLUG);
+      if (!out.ok) throw new Error(out.why);
+      return out;
+    };
+
+    beforeAll(async () => {
+      await financeOffAndEmpty();
+      await db.query("delete from public.staff where school_id = $1 and full_name = 'Kiran Das Mini' and role = 'teacher'", [schoolId]);
+      users.admin = (await one("select user_id from public.staff where school_id = $1 and role = 'admin'", [schoolId])).user_id as string;
+      for (const [user, role, name] of [
+        [users.sharma, "teacher", "Mrs Sharma"],
+        [users.das, "office", "Mrs Das"],
+        [users.dev, "teacher", "Mr Dev"],
+      ] as const) {
+        await db.query("insert into auth.users (id, email) values ($1, $2)", [user, `${user}@mini-school.test`]);
+        await db.query("insert into public.staff (school_id, role, full_name, user_id) values ($1, $2, $3, $4)", [schoolId, role, name, user]);
+      }
+      await procedure("A late bus is told to the parents.", "Late bus", STEPS);
+      await procedure("Cash is counted every evening.", "Cash counting", "Count the cash with a second person\nLock the cash box", officeKind);
+      await versionWithGoAhead(FINANCE);
+    }, testLimit(60_000));
+
+    it("gives Mrs Sharma (teacher) Late bus with its steps, and Cash counting, which is for the office, to Mrs Das (office) and the admin only", async () => {
+      const out = await applied();
+      expect(out.changes.filter((c) => [LATE_BUS, CASH, LATE_RULE, CASH_RULE].includes(c))).toEqual([LATE_RULE, LATE_BUS, CASH_RULE, CASH]);
+      const late = ["Late bus", STEPS];
+      const cash = ["Cash counting", "Count the cash with a second person\nLock the cash box"];
+      expect(await inUseFor(users.sharma)).toEqual([late]);
+      expect(await inUseFor(users.dev)).toEqual([late]);
+      expect(await inUseFor(users.das)).toEqual([cash, late]);
+      expect(await inUseFor(users.admin)).toEqual([cash, late]);
+      expect(await ruleOf("Late bus")).toEqual({ words: "A late bus is told to the parents.", out: false });
+      expect(await one("select origin, decided_by, decided_at is not null as decided, proposed_by, side from public.rahat_skills where school_id = $1 and name = 'Late bus'", [schoolId])).toEqual({
+        origin: "onboarding",
+        decided_by: null,
+        decided: true,
+        proposed_by: null,
+        side: "staff",
+      });
+    });
+
+    it("stops a skill when the plan is put back, but leaves Late bus, whose steps the admin changed, and the rule it was made from", async () => {
+      await as(users.admin, "select public.rahat_skill_new_version($1, $2)", [(await skill("Late bus")).id, `${STEPS}\nTell the front desk`]);
+      const out = await back();
+      expect(out.putBack).toEqual(expect.arrayContaining([CASH, CASH_RULE]));
+      expect(out.leftAsItIs).toEqual(
+        expect.arrayContaining([
+          { summary: LATE_BUS, why: APPLY_DB_WORDS.changedSince },
+          { summary: LATE_RULE, why: APPLY_DB_WORDS.skillInUse },
+        ]),
+      );
+      expect((await skill("Cash counting")).status).toBe("stopped");
+      expect(await ruleOf("Cash counting")).toMatchObject({ out: true });
+      expect(await inUseFor(users.sharma)).toEqual([["Late bus", `${STEPS}\nTell the front desk`]]);
+      expect(await inUseFor(users.das)).toEqual([["Late bus", `${STEPS}\nTell the front desk`]]);
+    });
+
+    it("adds no skill twice when the plan is applied again: Late bus stays as the admin has it, Cash counting comes back", async () => {
+      const out = await applied();
+      expect(out.changes).not.toContain(LATE_BUS);
+      expect(out.changes).not.toContain(LATE_RULE);
+      expect(out.changes).toEqual(expect.arrayContaining([CASH_RULE, CASH]));
+      expect(out.notes).toContain(APPLY_DB_WORDS.skillStays("Late bus"));
+      expect(await inUseFor(users.das)).toEqual([
+        ["Cash counting", "Count the cash with a second person\nLock the cash box"],
+        ["Late bus", `${STEPS}\nTell the front desk`],
+      ]);
+      expect((await one("select count(*)::int as n from public.rahat_skills where school_id = $1 and status = 'active'", [schoolId])).n).toBe(2);
+    });
+
+    it("does not bring back a skill the admin stopped", async () => {
+      await as(users.admin, "select public.rahat_stop_skill($1)", [(await skill("Cash counting")).id]);
+      const out = await back();
+      expect(out.leftAsItIs).toContainEqual({ summary: CASH, why: APPLY_DB_WORDS.changedSince });
+      expect(out.putBack).toContain(CASH_RULE);
+      const again = await applied();
+      expect(again.changes).toContain(CASH_RULE);
+      expect(again.changes).not.toContain(CASH);
+      expect(again.notes).toContain(APPLY_DB_WORDS.skillStopped("Cash counting"));
+      expect((await skill("Cash counting")).status).toBe("stopped");
+      await back();
+    });
+
+    it("gives Late bus back to its rule when the admin changed its steps, took its rule out, and the plan is applied again", async () => {
+      const old = (await skill("Late bus")).rulebook_id;
+      await db.query("update public.school_rulebook set removed_at = now() where id = $1", [old]);
+      expect(await inUseFor(users.sharma)).toEqual([]);
+      // Rahat's server can still tell that it only waits for its rule (readSkillsWaiting), so a task on it is not ended.
+      await db.query("begin");
+      await db.query("set local role service_role");
+      const waits = await db.query("select name from public.rahat_skills where school_id = $1 and scope = 'school' and status = 'active' and rulebook_id is not null", [schoolId]);
+      await db.query("commit");
+      expect(waits.rows).toEqual([{ name: "Late bus" }]);
+      const out = await applied();
+      expect(out.changes).toEqual(expect.arrayContaining([LATE_RULE, "Tied the school skill to its rule again: Late bus"]));
+      expect(out.changes).not.toContain(LATE_BUS);
+      expect(out.notes).toContain(APPLY_DB_WORDS.skillStays("Late bus"));
+      expect(await inUseFor(users.sharma)).toEqual([["Late bus", `${STEPS}\nTell the front desk`]]);
+      expect(await ruleOf("Late bus")).toEqual({ words: "A late bus is told to the parents.", out: false });
+      // Put back, both are as the admin left them: the rule out, the skill in use for whenever the rule is.
+      const put = await back();
+      expect(put.putBack).toEqual(expect.arrayContaining([LATE_RULE, "Tied the school skill to its rule again: Late bus"]));
+      expect(await skill("Late bus")).toMatchObject({ status: "active", rulebook_id: old });
+      expect(await ruleOf("Late bus")).toMatchObject({ out: true });
+    });
+
+    it("keeps one rule said for everyone and for the office as two rules, each with its own procedure, also when it is applied again", async () => {
+      const PASS = "A gate pass is given to a visitor.";
+      await procedure(PASS, "Gate pass", "Ask the front desk for a pass");
+      await procedure(PASS, "Gate pass desk", "Write the visitor's name in the gate book\nGive the pass", officeKind);
+      await versionWithGoAhead(FINANCE);
+      const passRules = async () =>
+        (
+          await db.query(
+            "select r.words, r.for_kind = $2 as office, k.name from public.school_rulebook r left join public.rahat_skills k on k.rulebook_id = r.id and k.status = 'active' where r.school_id = $1 and r.applied_words = $3 and r.removed_at is null order by k.name",
+            [schoolId, officeKind, PASS],
+          )
+        ).rows;
+      await applied();
+      expect(await passRules()).toEqual([
+        { words: PASS, office: null, name: "Gate pass" },
+        { words: PASS, office: true, name: "Gate pass desk" },
+      ]);
+      expect((await inUseFor(users.sharma)).map(([name]) => name)).toContain("Gate pass");
+      expect((await inUseFor(users.sharma)).map(([name]) => name)).not.toContain("Gate pass desk");
+      expect((await inUseFor(users.das)).map(([name]) => name)).toEqual(expect.arrayContaining(["Gate pass", "Gate pass desk"]));
+
+      // The admin corrects the office's rule, so it stays when the plan is put back; applied again, only the other one is added.
+      await db.query("update public.school_rulebook set words = 'The front desk gives each visitor a gate pass.' where school_id = $1 and applied_words = $2 and for_kind = $3 and removed_at is null", [schoolId, PASS, officeKind]);
+      await back();
+      await applied();
+      expect(await passRules()).toEqual([
+        { words: PASS, office: null, name: "Gate pass" },
+        { words: "The front desk gives each visitor a gate pass.", office: true, name: "Gate pass desk" },
+      ]);
+
+      // The admin marks the other one for the teachers: it stays theirs, and is not added for everyone beside it.
+      await db.query(
+        "update public.school_rulebook set for_kind = (select id from public.staff_kinds where school_id = $1 and built_in_key = 'teacher') where school_id = $1 and applied_words = $2 and for_kind is null and removed_at is null",
+        [schoolId, PASS],
+      );
+      await back();
+      await applied();
+      expect(await passRules()).toEqual([
+        { words: PASS, office: false, name: "Gate pass" },
+        { words: "The front desk gives each visitor a gate pass.", office: true, name: "Gate pass desk" },
+      ]);
+      expect((await inUseFor(users.das)).map(([name]) => name)).not.toContain("Gate pass");
+      await back();
+    });
+
+    it("applies nothing when the school already has a skill of a procedure's name, even one still waiting for the admin", async () => {
+      await db.query("insert into public.rahat_skills (school_id, scope, name, origin, status, proposed_by) values ($1, 'school', 'fire-drill', 'asked', 'waiting', $2)", [schoolId, users.sharma]);
+      await procedure("A fire drill is held every month.", "Fire drill", "Ring the long bell");
+      await versionWithGoAhead(FINANCE);
+      const rules = (await one("select count(*)::int as n from public.school_rulebook where school_id = $1", [schoolId])).n;
+      expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.skillClash("Fire drill") });
+      expect((await one("select count(*)::int as n from public.school_rulebook where school_id = $1", [schoolId])).n).toBe(rules);
+      expect((await one("select count(*)::int as n from public.rahat_skills where school_id = $1 and name = 'Fire drill'", [schoolId])).n).toBe(0);
+    });
+  });
 });

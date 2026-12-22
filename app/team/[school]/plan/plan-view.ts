@@ -65,6 +65,9 @@ type FindingRow = {
   /** Who the rulebook line made from it is for (audit F-045); left out by a case read before the columns came. */
   for_kind?: string | null;
   for_code?: string | null;
+  /** A written-down rule that is a procedure: its short name, and its steps one a line. */
+  procedure_name?: string | null;
+  procedure_steps?: string | null;
 };
 type ContradictionRow = { id: string; what: string; chosen_finding_id: string | null; chosen_at: string | null };
 type LinkRow = { contradiction_id: string; finding_id: string };
@@ -195,6 +198,8 @@ export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: rea
       sameAs: f.same_as !== null && findingIds.has(f.same_as) ? f.same_as : null,
       forKind: f.for_kind ?? null,
       forCode: f.for_code ?? null,
+      procedureName: f.procedure_name ?? null,
+      procedureSteps: f.procedure_steps ?? null,
     })),
     contradictions: c.contradictions.map((x) => ({
       id: x.id,
@@ -220,14 +225,19 @@ export function planBody(check: PlanCheck): SavedPlan {
 }
 
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const procedure = (v: unknown): boolean => {
+  const p = v as { name?: unknown; steps?: unknown } | null;
+  return typeof p === "object" && p !== null && typeof p.name === "string" && strings(p.steps) && p.steps.length > 0;
+};
 const line = (v: unknown): boolean => {
-  const l = v as { text?: unknown; whoSays?: unknown; forWho?: unknown } | null;
+  const l = v as { text?: unknown; whoSays?: unknown; forWho?: unknown; procedure?: unknown } | null;
   return (
     typeof l === "object" &&
     l !== null &&
     typeof l.text === "string" &&
     (l.whoSays === null || typeof l.whoSays === "string") &&
-    (l.forWho === undefined || typeof l.forWho === "string")
+    (l.forWho === undefined || typeof l.forWho === "string") &&
+    (l.procedure === undefined || procedure(l.procedure))
   );
 };
 const lines = (v: unknown): boolean => Array.isArray(v) && v.every(line);

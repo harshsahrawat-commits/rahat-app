@@ -63,9 +63,10 @@ export function TaskRow({ task: given, school, chatHref }: { task: ShownTask; sc
         <p className="text-[15px] leading-[1.5]">{task.words}</p>
         {task.skill ? <p className="text-[15px]">{SCHEDULED_WORDS.follows(task.skill)}</p> : null}
         {task.skillGone ? <p className="text-[15px] text-muted">{SCHEDULED_WORDS.skillGone}</p> : null}
+        {task.skillWaits ? <p className="text-[15px] text-muted">{SCHEDULED_WORDS.skillWaits}</p> : null}
         {stopped ? (
           <p className="text-[15px] text-muted">{SCHEDULED_WORDS.stoppedOn(task.stoppedOn!)}</p>
-        ) : task.skillGone ? null : (
+        ) : task.skillGone || task.skillWaits ? null : (
           <p className="text-[15px] text-muted">
             {SCHEDULED_WORDS.next} {task.nextRun ?? SCHEDULED_WORDS.noNext}
           </p>

@@ -160,7 +160,7 @@ export default function SkillItem({ slug, card, mode }: { slug: string; card: Sk
           <ConfirmRemove
             label={COPY.stop}
             ariaLabel={COPY.stopLabel(card.name)}
-            question={COPY.stopQuestion(card.name, card.scope === "school", card.schedules.length > 0)}
+            question={COPY.stopQuestion(card.name, card.scope === "school", card.schedules.length > 0, card.fromRules)}
             confirmLabel={COPY.stopConfirm}
             pendingLabel={COPY.stopping}
             cancelLabel={COPY.cancel}

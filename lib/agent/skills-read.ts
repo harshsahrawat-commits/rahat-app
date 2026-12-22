@@ -14,6 +14,7 @@
  * readSkillVersions every version, for "Older versions".
  */
 
+import type { createAdminClient } from "@/lib/supabase/admin";
 import { readData } from "@/lib/supabase/read-guard";
 import type { ServerSupabase } from "./tools/context";
 import type { ShelfSkill, SkillScope } from "./skills";
@@ -105,6 +106,23 @@ export async function readSkillInUse(db: ServerSupabase, schoolId: string, skill
   if (!s || s.status !== "active") return null;
   const v = readData(await db.from("rahat_skill_versions").select("id").eq("skill_id", skillId).eq("n", s.current_version).maybeSingle());
   return v ? readSkillVersion(db, schoolId, v.id) : null;
+}
+
+/**
+ * Which of these skills the school still has in use although a person's own
+ * sign-in finds none of them: each came with a line of School rules
+ * (`rulebook_id`, migration 20261224110000), and the admin has the line out
+ * for now, or has it for other people. Read with the service role, because
+ * the person's sign-in cannot tell such a skill from one stopped for good;
+ * only ids the caller already holds come back.
+ */
+export async function readSkillsWaiting(service: ReturnType<typeof createAdminClient>, schoolId: string, skillIds: readonly string[]): Promise<Set<string>> {
+  if (skillIds.length === 0) return new Set();
+  const rows =
+    readData(
+      await service.from("rahat_skills").select("id").eq("school_id", schoolId).eq("scope", "school").eq("status", "active").not("rulebook_id", "is", null).in("id", [...skillIds]),
+    ) ?? [];
+  return new Set(rows.map((r) => r.id));
 }
 
 /** Every version of a skill the person reads, the first first. */
