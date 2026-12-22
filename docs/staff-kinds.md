@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 96469978
+verified: 2026-12-26 at d43897e
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -165,6 +165,12 @@ every subject; Section allotment, for its Classes, brings `pupils.place`.
 
 **A person's abilities.** The admin can give one person a code beyond their kind, or take one
 away, for the whole school, some Classes or one Section, from a date (`staff_abilities`).
+One given for one Section ends with that Section's year once the school starts the next
+session, through the year's own last day, and is back when that year is reopened (#1741,
+migration `20261226190000`): `my_abilities()` works it out each time and writes nothing, so
+the admin's screens take the day from `withLastDays()`, which `rls.integration.test.ts`
+compares with the database. One for the whole school or some Classes runs on, and so does one
+taken away for a Section, which would otherwise open its children again.
 Taken away wins over everything else; given comes next; then the kind's tick and reach; then
 responsibilities.
 

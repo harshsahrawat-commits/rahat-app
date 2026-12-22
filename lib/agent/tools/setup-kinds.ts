@@ -30,6 +30,7 @@
 
 import { z } from "zod";
 import { formatDate } from "@/lib/dates";
+import { endedWithYear, withLastDays } from "@/lib/permissions/ability-read";
 import { DEFAULT_KIND_KEYS, defaultKind, permission, type KindReach } from "@/lib/permissions/catalogue";
 import {
   accessHasTick,
@@ -88,6 +89,8 @@ export type PersonAbility = {
   sectionId: string | null;
   from: string;
   to: string | null;
+  /** The session of its Section, when that is not the school's current one. */
+  year?: string | null;
 };
 
 /** One person's place in a department that can carry access, with the department's name as the school has it. */
@@ -127,7 +130,7 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
     return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null, left: p.left_on !== null && p.left_on < ctx.today }));
   },
   async abilities(ctx) {
-    const rows =
+    const held =
       readData(
         await ctx.db
           .from("staff_abilities")
@@ -135,6 +138,7 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
           .eq("school_id", ctx.schoolId)
           .order("valid_from", { ascending: false }),
       ) ?? [];
+    const rows = await withLastDays(ctx.db, ctx.schoolId, ctx.today, held);
     return rows.map((a) => ({
       id: a.id,
       staffId: a.staff_id,
@@ -145,6 +149,7 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
       sectionId: a.section_id,
       from: a.valid_from,
       to: a.valid_to,
+      year: a.year,
     }));
   },
   async departmentPlaces(ctx) {
@@ -237,7 +242,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     const at = (a: PersonAbility) => ({
       scope: a.scope,
       classNames: (a.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name ?? "").filter(Boolean),
-      section: a.sectionId ? (sections.find((x) => x.id === a.sectionId)?.label ?? "a Section of another session") : null,
+      section: a.sectionId ? (sections.find((x) => x.id === a.sectionId)?.label ?? `a Section of ${a.year ?? "another session"}`) : null,
     });
     const words = (a: PersonAbility) => abilityWords({ code: a.code, given: a.given, ...at(a) });
     /** Where an ability applies: "across the school", "in Class I", "in 4-A". */
@@ -333,7 +338,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
               (x) =>
                 `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`}${office && takesOfficeWork(x) ? `; ${officeOutweighsWords(office.department)}` : ""})`,
             ),
-            ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
+            ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${x.year && endedWithYear(x.from, x.to) ? `ended with ${x.year}` : `${formatDate(x.from)} to ${formatDate(x.to)}`})`) } : {}),
             ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
             ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${NO_SIGN_IN}` } : {}),
             ...(p.left ? { left: "They have left the school." } : {}),

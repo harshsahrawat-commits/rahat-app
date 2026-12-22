@@ -241,7 +241,9 @@ export function staffCopy(t: Terms) {
       recorded: "Recorded.",
       line: (verb: string, what: string, where: string) => `${verb}: ${what}, ${where}`,
       inClasses: (classes: string) => `in ${classes}`,
-      inSection: (section: string) => `in ${section}`,
+      /** `year`: the session of a Section that isn't this one's, "in 3-A of 2026-27". */
+      inSection: (section: string, year?: string | null) => (year ? `in ${section} of ${year}` : `in ${section}`),
+      endedWith: (year: string) => `ended with ${year}`,
       schoolWide: "across the school",
       endAria: (what: string) => `End the ability ${what}`,
       errors: {
@@ -253,6 +255,7 @@ export function staffCopy(t: Terms) {
         notForAdmin: "The Admin's account does what the Admin kind gives; abilities are for other staff.",
         noSignIn: "This person never signs in, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
+        sectionYearOver: `That ${t.Section}'s year is over. Reload the page and choose one of this year's.`,
         invalid: "That ability, or where it applies, isn't one Rahat can record.",
         /** Taking "admit children" from someone in the Office, where everyone does it (officeAdmitsWords). */
         inOffice: (office: string) => officeAdmitsWords("This person", office),
