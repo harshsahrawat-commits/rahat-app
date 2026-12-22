@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { createMockSupabase, type CallRecord, type MockResponses, type MockResult } from "@/lib/test-utils/supabase-mock";
 
 const { mockResolveApiSession } = vi.hoisted(() => ({ mockResolveApiSession: vi.fn() }));
 vi.mock("@/lib/supabase/api-session", () => ({ resolveApiSession: mockResolveApiSession }));
@@ -30,7 +30,7 @@ const responses = (over: MockResponses = {}): MockResponses => ({
   "rpc.child_collect_rule": { data: [{ rule: "family_list", keeps_list: "family", may_add: true, may_record: false, may_mark_wrong: false }] },
   "early_collection_people.select": (chain) =>
     chain.some((c) => c.method === "maybeSingle")
-      ? { data: { id: RAMESH } }
+      ? { data: { id: RAMESH, full_name: "Ramesh Kumar", removed_at: null } }
       : {
           data: [
             {
@@ -158,12 +158,28 @@ describe("Sunita adds Aarav's grandfather to the family's list, and takes a name
   });
 
   it("asks remove_collect_person() for a person on Aarav's own list, as Sunita", async () => {
-    const { supabase } = signedIn();
+    // The read that finds the person is checked on its own, apart from the reads that answer afterwards.
+    const looked: unknown[][] = [];
+    const list = responses()["early_collection_people.select"] as (chain: CallRecord[]) => MockResult;
+    const { supabase } = signedIn({
+      "early_collection_people.select": (chain) => {
+        if (chain.some((c) => c.method === "maybeSingle")) looked.push(...chain.filter((c) => c.method === "eq").map((c) => c.args));
+        return list(chain);
+      },
+    });
     const res = await POST(post({ kind: "remove", who: SUNITA, personId: RAMESH }), at());
     expect(res.status).toBe(200);
     expect(rpcs(supabase, "remove_collect_person")).toEqual([{ p_person: RAMESH, p_who: SUNITA }]);
-    const found = supabase.callsFor("early_collection_people").filter((c) => c.method === "eq").map((c) => c.args);
-    expect(found).toEqual(expect.arrayContaining([["id", RAMESH], ["student_id", AARAV]]));
+    expect(looked).toEqual([["id", RAMESH], ["student_id", AARAV]]);
+  });
+
+  it("says Ramesh is already off the list when Rajesh took him off since Sunita's page was read, without asking the database", async () => {
+    const off = { id: RAMESH, full_name: "Ramesh Kumar", removed_at: "2026-12-22T06:00:00Z" };
+    const { supabase } = signedIn({ "early_collection_people.select": { data: off } });
+    const res = await POST(post({ kind: "remove", who: SUNITA, personId: RAMESH }), at());
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ ok: false, error: "Ramesh Kumar is already off the list." });
+    expect(supabase.callsFor("rpc.remove_collect_person")).toHaveLength(0);
   });
 
   it("refuses a change before asking the database when nobody says who they are, or a name is far too long", async () => {

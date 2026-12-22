@@ -143,7 +143,10 @@ recorded it, and, if it was recorded in error, who said so and when.
   box) where the family keeps the list,
   asking "Who is this?" as the child's details do when the family has more than
   one sign-in. Where early collection is off and nothing is on record, the
-  section does not show.
+  section does not show. A person someone else in the family took off since
+  the page was read is told as such ("Ramesh Kumar is already off the list."),
+  and a change that gets no answer says to reload and look before trying
+  again, so nobody is listed twice.
 
 Not built yet: the attendance register's line and the two "For your
 information" items come in the next pull request; a photo of each person on the

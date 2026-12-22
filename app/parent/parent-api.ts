@@ -13,6 +13,7 @@ import type { ChildDetails } from "@/lib/parent/details";
 import type { Confirmation, DetailCheck } from "@/lib/parent/confirmation";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
+import { NO_ANSWER } from "@/components/app/save-form";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
@@ -651,7 +652,8 @@ export async function changeChildCollect(
     return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
   } catch (e) {
     console.error("[parent] changing the early collection list failed:", e);
-    return { ok: false, error: UNREACHABLE, field: null };
+    // No answer at all: the change may have been saved, so the words say to look before trying again (a second Add lists the person twice).
+    return { ok: false, error: NO_ANSWER, field: null };
   }
 }
 

@@ -125,9 +125,16 @@ export async function POST(req: Request, { params }: Params) {
   } else if (body.kind === "remove") {
     if (!isId(body.personId)) return json({ ok: false, error: COLLECT_WORDS.notYourList }, 404);
     // The person must be on this child's list: the function finds them by their id alone.
-    const person = await session.supabase.from("early_collection_people").select("id").eq("id", body.personId).eq("student_id", studentId).maybeSingle();
+    const person = await session.supabase
+      .from("early_collection_people")
+      .select("id, full_name, removed_at")
+      .eq("id", body.personId)
+      .eq("student_id", studentId)
+      .maybeSingle();
     if (person.error) return failedChange(session.user.id, person.error);
     if (!person.data) return json({ ok: false, error: COLLECT_WORDS.notYourList }, 404);
+    // Taken off by someone else in the family since the page was read: remove_collect_person() would refuse with "not allowed" alone.
+    if (person.data.removed_at) return json({ ok: false, error: COLLECT_WORDS.alreadyOff(person.data.full_name) }, 409);
     call = session.supabase.rpc("remove_collect_person", { p_person: body.personId, p_who: body.who });
   } else {
     return json({ ok: false, error: "Something went wrong. Reload the page and try again." }, 400);
