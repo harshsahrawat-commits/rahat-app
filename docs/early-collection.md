@@ -147,7 +147,9 @@ recorded it, and, if it was recorded in error, who said so and when.
   panel for the family, with Add and Remove (which asks first, in the same
   box) where the family keeps the list,
   asking "Who is this?" as the child's details do when the family has more than
-  one sign-in. Where early collection is off and nothing is on record, the
+  one sign-in. The page asks it once for both sections
+  (`app/parent/who-choice.ts`): a parent chosen, or Switch pressed, under one
+  is the one the other names at once. Where early collection is off and nothing is on record, the
   section does not show. A person someone else in the family took off since
   the page was read is told as such ("Ramesh Kumar is already off the list.")
   and the list shows as it now stands, as on the child's record; a change that

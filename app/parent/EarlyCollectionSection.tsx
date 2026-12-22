@@ -22,10 +22,10 @@ import { ChoiceGroup } from "@/app/[school]/admin/ui/fields";
 import CollectPanel, { type CollectAnswer } from "@/components/early-collection/CollectPanel";
 import { COLLECT_WORDS } from "@/lib/early-collection/collect";
 import { parentLabel } from "@/lib/parent/details";
-import { useWho } from "./DetailsSection";
 import { changeChildCollect, fetchChildCollect, type CollectChanged, type FamilyCollect } from "./parent-api";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
+import { useWho } from "./who-choice";
 
 const W = PARENT_COPY.childDetails;
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";

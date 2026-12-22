@@ -127,6 +127,11 @@ describe("Aarav's family reads early collection on his page", () => {
       { id: SUNITA, name: "Sunita Kumar", relation: "mother" },
       { id: RAJESH, name: "Rajesh Kumar", relation: "father" },
     ]);
+    // Rajesh's own record is found by his sign-in, at Aarav's school: a parent with a child at another school too is
+    // a different record there, and would name the wrong parents under "Who is this?".
+    const me = supabase.callsFor("guardians");
+    expect(me).toContainEqual(expect.objectContaining({ method: "eq", args: ["user_id", userId] }));
+    expect(me).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
   });
 
   it("answers a stranger's child and a made-up id with the same 404, and reads nothing else", async () => {
@@ -144,6 +149,19 @@ describe("Aarav's family reads early collection on his page", () => {
     const res = await GET(get(), at());
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+  });
+
+  it("says it couldn't load when the family's parents cannot be read, rather than offering nobody under Who is this?", async () => {
+    signedIn({ "rpc.child_family_contacts": { data: null, error: { message: "down" } } });
+    const res = await GET(get(), at());
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+  });
+
+  it("says it couldn't load when Rajesh's own record at the school cannot be read", async () => {
+    signedIn({ "guardians.select": { data: null, error: { message: "down" } } });
+    const res = await GET(get(), at());
+    expect(res.status).toBe(502);
   });
 });
 
