@@ -76,6 +76,14 @@ describe("what one tap on the child changes in the remark", () => {
     ["In Class VI Raaj led the team.", "Raaj", "Kavin Raj", "In Class VI Raj led the team."],
     ["Hi Maani, well done.", "Maani", "Mani Das", "Hi Mani, well done."],
     ["As Meeta said, it rained.", "Meeta", "Mita Roy", "As Mita said, it rained."],
+    // Nor an everyday word people are called too (the third review of #1634).
+    ["We will meet Ali tomorrow.", "Ali", "Mitali Roy", "We will meet Mitali tomorrow."],
+    ["She reads better than Vee.", "Vee", "Thanvi Iyer", "She reads better than Thanvi."],
+    // An everyday word goes when it is the first or last part of the name itself.
+    ["Tree Bhuvan sang.", "Bhuvan", "Tribhuvan Negi", "Tribhuvan sang."],
+    ["Today Party Ban sang.", "Ban", "Parthiban Selvam", "Today Parthiban sang."],
+    ["Zoo Bead sang.", "Bead", "Zubeida Khatoon", "Zubeida sang."],
+    ["Today Add Wait sang.", "Add", "Advait Kulkarni", "Today Advait sang."],
   ])("\"%s\" with %s meant for %s", (box, word, child, after) => {
     expect(putName(box, nameChange(box, word, child)!)).toBe(after);
   });

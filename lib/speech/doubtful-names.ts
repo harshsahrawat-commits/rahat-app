@@ -14,7 +14,7 @@
  * Pure: no Supabase, no React, no model.
  */
 
-import { ALSO_NAMES, COMMON_WORDS } from "./common-words";
+import { ALSO_NAMES, COMMON_WORDS, MORE_COMMON_WORDS } from "./common-words";
 import { everydayWord } from "./everyday-words";
 import { FILLER, nameKey, numberAt, words } from "./spoken-marks";
 
@@ -40,8 +40,10 @@ const capitalised = (word: string) => /^\p{Lu}/u.test(word);
 const allCapitals = (word: string) => word.length > 1 && word === word.toUpperCase();
 /** "Nine", "thirty", and "thirtysix" run together. */
 const isNumber = (word: string) => numberAt([word], 0) !== null || Array.from(word).some((_, i) => i > 0 && numberAt([word.slice(0, i), word.slice(i)], 0)?.end === 2);
+/** A word that is never a piece of a misheard name, however it sounds: "meet" in "We will meet Ali", with Mitali meant. */
+const ownWord = (word: string) => everydayWord(word) || COMMON_WORDS.has(word.toLowerCase()) || isNumber(word.toLowerCase());
 /** An everyday word is never a name in doubt, nor is a number: "Nine out of ten for Rohaan" asks about no Neel. */
-const ordinary = (word: string) => everydayWord(word) || COMMON_WORDS.has(word.toLowerCase()) || isNumber(word.toLowerCase());
+const ordinary = (word: string) => ownWord(word) || MORE_COMMON_WORDS.has(word.toLowerCase());
 /** "Shifted", "Pushing", "Musically": English by the ending, and no Indian name's ("Ahmed", "Javed" and "Ganguly" end otherwise). */
 const ENGLISH = /^\p{L}{2,}(?:[cdgkpst]ed|\p{L}ing|(?:al|ent|ant|ate|ab|ib|ed|ing|ful|ive|ous|ic)ly)$/iu;
 /** Beside a name such a word is one of its own ("Watching Swavik", "Annual Day Swavik"), but not one people are called too ("Bharat Kumar"). */
@@ -129,6 +131,9 @@ export function nameHeard(heard: string): string | null {
 /** A word or a number of what she said, "28.5" whole. */
 const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}[\p{L}\p{M}'’]*/gu;
 
+/** What stands after the grade A and never after the word "a": "A in Maths", "A for Rohaan", "A plus". */
+const AFTER_A_GRADE = new Set(["grade", "plus", "minus", "star", "for", "in", "and", "to", "from", "again", "on", "at", "by", "with", "of", "or", "but", "is", "was", "the", "this"]);
+
 /**
  * What she said with every number and grade letter as "…", so that a mark said beside a name in a note or a remark
  * ("Rohaan got 36", "Thirty-six and a half for Rohaan", "full marks", "an A") goes to no model. Every number, because
@@ -138,11 +143,14 @@ const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}[\p{L}\p{M}'’]*/gu;
 export function withoutMarks(said: string): string {
   const ts = [...said.matchAll(SAID)].map((m) => ({ start: m.index, end: m.index + m[0].length, word: m[0] }));
   const ws = ts.map((t) => t.word.toLowerCase());
-  // A capital letter by itself is a grade, but for "I" and the "A" a sentence begins with ("A quiet child").
+  // A capital letter by itself is a grade, also as "A's" or "Bs", but for "I", an "As" that begins a sentence, and an
+  // "A" that does ("A quiet child") unless the next word shows it to be the grade ("A in Maths").
   const grade = (i: number) => {
-    if (!/^\p{Lu}$/u.test(ts[i]!.word) || ts[i]!.word === "I") return false;
-    const article = ts[i]!.word === "A" && /(?:^|[.!?।:\n])\s*$/.test(said.slice(0, ts[i]!.start)) && /^ \p{L}/u.test(said.slice(ts[i]!.end));
-    return !article || ["grade", "plus", "minus", "star"].includes(ws[i + 1]!);
+    const letter = /^(\p{Lu})(?:['’]s)?$|^([A-H])s$/u.exec(ts[i]!.word);
+    if (!letter || letter[1] === "I") return false;
+    const first = /(?:^|[.!?।:\n])\s*$/.test(said.slice(0, ts[i]!.start)) && /^ \p{L}/u.test(said.slice(ts[i]!.end));
+    if (!first || !/^As?$/.test(ts[i]!.word)) return true;
+    return ts[i]!.word === "A" && AFTER_A_GRADE.has(ws[i + 1]!);
   };
   const endAt = (i: number) => {
     const number = numberAt(ws, i);
@@ -197,6 +205,7 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   const word = ts[at]!.base;
   const runs = partsOf(child);
   const between = (k: number) => (ts[k] && ts[k + 1] ? text.slice(ts[k]!.start + ts[k]!.base.length, ts[k + 1]!.start) : null);
+  const maybePiece = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !ownWord(t.base);
   const maybeName = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !noName(t.base);
   const alone = Math.min(...runs.map((r) => apart(nameKey(word), nameKey(r))));
   let best: (Place & { apart: number }) | null = null;
@@ -206,7 +215,7 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
       const to = from + size - 1;
       const gaps = ts.slice(from, to).map((_, n) => between(from + n));
       const beside = ts.slice(from, to + 1).filter((_, n) => from + n !== at);
-      if (!gaps.every((g) => g === " " || g === "-") || !beside.every(maybeName)) continue;
+      if (!gaps.every((g) => g === " " || g === "-") || !beside.every(maybePiece)) continue;
       const small = beside.some((t) => !capitalised(t.base)) && gaps.includes(" ");
       const heard = text.slice(ts[from]!.start, ts[to]!.start + ts[to]!.base.length);
       for (const written of runs) {

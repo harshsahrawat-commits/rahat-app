@@ -39,8 +39,12 @@ const WITH_A_MARK: [string, string][] = [
   ["Full marks for Rohaan.", "… for Rohaan."], ["Half marks for Rohaan.", "… for Rohaan."], ["Rohaan got a full score.", "Rohaan got a …."], ["Rohaan got cent percent.", "Rohaan got …."],
   ["Rohaan got an A in Maths.", "Rohaan got an … in Maths."], ["A+ for Rohaan.", "…+ for Rohaan."], ["B for Rohaan.", "… for Rohaan."], ["Rohaan moved from C to B.", "Rohaan moved from … to …."],
   ["Rohaan got B2 in Science.", "Rohaan got … in Science."], ["A Grade for Rohaan.", "… Grade for Rohaan."],
+  ["A in Maths for Rohaan.", "… in Maths for Rohaan."], ["A for Rohaan.", "… for Rohaan."], ["Maths: A in the unit test for Rohaan.", "Maths: … in the unit test for Rohaan."],
+  ["A again for Rohaan.", "… again for Rohaan."], ["A on the project, Rohaan.", "… on the project, Rohaan."], ["A was well earned, Rohaan.", "… was well earned, Rohaan."],
+  ["Rohaan got two A's and a B.", "Rohaan got … … and a …."], ["Rohaan got three As and two Bs.", "Rohaan got … … and … …."],
   // No mark, so nothing goes.
   ["A quiet child, like Rohaan.", "A quiet child, like Rohaan."], ["I sat with Rohaan.", "I sat with Rohaan."], ["Rohaan and I read Attendance rules.", "Rohaan and I read Attendance rules."],
+  ["As Rohaan said, it rained.", "As Rohaan said, it rained."], ["As for Rohaan, he sang.", "As for Rohaan, he sang."], ["A kind, helpful child like Rohaan.", "A kind, helpful child like Rohaan."],
 ];
 
 /** Children whose names sound like a number, all in one Section. */
