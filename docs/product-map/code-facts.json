@@ -68423,12 +68423,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -68560,27 +68560,27 @@
    "actions": [
     {
      "action": "fit.readFitRequest",
-     "at": "app/[school]/fit/FitAsk.tsx:13",
+     "at": "app/[school]/fit/FitAsk.tsx:14",
      "from": "screen"
     },
     {
      "action": "fit.sendFitRequest",
-     "at": "app/[school]/fit/FitAsk.tsx:13",
+     "at": "app/[school]/fit/FitAsk.tsx:14",
      "from": "screen"
     },
     {
      "action": "fit.answerFitQuestion",
-     "at": "app/[school]/fit/FitRequestButtons.tsx:13",
+     "at": "app/[school]/fit/FitRequestButtons.tsx:14",
      "from": "screen"
     },
     {
      "action": "fit.readFitRequest",
-     "at": "app/[school]/fit/FitRequestButtons.tsx:13",
+     "at": "app/[school]/fit/FitRequestButtons.tsx:14",
      "from": "screen"
     },
     {
      "action": "fit.withdrawFitRequest",
-     "at": "app/[school]/fit/FitRequestButtons.tsx:13",
+     "at": "app/[school]/fit/FitRequestButtons.tsx:14",
      "from": "screen"
     },
     {
