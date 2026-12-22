@@ -374,6 +374,29 @@ export async function saveParentsMayMessage(slug: string, choice: string): Promi
 }
 
 /**
+ * Saves how finished homework comes back: "in_class" (on paper) or
+ * "online_too" (on paper, or handed in through Rahat by the family; Harsh, 22
+ * December 2026). It holds at once, and what families handed in before stays
+ * where it is: the database's hand_in_homework() reads the setting each time
+ * (migration 20261224180000).
+ */
+export async function saveHomeworkHandIn(slug: string, choice: string): Promise<SetupResult> {
+  const parsed = parseSettingInput("homework_hand_in", String(choice ?? ""));
+  if (!parsed.ok) return inputRefusal(parsed.reason, "homework_hand_in");
+  const value = parsed.value as string;
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  const saved = await writeSetting(actor, "homework_hand_in", value);
+  if (!saved.ok) return saved;
+
+  await recordSetting(actor, saved.id, "school_setting.updated", "homework_hand_in", value);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: saved.id };
+}
+
+/**
  * Saves how many hours a teacher's typed answer may be given again to the
  * other parents of that Section or subject, as typed: a whole number from 0
  * (never) to 168. An empty box removes the row, so the school is back on

@@ -10,7 +10,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three and a long leave's plan", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a long leave's plan and how homework comes back", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -26,6 +26,7 @@ describe("the settings registry", () => {
       "family_notice_days",
       "leaver_access_days",
       "long_leave_plan_days",
+      "homework_hand_in",
     ]);
   });
 
@@ -34,7 +35,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, and to a plan for a leave of 15 days or more", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, to a plan for a leave of 15 days or more, and to finished homework handed in on paper in class", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -50,6 +51,7 @@ describe("the settings registry", () => {
       familyNoticeDays: 30,
       leaverAccessDays: 2,
       longLeavePlanDays: 15,
+      homeworkHandIn: "in_class",
     });
   });
 });
@@ -108,6 +110,13 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     for (const v of ["all_staff", "child_staff"]) expect(isValidSettingValue("parents_may_message", v)).toBe(true);
     for (const v of ["All staff", "everyone", "", null, 1, ["all_staff"]]) {
       expect(isValidSettingValue("parents_may_message", v), JSON.stringify(v)).toBe(false);
+    }
+  });
+
+  it("accepts how homework comes back only as one of its two words", () => {
+    for (const v of ["in_class", "online_too"]) expect(isValidSettingValue("homework_hand_in", v)).toBe(true);
+    for (const v of ["online", "In class", "", null, true, ["online_too"]]) {
+      expect(isValidSettingValue("homework_hand_in", v), JSON.stringify(v)).toBe(false);
     }
   });
 
@@ -194,6 +203,7 @@ describe("settingsFromRows", () => {
         { key: "family_notice_days", value: 60 },
         { key: "leaver_access_days", value: 0 },
         { key: "long_leave_plan_days", value: 10 },
+        { key: "homework_hand_in", value: "online_too" },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -210,6 +220,7 @@ describe("settingsFromRows", () => {
       familyNoticeDays: 60,
       leaverAccessDays: 0,
       longLeavePlanDays: 10,
+      homeworkHandIn: "online_too",
     });
   });
 

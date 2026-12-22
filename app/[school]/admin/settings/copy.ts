@@ -129,6 +129,21 @@ export function settingsCopy(t: Terms) {
       },
       note: "Parents can always write to the office.",
     },
+    homeworkHandIn: {
+      heading: "Homework",
+      legend: "How does finished homework come back to the teacher?",
+      options: {
+        in_class: {
+          label: "In class",
+          description: "On paper.",
+        },
+        online_too: {
+          label: "Online too",
+          description: "On paper, or a family photographs it and hands it in on their child's page. The teacher opens it beside the child's name.",
+        },
+      },
+      note: "Either way, every family reads the homework and opens its worksheets in Rahat.",
+    },
     standingAnswers: {
       heading: "Reusing teachers' answers",
       current: (hours: number) => (hours === 0 ? "Never reused" : `Reused for ${hours} hours`),

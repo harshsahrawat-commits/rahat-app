@@ -6,14 +6,16 @@
  * the day it is due, and the bell counts it from the day it was set, however
  * far ahead the due day is.
  *
- * It leaves when she clears it, alone or with Clear all (./clear-all.ts), or
- * once the due day has passed; the homework itself stays on the child's page.
+ * It leaves when she clears it, alone or with Clear all (./clear-all.ts), once
+ * she has handed the piece in through Rahat, or once the due day has passed;
+ * the homework itself stays on the child's page.
  * There is nothing to agree to: Harsh turned down an "I know" here the same
  * day. A correction shows its new words but is the same notification, so it
  * never comes back to someone who has cleared it.
  *
- * What it reads is parent_child_homework() (docs/homework.md), which carries
- * the confirmation gate and answers only the child's own classes.
+ * What it reads is parent_child_homework() and parent_child_handed_in()
+ * (docs/homework.md), which carry the confirmation gate and answer only the
+ * child's own classes.
  *
  * Pure: no Supabase, no React.
  */
@@ -49,7 +51,7 @@ function inShort(body: string): string {
 /** One item for each piece of the child's still to be done, today's included. */
 export function homeworkWaiting(child: { id: string; fullName: string }, homework: readonly HomeworkRow[], today: string): WaitingItem[] {
   return homework
-    .filter((h) => h.dueOn >= today)
+    .filter((h) => h.dueOn >= today && h.handedIn === null)
     .map((h) => {
       const setOn = todayInIndia(new Date(h.setAt));
       return {

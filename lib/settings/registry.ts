@@ -41,6 +41,11 @@
  * a leave of this many days or more gets a plan for her classes (2 to 90, 15
  * by default, which was "longer than two weeks"). It holds at once.
  *
+ * How finished homework comes back (migration 20261224180000; the owner, 22
+ * December 2026; docs/homework.md): "in_class" on paper, as every school
+ * starts, or "online_too", on paper or as photos and PDFs a family hands in
+ * through Rahat. Every family has the homework itself in Rahat either way.
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -70,6 +75,7 @@ export const SETTING_KEYS = [
   "family_notice_days",
   "leaver_access_days",
   "long_leave_plan_days",
+  "homework_hand_in",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -113,6 +119,10 @@ export const LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 14 } as const;
 /** A leave of this many days or more gets a plan for her classes (audit F-278). */
 export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
 
+/** How finished homework comes back: on paper in class, or through Rahat too. */
+export const HOMEWORK_HAND_IN = ["in_class", "online_too"] as const;
+export type HomeworkHandIn = (typeof HOMEWORK_HAND_IN)[number];
+
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
   termForClass: ClassWord;
@@ -141,6 +151,8 @@ export type SchoolSettings = {
   leaverAccessDays: number;
   /** A leave of this many days or more gets a plan for her classes. */
   longLeavePlanDays: number;
+  /** How finished homework comes back. */
+  homeworkHandIn: HomeworkHandIn;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -158,6 +170,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   familyNoticeDays: 30,
   leaverAccessDays: 2,
   longLeavePlanDays: 15,
+  homeworkHandIn: "in_class",
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -255,6 +268,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "leaver_access_days":
     case "long_leave_plan_days":
       return isWholeIn(NOTICE_RANGES[key], value);
+    case "homework_hand_in":
+      return (HOMEWORK_HAND_IN as readonly unknown[]).includes(value);
     default:
       return false;
   }
@@ -286,6 +301,7 @@ export function settingsFromRows(
     else if (key === "family_notice_days") out.familyNoticeDays = value as number;
     else if (key === "leaver_access_days") out.leaverAccessDays = value as number;
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
+    else if (key === "homework_hand_in") out.homeworkHandIn = value as HomeworkHandIn;
   }
   return out;
 }

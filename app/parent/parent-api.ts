@@ -183,6 +183,33 @@ export function homeworkFileAt(studentId: string, fileId: string): string {
   return `/api/parent/children/${encodeURIComponent(studentId)}/homework/files/${encodeURIComponent(fileId)}`;
 }
 
+/** Where a photo or PDF the family handed in for the child opens. */
+export function handedInFileAt(studentId: string, fileId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/homework/handed-in/${encodeURIComponent(fileId)}`;
+}
+
+const handInAt = (studentId: string, homeworkId: string) =>
+  `/api/parent/children/${encodeURIComponent(studentId)}/homework/${encodeURIComponent(homeworkId)}/hand-in`;
+
+/** A one-time link to upload one photo or PDF of finished homework; the bytes then go with sendFileBytes. */
+export function askHandInLink(studentId: string, homeworkId: string, input: { type: string; size: number }): Promise<Loaded<{ fileId: string; url: string }>> {
+  return request(`${handInAt(studentId, homeworkId)}/files/link`, (b) => ({ fileId: String(b.fileId), url: String(b.url) }), post(input));
+}
+
+/** Keeps the file just sent with that link as the parent's; the teacher gets it only with handInHomework. */
+export function keepHandInFile(
+  studentId: string,
+  homeworkId: string,
+  input: { fileId: string; type: string; name: string },
+): Promise<Loaded<{ fileId: string; name: string }>> {
+  return request(`${handInAt(studentId, homeworkId)}/files`, (b) => ({ fileId: String(b.fileId), name: String(b.name) }), post(input));
+}
+
+/** Hands the child's homework in with these files, in this order, in place of any handed in before. */
+export function handInHomework(studentId: string, homeworkId: string, files: readonly string[]): Promise<Loaded<null>> {
+  return request(handInAt(studentId, homeworkId), () => null, post({ files }));
+}
+
 /** One child's results: every test the school has shared, in every session, newest first. */
 export function fetchResults(studentId: string): Promise<Loaded<ChildResults>> {
   return request(

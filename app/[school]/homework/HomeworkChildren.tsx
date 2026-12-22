@@ -10,17 +10,35 @@
  * Each tap is kept at once, without a Save. The box turns as it is pressed;
  * when Rahat could not keep it, it turns back and the reason stands beside
  * the child. A second press on the same child waits for the first.
+ *
+ * Where a family handed the work in through Rahat, the day and the photos or
+ * PDFs stand under the child's name, also before the due day, when nobody can
+ * be marked yet (`mayMark` false). Nothing says who did not hand it in online:
+ * he may have handed it in on paper.
  */
 
 import { useState } from "react";
 import CheckChip from "@/app/[school]/admin/ui/CheckChip";
 import { markHomeworkNotDone } from "@/app/actions/homework";
+import { HomeworkFileLinks } from "@/components/homework/HomeworkFileLinks";
+import { handedInLine } from "@/lib/homework/by-day";
+import { staffHandedInFile } from "@/lib/homework/rules";
 import { HOMEWORK_COPY } from "./copy";
 import type { HomeworkChild } from "./read";
 
 const COPY = HOMEWORK_COPY.children;
 
-export default function HomeworkChildren({ slug, homeworkId, childrenOfIt }: { slug: string; homeworkId: string; childrenOfIt: readonly HomeworkChild[] }) {
+export default function HomeworkChildren({
+  slug,
+  homeworkId,
+  childrenOfIt,
+  mayMark,
+}: {
+  slug: string;
+  homeworkId: string;
+  childrenOfIt: readonly HomeworkChild[];
+  mayMark: boolean;
+}) {
   const [marked, setMarked] = useState<ReadonlySet<string>>(() => new Set(childrenOfIt.filter((c) => c.notDone).map((c) => c.id)));
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
@@ -56,13 +74,23 @@ export default function HomeworkChildren({ slug, homeworkId, childrenOfIt }: { s
         {childrenOfIt.map((child) => (
           <li key={child.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2">
             <span className="w-8 shrink-0 text-[15px] text-muted tabular-nums">{child.rollNo ?? ""}</span>
-            <span className="min-w-0 flex-1 break-words text-[18px] text-text">{child.name}</span>
-            <CheckChip checked={marked.has(child.id)} readOnly={saving.has(child.id)} onChange={() => void mark(child)}>
-              <span>
-                {COPY.notDone}
-                <span className="sr-only">{`: ${child.name}`}</span>
-              </span>
-            </CheckChip>
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-[18px] text-text">{child.name}</p>
+              {child.handedIn ? (
+                <>
+                  <p className="mt-1 text-[15px] text-muted">{handedInLine(child.handedIn)}</p>
+                  <HomeworkFileLinks label={`Handed in for ${child.name}`} files={child.handedIn.files} at={staffHandedInFile} />
+                </>
+              ) : null}
+            </div>
+            {mayMark ? (
+              <CheckChip checked={marked.has(child.id)} readOnly={saving.has(child.id)} onChange={() => void mark(child)}>
+                <span>
+                  {COPY.notDone}
+                  <span className="sr-only">{`: ${child.name}`}</span>
+                </span>
+              </CheckChip>
+            ) : null}
             {errors[child.id] ? (
               <p role="alert" className="basis-full pl-12 text-[15px] leading-[1.5] text-primary-hover">
                 {errors[child.id]}

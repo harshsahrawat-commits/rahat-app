@@ -18,7 +18,9 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
  * The boundary is `parent_child_homework()` (migration 20261223110000), gated
  * by is_guardian_of(): only the child's own classes, never a piece the
  * teacher deleted, each with its subject and the setter's name and nothing
- * else about them.
+ * else about them. Beside each stands what the family handed in through
+ * Rahat, and whether they can now (`parent_child_handed_in()`, migration
+ * 20261224180000, behind the same gate).
  *
  * 404, NEVER 403, and never an empty list for a child who is not the caller's.
  * The function answers "not yours" and "nothing set" identically — zero rows —
@@ -51,16 +53,17 @@ export async function GET(
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  const [{ data: own, error: ownError }, { data: rows, error: rowsError }] = await Promise.all([
+  const [{ data: own, error: ownError }, { data: rows, error: rowsError }, { data: handedIn, error: handedInError }] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase.rpc("parent_child_homework", { stu: studentId }),
+    session.supabase.rpc("parent_child_handed_in", { stu: studentId }),
   ]);
 
-  if (ownError || rowsError) {
+  if (ownError || rowsError || handedInError) {
     // Never the parent's fault — give the rate slot back so a genuine retry
     // isn't locked out behind a transient database hiccup.
     limiter.forget(session.user.id);
-    console.error("[parent/children/:id/homework] read failed:", ownError ?? rowsError);
+    console.error("[parent/children/:id/homework] read failed:", ownError ?? rowsError ?? handedInError);
     return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
   }
 
@@ -68,7 +71,7 @@ export async function GET(
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  return json({ ok: true, homework: toChildHomework(rows ?? [], todayInIndia()) });
+  return json({ ok: true, homework: toChildHomework(rows ?? [], handedIn ?? [], todayInIndia()) });
 }
 
 const UUID_RE =

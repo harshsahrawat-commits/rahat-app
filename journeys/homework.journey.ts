@@ -1,16 +1,20 @@
 // The user journey of homework (docs/user-journeys.md, journey 30): a teacher
 // sets it with a worksheet, the family has a notification for each piece and
 // clears them, reads the homework on the child's page, and what the teacher
-// corrects, marks as not done or deletes shows there too. What it expects
-// comes from docs/homework.md, never from what the code happens to do.
+// corrects, marks as not done or deletes shows there too. Once the school
+// takes finished homework online too, the family hands a photo of it in and the
+// teacher opens it. What it expects comes from docs/homework.md, never from what the code happens to do.
 import type { Page } from "@playwright/test";
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, walks } from "./kit";
 
 /** One piece in a list, by its words: the innermost row that holds them. */
 const piece = (page: Page, words: string) => page.getByRole("listitem").filter({ hasText: words }).last();
 
-test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework with a worksheet, Pooja clears its notifications and opens it on Aarav's page, and what Tarun changes, marks as not done or deletes shows there too", async ({ cast }) => {
-  walks("/[school]/homework", "/[school]/homework/[homeworkId]", "/parent/children/[studentId]", "/[school]/your-class");
+/** A photo of a finished page, as small as a PNG can be. */
+const PHOTO = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework with a worksheet, Pooja clears its notifications and opens it on Aarav's page, what Tarun changes, marks as not done or deletes shows there too, and once Anita chooses Online too Pooja hands in a photo that Tarun opens", async ({ cast }) => {
+  walks("/[school]/homework", "/[school]/homework/[homeworkId]", "/parent/children/[studentId]", "/[school]/your-class", "/[school]/admin/settings");
   const first = "Learn the 7 times table, then do page 12.";
   const corrected = "Learn the 7 times table, then do page 21.";
   const second = "Bring a ruler and a pencil.";
@@ -50,7 +54,8 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
   await step("Step 3: Pooja has one notification for each piece; she clears the first alone, then the other two with Clear all", async () => {
     await pooja.goto("/parent");
     for (const words of [first, second, third]) await expect(waiting.getByText(words)).toBeVisible();
-    await piece(pooja, first).getByRole("button", { name: /^Clear: Mathematics homework for / }).click();
+    // Aarav is her only child, so his homework stands on this page too: the notification is the one under Waiting for you.
+    await waiting.getByRole("listitem").filter({ hasText: first }).getByRole("button", { name: /^Clear: Mathematics homework for / }).click();
     await expect(waiting.getByText(first)).toHaveCount(0);
     await expect(waiting.getByText(second)).toBeVisible();
     await expect(waiting.getByText(third)).toBeVisible();
@@ -123,6 +128,46 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
   await step("Step 9: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
     await tarun.goto(`${SCHOOL}/your-class`);
     await expect(tarun.getByRole("region", { name: "Homework" }).getByText(corrected)).toBeVisible();
+  });
+
+  const handInThird = piece(pooja, third).getByRole("button", { name: /^Hand in Mathematics homework due / });
+  await step("Step 10: a school starts with finished homework handed in on paper, so Pooja has no Hand in; Anita chooses Online too in School set-up", async () => {
+    await expect(homework.getByText(third)).toBeVisible();
+    await expect(homework.getByRole("button", { name: /^Hand in / })).toHaveCount(0);
+    // Anita (admin).
+    const anita = await cast.as("anita");
+    await anita.goto(`${SCHOOL}/admin/settings`);
+    const card = anita.getByRole("region", { name: "Homework" });
+    await expect(card.getByRole("radio", { name: "In class" })).toBeChecked();
+    await card.getByRole("radio", { name: "Online too" }).check();
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(card.getByText("Saved.")).toBeVisible();
+  });
+  let photo = "";
+  await step("Step 11: Pooja photographs Aarav's page and hands it in, and Aarav's page says the day", async () => {
+    await pooja.reload();
+    await handInThird.click();
+    await expect(homework.getByText(/Handing it in on paper in class is fine too\.$/)).toBeVisible();
+    await homework.getByLabel("Add a photo or PDF").setInputFiles({ name: "Graph.png", mimeType: "image/png", buffer: PHOTO });
+    await expect(homework.getByRole("button", { name: /^Remove Graph\./ })).toBeVisible();
+    await homework.getByRole("button", { name: "Hand in", exact: true }).click();
+    const done = piece(pooja, third);
+    await expect(done.getByText(/^Handed in on /)).toBeVisible();
+    photo = (await done.getByRole("link", { name: /^Graph\./ }).getAttribute("href")) ?? "";
+    expect((await pooja.request.get(photo)).status()).toBe(200);
+    // The other pieces are not called missing.
+    await expect(homework.getByText(/missing|not handed in/i)).toHaveCount(0);
+  });
+  await step("Step 12: before the due day, Tarun opens the photo from the piece's page, beside Aarav; Omar cannot", async () => {
+    await tarun.goto(`${SCHOOL}/homework`);
+    await piece(tarun, third).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
+    const children = tarun.getByRole("region", { name: "Children" });
+    await expect(children.getByRole("listitem").filter({ hasText: "Aarav" }).getByText(/^Handed in on /)).toBeVisible();
+    await expect(children.getByRole("checkbox")).toHaveCount(0);
+    const opened = (await children.getByRole("link", { name: /^Graph\./ }).getAttribute("href")) ?? "";
+    expect((await tarun.request.get(opened)).status()).toBe(200);
+    expect((await omar.request.get(opened)).status()).toBe(404);
+    expect((await omar.request.get(photo)).status()).toBe(404);
   });
   await step("Finish: Tarun deletes it once Rahat has asked, and it leaves Aarav's page with its worksheet", async () => {
     await tarun.goto(`${SCHOOL}/homework`);

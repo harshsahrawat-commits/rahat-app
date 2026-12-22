@@ -66,6 +66,7 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   family_notice_days: "how many days' notice a family gives before their child's last day, at most 60",
   leaver_access_days: "how many days after their last day a member of staff still signs in to their own payslips, files and messages",
   long_leave_plan_days: "from how many days a leave gets a plan for who takes the absent teacher's classes, 15 unless the school chooses 2 to 90",
+  homework_hand_in: "how finished homework comes back: on paper in class, or on paper or as photos and PDFs a family hands in through Rahat",
 };
 
 /**

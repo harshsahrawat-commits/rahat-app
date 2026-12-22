@@ -526,6 +526,12 @@ describe("GET /api/parent/waiting", () => {
     const next = await (await GET(req())).json();
     expect(later.callsFor("cleared_items").length).toBeGreaterThan(0);
     expect(next.waiting.map((i: { key: string }) => i.key)).toEqual([`homework:${RIYA}:${MATHS}`]);
+
+    // Or she hands the Hindi one in through Rahat, and it leaves by itself.
+    const handedIn = (homework_id: string, at: string | null) => ({ homework_id, can_hand_in: true, handed_in_at: at, changed_at: null, files: [] });
+    signedIn({ ...responses, "rpc.parent_child_handed_in": registers({ [RIYA]: [handedIn(HINDI, "2026-10-30T09:00:00Z"), handedIn(MATHS, null)] }) });
+    const after = await (await GET(req())).json();
+    expect(after.waiting.map((i: { key: string }) => i.key)).toEqual([`homework:${RIYA}:${MATHS}`]);
   });
 
   it("tells the family a document reached them or was corrected, through the gated function, never where its file is kept, and leaves out one they cleared", async () => {
@@ -662,6 +668,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
       "rpc.parent_child_homework",
+      "rpc.parent_child_handed_in",
       "fee_pay_claims.select",
       "cleared_items.select",
     ]) {

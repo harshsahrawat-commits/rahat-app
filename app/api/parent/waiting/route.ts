@@ -72,7 +72,9 @@ const KEYS_PER_READ = 50;
  * school marked not received in the last 30 days, from fee_pay_claims under
  * its own rule (docs/fees.md, part 7); and each child's homework from
  * `parent_child_homework()`, gated by is_guardian_of() (migration
- * 20261223110000), one item for each piece still to be done.
+ * 20261223110000), one item for each piece still to be done, which one the
+ * family handed in through Rahat is not (`parent_child_handed_in()`, migration
+ * 20261224180000).
  *
  * READING IT RECORDS NOTHING ABOUT THE VISIT (audit F-076, the owner, 5
  * December 2026): Rahat keeps no record of when a parent looked, so a
@@ -116,7 +118,7 @@ export async function GET(req: Request) {
 
   // Only the days the lists can hold: today and the 30 days of "For your information".
   const first = addDays(today, -(INFO_DAYS - 1));
-  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, set] = await Promise.all([
+  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, set, handedIn] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     supabase.rpc("parent_notices"),
     Promise.all(children.map((c) => supabase.rpc("parent_child_results", { stu: c.id }))),
@@ -147,8 +149,9 @@ export async function GET(req: Request) {
       .order("status_at", { ascending: false })
       .limit(200),
     Promise.all(children.map((c) => supabase.rpc("parent_child_homework", { stu: c.id }))),
+    Promise.all(children.map((c) => supabase.rpc("parent_child_handed_in", { stu: c.id }))),
   ]);
-  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...set].find((r) => r.error);
+  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...set, ...handedIn].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -167,7 +170,7 @@ export async function GET(req: Request) {
   const documents = new Map<string, ChildDocumentRow[]>(children.map((c, i) => [c.id, toChildDocuments(issued[i]!.data ?? []).documents]));
   const toldOf = new Map<string, ToldToFamily[]>(children.map((c) => [c.id, noted.data.filter((t) => t.studentId === c.id)]));
   const leaves = new Map<string, ChildLeave[]>(children.map((c, i) => [c.id, (onLeave[i]!.data ?? []).map(parentLeave)]));
-  const homework = new Map<string, HomeworkRow[]>(children.map((c, i) => [c.id, toChildHomework(set[i]!.data ?? [], today).homework]));
+  const homework = new Map<string, HomeworkRow[]>(children.map((c, i) => [c.id, toChildHomework(set[i]!.data ?? [], handedIn[i]!.data ?? [], today).homework]));
   const feeClaims: NotReceivedClaim[] = (unpaid.data ?? []).map((r) => ({
     id: r.id,
     studentId: r.student_id,

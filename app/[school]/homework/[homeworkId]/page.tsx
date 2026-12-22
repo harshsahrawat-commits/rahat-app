@@ -1,7 +1,9 @@
 /**
  * One piece of homework: on the left the form that changes or deletes it, on
  * the right the children it is for, whom its teacher marks Not done from its
- * due day on (../HomeworkChildren.tsx). For a teacher of its class, its
+ * due day on, with the photos and PDFs their families handed in through Rahat
+ * (../HomeworkChildren.tsx); before the due day only the children who handed
+ * something in are listed. For a teacher of its class, its
  * substitute today, and the school's admin (the owner's rule of 5 December
  * 2026: the admin can do anything outside the exceptions list). For anyone
  * else, also someone who may read it, and for a piece already deleted, the
@@ -35,7 +37,7 @@ const toChange = cache(async (school: string, homeworkId: string) => {
   const today = todayInIndia();
   const found = await readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), today);
   if (!found) return null;
-  return { ...found, children: found.piece.dueOn <= today ? await readHomeworkChildren(actor, homeworkId) : null };
+  return { ...found, due: found.piece.dueOn <= today, children: await readHomeworkChildren(actor, homeworkId) };
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; homeworkId: string }> }): Promise<Metadata> {
@@ -54,7 +56,9 @@ export default async function OneHomeworkPage({
   const { school, homeworkId } = await params;
   const found = await toChange(school, homeworkId);
   if (!found) notFound();
-  const { piece, of, children } = found;
+  const { piece, of, due, children } = found;
+  // Before the due day there is nobody to mark, only early work to open.
+  const early = children.filter((c) => c.handedIn);
   const { child } = await searchParams;
   const fromChild = typeof child === "string" && isUuid(child);
   const back = fromChild ? `/${school}/students/${child}` : `/${school}/homework`;
@@ -75,14 +79,17 @@ export default async function OneHomeworkPage({
           <h2 id="children" className="font-heading font-semibold text-text text-[24px]">
             {COPY.children.heading}
           </h2>
-          {children === null ? (
-            <p className={`mt-3 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{COPY.children.notYet(dayNamed(piece.dueOn))}</p>
+          {!due ? (
+            <>
+              <p className={`mt-3 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{COPY.children.notYet(dayNamed(piece.dueOn))}</p>
+              {early.length > 0 ? <HomeworkChildren slug={school} homeworkId={piece.id} childrenOfIt={early} mayMark={false} /> : null}
+            </>
           ) : children.length === 0 ? (
             <p className={`mt-3 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{COPY.children.none}</p>
           ) : (
             <>
               <p className={`mt-2 text-[15px] leading-[1.5] text-muted ${PROSE}`}>{`${COPY.children.hint} ${COPY.children.marksGo}`}</p>
-              <HomeworkChildren slug={school} homeworkId={piece.id} childrenOfIt={children} />
+              <HomeworkChildren slug={school} homeworkId={piece.id} childrenOfIt={children} mayMark />
             </>
           )}
         </section>

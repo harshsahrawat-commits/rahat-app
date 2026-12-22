@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { UNREACHABLE, fetchHomework, homeworkFileAt } from "./parent-api";
+import { UNREACHABLE, askHandInLink, fetchHomework, handInHomework, handedInFileAt, homeworkFileAt, keepHandInFile } from "./parent-api";
 
 /**
- * The homework read of the parent screens' one data path (parent-api.ts): the
- * endpoint it talks to, the cookie and no cache, and the endpoint's own words
+ * The homework calls of the parent screens' one data path (parent-api.ts): the
+ * endpoints they talk to, the cookie and no cache, and the endpoint's own words
  * passed on unrewritten. Beside parent-api.test.ts rather than inside it, so
  * each flow changes its own file.
  */
@@ -52,5 +52,35 @@ describe("fetchHomework", () => {
 describe("homeworkFileAt", () => {
   it("opens a worksheet at the child's own endpoint, ids escaped", () => {
     expect(homeworkFileAt("a/b", "w 1")).toBe("/api/parent/children/a%2Fb/homework/files/w%201");
+  });
+});
+
+describe("handing homework in", () => {
+  const sent = (n: number) => JSON.parse(String(calls[n]!.init.body)) as unknown;
+
+  it("asks for a link, keeps the file and hands it in, each at the piece's own endpoint, ids escaped", async () => {
+    respond({ ok: true, fileId: "f1", url: "https://store.test/up?token=t" });
+    expect(await askHandInLink("a/b", "h 1", { type: "image/jpeg", size: 900 })).toEqual({ ok: true, value: { fileId: "f1", url: "https://store.test/up?token=t" } });
+    respond({ ok: true, fileId: "f1", name: "Page 12.jpg" });
+    expect(await keepHandInFile("a/b", "h 1", { fileId: "f1", type: "image/jpeg", name: "Page 12.jpg" })).toEqual({ ok: true, value: { fileId: "f1", name: "Page 12.jpg" } });
+    respond({ ok: true });
+    expect(await handInHomework("a/b", "h 1", ["f1", "f2"])).toEqual({ ok: true, value: null });
+
+    const at = "/api/parent/children/a%2Fb/homework/h%201/hand-in";
+    expect(calls.map((c) => [c.init.method, c.url])).toEqual([["POST", `${at}/files/link`], ["POST", `${at}/files`], ["POST", at]]);
+    expect([sent(0), sent(1), sent(2)]).toEqual([
+      { type: "image/jpeg", size: 900 },
+      { fileId: "f1", type: "image/jpeg", name: "Page 12.jpg" },
+      { files: ["f1", "f2"] },
+    ]);
+  });
+
+  it("passes the endpoint's own refusal on, word for word", async () => {
+    respond({ ok: false, error: "This homework can't be handed in through Rahat now. Hand it in on paper." }, 409);
+    expect(await handInHomework("x", "h", ["f1"])).toEqual({ ok: false, error: "This homework can't be handed in through Rahat now. Hand it in on paper." });
+  });
+
+  it("opens a handed-in photo at the child's own endpoint, ids escaped", () => {
+    expect(handedInFileAt("a/b", "w 1")).toBe("/api/parent/children/a%2Fb/homework/handed-in/w%201");
   });
 });

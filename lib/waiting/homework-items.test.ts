@@ -19,6 +19,8 @@ const piece = (over: Partial<HomeworkRow> = {}): HomeworkRow => ({
   changedAt: null,
   files: [],
   notDoneAt: null,
+  canHandIn: true,
+  handedIn: null,
   ...over,
 });
 
@@ -67,6 +69,13 @@ describe("one notification for each piece of homework", () => {
   it("it stands through its due day and goes the day after", () => {
     expect(homeworkWaiting(AARAV, [piece()], THU)).toHaveLength(1);
     expect(homeworkWaiting(AARAV, [piece()], FRI)).toEqual([]);
+  });
+
+  it("it goes once his mother has handed the piece in, and the other piece stays", () => {
+    const handedIn = { at: "2027-01-06T14:00:00Z", changedAt: null, files: [{ fileId: "h1", uploadId: "u1", name: "Page 12.jpg", type: "image/jpeg" }] };
+    const maths = piece({ homeworkId: "22222222-0000-4000-8000-000000000002", subject: "Maths", dueOn: FRI });
+    const items = homeworkWaiting(AARAV, [piece({ handedIn }), maths], "2027-01-06");
+    expect(items.map((i) => i.what)).toEqual(["Maths homework for Aarav Mehta"]);
   });
 
   it("twins in one class have one each", () => {

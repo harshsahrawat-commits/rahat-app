@@ -70,6 +70,55 @@ async function findAsk(db: Db, noticeId: string, studentId: string, couldnt: str
 /** The link: the file's id, and the address its bytes go to with a plain PUT (Supabase Storage's signed upload). */
 export type FamilyFileLink = { ok: true; fileId: string; url: string };
 
+/** A one-time link into the parent's own upload folder for one file of that type; null when it can't be made. The caller first decides whether anything is asked of them. */
+export async function familyUploadLink(schoolId: string, userId: string, type: FamilyFileType): Promise<FamilyFileLink | null> {
+  try {
+    const fileId = randomUUID();
+    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(familyUploadPath(schoolId, userId, fileId, type));
+    if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
+    return { ok: true, fileId, url: signed.data.signedUrl };
+  } catch (error) {
+    console.error("[family-files] couldn't make an upload link:", error);
+    return null;
+  }
+}
+
+/**
+ * Reads back the bytes a parent sent with that link, checks their size and
+ * kind, so neither is the browser's word, fingerprints them, and has the
+ * database record the file as the parent's (record_family_upload()). Gives
+ * the name it is kept under, or why not, for the caller's own words.
+ */
+export async function recordFamilyFile(
+  db: Db,
+  input: { schoolId: string; userId: string; fileId: string; type: FamilyFileType; name: unknown },
+): Promise<{ ok: true; name: string } | { ok: false; why: "couldnt" | "size" | "notThat" | "notYours" }> {
+  let bytes: Uint8Array;
+  try {
+    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(familyUploadPath(input.schoolId, input.userId, input.fileId, input.type));
+    if (got.error || !got.data) throw got.error ?? new Error("nothing there");
+    bytes = new Uint8Array(await got.data.arrayBuffer());
+  } catch (error) {
+    console.error("[family-files] the upload did not arrive:", error);
+    return { ok: false, why: "couldnt" };
+  }
+  if (bytes.length > FAMILY_FILE_MAX_BYTES) return { ok: false, why: "size" };
+  if (!looksLikeFamilyFile(bytes, input.type)) return { ok: false, why: "notThat" };
+
+  const name = familyFileName(input.name, input.type);
+  const recorded = await db.rpc("record_family_upload", {
+    p_school_id: input.schoolId,
+    p_file_id: input.fileId,
+    p_original_name: name,
+    p_sha256: createHash("sha256").update(bytes).digest("hex"),
+  });
+  if (recorded.error) {
+    console.error("[family-files] recording the upload failed:", recorded.error);
+    return { ok: false, why: recorded.error.code === "42501" ? "notYours" : "couldnt" };
+  }
+  return { ok: true, name };
+}
+
 /**
  * A one-time link to upload the file a notice asks of the family for one
  * child, into the parent's own folder, made with the secret key once their
@@ -86,16 +135,7 @@ export async function familyFileLink(
   if (problem) return { ok: false, error: FAMILY_FILE_WORDS.errors[problem] };
   const ask = await findAsk(db, input.noticeId, input.studentId, couldnt);
   if (!ask.ok) return ask;
-  try {
-    const fileId = randomUUID();
-    const path = familyUploadPath(ask.schoolId, input.userId, fileId, input.type as FamilyFileType);
-    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
-    if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-    return { ok: true, fileId, url: signed.data.signedUrl };
-  } catch (error) {
-    console.error("[family-files] couldn't make an upload link:", error);
-    return { ok: false, error: couldnt };
-  }
+  return (await familyUploadLink(ask.schoolId, input.userId, input.type as FamilyFileType)) ?? { ok: false, error: couldnt };
 }
 
 /**
@@ -117,29 +157,8 @@ export async function giveFamilyFile(
   const ask = await findAsk(db, input.noticeId, input.studentId, couldnt);
   if (!ask.ok) return ask;
 
-  let bytes: Uint8Array;
-  try {
-    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(familyUploadPath(ask.schoolId, input.userId, fileId, type));
-    if (got.error || !got.data) throw got.error ?? new Error("nothing there");
-    bytes = new Uint8Array(await got.data.arrayBuffer());
-  } catch (error) {
-    console.error("[family-files] the upload did not arrive:", error);
-    return { ok: false, error: couldnt };
-  }
-  if (bytes.length > FAMILY_FILE_MAX_BYTES) return { ok: false, error: FAMILY_FILE_WORDS.errors.size };
-  if (!looksLikeFamilyFile(bytes, type)) return { ok: false, error: FAMILY_FILE_WORDS.errors.notThat };
-
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
-  const recorded = await db.rpc("record_family_upload", {
-    p_school_id: ask.schoolId,
-    p_file_id: fileId,
-    p_original_name: familyFileName(input.name, type),
-    p_sha256: sha256,
-  });
-  if (recorded.error) {
-    console.error("[family-files] recording the upload failed:", recorded.error);
-    return { ok: false, error: recorded.error.code === "42501" ? FAMILY_FILE_WORDS.errors.notYours : couldnt };
-  }
+  const kept = await recordFamilyFile(db, { schoolId: ask.schoolId, userId: input.userId, fileId, type, name: input.name });
+  if (!kept.ok) return { ok: false, error: kept.why === "couldnt" ? couldnt : FAMILY_FILE_WORDS.errors[kept.why] };
   const given = await db.rpc("give_notice_file", { p_notice: input.noticeId, p_student: input.studentId, p_file: fileId });
   if (given.error) {
     console.error("[family-files] giving the file failed:", given.error);

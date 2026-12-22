@@ -6329,6 +6329,7 @@
     "Both word cards: 'These words show in School set-up and on your staff's home page.'",
     "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that the principal and the admin see it as the pass line on each Section's 'How it is doing' page in Classes, with no pass line while none is set",
     "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
+    "'Homework': 'How does finished homework come back to the teacher?', 'In class' (on paper, where every school starts) or 'Online too' (on paper, or a family photographs it and hands it in on their child's page), and 'Either way, every family reads the homework and opens its worksheets in Rahat.'",
     "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -6337,55 +6338,61 @@
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:237"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:247"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:171"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:181"
     },
     {
      "label": "Also rename \u2026 (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:364"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:374"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:316"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:326"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:415"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:425"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:481"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:491"
     },
     {
      "label": "Remove",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:503"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:513"
     },
     {
      "label": "Save (Who parents can write to)",
      "does": "Saves whom parents may start a message to, which their New message's address book follows",
      "calls": "app/actions/setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:569"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:579"
+    },
+    {
+     "label": "Save (Homework)",
+     "does": "Saves how finished homework comes back: on paper in class, or through Rahat too, when each family has Hand in under a piece",
+     "calls": "app/actions/setup-settings.saveHomeworkHandIn",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:649"
     },
     {
      "label": "Save (Teachers' answers given again)",
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:637"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:694"
     }
    ],
    "leadsTo": [
@@ -13892,7 +13899,7 @@
     "After saving: 'Done. The sign-in is ready, and a welcome email went to \u2026', 'Done. \u2026 already had a Rahat sign-in, so the child was added to it and an email went to them.' or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', with 'Pooja Parent Test no longer signs in.' after a move, or 'Done. Pooja Parent Test no longer signs in to Rahat.'; refusals such as 'That email address doesn't look right.', 'That is already the email this parent signs in with.', 'That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.'",
     "'Health', for those it reaches: Blood group, Conditions, Allergies, Medicines and Notes, a dash for what is not recorded, 'The family and the medical room keep these up to date.', then 'Dated notes', newest first, each with who wrote it and when ('Ms Joseph, 3 Dec, 10:45 am'), or 'No dated notes yet.' (the families-own-details plan, P3; reading 1)",
     "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks, an attendance line's days open the child's attendance page) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send, for the child's Class teacher and the admin alone, 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
-    "'Homework', once there is some, for whoever may read that class's homework (the class's teachers, the child's Class teacher, the head of the subject, the principal, the office and the admin): each piece under the day it is due ('Tomorrow, Friday 8 January 2027'), with its worksheets and photos to open, 'Set by Mrs Rao on 4 January' and 'Changed on 5 January' once it was changed, and 'Not done, marked on 7 January' when its teacher marked the child; 'Past' folds away the last 30 days. The owner, 22 December 2026",
+    "'Homework', once there is some, for whoever may read that class's homework (the class's teachers, the child's Class teacher, the head of the subject, the principal, the office and the admin): each piece under the day it is due ('Tomorrow, Friday 8 January 2027'), with its worksheets and photos to open, 'Set by Mrs Rao on 4 January' and 'Changed on 5 January' once it was changed, and 'Not done, marked on 7 January' when its teacher marked the child; 'Handed in on 6 January' with the photos to open when the family handed it in through Rahat; 'Past' folds away the last 30 days. The owner, 22 December 2026",
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma \u00b7 About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
@@ -14032,7 +14039,13 @@
      "label": "[a worksheet's or photo's name]",
      "does": "Opens it in a tab of its own",
      "calls": "app/api/homework/files/[fileId]",
-     "at": "components/homework/HomeworkList.tsx:75"
+     "at": "components/homework/HomeworkFileLinks.tsx:20"
+    },
+    {
+     "label": "[a handed-in photo's or PDF's name]",
+     "does": "Opens what the child's family handed in, in a tab of its own",
+     "calls": "app/api/homework/handed-in/[fileId]",
+     "at": "components/homework/HomeworkFileLinks.tsx:20"
     }
    ],
    "leadsTo": [
@@ -14040,7 +14053,7 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:495"
+     "at": "app/[school]/students/[studentId]/page.tsx:496"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",
@@ -14160,7 +14173,7 @@
      "label": "Open (homework)",
      "to": "/[school]/homework/[homeworkId]",
      "when": "Beside a piece its teacher, that class's substitute today or the admin may change",
-     "at": "components/homework/HomeworkList.tsx:87",
+     "at": "components/homework/HomeworkList.tsx:88",
      "toNote": "/[school]/homework/<the piece>?child=<the child's id>"
     }
    ],
@@ -14203,7 +14216,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:198",
+     "at": "app/[school]/students/[studentId]/page.tsx:199",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -14217,7 +14230,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:211",
+     "at": "app/[school]/students/[studentId]/page.tsx:212",
      "text": "if (!student) notFound();"
     },
     {
@@ -14231,7 +14244,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:197",
+     "at": "app/[school]/students/[studentId]/page.tsx:198",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -16306,7 +16319,7 @@
      "label": "[a worksheet's or photo's name]",
      "does": "Opens it in a tab of its own",
      "calls": "app/api/homework/files/[fileId]",
-     "at": "components/homework/HomeworkList.tsx:75"
+     "at": "components/homework/HomeworkFileLinks.tsx:20"
     }
    ],
    "leadsTo": [
@@ -16401,7 +16414,7 @@
      "label": "Open (homework)",
      "to": "/[school]/homework/[homeworkId]",
      "when": "Never here in practice: Your Class only reads the homework; its teachers change it from Homework",
-     "at": "components/homework/HomeworkList.tsx:87"
+     "at": "components/homework/HomeworkList.tsx:88"
     }
    ],
    "access": [
@@ -19826,7 +19839,7 @@
     "Pop-up 'This isn't your family?' with 'You won't see anything about this family. Please tell the school's office, so they can correct the email they have for you.' and 'Go back' / 'Not mine'. An error line appears if the answer can't be saved.",
     "After a no: 'Done. Nothing about this family is visible to you. Please let the school's office know.' and a 'Sign out' button",
     "With two or more confirmed children: 'Your children', grouped under each school's name, one card per child with name and class. Above the list, every child's 'Waiting for you' and 'For your information' (as on a child's page)",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'Clear'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Each piece of homework is one of them, from the day it is set until its due day has passed: 'Hindi homework for Aarav Mehta', the teacher's words, 'Due 7 Jan 2027', 'Homework' to the child's page and 'Clear' (Harsh, 22 December 2026). Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'Clear'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Each piece of homework is one of them, from the day it is set until its due day has passed or it is handed in through Rahat: 'Hindi homework for Aarav Mehta', the teacher's words, 'Due 7 Jan 2027', 'Homework' to the child's page and 'Clear' (Harsh, 22 December 2026). Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'",
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'Attendance register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar \u00b7 For Riya Sharma' (every child of the family it reached), 'See calendar' and 'Clear'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'Welcome guide' and 'Clear'. A meeting or class a member of staff invited a child to: 'Mrs Sharma invited Aarav Sharma and Riya Sharma: Olympiad Maths class, every Saturday at 4 pm', with 'For Aarav Sharma and Riya Sharma' under it and 'See it on your calendar', which opens Calendar on the next day it is held; then, as they happen, 'Mrs Sharma changed Olympiad Maths class: now every Saturday at 4 pm', 'Olympiad Maths class on Saturday, 21 November 2026 is cancelled' and 'Mrs Sharma cancelled Olympiad Maths class', each for 30 days or until cleared. With nothing there, a muted tick and 'Nothing new'",
     "Under today's absence in 'Waiting for you', 'Tell why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why absent' and 'Send'), and 'Was present' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Note' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'Open message', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
@@ -20214,10 +20227,10 @@
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
     "Under the name (and today's line), 'Ask Ritu Sharma' (the child's Class teacher) and 'Ask office', each opening New message about the child with that person chosen; when the school has neither, or who to write to can't be read, one 'Message school' (read out as 'Message school about Aarav'; requests, R5)",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'Clear'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Each piece of homework is one of them, from the day it is set until its due day has passed: 'Hindi homework for Aarav Mehta', the teacher's words, 'Due 7 Jan 2027', 'Homework' to the child's page and 'Clear' (Harsh, 22 December 2026). Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'Clear'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Each piece of homework is one of them, from the day it is set until its due day has passed or it is handed in through Rahat: 'Hindi homework for Aarav Mehta', the teacher's words, 'Due 7 Jan 2027', 'Homework' to the child's page and 'Clear' (Harsh, 22 December 2026). Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'Attendance register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'Welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 \u00b7 Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'Open document', which opens this page at the documents (#documents). A meeting or class a member of staff invited this child to, and its changes and cancellations, as on Home, with 'See it on your calendar'",
     "Under today's absence in 'Waiting for you', 'Tell why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why absent' and 'Send'), and 'Was present' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Note' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'Open message', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
-    "'Homework': what the teachers of the child's own classes set, each piece under the day it is due ('Tomorrow, Friday 8 January 2027'), with its worksheets and photos to open, 'Set by Mrs Rao on 4 January' and 'Changed on 5 January' once it was changed, and 'Not done, marked on 7 January' when its teacher marked the child; 'Past' folds away the last 30 days. 'Nothing is due. What Aarav's teachers set shows here with the day it is due.' when there is none; a child who has left and had none has no such part. The owner, 22 December 2026",
+    "'Homework': what the teachers of the child's own classes set, each piece under the day it is due ('Tomorrow, Friday 8 January 2027'), with its worksheets and photos to open, 'Set by Mrs Rao on 4 January' and 'Changed on 5 January' once it was changed, and 'Not done, marked on 7 January' when its teacher marked the child. Where the school takes finished homework online too, 'Hand in' under each piece, with 'Photograph the finished work, or add a PDF: up to 5, each up to 10 MB. Handing it in on paper in class is fine too.', and once handed in 'Handed in on 6 January' with the photos to open; nothing is called missing. 'Past' folds away the last 30 days. 'Nothing is due. What Aarav's teachers set shows here with the day it is due.' when there is none; a child who has left and had none has no such part. The owner, 22 December 2026",
     "'Leave', above the register (docs/children-leave.md; the owner's decision 6 of 17 November 2026): 'Tell the school ahead when Aarav will be away, or on the day itself. Nobody needs to approve it.', then each leave the school holds that is not over, the soonest first: 'Away 20 to 22 November' ('Away now' beside it once it has begun), 'Family matter \u00b7 Told by you' (or 'Told by Sunita Mehta' for the other parent, or 'Recorded by the school (Ritu Sharma)' for one a member of staff recorded, whose words the parent never reads), the family's own words in quotes, and 'Take back' up to its first day or 'Back today' once it has begun; with none, 'No leave told for Aarav.' (or 'No leave coming up for Aarav.' when only earlier leave exists) Then 'Tell school' (spoken as 'Tell school: Aarav will be away'), which opens 'First day' and 'Last day' (date boxes, today to 60 days ahead and at most 30 days, each with its weekday; 'For one day, leave both on the same day.'), 'Reason' (Unwell, Family matter, Travelling, Other), 'Note' ('Optional. The school reads it. Up to 500 characters.'; 'Why' for Other, which needs it), 'Tell school' and 'Cancel'. After it: 'The school knows Aarav will be away 20 to 22 November.' Refusals beside their field, such as 'Choose days from today to 60 days ahead, and at most 30 days in one leave.', 'Say why, in up to 500 characters.' and 'The school already holds a leave for Aarav on some of those days. Take that one back first, or choose other days.' 'Earlier leave' opens the ones over or taken back ('Taken back by the school (Ritu Sharma)', 'Back from 22 November (first told to 24 November)'). If the leaves can't be read, the server's own words",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo\u2013Su",
     "'Earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
@@ -20365,7 +20378,37 @@
      "label": "[a worksheet's or photo's name]",
      "does": "Opens it in a tab of its own",
      "calls": "app/api/parent/children/[studentId]/homework/files/[fileId]",
-     "at": "components/homework/HomeworkList.tsx:75"
+     "at": "components/homework/HomeworkFileLinks.tsx:20"
+    },
+    {
+     "label": "[a handed-in photo's or PDF's name]",
+     "does": "Opens what the family handed in, in a tab of its own",
+     "calls": "app/api/parent/children/[studentId]/homework/handed-in/[fileId]",
+     "at": "components/homework/HomeworkFileLinks.tsx:20"
+    },
+    {
+     "label": "Hand in, or Change once handed in (under a piece of homework)",
+     "does": "Opens the form under the piece. Only where the school takes finished homework online too, and not for a child who has left",
+     "calls": null,
+     "at": "app/parent/HandIn.tsx:123"
+    },
+    {
+     "label": "Add (then the photos or PDFs chosen)",
+     "does": "Makes each photo smaller, sends it straight to the parent's own upload folder and has Rahat check it; the teacher gets it only with Hand in",
+     "calls": "app/api/parent/children/[studentId]/homework/[homeworkId]/hand-in/files/link, then app/api/parent/children/[studentId]/homework/[homeworkId]/hand-in/files",
+     "at": "app/parent/HandIn.tsx:174"
+    },
+    {
+     "label": "Remove (beside a photo or PDF)",
+     "does": "Takes it off the form; the teacher's copy changes only with Hand in",
+     "calls": null,
+     "at": "app/parent/HandIn.tsx:148"
+    },
+    {
+     "label": "Hand in (in the form)",
+     "does": "Gives the photos and PDFs to the teacher, in place of any handed in before; the piece then says 'Handed in on 6 January' and its notification goes",
+     "calls": "app/api/parent/children/[studentId]/homework/[homeworkId]/hand-in",
+     "at": "app/parent/HandIn.tsx:180"
     }
    ],
    "leadsTo": [
@@ -20510,7 +20553,7 @@
      "label": "Open (homework)",
      "to": "/[school]/homework/[homeworkId]",
      "when": "Never here in practice: a family only reads the homework",
-     "at": "components/homework/HomeworkList.tsx:87"
+     "at": "components/homework/HomeworkList.tsx:88"
     }
    ],
    "access": [
@@ -22482,7 +22525,7 @@
      "label": "[a worksheet's or photo's name]",
      "does": "Opens it in a tab of its own",
      "calls": "app/api/homework/files/[fileId]",
-     "at": "components/homework/HomeworkList.tsx:75"
+     "at": "components/homework/HomeworkFileLinks.tsx:20"
     }
    ],
    "leadsTo": [
@@ -22490,7 +22533,7 @@
      "label": "Open",
      "to": "/[school]/homework/[homeworkId]",
      "when": "On each piece: to change or delete it, and from its due day on to mark who did not do it",
-     "at": "components/homework/HomeworkList.tsx:87"
+     "at": "components/homework/HomeworkList.tsx:88"
     },
     {
      "label": "(after setting)",
@@ -22579,7 +22622,7 @@
     "The heading 'Homework for Hindi, 4-A'",
     "The words, the worksheets and the due day as they are, with 'Families read the new words at once, marked as changed today.'",
     "'Delete', which asks first: 'You are about to delete the homework for Hindi, 4-A. It goes from the page of every child in Hindi, 4-A, and it can't be brought back. Do you still want to delete it?' with Cancel and Delete",
-    "On the right, 'Children': before the due day, 'From Thursday, 7 January 2027 you can mark who did not do it.'; from then on every child of the class by roll number, each with a 'Not done' box to tap (Harsh, 22 December 2026)"
+    "On the right, 'Children': before the due day, 'From Thursday, 7 January 2027 you can mark who did not do it.'; from then on every child of the class by roll number, each with a 'Not done' box to tap; under the name of a child whose family handed it in through Rahat, 'Handed in on 6 January' and the photos to open, also before the due day; nobody is called missing (Harsh, 22 December 2026)"
    ],
    "actions": [
     {
@@ -22611,6 +22654,12 @@
      "does": "Takes it off the form; families stop seeing it once the form is saved",
      "calls": null,
      "at": "app/[school]/homework/HomeworkFiles.tsx:104"
+    },
+    {
+     "label": "[a handed-in photo's or PDF's name]",
+     "does": "Opens what the child's family handed in, in a tab of its own",
+     "calls": "app/api/homework/handed-in/[fileId]",
+     "at": "components/homework/HomeworkFileLinks.tsx:20"
     }
    ],
    "leadsTo": [
@@ -22618,13 +22667,13 @@
      "label": "\u2190 Homework",
      "to": "/[school]/homework",
      "when": "Unless they came from a child's page",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:65"
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:69"
     },
     {
      "label": "\u2190 Child's page",
      "to": "/[school]/students/[studentId]",
      "when": "Someone who came from a child's page (?child=)",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:65"
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:69"
     },
     {
      "label": "(after a save or a delete)",
@@ -22680,7 +22729,7 @@
      ],
      "result": "opens",
      "note": "A teacher of its class (or its substitute today), and the admin, who may correct or delete any piece",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:36",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:38",
      "text": "const found = await readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), today);"
     },
     {
@@ -22694,7 +22743,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, also someone who may read the piece, and an address that is no piece or a deleted one: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:56",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:58",
      "text": "if (!found) notFound();"
     }
    ]

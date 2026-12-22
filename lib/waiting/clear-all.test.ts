@@ -19,6 +19,8 @@ const piece = (homeworkId: string, subject: string) => ({
   changedAt: null,
   notDoneAt: null,
   files: [],
+  canHandIn: false,
+  handedIn: null,
 });
 const homework = homeworkWaiting(AARAV, [piece("h1", "Hindi"), piece("h2", "Maths")], MON);
 const absent = absenceWaiting(AARAV, [{ day: MON, status: "absent", classLabel: "4-A", markedAt: null }], MON);
