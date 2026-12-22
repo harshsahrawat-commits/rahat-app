@@ -1141,18 +1141,31 @@ the loader's connection that refuses any database not on this machine.
     by one of the two where nothing else speaks against it, an email
     colleagues share counting for nothing. They are left exactly as they are,
     and the team is told where the list differs (another Section, another
-    kind of account, a last day Rahat does not have, a child who has left). A
-    child in Rahat with no place this session gets the place. A new child's
-    parent the school already has is the same parent only by the reader's own
-    rule: the same name and a phone or email nobody of another name carries,
-    the other of the two never different; where that leaves a doubt the child
-    gets a parent record of their own and the team is told. No link is
-    confirmed until the parent confirms it.
+    kind of account, another phone or date of birth, a last day Rahat does
+    not have, a child who has left or whose last day is recorded, a child
+    with no parent in Rahat while the list gives one). A child in Rahat with
+    no place this session gets the place, up to their last day where one is
+    recorded. Someone the plan loaded before and the school has taken out
+    since is named and not added again.
+  - *A parent the school already has* gets a new child only by the reader's
+    own rule: the same name and a phone or email nobody of another name
+    carries, on any row of the list or in Rahat, the other of the two never
+    different. A family may change the name and the phone on its parents'
+    records, so a parent who signs in is known only by the email they sign in
+    with, and a record whose name or phone a family changed never by its
+    phone. Where that leaves a doubt the child gets a parent record of their
+    own and the team is told. No link is confirmed until the parent confirms
+    it.
   - *A doubt stops the plan.* Where Rahat cannot tell whether someone is the
-    person of the same name, email or number already there, or a record is refused by the
-    tables' own rules, nothing of the plan is written and each is named.
+    person of the same name, email or number already there, or whether a
+    Class on the list is one the school has (Class XI and its XI Science), or
+    a record is refused by the tables' own rules, nothing of the plan is
+    written and each is named. A Class is the school's own by its name, or
+    where both are plain names of one Class (Class VIII and Class 8).
   - *Who waits.* A child who joins after the day of applying is left out
-    whole and named with the day; applied again that day, they come in.
+    whole and named with the day; applied again that day, they come in. A
+    child already in Rahat whose place in the list's session begins later is
+    named as waiting for the place alone.
   - *A Class the school lacks* takes the place Classes & Sections would
     suggest for it, and the school's own order stays. So does the session the
     school has made current.

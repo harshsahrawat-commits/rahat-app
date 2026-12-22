@@ -411,6 +411,18 @@ export function readsAsNamedClass(words: string, choices?: ReadonlyMap<string, C
   return hit !== null && hit.kind !== "numbered";
 }
 
+/**
+ * The Class that words name and nothing more, as Rahat reads it by itself:
+ * one key for every way of writing one Class ("Class VIII", "8th" and
+ * "Std. 8"; "LKG" and "Junior KG"). Null for words that say more or anything
+ * else: "XI Science" is not simply Class XI.
+ */
+export function plainClass(words: string): string | null {
+  const hit = readClassOnly(withoutPrefix(words).rest, undefined);
+  if (hit === null || hit.kind === "chosen") return null;
+  return hit.kind === "numbered" ? String(hit.level) : hit.family;
+}
+
 /** Whether words are a Class, alone or with its Section, as a Class cell is read ("VIII", "8B", "XA", "VIII-B", "LKG Rose"). */
 export function readsAsClassCell(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
   return readClassAndSection(words, choices, "any") !== null;
@@ -810,6 +822,8 @@ export type StudentListReading = {
   unread: UnreadClass[];
   /** True when the list has more rows than are read. */
   cutShort: boolean;
+  /** The phones and emails that are nobody's in particular, since rows naming different people carry them (the school's own, an agent's) or a row does not say whose they are, a row that does not fit included: no parent is known by one. */
+  sharedContacts: string[];
 };
 
 export type ReadOptions = {
@@ -1828,6 +1842,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   // rows naming different people also carry (the school's own, an agent's, a neighbour's) is nobody's in particular, and joins no one.
   // Every row that was read counts, also one that does not fit, and so does a contact the row holds and Rahat left off: a shared
   // "Mobile No." beside two parents' names is carried by both of them.
+  const shared = new Set<string>();
   const joins = (what: "phone" | "email"): Set<string> => {
     const carriers = new Map<string, Set<string>>();
     for (const d of drafts) {
@@ -1836,6 +1851,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
         carriers.set(contact, before === undefined ? names : new Set([...before].filter((n) => names.has(n))));
       }
     }
+    for (const [contact, names] of carriers) if (names.size === 0) shared.add(contact);
     return new Set([...carriers].filter(([, names]) => names.size > 0).map(([contact]) => contact));
   };
   const joinPhones = joins("phone");
@@ -2000,5 +2016,6 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     classes,
     unread: [...unread.values()],
     cutShort,
+    sharedContacts: [...shared],
   };
 }

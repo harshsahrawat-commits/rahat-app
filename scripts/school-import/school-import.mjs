@@ -725,9 +725,13 @@ async function loadChildren(L) {
       const section = L.need("sections", r.section, "section");
       const { id } = await one(
         L,
-        `insert into public.enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, roll_no)
-         select $1, $2, $3, s.id, s.session_id, $5, $6 from public.sections s where s.id = $4 returning id`,
-        [S, L.need("children", r.child, "child"), L.need("admissions", r.child, "child"), section, r.from, r.roll_no ?? null],
+        // A child the caller knows (`known`) may have a last day already, even one still ahead: a place is open only
+        // while the admission is, so theirs goes in with its end.
+        `insert into public.enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, roll_no, valid_to, status)
+         select $1, $2, a.id, s.id, s.session_id, $5, $6, e.valid_to, case when e.valid_to is null then 'active' else $8 end
+           from public.sections s, public.student_admissions a, lateral (select case when a.left_on is not null then $7::date end as valid_to) e
+          where s.id = $4 and a.id = $3 returning id`,
+        [S, L.need("children", r.child, "child"), L.need("admissions", r.child, "child"), section, r.from, r.roll_no ?? null, r.to ?? null, r.ended_as ?? null],
       );
       // The exemptions that begin in it and those that end in it, in the
       // order of their days, each under a savepoint of its own: one a rule
@@ -1786,12 +1790,13 @@ export async function importPackage(db, dir, { upTo, inside = false, keepSession
   if (!ready.rows[0]?.ok) throw new LoadRefusal("this database has no import_records: bring its migrations up to date first");
 
   const L = new Load(db, school.rows[0].id, dir, manifest.source, upTo, records, manifest.files, inside, keepSession);
-  for (const [kind, ids] of Object.entries(known)) for (const [key, id] of ids) L.idsOf(kind).set(key, id);
   const before = await db.query(
     "select kind, source_id, rahat_id from public.import_records where school_id = $1 and source = $2",
     [L.schoolId, L.source],
   );
   for (const k of before.rows) L.idsOf(k.kind).set(k.source_id, k.rahat_id);
+  // The caller's word last: who an earlier run loaded may have been taken out since and entered again by hand.
+  for (const [kind, ids] of Object.entries(known)) for (const [key, id] of ids) L.idsOf(kind).set(key, id);
 
   // A group this load closes on a past day takes out everyone it still held
   // then, ends already written included; the database does that only for a

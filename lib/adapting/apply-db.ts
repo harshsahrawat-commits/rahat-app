@@ -312,7 +312,7 @@ export async function countSchool(
          (select count(*) from public.staff st
            where st.school_id = $1 and st.role <> 'admin' and (st.left_on is null or st.left_on >= $2::date))::int as staff,
          (select count(distinct e.student_id) from public.enrollments e join public.schools sc on sc.id = e.school_id and sc.current_session_id = e.session_id
-           where e.school_id = $1 and e.status = 'active' and e.valid_from <= $2::date and (e.valid_to is null or e.valid_to >= $2::date))::int as children`,
+           where e.school_id = $1 and e.status <> 'entered_in_error' and e.valid_from <= $2::date and (e.valid_to is null or e.valid_to >= $2::date))::int as children`,
       [schoolId, today],
     )
   ).rows[0]!;

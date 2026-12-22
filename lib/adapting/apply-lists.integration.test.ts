@@ -10,6 +10,9 @@
 // with no database; `npm run test:rls` and the CI job set it.
 
 import { createHash, randomUUID } from "node:crypto";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { planBody, planNow } from "@/app/team/[school]/plan/plan-view";
@@ -125,10 +128,45 @@ dbDescribe("applying a plan whose case holds the school's staff list and student
     return out;
   };
 
+  /** The student list changed for another with these rows, and the plan applied with it on 7 December. */
+  const applyWith = async (...rows: string[]) => {
+    await setAside(studentList.reading);
+    studentList = await handOver("student_list", [CHILD_HEADINGS, ...rows]);
+    await goAhead();
+    return applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile }));
+  };
+  const putBack = async () => expect((await putBackPlan(db, SLUG)).ok).toBe(true);
+  /** Runs one statement as someone signed in, under the rules of the tables. */
+  const as = async (userId: string, sql: string, values: unknown[]) => {
+    await db.query("begin");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })]);
+    await db.query("set local role authenticated");
+    const { rows } = await db.query(sql, values);
+    await db.query("commit");
+    return rows;
+  };
+  const childId = async (name: string) => (await one("select id from public.students where school_id = $1 and full_name = $2 order by created_at desc limit 1", [schoolId, name])).id as string;
+  /** A child the admin typed in by hand: admitted to Class IV, with no Section yet. */
+  const typedIn = async (name: string, number: string | null, admittedOn: string, bornOn: string | null = null) => {
+    const id = (await one("insert into public.students (school_id, full_name, admission_no, date_of_birth) values ($1, $2, $3, $4) returning id", [schoolId, name, number, bornOn])).id as string;
+    await db.query(
+      "insert into public.student_admissions (school_id, student_id, admitted_on, class_level_id) select $1, $2, $3, id from public.class_levels where school_id = $1 and short_name = 'IV'",
+      [schoolId, id, admittedOn],
+    );
+    return id;
+  };
+  /** The places a child has had, each with its days and how it stands. */
+  const placesOf = async (id: string) =>
+    (await db.query("select valid_from::text as from, valid_to::text as to, status from public.enrollments where student_id = $1 order by valid_from", [id])).rows;
+
   let staffList: { source: string; path: string; reading: string };
   let studentList: { source: string; path: string; reading: string };
 
+  /** Where this file's packages are written, so another test's never show among them. */
+  const temp = mkdtempSync(join(tmpdir(), "lists-test-"));
+
   beforeAll(async () => {
+    vi.stubEnv("TMPDIR", temp);
     db = new pg.Client({ connectionString: await freshDatabase(BASE as string, "rahat_plan_lists_test") });
     await db.connect();
     schoolId = (await createSchool(db, parseCreateArgs(["--slug", SLUG, "--name", "Sunrise School", "--admin-email", "admin@sunrise.test", "--admin-name", "Harish Menon"]))).schoolId;
@@ -141,10 +179,23 @@ dbDescribe("applying a plan whose case holds the school's staff list and student
     );
     staffList = await handOver("staff_list", STAFF);
     studentList = await handOver("student_list", [CHILD_HEADINGS, ...CHILDREN]);
+    // Another school in Rahat with people of the same names, email, number and phone: they are not this school's.
+    const other = (await createSchool(db, parseCreateArgs(["--slug", "moonrise-lists", "--name", "Moonrise School", "--admin-email", "admin@moonrise.test", "--admin-name", "Leela Iyer"]))).schoolId;
+    await db.query(
+      `insert into public.staff (school_id, role, kind_id, full_name, email, phone)
+       select $1, base_role, id, 'Anita Sharma', 'anita@sunrise.test', '9810000001' from public.staff_kinds where school_id = $1 and built_in_key = 'teacher'`,
+      [other],
+    );
+    await db.query("insert into public.guardians (school_id, full_name, phone) values ($1, 'Rajesh Sharma', '9810000101')", [other]);
+    const eight = (await one("insert into public.class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class VIII', 'VIII', 1, 8) returning id", [other])).id;
+    const aarav = (await one("insert into public.students (school_id, full_name, admission_no) values ($1, 'Aarav Sharma', '101') returning id", [other])).id;
+    await db.query("insert into public.student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2024-04-01', $3)", [other, aarav, eight]);
   }, testLimit(180_000));
 
   afterAll(async () => {
     await db?.end();
+    vi.unstubAllEnvs();
+    rmSync(temp, { recursive: true });
   });
 
   it("writes nothing at all when the school's rules refuse one record of a list, and says which", async () => {
@@ -321,5 +372,176 @@ dbDescribe("applying a plan whose case holds the school's staff list and student
     expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: LIST_WORDS.noFile });
     stored.set(studentList.path, was);
     expect((await one("select count(*)::int as n from public.case_applications where case_id = $1 and put_back_at is null", [caseId])).n).toBe(0);
+  });
+
+  it("does not bring back a child the admin entered by mistake and took out, until a corrected list names him again", async () => {
+    const ishaan = await childId("Ishaan Rao");
+    const admin = (await one("select user_id from public.staff where school_id = $1 and role = 'admin'", [schoolId])).user_id as string;
+    await as(admin, "select public.enter_admission_in_error($1, 'Typed twice')", [ishaan]);
+    // The same reading of the list brought him in: he is named, and not counted among the five in Rahat (Vihaan and Meher are on an older list).
+    const same = applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile }));
+    expect(same.changes[0]).toBe("Added to the rulebook: Late children report to the office.");
+    expect(same.notes).toContain(LIST_WORDS.already("student list", 3, "children"));
+    expect(same.notes).toContain(LIST_WORDS.removed("student list", ["Ishaan Rao"]));
+    expect(same.counted.children).toEqual({ inRahat: 5, inList: 4 });
+    await putBack();
+    // Typed in again by hand, he is there, and the list gives him the Section he has not got.
+    const again = await typedIn("Ishaan Rao", null, "2026-04-01", "2017-02-02");
+    const byHand = applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile }));
+    expect(byHand.changes[0]).toBe("Added from the student list: a place in a Section for 1 child already in Rahat");
+    expect(await placesOf(again)).toEqual([{ from: "2026-04-01", to: null, status: "active" }]);
+    await putBack();
+    await as(admin, "select public.enter_admission_in_error($1, 'Typed twice')", [again]);
+    expect((await applyWith("107,Ishaan Rao,IV,A,2017-02-02,Mohan Rao,9810000107,2023-04-01")).changes[0]).toBe("Added from the student list: 1 child");
+    await putBack();
+  });
+
+  it("does not bring back someone the school took off its staff, and says so", async () => {
+    await setAside(staffList.reading);
+    staffList = await handOver("staff_list", [...STAFF, "Gopal Rao,TGT,gopal@sunrise.test,"]);
+    await goAhead();
+    expect(applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile })).changes[0]).toBe("Added from the staff list: 1 member of staff");
+    await putBack();
+    await db.query("delete from public.staff where school_id = $1 and full_name = 'Gopal Rao'", [schoolId]);
+    const out = applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile }));
+    expect(out.notes).toContain(LIST_WORDS.already("staff list", 3, "staff"));
+    expect(out.notes).toContain(LIST_WORDS.removed("staff list", ["Gopal Rao"]));
+    expect(await staffNames()).toEqual(["Anita Sharma", "Farah Khan", "Kiran Das", "Meena Kapoor"]);
+    // On the list and not in Rahat, so the count shows the difference; Farah Khan is in Rahat and not on this list.
+    expect(out.counted.staff).toEqual({ inRahat: 4, inList: 4 });
+    await putBack();
+  });
+
+  it("tells of a child who left before this session, and gives no place", async () => {
+    const rohan = await typedIn("Rohan Dey", "150", "2024-04-01");
+    await db.query("update public.student_admissions set left_on = '2026-03-31', leaving_reason = 'Moved' where student_id = $1", [rohan]);
+    const out = await applyWith("150,Rohan Dey,IV,A,2017-02-09,,,2024-04-01");
+    expect(out.notes).toContain(LIST_WORDS.left("Rohan Dey"));
+    expect(await placesOf(rohan)).toEqual([]);
+    await putBack();
+  });
+
+  it("gives a child whose last day is still ahead a place up to that day, and counts them until then", async () => {
+    // Nobody has a Section yet; Neel's last day is that very day, and Kavya's is before the session ends.
+    const kavya = await typedIn("Kavya Iyer", "170", "2024-04-01");
+    const neel = await typedIn("Neel Bose", "171", "2024-04-01");
+    await db.query("update public.student_admissions set left_on = '2026-12-31', leaving_reason = 'Moving to Pune' where student_id = $1", [kavya]);
+    await db.query("update public.student_admissions set left_on = '2026-12-07', leaving_reason = 'Moving to Pune' where student_id = $1", [neel]);
+    // Diya is in VIII-B, and the office has recorded that she leaves in January.
+    await db.query("select public.withdraw_student($1, '2027-01-15', 'Moving to Agra')", [await childId("Diya Verma")]);
+    const rows = ["170,Kavya Iyer,IV,A,2017-03-09,,,2024-04-01", "171,Neel Bose,IV,A,2017-03-10,,,2024-04-01", CHILDREN[1]!];
+    const before = (await one("select count(distinct student_id)::int as n from public.enrollments where school_id = $1 and valid_from <= '2026-12-07' and (valid_to is null or valid_to >= '2026-12-07')", [schoolId])).n as number;
+    const out = await applyWith(...rows);
+    expect(out.changes[0]).toBe("Added from the student list: a place in a Section for 2 children already in Rahat");
+    expect(out.notes).toEqual(
+      expect.arrayContaining([LIST_WORDS.leaves("Kavya Iyer", "31 December 2026"), LIST_WORDS.leaves("Neel Bose", "7 December 2026"), LIST_WORDS.leaves("Diya Verma", "15 January 2027")]),
+    );
+    expect(await placesOf(kavya)).toEqual([{ from: "2026-04-01", to: "2026-12-31", status: "withdrawn" }]);
+    expect(await placesOf(neel)).toEqual([{ from: "2026-04-01", to: "2026-12-07", status: "withdrawn" }]);
+    expect(out.counted.children).toEqual({ inRahat: before + 2, inList: 3 });
+    await putBack();
+  });
+
+  it("knows the admission number sr/160 as the SR/160 in Rahat, and says her family is still to be added", async () => {
+    const isha = await typedIn("Isha Sen", "SR/160", "2026-04-01");
+    // Someone the office put down as her father has said she is not his, so she has no parent in Rahat.
+    const notHis = (await one("insert into public.guardians (school_id, full_name) values ($1, 'Tapan Roy') returning id", [schoolId])).id;
+    await db.query("insert into public.student_guardians (school_id, student_id, guardian_id, relation, denied_at) values ($1, $2, $3, 'father', now())", [schoolId, isha, notHis]);
+    const out = await applyWith("sr/160,Isha Sen,IV,A,2017-02-10,Tapan Sen,9810000160,2026-04-01");
+    expect(out.changes[0]).toBe("Added from the student list: a place in a Section for 1 child already in Rahat");
+    expect(out.notes).toContain(LIST_WORDS.noParent(["Isha Sen"]));
+    expect(await placesOf(isha)).toHaveLength(1);
+    expect((await one("select count(*)::int as n from public.student_guardians where student_id = $1", [isha])).n).toBe(1);
+    await putBack();
+  });
+
+  it("counts someone whose last day is today", async () => {
+    await setAside(staffList.reading);
+    staffList = await handOver("staff_list", [
+      "Name,Designation,Email,Date of Leaving",
+      "Kiran Das,Accountant,kiran@sunrise.test,",
+      "Meena Kapoor,Principal,principal@sunrise.test,",
+      "Anita Sharma,PRT,anita@sunrise.test,",
+      "Farah Khan,TGT,farah@sunrise.test,",
+      "Omar Ali,TGT,omar@sunrise.test,07/12/2026",
+    ]);
+    await goAhead();
+    const out = applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile }));
+    expect(out.counted.staff).toEqual({ inRahat: 5, inList: 5 });
+    await putBack();
+  });
+
+  it("does not join a child to a parent by a number that a row left out of the list also has under another father", async () => {
+    const rakesh = (await one("insert into public.guardians (school_id, full_name, phone) values ($1, 'Rakesh Jain', '9810000000') returning id", [schoolId])).id as string;
+    // The agent's number: Zoya's row names no Class, so she does not come in, and her father has it too.
+    const out = await applyWith("180,Veer Jain,IV,A,2017-04-04,Rakesh Jain,9810000000,2024-04-01", "181,Zoya Ali,,A,2015-06-06,Imran Ali,9810000000,2024-04-01");
+    expect(out.notes).toContain(LIST_WORDS.parentAgain(["Rakesh Jain"]));
+    expect((await one("select count(*)::int as n from public.student_guardians where guardian_id = $1", [rakesh])).n).toBe(0);
+    await putBack();
+  });
+
+  it("does not give a parent who signs in another family's child, whatever name and phone he writes on his own record", async () => {
+    // Rajesh Sharma, Aarav's father, signs in and says Aarav is his; then he calls himself Priya Nair, with her phone.
+    const aarav = await childId("Aarav Sharma");
+    const rajesh = (await one("select guardian_id as id from public.student_guardians where student_id = $1", [aarav])).id as string;
+    const userId = randomUUID();
+    await db.query("insert into auth.users (id, email) values ($1, 'rajesh@home.test')", [userId]);
+    await db.query("update public.guardians set user_id = $2, email = 'rajesh@home.test' where id = $1", [rajesh, userId]);
+    expect(await as(userId, "select public.parent_confirm_child($1, $2) as yes", [schoolId, aarav])).toEqual([{ yes: true }]);
+    await as(userId, "select public.family_change_detail($1, 'parent_name', 'Priya Nair', $2, $2)", [aarav, rajesh]);
+    await as(userId, "select public.family_change_detail($1, 'parent_phone', '9810000777', $2, $2)", [aarav, rajesh]);
+
+    const out = await applyWith("501,Tara Nair,IV,A,2017-02-05,Priya Nair,9810000777,2026-04-01");
+    expect(out.changes[0]).toBe("Added from the student list: 1 child and 1 parent");
+    expect(out.notes).toContain(LIST_WORDS.parentAgain(["Priya Nair"]));
+    const tara = await childId("Tara Nair");
+    const hers = await db.query("select guardian_id = $2 as his, confirmed_at from public.student_guardians where student_id = $1", [tara, rajesh]);
+    expect(hers.rows).toEqual([{ his: false, confirmed_at: null }]);
+    // He is asked about his own younger son and not about her, cannot say she is his, and reads nothing of hers.
+    expect(await as(userId, "select student_full_name as name from public.parent_pending_confirmations()", [])).toEqual([{ name: "Vihaan Sharma" }]);
+    expect(await as(userId, "select public.parent_confirm_child($1, $2) as yes", [schoolId, tara])).toEqual([{ yes: false }]);
+    expect(await as(userId, "select id from public.students where id = $1", [tara])).toEqual([]);
+    await putBack();
+  });
+
+  it("does not join a child by the name and phone a father wrote on the mother's record, who does not sign in", async () => {
+    // Rajesh, who has taken Priya Nair's name, now calls Aarav's mother Leena Das, with Leena's phone.
+    const aarav = await childId("Aarav Sharma");
+    const father = await one("select g.id, g.user_id from public.student_guardians sg join public.guardians g on g.id = sg.guardian_id where sg.student_id = $1", [aarav]);
+    const mother = (await one("insert into public.guardians (school_id, full_name, phone) values ($1, 'Neha Sharma', '9810000103') returning id", [schoolId])).id as string;
+    await db.query("insert into public.student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'mother')", [schoolId, aarav, mother]);
+    await as(father.user_id, "select public.family_change_detail($1, 'parent_name', 'Leena Das', $2, $3)", [aarav, father.id, mother]);
+    await as(father.user_id, "select public.family_change_detail($1, 'parent_phone', '9810000888', $2, $3)", [aarav, father.id, mother]);
+    const out = await applyWith("502,Ira Das,IV,A,2017-02-06,Leena Das,9810000888,2026-04-01");
+    expect(out.notes).toContain(LIST_WORDS.parentAgain(["Leena Das"]));
+    expect((await one("select count(*)::int as n from public.student_guardians where guardian_id = $1", [mother])).n).toBe(1);
+    await putBack();
+  });
+
+  it("joins a child to a parent who signs in by the very email they sign in with, and not by the phone alone", async () => {
+    const sunil = (await one("select id from public.guardians where school_id = $1 and full_name = 'Sunil Verma'", [schoolId])).id as string;
+    const userId = randomUUID();
+    await db.query("insert into auth.users (id, email) values ($1, 'sunil@home.test')", [userId]);
+    await db.query("update public.guardians set user_id = $2 where id = $1", [sunil, userId]);
+    await setAside(studentList.reading);
+    studentList = await handOver("student_list", [
+      "Adm No,Student Name,Class,Section,Date of Birth,Father Name,Father Mobile,Father Email,Date of Admission",
+      "503,Om Verma,IV,A,2017-02-07,Sunil Verma,9810000102,sunil@home.test,2026-04-01",
+    ]);
+    await goAhead();
+    const joined = applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile }));
+    expect(joined.changes[0]).toBe("Added from the student list: 1 child");
+    expect(joined.notes).not.toContain(LIST_WORDS.parentAgain(["Sunil Verma"]));
+    expect((await one("select guardian_id as id from public.student_guardians where student_id = $1", [await childId("Om Verma")])).id).toBe(sunil);
+    await putBack();
+    const out = await applyWith("504,Mira Verma,IV,A,2017-02-08,Sunil Verma,9810000102,2026-04-01");
+    expect(out.changes[0]).toBe("Added from the student list: 1 child and 1 parent");
+    expect(out.notes).toContain(LIST_WORDS.parentAgain(["Sunil Verma"]));
+    await putBack();
+  });
+
+  it("leaves no folder with the children's records behind", () => {
+    expect(tmpdir()).toBe(temp);
+    expect(readdirSync(temp)).toEqual([]);
   });
 });

@@ -107,6 +107,7 @@ async function openLists(db: Sql, readings: readonly ReadingInPlan[], fetchFile:
           places: jsonLines(f["places.jsonl"]),
           guardians: jsonLines(f["guardians.jsonl"]),
           guardian_links: jsonLines(f["guardian_links.jsonl"]),
+          sharedContacts: again.sharedContacts,
         },
       });
     }
@@ -192,25 +193,37 @@ async function placeAdded(db: Sql, schoolId: string, before: readonly ClassHeld[
 }
 
 /** What the school holds for a student list to be set against, its children and Sections as they stand in the list's session. */
-async function schoolHeld(db: Sql, schoolId: string, session: string | null) {
+async function schoolHeld(db: Sql, schoolId: string, session: string | null, today: string) {
   const classes = await classesNow(db, schoolId);
   const sections = (await db.query(`select id, class_level_id as "classId", name from public.sections where school_id = $1 and session_id = $2`, [schoolId, session])).rows;
-  // A child entered by mistake (every admission marked so) is not one the school has.
+  // A child entered by mistake (every admission marked so) is not one the school has. One whose last day is recorded and still ahead is at the school until then.
   const children = (
     await db.query(
       `select s.id, s.full_name as name, public.normalize_admission_no(s.admission_no) as number, s.date_of_birth::text as "bornOn",
               (select e.section_id from public.enrollments e
                 where e.student_id = s.id and e.session_id = $2 and e.status <> 'entered_in_error'
                 order by e.valid_from desc, e.valid_to desc nulls first limit 1) as section,
-              (select jsonb_build_object('id', a.id, 'admittedOn', a.admitted_on) from public.student_admissions a
-                where a.student_id = s.id and a.left_on is null) as admission
+              (select jsonb_build_object('id', a.id, 'admittedOn', a.admitted_on, 'leftOn', a.left_on) from public.student_admissions a
+                where a.student_id = s.id and a.entered_in_error_at is null and (a.left_on is null or a.left_on >= $3::date)
+                order by a.admitted_on desc limit 1) as admission,
+              exists (select 1 from public.student_guardians sg where sg.student_id = s.id and sg.denied_at is null) as "hasParent"
          from public.students s
         where s.school_id = $1 and s.archived_at is null
           and exists (select 1 from public.student_admissions a where a.student_id = s.id and a.entered_in_error_at is null)`,
-      [schoolId, session],
+      [schoolId, session, today],
     )
   ).rows;
-  const parents = (await db.query("select id, full_name as name, phone, email from public.guardians where school_id = $1 order by created_at, id", [schoolId])).rows;
+  // The email a parent signs in with is the one they have proved is theirs; what a family changed on a parent's record is only what the family says.
+  const parents = (
+    await db.query(
+      `select g.id, g.full_name as name, g.phone, g.email,
+              case when g.user_id is not null then jsonb_build_object('email', u.email) end as "signIn",
+              exists (select 1 from public.family_detail_changes c where c.guardian_id = g.id and c.field in ('parent_name', 'parent_phone')) as "changedByFamily"
+         from public.guardians g left join auth.users u on u.id = g.user_id
+        where g.school_id = $1 order by g.created_at, g.id`,
+      [schoolId],
+    )
+  ).rows;
   return { session, classes, sections: sections as SectionHeld[], children: children as ChildHeld[], parents: parents as ParentHeld[] };
 }
 
@@ -277,8 +290,14 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
         ])
       ).rows.flatMap((r) => (r.number === null ? [] : [[r.id as string, r.number as string] as const])),
     );
-    const held = await schoolHeld(db, school.id, session.id);
-    const who = studentsToLoad(records, held, numbers, await loadedBy(db, school.id, source, "children"), await loadedBy(db, school.id, source, "guardians"), today);
+    const held = await schoolHeld(db, school.id, session.id, today);
+    const before = {
+      children: await loadedBy(db, school.id, source, "children"),
+      guardians: await loadedBy(db, school.id, source, "guardians"),
+      classes: await loadedBy(db, school.id, source, "classes"),
+      sections: await loadedBy(db, school.id, source, "sections"),
+    };
+    const who = studentsToLoad(records, held, numbers, before, today);
     if (!who.ok) return who;
     if (Object.keys(who.records).length > 0) {
       const loaded = await loadRecords(db, school, source, "student list", who.records, who.known, today, chosen !== null);

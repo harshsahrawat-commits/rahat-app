@@ -18,11 +18,12 @@ import { readList } from "./propose";
 export type ListFile = { content_type: string; sha256: string };
 
 /**
- * The records as the import format's files, or why not: the stored file no
+ * The records as the import format's files, with the phones and emails on
+ * the list that nobody is known by (./student-list.ts), or why not: the stored file no
  * longer carries the fingerprint the case recorded, it could not be read, or
  * it reads differently now. `reason` is for the log, never for a person.
  */
-export type ListAgain = { ok: true; files: Record<string, string> } | { ok: false; why: "fileChanged" | "failed" | "changed"; reason: string };
+export type ListAgain = { ok: true; files: Record<string, string>; sharedContacts: string[] } | { ok: false; why: "fileChanged" | "failed" | "changed"; reason: string };
 
 export async function readStudentListAgain(proposal: StudentListProposal, file: ListFile, bytes: Buffer): Promise<ListAgain> {
   if (createHash("sha256").update(bytes).digest("hex") !== file.sha256) return { ok: false, why: "fileChanged", reason: "the stored file's fingerprint differs" };
@@ -31,5 +32,5 @@ export async function readStudentListAgain(proposal: StudentListProposal, file: 
   const read = await readList(request);
   if (!read.ok || read.proposal.kind !== "student_list") return { ok: false, why: "changed", reason: read.ok ? "not a student list" : read.reason };
   if (read.proposal.fingerprint !== proposal.fingerprint) return { ok: false, why: "changed", reason: "the records' fingerprint differs" };
-  return { ok: true, files: read.files };
+  return { ok: true, files: read.files, sharedContacts: read.sharedContacts };
 }
