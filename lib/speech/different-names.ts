@@ -60,4 +60,21 @@ export const DIFFERENT_NAMES: readonly string[] = [
   "Sonia/Sonya",
   "Rachna/Rachana",
   "Srishti/Shristi",
+  // Longer names a slip and a half apart, each a name of its own, found by comparing common long names after the
+  // review of #1586 (22 December 2026), and the ways of writing one of them.
+  "Narendra", "Surendra", "Virendra", "Ravindra", "Rajendra", "Gajendra", "Mahendra",
+  "Rajkumar", "Ramkumar",
+  "Ramakrishna", "Radhakrishna", "Balakrishna",
+  "Satyanarayan", "Suryanarayan",
+  "Jayalakshmi", "Vijayalakshmi",
+  "Jayashree", "Vijayashree",
+  "Rajeshwari", "Rameshwari", "Maheshwari", "Parameshwari",
+  "Gnaneshwari", "Dhaneshwari",
+  "Ramanathan", "Somanathan",
+  "Venkatesh", "Venkatesan",
+  "Nishant", "Sushant",
+  "Priyansh", "Reyansh",
+  "Divyansh", "Divyanshi", "Devansh",
+  "Prasanna", "Prasanth/Prashant",
+  "Vasant", "Vasanthi",
 ];
