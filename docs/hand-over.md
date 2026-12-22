@@ -3,7 +3,7 @@ purpose: Where Rahat's build stands and what comes next, so a fresh Claude Code 
 read_when: Starting a new Claude Code project or session on Rahat, or choosing what to build next
 kind: plan
 delete_when: Every must-have below is built, or the owner moves what is left into docs/build-plan.md
-verified: 2026-12-21 at 3e0dde2
+verified: 2026-12-22 at b5baeb8
 ---
 
 # Hand-over
@@ -22,9 +22,9 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 
 Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
 
-### Must-have (36)
+### Must-have (32)
 
-Built since the sort: the 'See only' health ability for teachers, and the check that full health notes reach only the decided list (migration `20261222040000`).
+Built since the sort: the 'See only' health ability for teachers, and the check that full health notes reach only the decided list (migration `20261222040000`), and the principal's switch for Rahat's messages to families (migration `20261222080000`). Rahat's judge of which notes reach parents turned out to be on in production since 11 November 2026.
 
 | Area | Item | Needs first | Simulation | Videos |
 |---|---|---|---|---|
@@ -41,8 +41,6 @@ Built since the sort: the 'See only' health ability for teachers, and the check 
 | Privacy | Salary questions reach only Finance with payslip access |  |  |  |
 | Privacy | Admin adds each Office clerk; nobody joins alone |  |  |  |
 | Privacy | Each school picks who issues each kind of document |  |  |  |
-| Rahat itself | Rahat judges which notes reach parents (switched on) |  | yes | yes |
-| Rahat itself | Principal's switch to stop Rahat's direct sends | Rahat judges which notes reach parents (switched on) | yes |  |
 | Rahat itself | Warning before Supermemory credits run out |  |  |  |
 | First school | Stronger Rahat team sign-in (#1003, #1022) |  |  |  |
 | First school | Second copy of uploaded files |  |  |  |
