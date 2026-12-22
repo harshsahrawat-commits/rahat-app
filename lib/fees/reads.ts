@@ -20,7 +20,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { sectionLabel } from "@/lib/school/labels";
 import { addTotals, totalsByChild, type ChildTotals } from "./totals";
 import type { SchoolMonth } from "./not-paid";
-import { stillOwed } from "./owed";
+import { stillOwed, type LeaverOwed } from "./owed";
 
 /** Whether this person keeps fees at this school, as the database answers it. */
 export async function keepsFeesAt(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<boolean> {
@@ -299,31 +299,36 @@ export async function readChildFees(
 }
 
 /**
- * What a leaving child's family still owes in the session of their last day,
- * for whoever keeps fees (Accounts, the admin), who follows it up during the
- * notice period (Harsh, 2 December 2026, option a; audit F-021, item d55).
- * Null for anyone else, so nobody new learns what a family owes, and null
- * when no session holds the day. Fees of an earlier session are not counted.
+ * What a leaving child's family still owes up to their last day, for whoever
+ * keeps fees (Accounts, the admin), who follows it up during the notice
+ * period (Harsh, 2 December 2026, option a; audit F-021, item d55). It
+ * counts the session that holds the last day and, when the school's current
+ * session started before that day, the current one too, so a last day
+ * recorded in March for April still shows March's fees. onFeesPage says
+ * whether the child's fees page, which shows the current session, shows
+ * every month counted. Null for anyone else, so nobody new learns what a
+ * family owes, and null when no session holds the day.
  */
 export async function readLeaverOwed(
   actor: Pick<StaffActor, "supabase" | "schoolId">,
   studentId: string,
   lastDay: string,
-): Promise<{ amount: number; months: string[] } | null> {
+): Promise<LeaverOwed | null> {
   if (!(await keepsFeesAt(actor))) return null;
-  const session = readData(
-    await actor.supabase
-      .from("academic_sessions")
-      .select("id")
-      .eq("school_id", actor.schoolId)
-      .lte("starts_on", lastDay)
-      .gte("ends_on", lastDay)
-      .limit(1)
-      .maybeSingle(),
-  );
-  if (!session) return null;
-  const fees = await readChildFees(actor, session.id, studentId);
-  return fees ? stillOwed(fees.lines) : null;
+  const [sessions, school] = await Promise.all([
+    actor.supabase.from("academic_sessions").select("id, ends_on").eq("school_id", actor.schoolId).lte("starts_on", lastDay),
+    actor.supabase.from("schools").select("current_session_id").eq("id", actor.schoolId).maybeSingle(),
+  ]);
+  const started = readData(sessions) ?? [];
+  const held = started.find((s) => s.ends_on >= lastDay);
+  if (!held) return null;
+  const current = readData(school)?.current_session_id ?? null;
+  const counted = [held.id, ...(current && current !== held.id && started.some((s) => s.id === current) ? [current] : [])];
+  const fees = await Promise.all(counted.map((id) => readChildFees(actor, id, studentId)));
+  if (fees.some((f) => !f)) return null;
+  const lines = fees.map((f) => f?.lines ?? []);
+  const elsewhere = counted.some((id, i) => id !== current && stillOwed(lines[i], lastDay).amount > 0);
+  return { ...stillOwed(lines.flat(), lastDay), onFeesPage: current !== null && counted.includes(current) && !elsewhere };
 }
 
 // ─── A child's payments (docs/fees.md, parts 3 and 4) ───────────────────────

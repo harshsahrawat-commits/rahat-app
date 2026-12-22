@@ -274,5 +274,5 @@ files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
 bank's sheet, the income-tax fee certificate, and whether a transfer
 certificate waits for unpaid fees (each school's choice, audit F-021 b, back
 with Harsh since 22 December 2026 with the law; `docs/leaving.md`, "Unpaid
-fees and the transfer certificate", which also says what a leaving family
-still owes shows to whoever keeps fees on the child's page).
+fees and the transfer certificate", which also says who sees what a leaving
+family still owes on the child's page, and that Accounts alone does not yet).

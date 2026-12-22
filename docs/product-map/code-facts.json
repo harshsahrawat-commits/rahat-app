@@ -99749,7 +99749,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:222",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:226",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -99759,7 +99759,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:134",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:137",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -100597,12 +100597,12 @@
     },
     {
      "action": "documents.createWorkspaceDocumentFromFormat",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:34",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:36",
      "from": "screen"
     },
     {
      "action": "leaving.recordLeaving",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:35",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:37",
      "from": "screen"
     },
     {

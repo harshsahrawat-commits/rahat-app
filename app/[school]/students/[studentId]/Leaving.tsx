@@ -20,9 +20,11 @@
  * days the office can record ahead, and the family's reason. A last day told
  * with less notice than the school asks for says so; it is never refused.
  *
- * Whoever keeps fees (Accounts, the admin) also sees what the family still
- * owes once a last day is recorded or told, to follow it up during the
- * notice period; and when the school's certificate asks about dues, a line
+ * Whoever keeps fees and sees this part (the admin; an office member who
+ * keeps fees too) also sees what the family still owes up to the last day,
+ * recorded or told, to follow it up during the notice period. Accounts alone
+ * never sees this part: a child's admission and the family's notice are not
+ * theirs to read. When the school's certificate asks about dues, a line
  * beside Make certificate says never to write the family's arrears on it
  * (audit F-021, item d55). Nothing here holds the certificate back.
  *
@@ -38,6 +40,7 @@ import { addDays } from "@/lib/calendar/days";
 import { LEAVING_DAYS_AHEAD, LEAVING_REASON_MAX, type Leaving as LeavingState } from "@/lib/admissions/leaving";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { SchoolFormat } from "@/lib/documents/layouts";
+import type { LeaverOwed } from "@/lib/fees/owed";
 import { COULDNT_REACH, WORKSPACE_WORDS } from "@/lib/documents/words";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { TextButton } from "../../admin/ui/buttons";
@@ -83,7 +86,7 @@ export default function Leaving({
   /** The school's notice period for families, in days. */
   noticeDays?: number;
   /** What the family still owes, for whoever keeps fees, once a last day is recorded or told (audit F-021, item d55); null for anyone else. */
-  owed?: { amount: number; months: string[] } | null;
+  owed?: LeaverOwed | null;
 }) {
   const prefill = told ? recordLeavingPrefill(told, today) : null;
   const [asking, setAsking] = useState(false);
@@ -219,9 +222,11 @@ export default function Leaving({
       {owed ? (
         <p className="mt-3 flex flex-wrap items-baseline gap-x-3 text-[15px] leading-[1.5] text-text">
           <span>{owed.amount > 0 ? w.fees.owed(formatRupees(owed.amount), lateMonthsWords(owed.months)) : w.fees.none}</span>
-          <Link href={`/${school}/fees/children/${studentId}`} className="text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
-            {w.fees.open}
-          </Link>
+          {owed.onFeesPage ? (
+            <Link href={`/${school}/fees/children/${studentId}`} className="text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
+              {w.fees.open}
+            </Link>
+          ) : null}
         </p>
       ) : null}
 

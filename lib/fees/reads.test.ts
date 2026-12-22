@@ -61,23 +61,61 @@ describe("who may open the fee pages", () => {
  */
 describe("what a leaving child's family still owes, on the child's page", () => {
   const KABIR = "33333333-3333-3333-3333-333333333333";
-  const SESSION = "44444444-4444-4444-4444-444444444444";
-  const owing = {
-    "rpc.schools_i_keep_fees": { data: [SCHOOL] },
-    "academic_sessions.select": { data: { id: SESSION } },
-    "students.select": { data: { id: KABIR, full_name: "Kabir Rao", admission_no: "1042" } },
-    "rpc.fee_child_months": {
-      data: [
-        { month: "2026-12-01", head_id: "h1", head: "Tuition", choice: null, amount: 7000, concession: 0, due: 7000, due_on: "2026-12-10", paid: 0 },
-        { month: "2026-11-01", head_id: "h1", head: "Tuition", choice: null, amount: 7000, concession: 0, due: 7000, due_on: "2026-11-10", paid: 7000 },
-      ],
-    },
-    "fee_child_choices.select": { data: [] },
-    "fee_child_concessions.select": { data: [] },
-  } satisfies MockResponses;
+  const Y2026 = "44444444-4444-4444-4444-444444444444";
+  const Y2027 = "55555555-5555-5555-5555-555555555555";
+  const SESSIONS = [
+    { id: Y2026, starts_on: "2026-04-01", ends_on: "2027-03-31" },
+    { id: Y2027, starts_on: "2027-04-01", ends_on: "2028-03-31" },
+  ];
+  type Line = { month: string; paid: number };
+  const tuition = ({ month, paid }: Line) => ({ month, head_id: "h1", head: "Tuition", choice: null, amount: 7000, concession: 0, due: 7000, due_on: `${month.slice(0, 8)}10`, paid });
+  /** A school whose current session is `current`, and Kabir's tuition in each session, as fee_child_months() gives it. */
+  const school = (current: string, lines: Record<string, Line[]>) =>
+    ({
+      "rpc.schools_i_keep_fees": { data: [SCHOOL] },
+      // Like the database: only the sessions that started on or before the day asked about.
+      "academic_sessions.select": (chain) => {
+        const day = chain.find((c) => c.method === "lte" && c.args[0] === "starts_on")?.args[1] as string;
+        return { data: SESSIONS.filter((x) => x.starts_on <= day) };
+      },
+      "schools.select": { data: { current_session_id: current } },
+      "students.select": { data: { id: KABIR, full_name: "Kabir Rao", admission_no: "1042" } },
+      "rpc.fee_child_months": (chain) => ({ data: (lines[(chain[0].args[0] as { p_session: string }).p_session] ?? []).map(tuition) }),
+      "fee_child_choices.select": { data: [] },
+      "fee_child_concessions.select": { data: [] },
+    }) satisfies MockResponses;
+  const owing = school(Y2026, {
+    [Y2026]: [
+      { month: "2026-11-01", paid: 7000 },
+      { month: "2026-12-01", paid: 0 },
+      { month: "2027-01-01", paid: 7000 },
+    ],
+  });
+  const sessionsRead = (actor: ReturnType<typeof actorWith>) =>
+    (actor.supabase as unknown as { callsFor: (t: string) => { args: unknown[] }[] }).callsFor("rpc.fee_child_months").map((c) => (c.args[0] as { p_session: string }).p_session);
 
   it("Mr Arun (Accounts; keeps fees) sees that Kabir, leaving on 15 January 2027, still owes ₹7,000 for December", async () => {
-    expect(await readLeaverOwed(actorWith(owing), KABIR, "2027-01-15")).toEqual({ amount: 7000, months: ["2026-12-01"] });
+    expect(await readLeaverOwed(actorWith(owing), KABIR, "2027-01-15")).toEqual({ amount: 7000, months: ["2026-12-01"], onFeesPage: true });
+  });
+
+  it("Kabir's family has only told the school his last day is 15 January 2027: ₹14,000 for December and January, never February or March", async () => {
+    // Nothing is recorded yet, so the database still charges him to the end of the session.
+    const told = school(Y2026, {
+      [Y2026]: ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01"].map((month) => ({ month, paid: 0 })),
+    });
+    expect(await readLeaverOwed(actorWith(told), KABIR, "2027-01-15")).toEqual({ amount: 14000, months: ["2026-12-01", "2027-01-01"], onFeesPage: true });
+  });
+
+  it("on 20 March 2027 Kabir's last day is recorded as 10 April 2027, in the next session: February and March's ₹14,000 still show, never 'No fees owed'", async () => {
+    const actor = actorWith(school(Y2026, { [Y2026]: [{ month: "2027-02-01", paid: 0 }, { month: "2027-03-01", paid: 0 }] }));
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-10")).toEqual({ amount: 14000, months: ["2027-02-01", "2027-03-01"], onFeesPage: true });
+    expect(sessionsRead(actor).sort()).toEqual([Y2026, Y2027].sort());
+  });
+
+  it("Kabir left on 15 February 2027 owing February, and the school has moved on to 2027-28: ₹7,000 still shows, with no 'Open fees' to a page that lacks it", async () => {
+    const actor = actorWith(school(Y2027, { [Y2026]: [{ month: "2027-02-01", paid: 0 }] }));
+    expect(await readLeaverOwed(actor, KABIR, "2027-02-15")).toEqual({ amount: 7000, months: ["2027-02-01"], onFeesPage: false });
+    expect(sessionsRead(actor)).toEqual([Y2026]);
   });
 
   it("Mrs Iyer (office; admits children), who keeps no fees, is told nothing, and no fee is read for her", async () => {
@@ -87,10 +125,10 @@ describe("what a leaving child's family still owes, on the child's page", () => 
   });
 
   it("a last day no session of the school holds shows nothing rather than a wrong ₹0", async () => {
-    expect(await readLeaverOwed(actorWith({ ...owing, "academic_sessions.select": { data: null } }), KABIR, "2030-01-15")).toBeNull();
+    expect(await readLeaverOwed(actorWith(owing), KABIR, "2030-01-15")).toBeNull();
   });
 
-  it("the session asked for is the one holding the last day, at this school", async () => {
+  it("the sessions asked for are this school's, started on or before the last day", async () => {
     const actor = actorWith(owing);
     await readLeaverOwed(actor, KABIR, "2027-01-15");
     const calls = (actor.supabase as unknown as { callsFor: (t: string) => { method: string; args: unknown[] }[] }).callsFor("academic_sessions");
@@ -98,8 +136,10 @@ describe("what a leaving child's family still owes, on the child's page", () => 
       expect.arrayContaining([
         expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }),
         expect.objectContaining({ method: "lte", args: ["starts_on", "2027-01-15"] }),
-        expect.objectContaining({ method: "gte", args: ["ends_on", "2027-01-15"] }),
       ]),
+    );
+    expect((actor.supabase as unknown as { callsFor: (t: string) => { method: string; args: unknown[] }[] }).callsFor("schools")).toEqual(
+      expect.arrayContaining([expect.objectContaining({ method: "eq", args: ["id", SCHOOL] })]),
     );
   });
 });

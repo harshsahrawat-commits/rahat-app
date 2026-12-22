@@ -188,7 +188,7 @@ export async function readSchoolFormats(db: Db, schoolId: string): Promise<Schoo
     ) ?? [];
   return rows
     .filter((r) => isSchoolDocumentKind(r.kind))
-    .map((r) => ({ id: r.id, kind: r.kind as SchoolDocumentKind, name: r.name, needs: layoutNeeds(r.body), asksDues: asksAboutDues(r.body) }))
+    .map((r) => ({ id: r.id, kind: r.kind as SchoolDocumentKind, name: r.name, needs: layoutNeeds(r.body), ...(asksAboutDues(r.body) ? { asksDues: true } : {}) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en") || a.kind.localeCompare(b.kind));
 }
 

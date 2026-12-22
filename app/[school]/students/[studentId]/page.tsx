@@ -317,7 +317,7 @@ export default async function StudentRecordPage({
   const comingSection = comingPlace?.sections?.class_levels
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
-  // What the family still owes, for whoever keeps fees, once a last day is recorded or told (audit F-021, item d55).
+  // What the family still owes up to the last day, recorded or told, for whoever keeps fees and sees the Leaving part (audit F-021, item d55).
   const leaverDay = takenBack ? null : (leaving?.leftOn ?? familyNotice?.last_day ?? null);
   const leaverOwed = leaverDay ? await readLeaverOwed(actor, studentId, leaverDay) : null;
   const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.kinds.includes("certificate"));

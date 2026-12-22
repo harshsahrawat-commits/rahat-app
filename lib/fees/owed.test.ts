@@ -55,19 +55,23 @@ describe("The month table adds up each month", () => {
  */
 describe("what a leaving child's family still owes", () => {
   it("Kabir owes December's ₹7,000: ₹7,000 for December", () => {
-    expect(stillOwed([line("2026-11", "Tuition", 7000, 7000), line("2026-12", "Tuition", 7000, 0)])).toEqual({ amount: 7000, months: ["2026-12"] });
+    expect(stillOwed([line("2026-11", "Tuition", 7000, 7000), line("2026-12", "Tuition", 7000, 0)], "2027-01-15")).toEqual({ amount: 7000, months: ["2026-12"] });
   });
 
   it("half of December paid and all of January owed comes to ₹10,500 for December and January", () => {
-    expect(stillOwed([line("2026-12", "Tuition", 7000, 3500), line("2027-01", "Tuition", 7000, 0)])).toEqual({ amount: 10500, months: ["2026-12", "2027-01"] });
+    expect(stillOwed([line("2026-12", "Tuition", 7000, 3500), line("2027-01", "Tuition", 7000, 0)], "2027-01-15")).toEqual({ amount: 10500, months: ["2026-12", "2027-01"] });
   });
 
   it("a family that owes nothing owes ₹0 for no month", () => {
-    expect(stillOwed([line("2026-12", "Tuition", 7000, 7000)])).toEqual({ amount: 0, months: [] });
-    expect(stillOwed([])).toEqual({ amount: 0, months: [] });
+    expect(stillOwed([line("2026-12", "Tuition", 7000, 7000)], "2027-01-15")).toEqual({ amount: 0, months: [] });
+    expect(stillOwed([], "2027-01-15")).toEqual({ amount: 0, months: [] });
+  });
+
+  it("a month after the month of the last day is never counted: leaving on 15 January, February's ₹7,000 is left out", () => {
+    expect(stillOwed([line("2027-01", "Tuition", 7000, 0), line("2027-02", "Tuition", 7000, 0)], "2027-01-15")).toEqual({ amount: 7000, months: ["2027-01"] });
   });
 
   it("paise add up to the paisa: ₹1,000.30 and ₹0.40 come to ₹1,000.70", () => {
-    expect(stillOwed([line("2026-12", "Tuition", 1500.5, 500.2), line("2026-12", "Transport", 0.4, 0)]).amount).toBe(1000.7);
+    expect(stillOwed([line("2026-12", "Tuition", 1500.5, 500.2), line("2026-12", "Transport", 0.4, 0)], "2027-01-15").amount).toBe(1000.7);
   });
 });
