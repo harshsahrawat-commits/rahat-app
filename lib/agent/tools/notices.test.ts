@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AudienceRow } from "@/lib/notices/compose";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { CARD_WAITING } from "../cards";
 import type { ServerSupabase, StaffToolContext } from "./context";
-import { noticeTools, NOTICES_SHOWN, type NoticeReads, type ReceivedRow, type SentRow } from "./notices";
+import { noticeTools, NOTICES_SHOWN, REAL_NOTICE_READS, type NoticeReads, type ReceivedRow, type SentRow } from "./notices";
 import type { AnyRahatTool } from "./shape";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -145,24 +146,46 @@ describe("draft_notice", () => {
 
 describe("sent_notices and notices_for_me", () => {
   it("lists the notices the person sent with how each is going", async () => {
-    const sent: SentRow = { title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", dueOn: null, withdrawn: false, recipients: 32, noSignIn: 3, done: 20, toParents: true, asksReply: false, replies: 0 };
+    const sent: SentRow = { title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", dueOn: "2026-11-06", withdrawn: false, recipients: 32, noSignIn: 3, done: 20, toParents: true, asksReply: false, replies: 0 };
     const read = await noticeTool("sent_notices", noticeReads({ sent: vi.fn(async () => [sent]) })).run({}, undefined);
     expect(read.output).toEqual({
-      notices: [{ title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", deadline: null, reached: 32, childrenWithNoParentOnRahat: 3, markedDone: 20, withdrawn: false }],
+      notices: [{ title: "PTM on Saturday", to: "Parents of 3-A", sentAt: "2026-11-03T05:00:00Z", deadline: "2026-11-06", reached: 32, childrenWithNoParentOnRahat: 3, markedDone: 20, withdrawn: false }],
     });
+    // With no deadline there is no Done to press (Harsh, 22 December 2026), so there is no count to tell.
+    const undated = await noticeTool("sent_notices", noticeReads({ sent: vi.fn(async () => [{ ...sent, dueOn: null }]) })).run({}, undefined);
+    expect((undated.output as { notices: object[] }).notices[0]).not.toHaveProperty("markedDone");
     expect((await noticeTool("sent_notices").run({}, undefined)).output).toEqual({ none: "You haven't sent a notice yet." });
   });
 
   it("lists the notices that reached the person, newest first, leaving out withdrawn ones and cutting long words", async () => {
-    const row = (n: number, over: Partial<ReceivedRow> = {}): ReceivedRow => ({ title: `Notice ${n}`, body: "Short", from: "Mr Rao", to: "All staff", sentAt: "2026-11-03T05:00:00Z", dueOn: null, doneAt: null, forMe: true, withdrawn: false, ...over });
-    const rows = [row(0, { body: "x".repeat(2000) }), row(1, { withdrawn: true }), row(2, { forMe: false, to: "Parents of the whole school" }), ...Array.from({ length: NOTICES_SHOWN }, (_, i) => row(10 + i))];
+    const row = (n: number, over: Partial<ReceivedRow> = {}): ReceivedRow => ({ title: `Notice ${n}`, body: "Short", from: "Mr Rao", to: "All staff", sentAt: "2026-11-03T05:00:00Z", dueOn: null, doneAt: null, forMe: true, withdrawn: false, waiting: false, ...over });
+    const rows = [row(0, { body: "x".repeat(2000) }), row(1, { withdrawn: true }), row(2, { forMe: false, to: "Parents of the whole school" }), row(3, { dueOn: "2026-11-06", waiting: true }), ...Array.from({ length: NOTICES_SHOWN }, (_, i) => row(10 + i))];
     const read = await noticeTool("notices_for_me", noticeReads({ received: vi.fn(async () => rows) })).run({}, undefined);
-    const out = read.output as { notices: { title: string; words: string; forThisPerson: boolean; done?: boolean }[]; olderNotListed?: number };
+    const out = read.output as { notices: { title: string; words: string; forThisPerson: boolean; done?: boolean; waitingForThem?: boolean }[]; olderNotListed?: number };
     expect(out.notices).toHaveLength(NOTICES_SHOWN);
     expect(out.notices.map((n) => n.title)).not.toContain("Notice 1");
     expect(out.notices[0]!.words.length).toBeLessThanOrEqual(600);
     expect(out.notices[1]).toMatchObject({ title: "Notice 2", forThisPerson: false });
     expect(out.notices[1]).not.toHaveProperty("done");
-    expect(out.olderNotListed).toBe(2);
+    expect(out.notices[1]).not.toHaveProperty("waitingForThem");
+    // Only a notice with a deadline has a Done to press.
+    expect(out.notices[2]).toMatchObject({ title: "Notice 3", done: false, waitingForThem: true });
+    expect(out.notices[0]).not.toHaveProperty("done");
+    expect(out.olderNotListed).toBe(3);
+  });
+
+  it("says which notices still wait for the person: one with no deadline until they clear it from their own list (Harsh, 22 December 2026)", async () => {
+    const row = (id: string, over: object = {}) => ({
+      notice_id: id, audience: "staff", audience_label: "All staff", sender_name: "Mr Rao", sender_staff_id: null, sent_by_me: false, title: id, body: "Short", sent_at: "2026-11-03T05:00:00Z",
+      due_on: null, lead_days: null, level: "urgent", withdrawn_at: null, withdrawn_by_name: null, for_me: true, done_at: null, reminded_at: null, ...over,
+    });
+    const rows = [
+      row("cleared"), row("kept"), row("todo", { due_on: "2026-11-06" }), row("done", { due_on: "2026-11-06", done_at: "2026-11-04T05:00:00Z" }),
+      row("information", { level: "information" }), row("families", { for_me: false }), row("withdrawn", { withdrawn_at: "2026-11-04T05:00:00Z" }),
+    ];
+    const db = createMockSupabase({ responses: { "rpc.staff_notices": { data: rows, error: null }, "cleared_items.select": { data: [{ item_key: "notice:cleared" }] } } });
+    const got = await REAL_NOTICE_READS.received({ db, schoolId: "s1" } as never);
+    expect(got.filter((n) => n.waiting).map((n) => n.title)).toEqual(["kept", "todo"]);
+    expect(db.callsFor("cleared_items")).toContainEqual(expect.objectContaining({ method: "in", args: ["item_key", ["notice:cleared", "notice:kept"]] }));
   });
 });
