@@ -14897,6 +14897,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect((await attempt("update guardians set contact_email = 'x@y.co' where id = $1", [s.gdnS1]))?.message, uid).toMatch(/permission denied for table guardians/i);
               // Read only through child_family_contacts(), never straight from the table (#1498 review: column grants).
               expect((await attempt("select contact_email from guardians where id = $1", [s.gdnS1]))?.code, uid).toBe("42501");
+              // Nor by writing a parent's record that already carries one, or any other detail only the family gives.
+              for (const [column, value] of [["contact_email", "x@y.co"], ["contact_email_set_at", "2026-12-22"], ["address", "1 Lake Road"], ["pan", "ABCDE1234F"], ["blood_group", "O+"]]) {
+                expect((await attempt(`insert into guardians (school_id, full_name, ${column}) values ($1, 'New Parent', $2)`, [S1, value]))?.message, `${uid} ${column}`).toMatch(/permission denied for table guardians/i);
+              }
             }
             await as(null);
             // The server asking for the office's own sign-in is refused: the office is not Kabir's family.
@@ -14957,6 +14961,72 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               ["parent_contact_email", null, "parent.work@example.com"],
             ]);
           });
+        });
+
+        it("The office gave Kabir's father's record to a wrong sign-in, whose holder set a contact email: once the office corrects the sign-in, or takes it away, that email is gone, the record says so, and mail goes to the right father's sign-in email", async () => {
+          for (const next of [P2, null]) {
+            await inTx(async (as) => {
+              await family();
+              await asServer();
+              await make(GPAR, s.stuPriA, "stranger@example.com");
+              expect((await check(GPAR, s.stuPriA, "123456")).outcome).toBe("ok");
+              await as(null);
+              await as(OFF);
+              // Changing only the sign-in email's spelling leaves the contact email alone.
+              await client.query("update guardians set email = 'father@example.com' where id = $1", [s.gdnS1]);
+              await as(null);
+              expect(await contactOf(s.gdnS1)).toBe("stranger@example.com");
+              await as(OFF);
+              expect((await client.query("update guardians set user_id = $2 where id = $1", [s.gdnS1, next])).rowCount).toBe(1);
+              await as(null);
+              expect(await contactOf(s.gdnS1)).toBeNull();
+              await asServer();
+              for (const uid of [GPAR, P2]) {
+                expect((await client.query<{ e: string | null }>("select family_contact_email($1, $2) as e", [uid, S1])).rows[0].e).toBeNull();
+              }
+              await as(ADM);
+              for (const child of [s.stuPriA, s.stuPriB]) {
+                const [line] = await linesOf(child);
+                expect(line, child).toMatchObject({ field: "parent_contact_email", old_value: "stranger@example.com", new_value: null, changed_by_relation: "office" });
+              }
+            });
+          }
+        });
+
+        it("Two asks for a code at the same moment wait their turn, so only one code goes out in a minute", async () => {
+          // Committed for real, on two connections, then removed: one transaction cannot show one call waiting for another.
+          const other = new Client({ connectionString: DB_URL });
+          assertLocalDatabase(other);
+          await other.connect();
+          const ask = "select family_email_code_make($1, $2, $3, $4, $5)";
+          const kept = (await client.query<{ confirmed_at: Date | null; confirmed_by: string | null }>("select confirmed_at, confirmed_by from student_guardians where student_id = $1 and guardian_id = $2", [s.stuPriA, s.gdnS1])).rows[0];
+          try {
+            await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $3 where student_id = $1 and guardian_id = $2", [s.stuPriA, s.gdnS1, GPAR]);
+            await client.query("begin");
+            await asServer();
+            await client.query(ask, [randomUUID(), GPAR, s.stuPriA, "one@example.com", "0".repeat(64)]);
+            // The first is not committed yet when the second arrives on another connection.
+            await other.query("begin");
+            await other.query("set local role service_role");
+            let settled = false;
+            const late = other.query(ask, [randomUUID(), GPAR, s.stuPriA, "two@example.com", "1".repeat(64)]).then(
+              () => "sent",
+              (e: { hint?: string }) => e.hint ?? "refused with no hint",
+            ).finally(() => {
+              settled = true;
+            });
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            expect(settled).toBe(false);
+            await client.query("commit");
+            expect(await late).toBe("too_soon");
+          } finally {
+            await client.query("rollback").catch(() => undefined);
+            await other.query("rollback").catch(() => undefined);
+            await other.end();
+            await client.query("reset role");
+            await client.query("delete from family_email_codes where user_id = $1", [GPAR]);
+            await client.query("update student_guardians set confirmed_at = $3, confirmed_by = $4 where student_id = $1 and guardian_id = $2", [s.stuPriA, s.gdnS1, kept.confirmed_at, kept.confirmed_by]);
+          }
         });
 
         it("Mr Verma, whom the office linked to Kabir by mistake, adds and then takes away a work email from his own child's page: each change shows on his own child's list, and on Kabir's only to the school, which sees him there; Kabir's family never sees his email or the lines", async () => {

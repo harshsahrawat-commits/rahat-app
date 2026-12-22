@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at e8baf77
+verified: 2026-12-22 at 0326f11
 ---
 
 # How Rahat understands a school
@@ -1775,7 +1775,9 @@ The owner's decisions:
   holding the family's sign-in has a contact email beside it, which only the
   family sets, after Rahat's server emails a one-time code to the new address (`family_email_code_make()`,
   `family_email_code_check()`; ten minutes, five tries), or removes
-  (`family_clear_contact_email()`); `family_contact_email()` gives the
+  (`family_clear_contact_email()`), and which goes when the office moves or
+  takes away the sign-in that checked it (`guardians_contact_email_goes()`);
+  `family_contact_email()` gives the
   address for everything else Rahat emails the family (reading 5 of the
   families plan; no email uses it yet). Not built yet: confirming again
   each session, and the office's screen for the APAAR ID and PEN after

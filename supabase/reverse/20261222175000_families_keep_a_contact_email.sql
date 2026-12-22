@@ -3,7 +3,8 @@
 -- family_contact_email(), family_clear_contact_email(), the two code
 -- functions, family_own_row() and the table family_email_codes, deletes the
 -- contact email lines from the history, puts its check and comment back as
--- 20261222130000 left them, and drops the two columns. Every contact email a
+-- 20261222130000 left them, lets staff write every column of a new parent's
+-- record again (20260629140000), and drops the trigger and the two columns. Every contact email a
 -- family set is lost; Rahat then writes to the sign-in email again.
 
 set lock_timeout = '10s';
@@ -52,6 +53,8 @@ drop function public.family_email_code_check(uuid, uuid, text);
 drop function public.family_email_code_make(uuid, uuid, uuid, text, text);
 drop function public.family_own_row(uuid, uuid);
 drop table public.family_email_codes;
+drop trigger guardians_contact_email_goes on public.guardians;
+drop function public.guardians_contact_email_goes();
 
 delete from public.family_detail_changes where field = 'parent_contact_email';
 alter table public.family_detail_changes drop constraint family_detail_changes_field_check;
@@ -63,6 +66,12 @@ alter table public.family_detail_changes add constraint family_detail_changes_fi
 ));
 comment on table public.family_detail_changes is
   'What a child''s family changed in his details, and what the family or the medical room changed in his standing health facts: the old and new value, who (a parent, their own pick; or the nurse, with "medical room" as the relation) and when (audit F-010, 5 December 2026). Append-only; nobody signed in reads or writes it directly: written by family_change_detail(), family_set_emergency_contact() and the student_health trigger, read through child_detail_changes() and family_changes_to_tell_me(); 20261222110000, 20261222130000.';
+
+revoke insert (
+  id, school_id, full_name, phone, email, user_id, source, entered_via,
+  confidence, verified_by, verified_at, created_at, updated_at
+) on public.guardians from authenticated;
+grant insert on public.guardians to authenticated;
 
 alter table public.guardians drop column contact_email_set_at, drop column contact_email;
 

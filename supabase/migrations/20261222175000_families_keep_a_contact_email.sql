@@ -24,7 +24,16 @@
 -- WHAT IT DOES.
 --   §1 guardians.contact_email and contact_email_set_at, on the row that
 --      holds the family's sign-in; family_detail_changes keeps its changes
---      as "parent_contact_email".
+--      as "parent_contact_email". A member of staff who adds a parent's
+--      record can no longer write the details only the family gives on it
+--      (the contact email, address, PAN, blood group): insert is granted
+--      column by column, as reading and changing already are.
+--      guardians_contact_email_goes(): the contact email belongs to the
+--      person whose sign-in checked it, so when the office moves or takes
+--      away the sign-in on that record, the contact email goes with it, and
+--      the child's history says so. Otherwise a sign-in given to a wrong
+--      address and then corrected would leave the family's mail going to
+--      the stranger.
 --   §2 family_email_codes: the codes Rahat's server emails, kept only as
 --      sha256("<id>:<code>") in hex, ten minutes, five tries, one a minute
 --      and five an hour, as signing codes are kept (20261111060000). Nobody
@@ -47,8 +56,10 @@
 -- detail is the family's record, read by the admin, pupils.family reach and
 -- the parent. family_changes_to_tell_me() tells nobody of an email change.
 --
--- Backward compatible: two new columns, a new table, new functions and one
--- read with a new last column; nothing the deployed app reads is removed.
+-- Backward compatible: two new columns, a new table, new functions, a
+-- trigger and one read with a new last column; nothing the deployed app
+-- reads is removed, and it adds a parent's record only with the columns that
+-- stay granted (name, phone, email and where the record came from).
 -- Its reverse, supabase/reverse/20261222175000_families_keep_a_contact_email.sql,
 -- puts child_family_contacts() and the history's check back as
 -- 20261222130000 left them, deletes the contact email lines, and drops the
@@ -69,6 +80,14 @@ comment on column public.guardians.contact_email is
 comment on column public.guardians.contact_email_set_at is
   'When the contact email was last set or taken away; 20261222175000.';
 
+-- Until now a member of staff who may add a parent could write any column of
+-- the new record (20260629140000), so a contact email nobody had checked.
+revoke insert on public.guardians from authenticated;
+grant insert (
+  id, school_id, full_name, phone, email, user_id, source, entered_via,
+  confidence, verified_by, verified_at, created_at, updated_at
+) on public.guardians to authenticated;
+
 alter table public.family_detail_changes drop constraint family_detail_changes_field_check;
 alter table public.family_detail_changes add constraint family_detail_changes_field_check check (field in (
   'full_name', 'father_name', 'mother_name', 'date_of_birth', 'aadhaar',
@@ -78,7 +97,41 @@ alter table public.family_detail_changes add constraint family_detail_changes_fi
   'parent_contact_email'
 ));
 comment on table public.family_detail_changes is
-  'What a child''s family changed in his details, and what the family or the medical room changed in his standing health facts: the old and new value, who (a parent, their own pick; or the nurse, with "medical room" as the relation) and when (audit F-010, 5 December 2026). Append-only; nobody signed in reads or writes it directly: written by family_change_detail(), family_set_emergency_contact(), the student_health trigger, family_email_code_check() and family_clear_contact_email(), read through child_detail_changes() and family_changes_to_tell_me(); 20261222110000, 20261222130000, 20261222175000.';
+  'What a child''s family changed in his details, and what the family or the medical room changed in his standing health facts: the old and new value, who (a parent, their own pick; or the nurse, with "medical room" as the relation) and when (audit F-010, 5 December 2026). Append-only; nobody signed in reads or writes it directly: written by family_change_detail(), family_set_emergency_contact(), the student_health trigger, family_email_code_check(), family_clear_contact_email() and guardians_contact_email_goes(), read through child_detail_changes() and family_changes_to_tell_me(); 20261222110000, 20261222130000, 20261222175000.';
+
+-- The sign-in that checked the contact email is moved to another person or
+-- taken away: the contact email goes with it. Recorded on every child linked
+-- to the parent, naming the member of staff who did it, or Rahat when an
+-- account was removed with nobody signed in.
+create or replace function public.guardians_contact_email_goes()
+returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_name text;
+begin
+  select coalesce(nullif(btrim(st.full_name), ''), 'The office') into v_name
+  from public.staff st
+  where st.user_id = (select auth.uid()) and st.school_id = old.school_id;
+  insert into public.family_detail_changes
+    (school_id, student_id, field, guardian_id, old_value, new_value,
+     changed_by_name, changed_by_relation, changed_by_user)
+  select old.school_id, sg.student_id, 'parent_contact_email', old.id, old.contact_email, null,
+         coalesce(v_name, 'Rahat'), case when v_name is not null then 'office' end, (select auth.uid())
+  from public.student_guardians sg
+  where sg.guardian_id = old.id and sg.school_id = old.school_id and sg.denied_at is null;
+  new.contact_email := null;
+  new.contact_email_set_at := clock_timestamp();
+  return new;
+end;
+$$;
+revoke execute on function public.guardians_contact_email_goes() from public, anon, authenticated, service_role;
+comment on function public.guardians_contact_email_goes() is
+  'Takes a parent''s contact email away when the sign-in on their record is moved or removed, since only the person signed in then had checked it, and records it on every child linked to them. Fired only by the trigger on guardians; 20261222175000.';
+create trigger guardians_contact_email_goes
+  before update of user_id on public.guardians
+  for each row
+  when (old.user_id is distinct from new.user_id and old.contact_email is not null)
+  execute function public.guardians_contact_email_goes();
 
 -- ─── §2 the codes ────────────────────────────────────────────────────────────
 create table public.family_email_codes (
@@ -158,6 +211,8 @@ begin
   if v_now = v_email then
     raise exception 'that is already the contact email' using errcode = 'invalid_parameter_value', hint = 'same';
   end if;
+  -- Two asks at the same moment wait their turn, so the limit counts both.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('family_email_code:' || p_user::text, 0));
   if exists (select 1 from public.family_email_codes k where k.user_id = p_user and k.sent_at > now() - interval '1 minute')
      or (select count(*) from public.family_email_codes k where k.user_id = p_user and k.sent_at > now() - interval '1 hour') >= 5 then
     raise exception 'a new code can be sent once a minute, five times an hour'
@@ -209,8 +264,16 @@ begin
     update public.family_email_codes c set tries = c.tries + 1 where c.id = k.id;
     return query select case when k.tries + 1 >= 5 then 'tries' else 'wrong' end, null::text;
   else
+    -- Still this person's record, held until the end: the office may be
+    -- moving the sign-in at this moment.
+    select g.contact_email into v_old from public.guardians g
+     where g.id = me.guardian_id and g.user_id = p_user
+     for update;
+    if not found then
+      return query select 'not_family'::text, null::text;
+      return;
+    end if;
     update public.family_email_codes c set used_at = now() where c.id = k.id;
-    select g.contact_email into v_old from public.guardians g where g.id = me.guardian_id;
     if v_old is distinct from k.email then
       update public.guardians g set contact_email = k.email, contact_email_set_at = clock_timestamp()
        where g.id = me.guardian_id;
