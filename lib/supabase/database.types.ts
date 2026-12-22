@@ -5647,6 +5647,149 @@ export type Database = {
           },
         ]
       }
+      fee_pay_claim_lines: {
+        Row: {
+          amount: number
+          claim_id: string
+          head: string
+          head_id: string
+          id: string
+          month: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          claim_id: string
+          head: string
+          head_id: string
+          id?: string
+          month: string
+          school_id: string
+        }
+        Update: {
+          amount?: number
+          claim_id?: string
+          head?: string
+          head_id?: string
+          id?: string
+          month?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_pay_claim_lines_claim_id_school_id_fkey"
+            columns: ["claim_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_pay_claims"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claim_lines_head_id_school_id_fkey"
+            columns: ["head_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_heads"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claim_lines_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_pay_claims: {
+        Row: {
+          amount: number
+          claimed_at: string
+          claimed_by: string | null
+          id: string
+          note: string
+          paid_on: string
+          payer: string | null
+          payment_id: string | null
+          reference: string
+          school_id: string
+          session_id: string
+          status: string
+          status_at: string | null
+          status_by: string | null
+          status_note: string | null
+          student_id: string
+          way: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          claimed_at?: string
+          claimed_by?: string | null
+          id?: string
+          note: string
+          paid_on: string
+          payer?: string | null
+          payment_id?: string | null
+          reference: string
+          school_id: string
+          session_id: string
+          status?: string
+          status_at?: string | null
+          status_by?: string | null
+          status_note?: string | null
+          student_id: string
+          way: string
+        }
+        Update: {
+          amount?: number
+          claimed_at?: string
+          claimed_by?: string | null
+          id?: string
+          note?: string
+          paid_on?: string
+          payer?: string | null
+          payment_id?: string | null
+          reference?: string
+          school_id?: string
+          session_id?: string
+          status?: string
+          status_at?: string | null
+          status_by?: string | null
+          status_note?: string | null
+          student_id?: string
+          way?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_pay_claims_payment_id_school_id_fkey"
+            columns: ["payment_id", "school_id"]
+            isOneToOne: true
+            referencedRelation: "fee_payments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claims_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claims_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_pay_claims_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       fee_payment_lines: {
         Row: {
           amount: number
@@ -14604,9 +14747,17 @@ export type Database = {
           head_id: string
           month: string
           paid: number
+          waiting: number
         }[]
       }
       fee_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
+      fee_family_links: {
+        Args: { s: string }
+        Returns: {
+          guardian_id: string
+          student_id: string
+        }[]
+      }
       fee_months_of: {
         Args: { p_session: string; s: string; stu: string }
         Returns: {
@@ -14629,6 +14780,7 @@ export type Database = {
           month: string
           paid: number
           student_id: string
+          waiting: number
         }[]
       }
       feedback_piece_view: { Args: { p_piece: string }; Returns: Json }
@@ -14652,7 +14804,39 @@ export type Database = {
           number: string
         }[]
       }
+      fees_child_session: {
+        Args: { s: string; stu: string }
+        Returns: {
+          name: string
+          session_id: string
+        }[]
+      }
+      fees_claim_not_received: { Args: { p_claim: string; p_note: string | null }; Returns: undefined }
+      fees_claim_payment: {
+        Args: {
+          p_lines: Json
+          p_paid_on: string
+          p_reference: string
+          p_school: string
+          p_session: string
+          p_student: string
+          p_way: string
+        }
+        Returns: {
+          claim_id: string
+          note: string
+        }[]
+      }
       fees_class_teacher_today: { Args: { s: string; stu: string }; Returns: boolean }
+      fees_confirm_claim: {
+        Args: { p_claim: string; p_code_hash: string; p_received_on: string | null }
+        Returns: {
+          issued_on: string
+          number: string
+          payment_id: string
+          receipt_id: string
+        }[]
+      }
       fees_issue_shown: { Args: { p_issue: string }; Returns: undefined }
       fees_issue_start: {
         Args: { p_code_hash: string; p_kind: string; p_replaces: string; p_school: string; p_student: string; p_title: string }
@@ -14669,6 +14853,22 @@ export type Database = {
           head_id: string
           month: string
           paid: number
+        }[]
+      }
+      fees_pay_note: { Args: { p_months: string[]; s: string; stu: string }; Returns: string | null }
+      // Kept by hand: a way switched off carries none of its details for a family.
+      fees_pay_ways: {
+        Args: { p_student?: string | null; s: string }
+        Returns: {
+          bank_account: string | null
+          bank_holder: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
+          bank_on: boolean
+          upi_id: string | null
+          upi_merchant_code: string | null
+          upi_name: string | null
+          upi_on: boolean
         }[]
       }
       fees_print_again: {
@@ -14699,6 +14899,21 @@ export type Database = {
           payment_id: string
           receipt_id: string
         }[]
+      }
+      fees_set_pay_ways: {
+        Args: {
+          p_bank_account: string | null
+          p_bank_holder: string | null
+          p_bank_ifsc: string | null
+          p_bank_name: string | null
+          p_bank_on: boolean
+          p_school: string
+          p_upi_id: string | null
+          p_upi_merchant_code: string | null
+          p_upi_name: string | null
+          p_upi_on: boolean
+        }
+        Returns: undefined
       }
       file_excerpt_from: {
         Args: { p_document: string }
