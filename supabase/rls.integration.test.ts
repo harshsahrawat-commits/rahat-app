@@ -53985,6 +53985,464 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  // The ten checks of the plan "Homework in Rahat: plan for version 1" (22 December 2026) and what stands behind them. The seeded school
+  // stands for the plan's: Class III is its Class 4, so 3-A is 4-A and 3-B is 4-B; English is its Hindi; TPRI is Mrs Rao, TSEC Mr Khan (or
+  // whoever a case needs), GPAR Aarav's mother and GPAR2 Riya's father. The plan's January days are the school's next open days here.
+  describe("homework: a class's teacher sets it and its children's families read it (Harsh, 22 December 2026; 20261223110000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const SET = "select set_homework($1::uuid[], $2, $3::date, $4::uuid[]) as ids";
+    const CHANGE = "select change_homework($1, $2, $3::date, $4::uuid[]) as changed";
+    const DELETE = "select delete_homework($1)";
+    type As = (uid: string | null) => Promise<void>;
+    type Read = { homework_id: string; subject: string; body: string; due_on: string; set_by_name: string; changed: boolean; files: { id: string; name: string; type: string }[] };
+
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const today = async () => one(await client.query<{ d: string }>(`select (${TODAY})::text as d`)).d;
+    /** On the owner connection: the nth day after today that Class III's calendar is open, inside its year. */
+    const openDay = async (n: number, level = s.lvl3) =>
+      one(
+        await client.query<{ d: string }>(
+          `select d::date::text as d from generate_series(${TODAY} + 1, ${TODAY} + 60, interval '1 day') as d
+            where class_open_on($1, $2, d::date) order by d offset $3 limit 1`,
+          [S1, level, n - 1],
+        ),
+      ).d;
+    const set = async (groups: string[], body: string, due: string, files: string[] = []) =>
+      one(await client.query<{ ids: string[] }>(SET, [groups, body, due, files])).ids;
+    const READ = (fn: "parent_child_homework" | "child_homework") =>
+      `select homework_id, subject, body, due_on::text, set_by_name, changed_at is not null as changed, files from ${fn}($1)`;
+    const familyReads = async (student: string) => (await client.query<Read>(READ("parent_child_homework"), [student])).rows;
+    const staffReads = async (student: string) => (await client.query<Read>(READ("child_homework"), [student])).rows;
+    const bodies = (rows: Read[]) => rows.map((r) => r.body);
+    /** On the owner connection: a piece as it was set some days ago, which set_homework() refuses today. */
+    const older = (group: string, body: string, due: string) =>
+      insId(
+        `insert into homework (school_id, teaching_group_id, session_id, body, due_on, set_by, created_at)
+         values ($1, $2, $3, $4, $5::date, (select id from staff where user_id = $6 and school_id = $1), now() - interval '9 days') returning id`,
+        [S1, group, s.sess1, body, due, TPRI],
+      );
+    /** On the owner connection: whole-Section Maths for Class III, and 3-A's group of it, taught by nobody yet. */
+    const maths = async () => {
+      const subject = await insId("insert into subjects (school_id, name) values ($1, 'Maths') returning id", [S1]);
+      await client.query(
+        "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+        [S1, s.sess1, s.lvl3, subject],
+      );
+      return groupOf(s.secPriA, subject);
+    };
+    const teaches = async (uid: string, group: string) =>
+      client.query("insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')", [
+        S1,
+        await staffOf(uid),
+        group,
+      ]);
+
+    it("check 1: Mrs Rao, who teaches Hindi to 4-A, sets \"Write page 12 again\" due on Thursday, and Aarav's mother reads it under Hindi with that day", async () => {
+      await inTx(async (as) => {
+        const thursday = await openDay(3);
+        await as(TPRI);
+        const [piece] = await set([s.grpPriA], "  Write page 12 again ", thursday);
+        await as(GPAR);
+        expect(await familyReads(s.stuPriA)).toEqual([
+          { homework_id: piece, subject: "English", body: "Write page 12 again", due_on: thursday, set_by_name: "tpri", changed: false, files: [] },
+        ]);
+      });
+    });
+
+    it("check 2: Riya's father, whose daughter is in 4-B, does not see 4-A's homework, and neither does anyone who is not that child's confirmed family", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        await as(TPRI);
+        await set([s.grpPriA], "Write page 12 again", due);
+        await as(GPAR2);
+        expect(await familyReads(s.stuPriB)).toEqual([]);
+        expect(await familyReads(s.stuPriA)).toEqual([]);
+        // A parent never reads the table itself, nor the staff's function.
+        await as(GPAR);
+        expect((await client.query("select id from homework")).rowCount).toBe(0);
+        expect(await staffReads(s.stuPriA)).toEqual([]);
+        for (const uid of [GPAR3, TPRI, ADM, P2]) {
+          await as(uid);
+          expect(await familyReads(s.stuPriA), uid).toEqual([]);
+        }
+        // Another school reads neither the rows nor the child's homework.
+        await as(P2);
+        expect((await client.query("select id from homework")).rowCount).toBe(0);
+        expect((await client.query("select id from homework_files")).rowCount).toBe(0);
+        expect(await staffReads(s.stuPriA)).toEqual([]);
+        // Nobody writes either table past the functions.
+        await as(TPRI);
+        expect((await attempt("update homework set body = 'x'"))?.code).toBe("42501");
+        expect((await attempt("delete from homework"))?.code).toBe("42501");
+        expect((await attempt("insert into homework_files (school_id, homework_id, file_id, position) select school_id, id, gen_random_uuid(), 1 from homework"))?.code).toBe("42501");
+      });
+    });
+
+    it("check 3: Mr Khan, who teaches Maths to 4-A, cannot change or delete Mrs Rao's homework, and cannot set any for 5-C, which he does not teach", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        await teaches(TSEC, await maths());
+        await as(TPRI);
+        const [piece] = await set([s.grpPriA], "Write page 12 again", due);
+        await as(TSEC);
+        expect(await hintFrom(CHANGE, [piece, "Something else", due, []])).toBe("homework_not_yours");
+        expect(await hintFrom(DELETE, [piece])).toBe("homework_not_yours");
+        expect(await hintFrom(SET, [[s.grpPriB], "Read the poem", due, []])).toBe("homework_not_yours");
+        // Nor the principal, the office, the counsellor or a parent, and the admin sets none.
+        for (const uid of [P1, OFF, CNS, GPAR, P2, ADM]) {
+          await as(uid);
+          expect(await hintFrom(SET, [[s.grpPriA], "Read the poem", due, []]), uid).toBe("homework_not_yours");
+          if (uid !== ADM) {
+            expect(await hintFrom(CHANGE, [piece, "Something else", due, []]), uid).toBe("homework_not_yours");
+            expect(await hintFrom(DELETE, [piece]), uid).toBe("homework_not_yours");
+          }
+        }
+        await as(GPAR);
+        expect(bodies(await familyReads(s.stuPriA))).toEqual(["Write page 12 again"]);
+        // One class of two that is not his: nothing is set for either.
+        await as(TPRI);
+        expect(await hintFrom(SET, [[s.grpPriA, s.grpPriB], "Read the poem", due, []])).toBe("homework_not_yours");
+        await as(GPAR);
+        expect(bodies(await familyReads(s.stuPriA))).toEqual(["Write page 12 again"]);
+      });
+    });
+
+    it("check 4: homework set for 4-A and 4-B together, with 4-B's day moved to Friday, leaves 4-A's on Thursday", async () => {
+      await inTx(async (as) => {
+        const thursday = await openDay(3);
+        const friday = await openDay(4);
+        await teaches(TPRI, s.grpPriB);
+        await as(TPRI);
+        const [forA, forB] = await set([s.grpPriA, s.grpPriB], "Learn the poem on page 30", thursday);
+        await client.query(CHANGE, [forB, "Learn the poem on page 30", friday, []]);
+        await as(GPAR);
+        expect((await familyReads(s.stuPriA)).map((r) => [r.homework_id, r.due_on, r.changed])).toEqual([[forA, thursday, false]]);
+        await as(GPAR2);
+        expect((await familyReads(s.stuPriB)).map((r) => [r.homework_id, r.due_on, r.changed])).toEqual([[forB, friday, true]]);
+      });
+    });
+
+    it("check 5: Mrs Rao corrects \"page 12\" to \"page 21\", and Aarav's mother reads the new words, marked changed; saving with nothing changed marks nothing", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        await as(TPRI);
+        const [piece] = await set([s.grpPriA], "Write page 12 again", due);
+        expect(one(await client.query<{ changed: boolean }>(CHANGE, [piece, " Write page 12 again ", due, []])).changed).toBe(false);
+        await as(GPAR);
+        expect((await familyReads(s.stuPriA)).map((r) => r.changed)).toEqual([false]);
+        await as(TPRI);
+        expect(one(await client.query<{ changed: boolean }>(CHANGE, [piece, "Write page 21 again", due, []])).changed).toBe(true);
+        await as(GPAR);
+        expect((await familyReads(s.stuPriA)).map((r) => [r.body, r.changed])).toEqual([["Write page 21 again", true]]);
+        // What it said before stays in the ledger, which no one signed in reads.
+        await as(null);
+        const event = one(
+          await client.query<{ body: string; by: string }>(
+            `select e.payload ->> 'body_before' as body, st.full_name as by from events e join staff st on st.id = e.actor_id
+              where e.entity_id = $1 and e.action = 'homework.changed'`,
+            [piece],
+          ),
+        );
+        expect(event).toEqual({ body: "Write page 12 again", by: "tpri" });
+      });
+    });
+
+    it("check 6: homework Mrs Rao deletes leaves Aarav's page and every staff screen, and its row keeps who deleted it", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        await as(TPRI);
+        const [piece] = await set([s.grpPriA], "Write page 12 again", due);
+        await client.query(DELETE, [piece]);
+        expect((await client.query("select id from homework")).rowCount).toBe(0);
+        expect(await hintFrom(DELETE, [piece])).toBe("homework_gone");
+        expect(await hintFrom(CHANGE, [piece, "Write page 21 again", due, []])).toBe("homework_gone");
+        await as(GPAR);
+        expect(await familyReads(s.stuPriA)).toEqual([]);
+        for (const uid of [ADM, P1]) {
+          await as(uid);
+          expect(await staffReads(s.stuPriA), uid).toEqual([]);
+        }
+        await as(null);
+        expect(one(await client.query<{ by: string }>("select st.full_name as by from homework h join staff st on st.id = h.deleted_by where h.id = $1", [piece])).by).toBe("tpri");
+      });
+    });
+
+    it("check 7: homework cannot be due on a Sunday, on a day the calendar closes for Class 4, today, or after the school year; Class 7, still open that day, can have it", async () => {
+      await inTx(async (as) => {
+        const now = await today();
+        const holiday = await openDay(4);
+        const next = await openDay(5);
+        const sunday = one(await client.query<{ d: string }>(`select (${TODAY} + (7 - extract(isodow from ${TODAY})::int) + case when extract(isodow from ${TODAY}) = 7 then 7 else 0 end)::text as d`)).d;
+        const past = one(await client.query<{ d: string }>("select (ends_on + 1)::text as d from academic_sessions where id = $1", [s.sess1])).d;
+        await as(ADM);
+        await client.query("select save_calendar_week($1, null, 'all')", [s.sess1]);
+        await client.query("select save_calendar_days($1, $2::jsonb, null) as ids", [
+          s.sess1,
+          JSON.stringify([{ kind: "closed", name: "Class 3 picnic", starts_on: holiday, ends_on: holiday, whole_school: false, class_level_ids: [s.lvl3], replaces: null }]),
+        ]);
+        await client.query("set constraints all immediate");
+        await client.query("set constraints all deferred");
+        await as(TPRI);
+        for (const day of [sunday, holiday, now, past, null]) {
+          expect(await hintFrom(SET, [[s.grpPriA], "Write page 12 again", day, []]), String(day)).toBe("homework_due_day");
+        }
+        const [piece] = await set([s.grpPriA], "Write page 12 again", next);
+        expect(await hintFrom(CHANGE, [piece, "Write page 12 again", holiday, []])).toBe("homework_due_day");
+        // A holiday added later does not stop her correcting the words of what was already due then.
+        await as(ADM);
+        await client.query("select save_calendar_days($1, $2::jsonb, null) as ids", [
+          s.sess1,
+          JSON.stringify([{ kind: "closed", name: "Rain", starts_on: next, ends_on: next, whole_school: true, class_level_ids: [], replaces: null }]),
+        ]);
+        await client.query("set constraints all immediate");
+        await client.query("set constraints all deferred");
+        await as(TPRI);
+        expect(await hintFrom(CHANGE, [piece, "Write page 21 again", next, []])).toBe("no error");
+        await as(TSEC);
+        expect(await hintFrom(SET, [[s.grpSec], "Write the lab record", holiday, []])).toBe("no error");
+      });
+    });
+
+    it("check 8: from the day Dev moves from 4-A to 4-B, his family sees 4-B's homework and nothing new from 4-A; what was due in 4-A before that day stays", async () => {
+      await inTx(async (as) => {
+        const now = await today();
+        const before = one(await client.query<{ d: string }>(`select (${TODAY} - 1)::text as d`)).d;
+        const friday = await openDay(3);
+        await teaches(TPRI, s.grpPriB);
+        await older(s.grpPriA, "4-A, due yesterday", before);
+        await older(s.grpPriB, "4-B, due yesterday", before);
+        await as(TPRI);
+        await set([s.grpPriA], "4-A, due Friday", friday);
+        await set([s.grpPriB], "4-B, due Friday", friday);
+        await as(GPAR);
+        expect(bodies(await familyReads(s.stuPriA))).toEqual(["4-A, due yesterday", "4-A, due Friday"]);
+        await asPlacer(as);
+        await client.query("select move_student($1, $2, $3::date)", [s.enrPriA, s.secPriB, now]);
+        await as(GPAR);
+        expect(bodies(await familyReads(s.stuPriA))).toEqual(["4-A, due yesterday", "4-B, due Friday"]);
+      });
+    });
+
+    it("check 9: after Mrs Rao's last day her homework stays, she can no longer change it, and Mr Verma, who took over her class, can", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(3);
+        await as(TPRI);
+        const [piece] = await set([s.grpPriA], "Write page 12 again", due);
+        await as(null);
+        const yesterday = `${TODAY} - 1`;
+        await client.query(`update teaching_assignments set valid_to = ${yesterday} where id = $1`, [s.taPri]);
+        await client.query(`update staff set left_on = ${yesterday} where user_id = $1`, [TPRI]);
+        await teaches(TSEC, s.grpPriA);
+        await as(TPRI);
+        expect(await hintFrom(CHANGE, [piece, "Write page 21 again", due, []])).toBe("homework_not_yours");
+        expect((await client.query("select id from homework")).rowCount).toBe(0);
+        await as(TSEC);
+        expect((await client.query("select id from homework")).rows).toEqual([{ id: piece }]);
+        await client.query(CHANGE, [piece, "Write page 21 again", due, []]);
+        await as(GPAR);
+        expect((await familyReads(s.stuPriA)).map((r) => [r.body, r.set_by_name])).toEqual([["Write page 21 again", "tpri"]]);
+      });
+    });
+
+    it("check 10: Mrs Sharma, Class teacher of 4-A, sees all of 4-A's homework and none of another Section's; the principal and the admin see on Aarav's page what his family sees; his Maths teacher only Maths", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const inMaths = await maths();
+        await teaches(TSEC, inMaths);
+        await teaches(TPRI, s.grpPriB);
+        const CT = "00000000-4015-4015-4015-000000000001";
+        await addStaff(CT, S1, "teacher", "Mrs Sharma");
+        await makeClassTeacher(CT, s.secPriA);
+        await as(TPRI);
+        const [hindi] = await set([s.grpPriA], "Write page 12 again", due);
+        await set([s.grpPriB], "4-B's own", due);
+        await as(TSEC);
+        const [sums] = await set([inMaths], "Sums 1 to 10", due);
+        await as(CT);
+        expect((await client.query<{ id: string }>("select id from homework")).rows.map((r) => r.id).sort()).toEqual([hindi, sums].sort());
+        expect(await hintFrom(CHANGE, [hindi, "Something else", due, []])).toBe("homework_not_yours");
+        await as(GPAR);
+        const family = await familyReads(s.stuPriA);
+        expect(bodies(family)).toEqual(["Write page 12 again", "Sums 1 to 10"]);
+        for (const uid of [CT, P1, ADM]) {
+          await as(uid);
+          expect(await staffReads(s.stuPriA), uid).toEqual(family);
+        }
+        await as(TSEC);
+        expect(bodies(await staffReads(s.stuPriA))).toEqual(["Sums 1 to 10"]);
+        // The admin may correct a piece, and take one down.
+        await as(ADM);
+        expect(await hintFrom(CHANGE, [hindi, "Write page 21 again", due, []])).toBe("no error");
+        expect(await hintFrom(DELETE, [sums])).toBe("no error");
+        await as(GPAR);
+        expect(bodies(await familyReads(s.stuPriA))).toEqual(["Write page 21 again"]);
+      });
+    });
+
+    it("today's substitute sets homework for the class she takes, today only; a colleague who only sits with it, or a substitution called off, sets none", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(3);
+        const now = await today();
+        // Open today whatever day it is: a lesson on a closed day has no substitute.
+        await as(ADM);
+        await client.query("select save_calendar_week($1, null, 'all')", [s.sess1]);
+        await client.query("select save_calendar_days($1, $2::jsonb, null) as ids", [
+          s.sess1,
+          JSON.stringify([{ kind: "open", name: "Today", starts_on: now, ends_on: now, whole_school: true, class_level_ids: [], replaces: null }]),
+        ]);
+        await client.query("set constraints all immediate");
+        await client.query("set constraints all deferred");
+        await as(null);
+        const period = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+          [S1, s.sess1],
+        );
+        const lesson = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 1, $4, $5, '2026-04-01') returning id`,
+          [S1, s.sess1, period, s.grpPriA, await staffOf(TPRI)],
+        );
+        const substitution = await insId(
+          `insert into substitutions (school_id, lesson_id, on_date, kind, staff_id, confirmed_by) values ($1, $2, $3::date, 'substitute', $4, $5) returning id`,
+          [S1, lesson, now, await staffOf(TSEC), await staffOf(P1)],
+        );
+        const may = async () => {
+          await as(TSEC);
+          const hint = await hintFrom(SET, [[s.grpPriA], "Read page 40", due, []]);
+          await as(null);
+          return hint;
+        };
+        expect(await may()).toBe("no error");
+        await client.query("update substitutions set kind = 'supervision' where id = $1", [substitution]);
+        expect(await may()).toBe("homework_not_yours");
+        await client.query(`update substitutions set kind = 'substitute', on_date = ${TODAY} - 7 where id = $1`, [substitution]);
+        expect(await may()).toBe("homework_not_yours");
+        await client.query("update substitutions set on_date = $2::date, cancelled_at = now(), cancelled_by = confirmed_by, cancelled_why = 'cancelled' where id = $1", [substitution, now]);
+        expect(await may()).toBe("homework_not_yours");
+      });
+    });
+
+    it("homework is refused without words, over 2,000 characters, for no class or the same class twice, and for a class with no children", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const empty = await groupOf(await insSection(S1, s.sess1, s.lvl3, "Z"), s.subjS1);
+        await teaches(TPRI, empty);
+        await as(TPRI);
+        expect(await hintFrom(SET, [[s.grpPriA], "   ", due, []])).toBe("homework_words");
+        expect(await hintFrom(SET, [[s.grpPriA], "x".repeat(2001), due, []])).toBe("homework_words");
+        expect(await hintFrom(SET, [[s.grpPriA], "x".repeat(2000), due, []])).toBe("no error");
+        expect(await hintFrom(SET, [[], "Read page 40", due, []])).toBe("homework_classes");
+        expect(await hintFrom(SET, [[s.grpPriA, s.grpPriA], "Read page 40", due, []])).toBe("homework_classes");
+        expect(await hintFrom(SET, [[empty], "Read page 40", due, []])).toBe("homework_no_children");
+        const [piece] = await set([s.grpPriA], "Read page 40", due);
+        expect(await hintFrom(CHANGE, [piece, " ", due, []])).toBe("homework_words");
+        expect(await hintFrom(CHANGE, [randomUUID(), "Read page 41", due, []])).toBe("homework_not_yours");
+      });
+    });
+
+    it("a child who left keeps the homework due in his last 30 days there, none due after it, until the 90th day after he left", async () => {
+      for (const [daysAgo, sees] of [[90, true], [91, false]] as const) {
+        await inTx(async (as) => {
+          const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} - $1::int)::text as d`, [n])).d;
+          await older(s.grpPriA, "Due 31 days before he left", await day(daysAgo + 31));
+          await older(s.grpPriA, "Due 30 days before he left", await day(daysAgo + 30));
+          await older(s.grpPriA, "Due on his last day", await day(daysAgo));
+          await older(s.grpPriA, "Due the day after he left", await day(daysAgo - 1));
+          await as(OFF);
+          await client.query("select withdraw_student($1, $2::date, 'Moving to Pune')", [s.stuPriA, await day(daysAgo)]);
+          await as(GPAR);
+          expect(bodies(await familyReads(s.stuPriA)), String(daysAgo)).toEqual(sees ? ["Due 30 days before he left", "Due on his last day"] : []);
+        });
+      }
+    });
+
+    it("a worksheet Mrs Rao adds opens for 4-A's families and the staff who read the piece, and for nobody else; the clock keeps it until 30 days after the piece is deleted", async () => {
+      await inTx(async (as) => {
+        const due = await openDay(2);
+        const sha = "a".repeat(64);
+        const arrived = async (uid: string, ext: string, type: string) => {
+          const id = randomUUID();
+          await as(null);
+          await client.query("insert into storage.objects (bucket_id, name, metadata) values ('workspace-files', $1, $2)", [
+            `${S1}/uploads/${uid}/${id}.${ext}`,
+            JSON.stringify({ size: 1000, mimetype: type }),
+          ]);
+          await as(uid);
+          await client.query("select record_upload($1, $2, $3, $4)", [S1, id, `sheet.${ext}`, sha]);
+          return id;
+        };
+        const pdf = await arrived(TPRI, "pdf", "application/pdf");
+        const photo = await arrived(TPRI, "jpg", "image/jpeg");
+        const word = await arrived(TPRI, "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        const hers = await arrived(TSEC, "pdf", "application/pdf");
+        await as(TPRI);
+        for (const files of [[word], [hers], [pdf, pdf], [randomUUID()]]) {
+          expect(await hintFrom(SET, [[s.grpPriA], "Fill the worksheet", due, files])).toBe("homework_file");
+        }
+        const [piece] = await set([s.grpPriA], "Fill the worksheet", due, [photo, pdf]);
+        const FILE = "select storage_path, content_type, original_name from homework_file($1, $2)";
+        await as(GPAR);
+        const files = (await familyReads(s.stuPriA))[0]!.files;
+        expect(files.map((f) => [f.name, f.type])).toEqual([["sheet.jpg", "image/jpeg"], ["sheet.pdf", "application/pdf"]]);
+        const sheet = files[1]!.id;
+        expect((await client.query(FILE, [sheet, s.stuPriA])).rows).toEqual([
+          { storage_path: `${S1}/uploads/${TPRI}/${pdf}.pdf`, content_type: "application/pdf", original_name: "sheet.pdf" },
+        ]);
+        expect((await client.query(FILE, [sheet, null])).rowCount).toBe(0);
+        for (const uid of [ADM, P1, OFF, TPRI]) {
+          await as(uid);
+          expect((await client.query(FILE, [sheet, null])).rowCount, uid).toBe(1);
+        }
+        for (const uid of [TSEC, GPAR2, GPAR3, P2]) {
+          await as(uid);
+          for (const child of [null, s.stuPriA, s.stuPriB]) expect((await client.query(FILE, [sheet, child])).rowCount, uid).toBe(0);
+        }
+        // Taking the photo off and keeping the worksheet marks the piece changed.
+        await as(TPRI);
+        expect(one(await client.query<{ changed: boolean }>(CHANGE, [piece, "Fill the worksheet", due, [pdf]])).changed).toBe(true);
+        await as(GPAR);
+        expect((await familyReads(s.stuPriA))[0]!.files.map((f) => f.name)).toEqual(["sheet.pdf"]);
+        expect((await client.query(FILE, [files[0]!.id, s.stuPriA])).rowCount).toBe(0);
+        await as(TPRI);
+        expect((await client.query("select file_id from homework_files")).rows).toEqual([{ file_id: pdf }]);
+        await client.query(DELETE, [piece]);
+        await as(null);
+        const claimed = async () => {
+          await client.query("savepoint clock");
+          await client.query("update files set uploaded_at = now() - interval '31 days' where id = any($1::uuid[])", [[pdf, photo]]);
+          const ids = (await client.query<{ file_id: string }>("select file_id from documents_claim_unused_uploads(500)")).rows.map((r) => r.file_id);
+          await client.query("rollback to savepoint clock");
+          return [pdf, photo].map((f) => ids.includes(f));
+        };
+        expect(await claimed()).toEqual([false, false]);
+        await client.query("update homework_files set removed_at = now() - interval '31 days' where homework_id = $1 and removed_at is not null", [piece]);
+        expect(await claimed()).toEqual([false, true]);
+        await client.query("update homework set deleted_at = now() - interval '31 days' where id = $1", [piece]);
+        expect(await claimed()).toEqual([true, true]);
+      });
+    });
+
+    it("the functions the screens call are for signed-in people only, and the ones behind them are no one's", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      const screens = [
+        "groups_i_set_homework()",
+        "set_homework(uuid[],text,date,uuid[])",
+        "change_homework(uuid,text,date,uuid[])",
+        "delete_homework(uuid)",
+        "parent_child_homework(uuid)",
+        "child_homework(uuid)",
+        "homework_file(uuid,uuid)",
+      ];
+      const behind = ["homework_due_day_open(uuid,date)", "homework_keep_files(uuid,uuid,uuid[])", "homework_to_change(uuid)", "homework_for_child(uuid,uuid)"];
+      for (const fn of [...screens, ...behind]) {
+        for (const role of ["anon", "authenticated", "service_role"]) {
+          expect(await can(role, fn), `${role} ${fn}`).toBe(role === "authenticated" && screens.includes(fn));
+        }
+      }
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

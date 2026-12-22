@@ -6683,6 +6683,132 @@ export type Database = {
           },
         ]
       }
+      homework: {
+        Row: {
+          body: string
+          changed_at: string | null
+          changed_by: string | null
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          due_on: string
+          id: string
+          school_id: string
+          session_id: string
+          set_by: string
+          teaching_group_id: string
+        }
+        Insert: {
+          body: string
+          changed_at?: string | null
+          changed_by?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          due_on: string
+          id?: string
+          school_id: string
+          session_id: string
+          set_by: string
+          teaching_group_id: string
+        }
+        Update: {
+          body?: string
+          changed_at?: string | null
+          changed_by?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          due_on?: string
+          id?: string
+          school_id?: string
+          session_id?: string
+          set_by?: string
+          teaching_group_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_changed_by_school_id_fkey"
+            columns: ["changed_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_deleted_by_school_id_fkey"
+            columns: ["deleted_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_set_by_school_id_fkey"
+            columns: ["set_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_teaching_group_id_session_id_school_id_fkey"
+            columns: ["teaching_group_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+        ]
+      }
+      homework_files: {
+        Row: {
+          added_at: string
+          file_id: string
+          homework_id: string
+          id: string
+          position: number
+          removed_at: string | null
+          school_id: string
+        }
+        Insert: {
+          added_at?: string
+          file_id: string
+          homework_id: string
+          id?: string
+          position: number
+          removed_at?: string | null
+          school_id: string
+        }
+        Update: {
+          added_at?: string
+          file_id?: string
+          homework_id?: string
+          id?: string
+          position?: number
+          removed_at?: string | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_files_homework_id_school_id_fkey"
+            columns: ["homework_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "homework"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       identity_claims: {
         Row: {
           claim_type: string
@@ -14077,6 +14203,10 @@ export type Database = {
         Args: { p_case: string; p_finding: string; p_from: string; p_table: string }
         Returns: boolean
       }
+      change_homework: {
+        Args: { p_body: string; p_due_on: string; p_files?: string[]; p_homework: string }
+        Returns: boolean
+      }
       change_layout_draft: {
         Args: { p_body: Json; p_layout: string; p_unplaced?: Json }
         Returns: undefined
@@ -14218,6 +14348,20 @@ export type Database = {
           notice_id: string
           notice_title: string
           original_name: string
+        }[]
+      }
+      child_homework: {
+        Args: { stu: string }
+        Returns: {
+          body: string
+          // Kept by hand as nullable: a piece never changed carries none.
+          changed_at: string | null
+          due_on: string
+          files: Json
+          homework_id: string
+          set_at: string
+          set_by_name: string
+          subject: string
         }[]
       }
       child_leave_i_record: { Args: { p_student: string; s: string }; Returns: boolean }
@@ -14481,6 +14625,7 @@ export type Database = {
         Returns: undefined
       }
       delete_document: { Args: { p_document: string }; Returns: undefined }
+      delete_homework: { Args: { p_homework: string }; Returns: undefined }
       delete_remark: { Args: { p_remark: string }; Returns: undefined }
       // Called only inside department_gives() (no grant to anyone); kept by
       // hand as nullable: a department that carries no access has no code.
@@ -15006,6 +15151,7 @@ export type Database = {
       groups_i_may_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_may_mark_among: { Args: { p_groups: string[] }; Returns: string[] }
       groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      groups_i_set_homework: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Nothing in TypeScript calls it: it exists so guardians_select_parent
       // can ask about student_guardians without two parent policies reading
@@ -15174,6 +15320,57 @@ export type Database = {
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       heads_department_today: { Args: { p_department: string; p_staff: string; s: string }; Returns: boolean }
       holds_ability: { Args: { p_code: string; s: string }; Returns: boolean }
+      homework_due_day_open: { Args: { p_day: string; p_group: string }; Returns: boolean }
+      homework_file: {
+        Args: { p_file: string; p_student?: string }
+        Returns: {
+          content_type: string
+          original_name: string
+          storage_path: string
+        }[]
+      }
+      // Called only inside parent_child_homework() and child_homework() (no grant to anyone).
+      homework_for_child: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          body: string
+          // Kept by hand as nullable: a piece never changed carries none.
+          changed_at: string | null
+          due_on: string
+          files: Json
+          homework_id: string
+          set_at: string
+          set_by_name: string
+          subject: string
+          teaching_group_id: string
+        }[]
+      }
+      // Called only inside set_homework() and change_homework() (no grant to anyone).
+      homework_keep_files: { Args: { p_files: string[]; p_homework: string; p_school: string }; Returns: boolean }
+      // Called only inside change_homework() and delete_homework() (no grant to anyone).
+      homework_to_change: {
+        Args: { p_homework: string }
+        Returns: {
+          body: string
+          changed_at: string | null
+          changed_by: string | null
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          due_on: string
+          id: string
+          school_id: string
+          session_id: string
+          set_by: string
+          teaching_group_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "homework"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -16088,6 +16285,20 @@ export type Database = {
       // school recorded the leave, and the taking back is empty until someone
       // takes it back; Postgres records no nullability for a RETURNS TABLE column.
       // Kept by hand as nullable: a leave told on its day may have no reason yet.
+      parent_child_homework: {
+        Args: { stu: string }
+        Returns: {
+          body: string
+          // Kept by hand as nullable: a piece never changed carries none.
+          changed_at: string | null
+          due_on: string
+          files: Json
+          homework_id: string
+          set_at: string
+          set_by_name: string
+          subject: string
+        }[]
+      }
       parent_child_leaves: {
         Args: { stu: string }
         Returns: {
@@ -17173,6 +17384,10 @@ export type Database = {
       set_group_children: { Args: { p_children: string[]; p_group_id: string }; Returns: Json }
       // Reachable only through the service-role client (Rahat's server records
       // JEV's level); a typed entry here is not a grant.
+      set_homework: {
+        Args: { p_body: string; p_due_on: string; p_files?: string[]; p_groups: string[] }
+        Returns: string[]
+      }
       set_leave_staff_days: {
         Args: {
           p_days: number | null
