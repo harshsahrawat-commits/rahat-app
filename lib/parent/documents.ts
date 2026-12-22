@@ -42,6 +42,8 @@ export type ChildDocumentRow = {
   replacedBy: string | null;
   /** A report card's term, by its name ("Term II"); null for any other document. */
   term: string | null;
+  /** False only for a fee certificate for income tax that counted a payment since returned or cancelled (docs/fees.md, part 9). */
+  stands: boolean;
 };
 
 /** A form the family signed for the child, once their signed copy is finished. */
@@ -77,6 +79,7 @@ export function toChildDocuments(rows: readonly DocumentsRpcRow[], signedRows: r
         replaces: r.replaces ?? null,
         replacedBy: r.replaced_by ?? null,
         term: r.term ?? null,
+        stands: r.stands !== false,
       })),
     ),
   };

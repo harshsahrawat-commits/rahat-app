@@ -8,15 +8,18 @@ import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
 import type { ChildLeave } from "@/lib/children-leave/leave";
+import type { ChildCollect } from "@/lib/early-collection/read";
 import type { ChildDetails } from "@/lib/parent/details";
 import type { Confirmation, DetailCheck } from "@/lib/parent/confirmation";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
+import { NO_ANSWER } from "@/components/app/save-form";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildFees } from "@/lib/parent/fees";
+import type { TaxYear } from "@/lib/fees/tax";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -284,7 +287,7 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
   }));
 }
 
-/** The parent has seen an item ("I know", or Clear), so it leaves their lists for good. */
+/** The parent cleared an item, so it leaves their lists for good. */
 export function clearListItem(schoolId: string, key: string): Promise<Loaded<null>> {
   return request("/api/parent/cleared", () => null, post({ schoolId, key }));
 }
@@ -407,7 +410,7 @@ export function keepSignaturePhoto(input: { schoolId: string; fileId: string; ty
   return request("/api/parent/signature", () => null, post(input));
 }
 
-/** Done, or "I know": the notice leaves the family's lists, for every child it reached. */
+/** Done: the notice leaves the family's lists, for every child it reached. */
 export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/done`, () => null, post({}));
 }
@@ -617,6 +620,48 @@ export function takeBackChildLeave(studentId: string, leaveId: string, backOn: s
   );
 }
 
+// ── Early collection: who may collect the child at reception (docs/early-collection.md) ──
+
+/** A parent this sign-in may name as the one changing the list. */
+export type CollectSpeaker = { id: string; name: string; relation: string | null };
+
+/** Early collection on the family's page: null `collect` while the school's rule gives the family nothing to read. */
+export type FamilyCollect = { today: string; signedIn: string; schoolId: string; collect: ChildCollect | null; speakers: CollectSpeaker[] };
+
+export function fetchChildCollect(studentId: string): Promise<Loaded<FamilyCollect>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/early-collection`, (b) => ({
+    today: String(b.today ?? ""),
+    signedIn: String(b.signedIn ?? ""),
+    schoolId: String(b.schoolId ?? ""),
+    collect: (b.collect ?? null) as ChildCollect | null,
+    speakers: Array.isArray(b.speakers) ? (b.speakers as CollectSpeaker[]) : [],
+  }));
+}
+
+/**
+ * What a change of the list answers: the child's early collection now (null: saved, read again by reloading), or the
+ * refusal and what it is about, with the list as it now stands when it changed since the page read it (#1631).
+ */
+export type CollectChanged = { ok: true; collect: ChildCollect | null } | { ok: false; error: string; field: string | null; present?: ChildCollect };
+
+/** At a school where the family keeps the list, a parent adds a person who may collect the child, or takes one off. */
+export async function changeChildCollect(
+  studentId: string,
+  change: { kind: "add"; who: string; name: string; relation: string; phone: string } | { kind: "remove"; who: string; personId: string },
+): Promise<CollectChanged> {
+  try {
+    const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/early-collection`, { ...post(change), cache: "no-store", credentials: "same-origin" });
+    const answer = (await response.json()) as Envelope;
+    if (answer?.ok === true) return { ok: true, collect: (answer.collect ?? null) as ChildCollect | null };
+    const refused = { ok: false as const, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+    return answer?.present && typeof answer.present === "object" ? { ...refused, present: answer.present as ChildCollect } : refused;
+  } catch (e) {
+    console.error("[parent] changing the early collection list failed:", e);
+    // No answer at all: the change may have been saved, so the words say to look before trying again (a second Add lists the person twice).
+    return { ok: false, error: NO_ANSWER, field: null };
+  }
+}
+
 // ── Leaving the school: the family's notice that the child is leaving (docs/leaving-plan.md, Part 1) ──
 
 /** A notice the family gave, as the school holds it. */
@@ -723,4 +768,17 @@ export function sendPaid(
   paid: { way: "upi" | "bank_transfer"; reference: string; paidOn: string; months: string[]; amount: string },
 ): Promise<Loaded<{ note: string }>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/claim`, (b) => ({ note: String(b.note ?? "") }), post(paid));
+}
+
+/** The child's years for the fee certificate for income tax, the newest first (docs/fees.md, part 9); none when the school takes fees at the office. */
+export function fetchTaxYears(studentId: string): Promise<Loaded<{ today: string; years: TaxYear[] }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/tax`, (b) => ({
+    today: typeof b.today === "string" ? b.today : "",
+    years: Array.isArray(b.years) ? (b.years as TaxYear[]) : [],
+  }));
+}
+
+/** Makes the certificate for one year, or gives the one that is still right. Printing takes a few seconds. */
+export function getTaxCertificate(studentId: string, year: number): Promise<Loaded<{ number: string }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/tax`, (b) => ({ number: String(b.number ?? "") }), post({ year }));
 }
