@@ -33,7 +33,7 @@ describe("the fee pages", () => {
   }
 
   it("every save opens the saved page as a full page load, so it shows without a reload", () => {
-    for (const file of ["fees-plan.ts", "fees-child.ts"]) {
+    for (const file of ["fees-plan.ts", "fees-child.ts", "fees-tax.ts"]) {
       const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", file), "utf8"));
       // No action sends the browser back itself (Next.js #252 leaves the page unredrawn);
       // each answers with an address that is new on every save.
@@ -53,6 +53,26 @@ describe("the fee pages", () => {
     expect(page).toMatch(/const child = onlyThisPlan\(found, plan\);/);
     // Nothing on the page reads the unfiltered rows.
     expect(page).not.toMatch(/found\.(choices|concessions)/);
+  });
+
+  // Accounts' side of the yearly fee certificate for income tax (docs/fees.md, part 9).
+  it("the Fee plan: in April, before the new session or its plan is set up, Mr Arun can still mark last session's heads for income tax", () => {
+    const page = src(pages["the Fee plan"]);
+    // Drawn after the parts that need a current session and its plan, not inside them.
+    expect(page).toMatch(/<Concessions school=\{school\} plan=\{plan\} \/>\s*<\/>\s*\)\}\s*<IncomeTax school=\{school\} sessions=\{taxHeads\} [^\n]*\/>\s*<\/div>/);
+  });
+
+  it("the Fee plan: each fee sends what the page showed beside the answer, so Mr Arun's Save on an older page never undoes a colleague's Not counted (#1653)", () => {
+    const page = src(pages["the Fee plan"]);
+    // What was shown and the radio that shows it name the same head and say yes and no the same way round (markFeesForTax() compares them).
+    expect(page).toMatch(/<input type="hidden" name=\{`was-\$\{h\.id\}`\} value=\{h\.counts === null \? "" : h\.counts \? "yes" : "no"\} \/>/);
+    expect(page).toMatch(/<input type="radio" name=\{`head-\$\{h\.id\}`\} value=\{value\} defaultChecked=\{h\.counts === \(value === "yes"\)\}/);
+  });
+
+  it("a child who left the school two years ago: Mr Arun, who keeps fees, still reaches the child's fees page, from the child's record", () => {
+    const record = src(path.join("..", "students", "[studentId]", "page.tsx"));
+    expect(record).toMatch(/keepsFeesAt\(actor\)/);
+    expect(record).toMatch(/\{keepsFees \? \((?:(?!\) : null\})[\s\S])*?href=\{`\/\$\{school\}\/fees\/children\/\$\{studentId\}`\}/);
   });
 
   it("Online payments: the account box takes an 18-digit number pasted in groups of four, spaces and all", () => {

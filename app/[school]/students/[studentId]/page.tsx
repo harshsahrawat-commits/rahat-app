@@ -42,12 +42,13 @@ import ChildConversations from "./ChildConversations";
 import Leaving from "./Leaving";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
+import { keepsFeesAt } from "@/lib/fees/reads";
 import EnteredInError from "./EnteredInError";
 import ChildLeaves from "./ChildLeaves";
 import ChildEarlyCollection from "./ChildEarlyCollection";
 import { readChildCollect } from "@/lib/early-collection/read";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
-import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines, moveCopy } from "./copy";
+import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines, FEES_LINK_COPY, moveCopy } from "./copy";
 import MoveSection from "./MoveSection";
 import PlannedMove from "./PlannedMove";
 import { calledOffReason, readSectionMove } from "@/lib/school/section-move";
@@ -146,6 +147,12 @@ export const metadata = { title: "Student — Rahat" };
  * which still wait, and from the last day takes "UDISE+ done"
  * (TransferPackage.tsx, L8b).
  *
+ * Fees: whoever keeps fees and the admin open the child's fees page from
+ * here. The Fees pages list only the children in a Section today, so this is
+ * the way to a child who left, whose family asks for the yearly fee
+ * certificate for income tax after their own 90 days are over
+ * (docs/fees.md, part 9).
+ *
  * Moving to another Section (docs/build-plan.md, 4.1): whoever places
  * children in the child's Section and another of the Class this school year
  * (the Section allotment teacher for the Class, or the admin; never the
@@ -216,7 +223,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, childCollect] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -246,6 +253,7 @@ export default async function StudentRecordPage({
     readMayRecordLeave(supabase, { schoolId, studentId }).then(readData),
     // And whether the child is the person's own: a parent's telling is saved as the family's, from this page too.
     supabase.rpc("is_guardian_of", { s: schoolId, stu: studentId }).then(readData),
+    keepsFeesAt(actor),
     // Early collection: the school's rule, the child's list and his collections, for whoever reads them (docs/early-collection.md).
     readChildCollect(supabase, { schoolId, studentId }).then(readData),
   ]);
@@ -607,6 +615,16 @@ export default async function StudentRecordPage({
               ids={{ apaar: childIds.apaar_id, pen: childIds.pen }}
               canChange={canChange && !takenBack}
             />
+          ) : null}
+          {keepsFees ? (
+            <div>
+              <dt className="text-muted text-[15px]">{FEES_LINK_COPY.label}</dt>
+              <dd className="mt-0.5 text-[18px]">
+                <a href={`/${school}/fees/children/${studentId}`} aria-label={FEES_LINK_COPY.aria(first)} className="text-primary underline underline-offset-4 decoration-primary/40 hover:decoration-primary">
+                  {FEES_LINK_COPY.open}
+                </a>
+              </dd>
+            </div>
           ) : null}
         </dl>
 
