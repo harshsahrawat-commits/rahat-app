@@ -200,10 +200,11 @@ const CLOSE_TOGETHER = 0.25;
 
 type Place = { heard: string; written: string; from: number; to: number };
 
-/** What a Section's letter or a grade is said after: "Section B", "Group C", "an A", "from B to C". */
-const LETTER_AFTER = new Set(["section", "sec", "class", "std", "standard", "grade", "group", "team", "set", "batch", "house", "block", "wing", "part", "option", "level", "a", "an", "from"]);
-/** A Class as it is written in capitals: "VI", "LKG". */
-const CLASS_NUMBER = /^(?:[IVX]+|[LUN]?KG)$/;
+/** What a Section's letter or a grade is said after: "Section B", "Group C", "an A". */
+const LETTER_AFTER = new Set(["section", "sec", "class", "std", "standard", "grade", "group", "team", "set", "batch", "house", "block", "wing", "part", "option", "level", "a", "an"]);
+/** A Class as it is written in capitals: "VI", "LKG". One letter is a Class only after the word: "Class V B", and not "V S Kumar". */
+const CLASS_NUMBER = /^(?:[IVX]{2,}|[LUN]?KG|NUR|PREP|PP)$/;
+const CLASS_WORD = /^(?:class|std|standard|grade)$/i;
 
 /**
  * Whether a capital letter by itself is somebody's initial ("S Kumar", "Raj A. Kumar", "Swavik B"), and not a Section or
@@ -219,15 +220,20 @@ function initialAt(text: string, ts: Token[], k: number): boolean {
   if (/\p{N}/u.test(gap)) return false;
   const beside = before !== undefined && /^(?:[^\S\n]+|-)$/.test(gap);
   const said = beside ? before.base.toLowerCase() : "";
-  if (beside && (CLASS_NUMBER.test(before.base) || LETTER_AFTER.has(said))) return false;
+  const word = (n: number) => ts[n]?.base.toLowerCase() ?? "";
+  if (beside && (CLASS_NUMBER.test(before.base) || (/^[VX]$/.test(before.base) && CLASS_WORD.test(word(k - 2))) || LETTER_AFTER.has(said))) return false;
   // A grade ends what is said of it: "Aarav got B. Swavik got more." With a name straight after, it is an initial: "We got B Kumar".
-  const graded = /^(?:got|gets?)$/.test(said) || (said === "to" && ts[k - 3]?.base.toLowerCase() === "from");
-  if (graded && /^[A-F]$/.test(letter) && !/^[^\S\n]+$/.test(next)) return false;
+  const graded =
+    /^(?:got|gets?|scored|scores|earned|secured|received)$/.test(said) ||
+    (said === "is" && /^(?:grade|mark|result)$/.test(word(k - 2))) ||
+    (said === "to" && (word(k - 3) === "from" || /^(?:improved|moved|rose|went|up|down|back|dropped|slipped|fell)$/.test(word(k - 2))));
+  if (graded && /^[A-FO]$/.test(letter) && !/^[^\S\n]+$/.test(next)) return false;
   return letter !== "A" || /^\.[^\S\n]*$/.test(next) || (beside && capitalised(before.base) && !noName(before.base));
 }
 
-/** A grown-up's post or title before the name ("Director Kumar", "Mr. Kumar"), or what a child calls them after it ("Kumar Sir"). */
-const POST = new Set("mr mrs ms miss dr prof professor doctor incharge sir madam ma'am mam director principal headmaster headmistress coach trainer teacher librarian instructor chairman chairperson inspector minister guest counsellor coordinator supervisor warden nurse officer uncle aunty".split(" "));
+/** A grown-up's title or post before the name ("Mr. Kumar", "Director Kumar"), or what a child calls them after it ("Kumar Sir"). */
+const TITLE = /^(?:mr|mrs|ms|dr|prof)$/;
+const POST = new Set("miss professor doctor incharge sir madam ma'am mam director principal headmaster headmistress coach trainer teacher librarian instructor chairman chairperson inspector minister guest counsellor coordinator supervisor warden nurse officer uncle aunty".split(" "));
 const CALLED = new Set("sir madam ma'am mam miss teacher uncle aunty".split(" "));
 /** What is named after somebody: "the Raj Kumar trophy". */
 const NAMED_AFTER = new Set("trophy cup shield award prize medal memorial scholarship tournament hall auditorium stadium ground road library".split(" "));
@@ -237,12 +243,15 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   const word = ts[at]!.base;
   const runs = partsOf(child);
   const between = (k: number) => (ts[k] && ts[k + 1] ? text.slice(ts[k]!.start + ts[k]!.base.length, ts[k + 1]!.start) : null);
-  // A rarer everyday word may be a piece of the name, but not its first in small letters: "Add wait", and not "the party Ban gave".
-  const maybePiece = (t: Token, n: number) => t.base.length > 1 && !allCapitals(t.base) && !ownWord(t.base) && (n > at || capitalised(t.base) || !ordinary(t.base));
-  // And one that people are called too, when the two are the name letter for letter: "Gur Meet", "Har meet", "San Jay".
+  const wordAt = (n: number) => ts[n]?.base.toLowerCase() ?? "";
+  // A rarer everyday word may be a piece of the name ("Tree Bhuvan", "Add wait"), but not in "At the party Ban sang".
+  const maybePiece = (n: number) => !ownWord(ts[n]!.base) && (capitalised(ts[n]!.base) || !ordinary(ts[n]!.base) || !/^(?:the|an?|his|her|our|their|my|your|this|that|every|each)$/.test(wordAt(n - 1)));
+  // An event, by the capitals: the "Day" of "On Sports Day", the "Gala" of "At Swimming Gala", and not of "Today Day Anand".
+  const event = (n: number) => n > 1 && between(n - 1) === " " && capitalised(ts[n - 1]!.base) && noName(ts[n - 1]!.base) && wordAt(n - 1) !== "day";
+  // And any everyday word, when the pieces are the name letter for letter: "Gur Meet", "Har meet", "Sat Vik".
   const spelt = (from: number, to: number) => {
     const heard = ts.slice(from, to + 1).map((t) => t.base).join("").toLowerCase();
-    return capitalised(ts[from]!.base) && runs.some((r) => r.toLowerCase() === heard);
+    return capitalised(ts[from]!.base) && !(wordAt(from) === "day" && event(from)) && runs.some((r) => r.toLowerCase() === heard);
   };
   const maybeName = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !noName(t.base);
   const alone = Math.min(...runs.map((r) => apart(nameKey(word), nameKey(r))));
@@ -253,7 +262,7 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
       const to = from + size - 1;
       const gaps = ts.slice(from, to).map((_, n) => between(from + n));
       const beside = ts.slice(from, to + 1).filter((_, n) => from + n !== at);
-      const goes = ts.slice(from, to + 1).every((t, n) => from + n === at || maybePiece(t, from + n) || (ALSO_NAMES.has(t.base.toLowerCase()) && spelt(from, to)));
+      const goes = ts.slice(from, to + 1).every((t, n) => from + n === at || (t.base.length > 1 && !allCapitals(t.base) && (maybePiece(from + n) || spelt(from, to))));
       if (!gaps.every((g) => g === " " || g === "-") || !goes) continue;
       const small = beside.some((t) => !capitalised(t.base)) && gaps.includes(" ");
       const heard = text.slice(ts[from]!.start, ts[to]!.start + ts[to]!.base.length);
@@ -271,27 +280,26 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   const own = new Set(tokens(child).map((t) => t.base));
   const half = (gap: number, k: number) => {
     const t = ts[k];
-    const first = k === gap;
     if (!t) return false;
+    const first = k === gap;
     const w = t.base.toLowerCase().replace("’", "'");
-    if (first && POST.has(w) && t.base !== "miss" && (/^(?:mr|mrs|ms|dr|prof)$/.test(w) ? /^\.?[^\S\n]+$/ : /^[^\S\n]+$/).test(between(gap)!)) return true;
-    if (!first && CALLED.has(w) && t.base !== "miss" && /^[^\S\n]+$/.test(between(gap)!)) return true;
+    const straight = /^[^\S\n]+$/.test(between(gap)!);
+    if (first && TITLE.test(w) && /^\.?[^\S\n]+$/.test(between(gap)!)) return true;
+    // In small letters only "our director Kumar"; "as Librarian Swavik" and "his uncle Swavik" may well be the child.
+    if (first && POST.has(w) && straight && wordAt(k - 1) !== "as" && (capitalised(t.base) || /^(?:our|the)$/.test(wordAt(k - 1)))) return true;
+    if (!first && CALLED.has(w) && straight && t.base !== "miss") return true;
     if (!capitalised(t.base)) return false;
     const initial = initialAt(text, ts, k);
     if (between(gap) === "-") return initial || maybeName(t);
     if (own.has(t.base)) return false;
-    // "At the Zoo Swavik": what "the" stands before is no person, but for "the Raj Kumar trophy". Nor is a word people
-    // are only sometimes called after "in", or at the end of an event's name: "In Tamil", "In the Swimming Gala".
-    const after = (word: string, n: number) => ts[n]?.base.toLowerCase() === word && between(n) === " ";
-    if (first && !NAMED_AFTER.has(ts[best!.to + 1]?.base.toLowerCase() ?? "")) {
-      if (after("the", k - 1) || (ALSO_NAMES.has(w) && after("in", k - 1))) return false;
-      let n = k - 1;
-      while (n >= 0 && between(n) === " " && capitalised(ts[n]!.base) && noName(ts[n]!.base) && ts[n]!.base !== "The") n -= 1;
-      if (/^(?:gala|summit)$/.test(w) && after("the", n)) return false;
-    }
-    // The full stop of an initial stands before the name, and one after the name ends the sentence.
-    if (initial) return (first ? /^\.?[^\S\n]*$/ : /^[^\S\n]+$/).test(between(gap)!);
-    return (maybeName(t) || (!first && /ing$/i.test(w) && !ordinary(w))) && /^[^\S\n]+$/.test(between(gap)!);
+    // "At the Zoo Swavik": what "the" stands before is no person, but for "the Raj Kumar trophy".
+    if (first && wordAt(k - 1) === "the" && between(k - 1) === " " && !NAMED_AFTER.has(wordAt(best!.to + 1))) return false;
+    if (w === "gala" && event(k)) return false;
+    // Tamil is the subject after a word such as "in", and where nothing of a name can follow: "I teach Swavik Tamil and Hindi".
+    if (w === "tamil" && (first ? /^(?:in|for|during|after|before|of|and|at|to|from)$/.test(wordAt(k - 1)) : between(k) !== " " || wordAt(k + 1) === "and")) return false;
+    // The full stop of an initial stands before the name ("S. Kumar"), or with no space ("Kumar.S"): otherwise it ends the sentence.
+    if (initial) return (first ? /^\.?[^\S\n]*$/ : /^(?:\.|[^\S\n]+)$/).test(between(gap)!);
+    return (maybeName(t) || (!first && /ing$/i.test(w) && !ordinary(w))) && straight;
   };
   return half(best.from - 1, best.from - 1) || half(best.to, best.to + 1) ? null : best;
 }

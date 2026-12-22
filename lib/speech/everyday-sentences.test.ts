@@ -26,6 +26,11 @@ const BEFORE_A_NAME = [
   "Today we praised Swavik. S Kumar helped him.", "We clapped for Swavik. A. Kumar helped him.",
   // A word people are called too, where it is an event, a place or a subject.
   "In Tamil Swavik reads well.", "At the Gala Swavik sang.", "The Swimming Gala Swavik won was his first.", "In Skating Swavik won.", "In Clay Modelling Swavik shines.",
+  "During Tamil Swavik was quiet.", "For Tamil Swavik needs help.", "I teach Swavik Tamil and Hindi.", "At Swimming Gala Swavik won.",
+  // The end of a sentence about a grade, and a Section after a pre-primary Class.
+  "Aarav scored A. Swavik got more.", "Aarav's grade is A. Swavik did well.", "Aarav improved to A. Swavik stayed.", "Aarav got O. Swavik got more.", "In NUR B Swavik leads.", "In PREP B Swavik leads.", "In Class V B Swavik leads.",
+  // A child's own post, and a relative.
+  "As class librarian Swavik keeps the books tidy.", "As coordinator Swavik did well.", "As Librarian Swavik did well.", "With his uncle Swavik went to the zoo.",
   "We miss Swavik in class.", "We saw Swavik miss the catch.",
   // The first word of a sentence, a line or what follows a colon.
   "Watching Swavik dance was a joy.", "Strengths:\nWatching Swavik dance was a joy.", "Strengths: Watching Swavik dance was a joy.", "Homework:\nSwavik forgot his book.", "Sits beside Raj\nSwavik is kind.",
@@ -92,6 +97,7 @@ describe("everyday sentences around a misheard name", () => {
   it.each([
     // An initial, A too, also after "got" and after a subject in capitals.
     "A. Kumar sang.", "Raj A. Kumar sang.", "Raj A Kumar sang.", "Kumar A sang.", "Kumar A. Rao sang.", "Kumar A Rao sang.", "We met A. Kumar.", "We got S Kumar to help.", "We got B Kumar to help.", "We got S. Kumar to help.", "In EVS S Kumar did well.",
+    "We got a letter from S Kumar.", "This is from K. Kumar.", "His helper is B. Kumar.", "V S Kumar sang.", "Today X B Kumar sang.", "Kumar.S sang.", "In Bharat Kumar's class he sang.", "In Kashmir Kumar's class he sang.",
     // A thing named after a person.
     "She won the Raj Kumar trophy.", "He got the Raj Kumar Memorial Cup.", "We sat in the Raj Kumar hall.",
     // A grown-up, by the post or the way of speaking to them.

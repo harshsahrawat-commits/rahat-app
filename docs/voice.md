@@ -346,19 +346,20 @@ named, nor the bar.
 the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. The most everyday words
 (`everyday-words.ts` and `COMMON_WORDS`), a Class number, a number and a verb after the name stay, so "We met Ali"
 keeps its "met" when Mitali was meant; a rarer one (`MORE_COMMON_WORDS`) goes when it is part of the name as heard
-("Tree Bhuvan" for Tribhuvan), and one that people are called too (`ALSO_NAMES`) when the two are the name letter for
-letter ("Gur Meet"). Each place the word stands in the box is worked out by itself, and one tap changes the places
-where the change is the same (`putName`): in "Subha sang. Subha Shree danced." the first tap writes Subhashree in the
-first sentence, and Rahat then asks about the second.
+("Tree Bhuvan" for Tribhuvan), and any of them when the pieces are the name letter for letter ("Gur Meet", "Sat Vik").
+Each place the word stands in the box is worked out by itself, and one tap changes the places where the change is the
+same (`putName`): in "Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and
+Rahat then asks about the second.
 
 **Where it offers nothing**, because the name is somebody else's or half of one would be left standing. Another
 capitalised word beside it that is not the child's ("Raj Kumar" when Rajan Verma was meant), also in "the Raj Kumar
 trophy"; an initial ("S Kumar", "Raj A. Kumar", "We got B Kumar to help", and not the Section in "Class VI-B" or the
 grade in "got a B"); a grown-up's post or title before it, or what children call them after it ("Director Kumar", "Mr.
-Kumar", "Kumar Sir"). A capitalised word counts as a name unless it is known for an everyday word: one on any of those
-lists that nobody is called ("Annual Day", "Watching", but not "Bharat"), one with an English ending ("Shifted",
-"Musically"), or one after "the" ("the Gurudwara"). A word Rahat does not know costs the offer there, never a wrong
-name; it is then added to `MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`.
+Kumar", "Kumar Sir", and not "as Librarian Swavik", who may well be the child). A capitalised word counts as a name
+unless it is known for an everyday word: one on any of those lists that nobody is called ("Annual Day", "Watching",
+but not "Bharat"), one with an English ending ("Shifted", "Musically"), or one after "the" ("the Gurudwara"). A word
+Rahat does not know costs the offer there, never a wrong name; it is then added to `MORE_COMMON_WORDS`, with its
+sentence in `everyday-sentences.test.ts`.
 
 **What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
 name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
