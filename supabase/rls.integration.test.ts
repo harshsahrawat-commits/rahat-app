@@ -7380,7 +7380,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
-      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, forms signed on paper, fee payments and a family's I've paid, requests, houses and clubs, and the application that admitted them refuse the delete; nothing else holds it", async () => {
+      it("a child's places, admissions, subjects, marks, attendance, parent links, notices, remarks, notes on record and who was told of them, pattern lines told to the family, issued documents, forms signed on paper, fee payments and a family's I've paid, requests, houses and clubs, the family's choice of clubs, and the application that admitted them refuse the delete; nothing else holds it", async () => {
         const fks = await client.query<{ tbl: string; action: string }>(
           `select conrelid::regclass::text as tbl, confdeltype::text as action
              from pg_constraint
@@ -7397,6 +7397,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "certificate_requests",
           // A family's notice that the child is leaving (20261130120000).
           "child_leaving_notices",
+          // A family's choice of clubs for the child, and the club the child was given (20261223230000).
+          "club_choice_answers",
+          "club_choice_places",
           "enrollments",
           // A family's "I've paid" for the child (20261222120000).
           "fee_pay_claims",
@@ -66110,6 +66113,813 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+
+    // The owner, 22 December 2026 (09:44Z): "every year the school gives each child an option. But also they gave them
+    // like three options." "The parents should be shown, what the club is, and what the student will learn in the club.
+    // And then the parent can confirm the top three priorities of the clubs through their app." "If the schools introduce
+    // new clubs in a year, then the parents should be aware of them as well." "All the clubs might not be able to fulfill
+    // each student's first priority or even the second priority."
+    describe("the families' yearly choice of clubs (20261223230000)", () => {
+      const ASK = "select ask_club_choices($1, $2::uuid[], $3::date) as id";
+      const ASK_WAY = "select ask_club_choices($1, $2::uuid[], $3::date, $4, $5) as id";
+      const MOVE = "select move_club_round($1, $2::date)";
+      const STOP = "select stop_club_round($1)";
+      const DRAW = "select draw_club_round($1) as made";
+      const CHOOSE = "select choose_clubs($1, $2, $3::uuid[])";
+      const PLACE = "select place_club_children($1, $2::jsonb)";
+      const DETAILS = "select save_club_details($1, $2, $3, $4, $5::uuid[])";
+      type Clubs = { chess: string; robotics: string; music: string; aero: string };
+
+      const about = (club: string, name: string, places: number | null = null, classes: string[] = []) =>
+        client.query(DETAILS, [club, `${name}, for children who like it`, `What ${name} teaches`, places, classes]);
+      const ask = async (clubs: string[], lastDay: string) => insId(ASK, [S1, clubs, lastDay]);
+      /** Signed in as the admin: the Chess Club (Mrs Sharma), Robotics, Music and Aeromodelling, each with its lines. */
+      async function clubsOf(as: (uid: string | null) => Promise<void>): Promise<Clubs> {
+        const { chess } = await world(as);
+        const c = { chess, robotics: await makeGroup("club", "Robotics"), music: await makeGroup("club", "Music"), aero: await makeGroup("club", "Aeromodelling") };
+        await about(c.chess, "Chess Club");
+        await about(c.robotics, "Robotics");
+        await about(c.music, "Music");
+        await about(c.aero, "Aeromodelling");
+        return c;
+      }
+      /** The last day of a round went by yesterday. */
+      const lastDayOver = async (as: (uid: string | null) => Promise<void>, round: string) => {
+        await as(null);
+        await client.query(`update club_choice_rounds set last_day = ${TODAY} - 1 where id = $1`, [round]);
+        await as(ADM);
+      };
+      /** The last day went by yesterday, and the admin made the draw. */
+      const drawAfter = async (as: (uid: string | null) => Promise<void>, round: string) => {
+        await lastDayOver(as, round);
+        await client.query(DRAW, [round]);
+      };
+      type Offered = { name: string; choice: number | null; is_new: boolean; answered: boolean };
+      /** What the family's page is given for a child, as whoever is signed in. */
+      const offeredTo = async (student: string) =>
+        (await client.query<Offered>("select name, choice, is_new, answered from parent_club_choices($1)", [student])).rows;
+      type Child = { student_id: string; offered: string[]; clubs: string[] | null; answered: boolean; now_in: string[]; placed: boolean; place: string | null; choice: number | null; chosen_by_name: string | null; turn: number | null };
+      /** The admin's list of a round, by child. */
+      const listOf = async (round: string) =>
+        new Map((await client.query<Child>("select * from club_round_children($1)", [round])).rows.map((r) => [r.student_id, r]));
+      const clubsNow = async (student: string) => (await placesOf(student)).filter((p) => p.valid_to === null).map((p) => p.name);
+      const news = async (student: string) => (await client.query<{ name: string | null; choice: number | null }>("select name, choice from parent_club_places($1)", [student])).rows;
+
+      it("the admin asks the families until next week; Aarav's mother sees each club with what it is, what he will learn, when it meets and who is in charge, and no other parent, teacher or admin sees his page", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await client.query("update student_groups set note = 'Fridays, last period' where id = $1", [c.chess]);
+          const round = await ask([c.chess, c.robotics, c.music, c.aero], await day(7));
+          const sharma = one(await client.query<{ n: string }>("select full_name as n from staff where id = $1", [await staffOf(TPRI)])).n;
+          await as(GPAR);
+          const rows = (await client.query("select round_id, last_day::text, group_id, name, note, about, learns, in_charge, is_new, choice, answered from parent_club_choices($1)", [s.stuPriA])).rows;
+          expect(rows.map((r) => r.name)).toEqual(["Aeromodelling", "Chess Club", "Music", "Robotics"]);
+          expect(rows[1]).toEqual({
+            round_id: round,
+            last_day: await day(7),
+            group_id: c.chess,
+            name: "Chess Club",
+            note: "Fridays, last period",
+            about: "Chess Club, for children who like it",
+            learns: "What Chess Club teaches",
+            in_charge: [sharma],
+            is_new: false,
+            choice: null,
+            answered: false,
+          });
+          for (const uid of [GPAR2, GPAR3, TPRI, P1, ADM, P2]) {
+            await as(uid);
+            expect(await offeredTo(s.stuPriA), uid).toEqual([]);
+          }
+        });
+      });
+
+      it("Aarav's mother gives Robotics, Music and Aeromodelling as first, second and third choice, changes her mind before the last day is over, and the admin reads the latest with her name", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess, c.robotics, c.music, c.aero], await day(0));
+          await as(null);
+          const mother = one(await client.query<{ n: string }>("select full_name as n from guardians where id = $1", [s.gdnS1])).n;
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]]);
+          expect((await offeredTo(s.stuPriA)).map((o) => [o.name, o.choice, o.answered])).toEqual([["Aeromodelling", 3, true], ["Chess Club", null, true], ["Music", 2, true], ["Robotics", 1, true]]);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.music, c.robotics, c.chess]]);
+          expect((await offeredTo(s.stuPriA)).map((o) => o.choice)).toEqual([null, 3, 1, 2]);
+          await as(ADM);
+          const list = await listOf(round);
+          expect(list.get(s.stuPriA)).toMatchObject({ clubs: [c.music, c.robotics, c.chess], chosen_by_name: mother, now_in: [], placed: false });
+          expect(list.get(s.stuPriB)).toMatchObject({ clubs: null, chosen_by_name: null });
+          // The last day is today: no place is given before it is over.
+          expect(await hintFrom(PLACE, [round, "[]"])).toBe("club_round_early");
+          // Both answers stay on record.
+          await as(null);
+          expect((await client.query("select 1 from club_choice_answers where round_id = $1 and student_id = $2", [round, s.stuPriA])).rowCount).toBe(2);
+        });
+      });
+
+      it("the same answer sent twice is kept once", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.robotics, c.music, c.aero], await day(3));
+          await as(GPAR);
+          for (let i = 0; i < 2; i += 1) await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]]);
+          await as(null);
+          expect((await client.query("select 1 from club_choice_answers where round_id = $1", [round])).rowCount).toBe(1);
+        });
+      });
+
+      it("three different clubs on offer, or as many as there are when fewer; the same one twice, two of four, or one not on offer is refused; a family may say no club this time", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess, c.robotics, c.music], await day(3));
+          await as(GPAR);
+          for (const picks of [[c.chess, c.chess, c.music], [c.chess, c.robotics], [c.chess, c.robotics, c.aero], [c.chess, c.robotics, c.music, c.aero], [c.chess, c.robotics, null], null]) {
+            expect(await hintFrom(CHOOSE, [round, s.stuPriA, picks]), JSON.stringify(picks)).toBe("club_choices_pick");
+          }
+          expect(await attempt(CHOOSE, [round, s.stuPriA, []])).toBeNull();
+          expect((await offeredTo(s.stuPriA)).map((o) => [o.choice, o.answered])).toEqual([[null, true], [null, true], [null, true]]);
+          await as(ADM);
+          expect((await listOf(round)).get(s.stuPriA)?.clubs).toEqual([]);
+          await client.query(STOP, [round]);
+          const two = await ask([c.chess, c.aero], await day(3));
+          await as(GPAR);
+          expect(await attempt(CHOOSE, [two, s.stuPriA, [c.aero, c.chess]])).toBeNull();
+        });
+      });
+
+      it("a club for Class VII only is not offered to Aarav of 3-A, and is to Kabir of 7-A; made for every Class again, it is offered to both", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await about(c.robotics, "Robotics", 20, [s.lvl7]);
+          const round = await ask([c.chess, c.robotics, c.music, c.aero], await day(3));
+          let list = await listOf(round);
+          expect(list.get(s.stuPriA)?.offered).toEqual([c.aero, c.chess, c.music]);
+          expect(list.get(s.stuSec)?.offered).toEqual([c.aero, c.chess, c.music, c.robotics]);
+          await as(GPAR);
+          expect((await offeredTo(s.stuPriA)).map((o) => o.name)).toEqual(["Aeromodelling", "Chess Club", "Music"]);
+          expect(await hintFrom(CHOOSE, [round, s.stuPriA, [c.robotics, c.chess, c.music]])).toBe("club_choices_pick");
+          await as(ADM);
+          await about(c.robotics, "Robotics", 20);
+          list = await listOf(round);
+          expect(list.get(s.stuPriA)?.offered).toEqual([c.aero, c.chess, c.music, c.robotics]);
+        });
+      });
+
+      it("a Class deleted from set-up never opens its club to the whole school", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const nine = await insId("insert into class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class IX', '9', 90, 9) returning id", [S1]);
+          await about(c.robotics, "Robotics", null, [nine]);
+          await client.query("delete from class_levels where id = $1", [nine]);
+          const round = await ask([c.chess, c.robotics], await day(3));
+          expect((await listOf(round)).get(s.stuPriA)?.offered).toEqual([c.chess]);
+        });
+      });
+
+      it("families are asked only about a running club that says what it is and what children learn, until today or a later day, and one choice at a time", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const quiz = await makeGroup("club", "Quiz Club");
+          const football = await insId("select id from student_groups where school_id = $1 and name = 'Football'", [S1]);
+          const asked = async (clubs: (string | null)[] | null, on: string | null) => hintFrom(ASK, [S1, clubs, on]);
+          expect(await asked([c.chess, quiz], await day(3))).toBe("club_about_missing");
+          await client.query(DETAILS, [quiz, "A quiz every week", " ", null, []]);
+          expect(await asked([c.chess, quiz], await day(3))).toBe("club_about_missing");
+          expect(await asked([c.chess, football], await day(3))).toBe("club_round_clubs");
+          expect(await asked([], await day(3))).toBe("club_round_clubs");
+          expect(await asked(null, await day(3))).toBe("club_round_clubs");
+          expect(await asked([c.chess, null], await day(3))).toBe("club_round_clubs");
+          expect(await asked([c.chess], await day(-1))).toBe("club_round_day");
+          expect(await asked([c.chess], null)).toBe("club_round_day");
+          await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [c.aero]);
+          expect(await asked([c.chess, c.aero], await day(3))).toBe("club_round_clubs");
+          const round = await ask([c.chess], await day(0));
+          expect(await asked([c.music], await day(3))).toBe("club_round_running");
+          expect(await hintFrom(MOVE, [round, await day(-1)])).toBe("club_round_day");
+          expect(await hintFrom(MOVE, [round, null])).toBe("club_round_day");
+          await client.query(MOVE, [round, await day(9)]);
+          await as(GPAR);
+          expect((await client.query("select last_day::text as d from parent_club_choices($1)", [s.stuPriA])).rows).toEqual([{ d: await day(9) }]);
+        });
+      });
+
+      it("after the last day no family chooses any more, until the admin gives more days; a choice the admin stopped is gone from the family's page and can be asked again", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.robotics, c.music, c.aero], await day(3));
+          await lastDayOver(as, round);
+          await as(GPAR);
+          expect(await offeredTo(s.stuPriA)).toEqual([]);
+          expect(await hintFrom(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]])).toBe("club_choices_closed");
+          await as(ADM);
+          await client.query(MOVE, [round, await day(1)]);
+          await as(GPAR);
+          expect(await attempt(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]])).toBeNull();
+          await as(ADM);
+          await client.query(STOP, [round]);
+          await as(GPAR);
+          expect(await offeredTo(s.stuPriA)).toEqual([]);
+          expect(await hintFrom(CHOOSE, [round, s.stuPriA, []])).toBe("club_choices_closed");
+          await as(ADM);
+          expect(await hintFrom(STOP, [round])).toBe("club_round_over");
+          expect(await hintFrom(MOVE, [round, await day(4)])).toBe("club_round_over");
+          expect(await hintFrom(PLACE, [round, "[]"])).toBe("club_round_over");
+          expect(await attempt(ASK, [S1, [c.robotics], await day(3)])).toBeNull();
+        });
+      });
+
+      it("Robotics is full, so Aarav gets Music, his second choice: he joins it, leaves the Chess Club he was in, keeps the Football team, and his mother reads it was his second choice", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const football = await insId("select id from student_groups where school_id = $1 and name = 'Football'", [S1]);
+          await as(null);
+          await placeSince(c.chess, s.stuPriA, 30);
+          await placeSince(football, s.stuPriA, 30);
+          await as(ADM);
+          const round = await ask([c.chess, c.robotics, c.music, c.aero], await day(3));
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]]);
+          expect(await news(s.stuPriA)).toEqual([]);
+          await as(ADM);
+          const places = JSON.stringify([{ student: s.stuPriA, club: c.music }, { student: s.stuSec, club: c.robotics }]);
+          expect(await hintFrom(PLACE, [round, places])).toBe("club_round_early");
+          expect((await listOf(round)).get(s.stuPriA)?.now_in).toEqual([c.chess]);
+          await drawAfter(as, round);
+          await client.query(PLACE, [round, places]);
+          expect(await clubsNow(s.stuPriA)).toEqual(["Football", "Music"]);
+          expect(await clubsNow(s.stuSec)).toEqual(["Robotics"]);
+          const list = await listOf(round);
+          expect(list.get(s.stuPriA)).toMatchObject({ placed: true, place: c.music, choice: 2, now_in: [c.music] });
+          // Placed by the admin's own hand: no choice of the family's.
+          expect(list.get(s.stuSec)).toMatchObject({ placed: true, place: c.robotics, choice: null });
+          expect(await hintFrom(PLACE, [round, places])).toBe("club_round_over");
+          await as(GPAR);
+          expect(await news(s.stuPriA)).toEqual([{ name: "Music", choice: 2 }]);
+          expect(await offeredTo(s.stuPriA)).toEqual([]);
+          await as(GPAR2);
+          expect(await news(s.stuPriA)).toEqual([]);
+          // Moved by hand since, he is not told of a club he is no longer in.
+          await as(ADM);
+          await change(leaves(c.music, s.stuPriA), joins(c.robotics, s.stuPriA));
+          await as(GPAR);
+          expect(await news(s.stuPriA)).toEqual([]);
+        });
+      });
+
+      it("Meera, whose family did not answer, keeps the Chess Club; Aarav, whose mother said no club, leaves it; Kabir, for whom nothing was left, is told so", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await as(null);
+          await placeSince(c.chess, s.stuPriA, 30);
+          await placeSince(c.chess, s.stuPriB, 30);
+          await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $1 where id = $2", [GPAR3, s.sgSecPending]);
+          await as(ADM);
+          const round = await ask([c.chess, c.robotics], await day(3));
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, []]);
+          await as(GPAR3);
+          await client.query(CHOOSE, [round, s.stuSec, [c.robotics, c.chess]]);
+          await drawAfter(as, round);
+          expect((await listOf(round)).get(s.stuPriB)).toMatchObject({ clubs: null, answered: false, now_in: [c.chess] });
+          await client.query(PLACE, [round, JSON.stringify([{ student: s.stuPriA, club: null }, { student: s.stuSec, club: null }])]);
+          expect(await clubsNow(s.stuPriA)).toEqual([]);
+          expect(await clubsNow(s.stuPriB)).toEqual(["Chess Club"]);
+          const list = await listOf(round);
+          // Over, it lists what was said and given: Meera, of whom nothing was, is on it no more.
+          expect(list.has(s.stuPriB)).toBe(false);
+          expect([s.stuPriA, s.stuSec].map((id) => [list.get(id)?.placed, list.get(id)?.place])).toEqual([[true, null], [true, null]]);
+          await as(GPAR);
+          expect(await news(s.stuPriA)).toEqual([]);
+          await as(GPAR2);
+          expect(await news(s.stuPriB)).toEqual([]);
+          await as(GPAR3);
+          expect(await news(s.stuSec)).toEqual([{ name: null, choice: null }]);
+          // Given one of them by hand the week after, he is no longer told there was no place.
+          await as(ADM);
+          await change(joins(c.robotics, s.stuSec));
+          await as(GPAR3);
+          expect(await news(s.stuSec)).toEqual([]);
+        });
+      });
+
+      it("Robotics opens in the middle of the year: families are asked again with it on offer, it alone says it is new, and Aarav joins it without leaving Music, which was not on offer", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const first = await ask([c.chess, c.music], await day(3));
+          await as(GPAR);
+          expect((await offeredTo(s.stuPriA)).map((o) => o.is_new)).toEqual([false, false]);
+          await client.query(CHOOSE, [first, s.stuPriA, [c.music, c.chess]]);
+          await drawAfter(as, first);
+          await client.query(PLACE, [first, JSON.stringify([{ student: s.stuPriA, club: c.music }])]);
+          // One the admin stopped was no choice: it makes nothing old.
+          const stopped = await ask([c.robotics], await day(3));
+          await client.query(STOP, [stopped]);
+          const second = await ask([c.robotics, c.chess], await day(3));
+          await as(GPAR);
+          expect((await offeredTo(s.stuPriA)).map((o) => [o.name, o.is_new, o.answered])).toEqual([["Chess Club", false, false], ["Robotics", true, false]]);
+          await client.query(CHOOSE, [second, s.stuPriA, [c.robotics, c.chess]]);
+          await drawAfter(as, second);
+          await client.query(PLACE, [second, JSON.stringify([{ student: s.stuPriA, club: c.robotics }])]);
+          expect(await clubsNow(s.stuPriA)).toEqual(["Music", "Robotics"]);
+          await as(GPAR);
+          expect(await news(s.stuPriA)).toEqual([{ name: "Robotics", choice: 1 }]);
+        });
+      });
+
+      it("a club closed while families choose is off the list, and a family who had chosen it is asked again", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess, c.robotics, c.music, c.aero], await day(3));
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]]);
+          await as(ADM);
+          await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [c.robotics]);
+          await as(GPAR);
+          expect((await offeredTo(s.stuPriA)).map((o) => [o.name, o.choice, o.answered])).toEqual([["Aeromodelling", 3, false], ["Chess Club", null, false], ["Music", 2, false]]);
+          await as(ADM);
+          expect((await listOf(round)).get(s.stuPriA)).toMatchObject({ clubs: [c.robotics, c.music, c.aero], offered: [c.aero, c.chess, c.music], answered: false });
+        });
+      });
+
+      it("Robotics closes after the last day: Aarav is given Music, and his mother still reads it was his second choice", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess, c.robotics, c.music, c.aero], await day(3));
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]]);
+          await drawAfter(as, round);
+          await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [c.robotics]);
+          await client.query(PLACE, [round, JSON.stringify([{ student: s.stuPriA, club: c.music }])]);
+          expect((await listOf(round)).get(s.stuPriA)).toMatchObject({ place: c.music, choice: 2 });
+          await as(GPAR);
+          expect(await news(s.stuPriA)).toEqual([{ name: "Music", choice: 2 }]);
+        });
+      });
+
+      it("a later choice for Class VII alone takes nothing from Aarav's page, which still says he got Music", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const yearly = await ask([c.chess, c.music], await day(3));
+          await as(GPAR);
+          await client.query(CHOOSE, [yearly, s.stuPriA, [c.music, c.chess]]);
+          await drawAfter(as, yearly);
+          await client.query(PLACE, [yearly, JSON.stringify([{ student: s.stuPriA, club: c.music }])]);
+          await about(c.robotics, "Robotics", null, [s.lvl7]);
+          const later = await ask([c.robotics], await day(3));
+          await drawAfter(as, later);
+          await client.query(PLACE, [later, JSON.stringify([{ student: s.stuSec, club: c.robotics }])]);
+          await as(GPAR);
+          expect(await news(s.stuPriA)).toEqual([{ name: "Music", choice: 1 }]);
+        });
+      });
+
+      it("Aarav leaves the school before the places are given: his mother, who still reads his pages, is not told there was no place", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess, c.music], await day(3));
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.music, c.chess]]);
+          await drawAfter(as, round);
+          await lastDay(as, s.stuPriA, await day(-1));
+          await as(ADM);
+          await client.query(PLACE, [round, "[]"]);
+          await as(GPAR);
+          expect(await news(s.stuPriA)).toEqual([]);
+        });
+      });
+
+      it("while families choose, a club's lines may be written anew and never left empty; once the choice is over they may be", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess], await day(3));
+          expect(await hintFrom(DETAILS, [c.chess, "Two boards and a clock", " ", 24, []])).toBe("club_about_missing");
+          expect(await hintFrom(DETAILS, [c.chess, null, "Openings", 24, []])).toBe("club_about_missing");
+          expect(await attempt(DETAILS, [c.chess, "Two boards and a clock", "Openings", 24, []])).toBeNull();
+          // Music is not on offer this time.
+          expect(await attempt(DETAILS, [c.music, null, null, null, []])).toBeNull();
+          await client.query(STOP, [round]);
+          expect(await attempt(DETAILS, [c.chess, null, null, 24, []])).toBeNull();
+        });
+      });
+
+      it("the admin's list of a choice that is over keeps whoever answered or was given a place, Robotics closed since or not, and nobody who was never asked", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await about(c.robotics, "Robotics", null, [s.lvl3]);
+          // The school decides, so the admin's list may leave out a child whose family chose.
+          const round = await insId(ASK_WAY, [S1, [c.robotics], await day(3), "school", false]);
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.robotics]]);
+          await lastDayOver(as, round);
+          expect((await listOf(round)).has(s.stuPriB)).toBe(true);
+          await client.query(PLACE, [round, JSON.stringify([{ student: s.stuPriB, club: c.robotics }])]);
+          await as(GPAR);
+          expect(await news(s.stuPriA)).toEqual([{ name: null, choice: null }]);
+          await as(ADM);
+          await about(c.robotics, "Robotics", null, [s.lvl7]);
+          for (const close of [false, true]) {
+            if (close) await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [c.robotics]);
+            const list = await listOf(round);
+            expect([...list.keys()].sort()).toEqual([s.stuPriA, s.stuPriB].sort());
+            expect(list.get(s.stuPriA)).toMatchObject({ clubs: [c.robotics], answered: true, placed: false, offered: [] });
+            expect(list.get(s.stuPriB)).toMatchObject({ clubs: null, answered: false, placed: true, place: c.robotics });
+          }
+        });
+      });
+
+      it("Aarav moves from 3-A to 3-B while families choose, and the admin's list has him in 3-B", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess], await day(3));
+          await client.query("select move_student($1, $2, $3)", [s.enrPriA, s.secPriB, await day(0)]);
+          const sectionOf = async () => (await client.query<{ section_id: string }>("select section_id from club_round_children($1) where student_id = $2", [round, s.stuPriA])).rows;
+          expect(await sectionOf()).toEqual([{ section_id: s.secPriB }]);
+        });
+      });
+
+      it("a child who has left, or is archived, is asked nothing and is on nobody's list; Riya, who joins in five days, is", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await as(null);
+          const riya = await insStudent(S1, "Riya Soon");
+          await client.query("select admit_student($1, $2, $3)", [riya, s.lvl3, await day(5)]);
+          await as(ADM);
+          const round = await ask([c.robotics, c.music, c.aero], await day(9));
+          await lastDay(as, s.stuPriA, await day(-1));
+          await as(null);
+          await client.query("update students set archived_at = now() where id = $1", [s.stuPriB]);
+          await as(GPAR);
+          expect(await offeredTo(s.stuPriA)).toEqual([]);
+          expect(await hintFrom(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]])).toBe("club_choices_closed");
+          await as(ADM);
+          const list = await listOf(round);
+          expect([s.stuPriA, s.stuPriB, riya].map((id) => list.has(id))).toEqual([false, false, true]);
+        });
+      });
+
+      it("the places of one save: each child once, in a club of this choice that still runs, all of them or none", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.robotics, c.music], await day(3));
+          await drawAfter(as, round);
+          const place = (...rows: unknown[]) => hintFrom(PLACE, [round, JSON.stringify(rows)]);
+          expect(await place({ student: s.stuPriA, club: c.chess })).toBe("club_places_bad");
+          expect(await place({ student: s.stuPriA, club: c.music }, { student: s.stuPriA, club: c.robotics })).toBe("club_places_bad");
+          expect(await place({ club: c.music })).toBe("club_places_bad");
+          expect(await hintFrom(PLACE, [round, "{}"])).toBe("club_places_bad");
+          expect(await hintFrom(PLACE, [round, null])).toBe("club_places_bad");
+          expect(await place({ student: s.stuPriA, club: c.music }, { student: s.stuS2, club: c.music })).toBe("student_group_child_gone");
+          expect(await clubsNow(s.stuPriA)).toEqual([]);
+          await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [c.robotics]);
+          expect(await place({ student: s.stuPriA, club: c.robotics })).toBe("student_group_closed");
+          expect(await place({ student: s.stuPriA, club: c.music })).toBe("no error");
+        });
+      });
+
+      it("300 children change clubs in one save", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await as(null);
+          const many: string[] = [];
+          for (let i = 0; i < 300; i += 1) {
+            const child = await insStudent(S1, `Child ${i}`);
+            await client.query("select admit_student($1, $2, '2026-04-01')", [child, s.lvl3]);
+            await placeSince(c.chess, child, 30);
+            many.push(child);
+          }
+          await as(ADM);
+          const round = await ask([c.chess, c.music], await day(3));
+          await drawAfter(as, round);
+          await client.query(PLACE, [round, JSON.stringify(many.map((student) => ({ student, club: c.music })))]);
+          expect((await childrenOf(c.music)).map((r) => r.student_id).sort()).toEqual([...many].sort());
+          expect(await childrenOf(c.chess)).toEqual([]);
+        });
+      });
+
+      it("only the admin writes what a club is, asks, moves the last day, stops and gives the places; the teacher in charge, the office, the principal, a parent and another school's principal are refused, and only the admin reads the records", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess, c.robotics, c.music], await day(3));
+          for (const uid of [TPRI, OFF, P1, GPAR, P2]) {
+            await as(uid);
+            for (const [sql, params] of [
+              [DETAILS, [c.chess, "x", "y", null, []]],
+              [ASK, [S1, [c.chess], await day(3)]],
+              [MOVE, [round, await day(4)]],
+              [STOP, [round]],
+              [PLACE, [round, "[]"]],
+            ] as const) {
+              expect((await attempt(sql, [...params]))?.code, `${uid} ${sql}`).toBe("42501");
+            }
+            expect((await client.query("select 1 from club_round_children($1)", [round])).rowCount, uid).toBe(0);
+            for (const table of ["club_choice_rounds", "club_choice_round_clubs"]) expect((await client.query(`select 1 from ${table}`)).rowCount, `${uid} ${table}`).toBe(0);
+          }
+          for (const uid of [GPAR2, TPRI, ADM]) {
+            await as(uid);
+            expect(await hintFrom(CHOOSE, [round, s.stuPriA, [c.chess, c.robotics, c.music]]), uid).toBe("club_choices_not_yours");
+          }
+          await as(ADM);
+          expect((await client.query("select 1 from club_choice_rounds")).rowCount).toBe(1);
+          expect((await client.query("select 1 from club_choice_round_clubs")).rowCount).toBe(3);
+          for (const table of ["club_choice_rounds", "club_choice_round_clubs", "student_group_classes"]) {
+            expect((await attempt(`delete from ${table}`))?.code, table).toBe("42501");
+          }
+          // Who chose what is read through the list and the family's page alone.
+          for (const read of ["select 1 from club_choice_answers", "select 1 from club_choice_places"]) expect((await attempt(read))?.code, read).toBe("42501");
+        });
+      });
+
+      it("a club's lines, places and Classes are saved together; a house, a closed club, 0 places, a line too long and another school's Class are refused, and every member of staff reads the Classes", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await client.query(DETAILS, [c.chess, "  Two boards and a clock ", "Openings and endgames", 24, [s.lvl3, s.lvl7]]);
+          await client.query(DETAILS, [c.chess, "Two boards and a clock", "Openings and endgames", 24, [s.lvl7, s.lvl7]]);
+          await as(TPRI);
+          expect((await client.query("select about, learns, places, all_classes from student_groups where id = $1", [c.chess])).rows).toEqual([
+            { about: "Two boards and a clock", learns: "Openings and endgames", places: 24, all_classes: false },
+          ]);
+          expect((await client.query("select class_level_id from student_group_classes where group_id = $1", [c.chess])).rows).toEqual([{ class_level_id: s.lvl7 }]);
+          await as(ADM);
+          const udaigiri = await insId("select id from student_groups where school_id = $1 and name = 'Udaigiri'", [S1]);
+          expect(await hintFrom(DETAILS, [udaigiri, "x", "y", null, []])).toBe("student_group_gone");
+          expect(await hintFrom(DETAILS, [c.chess, "x", "y", 0, []])).toBe("club_details_bad");
+          expect(await hintFrom(DETAILS, [c.chess, "x".repeat(301), "y", null, []])).toBe("club_details_bad");
+          expect(await hintFrom(DETAILS, [c.chess, "x", "y", null, [s.lvlS2]])).toBe("club_details_bad");
+          expect((await attempt("update student_groups set places = 5 where id = $1", [c.chess]))?.code).toBe("42501");
+          await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [c.chess]);
+          expect(await hintFrom(DETAILS, [c.chess, "x", "y", null, []])).toBe("student_group_gone");
+        });
+      });
+
+      // The owner, 22 December 2026 (14:02Z), on a club more children want than it has places: "this might be different
+      // for every school. But of course, I do want to have an inbuilt feature of basically a fair draw, so that everyone
+      // gets a fair chance." Agreed with him at 14:02:55Z: one random order of all the children, and each in turn gets
+      // their highest choice that still has a place (lib/school/club-draw.ts gives the places from the order read here).
+      describe("whose turn comes first when a club is full", () => {
+        /** Meera's and Kabir's families are both signed in, as Aarav's is; every one of the three can choose. */
+        async function threeFamilies(as: (uid: string | null) => Promise<void>) {
+          const c = await clubsOf(as);
+          await as(null);
+          await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $1 where id = $2", [GPAR3, s.sgSecPending]);
+          await as(ADM);
+          return { c, clubs: [c.chess, c.robotics, c.music, c.aero], picks: [c.robotics, c.music, c.aero] };
+        }
+        // A function: the seeded ids are there only once the suite runs.
+        const families = () => [["aarav", GPAR, s.stuPriA], ["meera", GPAR2, s.stuPriB], ["kabir", GPAR3, s.stuSec]] as const;
+        type Name = ReturnType<typeof families>[number][0];
+        const choose = async (as: (uid: string | null) => Promise<void>, round: string, who: Name, clubs: string[]) => {
+          const [, uid, student] = families().find((f) => f[0] === who)!;
+          await as(uid);
+          await client.query(CHOOSE, [round, student, clubs]);
+        };
+        const turnsOf = async (round: string) => {
+          const list = await listOf(round);
+          return Object.fromEntries(families().map(([name, , student]) => [name, list.get(student)?.turn ?? null])) as Record<Name, number | null>;
+        };
+        /** The names in their order, first to last. */
+        const orderOf = async (round: string) =>
+          Object.entries(await turnsOf(round)).filter(([, turn]) => turn !== null).sort((a, b) => a[1]! - b[1]!).map(([name]) => name);
+        /** The orders this round would have had with other lots: 24 of them, and on until `seen` has met every one it waits for. The children's ids are new in every run, so no fixed number of lots shows them all each time. */
+        const ordersOf = async (as: (uid: string | null) => Promise<void>, round: string, seen: (orders: string[][]) => boolean) => {
+          const orders: string[][] = [];
+          while (orders.length < 24 || (!seen(orders) && orders.length < 1000)) {
+            await as(null);
+            await client.query("update club_choice_rounds set seed = gen_random_uuid(), drawn_at = now() where id = $1", [round]);
+            await as(ADM);
+            orders.push(await orderOf(round));
+          }
+          return orders;
+        };
+        const placesSeen = (orders: string[][], name: string) => new Set(orders.map((o) => o.indexOf(name))).size;
+        const giveAll = async (round: string, club: string | null) =>
+          client.query(PLACE, [round, JSON.stringify(families().map(([, , student]) => ({ student, club })))]);
+
+        it("the draw puts all the children who chose in one random order, each as likely to be first; a child whose family wants no club this time has no turn", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const round = await ask(w.clubs, await day(3));
+            await as(GPAR);
+            expect((await client.query("select distinct places_by, take_turns from parent_club_choices($1)", [s.stuPriA])).rows).toEqual([{ places_by: "draw", take_turns: false }]);
+            for (const [name] of families()) await choose(as, round, name, w.picks);
+            await drawAfter(as, round);
+            const everywhere = (orders: string[][]) => families().every(([name]) => placesSeen(orders, name) === 3);
+            const orders = await ordersOf(as, round, everywhere);
+            for (const order of orders) expect([...order].sort()).toEqual(["aarav", "kabir", "meera"]);
+            expect(everywhere(orders)).toBe(true);
+          });
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const round = await ask(w.clubs, await day(3));
+            await choose(as, round, "aarav", w.picks);
+            await choose(as, round, "meera", []);
+            await choose(as, round, "kabir", w.picks);
+            await drawAfter(as, round);
+            const turns = await turnsOf(round);
+            expect(turns.meera).toBeNull();
+            expect([turns.aarav, turns.kabir].sort()).toEqual([1, 2]);
+          });
+        });
+
+        it("Anita makes the draw once, when the last day is over; before it there is no order for anybody to see, after it nobody chooses any more and it is the same each time, and it is kept with the places she gives", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const none = { aarav: null, meera: null, kabir: null };
+            const round = await ask(w.clubs, await day(0));
+            for (const [name] of families()) await choose(as, round, name, w.picks);
+            await as(ADM);
+            expect(await hintFrom(DRAW, [round])).toBe("club_round_early");
+            expect((await attempt("select seed from club_choice_rounds"))?.code).toBe("42501");
+            await lastDayOver(as, round);
+            expect(await turnsOf(round)).toEqual(none);
+            const all = JSON.stringify(families().map(([, , student]) => ({ student, club: w.c.music })));
+            expect(await hintFrom(PLACE, [round, all])).toBe("club_round_undrawn");
+            // Until the draw the families may still be given another day.
+            await client.query(MOVE, [round, await day(1)]);
+            await choose(as, round, "aarav", [w.c.chess, w.c.music, w.c.aero]);
+            await lastDayOver(as, round);
+            await as(P1);
+            expect(await hintFrom(DRAW, [round])).toBe("student_group_not_yours");
+            await as(ADM);
+            expect(one<{ made: boolean }>(await client.query(DRAW, [round])).made).toBe(true);
+            const drawn = await turnsOf(round);
+            expect(Object.values(drawn).sort()).toEqual([1, 2, 3]);
+            expect(one(await client.query("select drawn_by, drawn_at is not null as drawn from club_choice_rounds")).drawn_by).toBe(await staffOf(ADM));
+            // Pressed again, it is the same draw; and no family chooses once the order is known.
+            for (let i = 0; i < 5; i++) expect(one<{ made: boolean }>(await client.query(DRAW, [round])).made).toBe(false);
+            expect(await turnsOf(round)).toEqual(drawn);
+            expect(await hintFrom(MOVE, [round, await day(1)])).toBe("club_round_drawn");
+            await client.query(PLACE, [round, all]);
+            expect(await turnsOf(round)).toEqual(drawn);
+            await as(null);
+            await client.query("update club_choice_rounds set seed = gen_random_uuid() where id = $1", [round]);
+            await as(ADM);
+            expect(await turnsOf(round)).toEqual(drawn);
+            expect(await hintFrom(PLACE, [round, "[]"])).toBe("club_round_over");
+            expect(await hintFrom(DRAW, [round])).toBe("club_round_over");
+          });
+        });
+
+        it("the places are given to every child who had a turn, one without a place too, so nobody's turn is lost for the next draw", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const round = await ask(w.clubs, await day(3));
+            for (const [name] of families()) await choose(as, round, name, name === "meera" ? [] : w.picks);
+            await drawAfter(as, round);
+            const aarav = { student: s.stuPriA, club: w.c.music };
+            expect(await hintFrom(PLACE, [round, JSON.stringify([aarav])])).toBe("club_places_bad");
+            // Meera's family wants no club this time, so she had no turn and may be left out.
+            await client.query(PLACE, [round, JSON.stringify([aarav, { student: s.stuSec, club: null }])]);
+            const turns = await turnsOf(round);
+            expect([turns.aarav, turns.kabir].sort()).toEqual([1, 2]);
+          });
+        });
+
+        it("with First come, Aarav's mother chose before Kabir's father, so Aarav goes first; she changes her choices, and he goes after Kabir", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const round = await insId(ASK_WAY, [S1, w.clubs, await day(3), "first_come", true]);
+            // Taking turns belongs to the draw alone.
+            expect((await client.query("select places_by, take_turns from club_choice_rounds")).rows).toEqual([{ places_by: "first_come", take_turns: false }]);
+            await choose(as, round, "aarav", w.picks);
+            await choose(as, round, "kabir", w.picks);
+            // The same choices once more change nothing.
+            await choose(as, round, "aarav", w.picks);
+            await as(ADM);
+            expect(await orderOf(round)).toEqual([]);
+            await lastDayOver(as, round);
+            expect(await orderOf(round)).toEqual(["aarav", "kabir"]);
+            await client.query(MOVE, [round, await day(1)]);
+            await choose(as, round, "aarav", [w.c.robotics, w.c.chess, w.c.aero]);
+            await lastDayOver(as, round);
+            expect(await orderOf(round)).toEqual(["kabir", "aarav"]);
+            // There is nothing to draw: the admin's press makes none, and none can be written.
+            expect(one<{ made: boolean }>(await client.query(DRAW, [round])).made).toBe(false);
+            await as(null);
+            expect((await attempt("update club_choice_rounds set drawn_at = now(), seed = gen_random_uuid() where id = $1", [round]))?.code).toBe("23514");
+            await as(ADM);
+            expect(await orderOf(round)).toEqual(["kabir", "aarav"]);
+            expect(one(await client.query("select drawn_at from club_choice_rounds")).drawn_at).toBeNull();
+          });
+        });
+
+        it("with First come, a family asked again because a club it chose has closed keeps its place in the queue", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const round = await insId(ASK_WAY, [S1, w.clubs, await day(3), "first_come", false]);
+            await choose(as, round, "aarav", w.picks);
+            await choose(as, round, "kabir", [w.c.chess, w.c.robotics, w.c.music]);
+            await as(ADM);
+            await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [w.c.aero]);
+            await choose(as, round, "aarav", [w.c.robotics, w.c.music, w.c.chess]);
+            await lastDayOver(as, round);
+            expect(await orderOf(round)).toEqual(["aarav", "kabir"]);
+            // Her own change of mind after it puts him behind, as ever.
+            await as(ADM);
+            await client.query(MOVE, [round, await day(1)]);
+            await choose(as, round, "aarav", [w.c.music, w.c.robotics, w.c.chess]);
+            await lastDayOver(as, round);
+            expect(await orderOf(round)).toEqual(["kabir", "aarav"]);
+          });
+        });
+
+        it("with First come, a family that changed its mind of its own accord stays behind, also when the club it had dropped closes later", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const round = await insId(ASK_WAY, [S1, w.clubs, await day(3), "first_come", false]);
+            await choose(as, round, "aarav", w.picks);
+            await choose(as, round, "kabir", [w.c.chess, w.c.robotics, w.c.music]);
+            await choose(as, round, "aarav", [w.c.robotics, w.c.music, w.c.chess]);
+            // All of it two days before the club closes.
+            await as(null);
+            await client.query("update club_choice_answers set chosen_at = chosen_at - interval '2 days'");
+            await as(ADM);
+            await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [w.c.aero]);
+            await lastDayOver(as, round);
+            expect(await orderOf(round)).toEqual(["kabir", "aarav"]);
+          });
+        });
+
+        it("when the school decides, no child has a turn; a way nobody knows is refused, and every family reads which way it is", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            expect((await attempt(ASK_WAY, [S1, w.clubs, await day(3), "auction", false]))?.code).toBe("23514");
+            const round = await insId(ASK_WAY, [S1, w.clubs, await day(3), "school", false]);
+            await choose(as, round, "aarav", w.picks);
+            expect((await client.query("select distinct places_by from parent_club_choices($1)", [s.stuPriA])).rows).toEqual([{ places_by: "school" }]);
+            await lastDayOver(as, round);
+            expect(await turnsOf(round)).toEqual({ aarav: null, meera: null, kabir: null });
+          });
+        });
+
+        it("with Take turns, the child who was last in the last draw goes first and the one who was first goes last, and a child who wasn't in it gets a random place; without it, the last draw changes nothing", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const before = await ask(w.clubs, await day(3));
+            await choose(as, before, "aarav", w.picks);
+            await choose(as, before, "meera", w.picks);
+            await drawAfter(as, before);
+            const [first, last] = await orderOf(before);
+            await client.query(PLACE, [before, JSON.stringify([{ student: s.stuPriA, club: null }, { student: s.stuPriB, club: null }])]);
+            // First come is no draw, so it is not the last one.
+            const queue = await insId(ASK_WAY, [S1, w.clubs, await day(3), "first_come", false]);
+            await choose(as, queue, last as Name, w.picks);
+            await choose(as, queue, first as Name, w.picks);
+            await lastDayOver(as, queue);
+            expect(await orderOf(queue)).toEqual([last, first]);
+            await giveAll(queue, null);
+
+            const round = await insId(ASK_WAY, [S1, w.clubs, await day(3), "draw", true]);
+            await as(GPAR);
+            expect((await client.query("select distinct places_by, take_turns from parent_club_choices($1)", [s.stuPriA])).rows).toEqual([{ places_by: "draw", take_turns: true }]);
+            for (const [name] of families()) await choose(as, round, name, w.picks);
+            await drawAfter(as, round);
+            const turned = await ordersOf(as, round, (orders) => placesSeen(orders, "kabir") === 3);
+            for (const order of turned) expect(order.filter((n) => n !== "kabir")).toEqual([last, first]);
+            expect(new Set(turned.map((o) => o.indexOf("kabir")))).toEqual(new Set([0, 1, 2]));
+            await as(null);
+            await client.query("update club_choice_rounds set take_turns = false where id = $1", [round]);
+            const ofTwo = (orders: string[][]) => new Set(orders.map((o) => o.filter((n) => n !== "kabir").join())).size;
+            expect(ofTwo(await ordersOf(as, round, (orders) => ofTwo(orders) === 2))).toBe(2);
+          });
+        });
+
+        it("Take turns turns round the last draw a child was in, not an older one", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const drawn: string[][] = [];
+            for (const turns of [false, true, true]) {
+              const round = await insId(ASK_WAY, [S1, w.clubs, await day(3), "draw", turns]);
+              for (const [name] of families()) await choose(as, round, name, w.picks);
+              await drawAfter(as, round);
+              drawn.push(await orderOf(round));
+              await giveAll(round, null);
+            }
+            expect(drawn[1]).toEqual([...drawn[0]].reverse());
+            expect(drawn[2]).toEqual(drawn[0]);
+          });
+        });
+      });
+
+      it("signed-in people alone run the functions the screens call, and nobody runs the ones behind them", async () => {
+        const can = async (role: string, fn: string) => one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+        for (const fn of [
+          "save_club_details(uuid, text, text, integer, uuid[])",
+          "ask_club_choices(uuid, uuid[], date, text, boolean)",
+          "move_club_round(uuid, date)",
+          "stop_club_round(uuid)",
+          "draw_club_round(uuid)",
+          "choose_clubs(uuid, uuid, uuid[])",
+          "place_club_children(uuid, jsonb)",
+          "club_round_children(uuid)",
+          "parent_club_choices(uuid)",
+          "parent_club_places(uuid)",
+        ]) {
+          expect(await can("authenticated", fn), fn).toBe(true);
+          for (const role of ["anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+        }
+        for (const role of ["authenticated", "anon", "service_role"]) for (const fn of ["club_round_offers(uuid, uuid)", "club_round_answers(uuid, uuid)", "club_round_turns(uuid)", "club_round_for_admin(uuid)"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      });
     });
 
     // The third part of the recorded design (docs/school-architecture.md, "Houses, clubs and teams"): a notice to one

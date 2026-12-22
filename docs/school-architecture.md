@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 336cf02b
+verified: 2026-12-26 at a0588361
 ---
 
 # How Rahat understands a school
@@ -752,6 +752,46 @@ yet.
   Section first, then the fewest in the school
   (`lib/school/house-places.ts`). It never moves a child who has a house, and
   nothing is kept until Save, which saves the whole Section or none of it.
+- **Families choose the clubs** (the owner, 22 December 2026; migration
+  `20261223230000`). For each club the admin writes what it is, what children
+  learn there, how many places it has and the Classes it is for, every Class
+  unless some are named (`save_club_details()`). Once a year, and again when a
+  new club opens, the admin asks every family until the end of a last day
+  (`ask_club_choices()`), about the clubs of that round that say both; one
+  round runs at a time. A family gives its child a first, a second and a third
+  choice among those on offer to his Class today, all of them when there are
+  fewer than three, or says no club this time, and may change it until the last
+  day is over: every answer is kept with who gave it, and the latest counts. A
+  club that no earlier round of the school had on offer reads as new. While a
+  round runs, its clubs' two lines may change and are never emptied. After the
+  last day the admin gives the places in one save (`place_club_children()`): a
+  child leaves the other clubs of that round he was in and joins the one he is
+  given, and one left out of the save keeps what he has. The database never
+  refuses a child because a club is full. What families chose is the admin's
+  and the child's own family's to read, and nobody else's. Which clubs a child
+  is offered is worked out in one place, `club_round_offers()`, and what his
+  family chose last in another, `club_round_answers()`, as it gave it, so a
+  second choice is still the second when the first has closed.
+- **A club more children want than it has places is shared by a fair draw,
+  unless the school picks another way** (the owner, 22 December 2026: it "might
+  be different for every school", with "an inbuilt feature of basically a fair
+  draw, so that everyone gets a fair chance"). The children whose families
+  chose are put in one order, and each in turn gets his highest choice that
+  still has a place. `club_round_turns()` says whose turn it is: a **draw** puts
+  them in one random order; **first come** goes by when the family chose, and a
+  changed mind goes behind those who chose before it (not when a club it chose
+  has closed and it is asked again); or the **school** gives
+  every place itself and nobody has a turn. The admin picks the way when asking
+  the families, who read it before they choose, so it stays for that round.
+  With **taking turns**, off at first and for a draw alone, the last draw a
+  child was in is turned round: the one who was last goes first, and a child who
+  wasn't in it gets a random place. The admin makes the draw with one press
+  once the last day is over (`draw_club_round()`): until then there is no order
+  for anybody to look at, and from then on it is on record with who made it, no
+  family can be given another day, and pressing again changes nothing. Every
+  child who had a turn is in the list the admin saves, one without a place too,
+  and his turn is kept with it. Only stopping and asking every family anew gives
+  another order.
 - **The teacher in charge** holds a responsibility that names the group: a House
   master or mistress a house, a Club or activity in-charge a club or a team
   (`responsibility_assignments.student_group_id`). When a club and a team share a
@@ -2529,7 +2569,7 @@ Sketches only. Each is confirmed or corrected when it is built.
 | Timetable and periods | Built as `timetable_periods` (ordered by start time, no order column) and `lessons` (always a teaching group, never a bare Section); `docs/timetable.md` |
 | Substitution | Built as `staff_absences` and `substitutions`; `docs/timetable.md` |
 | Rooms and labs | Built as `rooms` (school, name; no kind yet), named on lessons; `docs/timetable.md` |
-| Houses, clubs and teams | Built as `student_groups` (school, kind, name, colour, note, `closed_on`), `student_group_members` and `student_group_posts`, both dated; staff duties through `responsibility_assignments.student_group_id` |
+| Houses, clubs and teams | Built as `student_groups` (school, kind, name, colour, note, `closed_on`), `student_group_members` and `student_group_posts`, both dated; staff duties through `responsibility_assignments.student_group_id`; a club's Classes in `student_group_classes`; the families' yearly choice in `club_choice_rounds`, `club_choice_round_clubs`, `club_choice_answers` and `club_choice_places` |
 | Wings, campuses and shifts | School lists referenced from `class_levels`, `sections` and staff; a separately recognised school is its own `schools` row |
 | Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
 | Transfer certificates | Built from `student_admissions`, `enrollments`, `subject_enrollments` and `attendance`; the issued certificate is kept as a write-once document |
