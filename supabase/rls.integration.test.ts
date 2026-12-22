@@ -31682,6 +31682,60 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        it("His mother takes the notice back, or moves his last day far away, and nothing is needed for a transfer certificate any more; told again near that day, or recorded as gone, the same ask waits; what the office asked stays (#1639)", async () => {
+          await inTx(async (as) => {
+            const state = async () => {
+              await as(GPAR);
+              const row = one(await client.query<{ reason: string | null; confirmed_by_name: string | null }>(
+                "select reason, confirmed_by_name from child_details_confirmation($1)", [s.stuPriA]));
+              return [row.reason, row.confirmed_by_name];
+            };
+            const takeBack = async (notice: string) => {
+              await as(GPAR);
+              await client.query("select take_back_child_leaving($1)", [notice]);
+            };
+            // Confirmed long before, in this session: what Rahat's ask set aside stands again once the ask falls away.
+            await as(null);
+            await client.query("update academic_sessions set starts_on = least(starts_on, current_date - 50) where id = (select current_session_id from schools where id = $1)", [S1]);
+            await confirmed(as, -40, "10:00");
+            expect(await state()).toEqual([null, "Sunita Mehta"]);
+            const near = await tell(as, 14);
+            expect(await askedBy(0)).toEqual(TC);
+            expect(await state()).toEqual(["Transfer certificate", null]);
+            await takeBack(near);
+            expect(await state(), "taken back").toEqual([null, "Sunita Mehta"]);
+            for (const [day, waits] of [[60, true], [61, false]] as const) {
+              const notice = await tell(as, day);
+              expect(await state(), `told again, last day ${day}`).toEqual(waits ? ["Transfer certificate", null] : [null, "Sunita Mehta"]);
+              await takeBack(notice);
+            }
+            // The day she named has passed with nothing recorded: he is still here.
+            const passed = await tell(as, 14);
+            await client.query("reset role");
+            await client.query("set local session_replication_role = replica");
+            await client.query(`update child_leaving_notices set told_at = told_at - interval '5 days', last_day = ${TODAYD} where id = $1`, [passed]);
+            expect(await state(), "on his last day").toEqual(["Transfer certificate", null]);
+            await client.query("reset role");
+            await client.query(`update child_leaving_notices set last_day = ${TODAYD} - 1 where id = $1`, [passed]);
+            await client.query("set local session_replication_role = origin");
+            expect(await state(), "the day after it").toEqual([null, "Sunita Mehta"]);
+            // The office's own ask is the office's, whatever reason it wrote.
+            await as(null);
+            await client.query(
+              "insert into family_confirm_asks (school_id, student_id, reason, asked_by_name) values ($1, $2, 'Transfer certificate', 'Mrs Iyer')", [S1, s.stuPriA]);
+            expect(await state(), "asked by the office").toEqual(["Transfer certificate", null]);
+          });
+          // Once the office has recorded that he left, his certificate may still be due.
+          await inTx(async (as) => {
+            await as(null);
+            await client.query(
+              "insert into family_confirm_asks (school_id, student_id, reason, form, asked_by_name, asked_at) values ($1, $2, 'Transfer certificate', 'transfer_certificate', 'Rahat', now() - interval '5 days')", [S1, s.stuPriA]);
+            await recordLeaving(as, await dayIs(-1));
+            await as(null);
+            expect(one(await client.query<{ reason: string | null }>("select reason from family_confirm_state($1)", [s.stuPriA])).reason).toBe("Transfer certificate");
+          });
+        });
+
         it("Aarav's family has not confirmed, and the office can still have his transfer certificate issued", async () => {
           await inTx(async (as) => {
             await as(null);

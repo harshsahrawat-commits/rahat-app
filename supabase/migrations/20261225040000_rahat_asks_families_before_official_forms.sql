@@ -29,17 +29,20 @@
 --      left alone, and one asked for a form is not asked for it again.
 --   §4 ask_families_before_forms(): Rahat's hourly clock asks them. The
 --      service role only.
---   §5 board_registration(): the office's page, one row a Section.
+--   §5 family_confirm_state() again: a family that takes its notice back is
+--      no longer asked for a transfer certificate (#1639).
+--   §6 board_registration(): the office's page, one row a Section.
 -- An unconfirmed child blocks nothing (the families plan, reading 4): his
 -- certificate can still be issued. "Rahat to families" (20261222080000)
 -- does not stop these asks: that switch holds back what Rahat tells a family
 -- about their child from the staff's notes and attendance, and an ask tells
 -- nothing; it is the check the family is also asked for when a session starts.
 --
--- Backward compatible: one new column that may be empty, and new functions.
--- Nothing is asked until the app that calls §4 is deployed. Its reverse,
+-- Backward compatible: one new column that may be empty, new functions, and
+-- one function that answers as before until Rahat has asked somebody. Nothing
+-- is asked until the app that calls §4 is deployed. Its reverse,
 -- supabase/reverse/20261225040000_rahat_asks_families_before_official_forms.sql,
--- drops them.
+-- drops them and puts that function back.
 
 set lock_timeout = '10s';
 
@@ -175,7 +178,62 @@ grant execute on function public.ask_families_before_forms() to service_role;
 comment on function public.ask_families_before_forms() is
   'For Rahat''s hourly clock: asks the families family_forms_due() names today to check their child''s details, in Rahat''s name, as an office ask does (family_confirm_asks); how many it asked. The service role only; 20261225040000.';
 
--- ─── §5 the office's page ────────────────────────────────────────────────────
+-- ─── §5 an ask for a certificate no longer coming ────────────────────────────
+-- family_confirm_state() of 20261222185000 again, with one line more: Rahat's
+-- ask for the transfer certificate counts only while a last day stands that it
+-- was for (the 60 days of §3). When Meera takes her notice back, or moves the
+-- day far away, "Needed for: Transfer certificate" would no longer be true, so
+-- the ask falls away at once and what she confirmed before it stands again; a
+-- notice given again for a day the ask was for brings it back. An ask from the
+-- office always counts.
+create or replace function public.family_confirm_state(p_student uuid)
+returns table (
+  needed_since timestamptz,
+  reason text,
+  confirmed_at timestamptz,
+  confirmed_by_name text,
+  confirmed_by_relation text
+)
+language sql stable security definer set search_path = '' as $$
+  with ask as (
+    select k.asked_at, k.reason
+    from public.family_confirm_asks k
+    where k.student_id = p_student
+      and case when k.form = 'transfer_certificate' then exists (
+        select 1 from public.transfer_last_day(k.school_id, k.student_id) l
+        where (l.recorded or l.last_day >= (now() at time zone 'Asia/Kolkata')::date)
+          and k.asked_at >= (l.last_day - 60)::timestamp at time zone 'Asia/Kolkata'
+      ) else true end
+    order by k.asked_at desc
+    limit 1
+  ),
+  since as (
+    select greatest(public.family_session_since(s.school_id), (select ask.asked_at from ask)) as at
+    from public.students s
+    where s.id = p_student
+  ),
+  done as (
+    select c.confirmed_at, c.confirmed_by_name, c.confirmed_by_relation
+    from since
+    join public.family_confirmations c on c.student_id = p_student and c.confirmed_at >= since.at
+    left join ask on true
+    where (ask.asked_at is null or c.asks_seen_until >= ask.asked_at)
+      and public.family_word_counts(p_student, c.confirmed_by_user)
+    order by c.confirmed_at desc
+    limit 1
+  )
+  select nullif(since.at, '-infinity'::timestamptz),
+         -- A new session after the ask starts a fresh round, with no reason.
+         (select ask.reason from ask where ask.asked_at = since.at),
+         done.confirmed_at, done.confirmed_by_name, done.confirmed_by_relation
+  from since
+  left join done on true;
+$$;
+revoke execute on function public.family_confirm_state(uuid) from public, anon, authenticated, service_role;
+comment on function public.family_confirm_state(uuid) is
+  'One child''s confirmation: from when it is due, the school''s reason when an ask made it due, and the family''s confirmation since, if any. Rahat''s own ask for a transfer certificate counts only while the last day it was for stands. Asks nothing of the caller, so for the functions of 20261222185000 and 20261225040000 only.';
+
+-- ─── §6 the office's page ────────────────────────────────────────────────────
 create or replace function public.board_registration(p_school uuid)
 returns table (
   section_id uuid,

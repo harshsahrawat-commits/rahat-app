@@ -265,6 +265,6 @@
     "20261222185000_families_confirm_each_session.sql": "sha256:7affd02558b0f2988422e4da322c536e5c7f7d8c7f8483ea55c403888bf33f50",
     "20261222190000_every_test_has_its_day.sql": "sha256:e3f96d5ae239776b50e12e5073294e347f878b4b01564106329ba925a6cb3d8c",
     "20261222210000_who_may_collect_a_child_early.sql": "sha256:3c8ade5c10888fe80c328033751e821b0ae7e4e7b6b115471f7920aa0dc85b97",
-    "20261225040000_rahat_asks_families_before_official_forms.sql": "sha256:76ef6fc5659094e1ec771828b5c5bcfa9c668ecdcddbd6bbab1372cefe0c012b"
+    "20261225040000_rahat_asks_families_before_official_forms.sql": "sha256:95944f050e8e818a82102c56cf54a7a9579aec6d1b2692a1365979d4fe126289"
   }
 }

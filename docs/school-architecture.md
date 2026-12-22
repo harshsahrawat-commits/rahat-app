@@ -1831,9 +1831,11 @@ The owner's decisions:
   `board_form_window()`; for the transfer certificate, 30 days before the last
   day, or as soon as the school learns of a nearer one. A family that
   confirmed in the 30 days before that is left alone, and each form asks once
-  (`family_forms_due()`). `board_registration()` gives the office and the
-  admin those Classes' children, Section by Section, with what CBSE needs and
-  who has confirmed. The clock's call and the page come with the app's next
+  (`family_forms_due()`). A family that takes its leaving notice back, or moves
+  the last day far away, is no longer asked for the transfer certificate
+  (`family_confirm_state()`, #1639). `board_registration()` gives the office
+  and the admin those Classes' children, Section by Section, with what CBSE
+  needs and who has confirmed. The clock's call and the page come with the app's next
   change; until then nobody is asked.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
