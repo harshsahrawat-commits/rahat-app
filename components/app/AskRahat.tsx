@@ -64,6 +64,7 @@ import type { SpeechSide } from "@/lib/speech/hear";
 import { turnsFrom, type ShownChat, type Turn } from "@/lib/agent/chat-turns";
 import { CardsContext } from "./rahat-card";
 import { AnswerView, ChatLog, useRahatChat } from "./rahat-chat";
+import { hearWords, keepHeard, spokenQuestion } from "./spoken-words";
 import { RAHAT_PANEL_ATTR } from "./wide-page";
 
 type Ask = { endpoint: string; body: Record<string, string> };
@@ -265,11 +266,11 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   const lastAsked = useRef<string | null>(null);
   // No words of this listening have come back yet.
   const firstWords = useRef(false);
-  // Words came back from listening since the last question went, so the question is not typed alone: the speech
-  // service chose how its names are spelled (#1550).
-  const spokenSinceSent = useRef(false);
+  // The words that came back from listening and are still in a box: a question holding one is spoken, so the speech
+  // service chose how its names are spelled (#1550; spoken-words.ts).
+  const heardWords = useRef<Set<string>>(new Set());
   const onWords = useCallback((words: string) => {
-    spokenSinceSent.current = true;
+    heardWords.current = hearWords(heardWords.current, words);
     const field = panelOpen.current ? panelInput.current : barInput.current;
     const first = firstWords.current;
     firstWords.current = false;
@@ -281,6 +282,10 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
     return (replace ? 0 : (field?.value.length ?? 0)) + words.trim().length < MAX_WORDS;
   }, []);
   const speak = useSpeak({ schoolId: voice?.schoolId ?? "", side: voice?.side ?? "staff", names: NO_NAMES, onWords });
+  // Once neither box holds a word heard (emptied, or typed over), what comes next is typed.
+  useEffect(() => {
+    heardWords.current = keepHeard(heardWords.current, [draft, reply]);
+  }, [draft, reply]);
   const { start: startSpeaking, stop: stopSpeaking, cancel: cancelSpeaking, clearProblem } = speak;
   const speakState = useRef<SpeakState>("off");
   speakState.current = speak.state;
@@ -534,8 +539,7 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   }, [where, onChatsPage, ask.endpoint, chatId, setChat, setTurns, forget, showPanel]);
 
   async function send(words: string) {
-    const spoken = spokenSinceSent.current;
-    spokenSinceSent.current = false;
+    const spoken = spokenQuestion(heardWords.current, words);
     const ended = await chat.send(words, { ...ask.body, spoken: spoken ? "yes" : "no" });
     if (!ended) return;
     if (panelOpen.current) panelInput.current?.focus();
