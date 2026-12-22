@@ -107,24 +107,34 @@ export function spellNamesAsTheSchoolDoes(words: string, names: readonly string[
   };
   for (let i = 0; i < ts.length; i++) {
     const t = ts[i]!;
-    // A day, a subject, a place or another everyday word is never a name, however close ("Sunday", "Marathi").
-    if (!capitalised(t.base) || asWritten.has(t.base) || everydayWord(t.base)) continue;
     // Two words heard side by side are never joined into one name (the coordinator, 22 December 2026, after the review of
     // #1586: joining swallowed the teacher's word, "In Class VI Raaj" became Viraj; #1607 brings it back). When the
-    // two together fit one child and either alone fits another name, both stay as heard, because a wrong child in a remark
-    // is worse than a name left as heard: "Shri Harsha" beside a Harsh, or "Om Prakaash" beside a Prakash, names neither.
+    // two together fit one child or more and either alone fits another name, both stay as heard, because a wrong child in
+    // a remark is worse than a name left as heard: "Shri Harsha" beside a Harsh, "Om Prakaash" beside a Prakash and an
+    // Om, or "San Geeta" beside a Gita names none of them. This is asked before a school's own word or an everyday word
+    // is skipped, and across a hyphen or several spaces; only one- and two-letter everyday words ("As", "In") stay out.
     const n = ts[i + 1];
+    const short = (w: string) => w.length < 3 && everydayWord(w);
     if (
-      n && t.base.length > 1 && n.base.length > 1 && t.tail === "" && words.slice(t.end, n.start) === " " &&
-      capitalised(n.base) && !asWritten.has(n.base) && !everydayWord(n.base)
+      n && capitalised(t.base) && capitalised(n.base) && t.base.length > 1 && n.base.length > 1 && t.tail === "" &&
+      /^(\s+|-)$/.test(words.slice(t.end, n.start)) && !short(t.base) && !short(n.base)
     ) {
-      const together = onlyFit(t.base + n.base, known)?.split(" ");
-      const another = (heard: string) => onlyFit(heard, known)?.split(" ").some((w) => !together!.includes(w)) ?? false;
-      if (together && (another(t.base) || another(n.base))) {
+      const key = nameKey(t.base + n.base);
+      const same = known.filter((k) => k.key === key);
+      const pool = same.length > 0 ? same : known.filter((k) => couldBe(key, k.key));
+      const theirs = pool.length > 0 && pool.every((k) => softSlip(key, k.key))
+        ? new Set(pool.flatMap((k) => k.written.split(" ")))
+        : null;
+      const another = (heard: string) =>
+        !everydayWord(heard) && !asWritten.has(heard) &&
+        (onlyFit(heard, known)?.split(" ").some((w) => !theirs!.has(w)) ?? false);
+      if (theirs && (another(t.base) || another(n.base))) {
         i++;
         continue;
       }
     }
+    // A day, a subject, a place or another everyday word is never a name, however close ("Sunday", "Marathi").
+    if (!capitalised(t.base) || asWritten.has(t.base) || everydayWord(t.base)) continue;
     const one = onlyFit(t.base, known);
     if (one && one !== t.base) {
       changed.push({ heard: t.base, written: one });

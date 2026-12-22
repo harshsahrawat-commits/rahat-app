@@ -127,8 +127,10 @@ are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" s
 never joined into one name (the coordinator, 22 December 2026, after the review of #1586: every way of joining that
 was tried also swallowed a word the teacher said, and "In Class VI Raaj" became Viraj), so a name heard as two words
 ("Lal Remruata", "Subha Shree") stays as heard for the teacher to correct, and where the two together would fit one
-child and either alone fits another name, both stay as heard, so "Shri Harsha" beside a Harsh never names Harsh
-(#1607 brings joining back). The names it checks against are only ones the teacher's page already shows
+child or more and either alone fits another name, both stay as heard, also across a hyphen and when one half is an
+everyday word or another child's exact name, so "Shri Harsha" beside a Harsh never names Harsh and "San Geeta" beside
+a Gita never names Gita; only one- and two-letter everyday words ("As", "In") stay out of this (#1607 brings joining
+back). The names it checks against are only ones the teacher's page already shows
 her: the child and the classmates in the child's Section today for a remark (`readKnownNames`, which reads
 through her own access), the sheet's children for a note. What is sent to Sarvam is unchanged.
 Saving while words are still on their way stops listening and does not save yet ("Your last words are still being
