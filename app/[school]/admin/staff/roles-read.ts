@@ -5,7 +5,9 @@
  * "Mathematics, Class VIII, 8-A and 8-B" becomes the two groups Who teaches
  * what shows. Teaching recorded from a person's page goes through the same
  * assignTeacher as Who teaches what. Also the current Class teacher of each
- * Section, since a Section has one at a time (the owner, 3 October 2026).
+ * Section, since a Section has one at a time (the owner, 3 October 2026),
+ * and the school's switched-on departments, which a Leave approver may hold
+ * (audit F-059).
  *
  * Server-only. A failed read throws (readData) to the area's "couldn't load"
  * screen, never a half list.
@@ -47,6 +49,8 @@ export type RolesContext = {
   /** Every Class of the school (for an in-charge's Classes and an ability's), in the school's order. */
   allClasses: { id: string; name: string; level: number | null }[];
   subjects: { id: string; name: string }[];
+  /** The school's switched-on departments, in its order: a Leave approver may hold some (audit F-059). */
+  departments: { id: string; name: string }[];
 };
 
 export async function readRolesContext(
@@ -54,15 +58,17 @@ export async function readRolesContext(
   schoolId: string,
   session: SessionRow | null,
 ): Promise<RolesContext> {
-  const [classesRes, subjectsRes, staffRes] = await Promise.all([
+  const [classesRes, subjectsRes, staffRes, departmentsRes] = await Promise.all([
     supabase.from("class_levels").select("id, name, standard_level, sort_order").eq("school_id", schoolId).order("sort_order").order("name"),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId).is("archived_at", null).order("name"),
     supabase.from("staff").select("id, full_name, email").eq("school_id", schoolId),
+    supabase.from("departments").select("id, name").eq("school_id", schoolId).eq("is_on", true).order("sort_order").order("name"),
   ]);
   const allClasses = (readData(classesRes) ?? []).map((c) => ({ id: c.id, name: c.name, level: c.standard_level }));
   const subjects = readData(subjectsRes) ?? [];
+  const departments = readData(departmentsRes) ?? [];
   const staffName = new Map((readData(staffRes) ?? []).map((s) => [s.id, s.full_name ?? s.email ?? ""] as const));
-  if (!session) return { session, classes: [], classTeachers: [], allClasses, subjects };
+  if (!session) return { session, classes: [], classTeachers: [], allClasses, subjects, departments };
 
   const today = todayInIndia();
   const [sections, classSubjectsRes, groups, groupSections, ctRes] = await Promise.all([
@@ -128,5 +134,5 @@ export async function readRolesContext(
     .filter((r) => r.section_id !== null)
     .map((r) => ({ sectionId: r.section_id!, staffId: r.staff_id, name: staffName.get(r.staff_id) ?? "", from: r.valid_from }));
 
-  return { session, classes, classTeachers, allClasses, subjects };
+  return { session, classes, classTeachers, allClasses, subjects, departments };
 }
