@@ -1,6 +1,8 @@
 -- Reverse of 20261223160000_whoever_issues_relieving_letters_makes_them.sql:
--- create_staff_letter() as 20261203090000 left it, the admin's alone, and no
--- staff_letters_being_written(). Letters a holder of "Issue relieving
+-- create_staff_letter() as 20261203090000 left it, the admin's alone;
+-- restore_document() as 20261101200000 left it; and no
+-- staff_letters_being_written(), staff_letter_being_written() or
+-- relieving_letter_issuer_today(). Letters a holder of "Issue relieving
 -- letters" made meanwhile stay in her Workspace, and she still issues them.
 
 set lock_timeout = '10s';
@@ -34,3 +36,23 @@ revoke execute on function public.create_staff_letter(uuid, uuid, text, jsonb) f
 grant execute on function public.create_staff_letter(uuid, uuid, text, jsonb) to authenticated;
 comment on function public.create_staff_letter(uuid, uuid, text, jsonb) is
   'The admin''s "Make the relieving letter": a Rahat document in the admin''s own Workspace, about a member of the school''s staff whose last day is saved (workspace_documents.staff_id). Returns its id. The leaving plan, L11.';
+
+create or replace function public.restore_document(p_document uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v public.workspace_documents%rowtype := public.documents_for_change(p_document, 'deleted');
+begin
+  if v.owner_id <> (select auth.uid()) then
+    raise exception 'only the owner restores a document'
+      using errcode = 'insufficient_privilege', hint = 'documents_no_access';
+  end if;
+  update public.workspace_documents d set deleted_at = null, deleted_by = null where d.id = v.id;
+end;
+$$;
+revoke execute on function public.restore_document(uuid) from public, anon;
+grant execute on function public.restore_document(uuid) to authenticated;
+comment on function public.restore_document(uuid) is
+  'The owner restores a document from the Deleted list.';
+
+drop function if exists public.staff_letter_being_written(uuid, uuid);
+drop function if exists public.relieving_letter_issuer_today(uuid, uuid);
