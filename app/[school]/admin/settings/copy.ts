@@ -150,7 +150,7 @@ export function settingsCopy(t: Terms) {
           description: "The parents, and the people the office lists on each child's record.",
         },
       },
-      note: `The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. The child's Class teacher is told at once, and the ${t.Section}'s attendance register shows when the child left.`,
+      note: `The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. The child's Class teacher is told at once, and the ${t.Section}'s attendance register shows when the child left. Changing who keeps the list takes everyone off it, so the family or the office adds again the people it trusts.`,
     },
     standingAnswers: {
       heading: "Reusing teachers' answers",
