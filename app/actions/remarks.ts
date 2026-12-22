@@ -110,6 +110,34 @@ export async function saveRemark(slug: string, input: RemarkInput): Promise<Rema
   return { ok: true };
 }
 
+/**
+ * The writer's own remarks about the child not shared yet, in every subject,
+ * with when they were read (the server's clock). The remark box asks after a
+ * save or a delete, so unsaved words waiting for one shared from another
+ * computer in the meantime are shown to her and Save never leads there
+ * (#1647). Nothing to lean on (ok: false) when it can't be read; the box then
+ * goes by what its page knew.
+ */
+export async function openRemarksAbout(slug: string, studentId: string): Promise<{ ok: true; open: string[]; at: number } | { ok: false }> {
+  if (!isUuid(studentId)) return { ok: false };
+  const g = await gate(slug);
+  if (!g.ok) return { ok: false };
+  const { supabase, schoolId, staffId } = g.actor;
+  const at = Date.now();
+  const { data, error } = await supabase
+    .from("remarks")
+    .select("id")
+    .eq("school_id", schoolId)
+    .eq("student_id", studentId)
+    .eq("writer_staff_id", staffId)
+    .is("shared_at", null);
+  if (error) {
+    console.error("[remarks] open remarks read failed:", error);
+    return { ok: false };
+  }
+  return { ok: true, open: (data ?? []).map((r) => r.id), at };
+}
+
 /** Deletes the writer's own remark before it is shared. */
 export async function deleteRemark(slug: string, remarkId: string): Promise<RemarkResult> {
   const g = await gate(slug);

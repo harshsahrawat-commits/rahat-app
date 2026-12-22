@@ -125,6 +125,12 @@ export const REMARKS_COPY = {
     waiting: "holds your unsaved words",
     /** Under the box when it opens with the words she left in it unsaved. */
     restored: "Your unsaved words are back in the box. Save to keep them.",
+    /** Above the box over words she hadn't saved when their remark was shared, or stopped being hers to change (#1647). */
+    letGo: "These words weren't saved before their remark was shared or stopped being yours to change, so they are not in it. Copy them if you still need them.",
+    /** Puts those words away once she has them. */
+    letGoDone: "Done",
+    /** Under the box when she saved a new remark and stayed to see such words. */
+    savedHere: "Your remark is saved. It's under Not shared yet.",
     save: "Save",
     saving: "Saving…",
     remove: "Delete",

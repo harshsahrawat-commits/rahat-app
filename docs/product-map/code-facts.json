@@ -85183,20 +85183,20 @@
     },
     {
      "kind": "push",
-     "computed": "boxHref(slug, next, back)",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:102",
+     "computed": "boxHref(slug, target, back)",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:134",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:98",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:121",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:79",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:80",
      "from": "screen"
     },
     {
@@ -85672,22 +85672,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:76",
      "from": "screen"
     },
     {
      "gate": "notFound",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:103",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:44",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/remarks/children/[studentId]/page.tsx:102",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:43",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:101",
      "from": "screen"
     },
     {
@@ -85964,12 +85964,17 @@
    "actions": [
     {
      "action": "remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:36",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:41",
+     "from": "screen"
+    },
+    {
+     "action": "remarks.openRemarksAbout",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:41",
      "from": "screen"
     },
     {
      "action": "remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:36",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:41",
      "from": "screen"
     },
     {

@@ -10,7 +10,8 @@
  * unless she is changing one. Save and the "←" link lead back to the list she
  * came from (?back=, ./back.ts). Words she has not saved stay with their box
  * when she moves between remarks, marked beside the link that leads back to
- * them, and words for a remark shared since are let go (../../draft.ts).
+ * them, and words for a remark shared since leave their box and are shown to
+ * her above it (../../draft.ts).
  *
  * Who may write about the child is the database's answer (codes_for_child,
  * "remarks.write"); someone it does not reach is told so, and an address
@@ -212,7 +213,7 @@ export default async function ChildRemarkPage({
             voice={voice}
             names={[page.name]}
             known={known}
-            open={{ subjects: page.choices.map((c) => c.subjectId), remarks: page.openIds }}
+            open={{ subjects: page.choices.map((c) => c.subjectId), remarks: page.openIds, at: page.drawnAt }}
           />
         </div>
         <AboutChild firstName={page.firstName} about={page.about} />

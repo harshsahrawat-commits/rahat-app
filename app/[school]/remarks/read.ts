@@ -317,6 +317,8 @@ export type WritePage =
       remark: { id: string; body: string } | null;
       /** Every remark of the person's about the child not shared yet, in any subject: unsaved words for any other are let go (./draft.ts). */
       openIds: string[];
+      /** When openIds was read (the server's clock, in milliseconds): a page the browser's Back button shows is older than words typed since (#1647). */
+      drawnAt: number;
       about: AboutChild;
     };
 
@@ -402,6 +404,8 @@ export async function readWritePage(
     .order("id");
   const sees = { attendance: codes.includes("attendance.see") || codes.includes("attendance.mark") };
 
+  // Taken before the reads, so the page never counts itself newer than what it read.
+  const drawnAt = Date.now();
   const [remarkRes, openRes, resultsRes, earlierRes, siblingsRes, schoolRes, subjectsRes, noteRows] = await Promise.all([
     remarkQuery,
     supabase
@@ -456,6 +460,7 @@ export async function readWritePage(
     mine,
     remark: remark ? { id: remark.id, body: remark.body } : null,
     openIds: (readData(openRes) ?? []).map((r) => r.id),
+    drawnAt,
     about: {
       seesEverySubject: codes.includes("marks.see_published"),
       results: resultsByYear(readData(resultsRes) ?? []),

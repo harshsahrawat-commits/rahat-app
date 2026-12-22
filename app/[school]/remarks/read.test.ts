@@ -200,6 +200,16 @@ describe("a child's remark page for the teacher writing", () => {
     expect([...page.openIds].sort()).toEqual(["open-english", "open-whole"]);
   });
 
+  it("says when it read her open remarks about Aarav, taken before the read, so a page Back shows again never lets go of words typed since (#1647)", async () => {
+    const { actor: a } = actor(AARAV_IN_3A);
+    const before = Date.now();
+    const page = await readWritePage(a, AARAV, ENGLISH);
+    const after = Date.now();
+    if (page?.kind !== "write") throw new Error("expected the write page");
+    expect(page.drawnAt).toBeGreaterThanOrEqual(before);
+    expect(page.drawnAt).toBeLessThanOrEqual(after);
+  });
+
   it("opens her remark about Aarav as a whole under Overall, with Change", async () => {
     const { actor: a } = actor(AARAV_IN_3A);
     const page = await readWritePage(a, AARAV, "whole", "open-whole");

@@ -22729,7 +22729,7 @@
     "'\u2190 List' (or '\u2190 Child', '\u2190 Your Class', '\u2190 Remarks', for where the teacher came from), the heading 'Remark about Aarav Sharma' and the child's Section, '4-A'",
     "For a teacher who writes more than one remark about the child: a choice of 'Overall' (the child's Class teacher) and each subject she teaches the child; the one open is marked and is not a link",
     "'Not shared yet' over the person's remarks in that subject still waiting for the meeting, with 'Write as many as you like through the term. Each keeps the day you wrote it, and the family sees that day.': each with 'Written 10 Dec 2026' and 'Change', which opens it in the box ('Open below' marks the one open), and 'New remark' while one is open; beside Change or New remark, 'holds your unsaved words' when that box holds words she typed and left unsaved to look at another remark (review of #1614)",
-    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters', 'Your unsaved words are back in the box. Save to keep them.' when it opens with words she left there unsaved, and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', which writes a new remark or changes the one open, and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
+    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters', 'Your unsaved words are back in the box. Save to keep them.' when it opens with words she left there unsaved; above the box, when words she left unsaved are for a remark shared since or no longer hers to change, 'These words weren't saved before their remark was shared or stopped being yours to change, so they are not in it. Copy them if you still need them.' with the words and 'Done' (#1647); and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', which writes a new remark or changes the one open, and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
     "On a server where voice is on (Sarvam's key is set), above the box: 'Speak', which listens ('Listening. What you say is added at the end of the box.') until 'Stop listening'; 'Writing down what you said\u2026' while the last words are on their way; Save then says 'Your last words are still being written down. Try again once they are in the box.' instead of saving; a full box stops it with 'The box is full, so Rahat stopped listening.'",
     "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".' and the like",
     "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with the day she wrote it and the day it was shared, 'Written 10 Dec 2026, English \u00b7 Shared 20 Dec 2026', the latest meeting first and one meeting's remarks in the order written (audit F-267), or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",
@@ -22741,19 +22741,25 @@
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:152"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:210"
     },
     {
      "label": "Save",
-     "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list, or to the child's box where her unsaved words still wait",
-     "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:122"
+     "does": "Writes the remark, or changes the teacher's own one before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait; when that answer finds words for a remark shared since that she has not been shown, she stays on the child's page to see them, in a fresh box after a new remark, with 'Your remark is saved. It's under Not shared yet.' (#1647)",
+     "calls": "app/actions/remarks.saveRemark, then app/actions/remarks.openRemarksAbout",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:156"
     },
     {
      "label": "Delete it",
-     "does": "Deletes the teacher's own remark before it is shared, then goes back to the list, or to the child's box where her unsaved words still wait",
-     "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:135"
+     "does": "Deletes the teacher's own remark before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait, or to the box for a new remark to see words a remark shared since could not take (#1647)",
+     "calls": "app/actions/remarks.deleteRemark, then app/actions/remarks.openRemarksAbout",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:172"
+    },
+    {
+     "label": "Done",
+     "does": "Puts away the unsaved words shown above the box, which their remark could no longer take, once she has them; they were only ever in the page's memory (#1647)",
+     "calls": null,
+     "at": "app/[school]/remarks/RemarkWriter.tsx:204"
     }
    ],
    "leadsTo": [
@@ -22761,7 +22767,7 @@
      "label": "\u2190 (where the teacher came from)",
      "to": "/[school]/remarks",
      "when": "Everyone",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:79",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:80",
      "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
     },
     {
@@ -22781,16 +22787,16 @@
     {
      "label": "Save or Delete it (on success)",
      "to": "/[school]/remarks",
-     "when": "After the remark is saved or deleted, with no unsaved words waiting in another box of the child",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:98",
+     "when": "After the remark is saved or deleted, with no unsaved words waiting in another box of the child and none newly shown to her",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:121",
      "toNote": "back to the list the teacher came from, by a full page load (#252)"
     },
     {
      "label": "Save or Delete it (on success, words waiting)",
      "to": "/[school]/remarks/children/[studentId]",
-     "when": "After the remark is saved or deleted, while words she has not saved wait in another box of the child",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:102",
-     "toNote": "the same page, with the box where her unsaved words wait (./draft.ts), by a move inside the page that keeps them (#252)"
+     "when": "After the remark is saved or deleted, while words she has not saved wait in another box of the child, or words a remark shared since could not take are newly shown to her",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:134",
+     "toNote": "the same page, with the box where her unsaved words wait (./draft.ts), or the box for a new remark under the words she is shown (#1647), by a move inside the page that keeps them (#252)"
     },
     {
      "label": "Home",
@@ -22841,7 +22847,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:349",
+     "at": "app/[school]/remarks/read.ts:351",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {
@@ -22853,7 +22859,7 @@
      ],
      "result": "opens",
      "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:87",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:88",
      "text": "if (page.kind === \"refused\") {"
     },
     {
@@ -22867,7 +22873,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:76",
      "text": "if (!page) notFound();"
     }
    ]

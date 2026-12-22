@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxHref, dropDraft, forgetClosed, hasDraft, keepDraft, readDraft, waitingBox, writerKey, type DraftBox, type Drafts } from "./draft";
+import { afterSave, boxHref, clearLetGo, dropDraft, forgetClosed, hasDraft, keepDraft, letGoWords, readDraft, waitingBox, writerKey, type DraftBox, type Drafts, type LetGo } from "./draft";
 
 /**
  * Words Mrs Sharma (teacher; Class teacher of 3-A, and Aarav's English
@@ -17,6 +17,10 @@ const SCIENCE = "subject-science";
 
 const newEnglish: DraftBox = { staffId: SHARMA, studentId: AARAV, subjectId: ENGLISH, remarkId: null };
 const tenDecember: DraftBox = { staffId: SHARMA, studentId: AARAV, subjectId: ENGLISH, remarkId: "remark-10-dec" };
+// When each page of Aarav's remarks was drawn, as the server's clock reads it.
+const MORNING = Date.parse("2026-12-15T04:00:00Z");
+const BEFORE_MEETING = Date.parse("2026-12-15T09:00:00Z");
+const AFTER_MEETING = Date.parse("2026-12-15T12:00:00Z");
 const FOUR_LINES = "Aarav reads aloud with confidence now.\nHe still rushes his written work.\nShort daily reading at home helps.\nHe enjoys poems.";
 
 describe("Mrs Sharma's unsaved remark words", () => {
@@ -81,7 +85,7 @@ describe("Mrs Sharma's unsaved remark words", () => {
     keepDraft(drafts, newEnglish, FOUR_LINES, "");
     keepDraft(drafts, { ...tenDecember, studentId: DIYA, remarkId: "remark-diya" }, "Diya leads her group well.", "Diya helps others.");
     // Aarav's page drawn after the meeting: 10 December's remark is shared, so no longer open.
-    forgetClosed(drafts, SHARMA, AARAV, { subjects: [null, ENGLISH], remarks: [] });
+    forgetClosed(drafts, SHARMA, AARAV, { subjects: [null, ENGLISH], remarks: [], at: AFTER_MEETING });
     expect(hasDraft(drafts, tenDecember)).toBe(false);
     expect(readDraft(drafts, newEnglish, "")).toBe(FOUR_LINES);
     // She saves the new remark: nothing waits about Aarav, so Save goes back to the list.
@@ -95,7 +99,7 @@ describe("Mrs Sharma's unsaved remark words", () => {
     const drafts: Drafts = new Map();
     keepDraft(drafts, tenDecember, "Aarav's tenses are getting better.", "Aarav still mixes up his tenses.");
     keepDraft(drafts, { ...newEnglish, subjectId: SCIENCE }, "Aarav asks good questions in the lab.", "");
-    forgetClosed(drafts, SHARMA, AARAV, { subjects: [null, ENGLISH], remarks: ["remark-10-dec"] });
+    forgetClosed(drafts, SHARMA, AARAV, { subjects: [null, ENGLISH], remarks: ["remark-10-dec"], at: AFTER_MEETING });
     expect(hasDraft(drafts, tenDecember)).toBe(true);
     expect(hasDraft(drafts, { ...newEnglish, subjectId: SCIENCE })).toBe(false);
   });
@@ -103,7 +107,7 @@ describe("Mrs Sharma's unsaved remark words", () => {
   it("Mrs Rao's page about Aarav never lets go of Mrs Sharma's words about him", () => {
     const drafts: Drafts = new Map();
     keepDraft(drafts, tenDecember, "Aarav's tenses are getting better.", "Aarav still mixes up his tenses.");
-    forgetClosed(drafts, RAO, AARAV, { subjects: [ENGLISH], remarks: [] });
+    forgetClosed(drafts, RAO, AARAV, { subjects: [ENGLISH], remarks: [], at: AFTER_MEETING });
     expect(hasDraft(drafts, tenDecember)).toBe(true);
   });
 
@@ -119,5 +123,108 @@ describe("Mrs Sharma's unsaved remark words", () => {
     expect(boxHref("sunrise", { staffId: SHARMA, studentId: AARAV, subjectId: null, remarkId: "remark-12-dec" }, "/sunrise/remarks")).toBe(
       `/sunrise/remarks/children/${AARAV}?subject=whole&remark=remark-12-dec&back=%2Fsunrise%2Fremarks`,
     );
+  });
+});
+
+/**
+ * Issue #1647 (the third reading of #1614, 22 December 2026): a teacher's
+ * unsaved change to a remark never disappears without a word, whether the
+ * remarks were shared in the meantime, here or from another computer, or
+ * she used the browser's Back button.
+ */
+describe("Mrs Sharma's unsaved words are never let go without a word (#1647)", () => {
+  const twelfth: DraftBox = { ...tenDecember, remarkId: "remark-12-dec" };
+  const seventeenth: DraftBox = { ...tenDecember, remarkId: "remark-17-dec" };
+  const CHANGE = "Aarav's tenses are getting better.";
+
+  it("her unsaved change to her remark of 10 December, shared at the meeting since, is shown to her with its words when Aarav's page opens", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    keepDraft(drafts, tenDecember, CHANGE, "Aarav still mixes up his tenses.", BEFORE_MEETING);
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING);
+    expect(forgetClosed(drafts, SHARMA, AARAV, { subjects: [null, ENGLISH], remarks: [], at: AFTER_MEETING }, letGo)).toBe(1);
+    expect(hasDraft(drafts, tenDecember)).toBe(false);
+    expect(letGoWords(letGo, SHARMA, AARAV).map((w) => w.words)).toEqual([CHANGE]);
+    // Her new remark's words are still waiting in their box.
+    expect(readDraft(drafts, newEnglish, "")).toBe(FOUR_LINES);
+  });
+
+  it("what she is shown stays until she presses Done, and Done leaves Diya's and Mrs Rao's alone", () => {
+    const letGo: LetGo = new Map([
+      ["a", { box: tenDecember, words: CHANGE }],
+      ["b", { box: { ...tenDecember, studentId: DIYA }, words: "Diya leads her group well." }],
+      ["c", { box: { ...tenDecember, staffId: RAO }, words: "Aarav sings in tune." }],
+    ]);
+    expect(letGoWords(letGo, SHARMA, AARAV)).toEqual([{ key: "a", words: CHANGE }]);
+    clearLetGo(letGo, SHARMA, AARAV);
+    expect(letGoWords(letGo, SHARMA, AARAV)).toEqual([]);
+    expect(letGoWords(letGo, SHARMA, DIYA)).toHaveLength(1);
+    expect(letGoWords(letGo, RAO, AARAV)).toHaveLength(1);
+  });
+
+  it("the Class teacher shares from another computer while she writes: Save on her new remark keeps her on Aarav's page to show her the change it could not keep, not back to the list", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    keepDraft(drafts, tenDecember, CHANGE, "Aarav still mixes up his tenses.", BEFORE_MEETING);
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING);
+    // Rahat answers the save with her remarks still open: 10 December's is gone, shared; the new one is there.
+    expect(afterSave(drafts, letGo, newEnglish, [], { remarks: ["remark-new"], at: AFTER_MEETING })).toEqual({ to: "here" });
+    expect(letGoWords(letGo, SHARMA, AARAV).map((w) => w.words)).toEqual([CHANGE]);
+    expect(hasDraft(drafts, newEnglish)).toBe(false);
+  });
+
+  it("Save never leads to the remark shared from another computer: it goes to the remark of 12 December where her other change still waits", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    keepDraft(drafts, tenDecember, CHANGE, "Aarav still mixes up his tenses.", BEFORE_MEETING);
+    keepDraft(drafts, twelfth, "Aarav reads every evening now.", "Aarav reads at home.", BEFORE_MEETING);
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING);
+    expect(afterSave(drafts, letGo, newEnglish, [], { remarks: ["remark-12-dec", "remark-new"], at: AFTER_MEETING })).toEqual({ to: "box", box: twelfth });
+    expect(letGoWords(letGo, SHARMA, AARAV).map((w) => w.words)).toEqual([CHANGE]);
+  });
+
+  it("words she has already been shown do not hold Save: it goes back to the list", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map([[`${SHARMA}:${AARAV}:${ENGLISH}:remark-10-dec`, { box: tenDecember, words: CHANGE }]]);
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", AFTER_MEETING);
+    expect(afterSave(drafts, letGo, newEnglish, [`${SHARMA}:${AARAV}:${ENGLISH}:remark-10-dec`], { remarks: ["remark-new"], at: AFTER_MEETING })).toEqual({ to: "list" });
+  });
+
+  it("when Rahat's answer about her open remarks can't be read, Save goes where Aarav's page already knew, back to the list", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING);
+    expect(afterSave(drafts, letGo, newEnglish, [], null)).toEqual({ to: "list" });
+  });
+
+  it("the browser's Back button to Aarav's page as it was drawn before her remark of 17 December was written keeps her unsaved change to it; a page drawn after it was shared lets it go", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    // She typed the change on a page drawn before the meeting, which listed 17 December's remark.
+    keepDraft(drafts, seventeenth, "Aarav now finishes his reading log.", "Aarav keeps a reading log.", BEFORE_MEETING);
+    // Back shows the page drawn that morning, before 17 December's remark was written.
+    expect(forgetClosed(drafts, SHARMA, AARAV, { subjects: [null, ENGLISH], remarks: ["remark-10-dec"], at: MORNING }, letGo)).toBe(0);
+    expect(hasDraft(drafts, seventeenth)).toBe(true);
+    // A page drawn after the meeting no longer lists it: shared, so she is shown the words.
+    expect(forgetClosed(drafts, SHARMA, AARAV, { subjects: [null, ENGLISH], remarks: [], at: AFTER_MEETING }, letGo)).toBe(1);
+    expect(letGoWords(letGo, SHARMA, AARAV)).toHaveLength(1);
+  });
+
+  it("opening her change on that morning's page with Back does not make her words look older than they are", () => {
+    const drafts: Drafts = new Map();
+    keepDraft(drafts, seventeenth, "Aarav now finishes his reading log.", "Aarav keeps a reading log.", AFTER_MEETING);
+    keepDraft(drafts, seventeenth, "Aarav now finishes his reading log!", "Aarav keeps a reading log.", MORNING);
+    expect(forgetClosed(drafts, SHARMA, AARAV, { remarks: [], at: BEFORE_MEETING })).toBe(0);
+    expect(hasDraft(drafts, seventeenth)).toBe(true);
+  });
+
+  it("Save's answer, which knows nothing of subjects, never lets go of her words for Science", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    const science: DraftBox = { ...newEnglish, subjectId: SCIENCE };
+    keepDraft(drafts, science, "Aarav asks good questions in the lab.", "", BEFORE_MEETING);
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING);
+    expect(afterSave(drafts, letGo, newEnglish, [], { remarks: ["remark-new"], at: AFTER_MEETING })).toEqual({ to: "box", box: science });
+    expect(letGoWords(letGo, SHARMA, AARAV)).toEqual([]);
   });
 });

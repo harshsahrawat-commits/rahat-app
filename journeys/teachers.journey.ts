@@ -441,6 +441,10 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
   const second = "Aarav now checks his working before he hands it in.";
   const unsaved = "Aarav explains his steps aloud to his partner.";
   const edit = "Aarav now checks his working and puts it right himself.";
+  const laterEdit = "Aarav explains each step aloud, clearly and calmly.";
+  const later = "Aarav is ready for carrying in two-digit sums.";
+  // What Rahat says over unsaved words their remark no longer takes (#1647).
+  const notKept = /so they are not in it\. Copy them if you still need them\./;
 
   // Tarun (teacher; Class teacher of 4-A) teaches 4-A Mathematics.
   const tarun = await cast.as("tarun");
@@ -497,11 +501,14 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
     await expect(tarun.getByText(/remarks? (and .+ )?(for .+ )?shared\./)).toBeVisible();
   });
   // The review of #1614 (22 December 2026, second reading): Save had led to the box of the remark shared since, and the next edit there was lost.
-  await step("Step 6: back on Aarav's page the unsaved new remark is still there, the change to the shared remark is not, and Save goes back to the list", async () => {
+  // Issue #1647 (its third reading): the change that could not go in had gone without a word; now it is shown above the box.
+  await step("Step 6: back on Aarav's page the unsaved new remark is still there, the change to the shared remark is not in a box but shown above it with a line saying why, and Save goes back to the list", async () => {
     await tarun.getByRole("main").getByRole("link", { name: "Remarks", exact: true }).click();
     await tarun.getByRole("link", { name: /^Mathematics, 4-A/ }).click();
     await aaravRow().getByRole("link", { name: "Write: Aarav Test" }).click();
     await expect(tarun.getByLabel("Your Mathematics remark about Aarav")).toHaveValue(unsaved);
+    await expect(tarun.getByText(notKept)).toBeVisible();
+    await expect(tarun.getByText(edit, { exact: true })).toBeVisible();
     await expect(tarun.getByRole("region", { name: "Not shared yet", exact: true })).toHaveCount(0);
     await tarun.getByRole("button", { name: "Save" }).click();
     await expect(aaravRow()).toContainText("1 written");
@@ -520,7 +527,7 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
 
   // Pooja (parent; mother of Aarav in 4-A) reads what was shared.
   const pooja = await cast.as("pooja");
-  await step("Finish: Pooja reads both remarks about Aarav's Mathematics on his page, each with its day, in the order Tarun wrote them", async () => {
+  await step("Step 8: Pooja reads both remarks about Aarav's Mathematics on his page, each with its day, in the order Tarun wrote them", async () => {
     await pooja.goto("/parent");
     const remarks = pooja.getByRole("region", { name: "Remarks", exact: true });
     for (const words of [first, second]) {
@@ -530,5 +537,35 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
     expect(texts.findIndex((t) => t.includes(first))).toBeLessThan(texts.findIndex((t) => t.includes(second)));
     await expect(remarks).not.toContainText(unsaved);
     await expect(remarks).not.toContainText(edit);
+  });
+
+  // Issue #1647: Save had kept no note of a change whose remark was shared from another computer meanwhile.
+  await step("Finish: while Tarun changes a remark and writes another, 4-A's remarks are shared from another tab; Save keeps the new one and stays on Aarav's page to show him the change that could not go in, until he presses Done", async () => {
+    const box = tarun.getByLabel("Your Mathematics remark about Aarav");
+    const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+    await mine.getByRole("listitem").filter({ hasText: unsaved }).getByRole("link", { name: "Change" }).click();
+    await expect(box).toHaveValue(unsaved);
+    await box.fill(laterEdit);
+    await mine.getByRole("link", { name: "New remark" }).click();
+    await expect(box).toHaveValue("");
+    await box.fill(later);
+    // Another tab of the same browser: the same sign-in, a page memory of its own, as on another computer.
+    const other = await tarun.context().newPage();
+    await other.goto(`${SCHOOL}/remarks`);
+    await other.getByRole("link", { name: /^4-A \(your Class\)/ }).click();
+    await other.getByRole("button", { name: /^Share remarks( & cards)?$/ }).click();
+    await other.getByRole("button", { name: "Share them" }).click();
+    await expect(other.getByText(/remarks? (and .+ )?(for .+ )?shared\./)).toBeVisible();
+    await other.close();
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await expect(tarun.getByText("Your remark is saved. It's under Not shared yet.")).toBeVisible();
+    await expect(tarun.getByText(notKept)).toBeVisible();
+    await expect(tarun.getByText(laterEdit, { exact: true })).toBeVisible();
+    await expect(box).toHaveValue("");
+    await expect(mine.getByRole("listitem")).toHaveCount(1);
+    await expect(mine.getByRole("listitem")).toContainText(later);
+    await tarun.getByRole("button", { name: "Done" }).click();
+    await expect(tarun.getByText(notKept)).toHaveCount(0);
+    await expect(tarun.getByText(laterEdit, { exact: true })).toHaveCount(0);
   });
 });
