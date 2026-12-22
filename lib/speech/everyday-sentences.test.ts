@@ -59,9 +59,16 @@ const WITH_A_MARK: [string, string][] = [
   ["Rohaan got a c in Maths.", "Rohaan got a … in Maths."], ["Rohaan got b in Maths.", "Rohaan got … in Maths."], ["Rohaan got a in Maths.", "Rohaan got … in Maths."],
   ["Rohaan got a dozen right.", "Rohaan got a … right."], ["Rohaan got two dozens.", "Rohaan got … …."], ["Rohaan got centum.", "Rohaan got …."], ["Rohaan got XII marks.", "Rohaan got … marks."],
   ["Rohaan got XII out of XX.", "Rohaan got … out of …."],
+  // A small "a" that is the grade (the review of #1692).
+  ["Rohaan got an a in Maths.", "Rohaan got an … in Maths."], ["Rohaan got an a.", "Rohaan got an …."], ["Rohaan's grade is a.", "Rohaan's grade is …."], ["Rohaan got two a's.", "Rohaan got … …."],
+  ["Rohaan got a plus in Maths.", "Rohaan got … plus in Maths."], ["Rohaan got a minus.", "Rohaan got … minus."], ["Rohaan got a+ in Maths.", "Rohaan got …+ in Maths."], ["Rohaan got a.", "Rohaan got …."],
+  ["Rohaan's grade is a in Maths.", "Rohaan's grade is … in Maths."], ["Rohaan moved from b to a.", "Rohaan moved from … to …."], ["Rohaan got three b's and an o.", "Rohaan got … … and an …."],
+  ["Rohaan went from c to a in Hindi.", "Rohaan went from … to … in Hindi."], ["Grade a for Rohaan.", "Grade … for Rohaan."],
   // No mark, so nothing goes.
   ["Rohaan of Class XII got a star for neat work.", "Rohaan of Class XII got a star for neat work."], ["Rohaan did e-learning, e.g. on Monday.", "Rohaan did e-learning, e.g. on Monday."], ["Rohaan got a book. I mark his work.", "Rohaan got a book. I mark his work."],
   ["A quiet child, like Rohaan.", "A quiet child, like Rohaan."], ["I sat with Rohaan.", "I sat with Rohaan."], ["Rohaan and I read Attendance rules.", "Rohaan and I read Attendance rules."],
+  ["Rohaan's result is a surprise, and he got a star.", "Rohaan's result is a surprise, and he got a star."], ["Rohaan got a \"well done\" from me.", "Rohaan got a \"well done\" from me."],
+  ["Rohaan went from c to a better mark.", "Rohaan went from … to a better mark."], ["Rohaan came to a in the end.", "Rohaan came to a in the end."],
   ["As Rohaan said, it rained.", "As Rohaan said, it rained."], ["As for Rohaan, he sang.", "As for Rohaan, he sang."], ["A kind, helpful child like Rohaan.", "A kind, helpful child like Rohaan."],
 ];
 
@@ -107,6 +114,8 @@ describe("everyday sentences around a misheard name", () => {
     "Kumar Luiting sang.", "Kumar Paidipally sang.", "Kompally Kumar sang.",
     // A word people are called too, after a post.
     "The Captain Bharat Kumar led.", "We gave the book to B. Kumar.",
+    // Given, moved or sent back to somebody, which is no grade (the review of #1692).
+    "The prize went to B. Kumar.", "He moved to B. Kumar's bench.", "The duty went back to D. Kumar.", "The cup went to A. Kumar.", "He went up to B. Kumar.", "The duty fell to B. Kumar.", "The cup went from S. Kumar to B. Kumar.", "The cup went from Raj to B. Kumar.",
   ])("\"%s\" is about somebody else, so no \"Kunal\" is offered for its \"Kumar\"", (box) => {
     expect(nameChange(box, "Kumar", "Kunal Verma")).toBeNull();
   });
@@ -119,6 +128,13 @@ describe("everyday sentences around a misheard name", () => {
     // Of five letters or fewer too many are near a name.
     expect(doubtfulNames("At the Party he sang.", ["Parth Shah", "Aarav Test"])).toBeNull();
     expect(putName("Today Monsoon helped his friend.", nameChange("Today Monsoon helped his friend.", "Monsoon", "Mansoor Ali")!)).toBe("Today Mansoor helped his friend.");
+  });
+
+  it("the season stays the season: \"Monsoon\" is changed to Mansoor only where it stands once, and not after \"the\"", () => {
+    for (const box of ["He read an essay on the Monsoon. Today Monsoon helped his friend.", "Monsoon came. Today Monsoon helped his friend.", "He read an essay on the Monsoon.", "He sang in the Monsoon show.", "In Monsoon he falls ill."])
+      expect([box, nameChange(box, "Monsoon", "Mansoor Ali")]).toEqual([box, null]);
+    const box = "He believed in that. Monsoon helped his friend.";
+    expect(putName(box, nameChange(box, "Monsoon", "Mansoor Ali")!)).toBe("He believed in that. Mansoor helped his friend.");
   });
 
   it("somebody else's name beside \"Kumar\" always holds the offer of Kunal back, wherever the two stand", () => {

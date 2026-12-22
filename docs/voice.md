@@ -337,41 +337,48 @@ a late tap leaves it there (`pickedOnSheet`); it steps past the child she taps o
 ...?" as before, with no model. On a sheet it is the name of a mark that fits no child (`nameHeard`). In a box it is a
 capitalised word of the new words that no name on the page holds and that is neither a number nor an everyday word
 (`everyday-words.ts`, and `common-words.ts` for the words of remarks and school events), unless a name on the page is
-written almost the same ("Monsoon" with a Mansoor in the Section); a sentence's first word counts only when it is
-written something like a name on the page, and at most four words are asked about at once (`doubtfulNames`, all in
-`lib/speech/doubtful-names.ts`). **The class attendance page never asks:** it saves at once, with no step where the
-teacher sees the name first (section 5). Nor does a notice, whose words are to families the teacher may not have
-named, nor the bar.
+written almost the same ("Monsoon" with a Mansoor in the Section, which is changed only where the word stands once in
+the box and not after "the" or "in"); a sentence's first word counts only when it is written something like a name on
+the page, and at most four words are asked about at once (`doubtfulNames`, all in `lib/speech/doubtful-names.ts`).
+**The class attendance page never asks:** it saves at once, with no step where the teacher sees the name first
+(section 5). Nor does a notice, whose words are to families the teacher may not have named, nor the bar.
 
 **What the tap changes in a box** (`nameChange`). The word, and the words beside it when together they are nearer to
-the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. The most everyday words
-(`everyday-words.ts` and `COMMON_WORDS`), a Class number, a number and a verb after the name stay, so "We met Ali"
-keeps its "met" when Mitali was meant; a rarer one (`MORE_COMMON_WORDS`) goes when it is part of the name as heard
-("Tree Bhuvan" for Tribhuvan), and any of them when the pieces are the name letter for letter ("Gur Meet", "Sat Vik").
+the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. A Class number and a number
+stay. A rarer everyday word (`MORE_COMMON_WORDS`) with a capital goes when it is part of the name as heard ("Tree
+Bhuvan" for Tribhuvan). One of the most everyday words (`everyday-words.ts` and `COMMON_WORDS`) may be half of the
+name or a word of hers, and the words around the two say which (`everydayPiece` in `lib/speech/everyday-piece.ts`):
+
+| She said | Meant | The tap |
+|---|---|---|
+| "Today Sat Wik sang", "Jig met sang" | Satvik, Jigmet | both words go |
+| "We met Ali", "Har is absent", "Rosh sang", "On Sports Day Anand sang" | Mitali, Haris, Roshan, Dayanand | her "met", "is", "sang" and "Day" stay |
+| "Meet Ali tomorrow", "Hi Tish, well done", "We praised Roh it for his song" | Meetali or Ali, Hitesh, Rohit | it may be either, so nothing is offered |
+
 Each place the word stands in the box is worked out by itself, and one tap changes the places where the change is the
 same (`putName`): in "Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and
 Rahat then asks about the second.
 
 **Where it offers nothing**, because the name is somebody else's or half of one would be left standing. Another
 capitalised word beside it that is not the child's ("Raj Kumar" when Rajan Verma was meant), also in "the Raj Kumar
-trophy"; an initial ("S Kumar", "Raj A. Kumar", "We got B Kumar to help", and not the Section in "Class VI-B" or the
-grade in "got a B"); a grown-up's post or title before it, or what children call them after it ("Director Kumar", "Mr.
-Kumar", "Kumar Sir", and not "as Librarian Swavik", who may well be the child). A capitalised word counts as a name
-unless it is known for an everyday word: one on any of those lists that nobody is called ("Annual Day", "Watching",
-but not "Bharat"), one with an English ending ("Shifted", "Musically"), or one after "the" ("the Gurudwara"). A word
-Rahat does not know costs the offer there, never a wrong name; it is then added to `MORE_COMMON_WORDS`, with its
-sentence in `everyday-sentences.test.ts`.
+trophy"; an initial ("S Kumar", "Raj A. Kumar", "We got B Kumar to help", "The prize went to B. Kumar", and not the
+Section in "Class VI-B" or the grade in "got a B" and "improved to B"); a grown-up's post or title before it, or what
+children call them after it ("Director Kumar", "Mr. Kumar", "Kumar Sir", and not "as Librarian Swavik", who may well
+be the child). A capitalised word counts as a name unless it is known for an everyday word: one on any of those lists
+that nobody is called ("Annual Day", "Watching", but not "Bharat"), one with an English ending ("Shifted",
+"Musically"), or one after "the" ("the Gurudwara"). A word Rahat does not know costs the offer there, never a wrong
+name; it is then added to `MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`.
 
 **What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
 name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
 list, which of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet
 the name alone. Every number in those sentences, in figures or English words, "full marks", "a dozen", "XII marks" and
-a grade letter ("an A", "two A's", "a c", "A in Maths" at the start) go as "…" (`withoutMarks`), so "Rohaan got 36 in
-the test." is sent as "Rohaan got … in the test." and "Nine out of ten for Rohaan." as "… out of … for Rohaan."; her
-other words about the child go as she said them, a place in class ("came first") and a number in Hindi words among
-them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers of that list
-only,** so it can name nobody else and write no words of its own; a number that is not on the list, or three children
-for one word, counts as nobody (`readMeant`).
+a grade letter ("an A", "two A's", "a c", "an a", "a plus", "A in Maths" at the start) go as "…" (`withoutMarks`), so
+"Rohaan got 36 in the test." is sent as "Rohaan got … in the test." and "Nine out of ten for Rohaan." as "… out of …
+for Rohaan."; her other words about the child go as she said them, a place in class ("came first") and a number in
+Hindi words among them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers
+of that list only,** so it can name nobody else and write no words of its own; a number that is not on the list, or
+three children for one word, counts as nobody (`readMeant`).
 
 **The server reads the list itself.** The browser sends her words and which page she is on
 (`lib/speech/ask-meant.ts`) to `POST /api/speech/meant`, which reads the children as her, by the pages' own rules

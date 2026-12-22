@@ -15,6 +15,7 @@
  */
 
 import { ALSO_NAMES, COMMON_WORDS, MORE_COMMON_WORDS } from "./common-words";
+import { DOERS, DOES, EVENTS, everydayPiece, type Piece } from "./everyday-piece";
 import { everydayWord } from "./everyday-words";
 import { FILLER, nameKey, numberAt, words } from "./spoken-marks";
 
@@ -159,10 +160,20 @@ export function withoutMarks(said: string): string {
     if (!first || !/^As?$/.test(ts[i]!.word)) return true;
     return ts[i]!.word === "A" ? AFTER_A_GRADE.has(ws[i + 1]!) : /^(?:in|and)$/.test(ws[i + 1]!);
   };
-  // Small letters: "got a c" (but not "e-learning" and "e.g."), and "got a in Maths", where the "a" is the grade.
-  const small = (i: number) =>
-    (/^[b-f]$/.test(ts[i]!.word) && !/\p{L}[.-]$/u.test(said.slice(0, ts[i]!.start)) && !/^[.-]\p{L}/u.test(said.slice(ts[i]!.end))) ||
-    (ts[i]!.word === "a" && /^(?:got|gets?|scored)$/.test(ws[i - 1] ?? "") && /^(?:for|in|and|again|on)$/.test(ws[i + 1] ?? ""));
+  // Small letters: "got a c" (but not "e-learning" and "e.g."), "two b's", and an "a" that is the grade: "got an a", "got a
+  // in Maths", "got a plus", "from c to a in Hindi", and any with no word straight after it ("Her grade is a.").
+  const small = (i: number) => {
+    const { word, start, end } = ts[i]!;
+    if (/^[a-fo]['’]s$/.test(word)) return true;
+    if (/^[b-fo]$/.test(word)) return !/\p{L}[.-]$/u.test(said.slice(0, start)) && !/^[.-]\p{L}/u.test(said.slice(end));
+    if (word !== "a") return false;
+    const [before, earlier] = [ws[i - 1] ?? "", ws[i - 2] ?? ""];
+    const after =
+      /^(?:got|gets?|scored|grade)$/.test(before) ||
+      (/^(?:is|was|are|were)$/.test(before) && /^(?:grade|mark|result)s?$/.test(earlier)) ||
+      (before === "to" && /^[a-fo]$/.test(earlier));
+    return before === "an" || !/^[^\S\n]+["“‘'(]*[\p{L}\p{N}]/u.test(said.slice(end)) || (after && /^(?:for|in|and|again|on|plus|minus)$/.test(ws[i + 1] ?? ""));
+  };
   // "XII marks", "XII out of XX", and not "Class XII" nor "I mark".
   const roman = (i: number) =>
     /^[IVXLC]+$/.test(ts[i]!.word) && ts[i]!.word !== "I" && (/^(?:marks?|points?|out)$/.test(ws[i + 1] ?? "") || (ws[i - 1] === "of" && ws[i - 2] === "out"));
@@ -197,6 +208,13 @@ const MAX_PIECES = 3;
 /** A word written small is a piece of the name ("Meena akshi"), not the verb after it, only when the word alone is this far from the name and the two together this near. */
 const FAR_ALONE = 0.3;
 const CLOSE_TOGETHER = 0.25;
+/** One of the commonest words is a piece only when the two together are this near: "Hi Tisha" for Hitesh. */
+const EVERYDAY_TOGETHER = 1 / 3;
+/** What stands before the first word of a sentence, a line, or what follows a colon. */
+const BEGINS = /(?:^|[.!?।:\n])[\s"“‘'(]*$/;
+
+/** Before a thing and never before a person: "on the Monsoon", "In Monsoon". */
+const A_THING = /(?:^|[^\p{L}])(?:the|an?|this|that|every|each|last|next|in|during|on|at)[^\S\n]+$/iu;
 
 type Place = { heard: string; written: string; from: number; to: number };
 
@@ -222,11 +240,12 @@ function initialAt(text: string, ts: Token[], k: number): boolean {
   const said = beside ? before.base.toLowerCase() : "";
   const word = (n: number) => ts[n]?.base.toLowerCase() ?? "";
   if (beside && (CLASS_NUMBER.test(before.base) || (/^[VX]$/.test(before.base) && CLASS_WORD.test(word(k - 2))) || LETTER_AFTER.has(said))) return false;
-  // A grade ends what is said of it: "Aarav got B. Swavik got more." With a name straight after, it is an initial: "We got B Kumar".
+  // A grade ends what is said of it: "Aarav got B. Swavik got more." With a name straight after, it is an initial: "We got B
+  // Kumar". After "went to", "moved to" or "fell to" somebody may stand: "The prize went to B. Kumar."
   const graded =
     /^(?:got|gets?|scored|scores|earned|secured|received)$/.test(said) ||
     (said === "is" && /^(?:grade|mark|result)$/.test(word(k - 2))) ||
-    (said === "to" && (word(k - 3) === "from" || /^(?:improved|moved|rose|went|up|down|back|dropped|slipped|fell)$/.test(word(k - 2))));
+    (said === "to" && ((word(k - 3) === "from" && /^[a-fo]$/.test(word(k - 2))) || /^(?:improved|dropped|slipped)$/.test(word(k - 2))));
   if (graded && /^[A-FO]$/.test(letter) && !/^[^\S\n]+$/.test(next)) return false;
   return letter !== "A" || /^\.[^\S\n]*$/.test(next) || (beside && capitalised(before.base) && !noName(before.base));
 }
@@ -244,36 +263,60 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   const runs = partsOf(child);
   const between = (k: number) => (ts[k] && ts[k + 1] ? text.slice(ts[k]!.start + ts[k]!.base.length, ts[k + 1]!.start) : null);
   const wordAt = (n: number) => ts[n]?.base.toLowerCase() ?? "";
-  // A rarer everyday word may be a piece of the name ("Tree Bhuvan", "Add wait"), but not in "At the party Ban sang".
-  const maybePiece = (n: number) => !ownWord(ts[n]!.base) && (capitalised(ts[n]!.base) || !ordinary(ts[n]!.base) || !/^(?:the|an?|his|her|our|their|my|your|this|that|every|each)$/.test(wordAt(n - 1)));
-  // An event, by the capitals: the "Day" of "On Sports Day", the "Gala" of "At Swimming Gala", and not of "Today Day Anand".
-  const event = (n: number) => n > 1 && between(n - 1) === " " && capitalised(ts[n - 1]!.base) && noName(ts[n - 1]!.base) && wordAt(n - 1) !== "day";
-  // And any everyday word, when the pieces are the name letter for letter: "Gur Meet", "Har meet", "Sat Vik".
-  const spelt = (from: number, to: number) => {
-    const heard = ts.slice(from, to + 1).map((t) => t.base).join("").toLowerCase();
-    return capitalised(ts[from]!.base) && !(wordAt(from) === "day" && event(from)) && runs.some((r) => r.toLowerCase() === heard);
+  // A rarer everyday word may be a piece of the name ("Tree Bhuvan"), but not in "At the party Ban sang" or "We put Tel first".
+  const maybePiece = (n: number) => capitalised(ts[n]!.base) || !ordinary(ts[n]!.base) || !(DOERS.has(wordAt(n - 1)) || /^(?:the|an?|his|her|our|their|my|your|this|that|every|each)$/.test(wordAt(n - 1)));
+  // One of the commonest words ("Sat Vik", "Har meet"), and any in small letters after the name ("Rosh sang", "Add wait"),
+  // is a piece by what stands around the two (./everyday-piece.ts).
+  const piece = (n: number, from: number, to: number, run: string): Piece => {
+    if (ts[n]!.base.length < 2 || allCapitals(ts[n]!.base)) return "word";
+    const verbOrWord = !capitalised(ts[n]!.base) && (DOES.has(wordAt(n)) || (n > at && ordinary(ts[n]!.base)));
+    if (!ownWord(ts[n]!.base) && !verbOrWord) return maybePiece(n) ? "name" : "word";
+    const follows = (k: number) => k >= 0 && /^[^\S\n]+$/.test(between(k) ?? "");
+    const previous = follows(n - 1) ? ts[n - 1]!.base : "";
+    // Of "as he ran" after the name, "as" is read with its "he".
+    const last = n > at ? n : to;
+    const next = follows(last) ? ts[last + 1]!.base : "";
+    return everydayPiece({
+      word: wordAt(n),
+      capital: capitalised(ts[n]!.base),
+      before: n < at,
+      begins: BEGINS.test(text.slice(0, ts[n]!.start)),
+      previous: previous.toLowerCase(),
+      previousIsWord: capitalised(previous) && noName(previous),
+      lead: follows(from - 1) ? wordAt(from - 1) : "",
+      next: next.toLowerCase(),
+      nextCapital: capitalised(next),
+      same: nameKey(ts.slice(from, to + 1).map((t) => t.base).join("")) === nameKey(run),
+    });
   };
   const maybeName = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !noName(t.base);
   const alone = Math.min(...runs.map((r) => apart(nameKey(word), nameKey(r))));
   let best: (Place & { apart: number }) | null = null;
+  // The nearest two or three words that may be the name in pieces and may not: nearer than the best, nothing is offered.
+  let unsure = Infinity;
   // The word alone first, so that more words go only when they are nearer.
   for (let size = 1; size <= MAX_PIECES; size++) {
     for (let from = Math.max(0, at - size + 1); from <= at && from + size <= ts.length; from++) {
       const to = from + size - 1;
       const gaps = ts.slice(from, to).map((_, n) => between(from + n));
       const beside = ts.slice(from, to + 1).filter((_, n) => from + n !== at);
-      const goes = ts.slice(from, to + 1).every((t, n) => from + n === at || (t.base.length > 1 && !allCapitals(t.base) && (maybePiece(from + n) || spelt(from, to))));
-      if (!gaps.every((g) => g === " " || g === "-") || !goes) continue;
+      if (!gaps.every((g) => g === " " || g === "-")) continue;
       const small = beside.some((t) => !capitalised(t.base)) && gaps.includes(" ");
       const heard = text.slice(ts[from]!.start, ts[to]!.start + ts[to]!.base.length);
       for (const written of runs) {
         const d = apart(nameKey(heard), nameKey(written));
-        if (small && (alone < FAR_ALONE || d > CLOSE_TOGETHER || written.includes(" "))) continue;
-        if (!best || d < best.apart) best = { heard, written, apart: d, from, to };
+        const same = nameKey(heard) === nameKey(written);
+        if (small && ((alone < FAR_ALONE && !same) || d > CLOSE_TOGETHER || written.includes(" "))) continue;
+        const pieces = ts.slice(from, to + 1).flatMap((t, n) => (from + n === at ? [] : [piece(from + n, from, to, written)]));
+        if (pieces.includes("word")) continue;
+        // An everyday word begins only a name that begins as it does: "Hi Raaj" is no Viraj.
+        if (beside.some((t) => ordinary(t.base)) && (d > EVERYDAY_TOGETHER || (from < at && nameKey(heard)[0] !== nameKey(written)[0]))) continue;
+        if (pieces.includes("unsure")) unsure = d > CLOSE_TOGETHER ? unsure : Math.min(unsure, d);
+        else if (!best || d < best.apart) best = { heard, written, apart: d, from, to };
       }
     }
   }
-  if (!best || best.heard === best.written) return null;
+  if (!best || unsure < best.apart || best.heard === best.written) return null;
   // Another name word beside it that is not the child's own: half of this name, or somebody else's ("Raj Kumar" and "S
   // Kumar" when Kunal Verma was meant). A capital is enough, also at the start of a sentence, where only an everyday
   // word ("Watching Swavik", "Annual Day") is known to be no name.
@@ -294,7 +337,7 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
     if (own.has(t.base)) return false;
     // "At the Zoo Swavik": what "the" stands before is no person, but for "the Raj Kumar trophy".
     if (first && wordAt(k - 1) === "the" && between(k - 1) === " " && !NAMED_AFTER.has(wordAt(best!.to + 1))) return false;
-    if (w === "gala" && event(k)) return false;
+    if (first && /^(?:gala|meet)$/.test(w) && between(k - 1) === " " && EVENTS.has(wordAt(k - 1))) return false;
     // Tamil is the subject after a word such as "in", and where nothing of a name can follow: "I teach Swavik Tamil and Hindi".
     if (w === "tamil" && (first ? /^(?:in|for|during|after|before|of|and|at|to|from)$/.test(wordAt(k - 1)) : between(k) !== " " || wordAt(k + 1) === "and")) return false;
     // The full stop of an initial stands before the name ("S. Kumar"), or with no space ("Kumar.S"): otherwise it ends the sentence.
@@ -307,7 +350,12 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
 /** Every place the doubtful word stands in the text, with the change there. */
 function changesIn(text: string, word: string, child: string): { ts: Token[]; places: Place[] } {
   const ts = tokens(text);
-  return { ts, places: ts.flatMap((t, at) => (t.base === word ? (changeAt(text, ts, at, child) ?? []) : [])) };
+  // An everyday word asked about because it is all but the child's name ("Monsoon", Mansoor) may be the season as well:
+  // no change where it stands twice, or after "the" or "in".
+  const at = ts.findIndex((t) => t.base === word);
+  const twice = ts.filter((t) => t.base.toLowerCase() === word.toLowerCase()).length > 1;
+  if (ordinary(word) && at >= 0 && (twice || A_THING.test(text.slice(0, ts[at]!.start)))) return { ts, places: [] };
+  return { ts, places: ts.flatMap((t, n) => (t.base === word ? (changeAt(text, ts, n, child) ?? []) : [])) };
 }
 
 /**
