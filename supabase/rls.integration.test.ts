@@ -41465,6 +41465,177 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // A salary question sent to one person ("Not received" while Finance is off) moves on when that person stops
+    // looking after salaries, by the order a new question follows: Finance, then the one person Rahat names for pay,
+    // then the admin (issues #1561 and #860, 20261225100000).
+    const giveSalaries = (staff: string) =>
+      client.query(
+        `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', true, 'school', ${TODAY} - 10)`,
+        [S4, staff],
+      );
+    const takeSalariesAway = (staff: string) =>
+      client.query(
+        `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', false, 'school', ${TODAY})`,
+        [S4, staff],
+      );
+    const askPerson = async (staff: string, job: string | null = "payslips") =>
+      one(
+        await client.query<Sent>(
+          "select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'October 2026 salary not received', 'My October salary has not reached my account.', null, null, null, null, null, false, null, $3)",
+          [S4, staff, job],
+        ),
+      ).request_id;
+    const withNow = async (request: string) =>
+      one(await client.query<{ staff_id: string | null }>("select staff_id from request_recipients where request_id = $1 and current", [request])).staff_id;
+    const movedLines = async (request: string) =>
+      (await client.query<{ body: string }>("select body from request_messages where request_id = $1 and line = 'moved' order by sent_at", [request])).rows.map((r) => r.body);
+    const movedEvents = async (request: string) =>
+      (await client.query<{ payload: unknown }>("select payload from events where entity_id = $1 and action = 'request.moved' order by created_at, id", [request])).rows.map((r) => r.payload);
+
+    it("a salary question sent to one person moves to Finance when the admin takes their salary work away: Mrs Sharma asked Mr Arun while Finance was off; once Finance is on again and his salaries are taken away, he can no longer open it, and the clock gives it to Ms Kapoor, Finance's Payslips holder, with Rahat's line (#1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // Finance is off; Mr Arun looks after salaries on the Staff page. Mrs Sharma (the teacher) asks him about her
+        // October salary, and asks him something ordinary too.
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await giveSalaries(w.aru);
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        const plain = await askPerson(w.aru, null);
+        expect(await withNow(pay)).toBe(w.aru);
+        // The admin switches Finance on again, with Ms Kapoor holding its Payslips job, and takes Mr Arun's salaries away.
+        await as(null);
+        await client.query("update departments set is_on = true where id = $1", [w.finance]);
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+        const kapPlace = await insId("select id from department_members where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, kapPlace, payslips]);
+        await takeSalariesAway(w.aru);
+        // At once, before the clock runs: Mr Arun no longer reads it, its messages or answers it; the ordinary question stays his.
+        await as(ARU);
+        expect(await seenIds()).not.toContain(pay);
+        expect(await seenIds()).toContain(plain);
+        expect((await client.query("select 1 from request_messages where request_id = $1", [pay])).rowCount).toBe(0);
+        expect(await hintFrom("select reply_to_request($1, gen_random_uuid(), 'Checking with the bank.', null, false)", [pay])).toBe("request_not_yours");
+        expect(await hintFrom("select accept_request($1)", [pay])).toBe("request_not_yours");
+        // The clock moves it to Finance for its Payslips job, already with Ms Kapoor, its one holder, as a question sent now would go.
+        await as(null);
+        await upkeep();
+        expect(await recipientOf(pay)).toEqual({
+          kind: "department", via: "department", name: "Finance", label: "Payslips", department_id: w.finance, claimed_by: w.kap,
+        });
+        expect(
+          one(await client.query("select moved_reason from request_recipients where request_id = $1 and not current", [pay])),
+        ).toEqual({ moved_reason: "no_pay_view" });
+        expect(await movedLines(pay)).toEqual(["Rahat moved this to Finance."]);
+        expect(await movedEvents(pay)).toEqual([{ reason: "no_pay_view", to: "department" }]);
+        expect(
+          one(await client.query("select payload from events where entity_id = $1 and action = 'request.claimed'", [pay])),
+        ).toEqual({ payload: { job: "payslips", by: w.kap } });
+        // Ms Kapoor and Mrs Sharma read it; Mr Arun never again.
+        for (const uid of [KAP, TCH]) {
+          await as(uid);
+          expect(await seenIds(), uid).toContain(pay);
+        }
+        await as(ARU);
+        expect(await seenIds()).not.toContain(pay);
+        // The ordinary question is not a salary question: it stays with Mr Arun.
+        await as(null);
+        expect(await withNow(plain)).toBe(w.aru);
+        // The next run leaves both where they are.
+        await upkeep();
+        expect(one(await client.query("select count(*)::int as n from request_recipients where request_id = $1", [pay]))).toEqual({ n: 2 });
+        expect(one(await client.query("select count(*)::int as n from request_recipients where request_id = $1", [plain]))).toEqual({ n: 1 });
+      });
+    });
+
+    it("with Finance off, a salary question whose person stops looking after salaries goes to the one person Rahat names for pay, and to the admin once nobody else does: Mr Arun's goes to the clerk, who recorded the latest pay save, then to the admin (#1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await giveSalaries(w.aru);
+        await giveSalaries(w.clk);
+        await client.query(
+          "insert into pay_batches (school_id, month, source, recorded_by, saved, unchanged) values ($1, date_trunc('month', now())::date, 'ticks', $2, 1, 0)",
+          [S4, w.clk],
+        );
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        // While Mr Arun still looks after salaries, the clock leaves it with him.
+        await as(null);
+        await upkeep();
+        expect(await withNow(pay)).toBe(w.aru);
+        // His salaries taken away: it goes to the clerk, as a question sent now would.
+        await takeSalariesAway(w.aru);
+        await upkeep();
+        expect(await recipientOf(pay)).toEqual({ kind: "staff", via: "person", name: "d3clk", label: null, department_id: null, claimed_by: null });
+        expect(await withNow(pay)).toBe(w.clk);
+        expect(await movedLines(pay)).toEqual(["Rahat moved this to d3clk."]);
+        expect(await movedEvents(pay)).toEqual([{ reason: "no_pay_view", to: "staff" }]);
+        await as(CLK);
+        expect(await seenIds()).toContain(pay);
+        // The clerk's taken away too: nobody else looks after salaries, so it goes to the admin, who reads every salary question.
+        await as(null);
+        await takeSalariesAway(w.clk);
+        await upkeep();
+        expect(await withNow(pay)).toBe(w.adm);
+        expect(await movedLines(pay)).toEqual(["Rahat moved this to d3clk.", "Rahat moved this to d3adm."]);
+        await as(A1);
+        expect(await seenIds()).toContain(pay);
+        for (const uid of [CLK, ARU]) {
+          await as(uid);
+          expect(await seenIds(), uid).not.toContain(pay);
+        }
+      });
+    });
+
+    it("someone who leaves the school with a salary question still open: Mr Arun leaves, and Mrs Sharma's question goes to Finance, not to the office; Ms Kapoor, its Payslips holder, is away, so it waits for everyone in Finance who can see payslips (#860, #1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        await giveSalaries(w.aru);
+        await as(TCH);
+        const pay = await askPerson(w.aru);
+        const plain = await askPerson(w.aru, null);
+        // Finance is switched on again, Ms Kapoor holds Payslips but is away today, and Mr Arun leaves the school.
+        await as(null);
+        await client.query("update departments set is_on = true where id = $1", [w.finance]);
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+        const kapPlace = await insId("select id from department_members where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S4, kapPlace, payslips]);
+        await away(w.kap, await day(0), await day(2));
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [w.aru]);
+        await upkeep();
+        expect(await recipientOf(pay)).toEqual({
+          kind: "department", via: "department", name: "Finance", label: "Payslips", department_id: w.finance, claimed_by: null,
+        });
+        expect(
+          one(await client.query("select moved_reason from request_recipients where request_id = $1 and not current", [pay])),
+        ).toEqual({ moved_reason: "left" });
+        expect(await movedLines(pay)).toEqual(["Rahat moved this to Finance."]);
+        expect(await movedEvents(pay)).toEqual([{ reason: "left", to: "department" }]);
+        // The ordinary question goes to the office, as before.
+        expect(await recipientOf(plain)).toMatchObject({ kind: "office", name: "The office" });
+        await as(CLK);
+        expect(await seenIds()).not.toContain(pay);
+        await as(KAP);
+        expect(await seenIds()).toContain(pay);
+      });
+    });
+
+    it("a salary question never goes back to the one who asked it: Ms Kapoor, alone in Finance, asks Mr Arun about her own pay; once his salaries are taken away it goes to the admin, not to Finance, where only she could read it (#1561, 20261225100000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await giveSalaries(w.aru);
+        await as(KAP);
+        const pay = await askPerson(w.aru);
+        await as(null);
+        await takeSalariesAway(w.aru);
+        await upkeep();
+        expect(await recipientOf(pay)).toMatchObject({ kind: "staff", via: "person", name: "d3adm", department_id: null });
+        expect(await withNow(pay)).toBe(w.adm);
+      });
+    });
+
     it("\"I'll do it\" goes with whoever is handling it: let go, handed on or freed by the clock, it is offered to everyone again; while a colleague handles it, nobody else says it (20261122050000, #948)", async () => {
       await inTx(async (as) => {
         const w = await school();
