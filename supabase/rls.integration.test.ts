@@ -47,6 +47,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
+import { speaksFor } from "../lib/parent/details";
 import { daysOver } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
@@ -14344,6 +14345,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("select family_change_detail($1, 'address', 'Somewhere', $2, null)", [s.stuPriA, s.gdnS1b]))?.hint).toBe("who");
           expect((await attempt("select family_set_emergency_contact($1, 1, 'Ramesh Mehta', 'uncle', '9811111111', $2)", [s.stuPriA, s.gdnS1b]))?.hint).toBe("who");
           expect(await linesOf(s.stuPriA)).toEqual([]);
+        });
+      });
+
+      it("The family's page offers to change exactly the parents the database lets this sign-in speak for (lib/parent/details.ts, speaksFor)", async () => {
+        await inTx(async (as) => {
+          const mother = await family();
+          // A parent with a sign-in of their own, linked to Kabir by the office's mistake, and a second sign-in of the family's.
+          await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'mother')", [S1, s.stuPriA, s.gdnS1b]);
+          const second = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Second Parent', $2) returning id", [S1, GPAR4]);
+          await client.query(
+            `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+             values ($1, $2, $3, 'guardian', now(), $4)`,
+            [S1, s.stuPriA, second, GPAR4],
+          );
+          for (const uid of [GPAR, GPAR4]) {
+            await as(uid);
+            // The page finds its own record as the endpoint does: by the sign-in, at the child's school.
+            const me = (await client.query<{ id: string }>("select id from guardians where user_id = $1 and school_id = $2", [uid, S1])).rows[0]?.id ?? null;
+            const parents = (await client.query<{ guardian_id: string; holds_sign_in: boolean }>("select guardian_id, holds_sign_in from child_family_contacts($1)", [s.stuPriA])).rows;
+            expect(parents.map((p) => p.guardian_id).sort(), uid).toEqual([mother, s.gdnS1, second].sort());
+            // The mistaken link is not listed to the family (#1498 review: a link its sign-in never confirmed shows the family nothing), and naming it is refused.
+            expect((await attempt("select family_change_detail($1, 'parent_blood_group', 'O+', $2, $2)", [s.stuPriA, s.gdnS1b]))?.code, uid).toBe("22023");
+            for (const parent of parents) {
+              const offered = speaksFor({ id: parent.guardian_id, holdsSignIn: parent.holds_sign_in }, me);
+              const named = (await attempt("select family_change_detail($1, 'parent_blood_group', 'O+', $2, $2)", [s.stuPriA, parent.guardian_id])) === null;
+              expect(named, `${uid} on ${parent.guardian_id}`).toBe(offered);
+            }
+          }
         });
       });
 

@@ -1749,10 +1749,17 @@ The owner's decisions:
   mistake, or whose yes is still awaited, shows the child's family nothing
   of them, neither their details nor the lines of their changes
   (`family_link_is_theirs()`); the school still sees that link and those
-  lines, to put it right. Not built yet: the family's page
-  to make these changes (parents confirm their child once, on the identity
-  card, and see the details read only), confirming again each session, and
-  the office's screen for the APAAR ID and PEN after admission.
+  lines, to put it right. On the family's page each of
+  these has "Change" under Details on the child's page
+  (`app/parent/DetailsSection.tsx`, through
+  `/api/parent/children/[studentId]/details`): the first change of a visit
+  asks "Who is this?", naming only the parents the sign-in may speak for (a
+  parent with no sign-in of their own, or the one signed in), and Changes
+  lists every change as "Updated by Sunita Mehta (mother), 3 January"; a
+  parent who signs in separately changes their own details from their own
+  sign-in. The admission number and the school are the school's and have no
+  "Change". Not built yet: confirming again each session, and the office's
+  screen for the APAAR ID and PEN after admission.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
