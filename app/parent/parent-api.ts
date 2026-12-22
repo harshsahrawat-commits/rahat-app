@@ -285,7 +285,7 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
   }));
 }
 
-/** The parent has seen an item ("I know", or Clear), so it leaves their lists for good. */
+/** The parent cleared an item, so it leaves their lists for good. */
 export function clearListItem(schoolId: string, key: string): Promise<Loaded<null>> {
   return request("/api/parent/cleared", () => null, post({ schoolId, key }));
 }
@@ -408,7 +408,7 @@ export function keepSignaturePhoto(input: { schoolId: string; fileId: string; ty
   return request("/api/parent/signature", () => null, post(input));
 }
 
-/** Done, or "I know": the notice leaves the family's lists, for every child it reached. */
+/** Done: the notice leaves the family's lists, for every child it reached. */
 export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/done`, () => null, post({}));
 }

@@ -2,7 +2,7 @@
 purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
 read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
 kind: living
-verified: 2026-12-22 at 52ea2d8
+verified: 2026-12-22 at f62740e
 ---
 # Early collection
 
@@ -82,9 +82,9 @@ recorded it, and, if it was recorded in error, who said so and when.
 - `early_collection_in_error()`: the office and the admin (`pupils.admit`
   within reach), on the same day, so a colleague at reception can put right a
   fresh mistake, as with an admission entered in error (#575); the row keeps
-  who said so. The row stays; the attendance register's line and the Class teacher's
-  item go, and the family reads that it was recorded in error. The child can
-  then be recorded again.
+  who said so. The row stays; the attendance register's line goes, and the
+  Class teacher and the family each read a wrong entry in place of the first
+  item. The child can then be recorded again.
 - Who reads it: whoever reads the list, and his Class teacher of the day.
 
 ## What each person sees
@@ -106,7 +106,40 @@ recorded it, and, if it was recorded in error, who said so and when.
   their Class teacher. The principal and the admin are told nothing item by
   item; they read a child's collections on his record.
 
-Not built yet: the screens (the admin's setting, "Collect early" on the
-child's record, the family's list, the attendance register's line and the two
-"For your information" items) come in the next pull request; a photo of each
-person on the list is not built.
+## The screens
+
+- **The admin's choice:** the "Early collection" card in School set-up
+  (`app/[school]/admin/settings/SettingsManager.tsx`, `saveEarlyCollection()`
+  in `app/actions/setup-settings.ts`) offers Off, Parents only and Office
+  list; Family list joins it with the family's own page, as until then nobody
+  could add to that list. Off removes the setting's row, so early collection
+  is off again.
+  A Save that changes who keeps the list first opens the box every delete in
+  Rahat opens ("You are about to remove everyone the families have listed to
+  collect a child early.", Cancel or "Save & remove"), because it takes
+  everyone off every child's list; `emptiesTheLists()` in
+  `lib/early-collection/collect.ts` says when, and
+  `supabase/rls.integration.test.ts` compares it with the trigger. The card
+  sends the choice it believed saved: when the school's choice changed since
+  the page opened (another admin, another tab), nothing is saved and the card
+  says the present one, so the next Save asks as it should.
+- **The child's record** (`app/[school]/students/[studentId]/`,
+  `ChildEarlyCollection.tsx`, drawn by `components/early-collection/CollectPanel.tsx`):
+  the school's rule for the child; for the office and the admin, "Collect
+  early", which asks who is collecting (a parent named by
+  `child_collect_parents()`, or a person on the list) and which ID was checked;
+  the list, with Add and Remove where the office keeps it (Remove first opens
+  the box every delete in Rahat opens, `components/app/ConfirmDelete.tsx`:
+  "You are about to remove Ramesh Kumar from the people who may collect Aarav
+  early."); and his collections,
+  each with "Wrong entry" on the day for those `may_mark_wrong` names. The server
+  actions (`app/actions/early-collection.ts`) hold no rule of their own: they
+  call the database functions above and turn each refusal's hint into words
+  (`collectRefusal()` in `lib/early-collection/collect.ts`). Two refusals come
+  without a hint (a collection already marked or from another day, a person
+  already taken off), so the actions read that row first and say the true
+  reason ("Mrs Kapoor already marked it a wrong entry.").
+
+Not built yet: the family's list on the family's page, the attendance
+register's line and the two "For your information" items come in the next pull
+requests; a photo of each person on the list is not built.

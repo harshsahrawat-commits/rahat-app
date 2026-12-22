@@ -90,6 +90,20 @@ describe("GET /api/parent/notices", () => {
     ]);
   });
 
+  it("marks one with no deadline that this parent cleared from their own list, asking only about those, and never one with a deadline (Harsh, 22 December 2026)", async () => {
+    const supabase = signedIn({
+      ...NAMES,
+      "rpc.parent_notices": { data: [row(), row({ notice_id: OLDER, title: "Bring colours", due_on: "2026-10-30", sent_at: "2026-10-27T04:30:00Z" })] },
+      "cleared_items.select": { data: [{ item_key: `notice:${NOTICE}` }] },
+    });
+    const body = (await (await GET(req())).json()) as { notices: { title: string; cleared?: boolean }[] };
+    expect(body.notices.map((n) => [n.title, n.cleared])).toEqual([
+      ["Sports day on Saturday", true],
+      ["Bring colours", undefined],
+    ]);
+    expect(supabase.callsFor("cleared_items")).toContainEqual(expect.objectContaining({ method: "in", args: ["item_key", [`notice:${NOTICE}`]] }));
+  });
+
   it("keeps a withdrawn notice's title and leaves out its text", async () => {
     signedIn({ ...NAMES, "rpc.parent_notices": { data: [row({ withdrawn_at: "2026-10-29T04:30:00Z" })] } });
     const body = (await (await GET(req())).json()) as { notices: { title: string; body: string | null; withdrawnAt: string | null }[] };
@@ -115,6 +129,10 @@ describe("GET /api/parent/notices", () => {
     expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
 
     signedIn({ "rpc.parent_notices": { data: [row()] }, "students.select": { error: { message: "boom" } } });
+    res = await GET(req());
+    expect(res.status).toBe(502);
+
+    signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()] }, "cleared_items.select": { error: { message: "boom" } } });
     res = await GET(req());
     expect(res.status).toBe(502);
   });
