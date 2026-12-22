@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-22 at 964b5a8
+verified: 2026-12-22 at 22910ad
 ---
 # Requests: people reach each other through Rahat
 
@@ -851,7 +851,12 @@ your information", tagged "From Rahat": "Aarav Mehta joins 4-A tomorrow",
 "First day 11 Nov 2026, mid-session · Admission no. 2026-117 · Their record
 opens to you that day", with "Open 4-A" (`lib/school/coming-to-my-class.ts`,
 words in `lib/waiting/coming-child-item.ts`). A child moving in from another
-Section reads "moves into 4-A", "from 4-B"; a child promoted at a session's
+Section gets no note the day before: a move for a later day is a plan, and both
+Class teachers hear of it on its day, when Rahat makes it (the coordinator,
+22 December 2026); until then the child's record shows the move
+([school-architecture.md](school-architecture.md), "Who does what"). Only a
+place already recorded as beginning later, as a school's loaded history can
+hold, reads "moves into 4-A", "from 4-B". A child promoted at a session's
 start gets none, as for "New in your classes". Children starting in the same
 Section on the same day share one note, "3 children join 4-A tomorrow", with
 their names, so a new session's first day is one item. It needs no request and
