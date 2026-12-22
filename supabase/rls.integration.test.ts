@@ -28,6 +28,7 @@ import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
+import { bookedFor } from "../lib/leave/long-leave-plan";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
@@ -42013,6 +42014,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             uid,
           ).toBe("42501");
         }
+      });
+    });
+
+    it("the long-leave plan counts a colleague busy in exactly the periods Apply would refuse for a booked substitution (#1136)", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        // Miss TSEC is away that day, and REL is booked to take her Period 1 class.
+        const tsec = await staffOf(TSEC);
+        const lTsec = one(await client.query<{ id: string }>("select id from lessons where teaching_group_id = $1 and staff_id = $2", [s.grpSec, tsec])).id;
+        await as(ADM);
+        await client.query("select report_absence($1, $2, $3::date, $3::date, null, 'unwell', gen_random_uuid())", [S1, tsec, p.d]);
+        await client.query("select confirm_cover($1, $2::jsonb)", [S1, JSON.stringify([{ lesson: lTsec, on_date: p.d, kind: "substitute", staff: p.rel }])]);
+        await as(null);
+
+        const busyBecauseBooked = async () => {
+          const arranged = (
+            await client.query<{ lessonId: string; onDate: string; staffId: string }>(
+              `select lesson_id as "lessonId", on_date::text as "onDate", staff_id as "staffId" from substitutions
+                where school_id = $1 and cancelled_at is null and on_date between $2 and $3`,
+              [S1, p.from, p.to],
+            )
+          ).rows;
+          const lessons = (
+            await client.query<{ id: string; staffId: string; periodId: string }>(
+              `select id, staff_id as "staffId", period_id as "periodId" from lessons where school_id = $1`,
+              [S1],
+            )
+          ).rows;
+          return bookedFor(p.tpri, arranged, lessons).map((b) => [b.staffId, b.periodId]);
+        };
+        // The fixture's own booking, SUB for one of her classes, books nobody: Apply calls it off.
+        expect(await busyBecauseBooked()).toEqual([[p.rel, p.p1]]);
+
+        await as(ARR);
+        expect(await applyHint(p.absence, [{ group: s.grpPriA, staff: p.rel }])).toBe("lesson_teacher_busy");
+        await as(ADM);
+        await client.query("select cancel_cover(id) from substitutions where lesson_id = $1 and cancelled_at is null", [lTsec]);
+        await as(null);
+        expect(await busyBecauseBooked()).toEqual([]);
+        await as(ARR);
+        expect(await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }])).toBe(1);
+        await as(null);
       });
     });
 

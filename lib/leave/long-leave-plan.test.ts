@@ -299,3 +299,33 @@ describe("the plan for the classes left counts the ones already handed over towa
     expect(suggested([gave("g-3a", "p1"), gave("g-3b", "p2")], [given("g-3a", "p1"), moved, lesson("sharma", "g-4a", 1, "p3")])).toBeNull();
   });
 });
+
+describe("the plan for a long leave leaves out a colleague already booked as a substitute in that period (#1136)", () => {
+  const lesson = (staffId: string, groupId: string) => ({ id: `${staffId}-${groupId}`, periodId: "p1", weekday: 1, groupId, staffId, roomId: null, validFrom: "2026-04-01", validTo: null });
+  const busyOf = (booked: { staffId: string; weekday: number; periodId: string }[]) =>
+    planInputs({
+      staffId: "rao",
+      startsOn: "2027-01-05",
+      endsOn: "2027-03-31",
+      // Mr Verma teaches English to 4-A on Tuesdays, and is free on Monday as far as the timetable says.
+      lessons: [lesson("rao", "g-3a"), { ...lesson("verma", "g-4a"), weekday: 2 }],
+      groups: ["g-3a", "g-4a"].map((id) => ({ id, subjectId: ENGLISH, sectionIds: [`s-${id.slice(2)}`], closedOn: null })) as never,
+      groupLabels: {},
+      sectionLabels: {},
+      staff: ["rao", "verma"].map((id) => ({ id, name: id, isAdmin: false, isPrincipal: false, leftOn: null })),
+      classTeachers: [],
+      away: new Set(),
+      coversThisMonth: new Map(),
+      booked,
+    });
+
+  it("does not give Mr Verma the Monday Period 1 class he is already booked as a substitute in", () => {
+    const got = busyOf([{ staffId: "verma", weekday: 1, periodId: "p1" }]);
+    expect(planLongLeave(got.groups, got.sections, got.colleagues, RULES).groups[0]!.takenBy).toBeNull();
+  });
+
+  it("still suggests him when the booking is in another period", () => {
+    const got = busyOf([{ staffId: "verma", weekday: 1, periodId: "p2" }]);
+    expect(planLongLeave(got.groups, got.sections, got.colleagues, RULES).groups[0]!.takenBy?.staffId).toBe("verma");
+  });
+});

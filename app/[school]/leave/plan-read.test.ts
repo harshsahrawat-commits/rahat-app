@@ -260,6 +260,25 @@ describe("the plan for one long leave", () => {
     "school_settings.select": { data: [] },
   };
 
+  // The plan reads the arranged substitutions by their lesson, day and substitute; the month's count reads other columns.
+  const booked = (lessonId: string): MockResponses => ({
+    ...TIMETABLE,
+    "substitutions.select": (chain) =>
+      once(arg(chain, "select")?.[0] === "id, lesson_id, on_date, staff_id" ? [{ id: "s1", lesson_id: lessonId, on_date: "2026-12-07", staff_id: "verma" }] : [])(chain),
+  });
+  const taker = async (responses: MockResponses) => {
+    const got = await readLongLeavePlan(actor(responses), SHARMA, TODAY, []);
+    return got.kind === "plan" ? (got.plan.groups[0]?.takenBy?.staffId ?? null) : "no plan";
+  };
+
+  it("does not suggest Mr Verma for her class when he is booked as a substitute in that period on a day of her leave (#1136)", async () => {
+    expect(await taker(booked("l5"))).toBeNull();
+  });
+
+  it("still suggests him when the booking is for one of her own classes, which Apply calls off", async () => {
+    expect(await taker(booked("l1"))).toBe("verma");
+  });
+
   it("gives her class to someone free in its periods who teaches its Section, stands them in as Class teacher, and leaves nothing over", async () => {
     const a = actor(TIMETABLE);
     expect(await readLongLeavePlan(a, SHARMA, TODAY, [])).toEqual({

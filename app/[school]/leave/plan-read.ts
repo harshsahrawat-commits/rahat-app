@@ -27,7 +27,7 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { coversByStaff } from "@/lib/timetable/cover-count";
-import { isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules } from "@/lib/leave/long-leave-plan";
+import { bookedFor, isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules } from "@/lib/leave/long-leave-plan";
 import { allPages, inPieces, monthOf, readCountedCovers, readGroupLabels, readSession, readStaff, sectionsIAmRemindedOf, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
 import type { PlanNewsRow } from "./plan-news";
 import type { ShortenedRow } from "./shortened-news";
@@ -244,7 +244,8 @@ export async function readLongLeavePlan(
   const month = monthOf(today);
   const firstDay = from > session.startsOn ? from : session.startsOn;
   const lastAsked = leave.endsOn < addDays(firstDay, 62) ? leave.endsOn : addDays(firstDay, 62);
-  const [data, staff, classTeachers, onLeave, monthCovers, settings, appliedRows] = await Promise.all([
+  const applyFrom = leave.startsOn > today ? leave.startsOn : addDays(today, 1);
+  const [data, staff, classTeachers, onLeave, monthCovers, settings, appliedRows, arranged] = await Promise.all([
     readSession(supabase, schoolId, session, firstDay, true),
     readStaff(supabase, schoolId, today),
     allPages((a, b) =>
@@ -277,6 +278,18 @@ export async function readLongLeavePlan(
         .order("id")
         .range(a, b),
     ),
+    // The substitutions already arranged on the days Apply would hand a class over (#1136).
+    allPages((a, b) =>
+      supabase
+        .from("substitutions")
+        .select("id, lesson_id, on_date, staff_id")
+        .eq("school_id", schoolId)
+        .is("cancelled_at", null)
+        .gte("on_date", applyFrom > firstDay ? applyFrom : firstDay)
+        .lte("on_date", leave.endsOn)
+        .order("id")
+        .range(a, b),
+    ),
   ]);
 
   const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
@@ -295,6 +308,7 @@ export async function readLongLeavePlan(
     classTeachers: classTeachers.flatMap((c) => (c.section_id ? [{ staffId: c.staff_id, sectionId: c.section_id }] : [])),
     away: new Set(onLeave.map((l) => l.staff_id)),
     coversThisMonth: coversByStaff(monthCovers),
+    booked: bookedFor(leave.staffId, arranged.map((c) => ({ lessonId: c.lesson_id, onDate: c.on_date, staffId: c.staff_id })), data.lessons),
     handed: handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [{ staffId: r.staff_id, groupId: r.teaching_group_id, from: r.from_on, to: r.to_on, lessonIds: r.lesson_ids }] : [])),
   });
   // What is handed over is no longer planned: once her leave has begun, a group handed over from tomorrow still runs today.
@@ -336,7 +350,7 @@ export async function readLongLeavePlan(
     groupSections: Object.fromEntries(inputs.groups.map((g) => [g.groupId, [...g.sectionIds]])),
     rules,
     applied,
-    applyFrom: leave.startsOn > today ? leave.startsOn : addDays(today, 1),
+    applyFrom,
     leavesOn: herLastDay !== null && herLastDay <= leave.endsOn ? herLastDay : null,
   };
 }
