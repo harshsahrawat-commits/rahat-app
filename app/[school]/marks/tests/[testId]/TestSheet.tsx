@@ -33,7 +33,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteTest, releaseTest, saveMark, saveMarkNote, type ReleaseAction } from "@/app/actions/marks";
-import { countSheet, formatMarks, parseMark, type MarkValue, type TestState } from "@/lib/marks/sheet";
+import { countSheet, followSheet, formatMarks, parseMark, type MarkValue, type PublishQuestion, type TestState } from "@/lib/marks/sheet";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import type { SheetRow } from "../../read";
@@ -229,11 +229,15 @@ function Release({
   const [doing, setDoing] = useState<ReleaseAction | "delete" | null>(null);
   // A Publish that waits for "Publish anyway", while children have no mark (Harsh, 22 December 2026, audit F-268, pick b),
   // with the number asked about: the page's own count first, the database's when Publish found another.
-  const [asking, setAsking] = useState<{ action: ReleaseAction; blanks: number } | null>(null);
+  const [asking, setAsking] = useState<PublishQuestion<ReleaseAction> | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A refused delete shows in the box, which stays open, not under the buttons behind it.
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const R = COPY.release;
+  // A mark typed while the question is open changes its number, and the last blank filled closes it (part 55's review of #1740).
+  useEffect(() => {
+    setAsking((question) => followSheet(question, missing));
+  }, [missing]);
 
   // `confirmedBlanks`: how many children with no mark the teacher agreed to publish (0 when none was asked about).
   function run(action: ReleaseAction, confirmedBlanks?: number) {
@@ -247,7 +251,7 @@ function Release({
       if (!result.ok) {
         // Publish found blanks this page did not ask about: ask again with the database's number, and show them.
         if (result.blanks !== undefined) {
-          setAsking({ action, blanks: result.blanks });
+          setAsking({ action, blanks: result.blanks, seen: missing });
           router.refresh();
           return;
         }
@@ -262,7 +266,7 @@ function Release({
     if (pending) return;
     if (missing > 0) {
       setError(null);
-      setAsking({ action, blanks: missing });
+      setAsking({ action, blanks: missing, seen: missing });
       return;
     }
     run(action, 0);

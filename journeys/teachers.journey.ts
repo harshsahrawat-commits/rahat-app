@@ -591,7 +591,7 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
   });
 });
 
-test("37. A test before and after Publish: Tarun deletes Unit test 6, never published, with its mark, then publishes Unit test 7 with Diya and Kabir unmarked after Rahat asks, and they read No mark yet", async ({ cast }) => {
+test("37. A test before and after Publish: Tarun deletes Unit test 6, never published, with its mark, then publishes Unit test 7 after Rahat asks, Diya marked while it asks and Kabir left to read No mark yet", async ({ cast }) => {
   walks("/[school]/marks", "/[school]/marks/groups/[groupId]", "/[school]/marks/tests/[testId]");
   // Harsh, 22 December 2026 (audit F-268): a test is deleted "any time before it's published", its marks with it (pick c);
   // Publish with gaps "with the warning", those children left blank (pick b).
@@ -629,14 +629,20 @@ test("37. A test before and after Publish: Tarun deletes Unit test 6, never publ
     await addTest("Unit test 7");
     await tarun.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(tarun.getByText("2 children have no mark. Publish anyway?")).toBeVisible();
+  });
+
+  // The question's number follows the sheet, so it never names a child who now has a mark (part 55's review of #1740).
+  await step("Step 4: While Rahat asks, Tarun gives Diya 14: the question now says 1 child, and he publishes anyway", async () => {
+    await tarun.getByRole("textbox", { name: "Mark for Diya Test, out of 20" }).fill("14");
+    await tarun.getByRole("textbox", { name: "Mark for Diya Test, out of 20" }).blur();
+    await expect(tarun.getByText("1 child has no mark. Publish anyway?")).toBeVisible();
     await tarun.getByRole("button", { name: "Publish anyway" }).click();
   });
 
-  await step("Finish: Unit test 7 is published, Diya and Kabir read No mark yet, never 0, and it can no longer be deleted", async () => {
+  await step("Finish: Unit test 7 is published, Kabir reads No mark yet, never 0, Diya has her 14, and it can no longer be deleted", async () => {
     await expect(tarun.getByRole("button", { name: "Unpublish" })).toBeVisible();
-    for (const name of ["Diya Test", "Kabir Test"]) {
-      await expect(tarun.getByRole("listitem").filter({ hasText: name })).toContainText("No mark yet");
-    }
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Kabir Test" })).toContainText("No mark yet");
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Diya Test" })).toContainText("14 / 20");
     await expect(tarun.getByRole("listitem").filter({ hasText: "Aarav Test" })).toContainText("15 / 20");
     await expect(tarun.getByRole("button", { name: "Delete Unit test 7" })).toHaveCount(0);
   });

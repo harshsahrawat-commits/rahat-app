@@ -18043,12 +18043,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Publish asks the database how many children have no mark: a child with only a note and a child with nothing count, the absent and the marked do not, and only its teacher, who may publish it, is told (part 55's review of #1740; test_blanks)", async () => {
+    it("Publish asks the database how many children have no mark: a child with only a note and a child with nothing count, the absent, the marked and a child who joined the group after the test's day do not, and only its teacher, who may publish it, is told (part 55's review of #1740; test_blanks)", async () => {
       await inTx(async (as) => {
         await as(null);
         await fillThreeA();
-        const [noted, empty, away, ...rest] = await childrenOfGroup();
+        const [late, noted, empty, away, ...rest] = await childrenOfGroup();
         expect(rest.length).toBeGreaterThan(0);
+        // This child joined the group on 20 May, after the test of 12 May.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update subject_enrollments set valid_from = '2026-05-20' where teaching_group_id = $1 and student_id = $2", [s.grpPriA, late]);
+        await client.query("set local session_replication_role = origin");
         await as(TPRI);
         const test = await newTest("Counted");
         await client.query("insert into marks (school_id, assessment_id, student_id, notes) values ($1, $2, $3, 'Was at the dentist')", [S1, test.id, noted]);
@@ -18123,7 +18127,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a mark cleared before any parent saw it starts afresh when it is given again; the request never sets when it was first given (part 55's review of #1740; marks_note_change)", async () => {
+    it("a mark cleared before any parent saw it starts afresh when it is given again; the request never sets when it was first given, neither for a new mark nor for one that stands (part 55's review of #1740; marks_note_change)", async () => {
       await inTx(async (as) => {
         await as(null);
         await fillThreeA();
@@ -18139,6 +18143,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const given = await firstGiven();
         expect(given).not.toBeNull();
         expect(given).not.toContain("2020");
+        // ... nor when a mark that stands is changed.
+        await client.query("update marks set obtained_marks = 13, mark_first_given_at = '2020-01-01' where assessment_id = $1 and student_id = $2", [test.id, child]);
+        expect(await firstGiven()).toBe(given);
         // Never shared: clearing it forgets the moment.
         await client.query("update marks set obtained_marks = null where assessment_id = $1 and student_id = $2", [test.id, child]);
         expect(await firstGiven()).toBeNull();
