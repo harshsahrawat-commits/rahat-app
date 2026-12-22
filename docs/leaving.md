@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 0326f11
+verified: 2026-12-22 at dd9d3b1
 ---
 # When someone leaves the school
 
@@ -512,6 +512,8 @@ whose access has closed.
 | fee_pay_claims | status_by | account | kept | A record of who did it, kept with their name. |  |
 | fee_pay_claims | student_id | child | kept | A family's "I've paid" for him is write-once and kept beside his payments (20261222120000). | `docs/fees.md` |
 | fee_pay_settings | updated_by | account | kept | A record of who last set the school's ways to pay. |  |
+| fee_pay_ways_changes | changed_by | account | kept | A record of who changed the school's UPI or bank details, kept with what they were and became; never changed or erased (20261223020000). | `docs/fees.md` |
+| fee_pay_ways_changes | changed_by_staff | staff | kept | The same, by their staff row, so the change keeps their name as the school had it. | `docs/fees.md` |
 | fee_payments | recorded_by | account | kept | A record of who did it, kept with their name; the receipt prints it. |  |
 | fee_payments | status_by | account | kept | A record of who did it, kept with their name. |  |
 | fee_payments | student_id | child | kept | His payments are write-once and kept with their receipts, which his family keeps in Documents (20261222100000). | `docs/fees.md` |

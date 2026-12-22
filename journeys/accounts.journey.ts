@@ -59,8 +59,8 @@ test("8. Salaries reach each person's own payslip: Arun ticks Sunita's salary fo
   });
 });
 
-test("20. A family pays its fees by UPI: Pooja pays Aarav's fees due so far and says I've paid, Arun confirms it and Rahat makes the receipt, Fees not paid lists Kabir but not Aarav, Priya sees only the numbers on her Fees tile, and Tarun cannot open the list", async ({ cast }) => {
-  walks("/parent/fees", "/[school]/fees/to-confirm", "/[school]/fees/not-paid", "/[school]");
+test("20. A family pays its fees by UPI: Pooja pays Aarav's fees due so far and says I've paid, Arun confirms it and Rahat makes the receipt, Fees not paid lists Kabir but not Aarav, Arun sees the school's UPI ID but only Anita may change it, Priya sees only the numbers on her Fees tile, and Tarun cannot open the list", async ({ cast }) => {
+  walks("/parent/fees", "/[school]/fees/to-confirm", "/[school]/fees/not-paid", "/[school]/fees/ways", "/[school]");
   // Each run pays with a reference of its own, so the To confirm row is this run's.
   const reference = `J20${Date.now()}`;
 
@@ -103,9 +103,18 @@ test("20. A family pays its fees by UPI: Pooja pays Aarav's fees due so far and 
     else await expect(arun.getByRole("link", { name: "Open Kabir Test's fees" })).toBeVisible();
   });
 
+  // Only the admin sets or changes the school's UPI and bank details; Accounts sees them (Harsh, 22 December 2026).
+  await step("Step 5: Arun sees the school's UPI ID on Online payments, with no Save, because only the admin changes it", async () => {
+    await arun.goto(`${SCHOOL}/fees/ways`);
+    await expect(arun.getByRole("heading", { level: 1, name: "Online payments" })).toBeVisible();
+    await expect(arun.getByText("devschool@okaxis")).toBeVisible();
+    await expect(arun.getByText(/Only the admin sets or changes them\.$/)).toBeVisible();
+    await expect(arun.getByRole("button", { name: "Save" })).toHaveCount(0);
+  });
+
   // Priya (principal) sees the whole school as a tile, never the list (check 9).
   const priya = await cast.as("priya");
-  await step("Step 5: Priya's home shows the Fees tile with what is paid and how many families are late", async () => {
+  await step("Step 6: Priya's home shows the Fees tile with what is paid and how many families are late", async () => {
     await priya.goto(SCHOOL);
     await expect(priya.getByText("paid of what has fallen due")).toBeVisible();
     await expect(priya.getByText(/^(No family late|1 family late|\d+ families late)\.$/)).toBeVisible();
