@@ -20,6 +20,7 @@ export default function ClearButton({ school, itemKey, what, label }: { school: 
         type="button"
         disabled={action.pending}
         aria-label={label ? `${label}: ${what}` : INFO_COPY.clearLabel(what)}
+        // delete-confirm-allow: hides the item from this person's own list; nothing is deleted.
         onClick={() => action.run(() => clearItem(school, itemKey))}
         className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-[15px] font-medium text-muted transition-colors duration-150 hover:bg-text/[0.06] hover:text-text active:bg-text/[0.12] disabled:cursor-wait cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
       >

@@ -1814,7 +1814,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -2738,7 +2738,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -3682,7 +3682,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -4635,7 +4635,7 @@
      "kind": "link",
      "written": "/${school}/admin/session",
      "pattern": "/*/admin/session",
-     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:110",
+     "at": "app/[school]/admin/classes/[classId]/ClassManager.tsx:112",
      "from": "screen",
      "targets": [
       "/[school]/admin/session"
@@ -4666,7 +4666,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -5646,7 +5646,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -6608,7 +6608,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -7627,7 +7627,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -8617,7 +8617,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -9662,7 +9662,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -10688,7 +10688,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -11641,7 +11641,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -12604,7 +12604,7 @@
      "kind": "link",
      "written": "/${found.slug}/feedback",
      "pattern": "/*/feedback",
-     "at": "app/[school]/admin/page.tsx:283",
+     "at": "app/[school]/admin/page.tsx:285",
      "from": "screen",
      "targets": [
       "/[school]/feedback",
@@ -12615,7 +12615,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:333",
+     "at": "app/[school]/admin/page.tsx:350",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -12637,7 +12637,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/page.tsx:311",
+     "at": "app/[school]/admin/page.tsx:313",
      "from": "screen"
     },
     {
@@ -12674,7 +12674,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -13159,12 +13159,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:61",
+     "at": "app/[school]/admin/page.tsx:63",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:55",
+     "at": "app/[school]/admin/page.tsx:57",
      "from": "screen"
     },
     {
@@ -13550,7 +13550,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -14502,7 +14502,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -15460,7 +15460,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:253",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -15474,13 +15474,9 @@
     },
     {
      "kind": "push",
-     "written": "/${school}/admin/staff/people",
-     "pattern": "/*/admin/staff/people",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:125",
-     "from": "screen",
-     "targets": [
-      "/[school]/admin/staff/people"
-     ]
+     "computed": "staffListAfterRemoval(school, note)",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:126",
+     "from": "screen"
     },
     {
      "kind": "link",
@@ -15545,7 +15541,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -16593,7 +16589,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -17626,7 +17622,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -18618,7 +18614,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -19606,7 +19602,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -20599,7 +20595,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:253",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -20614,7 +20610,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -21140,7 +21136,7 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/people/page.tsx:20",
+     "at": "app/[school]/admin/staff/people/page.tsx:28",
      "from": "screen"
     },
     {
@@ -21642,7 +21638,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -22659,7 +22655,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -23679,7 +23675,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -24652,7 +24648,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -25635,7 +25631,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -26623,7 +26619,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -27590,7 +27586,7 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222",
      "from": "screen"
     },
     {
@@ -27608,7 +27604,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -28591,7 +28587,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/AdminRail.tsx:59",
+     "at": "app/[school]/admin/AdminRail.tsx:81",
      "from": "layout"
     },
     {
@@ -39433,7 +39429,7 @@
      "kind": "link",
      "written": "/${school}/admissions/settings?session=${s.id}",
      "pattern": "/*/admissions/settings",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:111",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:112",
      "from": "screen",
      "targets": [
       "/[school]/admissions/settings"
@@ -40234,37 +40230,37 @@
    "actions": [
     {
      "action": "admissions-settings.fillDelhiAges",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:17",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:18",
      "from": "screen"
     },
     {
      "action": "admissions-settings.removeAgeRule",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:17",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:18",
      "from": "screen"
     },
     {
      "action": "admissions-settings.saveAgeRule",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:17",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:18",
      "from": "screen"
     },
     {
      "action": "admissions-settings.saveClassSettings",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:17",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:18",
      "from": "screen"
     },
     {
      "action": "admissions-settings.saveSessionSettings",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:17",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:18",
      "from": "screen"
     },
     {
      "action": "admissions-settings.AdmissionsField",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:17",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:18",
      "from": "screen"
     },
     {
      "action": "admissions-settings.AdmissionsResult",
-     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:17",
+     "at": "app/[school]/admissions/settings/AdmissionsSettings.tsx:18",
      "from": "screen"
     },
     {
@@ -60535,7 +60531,7 @@
      "kind": "link",
      "written": "/api/issued/${issue.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:65",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:66",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -60545,12 +60541,18 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:152",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:153",
      "from": "screen",
      "targets": [
       "/[school]/fees",
       "/parent/fees"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "address",
+     "at": "components/app/ConfirmDeleteSave.tsx:42",
+     "from": "screen"
     },
     {
      "kind": "assign",
@@ -61031,22 +61033,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:113",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:114",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:115",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:116",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:117",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:118",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:119",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:120",
      "from": "screen"
     },
     {
@@ -61328,42 +61330,42 @@
    "actions": [
     {
      "action": "fees-child.addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:23",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
      "from": "screen"
     },
     {
      "action": "fees-child.addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:23",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
      "from": "screen"
     },
     {
      "action": "fees-child.removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:23",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
      "from": "screen"
     },
     {
      "action": "fees-child.removeChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:23",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
      "from": "screen"
     },
     {
      "action": "fees-payment.cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:25",
      "from": "screen"
     },
     {
      "action": "fees-payment.printFeeReceiptAgain",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:25",
      "from": "screen"
     },
     {
      "action": "fees-payment.recordFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:25",
      "from": "screen"
     },
     {
      "action": "fees-payment.showFeeIssueToFamily",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:24",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:25",
      "from": "screen"
     },
     {
@@ -63234,12 +63236,18 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/plan/page.tsx:61",
+     "at": "app/[school]/fees/plan/page.tsx:63",
      "from": "screen",
      "targets": [
       "/[school]/fees",
       "/parent/fees"
      ]
+    },
+    {
+     "kind": "assign",
+     "computed": "address",
+     "at": "components/app/ConfirmDeleteSave.tsx:42",
+     "from": "screen"
     },
     {
      "kind": "assign",
@@ -63720,7 +63728,7 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/plan/page.tsx:51",
+     "at": "app/[school]/fees/plan/page.tsx:53",
      "from": "screen"
     },
     {
@@ -64002,47 +64010,47 @@
    "actions": [
     {
      "action": "fees-plan.addFeeChoice",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
      "action": "fees-plan.addFeeConcession",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
      "action": "fees-plan.addFeeHead",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
      "action": "fees-plan.removeFeeChoice",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
      "action": "fees-plan.removeFeeConcession",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
      "action": "fees-plan.removeFeeHead",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
      "action": "fees-plan.saveClassAmounts",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
      "action": "fees-plan.setFeeCombine",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
      "action": "fees-plan.startFeePlan",
-     "at": "app/[school]/fees/plan/page.tsx:9",
+     "at": "app/[school]/fees/plan/page.tsx:10",
      "from": "screen"
     },
     {
@@ -67215,7 +67223,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:70",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:71",
      "from": "screen"
     },
     {
@@ -74676,7 +74684,7 @@
     {
      "kind": "link",
      "computed": "action",
-     "at": "app/[school]/memory/MemoryFilterForm.tsx:36",
+     "at": "app/[school]/memory/MemoryFilterForm.tsx:37",
      "from": "screen"
     },
     {
@@ -82975,7 +82983,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:70",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:71",
      "from": "screen"
     },
     {
@@ -85164,13 +85172,13 @@
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:80",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:81",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:93",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:94",
      "from": "screen"
     },
     {
@@ -99736,27 +99744,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:189",
+     "at": "app/[school]/students/[studentId]/page.tsx:192",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:191",
+     "at": "app/[school]/students/[studentId]/page.tsx:194",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:203",
+     "at": "app/[school]/students/[studentId]/page.tsx:206",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:190",
+     "at": "app/[school]/students/[studentId]/page.tsx:193",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:205",
+     "at": "app/[school]/students/[studentId]/page.tsx:208",
      "from": "screen"
     },
     {
@@ -100082,6 +100090,16 @@
      "from": "screen"
     },
     {
+     "action": "family-confirm.askFamilyToCheck",
+     "at": "app/[school]/students/[studentId]/FamilyConfirmation.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "family-confirm.askFamilyToConfirm",
+     "at": "app/[school]/students/[studentId]/FamilyConfirmation.tsx:15",
+     "from": "screen"
+    },
+    {
      "action": "documents.createWorkspaceDocumentFromFormat",
      "at": "app/[school]/students/[studentId]/Leaving.tsx:27",
      "from": "screen"
@@ -100098,12 +100116,12 @@
     },
     {
      "action": "guardians.unlinkParentAccount",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:25",
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:28",
      "from": "screen"
     },
     {
      "action": "parent-sign-in.changeParentSignIn",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:26",
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:29",
      "from": "screen"
     },
     {
@@ -101156,9 +101174,20 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${actor.slug}/students/${c.id}",
+     "pattern": "/*/students/*",
+     "at": "app/[school]/students/Confirmations.tsx:65",
+     "from": "screen",
+     "targets": [
+      "/[school]/students/[studentId]",
+      "/[school]/students/admit"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students/admit",
      "pattern": "/*/students/admit",
-     "at": "app/[school]/students/page.tsx:160",
+     "at": "app/[school]/students/page.tsx:167",
      "from": "screen",
      "targets": [
       "/[school]/students/admit"
@@ -101167,7 +101196,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/students/page.tsx:94",
+     "at": "app/[school]/students/page.tsx:99",
      "from": "screen"
     },
     {
@@ -101649,12 +101678,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/page.tsx:115",
+     "at": "app/[school]/students/page.tsx:120",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/page.tsx:114",
+     "at": "app/[school]/students/page.tsx:119",
      "from": "screen"
     },
     {
@@ -101929,6 +101958,11 @@
     }
    ],
    "actions": [
+    {
+     "action": "family-confirm.askFamiliesToConfirm",
+     "at": "app/[school]/students/AskFamilies.tsx:12",
+     "from": "screen"
+    },
     {
      "action": "auth.signOut",
      "at": "app/[school]/layout.tsx:23",
@@ -102904,7 +102938,7 @@
     {
      "kind": "link",
      "computed": "teachingHref",
-     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:220",
+     "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:222",
      "from": "screen"
     },
     {
@@ -103888,7 +103922,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${madeSheet.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:216",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:295",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -103898,7 +103932,7 @@
      "kind": "push",
      "written": "/${school}/workspace/${made.value.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:131",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -103908,7 +103942,7 @@
      "kind": "push",
      "written": "/${school}/workspace/${made.value.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:149",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:182",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -103918,7 +103952,17 @@
      "kind": "push",
      "written": "/${school}/workspace/${made.value.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:167",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:207",
+     "from": "screen",
+     "targets": [
+      "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "push",
+     "written": "/${school}/workspace/${made.value.documentId}",
+     "pattern": "/*/workspace/*",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:225",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104784,32 +104828,37 @@
     },
     {
      "action": "documents.makeDeckFromUpload",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
+     "from": "screen"
+    },
+    {
+     "action": "documents.makeDocumentFromPdf",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.makeDocumentFromUpload",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.makeSheetFromUpload",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.MadeDeck",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.MadeSheet",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
@@ -104951,7 +105000,7 @@
     },
     {
      "route": "/api/documents/*/preview",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:84",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:94",
      "from": "screen"
     },
     {
@@ -104998,7 +105047,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${r.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:416",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:432",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105008,7 +105057,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${r.id}?share=1",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:454",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:458",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105018,7 +105067,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:119",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:122",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105028,7 +105077,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/WorkspaceList.tsx:138",
+     "at": "app/[school]/workspace/WorkspaceList.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -111026,12 +111075,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -111424,12 +111473,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -111807,12 +111856,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -112181,12 +112230,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -112555,12 +112604,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -112929,12 +112978,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -113303,12 +113352,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -113677,12 +113726,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -114063,12 +114112,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -114431,12 +114480,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -114809,12 +114858,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -115183,12 +115232,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -115574,12 +115623,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -115962,12 +116011,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {

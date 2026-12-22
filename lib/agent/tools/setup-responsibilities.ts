@@ -23,6 +23,7 @@ import { z } from "zod";
 import { readResponsibilities, readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
 import { formatDate } from "@/lib/dates";
 import { readData } from "@/lib/supabase/read-guard";
+import { oneClassNamed } from "@/lib/school/presets";
 import { RESPONSIBILITY_CODE } from "@/lib/school/responsibilities";
 import { endsAfter, firstToStart, runsOnOrAfter } from "@/lib/school/still-running";
 import { codeFor } from "@/lib/school/validate";
@@ -140,7 +141,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       return heldWords({
         responsibility: kindLabel.get(h.code) ?? h.code,
         section: h.sectionId ? (label.get(h.sectionId) ?? null) : null,
-        className: h.classId ? (classes.find((c) => c.id === h.classId)?.name ?? null) : null,
+        // As the Staff pages word it: the one Class alone never limits a job given for Classes (#1578).
+        className: classes.find((c) => c.id === oneClassNamed({ code: h.code, class_level_id: h.classId }))?.name ?? null,
         subject: h.subjectId ? (subjects.find((x) => x.id === h.subjectId)?.name ?? null) : null,
         classNames: (h.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name ?? "").filter(Boolean),
         forClasses: kind?.scope === "classes",

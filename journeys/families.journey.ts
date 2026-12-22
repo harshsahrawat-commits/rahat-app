@@ -85,7 +85,7 @@ test("6. A parent's message and the teacher's reply: Pooja asks Tarun for anothe
   });
 });
 
-test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
+test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, she confirms them, and Omkar in the office reads all three", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]/students", "/[school]/students/[studentId]");
   const address = "14 Civil Lines, Jaipur 302006";
 
@@ -97,8 +97,21 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await pooja.goto("/parent");
     await details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" }).click();
     await details.getByRole("textbox", { name: "Address" }).fill(address);
+    // Her connection is slow: until the save is answered no other detail opens, because the answer would close it
+    // with what she had typed there (#1592). The typed address is in the box meanwhile, so only the row's own
+    // "Change", back once the form has closed, says it is saved.
+    let answered = () => {};
+    const slow = new Promise<void>((done) => (answered = done));
+    await pooja.route("**/api/parent/children/*/details", async (route) => {
+      if (route.request().method() === "POST") await slow;
+      await route.continue();
+    });
     await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByRole("group", { name: "Aadhaar" }).getByRole("button", { name: "Change" })).toBeDisabled();
+    answered();
+    await expect(details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" })).toBeVisible();
     await expect(details.getByRole("group", { name: "Address" }).getByText(address)).toBeVisible();
+    await pooja.unroute("**/api/parent/children/*/details");
   });
 
   await step("Step 2: she adds Aarav's Aadhaar, which she left blank at admission", async () => {
@@ -116,11 +129,24 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(details.getByRole("group", { name: "Admission number" }).getByRole("button")).toHaveCount(0);
   });
 
+  // The families-own-details plan, check 6 and reading 4: a family confirms the details are right, which blocks nothing
+  // until then, and the record keeps who confirmed and when.
+  const confirmed = /^Confirmed by Pooja Parent Test \(mother\), \d{1,2} [A-Z][a-z]+ \d{4}$/;
+  await step("Step 4: Pooja confirms Aarav's details, and Confirmation says she confirmed them today", async () => {
+    const confirmation = details.getByRole("group", { name: "Confirmation" });
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(confirmation.getByText(confirmed)).toBeVisible();
+    await expect(confirmation.getByRole("button")).toHaveCount(0);
+  });
+
   // Omkar (office; admits children) reads every child's personal details and family, and changes none of the family's
   // details: the database refuses the office and the admin (audit F-001 c, 5 December 2026; the families-own-details plan, P2b).
   const omkar = await cast.as("omkar");
-  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, and Pooja's two changes under Changes by the family", async () => {
+  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, Pooja's two changes under Changes by the family, and her confirmation", async () => {
     await omkar.goto(`${SCHOOL}/students`);
+    const waitingFor = omkar.getByRole("region", { name: "Confirmation" });
+    await expect(waitingFor.getByRole("button", { name: "Ask families" })).toBeVisible();
     const find = omkar.getByRole("search").filter({ has: omkar.getByRole("searchbox", { name: "Find child" }) });
     await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
     await find.getByRole("button", { name: "Find", exact: true }).click();
@@ -132,6 +158,7 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(changes.getByRole("listitem").filter({ hasText: `Address: ${address}` }).getByText(/^Updated by Pooja Parent Test \(mother\)/)).toBeVisible();
     await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" }).first()).toBeVisible();
     await expect(changes.getByRole("button")).toHaveCount(0);
+    await expect(omkar.getByRole("region", { name: "Confirmation" }).getByText(confirmed)).toBeVisible();
   });
 });
 
@@ -229,10 +256,12 @@ test("23. A family keeps its own contact email: Pooja sets her work email on Aar
   await step("Finish: she removes the contact email, is asked once more, and Rahat emails the address she signs in with again", async () => {
     await pooja.goto("/parent");
     await contact.getByRole("button", { name: "Remove" }).click();
-    // Every removal asks once more first (Harsh, 22 December 2026).
-    await expect(contact.getByText(`Remove ${work}? Rahat will email the address you sign in with instead.`)).toBeVisible();
+    // Every delete asks first, in the owner's words (Harsh, 22 December 2026).
+    await expect(
+      contact.getByText(`You are about to delete the contact email ${work}. Rahat will email the address you sign in with instead. Do you still want to delete it?`),
+    ).toBeVisible();
     const since = Date.now() - 2_000;
-    await contact.getByRole("button", { name: "Remove" }).click();
+    await contact.getByRole("button", { name: "Delete" }).click();
     await expect(contact.getByText("None: Rahat emails the address you sign in with.")).toBeVisible();
     await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was removed", since);
     await mailTo(work, "This is no longer your contact email at Dev School (local only)", since);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
 import {
   readConversation,
@@ -323,6 +323,40 @@ describe("reading one conversation", () => {
   it("answers null for a conversation the person may not read", async () => {
     const db = createMockSupabase({ user: { id: "u" }, responses: { "requests.select": { data: null } } });
     expect(await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() })).toBeNull();
+  });
+});
+
+describe("a substitution request read after its day (#753)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  // Mrs Rao (teacher; Class teacher of 4-A) asked Mr Khan on 9 November to take 4-A's attendance that day; nobody took it.
+  const asked = row("r1", { kind: "task", title: "Take 4-A's attendance today", about_on: "2026-11-09", needed_by: "2026-11-09", closes_by: "register" });
+
+  it("reads by its day on 10 November, in the list and opened, so it is not mistaken for today's", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T04:30:00Z"));
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: { "requests.select": { data: [asked] }, "request_recipients.select": { data: [recipient("r1")] }, "request_messages.select": { data: [] } },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.length).toBeGreaterThan(0);
+    expect(new Set(list.map((r) => r.title))).toEqual(new Set(["Take 4-A's attendance on Monday, 9 November 2026"]));
+    const one = createMockSupabase({
+      user: { id: "u" },
+      responses: { "requests.select": { data: asked }, "request_recipients.select": { data: recipient("r1") }, "request_messages.select": { data: [] } },
+    });
+    expect((await readConversation(one as never, "r1", { staffId: ME, childIds: new Set() }))?.request.title).toBe("Take 4-A's attendance on Monday, 9 November 2026");
+  });
+
+  it("still says today on 9 November itself", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-09T10:00:00Z"));
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: { "requests.select": { data: asked }, "request_recipients.select": { data: recipient("r1") }, "request_messages.select": { data: [] } },
+    });
+    expect((await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() }))?.request.title).toBe("Take 4-A's attendance today");
   });
 });
 

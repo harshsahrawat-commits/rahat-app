@@ -208,6 +208,11 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect((await give({ responsibility: "Quiz club", classes: ["Class I", "Class IV"] })).card).toBeUndefined();
   });
 
+  it("says a Leave approver saved the old way, with one Class and an empty list, is for the whole school, and names no Class", async () => {
+    const asSaved = asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE]), held: vi.fn(async () => [at(86, 62, "leave_approver", { classId: uid(14) })]) }));
+    expect((await run(asSaved, "school_responsibilities", READ)).output).toMatchObject({ otherResponsibilities: ["Leave approver (the whole school): Sunita Teacher Test (from 1 Apr 2026)"] });
+  });
+
   it("ends a job only when it is held for just the Classes named, never one held wider", async () => {
     const holding = (classIds: string[] | null) => ({ held: vi.fn(async () => [...HELD, at(86, 62, "leave_approver", { classIds })]) });
     const whole = await give({ do: "end", className: "Class IV" }, holding(null));

@@ -73,6 +73,8 @@ import { familySlots, slotItem, type FamilySlot } from "@/lib/my-calendar/soon";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { leaveReasonWaiting } from "@/lib/waiting/leave-reason-items";
 import type { ChildLeave } from "@/lib/children-leave/leave";
+import { detailsCheckWaiting } from "@/lib/waiting/details-check-items";
+import type { Confirmation, DetailCheck } from "@/lib/parent/confirmation";
 import { resultItems } from "@/lib/waiting/marks-items";
 import { remarkItems } from "@/lib/waiting/remarks-items";
 import type { DayAnswer } from "@/lib/calendar/days";
@@ -154,6 +156,7 @@ export function familyLists(
   now: Date = new Date(),
   substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
   feeClaims: readonly NotReceivedClaim[] = [],
+  details: ReadonlyMap<string, { confirmation: Confirmation | null; checks: readonly DetailCheck[] }> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -176,6 +179,9 @@ export function familyLists(
     }
     // A leave's reason to give: nothing to clear, giving it takes the item away.
     for (const item of leaveReasonWaiting(child, leaves.get(child.id) ?? [])) waiting.push({ ...item, ...whose });
+    // The child's details to confirm or check: nothing to clear, confirming takes the item away.
+    const held = details.get(child.id);
+    if (held) for (const item of detailsCheckWaiting(child, held.confirmation, held.checks, today)) waiting.push({ ...item, ...whose });
     for (const item of [
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
