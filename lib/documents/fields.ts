@@ -130,11 +130,20 @@ function textIn(node: { type?: unknown; text?: unknown; content?: unknown }, out
 
 /** The words asksAboutDues() looks for: "dues", "arrears", or "fee" near a word about paying or owing. */
 const DUES = (() => {
-  const fee = String.raw`\bfee(?:s|\(s\))?(?!\w)`;
-  const money = String.raw`\b(?:paid|pay|due|owed|owing|pending|outstanding|balance|cleared|clear)\b`;
+  const fee = String.raw`\bfees?\b`;
+  const money = String.raw`\b(?:paid|unpaid|pay|payable|payments?|due|owed|owing|pending|outstanding|balance|cleared|clear|remitted|remit)\b`;
   const gap = String.raw`(?:\s+(?!concessions?\b)\S+){0,3}?\s+`;
   return new RegExp(String.raw`\bdues\b|\barrears?\b|${fee}${gap}${money}|${money}${gap}${fee}`, "i");
 })();
+
+/**
+ * A body's words as asksAboutDues() reads them: "fee(s)" and "fee/s" become
+ * "fees", and every other mark between words becomes a space, so that
+ * "School fees: paid up to" and "Fees (paid up to)" read as plain words.
+ */
+function duesWords(text: string): string {
+  return text.replace(/\bfee\s*(?:\(\s*s\s*\)|\/\s*s\b)/gi, "fees").replace(/[^\p{L}\p{N}\s]+/gu, " ");
+}
 
 /**
  * Whether a school's document asks about fees owed or paid, as the
@@ -144,11 +153,12 @@ const DUES = (() => {
  * still owes on it: the Madras High Court forbids fee arrears on a transfer
  * certificate (W.A. 3075 of 2021, 19 July 2024; audit F-021, item d55).
  * "Fee" and a word about paying or owing may stand up to three words apart,
- * in either order ("fees have been paid", "paid tuition fees", "Fee(s) paid
- * up to"), unless a word between them is "concession".
+ * in either order and whatever marks stand between them ("fees have been
+ * paid", "paid tuition fees", "Fee(s) paid up to", "School fees: paid",
+ * "Unpaid fees, if any"), unless a word between them is "concession".
  */
 export function asksAboutDues(body: unknown): boolean {
-  return DUES.test(textIn((body ?? {}) as Json & { text?: unknown }, []).join(" "));
+  return DUES.test(duesWords(textIn((body ?? {}) as Json & { text?: unknown }, []).join(" ")));
 }
 
 /** Every key a body names that Rahat does not know, for a layout to be refused or marked. */

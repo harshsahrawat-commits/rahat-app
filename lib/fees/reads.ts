@@ -307,8 +307,10 @@ export async function readChildFees(
  * session is set up yet (fee_months_of() charges a session only for the
  * months the child was on its roll). onFeesPage says whether the child's
  * fees page, which shows the current session, shows every month counted.
- * Null for anyone else, so nobody new learns what a family owes, and null
- * when the day comes before every session.
+ * Null for anyone else, so nobody new learns what a family owes; null when
+ * the day comes before every session; and null when nothing is owed so far
+ * but the session holding the last day is not set up yet, since "No fees
+ * owed" would then leave out its months. A sum already owed always shows.
  */
 export async function readLeaverOwed(
   actor: Pick<StaffActor, "supabase" | "schoolId">,
@@ -317,17 +319,23 @@ export async function readLeaverOwed(
 ): Promise<LeaverOwed | null> {
   if (!(await keepsFeesAt(actor))) return null;
   const [sessions, school] = await Promise.all([
-    actor.supabase.from("academic_sessions").select("id").eq("school_id", actor.schoolId).lte("starts_on", lastDay).order("starts_on"),
+    actor.supabase.from("academic_sessions").select("id, ends_on").eq("school_id", actor.schoolId).lte("starts_on", lastDay).order("starts_on"),
     actor.supabase.from("schools").select("current_session_id").eq("id", actor.schoolId).maybeSingle(),
   ]);
-  const counted = (readData(sessions) ?? []).map((s) => s.id);
+  const begun = readData(sessions) ?? [];
+  const counted = begun.map((s) => s.id);
   if (counted.length === 0) return null;
+  // Whether the last day's own session is set up yet: until it is, the last month is not charged anywhere.
+  const reachesLastDay = begun.some((s) => s.ends_on >= lastDay);
   const current = readData(school)?.current_session_id ?? null;
   const fees = await Promise.all(counted.map((id) => readChildFees(actor, id, studentId)));
   if (fees.some((f) => !f)) return null;
   const lines = fees.map((f) => f?.lines ?? []);
   const elsewhere = counted.some((id, i) => id !== current && stillOwed(lines[i], lastDay).amount > 0);
-  return { ...stillOwed(lines.flat(), lastDay), onFeesPage: current !== null && counted.includes(current) && !elsewhere };
+  const owed = stillOwed(lines.flat(), lastDay);
+  // Nothing owed so far, with the last day's session not set up: "No fees owed" would leave out its months, so nothing shows.
+  if (owed.amount === 0 && !reachesLastDay) return null;
+  return { ...owed, onFeesPage: current !== null && counted.includes(current) && !elsewhere };
 }
 
 // ─── A child's payments (docs/fees.md, parts 3 and 4) ───────────────────────

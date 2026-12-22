@@ -57,6 +57,23 @@ describe("a certificate that asks about school dues is noticed", () => {
     expect(asksAboutDues(rows("Whether the pupil has cleared all fees"))).toBe(true);
   });
 
+  // Part 46's second review of #1577, finding 1: punctuation beside "fees" or "paid", and four more paying words, carried no note.
+  it("punctuation between the words, and unpaid, payable, remitted or payment, still make a dues row", () => {
+    expect(asksAboutDues(rows("School fees: paid up to"))).toBe(true);
+    expect(asksAboutDues(rows("Fees (paid up to)"))).toBe(true);
+    expect(asksAboutDues(rows("Fees, if any, due"))).toBe(true);
+    expect(asksAboutDues(rows("Unpaid fees, if any"))).toBe(true);
+    expect(asksAboutDues(rows("Fees payable up to"))).toBe(true);
+    expect(asksAboutDues(rows("Month up to which fees were remitted"))).toBe(true);
+    expect(asksAboutDues(rows("Fee/s paid up to"))).toBe(true);
+    expect(asksAboutDues(rows("Date of last fee payment"))).toBe(true);
+  });
+
+  it("a paying word reached only across \"concession\" is no dues row: \"Fee concession, if any, paid\"", () => {
+    expect(asksAboutDues(rows("Fee concession, if any, paid"))).toBe(false);
+    expect(asksAboutDues(rows("Paid concession on fees"))).toBe(false);
+  });
+
   it("a certificate asking only about a fee concession, or nothing about fees, has no dues row", () => {
     expect(asksAboutDues(rows("Any fee concession availed of; if so, the nature of such concession"))).toBe(false);
     expect(asksAboutDues(rows("Whether in receipt of any fee concession", "Date of application for certificate", "Reason for leaving the school"))).toBe(false);

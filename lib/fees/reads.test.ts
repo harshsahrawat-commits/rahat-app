@@ -156,6 +156,19 @@ describe("what a leaving child's family still owes, on the child's page", () => 
     expect(await readLeaverOwed(actor, KABIR, "2027-04-10")).toEqual({ amount: 14000, months: ["2027-02-01", "2027-03-01"], onFeesPage: true });
   });
 
+  // Part 46's second review of #1577, finding 2: with nothing owed so far and the last day's session not set up, "No fees owed." was shown.
+  it("in March 2027 Kabir's family tells the school he leaves on 15 April 2027, fees paid up to March and 2027-28 not set up yet: nothing shows, never 'No fees owed'", async () => {
+    const actor = actorWith(school(Y2026, { [Y2026]: [{ month: "2027-02-01", paid: 7000 }, { month: "2027-03-01", paid: 7000 }] }, [SESSIONS[0]]));
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toBeNull();
+  });
+
+  it("once 2027-28 is set up and April is paid too, Kabir's family reads 'No fees owed'", async () => {
+    const actor = actorWith(
+      school(Y2027, { [Y2026]: [{ month: "2027-03-01", paid: 7000 }], [Y2027]: [{ month: "2027-04-01", paid: 7000 }] }),
+    );
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 0, months: [], onFeesPage: true });
+  });
+
   it("Mrs Iyer (office; admits children), who keeps no fees, is told nothing, and no fee is read for her", async () => {
     const actor = actorWith({ ...owing, "rpc.schools_i_keep_fees": { data: [] } });
     expect(await readLeaverOwed(actor, KABIR, "2027-01-15")).toBeNull();
