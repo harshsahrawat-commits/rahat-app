@@ -206,14 +206,16 @@ function planTogether(readings: readonly (readonly Line[])[], classes: CalendarH
  * Whether one of the dates a name has in someone's calendar may be an old one
  * of another. `sources` is where the dates come from: the school's calendar,
  * then the planners, oldest first. Where none of them has the name more than
- * once, any two dates may be one day that moved. Else it is a date that a
- * source leaves out, though it has the name both before and after it: a newer
- * source has moved or dropped it, or it is a new date for one of an older
- * source's, which no source has beside it. So a planner for each half of the
- * year, or a newest planner that has every date itself, raises no question.
+ * once (dates that share a day are one: a school may have a day for everyone
+ * and, longer, for some Classes), any two dates may be one day that moved.
+ * Else it is a date that a source leaves out, though it has the name both
+ * before and after it: a newer source has moved or dropped it, or it is a new
+ * date for one of an older source's, which no source has beside it. So a
+ * planner for each half of the year, or a newest planner that has every date
+ * itself, raises no question.
  */
 function mayBeOld(inCalendar: readonly DayHeld[], sources: readonly (readonly DayHeld[])[]): boolean {
-  if (sources.every((s) => new Set(s.map(dates)).size < 2)) return inCalendar.some((a) => inCalendar.some((b) => !rangesOverlap(a, b)));
+  if (sources.every((s) => s.every((a) => s.every((b) => rangesOverlap(a, b))))) return inCalendar.some((a) => inCalendar.some((b) => !rangesOverlap(a, b)));
   const has = (days: readonly DayHeld[], d: DayHeld) => days.some((h) => sameDates(h, d));
   return sources.some((s, i) =>
     inCalendar.some((d) => {

@@ -400,6 +400,15 @@ describe("a day of the year planner the school has on other dates or for other C
     }
   });
 
+  it("asks about a PTM on 15 August beside September's where the calendar has that on the 3rd for the whole school and on the 3rd and 4th for the Classes", () => {
+    for (const day of [PTM, EXAMS, SPORTS]) {
+      const september = [there(on(day, "2026-09-03"), { wholeSchool: true, classLevelIds: [] }), there(on(day, "2026-09-03"), { endsOn: "2026-09-04", wholeSchool: false, classLevelIds: [IV.id, VIII.id] })];
+      const out = calendarToAdd([told(planner([{ ...on(day, "2026-08-15"), wholeSchool: true, classes: [] }]))], mine(september));
+      expect(lines(out)).toEqual([`${day.name} 2026-08-15 whole school`]);
+      expect(out.notes).toEqual([CALENDAR_WORDS.againOn(day.name, ["15 August 2026", "3 September 2026", "3 September to 4 September 2026"])]);
+    }
+  });
+
   it("takes a PTM two weeks later for the same one moved, and one a day after that for another PTM", () => {
     for (const [date, moved] of [["2026-10-24", true], ["2026-10-25", false], ["2026-09-26", true], ["2026-09-25", false]] as const) {
       const other = on(PTM, date);
