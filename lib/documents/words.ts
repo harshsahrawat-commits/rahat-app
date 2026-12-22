@@ -451,6 +451,9 @@ export const ISSUE_WORDS = {
     replaced: (number: string) =>
       `${number} can't be replaced by this: it was corrected already, or it is of another kind or child. Untick "This replaces ${number}" to issue it as a separate document.`,
     cardStanding: "This child already has a report card for this term, issued a moment ago. Reload the page: issuing again then replaces it.",
+    /** start_issue() or finish_issue() refused a second relieving letter about the same person (documents_letter_standing, audit F-062). */
+    letterStanding:
+      'This person already has a relieving letter, issued or being signed, and only one can stand. Reload the page and issue this one as its correction, with "This replaces" ticked; one being signed is completed or withdrawn first.',
     cardTerm: "This term isn't one of the current session's, so its report cards can't be issued. Reload the page.",
   },
   strip: {
@@ -721,6 +724,8 @@ Rahat, for ${d.school}`,
     notCompleted: (number: string) =>
       `Every signature is in, but Rahat couldn't finish ${number} just now. Press Complete to try again.`,
     replacedMeanwhile: "The document this corrects was corrected again meanwhile. Withdraw this signing.",
+    /** complete_signing() refused: another relieving letter about the same person stands (documents_letter_standing, audit F-062). */
+    letterStanding: "Another relieving letter about this person was issued meanwhile, and only one can stand. Withdraw this signing, then correct the issued one if it needs this text.",
     image: "A signature photo is a PNG or JPEG of up to 5 MB.",
   },
 } as const;
