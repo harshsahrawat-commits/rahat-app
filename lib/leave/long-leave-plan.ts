@@ -76,7 +76,7 @@ export type PlanColleague = {
   staffId: string;
   name: string;
   isPrincipal: boolean;
-  /** The periods of the week they teach (slotKey). */
+  /** The periods of the week they are not free in (slotKey): those they teach and those they are booked in as a substitute. */
   busy: ReadonlySet<string>;
   /** The Sections and subjects they teach, and how many periods a week in each Section. */
   sections: ReadonlySet<string>;
