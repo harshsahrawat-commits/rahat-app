@@ -86,6 +86,8 @@ export type PlanColleague = {
   classTeacherOf: ReadonlySet<string>;
   /** Covers confirmed for them this month. */
   coversThisMonth: number;
+  /** The periods of hers already handed to them, which count towards the day's extra periods (#1598). */
+  handed?: readonly PlanSlot[];
 };
 
 export type PlanRules = { maxADay: number; principal: CoverPrincipal; order: CoverOrder };
@@ -144,6 +146,17 @@ export function planLongLeave(
   // What this plan has given each colleague so far: the periods of the week, and how many on each weekday.
   const given = new Map<string, Set<string>>();
   const perDay = new Map<string, Map<number, number>>();
+  const give = (staffId: string, slots: readonly PlanSlot[]) => {
+    const taken = given.get(staffId) ?? new Set<string>();
+    const days = perDay.get(staffId) ?? new Map<number, number>();
+    for (const s of slots) {
+      taken.add(slotKey(s));
+      days.set(s.weekday, (days.get(s.weekday) ?? 0) + 1);
+    }
+    given.set(staffId, taken);
+    perDay.set(staffId, days);
+  };
+  for (const c of colleagues) give(c.staffId, c.handed ?? []);
   const givenCount = (c: PlanColleague) => given.get(c.staffId)?.size ?? 0;
 
   const fits = (c: PlanColleague, g: HerGroup) => {
@@ -170,16 +183,7 @@ export function planLongLeave(
       return (rules.order === "knows_the_class" ? knowsMore || fewer : fewer || knowsMore) || byName(a.c, b.c);
     })[0];
     planned.set(g.groupId, { groupId: g.groupId, label: g.label, periodsAWeek: g.slots.length, takenBy: best ? { staffId: best.c.staffId, name: best.c.name, knows: best.k } : null });
-    if (best) {
-      const taken = given.get(best.c.staffId) ?? new Set<string>();
-      const days = perDay.get(best.c.staffId) ?? new Map<number, number>();
-      for (const s of g.slots) {
-        taken.add(slotKey(s));
-        days.set(s.weekday, (days.get(s.weekday) ?? 0) + 1);
-      }
-      given.set(best.c.staffId, taken);
-      perDay.set(best.c.staffId, days);
-    }
+    if (best) give(best.c.staffId, g.slots);
   }
 
   const standing = new Set<string>();
@@ -220,6 +224,8 @@ export type PlanTimetable = {
   /** Colleagues themselves on approved leave during hers, who can take nothing. */
   away: ReadonlySet<string>;
   coversThisMonth: ReadonlyMap<string, number>;
+  /** Which of her groups Apply has already handed to a colleague, and from which day. */
+  handed?: readonly { staffId: string; groupId: string; from: string }[];
 };
 
 /**
@@ -266,6 +272,7 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
         periodsInSection: new Map([...inSection].map(([sec, slots]) => [sec, slots.size] as const)),
         classTeacherOf: new Set(t.classTeachers.filter((c) => c.staffId === s.id).map((c) => c.sectionId)),
         coversThisMonth: t.coversThisMonth.get(s.id) ?? 0,
+        handed: slotsOf(theirs.filter((l) => t.handed?.some((h) => h.staffId === s.id && h.groupId === l.groupId && l.validFrom >= h.from))),
       };
     });
   return { groups, sections, colleagues };

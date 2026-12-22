@@ -251,3 +251,36 @@ describe("what one press of Apply hands over", () => {
     expect(sameItems(a, { groups: a.groups, posts: [] })).toBe(false);
   });
 });
+
+describe("the plan for the classes left counts the ones already handed over towards the school's extra periods a day (#1598)", () => {
+  const lesson = (staffId: string, groupId: string, weekday: number, periodId: string, validFrom = "2026-04-01") => ({ id: `${staffId}-${groupId}-${periodId}`, periodId, weekday, groupId, staffId, roomId: null, validFrom, validTo: null });
+  const inputs = (handed: { staffId: string; groupId: string; from: string }[]) =>
+    planInputs({
+      staffId: "sharma",
+      startsOn: "2027-01-05",
+      endsOn: "2027-03-31",
+      // Mrs Rao holds two of her Monday classes since Apply, and one Monday class of Mrs Sharma's is left.
+      lessons: [lesson("rao", "g-3a", 1, "p1", "2027-01-05"), lesson("rao", "g-3b", 1, "p2", "2027-01-05"), lesson("sharma", "g-4a", 1, "p3")],
+      groups: ["g-3a", "g-3b", "g-4a"].map((id) => ({ id, subjectId: ENGLISH, sectionIds: [`s-${id.slice(2)}`], closedOn: null })) as never,
+      groupLabels: { "g-4a": "English, 4-A" },
+      sectionLabels: {},
+      staff: ["sharma", "rao"].map((id) => ({ id, name: id, isAdmin: false, isPrincipal: false, leftOn: null })),
+      classTeachers: [],
+      away: new Set(),
+      coversThisMonth: new Map(),
+      handed,
+    });
+  const suggested = (handed: { staffId: string; groupId: string; from: string }[]) => {
+    const got = inputs(handed);
+    return planLongLeave(got.groups, got.sections, got.colleagues, RULES).groups[0]!.takenBy?.staffId ?? null;
+  };
+
+  it("suggests nobody rather than give Mrs Rao a third extra Monday period where the school allows two", () => {
+    expect(suggested([{ staffId: "rao", groupId: "g-3a", from: "2027-01-05" }, { staffId: "rao", groupId: "g-3b", from: "2027-01-05" }])).toBeNull();
+  });
+
+  it("still suggests her when only one was handed over, or when the classes were hers already", () => {
+    expect(suggested([{ staffId: "rao", groupId: "g-3a", from: "2027-01-05" }])).toBe("rao");
+    expect(suggested([])).toBe("rao");
+  });
+});

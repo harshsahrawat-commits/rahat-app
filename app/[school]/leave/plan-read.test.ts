@@ -326,6 +326,25 @@ describe("the plan for one long leave", () => {
     expect(calls).not.toContainEqual(expect.objectContaining({ method: "lte", args: ["to_on", expect.anything()] }));
   });
 
+  it("counts what Apply handed Mrs Rao towards her extra periods on Monday, so she is not suggested for a third (#1598)", async () => {
+    const hers = (id: string, group: string, period: string) => ({ ...lesson(id, "rao", group, 1, period), valid_from: "2026-12-01" });
+    const change = { kind: "group", section_id: null, staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00", ended_on: null };
+    const handed = ["g3b", "g3c"];
+    const got = await readLongLeavePlan(
+      actor({
+        ...TIMETABLE,
+        "lessons.select": once([lesson("l1", "sharma", "g3a", 1, "p1"), hers("x1", "g3b", "p2"), hers("x2", "g3c", "p3")]),
+        "teaching_groups.select": once(["g3a", ...handed].map((id) => ({ id, kind: "whole_section", name: null, subject_id: "english", closed_on: null }))),
+        "teaching_group_sections.select": once(["g3a", ...handed].map((id) => ({ teaching_group_id: id, section_id: "s3a" }))),
+        "leave_plan_changes.select": once(handed.map((id) => ({ ...change, id: `c-${id}`, teaching_group_id: id }))),
+      }),
+      SHARMA,
+      TODAY,
+      [],
+    );
+    expect(got).toMatchObject({ kind: "plan", plan: { groups: [{ groupId: "g3a", takenBy: null }], periodsLeft: 1 } });
+  });
+
   it("shows a class given back early until the day before it is hers again, and never one given back before it began", async () => {
     const change = { kind: "group", section_id: null, staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00" };
     const a = actor({

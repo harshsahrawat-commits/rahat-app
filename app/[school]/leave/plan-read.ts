@@ -281,6 +281,8 @@ export async function readLongLeavePlan(
 
   const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
   const herLastDay = staff.find((s) => s.id === leave.staffId)?.leftOn ?? null;
+  // Given back before the colleague's first day with it (her leave ended early, leave_plan_end()): never handed over.
+  const handed = appliedRows.filter((r) => r.ended_on === null || r.ended_on > r.from_on);
   const inputs = planInputs({
     staffId: leave.staffId,
     startsOn: firstDay,
@@ -293,9 +295,8 @@ export async function readLongLeavePlan(
     classTeachers: classTeachers.flatMap((c) => (c.section_id ? [{ staffId: c.staff_id, sectionId: c.section_id }] : [])),
     away: new Set(onLeave.map((l) => l.staff_id)),
     coversThisMonth: coversByStaff(monthCovers),
+    handed: handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [{ staffId: r.staff_id, groupId: r.teaching_group_id, from: r.from_on }] : [])),
   });
-  // Given back before the colleague's first day with it (her leave ended early, leave_plan_end()): never handed over.
-  const handed = appliedRows.filter((r) => r.ended_on === null || r.ended_on > r.from_on);
   // What is handed over is no longer planned: once her leave has begun, a group handed over from tomorrow still runs today.
   const handedGroups = new Set(handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [r.teaching_group_id] : [])));
   const handedPosts = new Set(handed.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [r.section_id] : [])));
