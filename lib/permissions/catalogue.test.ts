@@ -189,7 +189,7 @@ describe("the permission catalogue", () => {
   it("says which ticks change nothing yet, because nothing is built for them", () => {
     const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
     expect(notBuilt).toEqual([
-      "pupils.place",
+      // pupils.place left this list when "Move" on a child's record was built (docs/build-plan.md, 4.1).
       "documents.capture",
       "tasks.review",
       // fees.manage left this list when payments were built (docs/fees.md, part 4).

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { setupDutyRuntimes, type SetupDutyActions } from "../changes/setup-responsibilities-run";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
 import type { SetupClass, SetupSession } from "./setup";
 import { setupDutyTools, type DutyDepartment, type DutyHeld, type DutyKind, type SetupDutyReads } from "./setup-responsibilities";
@@ -155,6 +156,86 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Head of department", person: "Sunita" })).output).toMatchObject({ notProposed: expect.stringContaining("already holds") });
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Class teacher", person: "Sunita" })).card).toBeUndefined();
     expect((await run(asAdmin(), "change_responsibility", { ...DUTY, responsibility: "Librarian", person: "Sunita" })).output).toMatchObject({ notFound: expect.any(String), responsibilities: expect.arrayContaining(["Quiz club"]) });
+  });
+
+  // #1557: "Make Sunita a leave approver for Class IV" reached the whole school on 22 December 2026.
+  const LEAVE: DutyKind = { code: "leave_approver", label: "Leave approver", builtIn: false, preset: true, archived: false, scope: "classes" };
+  const EXAMS: DutyKind = { code: "examination_in_charge", label: "Examination in-charge", builtIn: false, preset: true, archived: false, scope: "none" };
+  const withJobs = (over: Partial<SetupDutyReads> = {}) => asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, LEAVE, EXAMS]), ...over }));
+  const give = (over: object, r: Partial<SetupDutyReads> = {}) => run(withJobs(r), "change_responsibility", { ...DUTY, responsibility: "Leave approver", person: "Sunita", ...over });
+
+  it("gives Sunita (teacher) Leave approver for Class IV alone when Rahat names that one Class, and saves just that", async () => {
+    const one = await give({ className: "Class IV" });
+    expect(one.card).toMatchObject({
+      title: "Sunita Teacher Test holds Leave approver (Class IV)",
+      proposal: { forClasses: true, classId: null, className: null, classIds: [uid(14)], classNames: ["Class IV"] },
+    });
+    const both = await give({ className: "Class I", classes: ["4", "Class I"] });
+    expect(both.card?.proposal).toMatchObject({ classIds: [uid(11), uid(14)], classNames: ["Class I", "Class IV"] });
+    const assignResponsibility = vi.fn(async () => ({ ok: true as const, id: uid(99) }));
+    const approve = setupDutyRuntimes({ assignResponsibility } as unknown as SetupDutyActions);
+    await approve.give_responsibility!.carryOut(one.card!.proposal, { slug: "dev-school", db: {} as never, cardId: uid(900) });
+    expect(assignResponsibility).toHaveBeenCalledWith("dev-school", expect.objectContaining({ classLevelId: null, classLevelIds: [uid(14)] }));
+  });
+
+  it("proposes no card when the Class cannot be read, or a Section or subject is named for a job given for Classes: never the whole school instead", async () => {
+    for (const over of [{ className: "Class XIII" }, { classes: ["Class IV", "Class XIII"] }, { section: "4-A" }, { subject: "Maths" }, { classes: ["Class IV"], section: "4-A" }]) {
+      expect((await give(over)).card, JSON.stringify(over)).toBeUndefined();
+    }
+    // Leave approvers are given for departments too since audit F-059 (#1533).
+    expect((await give({ section: "4-A" })).output).toEqual({ notProposed: "Leave approver can't be limited to 4-A: it is given for Classes, departments or the whole school, so ask the admin which." });
+  });
+
+  // A department named beside a Section stays in the words, as a Class does (audit F-059).
+  it("tells Rahat that Sunita (teacher) can be a Leave approver for Finance but not for 4-A, so Finance is not lost on the next try", async () => {
+    const refused = await give({ section: "4-A", departments: ["Finance"] });
+    expect(refused.card).toBeUndefined();
+    expect(refused.output).toEqual({ notProposed: "Leave approver can't be limited to 4-A, only to Finance: ask the admin before giving it without that." });
+    expect((await give({ section: "4-A", classes: ["Class IV"], departments: ["Finance"] })).output).toEqual({ notProposed: "Leave approver can't be limited to 4-A, only to Class IV and Finance: ask the admin before giving it without that." });
+  });
+
+  it("puts no Class on a job of Rahat's that isn't given for Classes, and one at most on the school's own", async () => {
+    for (const over of [{ classes: ["Class IV"] }, { className: "Class IV" }, { section: "4-A" }, { subject: "Maths" }]) {
+      expect((await give({ responsibility: "Examination in-charge", ...over })).card, JSON.stringify(over)).toBeUndefined();
+    }
+    expect((await give({ responsibility: "Head of department", person: "Tarun", classes: ["Class IV"] })).card).toBeUndefined();
+    // What the job does take is never listed as something it can't.
+    const hod = await give({ responsibility: "Head of department", person: "Tarun", subject: "Maths", className: "Class IV" });
+    expect(hod.output).toEqual({ notProposed: "Head of department can't be limited to Class IV, only to Mathematics: ask the admin before giving it without that." });
+    expect((await give({ classes: ["Class IV"], section: "4-A" })).output).toEqual({ notProposed: "Leave approver can't be limited to 4-A, only to Class IV: ask the admin before giving it without that." });
+    const own = await give({ responsibility: "Quiz club", classes: ["Class IV"] });
+    expect(own.card).toMatchObject({ title: "Sunita Teacher Test holds Quiz club (Class IV)", proposal: { classId: uid(14), classIds: [] } });
+    expect((await give({ responsibility: "Quiz club", classes: ["Class I", "Class IV"] })).card).toBeUndefined();
+  });
+
+  it("ends a job only when it is held for just the Classes named, never one held wider", async () => {
+    const holding = (classIds: string[] | null) => ({ held: vi.fn(async () => [...HELD, at(86, 62, "leave_approver", { classIds })]) });
+    const whole = await give({ do: "end", className: "Class IV" }, holding(null));
+    expect(whole.card).toBeUndefined();
+    expect(whole.output).toMatchObject({ notProposed: expect.stringContaining("the whole school") });
+    expect((await give({ do: "end", classes: ["Class IV"] }, holding([uid(14), uid(12)]))).card).toBeUndefined();
+    expect((await give({ do: "end", section: "4-A" }, holding(null))).card).toBeUndefined();
+    // As the old card saved it: one Class beside an empty list still reaches the whole school.
+    const asSaved = { held: vi.fn(async () => [...HELD, at(86, 62, "leave_approver", { classId: uid(14), classIds: null })]) };
+    expect((await give({ do: "end", classes: ["Class IV"] }, asSaved)).card).toBeUndefined();
+    expect((await give({ do: "end", classes: ["Class IV", "Class II"] }, holding([uid(14), uid(12)]))).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(86) } });
+    expect((await give({ do: "end" }, holding(null))).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(86) } });
+  });
+
+  it("ends a Head of department only for the subject named, one no longer offered too", async () => {
+    const subjects = vi.fn(async () => [...SUBJECTS, { id: uid(72), name: "Sanskrit", shortName: null, archived: true }]);
+    const end = (subjectId: string, subject: string) =>
+      give({ do: "end", responsibility: "Head of department", person: "Tarun", subject }, { subjects, held: vi.fn(async () => [at(88, 61, "head_of_department", { subjectId })]) });
+    expect((await end(uid(72), "Maths")).card).toBeUndefined();
+    expect((await end(uid(71), "Sanskrit")).card).toBeUndefined();
+    expect((await end(uid(72), "Sanskrit")).card).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(88) } });
+  });
+
+  it("ends a job held for a Section when its own Class is named beside it", async () => {
+    const club = { held: vi.fn(async () => [at(87, 61, "quiz_club", { sectionId: uid(41) })]) };
+    const end = async (over: object) => (await give({ do: "end", responsibility: "Quiz club", person: "Tarun", section: "4-A", ...over }, club)).card;
+    expect(await end({ className: "Class IV" })).toMatchObject({ tool: "end_responsibility", proposal: { assignmentId: uid(87) } });
+    expect(await end({ className: "Class I" })).toBeUndefined();
   });
 
   // Harsh, 5 December 2026 (audit F-059): one Leave approver for the teachers, one for Finance.
