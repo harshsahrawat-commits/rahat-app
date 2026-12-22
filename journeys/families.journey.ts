@@ -143,12 +143,13 @@ test("20. A family keeps a child's health right: Pooja adds Aarav's inhaler to h
   const pooja = await cast.as("pooja");
   const details = pooja.getByRole("region", { name: "Details" });
   await step("Step 1: Pooja changes Aarav's medicines under Health on his page", async () => {
-    await pooja.goto("/parent");
     // TEMPORARY diagnosis of #1518's journey 20 failure: print what the page shows. Removed before merge.
+    pooja.on("response", (r) => { if (r.url().includes("/api/parent/")) console.log("DIAG response", r.status(), r.url()); });
+    pooja.on("console", (m) => console.log("DIAG console", m.type(), m.text().slice(0, 300)));
+    await pooja.goto("/parent");
     await details.getByRole("group", { name: "Address" }).waitFor().catch(() => undefined);
     console.log("DIAG url", pooja.url());
-    console.log("DIAG details", JSON.stringify(await details.innerText().catch((e) => String(e))));
-    console.log("DIAG health", JSON.stringify(await pooja.locator('[aria-labelledby="health-medicines-label"]').evaluateAll((els) => els.map((e) => e.outerHTML))));
+    console.log("DIAG body", JSON.stringify(await pooja.locator("body").ariaSnapshot().catch((e) => String(e))));
     await details.getByRole("group", { name: "Medicines" }).getByRole("button", { name: "Change" }).click();
     await details.getByRole("textbox", { name: "Medicines" }).fill(medicines);
     await details.getByRole("button", { name: "Save", exact: true }).click();
