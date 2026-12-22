@@ -54372,6 +54372,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(ADD, [S1, JSON.stringify([good, { title: "No number" }])])).toBe("library_sheet");
         expect(await hintFrom(ADD, [S1, JSON.stringify([good, { accession_no: " 2001", title: "Swami and Friends" }])])).toBe("library_accession_twice");
         expect(await hintFrom(ADD, [S1, "[]"])).toBe("library_sheet");
+        // Words too long for Rahat to keep, and a Reference cell that says neither yes nor no, are the sheet's mistake too.
+        expect(await hintFrom(ADD, [S1, JSON.stringify([good, { accession_no: "2".repeat(31), title: "Malgudi Days" }])])).toBe("library_sheet");
+        expect(await hintFrom(ADD, [S1, JSON.stringify([good, { accession_no: "2002", title: "M".repeat(201) }])])).toBe("library_sheet");
+        expect(await hintFrom(ADD, [S1, JSON.stringify([good, { accession_no: "2002", title: "Malgudi Days", reference: "perhaps" }])])).toBe("library_sheet");
+        expect(await hintFrom(ADD, [S1, JSON.stringify([good, { accession_no: "2002", title: "\n" }])])).toBe("library_sheet");
+        // The same number with a no-break space or a line break after it is the same copy.
+        expect(await add([{ ...UMBRELLA[0]!, accession_no: "1041\u00a0" }, { ...UMBRELLA[1]!, accession_no: "1042\n" }])).toEqual({ books_added: 0, copies_added: 0, copies_already: 2 });
         expect((await client.query("select 1 from library_books")).rowCount).toBe(1);
         // Mrs Joshi corrects the title; the old sheet given again makes no second book.
         await client.query("update library_books set title = 'The Blue Umbrella (new edition)'");
@@ -54424,6 +54431,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select library_return(id) from library_loans where copy_id = $1", [await copy("1042")]);
         await issue("1043", { child: s.stuPriA });
         expect((await out()).map((o) => o.accession_no).sort()).toEqual(["1041", "1043"]);
+      });
+    });
+
+    it("check 3: the Reference copy of a dictionary stays in the library while its other copies are given out, whichever line of the sheet comes first", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        const dictionary = (accession_no: string, reference: string | boolean) => ({ accession_no, title: "Oxford Dictionary", reference });
+        await add([dictionary("R-8", true), dictionary("1050", false), dictionary("1051", "")]);
+        await add([dictionary("R-9", true)]);
+        expect((await client.query("select 1 from library_books where title = 'Oxford Dictionary'")).rowCount).toBe(1);
+        expect(await issueHint("R-8", { child: s.stuPriA })).toBe("library_reference");
+        expect(await issueHint("R-9", { child: s.stuPriA })).toBe("library_reference");
+        await issue("1050", { child: s.stuPriA });
+        await issue("1051", { child: s.stuPriA });
       });
     });
 
@@ -54521,6 +54542,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await out()).find((o) => o.accession_no === "1042")).toMatchObject({ due_on: hers.due_on, left_on: null, days_late: 0 });
         await client.query("select library_return($1)", [his.loan_id]);
         expect((await out()).map((o) => o.accession_no)).toEqual(["1042"]);
+      });
+    });
+
+    it("check 8: before a last day is saved, the office sees the books a child still has and the admin those of a teacher; nobody else does, and with the library off there are none", async () => {
+      await inTx(async (as) => {
+        const sharma = one(await client.query<{ id: string }>("select id from staff where school_id = $1 and user_id = $2", [S1, TPRI])).id;
+        await library(as);
+        await issue("1041", { child: s.stuPriA });
+        await issue("1042", { staff: sharma });
+        await issue("1043", { staff: sharma });
+        const LEFT = "select accession_no, title from library_leaving_books($1, $2, $3)";
+        await as(OFF);
+        expect((await client.query(LEFT, [S1, s.stuPriA, null])).rows).toEqual([{ accession_no: "1041", title: "The Blue Umbrella" }]);
+        expect((await client.query(LEFT, [S1, s.stuPriB, null])).rows).toEqual([]);
+        expect(await hintFrom(LEFT, [S1, null, sharma])).toBe("leaving_not_allowed");
+        await as(ADM);
+        expect((await client.query<{ accession_no: string }>(LEFT, [S1, null, sharma])).rows.map((r) => r.accession_no)).toEqual(["1042", "1043"]);
+        expect(await hintFrom(LEFT, [S1, s.stuPriA, sharma])).toBe("leaving_not_allowed");
+        for (const uid of [TPRI, GPAR, LIBN, P2]) {
+          await as(uid);
+          expect(await hintFrom(LEFT, [S1, s.stuPriA, null]), uid).toBe("leaving_not_allowed");
+        }
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'library'", [S1]);
+        await as(OFF);
+        expect((await client.query(LEFT, [S1, s.stuPriA, null])).rows).toEqual([]);
       });
     });
 
@@ -54634,13 +54681,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
       for (const fn of [
-        "library_on(uuid)", "schools_i_keep_library()", "library_child_readable(uuid, uuid)", "library_add_books(uuid, jsonb)", "library_issue(uuid, uuid, uuid, date)",
-        "library_renew(uuid)", "library_return(uuid)", "library_mark_copy(uuid, text)", "library_out(uuid)", "library_child_books(uuid, uuid)",
+        "library_on(uuid)", "schools_i_keep_library()", "library_child_readable(uuid, uuid)", "library_words(text)", "library_add_books(uuid, jsonb)", "library_issue(uuid, uuid, uuid, date)",
+        "library_renew(uuid)", "library_return(uuid)", "library_mark_copy(uuid, text)", "library_out(uuid)", "library_child_books(uuid, uuid)", "library_leaving_books(uuid, uuid, uuid)",
       ]) {
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }
-      for (const fn of ["library_due_day(uuid, date, integer)", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid)"]) {
+      for (const fn of ["library_due_day(uuid, date, integer)", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid)", "library_sheet_rows(jsonb)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
       for (const table of ["library_books", "library_copies", "library_rules", "library_loans"]) {

@@ -115,6 +115,9 @@ function kindRefusal(error: { code?: string; message?: string; hint?: string }, 
     case "duplicate":
       return { ok: false, error: copy.errors.kindDuplicate, field: "name" };
     case "invalid":
+      // staff_kinds_fees_whole_school and staff_kinds_library_whole_school: the reach is what is wrong, not the tick.
+      if (/staff_kinds_\w+_whole_school/.test(error.message ?? "")) return { ok: false, error: copy.errors.codesWholeSchool, field: "codes" };
+      return { ok: false, error: copy.errors.codesInvalid, field: "codes" };
     case "kind_codes_invalid":
       return { ok: false, error: copy.errors.codesInvalid, field: "codes" };
     case "kind_no_sign_in":

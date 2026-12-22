@@ -225,6 +225,21 @@ describe("the ticks of Rahat's default kinds (#64)", () => {
     expect(supabase.calls).toHaveLength(0);
   });
 
+  it("say that Keep the library is for the whole school when it is ticked on a kind that reaches only its own children", async () => {
+    setup({
+      "staff_kinds.select": { data: office },
+      "staff_kinds.update": {
+        data: null,
+        error: { code: "23514", message: 'new row for relation "staff_kinds" violates check constraint "staff_kinds_library_whole_school"' },
+      },
+    });
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["library.manage"], reach: "own" })).toEqual({
+      ok: false,
+      error: 'Fees and the library are for the whole school. Untick that, or choose "Every child in the school".',
+      field: "codes",
+    });
+  });
+
   it("go back to Rahat's ticks and reach, keeping the school's name for them", async () => {
     const supabase = setup({
       "staff_kinds.select": { data: { id: KIND, built_in_key: "teacher" } },

@@ -27,15 +27,15 @@ same people as the child's fees (2 December 2026).
 |---|---|
 | Module `library` | Off for every school until the Rahat team switches it on. While off, nobody reads or writes a book. `library_on(s)`. |
 | Tick `library.manage`, "Keep the library" | Held by the Library and laboratory kind and the admin; for the whole school only. `schools_i_keep_library()`: from the joining day, module on. |
-| `library_books` | A title once for all its copies: the same title, author and ISBN is one book. `reference_only` books are never given out. |
-| `library_copies` | One physical copy by the school's accession number, unique in the school. `standing`: `shelf`, `lost` or `withdrawn`. |
+| `library_books` | A title once for all its copies: the same title, author and ISBN is one book. |
+| `library_copies` | One physical copy by the school's accession number, unique in the school. `standing`: `shelf`, `lost` or `withdrawn`. A `reference_only` copy is never given out; other copies of the title may be. |
 | `library_rules` | Days, books at once and renewals, for children and for staff. One Class's row wins over the row for every Class. No defaults: with no rule no book is given. |
 | `library_loans` | One copy with one child or one member of staff, open until returned or marked lost, then kept. |
 
 | What the Library does | Function | What it refuses |
 |---|---|---|
-| Adds the sheet, all or none | `library_add_books()` | A line with no title or number, a number twice. A number already kept is left as it is, so the same sheet can be given again |
-| Gives a copy, today or up to a year back | `library_issue()` | A copy that is out, lost or withdrawn; a Reference book; someone not at the school; a book over the limit |
+| Adds the sheet, all or none | `library_add_books()` | A line with no title or number, words too long, a number twice. A number already kept is left as it is, so the same sheet can be given again |
+| Gives a copy, today or up to a year back | `library_issue()` | A copy that is out, lost or withdrawn; a Reference copy; someone not at the school; a book over the limit |
 | Renews from today | `library_renew()` | More renewals than the school allows; someone who has left |
 | Takes a copy back | `library_return()` | A loan that has ended |
 | Marks a copy lost, withdrawn or back on the shelf | `library_mark_copy()` | Withdrawing a copy that is out. Lost ends the loan it is on |
@@ -49,14 +49,16 @@ needs no repair. A book is late from the day after it is due.
 **Who sees what.** Books, copies, rules and every loan (`library_out()`) are
 for whoever keeps the library. One child's books (`library_child_books()`) are
 also for the family, the principal and the child's Class teacher today
-(`library_child_readable()`). Everyone else gets `library_not_yours`.
+(`library_child_readable()`). The books someone still has when their last day
+is typed (`library_leaving_books()`) are for whoever records it: the office for
+a child, the admin for staff. Everyone else is refused.
 
 **No money.** Rahat counts no fine and no price of a lost book.
 
 ## Not built yet
 
-- The Library department carrying the access, Library in the side menu, the
-  line in the list before a last day, and every page.
+- The Library department carrying the access, Library in the side menu, and
+  every page, the line in the list before a last day included.
 - Telling a family that a book is late, and fines: both wait for the owner's
   answer.
 - Left out of the first size: reserving a book, families looking through the

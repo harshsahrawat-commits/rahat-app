@@ -7615,7 +7615,6 @@ export type Database = {
           id: string
           isbn: string | null
           publisher: string | null
-          reference_only: boolean
           school_id: string
           shelf: string | null
           subject: string | null
@@ -7629,7 +7628,6 @@ export type Database = {
           id?: string
           isbn?: string | null
           publisher?: string | null
-          reference_only?: boolean
           school_id: string
           shelf?: string | null
           subject?: string | null
@@ -7642,7 +7640,6 @@ export type Database = {
           id?: string
           isbn?: string | null
           publisher?: string | null
-          reference_only?: boolean
           school_id?: string
           shelf?: string | null
           subject?: string | null
@@ -7665,6 +7662,7 @@ export type Database = {
           book_id: string
           created_at: string
           id: string
+          reference_only: boolean
           school_id: string
           standing: string
           updated_at: string
@@ -7675,6 +7673,7 @@ export type Database = {
           book_id: string
           created_at?: string
           id?: string
+          reference_only?: boolean
           school_id: string
           standing?: string
           updated_at?: string
@@ -7684,6 +7683,7 @@ export type Database = {
           book_id?: string
           created_at?: string
           id?: string
+          reference_only?: boolean
           school_id?: string
           standing?: string
           updated_at?: string
@@ -15721,6 +15721,15 @@ export type Database = {
           loan_id: string
         }[]
       }
+      library_leaving_books: {
+        Args: { p_school: string; p_staff: string | null; p_student: string | null }
+        Returns: {
+          accession_no: string
+          due_on: string
+          loan_id: string
+          title: string
+        }[]
+      }
       library_loans_out: {
         Args: { s: string }
         Returns: {
@@ -15783,6 +15792,21 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      library_sheet_rows: {
+        Args: { p_rows: Json }
+        Returns: {
+          accession_no: string
+          author: string
+          isbn: string
+          ord: number
+          publisher: string
+          reference: boolean
+          shelf: string
+          subject: string
+          title: string
+        }[]
+      }
+      library_words: { Args: { raw: string }; Returns: string }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }

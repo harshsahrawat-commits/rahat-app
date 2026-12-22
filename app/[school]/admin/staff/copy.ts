@@ -517,6 +517,8 @@ export function staffCopy(t: Terms) {
       descriptionRequired: "Say in a sentence or two what this person does.",
       descriptionTooLong: `Keep the description under ${FIELD_LIMITS.kindDescription} characters.`,
       codesInvalid: "One of those isn't something a kind can do.",
+      /** "Keep fees" or "Keep the library" on a kind that reaches only its own children: both are the whole school's. */
+      codesWholeSchool: 'Fees and the library are for the whole school. Untick that, or choose "Every child in the school".',
       adminOnly: "School set-up and managing staff stay with the Admin.",
       adminKindFixed: "The Admin kind cannot be changed or retired.",
       notRahatsKind: "Only Rahat's own kinds have a default to go back to.",
