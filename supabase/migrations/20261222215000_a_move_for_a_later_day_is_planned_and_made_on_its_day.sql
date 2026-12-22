@@ -26,7 +26,9 @@
 --   §2 section_move_plans: one row per planned move, readable by the school's
 --      staff (as places are) and never by a family; written only by the
 --      functions below. A plan waits, is done, is called off with its reason,
---      or is replaced by the next plan for the same child.
+--      or is replaced by the next plan for the same child. Removing the
+--      Section a plan waits for calls the plan off at once (section_gone),
+--      so the child is never held by a plan nobody can call off.
 --   §3 plan_section_move(place, Section, first day, roll number): saves a
 --      plan for a day after today. It checks what move_student() would check
 --      by making the move and putting it back, so a plan the database would
@@ -38,7 +40,18 @@
 --      Nor does it move a child whose move is planned: the plan is called
 --      off first, so nobody ends another's plan by moving the child.
 --      Rahat's own functions (the preview, the plan's check, the job) still
---      make one inside themselves.
+--      make one inside themselves. The same two rules hold where places are
+--      written, so ending a place and adding one does not go round them
+--      (enrollments_keep_planned_moves): a person adds no place in a school
+--      year from a later day once the child has had one that year, and none
+--      while a move for the child waits that year; and the place a plan
+--      starts from is ended only by someone who could call the plan off, or
+--      by the office recording that the child leaves (pupils.admit), after
+--      which the job calls the plan off on its day. A write the table rules
+--      refuse is left to them. Every one of these takes the child's turn
+--      first (an advisory lock on the child, then the child's row;
+--      enrollments_child_turn), so a move and a plan made at the same moment
+--      wait for each other and the second sees the first.
 --   §5 carry_out_section_moves(): makes every waiting move whose day has
 --      come in India, from that day or, after a missed night, from today. At
 --      the moment of the move it checks again that the child is still at the
@@ -72,11 +85,15 @@
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. The app on main makes a move from
 -- today only (#1541), which move_student() still takes from a person (no
--- plan exists to stop it until a screen plans one). A new
--- table, four new functions and a job; no column, policy or grant on
+-- plan exists to stop it until a screen plans one). The new check on places
+-- leaves alone what else the app writes: the first place of a year, from any
+-- day, when a child is admitted and placed, and the office's record of a
+-- leaving, which ends a place (withdraw_student()), and every refusal the
+-- guard on places already gives keeps its words. A new table, seven new
+-- functions, three triggers and a job; no column, policy or grant on
 -- existing data changes. Production holds no school.
 --
--- The reverse is supabase/reverse/20261222200000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql.
+-- The reverse is supabase/reverse/20261222215000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql.
 
 set lock_timeout = '10s';
 
@@ -210,6 +227,34 @@ grant select on public.section_move_plans to authenticated;
 create policy section_move_plans_read on public.section_move_plans for select to authenticated
   using (public.is_school_staff(school_id));
 
+-- Removing the Section a plan waits for empties the plan's link to it (the
+-- foreign key's set null), and that calls the plan off at once: the child is
+-- never held by a plan whose Section is gone, which nobody could call off.
+create or replace function public.section_move_plans_section_gone()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.status = 'waiting' and old.to_section_id is not null and new.to_section_id is null then
+    new.status := 'called_off';
+    new.reason := 'section_gone';
+    new.settled_at := now();
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (new.school_id, public.my_staff_id(new.school_id), 'student', new.student_id, 'student.move_called_off',
+            jsonb_build_object('plan_id', new.id, 'reason', 'section_gone'));
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.section_move_plans_section_gone() from public, anon, authenticated, service_role;
+comment on function public.section_move_plans_section_gone() is
+  'Trigger only: when the Section a waiting planned move goes to is removed, the plan is called off at once (section_gone), the remover named in the ledger. Lane 2.';
+create trigger section_move_plans_section_gone
+  before update of to_section_id on public.section_move_plans
+  for each row execute function public.section_move_plans_section_gone();
+
 -- ─── §3 planning a move ──────────────────────────────────────────────────────
 
 create or replace function public.plan_section_move(
@@ -241,13 +286,17 @@ begin
     raise exception 'only whoever places children in both Sections plans a move'
       using errcode = 'insufficient_privilege';
   end if;
-  -- One plan at a time for a child: the next waits for this one to be saved.
+  -- The child's turn, as every move, plan and place for them takes it (the
+  -- advisory lock, then the child's row): a move or plan being made at this
+  -- moment finishes first, and is seen below.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('section_move:' || v_place.student_id::text, 0));
   perform 1 from public.students where id = v_place.student_id for no key update;
+  select e.* into v_place from public.enrollments e where e.id = p_enrollment_id;
   -- A plan already waiting is replaced only by someone who could call it off.
   if exists (
     select 1 from public.section_move_plans p
      where p.student_id = v_place.student_id and p.status = 'waiting'
-       and not (p.from_section_id = any(v_reach) and p.to_section_id = any(v_reach))
+       and not (p.from_section_id = any(v_reach) and (p.to_section_id is null or p.to_section_id = any(v_reach)))
   ) then
     raise exception 'only whoever could call the waiting move off plans another'
       using errcode = 'insufficient_privilege';
@@ -324,8 +373,10 @@ declare
 begin
   select p.* into v_plan from public.section_move_plans p where p.id = p_plan_id for update;
   v_reach := public.sections_in_scope_list('pupils.place');
+  -- A plan whose Section was removed is already called off; were one left,
+  -- whoever places in the child's Section could call it off.
   if v_plan.id is null or not (v_plan.from_section_id = any(v_reach))
-     or v_plan.to_section_id is null or not (v_plan.to_section_id = any(v_reach)) then
+     or (v_plan.to_section_id is not null and not (v_plan.to_section_id = any(v_reach))) then
     raise exception 'only whoever places children in both Sections calls a move off'
       using errcode = 'insufficient_privilege';
   end if;
@@ -346,9 +397,10 @@ comment on function public.call_off_section_move(uuid) is
 
 -- ─── §4 a later day is a plan ────────────────────────────────────────────────
 -- move_student(), re-poured from 20261001120000_records_on_sections.sql with
--- two checks added: a person's move starts today or earlier, and waits while a
--- move for the child is planned. A function that runs as its owner (the
--- preview, the plan's check, the job) is not a person.
+-- the child's turn taken first and two checks added: a person's move starts
+-- today or earlier, and waits while a move for the child is planned. A
+-- function that runs as its owner (the preview, the plan's check, the job) is
+-- not a person.
 
 create or replace function public.move_student(
   p_enrollment_id uuid,
@@ -367,6 +419,12 @@ declare
   v_actor uuid;
 begin
   select e.* into v_place from public.enrollments e where e.id = p_enrollment_id;
+  if found then
+    -- The child's turn first, as plan_section_move() takes it: a plan being
+    -- saved at this moment is saved before the checks below look for it.
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('section_move:' || v_place.student_id::text, 0));
+    select e.* into v_place from public.enrollments e where e.id = p_enrollment_id;
+  end if;
   if not found or v_place.valid_to is not null then
     raise exception 'only a current place can be moved' using errcode = 'check_violation', hint = 'place_is_dated';
   end if;
@@ -405,9 +463,114 @@ begin
 end;
 $$;
 comment on function public.move_student(uuid, uuid, date, text) is
-  'Moves a child to another Section of the same session from a date: the old place ends the day before, marked section_changed, and a new place begins. Runs as the caller. A person''s move starts today or earlier, and none is made while a move for the child is planned (call it off first); a later day is planned with plan_section_move() (lane 2). Step 5a.';
+  'Moves a child to another Section of the same session from a date: the old place ends the day before, marked section_changed, and a new place begins. Runs as the caller, after the child''s turn (the advisory lock plan_section_move() takes). A person''s move starts today or earlier, and none is made while a move for the child is planned (call it off first); a later day is planned with plan_section_move() (lane 2). Step 5a.';
 revoke execute on function public.move_student(uuid, uuid, date, text) from public, anon;
 grant execute on function public.move_student(uuid, uuid, date, text) to authenticated;
+
+-- The same two rules where places are written, so ending a place and adding
+-- one by hand (end_enrollment(), place_student(), a direct insert) does not
+-- go round them. Only a person's write is checked, as move_student() checks
+-- it; Rahat's own functions run as their owner. Two triggers, because
+-- triggers of one kind run in the order of their names:
+-- enrollments_child_turn, named to sort before enrollments_guard, takes the
+-- child's turn before the guard takes the child's row (the order every other
+-- path takes them in); enrollments_keep_planned_moves, named to sort after
+-- it, checks once the guard has said what is wrong with the place itself
+-- (outside the year, overlapping, before the admission), so those keep their
+-- own words.
+create or replace function public.enrollments_child_turn()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user in ('authenticated', 'anon', 'service_role') then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('section_move:' || new.student_id::text, 0));
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.enrollments_child_turn() from public, anon, authenticated, service_role;
+comment on function public.enrollments_child_turn() is
+  'Trigger only: a person''s write to a place takes the child''s turn (the advisory lock plan_section_move() takes) before enrollments_guard takes the child''s row. Lane 2.';
+create trigger enrollments_child_turn
+  before insert or update on public.enrollments
+  for each row execute function public.enrollments_child_turn();
+
+create or replace function public.enrollments_keep_planned_moves()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_reach uuid[];
+  v_may boolean := false;
+begin
+  if current_user not in ('authenticated', 'anon', 'service_role') then
+    return new;
+  end if;
+  -- A write the table rules refuse is left to them, as enrollments_guard
+  -- leaves it, so the refusal says "not allowed" and tells nobody that a
+  -- child's move is planned. The test mirrors enrollments_insert.
+  if (select auth.uid()) is not null and pg_trigger_depth() = 1
+     and not (
+       new.section_id in (select public.sections_in_scope('pupils.place'))
+       or (public.has_ability(new.school_id, 'pupils.admit')
+           and (tg_op = 'UPDATE' or public.child_never_placed(new.student_id)))
+     ) then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    -- enrollments_guard has set the place's session from its Section.
+    if exists (
+      select 1 from public.section_move_plans p join public.sections fs on fs.id = p.from_section_id
+       where p.student_id = new.student_id and p.status = 'waiting' and fs.session_id = new.session_id
+    ) then
+      raise exception 'this child''s move is planned: call it off before placing them'
+        using errcode = 'check_violation', hint = 'move_is_planned';
+    end if;
+    -- The first place of a year may start on any day (a child admitted from
+    -- next month); a later place that year is a move, and a move from a later
+    -- day is planned.
+    if new.valid_from > (now() at time zone 'Asia/Kolkata')::date and exists (
+      select 1 from public.enrollments e
+       where e.admission_id = new.admission_id and e.session_id = new.session_id and e.id <> new.id
+    ) then
+      raise exception 'a move from a later day is planned (plan_section_move), and made on that day'
+        using errcode = 'check_violation', hint = 'move_ahead_is_planned';
+    end if;
+  elsif old.valid_to is null and new.valid_to is not null and exists (
+    select 1 from public.section_move_plans p where p.place_id = old.id and p.status = 'waiting'
+  ) then
+    -- Ending the place a plan starts from ends the plan: for whoever could
+    -- call it off, and for the office recording that the child leaves. The
+    -- server's own key is nobody's reach.
+    if current_user <> 'service_role' then
+      v_reach := public.sections_in_scope_list('pupils.place');
+      v_may := new.school_id in (select public.schools_i_hold('pupils.admit'))
+        or exists (
+          select 1 from public.section_move_plans p
+           where p.place_id = old.id and p.status = 'waiting'
+             and p.from_section_id = any(v_reach) and (p.to_section_id is null or p.to_section_id = any(v_reach))
+        );
+    end if;
+    if not v_may then
+      raise exception 'this child''s move is planned: call it off before ending their place'
+        using errcode = 'check_violation', hint = 'move_is_planned';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.enrollments_keep_planned_moves() from public, anon, authenticated, service_role;
+comment on function public.enrollments_keep_planned_moves() is
+  'Trigger only, for a person''s write to a place that the table rules allow, after enrollments_guard: no place in a year while a move for the child waits that year, none from a later day once the child had a place that year (a later day is planned), and the place a waiting plan starts from ended only by whoever could call the plan off or by the office (pupils.admit), as a leaving. Lane 2.';
+create trigger enrollments_keep_planned_moves
+  before insert or update on public.enrollments
+  for each row execute function public.enrollments_keep_planned_moves();
 
 -- ─── §5 making planned moves on their day ────────────────────────────────────
 
@@ -420,7 +583,8 @@ set search_path = ''
 as $$
 declare
   v_today date := (p_now at time zone 'Asia/Kolkata')::date;
-  v_plan record;
+  v_due record;
+  v_plan public.section_move_plans%rowtype;
   v_place public.enrollments%rowtype;
   v_gone boolean;
   v_to record;
@@ -433,12 +597,19 @@ declare
   v_off integer := 0;
   v_kept integer := 0;
 begin
-  for v_plan in
-    select p.* from public.section_move_plans p
+  for v_due in
+    select p.id, p.student_id from public.section_move_plans p
      where p.status = 'waiting' and p.first_day <= v_today
      order by p.first_day, p.planned_at
-     for update skip locked
   loop
+    -- The child's turn first, as every move, plan and place takes it, then the
+    -- plan as it is now: replaced, called off or made since the list was read,
+    -- it is passed by.
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('section_move:' || v_due.student_id::text, 0));
+    select p.* into v_plan from public.section_move_plans p where p.id = v_due.id and p.status = 'waiting' for update;
+    if not found then
+      continue;
+    end if;
     v_reason := null;
     v_on := greatest(v_plan.first_day, v_today);
     select e.* into v_place from public.enrollments e where e.id = v_plan.place_id;

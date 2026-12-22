@@ -494,14 +494,14 @@ describe("new-table RLS integration coverage", () => {
   });
 });
 
-// ─── The planned Section moves' job (20261222200000) ─────────────────────────
+// ─── The planned Section moves' job (20261222215000) ─────────────────────────
 // The tenant-isolation suite's plain Postgres has no pg_cron, so the job's
 // schedule is checked here from the migration's text; what a run does at an
 // India time is checked on a real database (rls.integration.test.ts, "a move
 // for a later day is planned").
-describe("planned Section moves are made at five past every hour in India (20261222200000)", () => {
+describe("planned Section moves are made at five past every hour in India (20261222215000)", () => {
   const sql = readFileSync(
-    join(process.cwd(), "supabase", "migrations", "20261222200000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql"),
+    join(process.cwd(), "supabase", "migrations", "20261222215000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql"),
     "utf8",
   );
   const india = (at: Date) =>

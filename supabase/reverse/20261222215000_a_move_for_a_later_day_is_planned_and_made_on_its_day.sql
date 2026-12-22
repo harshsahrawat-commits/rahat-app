@@ -1,6 +1,6 @@
--- Reverse of 20261222200000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql:
--- stops the job, drops the planned moves with their functions and
--- move_preview(), and puts move_student() back as
+-- Reverse of 20261222215000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql:
+-- stops the job, drops the two triggers on places, the planned moves with their
+-- functions and trigger, and move_preview(), and puts move_student() back as
 -- 20261001120000_records_on_sections.sql left it. A plan still waiting is
 -- lost with its table, and the ledger keeps its lines; a move already made
 -- stays made, as any move does.
@@ -16,10 +16,15 @@ begin
 end;
 $$;
 
+drop trigger if exists enrollments_keep_planned_moves on public.enrollments;
+drop function if exists public.enrollments_keep_planned_moves();
+drop trigger if exists enrollments_child_turn on public.enrollments;
+drop function if exists public.enrollments_child_turn();
 drop function if exists public.carry_out_section_moves(timestamptz);
 drop function if exists public.plan_section_move(uuid, uuid, date, text);
 drop function if exists public.call_off_section_move(uuid);
 drop table if exists public.section_move_plans;
+drop function if exists public.section_move_plans_section_gone();
 drop function if exists public.move_preview(uuid, uuid, date);
 
 create or replace function public.move_student(

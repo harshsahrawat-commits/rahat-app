@@ -7381,7 +7381,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "request_recipients",
           "requests",
           "requests",
-          // A move to another Section planned for the child, kept once made or called off (20261222200000).
+          // A move to another Section planned for the child, kept once made or called off (20261222215000).
           "section_move_plans",
           // A family's signed copy of a form (20261111060000).
           "signed_copies",
@@ -16136,7 +16136,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect([nextDay.earliest, nextDay.latest]).toEqual([addDays(placeFrom, 1), addDays(placeFrom, 1)]);
         expect(await tryMove(sevenB, nextDay.earliest)).toBe("moved");
         // Today, today is offered and taken; the database moves a person's child from no later day, which is planned
-        // instead (20261222200000), and it takes the plan for the year's last day, the last day a move is offered.
+        // instead (20261222215000), and it takes the plan for the year's last day, the last day a move is offered.
         const today = one(await client.query<{ d: string }>("select ((now() at time zone 'Asia/Kolkata')::date)::text as d")).d;
         const offered = moveDays({ placeFrom, sessionEnds: endsOn, today })!;
         expect([offered.earliest, offered.latest]).toEqual([today, today]);
@@ -24827,7 +24827,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const sanskrit = await sanskritSubject();
             const sA = await groupOf("Sanskrit", sanskrit, [s.secPriA]);
             const sB = await groupOf("Sanskrit", sanskrit, [s.secPriB]);
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             await as(ADM);
@@ -25043,7 +25043,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                values ($1, $2, $3, $4, 'chosen', '2026-06-01') returning id`,
               [S1, s.stuPriA, s.sess1, sanskrit],
             );
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             await as(ADM);
@@ -25069,7 +25069,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const olyA = await groupOf("Maths Olympiad", s.subjS1, [s.secPriA]);
             const olyB = await groupOf("Maths Olympiad", s.subjS1, [s.secPriB]);
             await ticked(olyA, s.subjS1);
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             await as(ADM);
@@ -25143,7 +25143,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                values ($1, $2, $3, $4, 'chosen', '2026-06-01', ${TODAY} + 3) returning id`,
               [S1, s.stuPriA, s.sess1, sanskrit],
             );
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             await as(ADM);
@@ -25238,7 +25238,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await asPlacer(as);
             await client.query(MOVE, [s.enrPriA, secC]);
             const in3C = await insId("select id from enrollments where student_id = $1 and section_id = $2 and valid_from = '2026-07-01'", [s.stuPriA, secC]);
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [in3C, s.secPriB]);
             await as(ADM);
@@ -25267,7 +25267,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                values ($1, $2, $3, $4, 'chosen', '2026-06-01') returning id`,
               [S1, s.stuPriA, s.sess1, sanskrit],
             );
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, secC]);
             const in3C = await insId("select id from enrollments where student_id = $1 and section_id = $2", [s.stuPriA, secC]);
@@ -25303,7 +25303,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const inB1 = await insId("select id from enrollments where student_id = $1 and section_id = $2", [s.stuPriA, s.secPriB]);
             await client.query("select public.move_student($1, $2, '2026-08-01')", [inB1, secC]);
             const in3C = await insId("select id from enrollments where student_id = $1 and section_id = $2", [s.stuPriA, secC]);
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [in3C, s.secPriB]);
             await as(ADM);
@@ -25335,7 +25335,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                 );
               }
               await client.query(`update teaching_groups set closed_on = ${TODAY} + 30 where id = $1`, [closing]);
-              // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+              // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
               await as(null);
               await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
               const inB = (
@@ -25366,7 +25366,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                 );
               }
               await client.query(`update teaching_groups set closed_on = ${TODAY} + 30 where id = $1`, [club]);
-              // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+              // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
               await as(null);
               await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
               const kept = (
@@ -25392,7 +25392,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                select $1, $2, $3, $4, $5, 'chosen', ${TODAY} + 10, ses.ends_on from academic_sessions ses where ses.id = $3`,
               [S1, s.stuPriA, s.sess1, sanskrit, both],
             );
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             const kept = await client.query<{ from: number; to: number | null }>(
@@ -25435,7 +25435,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   [id, S1, s.stuPriA, s.sess1, sanskrit, g],
                 );
               }
-              // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+              // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
               await as(null);
               await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
               expect(await daysIn(sB)).toEqual([{ from: 3, to: null }]);
@@ -25454,7 +25454,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await ticked(club, sanskrit);
             // 20 days, not 30: from March the made-up year may end on today + 30 (yearReachesAhead()).
             await client.query(`update teaching_groups set closed_on = ${TODAY} + 20 where id = $1`, [sA]);
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             // Only 3-A's group closes; 3-B's carries on, and so does she (Harsh, 21 December 2026).
@@ -25470,7 +25470,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const olyB = await groupOf(`Maths Olympiad ${b}`, s.subjS1, [s.secPriB]);
             await ticked(olyA, s.subjS1);
             await client.query(`update teaching_groups set closed_on = ${TODAY} + 20 where id = $1`, [olyA]);
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             // Only 3-A's group closes; 3-B's carries on, and so does she (Harsh, 21 December 2026).
@@ -25489,7 +25489,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                select $1, $2, $3, $4, $5, 'chosen', ${TODAY} + 10, ses.ends_on - 1 from academic_sessions ses where ses.id = $3`,
               [S1, s.stuPriA, s.sess1, sanskrit, both],
             );
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             const last = one(await client.query<{ d: number }>(`select ends_on - ${TODAY} as d from academic_sessions where id = $1`, [s.sess1])).d;
@@ -25516,7 +25516,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   [id, S1, s.stuPriA, s.sess1, sanskrit, g],
                 );
               }
-              // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+              // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
               await as(null);
               await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
               expect(await daysIn(olyB)).toEqual([{ from: 3, to: null }]);
@@ -25535,7 +25535,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01', ${TODAY} + 20)`,
               [S1, s.stuPriA, s.sess1, s.subjS1, olyA],
             );
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             expect(await daysIn(olyB)).toEqual([{ from: 3, to: 20 }]);
@@ -25553,7 +25553,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               [S1, s.stuPriA, s.sess1, s.subjS1, olyA],
             );
             await client.query(`update teaching_groups set closed_on = ${TODAY} + 20 where id = $1`, [olyA]);
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             // Her own end stays; only an end that is the group's closing is lifted (Harsh, 21 December 2026).
@@ -25573,7 +25573,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                values ($1, $2, $3, $4, null, 'chosen', ${TODAY} + 21)`,
               [S1, s.stuPriA, s.sess1, sanskrit],
             );
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             // The new place runs to the day before her next record of the subject, whatever its group.
@@ -25595,7 +25595,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                values ($1, $2, $3, $4, $5, 'chosen', ${TODAY} + 25)`,
               [S1, s.stuPriA, s.sess1, sanskrit, both],
             );
-            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+            // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
             await as(null);
             await client.query(`select public.move_student($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
             // Places in groups sit side by side: only a record with no group ends the new place.
@@ -25604,7 +25604,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
-        describe("a move for a later day is planned, and the database makes it on its day (20261222200000)", () => {
+        describe("a move for a later day is planned, and the database makes it on its day (20261222215000)", () => {
           const PLAN = "select public.plan_section_move($1, $2, $3::date) as id";
           // The hourly job's run at an India time (HH:MI) on a day counted from today, as pg_cron runs it: as the owner.
           const RUN = `select public.carry_out_section_moves(((${TODAY} + $1::int)::timestamp + $2::time) at time zone 'Asia/Kolkata') as r`;
@@ -25690,12 +25690,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             });
           });
 
-          it("only whoever places children in both Sections plans a move, for a later day of the same Class's year; a person's move from a later day is refused as one to plan; nobody signed in runs the job", async () => {
+          it("only whoever places children in both Sections plans a move (someone placing in only 3-A, or only 3-B, cannot), for a later day of the same Class's year; a person's move from a later day is refused as one to plan; nobody signed in runs the job", async () => {
             await inYear(async (as) => {
               // The office, who admits children but does not place them, plans nothing.
               await as(OFF);
               expect((await attempt(PLAN, [s.enrPriA, s.secPriB, await day(3)]))?.code).toBe("42501");
-              // The 7-A English teacher, given placing for 3-A only, cannot plan a move into 3-B.
+              // The 7-A English teacher, given placing for 3-B only, cannot plan Meera out of 3-A.
+              await as(null);
+              await client.query("savepoint new_section_only");
+              await client.query(
+                `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+                 values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.place', true, 'section', $3, '2026-04-01')`,
+                [S1, TSEC, s.secPriB],
+              );
+              await as(TSEC);
+              expect((await attempt(PLAN, [s.enrPriA, s.secPriB, await day(3)]))?.code).toBe("42501");
+              await client.query("rollback to savepoint new_section_only");
+              // Given placing for 3-A only, the same teacher cannot plan a move into 3-B.
               await as(null);
               await client.query(
                 `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
@@ -25809,8 +25820,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             });
           });
 
-          it("at the moment of the move the database checks again: a child whose leaving is recorded, a place changed since, a Section removed or a school year ended calls the plan off with its reason, and she is not moved", async () => {
-            const cases: { reason: string; run: number; setUp: (as: (uid: string | null) => Promise<void>) => Promise<string> }[] = [
+          it("at the moment of the move the database checks again: a child whose leaving is recorded or whose record is archived, a place changed since, or a school year ended calls the plan off with its reason, and she is not moved", async () => {
+            const cases: {
+              label?: string;
+              reason: string;
+              run: number;
+              setUp: (as: (uid: string | null) => Promise<void>) => Promise<string>;
+            }[] = [
               {
                 reason: "left",
                 run: 3,
@@ -25819,6 +25835,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   const id = await plan(s.enrPriA, s.secPriB, 3);
                   await as(null);
                   await client.query(`select public.withdraw_student($1, ${TODAY} + 1, 'Moving to Pune')`, [s.stuPriA]);
+                  return id;
+                },
+              },
+              {
+                label: "archived",
+                reason: "left",
+                run: 3,
+                setUp: async (as) => {
+                  await asPlacer(as);
+                  const id = await plan(s.enrPriA, s.secPriB, 3);
+                  await as(null);
+                  await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
                   return id;
                 },
               },
@@ -25833,18 +25861,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   // as Rahat's own work would change it, as the owner.
                   await as(null);
                   await client.query(`select public.move_student($1, $2, ${TODAY})`, [s.enrPriA, secC]);
-                  return id;
-                },
-              },
-              {
-                reason: "section_gone",
-                run: 3,
-                setUp: async (as) => {
-                  const secD = await newSection("D");
-                  await asPlacer(as);
-                  const id = await plan(s.enrPriA, secD, 3);
-                  await as(null);
-                  await client.query("delete from sections where id = $1", [secD]);
                   return id;
                 },
               },
@@ -25868,10 +25884,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                 const ends = one(
                   await client.query<{ n: number }>(`select ends_on - ${TODAY} as n from academic_sessions where id = $1`, [s.sess1]),
                 ).n;
+                const label = c.label ?? c.reason;
                 const before = await placesOf(s.stuPriA);
-                expect(await runAt(c.run < 0 ? ends + 1 : c.run, "00:05"), c.reason).toEqual({ done: 0, called_off: 1, kept: 0 });
-                expect(await planOf(id), c.reason).toMatchObject({ status: "called_off", reason: c.reason });
-                expect(await placesOf(s.stuPriA), c.reason).toEqual(before);
+                expect(await runAt(c.run < 0 ? ends + 1 : c.run, "00:05"), label).toEqual({ done: 0, called_off: 1, kept: 0 });
+                expect(await planOf(id), label).toMatchObject({ status: "called_off", reason: c.reason });
+                expect(await placesOf(s.stuPriA), label).toEqual(before);
                 expect(
                   one(
                     await client.query<{ n: number }>(
@@ -25879,7 +25896,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                       [id, c.reason],
                     ),
                   ).n,
-                  c.reason,
+                  label,
                 ).toBe(1);
               });
             }
@@ -25971,6 +25988,224 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect(await placesOf(s.stuPriA)).toEqual([
                 [s.secPriA, "before", 2],
                 [s.secPriB, 3, null],
+              ]);
+            });
+          });
+
+          it("the admin removes the empty Section 3-D that Meera's move waits for: the plan is called off at once in the admin's name, so she can be moved today, and the job finds nothing left to do", async () => {
+            await inYear(async (as) => {
+              const secD = await newSection("D");
+              await as(ADM);
+              const id = await plan(s.enrPriA, secD, 3);
+              await client.query("delete from sections where id = $1", [secD]);
+              expect(await planOf(id)).toMatchObject({ status: "called_off", reason: "section_gone", to_section_id: null });
+              expect(await hintFrom(`select public.move_student($1, $2, ${TODAY})`, [s.enrPriA, s.secPriB])).toBe("no error");
+              await as(null);
+              expect(
+                (
+                  await client.query<{ actor: boolean }>(
+                    `select actor_id = (select id from staff where user_id = $2 and school_id = $3) as actor from events
+                      where action = 'student.move_called_off' and payload->>'plan_id' = $1 and payload->>'reason' = 'section_gone'`,
+                    [id, ADM, S1],
+                  )
+                ).rows,
+              ).toEqual([{ actor: true }]);
+              expect(await runAt(3, "00:05")).toEqual({ done: 0, called_off: 0, kept: 0 });
+            });
+          });
+
+          it("while Meera's move to 3-B waits, someone placing in 3-A and 3-C only can neither end her place nor give her another, someone who places nowhere is refused as not theirs to do and told nothing of the plan, someone placing in 3-A and 3-B can end it, and the office can record that she leaves; nobody signed in gives a child a second place this year from a later day, while a new child's first place may start next week", async () => {
+            await inYear(async (as) => {
+              const secC = await newSection("C");
+              await as(ADM);
+              const first = await plan(s.enrPriA, s.secPriB, 3);
+              await as(null);
+              const givePlacing = (section: string) =>
+                client.query(
+                  `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+                   values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.place', true, 'section', $3, '2026-04-01')`,
+                  [S1, TSEC, section],
+                );
+              await givePlacing(s.secPriA);
+              await givePlacing(secC);
+              const END_TODAY = `select public.end_enrollment($1, ${TODAY}, 'withdrawn')`;
+              // A place written by hand for the same child and year, in a Section, from a day counted from today.
+              const PLACE = `insert into enrollments (school_id, student_id, admission_id, section_id, valid_from)
+                             select school_id, student_id, admission_id, $2, ${TODAY} + $3::int from enrollments where id = $1`;
+              await as(TSEC);
+              expect(await hintFrom(END_TODAY, [s.enrPriA])).toBe("move_is_planned");
+              // Her place in 3-A is open, so a second one is refused in the guard's own words.
+              expect(await hintFrom(PLACE, [s.enrPriA, secC, 1])).toBe("already_placed");
+
+              // 3-A's English teacher places no child: the table rules refuse her, and nothing says a move is planned.
+              await as(null);
+              const meera = one(
+                await client.query<{ student_id: string; admission_id: string; session_id: string }>(
+                  "select student_id, admission_id, session_id from enrollments where id = $1",
+                  [s.enrPriA],
+                ),
+              );
+              await as(TPRI);
+              const notHers = await attempt(
+                `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+                 values ($1, $2, $3, $4, $5, ${TODAY} + 1)`,
+                [S1, meera.student_id, meera.admission_id, secC, meera.session_id],
+              );
+              expect([notHers?.code, notHers?.hint]).toEqual(["42501", undefined]);
+
+              // Someone who could call the plan off may end the place it starts from.
+              await as(null);
+              await client.query("savepoint could_call_off");
+              await givePlacing(s.secPriB);
+              await as(TSEC);
+              expect(await hintFrom(END_TODAY, [s.enrPriA])).toBe("no error");
+              // Ending it does not call the plan off, so no new place is given her while it waits.
+              expect(await hintFrom(PLACE, [s.enrPriA, secC, 1])).toBe("move_is_planned");
+              await client.query("rollback to savepoint could_call_off");
+
+              // The office records that she leaves tomorrow; the job calls the plan off on its day.
+              await client.query("savepoint leaving");
+              await as(OFF);
+              expect(await hintFrom(`select public.withdraw_student($1, ${TODAY} + 1, 'Moving to Pune')`, [s.stuPriA])).toBe("no error");
+              await as(null);
+              expect(await runAt(3, "00:05")).toEqual({ done: 0, called_off: 1, kept: 0 });
+              expect(await planOf(first)).toMatchObject({ status: "called_off", reason: "left" });
+              await client.query("rollback to savepoint leaving");
+
+              // Once the plan is called off her place may be ended, but no place this year starts after today: that is a plan.
+              await as(ADM);
+              await client.query("select public.call_off_section_move($1)", [first]);
+              await as(TSEC);
+              expect(await hintFrom(END_TODAY, [s.enrPriA])).toBe("no error");
+              expect(await hintFrom(PLACE, [s.enrPriA, secC, 1])).toBe("move_ahead_is_planned");
+
+              // A child admitted today is placed for the first time from next week.
+              await as(null);
+              const newcomer = await insId("insert into students (school_id, full_name) values ($1, 'Joins Next Week') returning id", [S1]);
+              await client.query(`select public.admit_student($1, $2, ${TODAY})`, [newcomer, s.lvl3]);
+              await as(OFF);
+              expect(await hintFrom(`select public.place_student($1, $2, ${TODAY} + 5)`, [newcomer, s.secPriA])).toBe("no error");
+            });
+          });
+
+          it("a move from today and the admin's plan for Meera made at the same moment wait for each other: the move, coming second, is refused as one to call off first, and the plan stays", async () => {
+            // Committed for real, on two connections, then removed: inTx cannot show one call waiting for another.
+            const other = new Client({ connectionString: DB_URL });
+            assertLocalDatabase(other);
+            await other.connect();
+            const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+            const years = (
+              await client.query<{ id: string; starts_on: string; ends_on: string }>(
+                "select id, starts_on::text, ends_on::text from academic_sessions where school_id in ($1, $2)",
+                [S1, S2],
+              )
+            ).rows;
+            const admin = JSON.stringify({ sub: ADM, role: "authenticated", aal: "aal2" });
+            try {
+              await client.query("begin");
+              await yearReachesAhead();
+              await client.query("set local role authenticated");
+              await client.query("select set_config('request.jwt.claims', $1, true)", [admin]);
+              await client.query(`select public.plan_section_move($1, $2, ${TODAY} + 3)`, [s.enrPriA, s.secPriB]);
+              // The plan is not saved yet when the move from today arrives on another connection.
+              await other.query("begin");
+              await other.query("set local role authenticated");
+              await other.query("select set_config('request.jwt.claims', $1, true)", [admin]);
+              let settled = false;
+              const move = other
+                .query(`select public.move_student($1, $2, ${TODAY})`, [s.enrPriA, s.secPriB])
+                .then(
+                  () => "no error",
+                  (e: { hint?: string }) => e.hint ?? "refused with no hint",
+                )
+                .finally(() => {
+                  settled = true;
+                });
+              await new Promise((resolve) => setTimeout(resolve, 300));
+              expect(settled).toBe(false);
+              await client.query("commit");
+              expect(await move).toBe("move_is_planned");
+              await other.query("rollback");
+              expect(
+                (
+                  await client.query<{ status: string }>("select status from section_move_plans where student_id = $1", [s.stuPriA])
+                ).rows,
+              ).toEqual([{ status: "waiting" }]);
+              expect(
+                (
+                  await client.query<{ section_id: string; open: boolean }>(
+                    "select section_id, valid_to is null as open from enrollments where id = $1",
+                    [s.enrPriA],
+                  )
+                ).rows,
+              ).toEqual([{ section_id: s.secPriA, open: true }]);
+            } finally {
+              await client.query("rollback").catch(() => undefined);
+              await other.query("rollback").catch(() => undefined);
+              await other.end();
+              await client.query("reset role");
+              await client.query("begin");
+              await client.query("set local session_replication_role = replica");
+              await client.query("delete from section_move_plans where student_id = $1", [s.stuPriA]);
+              await client.query("delete from events where id > $1::bigint", [lastEvent]);
+              for (const y of years) {
+                await client.query("update academic_sessions set starts_on = $2::date, ends_on = $3::date where id = $1", [
+                  y.id,
+                  y.starts_on,
+                  y.ends_on,
+                ]);
+              }
+              await client.query("commit");
+            }
+          });
+
+          it("a move planned for the school year's last day is made on that day, and Meera ends the year in 3-B", async () => {
+            await inYear(async (as) => {
+              await asPlacer(as);
+              const ends = one(
+                await client.query<{ n: number }>(`select ends_on - ${TODAY} as n from academic_sessions where id = $1`, [s.sess1]),
+              ).n;
+              const id = await plan(s.enrPriA, s.secPriB, ends);
+              await as(null);
+              expect(await runAt(ends, "00:05")).toEqual({ done: 1, called_off: 0, kept: 0 });
+              expect(await planOf(id)).toMatchObject({ status: "done", moved_from: ends });
+              expect(await placesOf(s.stuPriA)).toEqual([
+                [s.secPriA, "before", ends - 1],
+                [s.secPriB, ends, null],
+              ]);
+            });
+          });
+
+          it("Meera, planned into 3-B with roll number 17, arrives in 3-B with roll number 17", async () => {
+            await inYear(async (as) => {
+              await asPlacer(as);
+              await client.query("select public.plan_section_move($1, $2, $3::date, '17')", [s.enrPriA, s.secPriB, await day(3)]);
+              await as(null);
+              expect(await runAt(3, "00:05")).toEqual({ done: 1, called_off: 0, kept: 0 });
+              expect(
+                (await client.query<{ roll_no: string | null }>("select roll_no from enrollments where student_id = $1 and valid_to is null", [s.stuPriA]))
+                  .rows,
+              ).toEqual([{ roll_no: "17" }]);
+            });
+          });
+
+          it("one move the database refuses stops no other: with Meera's move kept waiting by attendance taken in 3-A, Aarav's move from 3-B to 3-A due the same morning is made", async () => {
+            await inYear(async (as) => {
+              await asPlacer(as);
+              // Meera's is due first, so the run meets her refusal before Aarav's move.
+              const hers = await plan(s.enrPriA, s.secPriB, 2);
+              const his = await plan(s.enrPriB, s.secPriA, 3);
+              await as(null);
+              await client.query(
+                `insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY} + 3, 'present')`,
+                [S1, s.secPriA, s.stuPriA],
+              );
+              expect(await runAt(3, "10:05")).toEqual({ done: 1, called_off: 0, kept: 1 });
+              expect(await planOf(hers)).toMatchObject({ status: "waiting", tries: 1, last_refusal: "place_would_strand_attendance" });
+              expect(await planOf(his)).toMatchObject({ status: "done", moved_from: 3 });
+              expect(await placesOf(s.stuPriB)).toEqual([
+                [s.secPriB, "before", 2],
+                [s.secPriA, 3, null],
               ]);
             });
           });
@@ -26656,7 +26891,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       it("a child moved into the Section from a day after the closing is not in the group at all, while everyone else leaves on the closing day", async () => {
         await inYear(async (as) => {
           // Riya (stuPriA) moves from 3-A into 3-B from three days ahead, so 3-B's English group takes her from then.
-          // A move ahead is recorded only by Rahat itself now: a person plans it (20261222200000).
+          // A move ahead is recorded only by Rahat itself now: a person plans it (20261222215000).
           await as(null);
           await client.query(MOVE_AHEAD, [s.enrPriA, s.secPriB]);
           expect((await spells(s.grpPriB, s.stuPriA)).map((m) => [m.from, m.to])).toEqual([[3, null]]);
