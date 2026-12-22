@@ -178,7 +178,8 @@ RAHAT_TITLES = {
 ADMIN_TITLE = "School Administrator"
 
 # The department each post works in (migration 20261120220000), and the posts
-# that head theirs. The Office takes its clerks by itself.
+# that head theirs. The Office's clerks are named too: Rahat puts nobody in
+# it by itself (20261222050000, audit F-167).
 DEPARTMENT_OF_POST = {
     "Admissions Officer": "office", "Records Officer": "office", "Receptionist": "office",
     "Accounts Officer": "finance", "Nurse": "medical", "Librarian": "library", "IT Technician": "it",
@@ -972,9 +973,9 @@ class Convert:
     def departments_and_pay(self):
         out = self.out
         # Who works in which of Rahat's departments, by their post, from the
-        # day they joined to their last day. The Office takes its clerks by
-        # itself (staff_clerk_joins_office), so nobody is named there, and
-        # NextGen has no HR or exam cell posts.
+        # day they joined to their last day, the Office's clerks included,
+        # since Rahat puts nobody there by itself (20261222050000). NextGen
+        # has no HR or exam cell posts.
         for r in self.staff_rows:
             department = DEPARTMENT_OF_POST.get(r["designation"])
             if not department:
