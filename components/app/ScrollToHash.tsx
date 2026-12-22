@@ -70,8 +70,17 @@ function keepInView(id: string): () => void {
   grown.observe(document.body);
   // On a laptop the child's details stand beside the sections, and while they are the longer of the two a section can
   // grow with the page no taller: so each one above the part is watched too.
-  for (let above = document.getElementById(id)?.previousElementSibling; above; above = above.previousElementSibling) grown.observe(above);
+  const watchAbove = () => {
+    for (let above = document.getElementById(id)?.previousElementSibling; above; above = above.previousElementSibling) grown.observe(above);
+  };
+  watchAbove();
+  // A section that shows nothing until its read answers (Early collection) is put in later, so it is watched then
+  // (#1685). Watching a new one calls go() once; watching one again does nothing.
+  const putIn = new MutationObserver(watchAbove);
+  const column = document.getElementById(id)?.parentElement;
+  if (column) putIn.observe(column, { childList: true });
   const stop = () => {
+    putIn.disconnect();
     grown.disconnect();
     window.clearTimeout(timer);
     for (const event of HERS) window.removeEventListener(event, stop);
