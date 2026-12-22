@@ -8,9 +8,8 @@ import { checkedPoints } from "@/lib/admissions/entry-claim-checks";
 import { DETAILS, PROOF, type DetailKey, type EntryGroup } from "@/lib/admissions/entry-claims";
 import { readApplicationClaims, type ApplicationClaim } from "@/lib/admissions/entry-scheme";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
-import { readTakenBackRecords } from "@/lib/admissions/entered-in-error";
 import { teacherToldFrom } from "@/lib/admissions/teacher-told";
-import { readOtherChildren, readParentsOnRecord } from "@/lib/admissions/parent-sign-in-state";
+import { readParentsOnRecord, readTakenBackSignIn } from "@/lib/admissions/parent-sign-in-state";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
 import { deadlinePassed, readOffer, type OfferView } from "@/lib/admissions/entry-offers";
@@ -201,19 +200,7 @@ export default async function ApplicationPage({
   const holders = parentsNow?.filter((p) => p.signsIn) ?? [];
   // The address the arrival message names: the chosen parent's sign-in's own.
   const arrivedAt = (holders.find((h) => h.guardianId === signInPerson?.guardian_id) ?? holders[0])?.signInEmail ?? signInPerson?.email ?? "";
-  // A record this application's admission was taken back from, while a parent
-  // with no other child at the school still signs in there: nothing else leads
-  // to it, and that is where the sign-in is taken away (#906). A sign-in covers
-  // all of a parent's children, so one who has another is never pointed at it.
-  let takenBackId: string | null = null;
-  for (const childId of await readTakenBackRecords(supabase, { schoolId, steps })) {
-    const signIns = (await readParentsOnRecord(supabase, schoolId, childId)).filter((p) => p.signsIn).map((p) => p.guardianId);
-    const others = await readOtherChildren(supabase, schoolId, signIns, childId);
-    if (signIns.some((g) => (others[g] ?? []).length === 0)) {
-      takenBackId = childId;
-      break;
-    }
-  }
+  const takenBackId = await readTakenBackSignIn(supabase, { schoolId, steps });
   const childFirst = app.first_name;
   const testable = hasAdmissionTest(klass?.standard_level ?? null);
   const identifier = (value: string | null, declined: boolean, show: (v: string) => string) => (value ? show(value) : declined ? copy.declinedByParent : "");

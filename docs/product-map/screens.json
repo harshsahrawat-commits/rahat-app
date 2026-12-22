@@ -12050,13 +12050,13 @@
      "label": "\u2190 Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:235"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:222"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:260",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:247",
      "toNote": "that application's own page"
     },
     {
@@ -12069,32 +12069,32 @@
      "label": "Open record (the one taken back)",
      "to": "/[school]/students/[studentId]",
      "when": "An admission was taken back as entered in error and a parent with no other child at the school still signs in on that record",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:403"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:390"
     },
     {
      "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:395"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:382"
     },
     {
      "label": "Open record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:484"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:471"
     },
     {
      "label": "Check claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:661",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:648",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:507",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:494",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -12157,7 +12157,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'admit children' (the Office kind by default) and the admin, who holds it by being the admin (#1025): the only people row-level security lets read applications, and they decide",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:87",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:86",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -12167,7 +12167,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:94",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:93",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -12177,7 +12177,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:102",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:101",
      "text": "if (!app) notFound();"
     },
     {
@@ -12189,7 +12189,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Home', beside the side menu (#228), whatever the address names",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:92",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:91",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
