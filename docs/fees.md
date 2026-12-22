@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 4f67909
+verified: 2026-12-22 at 19cd5e6
 ---
 # Fees
 
@@ -276,8 +276,9 @@ The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
 (audit F-024), uploading the
-bank's sheet, the income-tax fee certificate, and whether a transfer
-certificate waits for unpaid fees (each school's choice, audit F-021 b, back
-with Harsh since 22 December 2026 with the law; `docs/leaving.md`, "Unpaid
-fees and the transfer certificate", which also says who sees what a leaving
-family still owes on the child's page, and that Accounts alone does not yet).
+bank's sheet, and the income-tax fee certificate. A transfer certificate never waits for
+unpaid fees, in any Class: it goes out at once and Accounts follows up what is
+owed (Harsh, 22 December 2026, in place of audit F-021 b; `docs/leaving.md`,
+"Unpaid fees and the transfer certificate", which also says who sees what a
+leaving family still owes on the child's page, and that Accounts alone does
+not yet).
