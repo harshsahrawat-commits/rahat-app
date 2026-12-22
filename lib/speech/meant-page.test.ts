@@ -96,6 +96,17 @@ describe("what is sent to the model", () => {
     for (const kept of [PRAJWAL, SCHOOL, "Meera", "Rao"]) expect(sent[0], kept).not.toContain(kept);
   });
 
+  it.each([
+    ["the note beside a mark", { kind: "note", testId: TEST, studentId: "id-souvik" } as const],
+    ["a remark", { kind: "remark", studentId: PRAJWAL } as const],
+  ])("holds no mark when she says one in %s: \"Rohaan got 36 in the test.\"", async (_, page) => {
+    const { sent, client } = claude();
+    await whoWasMeant(MRS_RAO, { page, said: "Rohaan got 36 in the test.", doubtful: ["Rohaan"] }, client);
+    const { content } = JSON.parse(sent[0]!).messages[0];
+    expect(content).toContain("Rohaan got … in the test.");
+    expect(content).not.toContain("36");
+  });
+
   it("holds only this sheet's children, so \"Zoya, forty\" (Zoya Khan is in 4-B) offers nobody", async () => {
     const { sent, client } = claude();
     expect(await whoWasMeant(MRS_RAO, { ...marks, said: "zoya", doubtful: ["zoya"] }, client)).toEqual([[]]);

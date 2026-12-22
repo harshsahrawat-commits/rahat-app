@@ -91,10 +91,13 @@ function namesNoChild(e: SpokenEntry | undefined): boolean {
  * The dictation once the teacher has answered "Which Aarav?" by choosing a
  * child and that child's mark is saved: "undo" then takes it back, and in roll
  * order the place moves on as it would for a named mark. `latest` is false
- * when more was heard since the question: a place that was not known then
- * (`Dictation.held`) is not known after her tap either.
+ * when more was heard since the question: what she said since has put the place
+ * where it is, known or not (`Dictation.held`), so her tap leaves it there,
+ * and only steps past the child she tapped when the place was that child's.
  */
 export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string, latest = true): SheetVoice {
-  const picked = markSaved(voice.dictation, children, studentId);
-  return { ...voice, dictation: latest ? picked : { ...picked, held: voice.dictation.held } };
+  const before = voice.dictation;
+  const picked = markSaved(before, children, studentId);
+  if (latest) return { ...voice, dictation: picked };
+  return { ...voice, dictation: { ...picked, next: before.next === studentId ? picked.next : before.next, held: before.held } };
 }

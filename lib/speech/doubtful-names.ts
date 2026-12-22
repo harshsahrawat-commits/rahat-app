@@ -41,7 +41,7 @@ const allCapitals = (word: string) => word.length > 1 && word === word.toUpperCa
 const ordinary = (word: string) => everydayWord(word) || COMMON_WORDS.has(word.toLowerCase());
 
 export type Doubt = {
-  /** The sentences the doubtful words stand in, and no others: all that is sent of what she said. */
+  /** The sentences the doubtful words stand in, and no others: all that is sent of what she said, less its numbers (`withoutNumbers`). */
   said: string;
   /** The words, as heard, in order. */
   words: string[];
@@ -119,8 +119,33 @@ export function nameHeard(heard: string): string | null {
   return kept.some((w) => /^\p{L}{3,}/u.test(w) && !FILLER.has(w)) ? kept.join(" ") : null;
 }
 
-/** What one tap changes: these words of the box, to this part of the child's name as the school writes it. */
-export type NameChange = { heard: string; written: string };
+/** A word or a number of what she said, "28.5" whole. */
+const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}[\p{L}\p{M}'’]*/gu;
+
+/**
+ * What she said with every number as "…", so that a mark said beside a name in a note or a remark ("Rohaan got 36",
+ * "thirty-six and a half", "full marks") goes to no model. Every number, because nothing here can tell a mark from
+ * another one. `keep` are the doubtful words: "Nil", heard for Neel, is a name there.
+ */
+export function withoutNumbers(said: string, keep: readonly string[]): string {
+  const ts = [...said.matchAll(SAID)].map((m) => ({ start: m.index, end: m.index + m[0].length, word: m[0] }));
+  const names = new Set(keep.flatMap((k) => tokens(k).map((t) => t.base)));
+  const ws = ts.map((t) => (tokens(t.word).some((n) => names.has(n.base)) ? "" : t.word.toLowerCase()));
+  let left = "";
+  let at = 0;
+  for (let i = 0; i < ws.length; ) {
+    const end = numberAt(ws, i)?.end ?? (ws[i] === "full" && ws[i + 1] === "marks" ? i + 2 : /\p{N}/u.test(ws[i]!) ? i + 1 : i);
+    if (end > i) {
+      left += `${said.slice(at, ts[i]!.start)}…`;
+      at = ts[end - 1]!.end;
+    }
+    i = Math.max(end, i + 1);
+  }
+  return left + said.slice(at);
+}
+
+/** What one tap changes: these words of the box, to this part of the child's name as the school writes it, for the doubtful word it was asked about. */
+export type NameChange = { heard: string; written: string; word: string; child: string };
 
 /** The most words one name is heard as: "Lal Rin Pui" for Lalrinpuii. */
 const MAX_PIECES = 3;
@@ -128,22 +153,16 @@ const MAX_PIECES = 3;
 const FAR_ALONE = 0.3;
 const CLOSE_TOGETHER = 0.25;
 
-/**
- * The change for a doubtful word and the child it was meant for: the part of the child's name the word is nearest to
- * ("Prabhbar" and Prajwal Gowda: Prajwal). The words beside it go with it when together they are nearer ("Subha Shree"
- * or "Subha-Shree" and Subhashree Mohanty: both words become Subhashree), but never an everyday word, a Class number
- * or a grade, so "In Class VI Raaj" loses no word (#1607). Null when the word is not in the text, and when half of a
- * name written with a hyphen would be left standing.
- */
-export function nameChange(text: string, word: string, child: string): NameChange | null {
-  const ts = tokens(text);
-  const at = ts.findIndex((t) => t.base === word);
-  if (at < 0) return null;
+type Place = { heard: string; written: string; from: number; to: number };
+
+/** The change where the doubtful word stands at `at`; null when half of a name would be left standing there. */
+function changeAt(text: string, ts: Token[], at: number, child: string): Place | null {
+  const word = ts[at]!.base;
   const runs = partsOf(child);
   const between = (k: number) => (ts[k] && ts[k + 1] ? text.slice(ts[k]!.start + ts[k]!.base.length, ts[k + 1]!.start) : null);
   const maybeName = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !ordinary(t.base);
   const alone = Math.min(...runs.map((r) => apart(nameKey(word), nameKey(r))));
-  let best: (NameChange & { apart: number; from: number; to: number }) | null = null;
+  let best: (Place & { apart: number }) | null = null;
   // The word alone first, so that more words go only when they are nearer.
   for (let size = 1; size <= MAX_PIECES; size++) {
     for (let from = Math.max(0, at - size + 1); from <= at && from + size <= ts.length; from++) {
@@ -161,19 +180,50 @@ export function nameChange(text: string, word: string, child: string): NameChang
     }
   }
   if (!best || best.heard === best.written) return null;
-  const half = (k: number, t: Token | undefined) => between(k) === "-" && capitalised(t!.base) && maybeName(t!);
-  if (half(best.from - 1, ts[best.from - 1]) || half(best.to, ts[best.to + 1])) return null;
-  return { heard: best.heard, written: best.written };
+  // Another capitalised name word beside it that is not the child's own: half of this name, or somebody else's ("Raj
+  // Kumar" when Rajan Verma was meant). The first word of a sentence has its capital from there ("Watching Swavik").
+  const own = new Set(tokens(child).map((t) => t.base));
+  const starts = (k: number) => k === 0 || /[.!?।]\s*$/.test(text.slice(ts[k - 1]!.end, ts[k]!.start));
+  const half = (gap: number, k: number) => {
+    const t = ts[k];
+    if (!t || !capitalised(t.base) || !maybeName(t)) return false;
+    return between(gap) === "-" || (between(gap) === " " && !own.has(t.base) && !(k < best.from && starts(k)));
+  };
+  return half(best.from - 1, best.from - 1) || half(best.to, best.to + 1) ? null : best;
 }
 
-const whole = (heard: string) => new RegExp(`(?<![\\p{L}\\p{M}])${heard.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}])`, "gu");
-
-/** Whether the box still holds the words as heard: once she has changed them herself, the offer goes away. */
-export function stillSays(box: string, heard: string): boolean {
-  return whole(heard).test(box);
+/** Every place the doubtful word stands in the text, with the change there. */
+function changesIn(text: string, word: string, child: string): { ts: Token[]; places: Place[] } {
+  const ts = tokens(text);
+  return { ts, places: ts.flatMap((t, at) => (t.base === word ? (changeAt(text, ts, at, child) ?? []) : [])) };
 }
 
-/** The box with the words changed to the child's name, wherever they stand, and nothing else touched. */
+/**
+ * The change for a doubtful word and the child it was meant for: the part of the child's name the word is nearest to
+ * ("Prabhbar" and Prajwal Gowda: Prajwal). The words beside it go with it when together they are nearer ("Subha Shree"
+ * or "Subha-Shree" and Subhashree Mohanty: both words become Subhashree), but never an everyday word, a Class number
+ * or a grade, so "In Class VI Raaj" loses no word (#1607). It is the change at the first place the word stands where
+ * one can be made; null when there is none.
+ */
+export function nameChange(text: string, word: string, child: string): NameChange | null {
+  const first = changesIn(text, word, child).places[0];
+  return first ? { heard: first.heard, written: first.written, word, child } : null;
+}
+
+/**
+ * The box with the words changed to the child's name, and nothing else touched: at every place where the change comes
+ * out the same, and no other. In "Subha sang. Subha Shree danced." the tap for "Subha" leaves "Subha Shree", which is
+ * then asked about by itself, so half of a name is never left beside the right one.
+ */
 export function putName(box: string, change: NameChange): string {
-  return box.replace(whole(change.heard), () => change.written);
+  const { ts, places } = changesIn(box, change.word, change.child);
+  let left = "";
+  let at = 0;
+  for (const p of places) {
+    const start = ts[p.from]!.start;
+    if (p.heard !== change.heard || p.written !== change.written || start < at) continue;
+    left += box.slice(at, start) + change.written;
+    at = ts[p.to]!.start + ts[p.to]!.base.length;
+  }
+  return left + box.slice(at);
 }

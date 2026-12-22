@@ -13,7 +13,7 @@
  * HEARD_NAMES_OUT names the folder for report.md and report.json (default:
  * the system's temporary folder). HEARD_NAMES_BUDGET (US dollars, default 1.8)
  * stops the run before a call that could pass it; the whole run should cost
- * about US$1.50. It asserts only that every call was made or stopped by the
+ * about US$1.05. It asserts only that every call was made or stopped by the
  * budget; the rest is for the owner to judge.
  */
 

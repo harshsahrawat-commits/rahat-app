@@ -24,6 +24,7 @@ export const COMMON_WORDS: ReadonlySet<string> = new Set(
     "team ten term test tests than thank thanks that the their them then there therefore these they things third this those though three through throughout thus till time times to today together tomorrow " +
     "too towards truly try trying two uncle under understanding unfortunately uniform unit unless until up upon us use usually very waiting want wants was watch water we weak week weekend well went were " +
     "what whatever when whenever where whether which while who whole why will wishing with within without wonderful work worked working worksheet worksheets would write writes writing year yearly yes " +
-    "yesterday yet you young sitting standing walking running singing dancing drawing painting bringing coming finishing starting solving speaks sings draws paints dances runs completes submits submitted finishes answers answered listens listened shown shared learnt learned finished started joined your aunty auntie bhaiya didi headmistress headmaster counsellor nurse coach librarian"
+    "yesterday yet you young sitting standing walking running singing dancing drawing painting bringing coming finishing starting solving speaks sings draws paints dances runs completes submits submitted finishes answers answered listens listened shown shared learnt learned finished started joined your aunty auntie bhaiya didi headmistress headmaster counsellor nurse coach librarian " +
+    "captain monitor house master dr annual republic independence cricket kabaddi chess drama"
   ).split(" "),
 );

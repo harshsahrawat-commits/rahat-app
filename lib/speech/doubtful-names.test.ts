@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doubtfulNames, nameChange, nameHeard, putName, stillSays } from "./doubtful-names";
+import { doubtfulNames, nameChange, nameHeard, putName } from "./doubtful-names";
 import { spellNamesAsTheSchoolDoes } from "./name-spelling";
 import { trialNames } from "./trial";
 
@@ -81,13 +81,44 @@ describe("what one tap on the child changes in the remark", () => {
   });
 
   it("changes the words wherever they stand, and never part of another word", () => {
-    const change = { heard: "Faz", written: "Faiz" };
-    expect(putName("Faz ran. Fazil helped Faz.", change)).toBe("Faiz ran. Fazil helped Faiz.");
+    const box = "Faz ran. Fazil helped Faz. Faz's kite flew.";
+    expect(putName(box, nameChange(box, "Faz", "Mohammed Faiz")!)).toBe("Faiz ran. Fazil helped Faiz. Faiz's kite flew.");
   });
 
-  it("goes away once the teacher has changed the word herself", () => {
-    expect(stillSays("Prabhbar's attention drifts.", "Prabhbar")).toBe(true);
-    expect(stillSays("Prajwal's attention drifts.", "Prabhbar")).toBe(false);
+  // The word can stand in one box as the whole name and as half of one (review of #1634).
+  it.each([
+    ["Subha sang. Subha Shree danced.", "Subhashree Mohanty", "Subhashree sang. Subha Shree danced.", "Subhashree sang. Subhashree danced."],
+    ["Subha Shree danced. Subha sang.", "Subhashree Mohanty", "Subhashree danced. Subha sang.", "Subhashree danced. Subhashree sang."],
+    ["Subha sang. Subha-Shree danced.", "Subhashree Mohanty", "Subhashree sang. Subha-Shree danced.", "Subhashree sang. Subhashree danced."],
+    ["Subha sang. Subha shree danced.", "Subhashree Mohanty", "Subhashree sang. Subha shree danced.", "Subhashree sang. Subhashree danced."],
+  ])("\"%s\": the first tap leaves no half of a name, and a second question settles the rest", (box, child, once, twice) => {
+    const first = putName(box, nameChange(box, "Subha", child)!);
+    expect(first).toBe(once);
+    expect(putName(first, nameChange(first, "Subha", child)!)).toBe(twice);
+  });
+
+  it("leaves \"Raj Kumar\" alone when Raj is meant for Rajan Verma: a surname that is not his would be left standing", () => {
+    const box = "Raj helped Raj Kumar.";
+    const once = putName(box, nameChange(box, "Raj", "Rajan Verma")!);
+    expect(once).toBe("Rajan helped Raj Kumar.");
+    expect(nameChange(once, "Raj", "Rajan Verma")).toBeNull();
+    expect(nameChange("Raj Kumar sang.", "Raj", "Rajan Verma")).toBeNull();
+  });
+
+  it.each([
+    ["Watching Swavik dance was a joy.", "Swavik", "Souvik Das", "Watching Souvik dance was a joy."],
+    ["Swavik Das led.", "Swavik", "Souvik Das", "Souvik Das led."],
+    ["Our House Captain Swavik led.", "Swavik", "Souvik Das", "Our House Captain Souvik led."],
+    ["Swavik Das led.", "Swavik", "Souvik Kumar Das", "Souvik Das led."],
+  ])("\"%s\": the first word of a sentence, a common word and the child's own surname are no half of a wrong name", (box, word, child, after) => {
+    expect(putName(box, nameChange(box, word, child)!)).toBe(after);
+  });
+
+  it.each([
+    ["And Rosh sang.", "Rosh", "Anand Rakesh", "And Rakesh sang."],
+    ["She Laa sang.", "Laa", "Sheela Nair", "She Sheela sang."],
+  ])("\"%s\": an everyday word beside the name stays, even where the two together sound like it", (box, word, child, after) => {
+    expect(putName(box, nameChange(box, word, child)!)).toBe(after);
   });
 
   it("is nothing rather than half a name: \"Subha-Zqxtr\" is never made \"Subhashree-Zqxtr\"", () => {

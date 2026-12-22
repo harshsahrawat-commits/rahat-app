@@ -321,7 +321,7 @@ both pages are as sections 2 and 3 say and nothing more is sent.
 **What the teacher sees.** On the test sheet, "Did you mean Souvik Das? Rahat heard "swavik thirty six"." with his name
 on a button; the tap saves the 36 as a typed mark is saved. With two children it is "Which child is "swavik thirty
 six"?" and two buttons. In a remark and in the note beside a mark the line stands under Speak, and the tap writes the name the
-school's way in place of the word heard, wherever it stands, and changes nothing else. Nothing is saved or changed
+school's way in place of the word heard and changes nothing else. Nothing is saved or changed
 without the tap. The marks around the name are saved as they always were, and the line "No child on this sheet
 matches" is there at once; the offer takes its place when the answer comes. An offer goes away by itself when it no
 longer fits: the child has been given a mark since (`stillOffered`), or she has changed the word herself
@@ -329,7 +329,8 @@ longer fits: the child has been given a mark since (`stillOffered`), or she has 
 cannot be read leaves the page as it was.
 
 In roll order the place waits after such a name (section 2), so a bare mark said before she taps is asked about too; a
-tap with nothing said since moves the place on past that child.
+tap with nothing said since moves the place on past that child. Once she has read on, her marks have set the place, and
+a late tap leaves it there (`pickedOnSheet`); it steps past the child she taps only when that child was next.
 
 **When a model is asked.** Only about words the rules left in doubt. A name two children share asks "Which child
 is ...?" as before, with no model. On a sheet it is the name of a mark that fits no child (`nameHeard`). In a box it
@@ -342,12 +343,18 @@ teacher may not have named, nor the bar.
 
 **What the tap changes in a box** (`nameChange`). The word, and the words beside it when together they are nearer to
 the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. An everyday word, a Class
-number and a verb after the name stay, and where half of a name would be left standing there is no offer.
+number and a verb after the name stay, and where half of a name would be left standing there is no offer: a hyphen to
+another name word, or a surname that is not the child's ("Raj Kumar" when Rajan Verma was meant). Each place the word
+stands in the box is worked out by itself, and one tap changes the places where the change is the same (`putName`): in
+"Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and Rahat then asks about the
+second.
 
 **What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
 name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
 list, which of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet
-the name alone. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers of
+the name alone. Every number in those sentences, written or spoken, and "full marks" go as "…" (`withoutNumbers`), so
+"Rohaan got 36 in the test." is sent as "Rohaan got … in the test."; her other words about the child go as she said
+them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers of
 that list only,** so it can name nobody else and write no words of its own; a number that is not on the list, or
 three children for one word, counts as nobody (`readMeant`).
 
@@ -366,10 +373,12 @@ nobody on the page (a child of another Class, a teacher, a place, a thing). Twel
 themselves and cost nothing; `npm test` checks that the other hundred are really left in doubt. The three models of
 `HEARD_NAME_CANDIDATES` are asked the same cases at low effort, with the key in the shell or `.env.local`. It counts
 right offers, the right child beside another, a wrong child, no offer, and, on a line of its own, **a child offered
-when she meant nobody**; it gives the wait and the cost, costs about US$1.50 and stops at US$1.80.
+when she meant nobody**; it gives the wait and the cost, costs about US$1.05 and stops at US$1.80.
 
 **What it showed** (22 December 2026, commit b528b5b, US$1.05, no call failed), over the hundred the rules leave in
-doubt, 66 of them about a child and 34 about nobody:
+doubt, 66 of them about a child and 34 about nobody. Two of the hundred hold a number, which this run still sent as
+said ("Mohammed Faz scored 18 out of 25 ...", "Her partner Shivani is from 8-C.") and which now goes as "…"; the other 98
+are asked word for word as they were:
 
 | Model, low effort | Right | Two offered, one meant | No offer | Wrong child | Nobody meant, a child offered | Middle wait | US$ a question |
 |---|---|---|---|---|---|---|---|

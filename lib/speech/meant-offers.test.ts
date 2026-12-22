@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MarkValue } from "@/lib/marks/sheet";
-import { markOffer, nameOffers, stillOffered } from "./meant-offers";
+import { putName } from "./doubtful-names";
+import { markOffer, nameOffers, stillOffered, type MeantWord } from "./meant-offers";
 
 const NONE: MarkValue = { kind: "none" };
 const marks = (value: number): MarkValue => ({ kind: "marks", value });
@@ -38,32 +39,46 @@ describe("\"Swavik, thirty-six\" on 3-A's Mathematics test, once a model points 
 });
 
 describe("the question under the remark box", () => {
+  /** The questions as she reads them: the words as heard, and what each button writes. */
+  const asked = (box: string, words: readonly MeantWord[], max: number) =>
+    nameOffers(box, words, max).map((o) => ({ heard: o.heard, changes: o.changes.map(({ heard, written }) => ({ heard, written })) }));
+
   const PRABHBAR = [{ word: "Prabhbar", children: ["Prajwal Gowda"] }];
   const BOX = "Prabhbar's attention drifts after lunch.";
 
   it("offers Prajwal for Prabhbar", () => {
-    expect(nameOffers(BOX, PRABHBAR, 2000)).toEqual([{ heard: "Prabhbar", changes: [{ heard: "Prabhbar", written: "Prajwal" }] }]);
+    expect(asked(BOX, PRABHBAR, 2000)).toEqual([{ heard: "Prabhbar", changes: [{ heard: "Prabhbar", written: "Prajwal" }] }]);
   });
 
   it("goes away when Mrs Sharma has changed the word herself", () => {
-    expect(nameOffers("Prajwal's attention drifts after lunch.", PRABHBAR, 2000)).toEqual([]);
-    expect(nameOffers("", PRABHBAR, 2000)).toEqual([]);
+    expect(asked("Prajwal's attention drifts after lunch.", PRABHBAR, 2000)).toEqual([]);
+    expect(asked("", PRABHBAR, 2000)).toEqual([]);
   });
 
   it("is one question with two names when either child fits", () => {
-    expect(nameOffers("Shaan reads well.", [{ word: "Shaan", children: ["Eshaan Khanna", "Ishaan Das"] }], 2000)).toEqual([
+    expect(asked("Shaan reads well.", [{ word: "Shaan", children: ["Eshaan Khanna", "Ishaan Das"] }], 2000)).toEqual([
       { heard: "Shaan", changes: [{ heard: "Shaan", written: "Eshaan" }, { heard: "Shaan", written: "Ishaan" }] },
     ]);
   });
 
   it("is one question for a name heard as two words, both of which a model placed", () => {
     const both = [{ word: "Subha", children: ["Subhashree Mohanty"] }, { word: "Shree", children: ["Subhashree Mohanty"] }];
-    expect(nameOffers("Subha Shree sang.", both, 2000)).toEqual([{ heard: "Subha Shree", changes: [{ heard: "Subha Shree", written: "Subhashree" }] }]);
+    expect(asked("Subha Shree sang.", both, 2000)).toEqual([{ heard: "Subha Shree", changes: [{ heard: "Subha Shree", written: "Subhashree" }] }]);
   });
 
   it("is not asked when the longer name would not fit in the box", () => {
     const faz = [{ word: "Faz", children: ["Mohammed Faiz"] }];
-    expect(nameOffers("Faz led.", faz, 8)).toEqual([]);
-    expect(nameOffers("Faz led.", faz, 9)).toHaveLength(1);
+    expect(asked("Faz led.", faz, 8)).toEqual([]);
+    expect(asked("Faz led.", faz, 9)).toHaveLength(1);
+  });
+
+  it("asks about \"Subha Shree\" by itself once \"Subha\" in the sentence before it is answered", () => {
+    const subha = [{ word: "Subha", children: ["Subhashree Mohanty"] }];
+    const box = "Subha sang. Subha Shree danced.";
+    const first = nameOffers(box, subha, 2000);
+    expect(first.map((o) => o.heard)).toEqual(["Subha"]);
+    const after = putName(box, first[0]!.changes[0]!);
+    expect(asked(after, subha, 2000)).toEqual([{ heard: "Subha Shree", changes: [{ heard: "Subha Shree", written: "Subhashree" }] }]);
+    expect(nameOffers(putName(after, nameOffers(after, subha, 2000)[0]!.changes[0]!), subha, 2000)).toEqual([]);
   });
 });

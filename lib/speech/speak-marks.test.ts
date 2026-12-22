@@ -112,6 +112,39 @@ describe("spoken pieces on the mark sheet", () => {
     expect(hearOnSheet(pickedOnSheet(bare.voice, sheet, "aarav-g", false), "thirty", sheet, 50).entries).toMatchObject([{ kind: "unclear", heard: "thirty" }]);
   });
 
+  describe("a tap on Souvik, offered for \"Swavik thirty six\", after the teacher has gone on reading in roll order", () => {
+    const five: SheetChild[] = ["Aanya Iyer", "Abhinav Nair", "Bala Murugan", "Souvik Das", "Tanishq Rao"].map((name, i) => ({ studentId: name.split(" ")[0]!.toLowerCase(), name, rollNo: String(i + 1) }));
+    const whose = (voice: typeof NEW_SHEET_VOICE, said: string) => hearOnSheet(voice, said, five, 50).entries;
+
+    it("leaves the place where Aanya's name put it: the next bare mark is Abhinav's, never Tanishq's", () => {
+      const gone = hearOnSheet(NEW_SHEET_VOICE, "roll order. Swavik thirty six. Aanya forty.", five, 50);
+      expect(gone.voice.dictation).toMatchObject({ next: "abhinav", held: false });
+      const picked = pickedOnSheet(gone.voice, five, "souvik", false);
+      expect(whose(picked, "thirty eight")).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "abhinav" }, mark: "38" }]);
+    });
+
+    it("leaves the place where \"roll order\", said again, put it", () => {
+      const again = hearOnSheet(NEW_SHEET_VOICE, "roll order. Swavik thirty six. Roll order.", five, 50);
+      const picked = pickedOnSheet(again.voice, five, "souvik", false);
+      expect(whose(picked, "thirty eight")).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "aanya" }, mark: "38" }]);
+    });
+
+    it("goes past Souvik when the place was his, for he has his mark now", () => {
+      const his = hearOnSheet(NEW_SHEET_VOICE, "roll order. Swavik thirty six. Bala thirty.", five, 50);
+      expect(his.voice.dictation).toMatchObject({ next: "souvik", held: false });
+      const picked = pickedOnSheet(his.voice, five, "souvik", false);
+      expect(whose(picked, "thirty eight")).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "tanishq" }, mark: "38" }]);
+    });
+
+    it("is what \"undo\" takes back, and the place is still Abhinav's after it", () => {
+      // A bare mark straight after "undo" is the undone child's, as ever, so the place itself is looked at.
+      const gone = hearOnSheet(NEW_SHEET_VOICE, "roll order. Swavik thirty six. Aanya forty.", five, 50);
+      const undone = hearOnSheet(pickedOnSheet(gone.voice, five, "souvik", false), "undo", five, 50);
+      expect(undone.entries).toMatchObject([{ kind: "undo", studentId: "souvik" }]);
+      expect(undone.voice.dictation).toMatchObject({ next: "abhinav", held: false });
+    });
+  });
+
   it("asks which child when a name fits two, and the choice counts for undo and roll order", () => {
     const heard = hearOnSheet(NEW_SHEET_VOICE, "roll order. Aarav eighteen", sheet, 50);
     expect(heard.entries.at(-1)).toMatchObject({ kind: "mark", match: { kind: "several", studentIds: ["aarav-s", "aarav-g"] }, mark: "18" });

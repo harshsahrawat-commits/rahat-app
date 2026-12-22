@@ -41,7 +41,7 @@ describe("the names Rahat wrote as the school writes them, under Speak", () => {
 });
 
 describe("the child a model thinks was meant, under Speak", () => {
-  const offers = [{ heard: "Prabhbar", changes: [{ heard: "Prabhbar", written: "Prajwal" }] }];
+  const offers = [{ heard: "Prabhbar", changes: [{ heard: "Prabhbar", written: "Prajwal", word: "Prabhbar", child: "Prajwal Gowda" }] }];
   const html = (more: Partial<Box>) => renderToStaticMarkup(createElement(SpeakIntoBox, { box: box([], more) }));
 
   it("asks \"Did you mean Prajwal?\" with what was heard, and a button for the name", () => {
@@ -49,7 +49,7 @@ describe("the child a model thinks was meant, under Speak", () => {
   });
 
   it("asks once with a button each when either of two children fits", () => {
-    const two = [{ heard: "Shaan", changes: [{ heard: "Shaan", written: "Eshaan" }, { heard: "Shaan", written: "Ishaan" }] }];
+    const two = [{ heard: "Shaan", changes: [{ heard: "Shaan", written: "Eshaan", word: "Shaan", child: "Eshaan Khanna" }, { heard: "Shaan", written: "Ishaan", word: "Shaan", child: "Ishaan Das" }] }];
     expect(html({ asking: true, offers: two })).toMatch(/Did you mean Eshaan or Ishaan\?.*>Eshaan<\/button>.*>Ishaan<\/button>/);
   });
 
