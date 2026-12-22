@@ -17036,7 +17036,7 @@
     },
     {
      "label": "Speak / Stop listening (in a note)",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard a little off is written as the school writes it when only one name fits, with a line under Speak saying so",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so",
      "calls": "POST /api/speech",
      "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:575"
     },
@@ -22680,7 +22680,7 @@
    "actions": [
     {
      "label": "Speak / Stop listening",
-     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard a little off, such as 'Kabeer' for Kabir, is written as the school writes it when only one name fits, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
+     "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak",
      "calls": "POST /api/speech",
      "at": "app/[school]/remarks/RemarkWriter.tsx:107"
     },
@@ -22768,7 +22768,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:295",
+     "at": "app/[school]/remarks/read.ts:305",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {

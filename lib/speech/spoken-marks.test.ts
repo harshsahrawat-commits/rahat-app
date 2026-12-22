@@ -471,6 +471,12 @@ describe("a name the speech service spelt a little differently (#1550)", () => {
       ["Tanya", "Tanvi Pillai"],
       ["Kavya", "Kavin Raj"],
       ["Riya", "Diya Mukherjee"],
+      // Two whole letters apart (review of #1586): a name of seven to nine letters allows one.
+      ["Mahendra", "Narendra Joshi"],
+      ["Vaishali", "Vaishnavi Krishnan"],
+      // Ten letters or more, two and a half and three slips apart: such a name allows two.
+      ["Balakrishna", "Radhakrishna Iyer"],
+      ["Bhagyalakshmi", "Dhanalakshmi Rao"],
     ]) {
       expect(on([{ studentId: "x", name: onSheet!, rollNo: "1" }])(`${said} 40`), `${said} with only ${onSheet}`).toEqual(["none 40"]);
     }
@@ -483,8 +489,37 @@ describe("a name the speech service spelt a little differently (#1550)", () => {
     }
   });
 
-  it("reads 'Roll 1748' as roll 17, forty-eight, when only one split fits the sheet", () => {
-    expect(on(TRIAL_SHEET)("Roll 1748.")).toEqual(["roll-17 48"]);
+  // The review of #1586: reading "Roll 1748" as roll 17, forty-eight is a guess, so the screen asks
+  // "Roll 17, 48?" with that one child to tap, and saves nothing until the teacher taps.
+  it("asks before saving 'Roll 1748' as roll 17, forty-eight, when only one split fits the sheet", () => {
+    const reading = readSpokenMarks("Roll 1748.", TRIAL_SHEET, 50);
+    expect(reading.entries).toEqual([
+      expect.objectContaining({ kind: "mark", mark: "48", match: { kind: "several", studentIds: ["roll-17"] } }),
+    ]);
+  });
+
+  it("never splits a two-figure roll number, or one followed by got or has, into a roll and a mark", () => {
+    // Forty children, out of 50: "42" could be roll 4 and a 2, but it is a roll number by itself.
+    const read = on(TRIAL_SHEET);
+    expect(read("Roll 42 got 30")).toEqual(["none 30"]);
+    expect(read("Roll 42.")).toEqual([]);
+    // Roll 23 is not in this teaching group: the 40 is its mark, not roll 2 and a 3.
+    const withoutRoll23 = TRIAL_SHEET.filter((c) => c.rollNo !== "23");
+    expect(on(withoutRoll23)("Roll 23 has 40")).toEqual(["none 40"]);
+    expect(on(withoutRoll23)("Roll 231 has 40")).toEqual(["none 40"]);
+  });
+
+  it("drops a name said twice only when the first word fits no other child", () => {
+    const read = on([
+      { studentId: "rohit", name: "Rohit Sharma", rollNo: "1" },
+      { studentId: "mohit", name: "Mohit Verma", rollNo: "2" },
+      { studentId: "dev", name: "Dev Patel", rollNo: "3" },
+      { studentId: "devansh", name: "Devansh Rao", rollNo: "4" },
+    ]);
+    expect(read("Rohit, Mohit 40")).toEqual(["none 40"]);
+    expect(read("Dev, Devansh 40")).toEqual(["none 40"]);
+    expect(on([{ studentId: "devansh", name: "Devansh Rao", rollNo: "4" }])("Dev, Devansh 40")).toEqual(["devansh 40"]);
+    expect(on(TRIAL_SHEET)("Pranjwal Prajwal 28.")).toEqual(["roll-25 28"]);
   });
 
   it("asks rather than splits a roll number that could be read two ways", () => {

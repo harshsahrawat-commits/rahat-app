@@ -72,6 +72,20 @@ describe("attendance spoken over a register", () => {
     expect(heard("Riya Kaur absent")).toEqual(["riya: absent"]);
   });
 
+  // The class attendance page saves each status the moment it is heard, and a family sees an absence at once, so it
+  // keeps the stricter rule the marks sheet left behind (the coordinator, 22 December 2026, on #1586).
+  it("keeps the stricter rule: a small slip or a name said twice marks nobody, so the teacher is asked", () => {
+    const on = (names: string[]) => (t: string) =>
+      readSpokenRegister(t, names.map((name, i) => ({ studentId: name.split(" ")[0]!.toLowerCase(), name, rollNo: String(i + 1) })), NEW_REGISTER_DICTATION).calls.map(short);
+    expect(on(["Souvik Banerjee"])("Savik absent")).toEqual(["nobody: absent"]);
+    expect(on(["Rohit Sharma", "Mohit Verma"])("Rohit, Mohit absent")).toEqual(["nobody: absent"]);
+    expect(on(["Dev Patel", "Devansh Rao"])("Dev, Devansh absent")).toEqual(["nobody: absent"]);
+    expect(on(["Devansh Rao"])("Dev, Devansh absent")).toEqual(["nobody: absent"]);
+    expect(on(["Prajwal Gowda"])("Pranjwal Prajwal absent")).toEqual(["nobody: absent"]);
+    // A common spelling of the same name is no slip, and still finds the child.
+    expect(on(["Mohammed Faiz"])("Mohammad absent")).toEqual(["mohammed: absent"]);
+  });
+
   it("names a child by roll number, as a register is often called", () => {
     expect(said("Roll number 8 present, roll 21 absent")).toEqual(["harsh: present", "sakshi: absent"]);
     expect(said("8 present, 21 absent, seven present")).toEqual(["harsh: present", "sakshi: absent", "siddharth: present"]);
