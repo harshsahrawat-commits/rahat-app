@@ -555,6 +555,10 @@ whose access has closed.
 | leaver_files | chosen_by | account | kept | A record of who did it. |  |
 | leaver_files | passed_to | account | kept | Who received her files, kept as a record; the files themselves are theirs now. |  |
 | lessons | staff_id | staff | open | Each lesson of hers that the admin hands over with Apply on the plan for her notice period ends on her last day, and the colleague's begins the day after; a moved last day moves both (`apply_notice_plan()`, L6). One not handed over stays hers and shows on the Substitution page under "Lessons of teachers who have left", with a card in Waiting for you for whoever arranges substitution (L3), until each of her lessons still to come has a substitute for its day (`confirm_cover()`, L6b). | L6b, #1106 |
+| library_loans | student_id | child | kept | A library book he still has stays open on the Library's list after his last day, with that day beside it; nothing is due later than it (`library_loans_out()`, 20261223210000), and it can still be returned or marked lost. | `docs/library.md` |
+| library_loans | staff_id | staff | kept | The same for a library book she still has. | `docs/library.md` |
+| library_loans | issued_by | account | kept | A record of who gave the book. |  |
+| library_loans | ended_by | account | kept | A record of who took the book back or marked it lost. |  |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |

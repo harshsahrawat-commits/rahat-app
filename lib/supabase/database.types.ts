@@ -7608,6 +7608,236 @@ export type Database = {
           },
         ]
       }
+      library_books: {
+        Row: {
+          author: string | null
+          created_at: string
+          id: string
+          isbn: string | null
+          publisher: string | null
+          reference_only: boolean
+          school_id: string
+          shelf: string | null
+          subject: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author?: string | null
+          created_at?: string
+          id?: string
+          isbn?: string | null
+          publisher?: string | null
+          reference_only?: boolean
+          school_id: string
+          shelf?: string | null
+          subject?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author?: string | null
+          created_at?: string
+          id?: string
+          isbn?: string | null
+          publisher?: string | null
+          reference_only?: boolean
+          school_id?: string
+          shelf?: string | null
+          subject?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_books_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_copies: {
+        Row: {
+          accession_no: string
+          book_id: string
+          created_at: string
+          id: string
+          school_id: string
+          standing: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accession_no: string
+          book_id: string
+          created_at?: string
+          id?: string
+          school_id: string
+          standing?: string
+          updated_at?: string
+        }
+        Update: {
+          accession_no?: string
+          book_id?: string
+          created_at?: string
+          id?: string
+          school_id?: string
+          standing?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_copies_book_id_school_id_fkey"
+            columns: ["book_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "library_books"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "library_copies_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_loans: {
+        Row: {
+          copy_id: string
+          created_at: string
+          due_on: string
+          ended_by: string | null
+          ended_on: string | null
+          id: string
+          issued_by: string | null
+          issued_on: string
+          outcome: string | null
+          renewals: number
+          school_id: string
+          staff_id: string | null
+          student_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          copy_id: string
+          created_at?: string
+          due_on: string
+          ended_by?: string | null
+          ended_on?: string | null
+          id?: string
+          issued_by?: string | null
+          issued_on: string
+          outcome?: string | null
+          renewals?: number
+          school_id: string
+          staff_id?: string | null
+          student_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          copy_id?: string
+          created_at?: string
+          due_on?: string
+          ended_by?: string | null
+          ended_on?: string | null
+          id?: string
+          issued_by?: string | null
+          issued_on?: string
+          outcome?: string | null
+          renewals?: number
+          school_id?: string
+          staff_id?: string | null
+          student_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_loans_copy_id_school_id_fkey"
+            columns: ["copy_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "library_copies"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "library_loans_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_loans_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "library_loans_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      library_rules: {
+        Row: {
+          books_at_once: number
+          borrower: string
+          class_level_id: string | null
+          created_at: string
+          id: string
+          loan_days: number
+          renewals: number
+          school_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          books_at_once: number
+          borrower: string
+          class_level_id?: string | null
+          created_at?: string
+          id?: string
+          loan_days: number
+          renewals: number
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          books_at_once?: number
+          borrower?: string
+          class_level_id?: string | null
+          created_at?: string
+          id?: string
+          loan_days?: number
+          renewals?: number
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_rules_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "library_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marks: {
         Row: {
           assessment_id: string
@@ -15445,6 +15675,105 @@ export type Database = {
       }
       // Called only inside the admission's last-day trigger (no grant to anyone).
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
+      library_add_books: {
+        Args: { p_rows: Json; p_school: string }
+        Returns: {
+          books_added: number
+          copies_added: number
+          copies_already: number
+        }[]
+      }
+      library_borrower_there: {
+        Args: { p_day: string; p_staff: string; p_student: string; s: string }
+        Returns: {
+          left_on: string
+        }[]
+      }
+      // Kept by hand as nullable: a book with no author, and the borrower who is
+      // a child or a member of staff, with or without a last day.
+      library_child_books: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          accession_no: string
+          author: string | null
+          days_late: number
+          due_on: string
+          issued_on: string
+          loan_id: string
+          title: string
+        }[]
+      }
+      library_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
+      library_due_day: { Args: { p_days: number; p_from: string; s: string }; Returns: string }
+      library_issue: {
+        Args: { p_copy: string; p_on?: string; p_staff: string | null; p_student: string | null }
+        Returns: {
+          due_on: string
+          loan_id: string
+        }[]
+      }
+      library_loans_out: {
+        Args: { s: string }
+        Returns: {
+          accession_no: string
+          author: string | null
+          book_id: string
+          copy_id: string
+          days_late: number
+          due_on: string
+          issued_on: string
+          left_on: string | null
+          loan_id: string
+          renewals: number
+          staff_id: string | null
+          student_id: string | null
+          title: string
+        }[]
+      }
+      library_mark_copy: { Args: { p_copy: string; p_standing: string }; Returns: undefined }
+      library_on: { Args: { s: string }; Returns: boolean }
+      library_out: {
+        Args: { p_school: string }
+        Returns: {
+          accession_no: string
+          author: string | null
+          book_id: string
+          borrower: string
+          copy_id: string
+          days_late: number
+          due_on: string
+          issued_on: string
+          left_on: string | null
+          loan_id: string
+          renewals: number
+          section_id: string | null
+          staff_id: string | null
+          student_id: string | null
+          title: string
+        }[]
+      }
+      library_renew: { Args: { p_loan: string }; Returns: string }
+      library_return: { Args: { p_loan: string }; Returns: undefined }
+      library_rule_for: {
+        Args: { p_day: string; p_staff: string; p_student: string; s: string }
+        Returns: {
+          books_at_once: number
+          borrower: string
+          class_level_id: string | null
+          created_at: string
+          id: string
+          loan_days: number
+          renewals: number
+          school_id: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "library_rules"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
@@ -16992,6 +17321,7 @@ export type Database = {
       schools_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
       schools_i_keep_fees: { Args: Record<PropertyKey, never>; Returns: string[] }
+      schools_i_keep_library: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_pay: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_principal: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_read_child_leaves: { Args: Record<PropertyKey, never>; Returns: string[] }

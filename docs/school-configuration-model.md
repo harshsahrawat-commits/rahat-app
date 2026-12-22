@@ -66,7 +66,8 @@ The founder's decisions for this design are:
 This item defines the model and tests its explanations. It does not settle
 NextGen's remaining choices, generate its data, build onboarding, add an agent,
 or build a general compliance service. Payroll, inventory and library
-transactions remain outside the agreed onboarding scope. The founder's scope
+transactions remain outside the agreed onboarding scope (the Library itself is
+being built since 22 December 2026, [library](library.md)). The founder's scope
 draft of 9 October 2026 is a reference for discussion, not a decision: a
 feature from it starts only after Harsh says so (Harsh, 5 December 2026, audit
 F-240).

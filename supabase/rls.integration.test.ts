@@ -7364,6 +7364,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // A fee payment recorded for the child (20261222100000).
           "fee_payments",
           "issued_documents",
+          // A library book lent to the child (20261223210000).
+          "library_loans",
           "marks",
           // What a family was told about a note on the child (20261111040000).
           "note_tellings",
@@ -45033,14 +45035,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const theirs = await on(S2, "bus_tracking");
           await client.query("analyze school_modules");
           const seen = async () => (await client.query<{ id: string }>("select id from school_modules order by switched_on_at, id")).rows.map((r) => r.id);
-          // The library also holds the fees module, which its migration adds (20261222010000; Harsh, 21 December 2026).
+          // The library of modules also holds Fees (20261222010000; Harsh, 21 December 2026) and the Library (20261223210000; Harsh, 22 December 2026).
           const library = async () => (await client.query<{ key: string }>("select key from rahat_modules order by key")).rows.map((r) => r.key);
 
           // Every member of staff reads the school's own switches, and only those.
           for (const uid of [ADM, P1, TPRI, TSEC, OFF, CNS]) {
             await as(uid);
             expect(await seen(), uid).toEqual([ours]);
-            expect(await library(), uid).toEqual(["bus_tracking", "fees", "period_attendance"]);
+            expect(await library(), uid).toEqual(["bus_tracking", "fees", "library", "period_attendance"]);
           }
           await as(P2);
           expect(await seen()).toEqual([theirs]);
@@ -45050,7 +45052,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           for (const uid of [PAR, GPAR, GPAR2, TEAM]) {
             await as(uid);
             expect(await seen(), uid).toEqual([]);
-            expect(await library(), uid).toEqual(["bus_tracking", "fees", "period_attendance"]);
+            expect(await library(), uid).toEqual(["bus_tracking", "fees", "library", "period_attendance"]);
           }
           await client.query("reset role");
           await client.query("set local role anon");
@@ -47672,9 +47674,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(pieces.find((p) => p.id === teacher)).toMatchObject({ school_id: S1, side: "staff", writer_name: "tpri" });
         expect((f.schools as Array<{ id: string; name: string }>).map((sc) => sc.id).sort()).toEqual([S1, S2].sort());
         expect(f.open_groups).toEqual([]);
-        // The fees module is in the library from its migration on (20261222010000; Harsh, 21 December 2026).
+        // Fees and the Library are in the library of modules from their migrations on (20261222010000, 20261223210000; Harsh, 21 and 22 December 2026).
         expect(f.modules).toEqual([
           { key: "fees", name: "Fees", what: "The school's fee plan by head, what each child owes month by month, payments with receipts, and paying the school directly by UPI or bank transfer." },
+          { key: "library", name: "Library", what: "The school's books and copies from its own sheet, who has which book until when, which books are late, and each family sees its own child's books." },
           { key: "period_attendance", name: "Attendance by period", what: "Attendance taken in each lesson." },
         ]);
 
@@ -54038,6 +54041,350 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
       for (const fn of ["public.fees_waiting_of(uuid, uuid, uuid)", "public.fees_note_of(uuid, uuid, date[])", "public.fee_pay_claims_guard()", "public.fee_pay_claim_lines_guard()", "public.fee_heads_claimed_guard()"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
+  describe("The Library: the school's books, who has which one until when, and who sees it (the owner, 22 December 2026; 20261223210000)", () => {
+    const LIBN = "00000000-11b0-11b0-11b0-000000000001"; // Mrs Joshi, Librarian: the Library and laboratory kind, school 1
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+
+    /** On the owner connection: the library module switched on for a school. */
+    const libraryOn = (school = S1) =>
+      client.query("insert into school_modules (school_id, module_key) values ($1, 'library')", [school]);
+    /** On the owner connection: Mrs Joshi's sign-in. */
+    async function joshi(): Promise<void> {
+      await client.query("insert into auth.users (id, email) values ($1, 'joshi@example.test')", [LIBN]);
+      await client.query(
+        `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+         values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'library_lab'), 'Mrs Joshi', 'joshi@example.test')`,
+        [S1, LIBN],
+      );
+    }
+    type SheetRow = Record<string, string | boolean>;
+    const UMBRELLA: SheetRow[] = ["1041", "1042", "1043"].map((n) => ({
+      accession_no: n, title: "The Blue Umbrella", author: "Ruskin Bond", publisher: "Rupa", isbn: "9788171673407", subject: "Fiction", shelf: "B-4",
+    }));
+    const ATLAS: SheetRow = { accession_no: "R-7", title: "Children's Encyclopedia", author: "Various", reference: true };
+    const add = async (rows: SheetRow[]) =>
+      one(await client.query<{ books_added: number; copies_added: number; copies_already: number }>("select * from library_add_books($1, $2::jsonb)", [S1, JSON.stringify(rows)]));
+    const copy = async (no: string) => one(await client.query<{ id: string }>("select id from library_copies where school_id = $1 and accession_no = $2", [S1, no])).id;
+    const ISSUE = "select loan_id, due_on::text from library_issue($1, $2, $3, $4)";
+    const issue = async (no: string, to: { child?: string; staff?: string }, on: string | null = null) =>
+      one(await client.query<{ loan_id: string; due_on: string }>(ISSUE, [await copy(no), to.child ?? null, to.staff ?? null, on]));
+    const issueHint = async (no: string, to: { child?: string; staff?: string }, on: string | null = null) =>
+      hintFrom(ISSUE, [await copy(no), to.child ?? null, to.staff ?? null, on]);
+    /** Signed in as Mrs Joshi: 2 books for 14 days and one renewal for a child, 5 books for 30 days for staff. */
+    const rules = () =>
+      client.query("insert into library_rules (school_id, borrower, loan_days, books_at_once, renewals) values ($1, 'child', 14, 2, 1), ($1, 'staff', 30, 5, 2)", [S1]);
+    /** On the owner connection first, then signed in as Mrs Joshi: the module, the books and the rules. */
+    async function library(as: (uid: string | null) => Promise<void>): Promise<void> {
+      await libraryOn();
+      await joshi();
+      await as(LIBN);
+      await add([...UMBRELLA, ATLAS]);
+      await rules();
+    }
+    type Out = { accession_no: string; borrower: string; due_on: string; days_late: number; left_on: string | null };
+    const out = async () =>
+      (await client.query<Out>("select accession_no, borrower, due_on::text, days_late, left_on::text from library_out($1)", [S1])).rows;
+    const BOOKS = "select accession_no, title, days_late from library_child_books($1, $2)";
+    /** The day in the database, some days from today. */
+    const dayOf = async (days: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [days])).d;
+    /** On the owner connection: when a book given on a day for some days is due. */
+    const dueDay = async (from: string, days: number) => one(await client.query<{ d: string }>("select library_due_day($1, $2, $3)::text as d", [S1, from, days])).d;
+
+    it("check 1: Mrs Joshi's sheet with accession numbers 1041, 1042 and 1043 makes one book with 3 copies; the same sheet again adds nothing, and a sheet with one wrong row saves nothing", async () => {
+      await inTx(async (as) => {
+        await libraryOn();
+        await joshi();
+        await as(LIBN);
+        expect(await add(UMBRELLA)).toEqual({ books_added: 1, copies_added: 3, copies_already: 0 });
+        expect((await client.query("select b.title, c.accession_no from library_copies c join library_books b on b.id = c.book_id order by 2")).rows).toEqual(
+          ["1041", "1042", "1043"].map((n) => ({ title: "The Blue Umbrella", accession_no: n })),
+        );
+        expect(await add(UMBRELLA)).toEqual({ books_added: 0, copies_added: 0, copies_already: 3 });
+        // A fourth copy joins the same book, however its title is written.
+        expect(await add([...UMBRELLA, { ...UMBRELLA[0]!, accession_no: "1044", title: " the blue umbrella " }])).toEqual({ books_added: 0, copies_added: 1, copies_already: 3 });
+        const ADD = "select * from library_add_books($1, $2::jsonb)";
+        const good = { accession_no: "2001", title: "Malgudi Days" };
+        expect(await hintFrom(ADD, [S1, JSON.stringify([good, { accession_no: "2002", title: " " }])])).toBe("library_sheet");
+        expect(await hintFrom(ADD, [S1, JSON.stringify([good, { title: "No number" }])])).toBe("library_sheet");
+        expect(await hintFrom(ADD, [S1, JSON.stringify([good, { accession_no: " 2001", title: "Swami and Friends" }])])).toBe("library_accession_twice");
+        expect(await hintFrom(ADD, [S1, "[]"])).toBe("library_sheet");
+        expect((await client.query("select 1 from library_books")).rowCount).toBe(1);
+        // Mrs Joshi corrects the title; the old sheet given again makes no second book.
+        await client.query("update library_books set title = 'The Blue Umbrella (new edition)'");
+        expect(await add(UMBRELLA)).toEqual({ books_added: 0, copies_added: 0, copies_already: 3 });
+      });
+    });
+
+    it("check 2: a book given on Monday 4 January 2027 for 14 days is due on Monday 18 January, and on Tuesday 19 January when the 18th is a holiday", async () => {
+      await inTx(async (as) => {
+        expect(await dueDay("2027-01-04", 14)).toBe("2027-01-18");
+        await client.query(
+          "insert into calendar_weeks (school_id, session_id, class_level_id, saturdays) select $1, $2, null, 'all' where not exists (select 1 from calendar_weeks where school_id = $1 and session_id = $2 and class_level_id is null and removed_at is null)",
+          [S1, s.sess1],
+        );
+        await client.query("insert into calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school) values ($1, $2, 'closed', 'Holiday', '2027-01-18', '2027-01-18', true)", [S1, s.sess1]);
+        expect(await dueDay("2027-01-04", 14)).toBe("2027-01-19");
+        const expected = await dueDay(await dayOf(0), 14);
+        await library(as);
+        expect((await issue("1041", { child: s.stuPriA })).due_on).toBe(expected);
+      });
+    });
+
+    it("check 2: a Class with its own rule uses it, staff have theirs, and no book is given before the school has typed its rules", async () => {
+      await inTx(async (as) => {
+        const [seven, thirty] = [await dueDay(await dayOf(0), 7), await dueDay(await dayOf(0), 30)];
+        const sharma = one(await client.query<{ id: string }>("select id from staff where school_id = $1 and user_id = $2", [S1, TPRI])).id;
+        await libraryOn();
+        await joshi();
+        await as(LIBN);
+        await add(UMBRELLA);
+        expect(await issueHint("1041", { child: s.stuPriA })).toBe("library_no_rules");
+        await rules();
+        await client.query("insert into library_rules (school_id, borrower, class_level_id, loan_days, books_at_once, renewals) values ($1, 'child', $2, 7, 1, 0)", [S1, s.lvl3]);
+        expect((await issue("1041", { child: s.stuPriA })).due_on).toBe(seven);
+        expect(await issueHint("1042", { child: s.stuPriA })).toBe("library_limit");
+        expect((await issue("1042", { staff: sharma })).due_on).toBe(thirty);
+        expect((await out()).length).toBe(2);
+      });
+    });
+
+    it("check 3: with 2 books out Aarav is refused a third, a copy he has is given to nobody else, and a Reference book is never given out", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        await issue("1041", { child: s.stuPriA });
+        expect(await issueHint("1041", { child: s.stuPriB })).toBe("library_copy_out");
+        await issue("1042", { child: s.stuPriA });
+        expect(await issueHint("1043", { child: s.stuPriA })).toBe("library_limit");
+        expect(await issueHint("R-7", { child: s.stuPriB })).toBe("library_reference");
+        // One comes back, and he may take another.
+        await client.query("select library_return(id) from library_loans where copy_id = $1", [await copy("1042")]);
+        await issue("1043", { child: s.stuPriA });
+        expect((await out()).map((o) => o.accession_no).sort()).toEqual(["1041", "1043"]);
+      });
+    });
+
+    it("check 4: renewed on 15 January 2027 a book is due on 29 January; with one renewal allowed the second is refused", async () => {
+      await inTx(async (as) => {
+        expect(await dueDay("2027-01-15", 14)).toBe("2027-01-29");
+        const [fromToday, tenAgo] = [await dueDay(await dayOf(0), 14), await dayOf(-10)];
+        await library(as);
+        const loan = await issue("1041", { child: s.stuPriA }, tenAgo);
+        expect(loan.due_on < fromToday).toBe(true);
+        expect(one(await client.query<{ d: string }>("select library_renew($1)::text as d", [loan.loan_id])).d).toBe(fromToday);
+        expect(await hintFrom("select library_renew($1)", [loan.loan_id])).toBe("library_renewals");
+        await client.query("select library_return($1)", [loan.loan_id]);
+        expect(await hintFrom("select library_renew($1)", [loan.loan_id])).toBe("library_ended");
+        expect(await hintFrom("select library_return($1)", [loan.loan_id])).toBe("library_ended");
+      });
+    });
+
+    it("check 5: a book is not late on the day it is due, is 1 day late the day after, and leaves the list the day it comes back", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        const { loan_id } = await issue("1041", { child: s.stuPriA }, await dayOf(-5));
+        const dueIn = async (days: number) => {
+          await as(null);
+          await client.query(`update library_loans set due_on = ${TODAY} + $2::integer where id = $1`, [loan_id, days]);
+          await as(LIBN);
+          return (await out()).map((o) => o.days_late);
+        };
+        expect(await dueIn(1)).toEqual([0]);
+        expect(await dueIn(0)).toEqual([0]);
+        expect(await dueIn(-1)).toEqual([1]);
+        await client.query("select library_return($1)", [loan_id]);
+        expect(await out()).toEqual([]);
+      });
+    });
+
+    it("check 6: a book Aarav lost is no longer out with him and is given to nobody; found, it goes back on the shelf", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        await issue("1041", { child: s.stuPriA });
+        const c = await copy("1041");
+        expect(await hintFrom("select library_mark_copy($1, 'withdrawn')", [c])).toBe("library_copy_out");
+        await client.query("select library_mark_copy($1, 'lost')", [c]);
+        expect(await out()).toEqual([]);
+        expect(one(await client.query<{ outcome: string }>("select outcome from library_loans where copy_id = $1", [c])).outcome).toBe("lost");
+        expect(await issueHint("1041", { child: s.stuPriB })).toBe("library_copy_gone");
+        await client.query("select library_mark_copy($1, 'shelf')", [c]);
+        await issue("1041", { child: s.stuPriB });
+        expect((await out()).length).toBe(1);
+      });
+    });
+
+    it("check 7: a child's books are seen by the family, the Library, the admin, the principal and the child's Class teacher, and by no other teacher, family, the office or another school", async () => {
+      await inTx(async (as) => {
+        await libraryOn(S2);
+        await makeClassTeacher(TPRI, s.secPriA);
+        await makeClassTeacher(TSEC, s.secSec);
+        await library(as);
+        await issue("1041", { child: s.stuPriA });
+        await issue("1042", { child: s.stuPriB });
+        for (const uid of [GPAR, LIBN, ADM, P1, TPRI]) {
+          await as(uid);
+          expect((await client.query(BOOKS, [S1, s.stuPriA])).rows, uid).toEqual([{ accession_no: "1041", title: "The Blue Umbrella", days_late: 0 }]);
+        }
+        for (const uid of [TSEC, GPAR2, OFF, CNS, P2]) {
+          await as(uid);
+          expect(await hintFrom(BOOKS, [S1, s.stuPriA]), uid).toBe("library_not_yours");
+        }
+        await as(GPAR);
+        expect(await hintFrom(BOOKS, [S1, s.stuPriB])).toBe("library_not_yours");
+      });
+    });
+
+    it("check 8: with a last day typed nothing is due after it, the book stays on the Library's list after the child or teacher has gone, and it can still come back", async () => {
+      await inTx(async (as) => {
+        const sharma = one(await client.query<{ id: string }>("select id from staff where school_id = $1 and user_id = $2", [S1, TPRI])).id;
+        await library(as);
+        const his = await issue("1041", { child: s.stuPriA });
+        const hers = await issue("1042", { staff: sharma });
+        const [soon, yesterday] = [await dayOf(3), await dayOf(-1)];
+        await as(null);
+        await client.query("update enrollments set valid_to = $2, status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA, soon]);
+        await client.query("update student_admissions set left_on = $2, leaving_reason = 'Moved city' where student_id = $1", [s.stuPriA, soon]);
+        await client.query("update staff set left_on = $2 where id = $1", [sharma, yesterday]);
+        await as(LIBN);
+        const list = await out();
+        expect(list.map((o) => [o.accession_no, o.due_on, o.left_on, o.days_late])).toEqual([["1042", yesterday, yesterday, 1], ["1041", soon, soon, 0]]);
+        // Gone, so nothing more is given or renewed; the book still comes back.
+        expect(await hintFrom("select library_renew($1)", [hers.loan_id])).toBe("library_borrower_away");
+        expect(await issueHint("1043", { staff: sharma })).toBe("library_borrower_away");
+        // Her last day is cleared (she stays): her book is due on its own day again.
+        await as(null);
+        await client.query("update staff set left_on = null where id = $1", [sharma]);
+        await as(LIBN);
+        expect((await out()).find((o) => o.accession_no === "1042")).toMatchObject({ due_on: hers.due_on, left_on: null, days_late: 0 });
+        await client.query("select library_return($1)", [his.loan_id]);
+        expect((await out()).map((o) => o.accession_no)).toEqual(["1042"]);
+      });
+    });
+
+    it("check 9: only whoever keeps the library reads its books, copies, rules and loans or changes any; Accounts, a teacher, the principal, a parent and the office are refused", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        const loan = await issue("1041", { child: s.stuPriA });
+        const [c41, c42] = [await copy("1041"), await copy("1042")];
+        const TABLES = ["library_books", "library_copies", "library_rules", "library_loans"];
+        await as(ADM);
+        for (const table of TABLES) expect((await client.query(`select 1 from ${table}`)).rowCount, table).toBeGreaterThan(0);
+        await as(null);
+        await client.query("insert into auth.users (id, email) values ('00000000-11b0-11b0-11b0-000000000002', 'libacc@example.test')");
+        await client.query(
+          `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+           values ($1, '00000000-11b0-11b0-11b0-000000000002', 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'accounts'), 'Mr Arun', 'libacc@example.test')`,
+          [S1],
+        );
+        for (const uid of ["00000000-11b0-11b0-11b0-000000000002", TPRI, P1, GPAR, OFF, P2]) {
+          await as(uid);
+          for (const table of TABLES) expect((await client.query(`select 1 from ${table}`)).rowCount, `${uid} ${table}`).toBe(0);
+          expect((await client.query("update library_books set title = 'x'")).rowCount, uid).toBe(0);
+          expect((await client.query("delete from library_copies")).rowCount, uid).toBe(0);
+          expect((await attempt("insert into library_rules (school_id, borrower, loan_days, books_at_once, renewals) values ($1, 'staff', 1, 1, 1)", [S1]))?.code, uid).toBe("42501");
+          for (const [sql, params] of [
+            ["select * from library_out($1)", [S1]],
+            ["select * from library_add_books($1, $2::jsonb)", [S1, JSON.stringify([ATLAS])]],
+            [ISSUE, [c42, s.stuPriA, null, null]],
+            ["select library_renew($1)", [loan.loan_id]],
+            ["select library_return($1)", [loan.loan_id]],
+            ["select library_mark_copy($1, 'lost')", [c41]],
+          ] as const) {
+            expect(await hintFrom(sql, [...params]), `${uid} ${sql}`).toBe("library_not_yours");
+          }
+        }
+        // Mrs Joshi herself writes a loan or a copy's standing only through the Library's own steps.
+        await as(LIBN);
+        expect((await attempt("update library_loans set due_on = due_on + 30"))?.code).toBe("42501");
+        expect((await attempt("insert into library_loans (school_id, copy_id, student_id, issued_on, due_on) values ($1, $2, $3, '2026-12-01', '2026-12-02')", [S1, c42, s.stuPriA]))?.code).toBe("42501");
+        expect((await attempt("update library_copies set standing = 'lost'"))?.code).toBe("42501");
+        // A copy typed by mistake goes; one that was ever lent stays.
+        expect((await client.query("delete from library_copies where id = $1", [c42])).rowCount).toBe(1);
+        expect((await attempt("delete from library_copies where id = $1", [c41]))?.code).toBe("23503");
+        expect((await attempt("delete from library_books where title = 'The Blue Umbrella'"))?.code).toBe("23503");
+      });
+    });
+
+    it("check 9: \"Keep the library\" is given for the whole school only, and never held by a kind that reaches only its own children", async () => {
+      await inTx(async () => {
+        expect((await attempt(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'library.manage', true, 'section', $3, '2026-04-01')`,
+          [S1, TPRI, s.secPriA],
+        ))?.constraint).toBe("staff_abilities_library_whole_school");
+        expect((await attempt("update staff_kinds set codes = codes || array['library.manage'] where school_id = $1 and built_in_key = 'teacher'", [S1]))?.constraint).toBe("staff_kinds_library_whole_school");
+      });
+    });
+
+    it("check 10: a school that does not use the Library shows it to nobody, Mrs Joshi, the admin and the family included, also after it is switched off", async () => {
+      await inTx(async (as) => {
+        await joshi();
+        await as(LIBN);
+        expect((await client.query("select * from schools_i_keep_library()")).rows).toEqual([]);
+        expect(await hintFrom("select * from library_add_books($1, $2::jsonb)", [S1, JSON.stringify(UMBRELLA)])).toBe("library_not_yours");
+        await as(null);
+        await libraryOn();
+        await as(LIBN);
+        await add(UMBRELLA);
+        await rules();
+        const loan = await issue("1041", { child: s.stuPriA });
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'library'", [S1]);
+        for (const uid of [LIBN, ADM, P1, GPAR]) {
+          await as(uid);
+          expect(one(await client.query<{ on: boolean }>("select library_on($1) as on", [S1])).on, uid).toBe(false);
+          expect(await hintFrom(BOOKS, [S1, s.stuPriA]), uid).toBe("library_not_yours");
+          expect(await hintFrom("select library_return($1)", [loan.loan_id]), uid).toBe("library_not_yours");
+          expect((await client.query("select 1 from library_books")).rowCount, uid).toBe(0);
+        }
+      });
+    });
+
+    it("a book already out when the school begins with Rahat is given on its real day, never in the future, over a year back, or while someone else had it", async () => {
+      await inTx(async (as) => {
+        const [ago, due] = [await dayOf(-20), await dueDay(await dayOf(-20), 14)];
+        await library(as);
+        const { loan_id, due_on } = await issue("1041", { child: s.stuPriA }, ago);
+        expect(due_on).toBe(due);
+        expect((await out())[0]!.days_late).toBeGreaterThan(0);
+        expect(await issueHint("1042", { child: s.stuPriA }, await dayOf(1))).toBe("library_day");
+        expect(await issueHint("1042", { child: s.stuPriA }, await dayOf(-400))).toBe("library_day");
+        await client.query("select library_return($1)", [loan_id]);
+        expect(await issueHint("1041", { child: s.stuPriB }, await dayOf(-3))).toBe("library_day");
+        await issue("1041", { child: s.stuPriB });
+      });
+    });
+
+    it("no copy of one school is lent to a child or member of staff of another", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        await as(null);
+        const other = one(await client.query<{ id: string }>("select id from staff where school_id = $1 limit 1", [S2])).id;
+        await as(LIBN);
+        expect(await issueHint("1041", { staff: other })).toBe("library_borrower_away");
+        expect(await issueHint("1041", {})).toBe("library_borrower_away");
+        expect(await issueHint("1041", { child: s.stuPriA, staff: other })).toBe("library_borrower_away");
+      });
+    });
+
+    it("the Library's functions are for signed-in people, and the helpers that check no access are for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "library_on(uuid)", "schools_i_keep_library()", "library_child_readable(uuid, uuid)", "library_add_books(uuid, jsonb)", "library_issue(uuid, uuid, uuid, date)",
+        "library_renew(uuid)", "library_return(uuid)", "library_mark_copy(uuid, text)", "library_out(uuid)", "library_child_books(uuid, uuid)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["library_due_day(uuid, date, integer)", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid)"]) {
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+      for (const table of ["library_books", "library_copies", "library_rules", "library_loans"]) {
+        expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = $1::regclass", [`public.${table}`])).on, table).toBe(true);
       }
     });
   });

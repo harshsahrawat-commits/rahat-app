@@ -175,7 +175,16 @@ export const PERMISSIONS = [
     sentence: "Keep routes, vehicles and which children ride which service.",
     notBuilt: "Not in Rahat yet.",
   },
-  { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
+  // The Library (20261223210000, docs/library.md): the school's books and who
+  // has them. The school's, not a Section's, so given or taken for the whole
+  // school only (staff_kinds_library_whole_school too). Its records are in the
+  // database; "not built" goes with the pull request that brings its pages.
+  {
+    code: "library.manage",
+    sentence: "Keep the library's books and loans.",
+    wholeSchool: true,
+    notBuilt: "Not in Rahat yet.",
+  },
 ] as const satisfies readonly Permission[];
 
 export type PermissionCode = (typeof PERMISSIONS)[number]["code"];

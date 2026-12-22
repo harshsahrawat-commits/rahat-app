@@ -78,6 +78,10 @@ const FEES = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261222010000_fee_plan_and_what_each_child_owes.sql"),
   "utf8",
 );
+const LIBRARY = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261223210000_library_books_and_who_has_them.sql"),
+  "utf8",
+);
 // One issue tick for each kind of document (20261221230000; audit F-123 and
 // F-062, Harsh's answer of 5 December 2026): the database learns six ticks,
 // and the Principal kind gains the five that are not relieving letters.
@@ -206,9 +210,9 @@ describe("the permission catalogue", () => {
     }
   });
 
-  it("gives or takes salaries, the board's circulars, relieving letters and fees for the whole school only, as the database holds it", () => {
+  it("gives or takes salaries, the board's circulars, relieving letters, fees and the library for the whole school only, as the database holds it", () => {
     // Relieving letters joined on 21 December 2026 (20261221230000): a letter about a member of staff, not a child.
-    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["documents.issue_relieving", "pay.manage", "circulars.receive", "fees.manage"]);
+    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["documents.issue_relieving", "pay.manage", "circulars.receive", "fees.manage", "library.manage"]);
     expect(ISSUE_TICKS).toMatch(
       /add constraint staff_abilities_relieving_whole_school check \(code <> 'documents\.issue_relieving' or scope = 'school'\)/,
     );
@@ -219,6 +223,7 @@ describe("the permission catalogue", () => {
       /add constraint staff_abilities_circulars_whole_school check \(code <> 'circulars\.receive' or scope = 'school'\)/,
     );
     expect(FEES).toMatch(/add constraint staff_abilities_fees_whole_school check \(code <> 'fees\.manage' or scope = 'school'\)/);
+    expect(LIBRARY).toMatch(/add constraint staff_abilities_library_whole_school check \(code <> 'library\.manage' or scope = 'school'\)/);
   });
 });
 
