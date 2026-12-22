@@ -88,11 +88,11 @@ From the owner's list and the forms of well-known Delhi schools (2026-27: DPS R.
 
 - **The child:** first name and last name exactly as on the birth certificate (a child with one name leaves the last name empty), date of birth (Rahat shows the age on the session's reference date, 31 March in Delhi), gender, the Class and session applied for, a photo.
 - **The parents:** the father's and the mother's names, or a guardian's with the relation; each one's phone and email; which one is the main contact; whose contact is used for the Rahat sign-in.
-- **Where the family lives:** address, locality and pincode.
-- **Schooling so far:** the current or last school (name, board, last Class, result, whether the Transfer Certificate is issued or will come later), or "first time in school" for a child starting at Balvatika or Nursery; the latest academic record.
-- **Optional identifiers:** APAAR ID, PEN and Aadhaar, each with "the parent declines". Decided by Harsh on 5 Dec 2026 (audit F-008): Aadhaar and PAN are both optional and the school cannot insist on either; a parent who leaves them blank adds them later after signing in, and whether a school's form asks for them at all depends on the school. Not built yet: the form has no PAN, and a parent cannot add Aadhaar or PAN after admission.
+- **Where the family lives:** address and pincode. Only an entry-level form asks the locality, on "Your points".
+- **Schooling so far:** the current or last school (name, board, last Class, result, whether the Transfer Certificate is issued or will come later), or "first time in school" for a child starting at Balvatika or Nursery.
+- **No identity numbers** (22 December 2026, to keep the form simple): no APAAR ID, PEN or Aadhaar. The office types APAAR ID and PEN on the child's record, and a parent adds Aadhaar after signing in. Applications sent before this keep theirs, and the office's page shows them. Aadhaar and PAN stay optional (Harsh, 5 December 2026, audit F-008). Not built: the form has no PAN.
 - **Class XI:** the Class X board and roll number, marks, and the stream wanted. **Classes X and XII:** only when a parent has been transferred (the reason and the transfer letter).
-- **Declaration:** that the information is true.
+- **Two ticks:** that what is written is true, and that the parent or guardian agrees the school, and Rahat for it, may use the details and papers for this admission and the child's school record (the data law asks for the parent's clear yes). "Data use" under it says what is kept, why, who sees it, how to take the yes back and how to complain. The form is refused without both. The sign-in page asks every parent separately, because a tick on an open form does not prove who ticked it.
 - **Not asked:** household income, parents' occupation or education, anything that screens the child or the parents.
 
 ## 4. The rules it follows

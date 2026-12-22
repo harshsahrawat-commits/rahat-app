@@ -110617,7 +110617,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}/status?reference=${encodeURIComponent(sent.reference)}",
      "pattern": "/apply/*/status",
-     "at": "app/apply/[school]/ApplyForm.tsx:435",
+     "at": "app/apply/[school]/ApplyForm.tsx:434",
      "from": "screen",
      "targets": [
       "/apply/[school]/status"
@@ -110627,7 +110627,7 @@
      "kind": "link",
      "written": "/apply/${slug}/lists?class=${klass.id}",
      "pattern": "/apply/*/lists",
-     "at": "app/apply/[school]/ApplyForm.tsx:1075",
+     "at": "app/apply/[school]/ApplyForm.tsx:1036",
      "from": "screen",
      "targets": [
       "/apply/[school]/lists"

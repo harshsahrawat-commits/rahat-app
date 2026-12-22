@@ -35,7 +35,8 @@ const formOf = (a: PlantedApplication): Application => ({
   date_of_birth: a.dateOfBirth,
   gender: a.gender,
   address: a.address,
-  locality: a.locality,
+  // The public form no longer asks a locality; a planted row keeps one, as applications sent before then do.
+  locality: null,
   pincode: a.pincode,
   first_time_in_school: false,
   previous_school: a.previousSchool,
@@ -56,6 +57,7 @@ const formOf = (a: PlantedApplication): Application => ({
   stream: null,
   transfer_reason: null,
   declared: true,
+  consent: true,
   people: a.people.map((p) => ({ relation: p.relation, guardian_relation: null, full_name: p.fullName, phone: p.phone, email: p.email, is_primary: p.primary, for_sign_in: p.signIn })),
   entry: null,
 });
