@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ABSENCE_WORDS } from "./absence";
 import { requestNews, staffRequestHref, type RequestNewsOptions } from "./news";
 import type { RequestSummary } from "./read";
 
@@ -32,6 +33,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   expiresOn: "2026-11-15",
   closedAt: null,
   closedSide: null,
+  closedBy: null,
   declineReason: null,
   declineWords: null,
   ...over,
@@ -291,5 +293,124 @@ describe("for your information", () => {
   it("keeps 30 days of news", () => {
     expect(info(closed({ state: "expired", closedSide: "rahat", closedAt: "2026-10-11T06:00:00Z" }))).toHaveLength(1);
     expect(info(closed({ state: "expired", closedSide: "rahat", closedAt: "2026-10-09T06:00:00Z" }))).toEqual([]);
+  });
+});
+
+describe("a Class teacher whose own family sent the reason (#934)", () => {
+  it("tells Ms Rao, as Kabir's Class teacher, the reason her family sent her, with Add to note while the day can change", () => {
+    // Kabir's father wrote it to her by name from the parent side, so it is read with her as its asker.
+    const reason = request({
+      side: "asker",
+      askerKind: "family",
+      askerName: "Vikram Rao",
+      askerStaffId: null,
+      askerStudentId: "kabir",
+      aboutStudentId: "kabir",
+      aboutOn: TODAY,
+      state: "done",
+      closedSide: "asker",
+      closedAt: "2026-11-09T03:00:00Z",
+      title: "Kabir was unwell on 9 November",
+    });
+    expect(info(reason)).toEqual([
+      expect.objectContaining({ what: ABSENCE_WORDS.staff.says("Vikram Rao", "Kabir was unwell on 9 November"), action: ABSENCE_WORDS.staff.addToNote }),
+    ]);
+    // On her parent side the same reason tells her nothing new: her family sent it.
+    expect(info(reason, { ...opts, staffId: null })).toEqual([]);
+  });
+
+  it("waits for Ms Rao, as Kabir's Class teacher, on the correction her family sent, by its needed-by day", () => {
+    // "Kabir was at school on 8 November", from Kabir's father to her by name: open until she marks him present or
+    // answers, read with her as its asker.
+    const fix = request({
+      side: "asker",
+      askerKind: "family",
+      askerName: "Vikram Rao",
+      askerStaffId: null,
+      askerStudentId: "kabir",
+      aboutStudentId: "kabir",
+      aboutOn: "2026-11-08",
+      neededBy: "2026-11-12",
+      title: "Kabir was at school on 8 November",
+    });
+    expect(waiting(fix)).toEqual([expect.objectContaining({ requestId: "r1", dueOn: "2026-11-12", arrived: "Asked" })]);
+    // On her parent side it waits for nobody until the school answers.
+    expect(waiting(fix, { ...opts, staffId: null })).toEqual([]);
+  });
+
+  it("tells Ms Rao no 'Rahat passed it to' line on her staff side when her family's reason moved to her as Kabir's new Class teacher", () => {
+    // Rahat never offers a parent themselves, so a reason she sends goes to the office or a co-Class teacher and
+    // reaches her by name when she takes over as Class teacher after it was sent; the line about the move is the
+    // family's, on her parent side.
+    const reason = request({
+      side: "asker",
+      askerKind: "family",
+      askerName: "Meera Rao",
+      askerStaffId: null,
+      askerStudentId: "kabir",
+      aboutStudentId: "kabir",
+      aboutOn: TODAY,
+      state: "done",
+      closedSide: "asker",
+      closedAt: "2026-11-09T03:00:00Z",
+      title: "Kabir was unwell on 9 November",
+      recipient: { ...request().recipient!, name: "Meera Rao", label: "Class teacher of 3-A", reachedAt: "2026-11-09T04:00:00Z" },
+    });
+    expect(info(reason)).toEqual([expect.objectContaining({ what: ABSENCE_WORDS.staff.says("Meera Rao", "Kabir was unwell on 9 November") })]);
+    expect(info(reason, { ...opts, staffId: null })).toEqual([
+      expect.objectContaining({ what: "Rahat passed it to Meera Rao: Kabir was unwell on 9 November", fromRahat: true }),
+    ]);
+  });
+
+  const correction = (over: Partial<RequestSummary> = {}) =>
+    request({
+      side: "asker",
+      askerKind: "family",
+      askerName: "Vikram Rao",
+      askerStaffId: null,
+      askerStudentId: "kabir",
+      aboutStudentId: "kabir",
+      aboutOn: "2026-11-08",
+      neededBy: "2026-11-12",
+      title: "Kabir was at school on 8 November",
+      ...over,
+    });
+
+  it("tells Ms Rao, as Kabir's Class teacher, that Kabir's father took back the correction he sent her, as any Class teacher is told", () => {
+    const back = correction({ state: "withdrawn", closedSide: "asker", closedAt: "2026-11-09T05:00:00Z" });
+    expect(info(back)).toEqual([expect.objectContaining({ what: "Vikram Rao took it back: Kabir was at school on 8 November" })]);
+    // Her family took it back: her parent side has nothing to tell her.
+    expect(info(back, { ...opts, staffId: null })).toEqual([]);
+  });
+
+  // Who closed it, by their sign-in (requests.closed_by): her own Done and Take back are the asking side's too.
+  const asRao: RequestNewsOptions = { ...opts, userId: "u-rao" };
+
+  it("never tells Ms Rao in her bell the Done she pressed herself on the correction Kabir's father sent her", () => {
+    const done = correction({ state: "done", closedSide: "asker", closedBy: "u-rao", closedAt: "2026-11-09T05:00:00Z" });
+    expect(info(done, asRao)).toEqual([]);
+  });
+
+  it("tells Ms Rao in her bell that Kabir's father took back his correction, by his name", () => {
+    const back = correction({ state: "withdrawn", closedSide: "asker", closedBy: "u-vikram", closedAt: "2026-11-09T05:00:00Z" });
+    expect(info(back, asRao)).toEqual([expect.objectContaining({ what: "Vikram Rao took it back: Kabir was at school on 8 November" })]);
+  });
+
+  it("tells Ms Rao in her bell the reason Kabir's father sent her, which closed as he sent it, by his name", () => {
+    const reason = correction({ neededBy: null, aboutOn: TODAY, state: "done", closedSide: "asker", closedBy: "u-vikram", closedAt: "2026-11-09T03:00:00Z", title: "Kabir was unwell on 9 November" });
+    expect(info(reason, asRao)).toEqual([expect.objectContaining({ what: ABSENCE_WORDS.staff.says("Vikram Rao", "Kabir was unwell on 9 November") })]);
+  });
+
+  it("never tells Ms Rao in her bell the reason she sent herself, which moved to her as Kabir's new Class teacher", () => {
+    const own = correction({ neededBy: null, aboutOn: TODAY, askerName: "Meera Rao", state: "done", closedSide: "asker", closedBy: "u-rao", closedAt: "2026-11-09T03:00:00Z" });
+    expect(info(own, asRao)).toEqual([]);
+  });
+
+  it("tells Ms Rao once, on her parent side, that the correction her family sent her closed when nobody wrote for seven days", () => {
+    const quiet = correction({ state: "expired", closedSide: "rahat", closedAt: "2026-11-09T05:00:00Z" });
+    expect(info(quiet)).toEqual([]);
+    expect(info(quiet, { ...opts, staffId: null })).toEqual([
+      expect.objectContaining({ what: "Nobody wrote for seven days: Kabir was at school on 8 November", fromRahat: true }),
+    ]);
   });
 });

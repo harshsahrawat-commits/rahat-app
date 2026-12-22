@@ -37,11 +37,13 @@ import {
   isDepartmentRequest,
   isYourTurn,
   MESSAGES_WORDS,
+  onStaffLists,
   withWhom,
   type ConversationActions,
 } from "@/lib/requests/messages";
 import {
   readConversation,
+  staffMe,
   readMyDepartments,
   readRequestDepartments,
   readRequestPeople,
@@ -102,8 +104,9 @@ export const REAL_REQUEST_READS: RequestReads = {
     const row = readData(await ctx.db.from("staff").select("id").eq("school_id", ctx.schoolId).eq("user_id", ctx.userId).maybeSingle());
     return row?.id ?? null;
   },
-  list: (ctx, staffId) => readRequests(ctx.db, [ctx.schoolId], { staffId, childIds: new Set() }),
-  conversation: (ctx, requestId, staffId) => readConversation(ctx.db, requestId, { staffId, childIds: new Set() }),
+  // A question the person's own family wrote from the parent side is theirs here too (#934).
+  list: async (ctx, staffId) => readRequests(ctx.db, [ctx.schoolId], await staffMe(ctx.db, staffId)),
+  conversation: async (ctx, requestId, staffId) => readConversation(ctx.db, requestId, await staffMe(ctx.db, staffId)),
   people: (ctx, studentId) => readRequestPeople(ctx.db, ctx.schoolId, "staff", studentId),
   writeToDepartments: (ctx) => readRequestDepartments(ctx.db, ctx.schoolId),
   async children(ctx, search) {
@@ -224,7 +227,8 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
     async run({ open }) {
       const staffId = await reads.me(ctx);
       if (!staffId) return notStaff;
-      const all = await reads.list(ctx, staffId);
+      // A question their own family wrote from the parent side lives there, as in Messages (#934).
+      const all = (await reads.list(ctx, staffId)).filter((r) => onStaffLists(r, staffId));
       const rows = open ? all.filter((r) => r.state === "open") : all;
       if (rows.length === 0) return { output: { none: open ? "No open conversations." : MESSAGES_WORDS.none }, line: "No conversations" };
       const shown = rows.slice(0, MESSAGES_SHOWN);
@@ -271,7 +275,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
       const names = child ? await reads.names(ctx, [child]) : new Map<string, string>();
       const departments = await departmentsFor(reads, ctx, staffId, [r]);
       const can = actionsFor(r, staffId);
-      const closed = closingLine(r);
+      const closed = closingLine(r, { userId: ctx.userId, messages });
       return {
         output: {
           title: r.title,
