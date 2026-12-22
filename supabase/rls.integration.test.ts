@@ -14904,15 +14904,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await refusedFinish(id, "sent_home", "x".repeat(501))).toMatchObject({ hint: "given" });
             expect(await refusedFinish(id, "sent_home", null, "now() + interval '2 minutes'")).toMatchObject({ hint: "left_at" });
             expect(await refusedFinish(id, "sent_home", null, "now() - interval '1 day'")).toMatchObject({ hint: "left_at" });
-            await finish(id, "sent_home", "Paracetamol, half a tablet");
+            await finish(id, "sent_home", "\nParacetamol, half a tablet\n");
             await as(GPAR);
             expect(await familyReads(s.stuPriA)).toEqual([
               expect.objectContaining({ reason: "fever", details: "101 F", given: "Water\nParacetamol, half a tablet", outcome: "sent_home", left_at: await thisMinute() }),
             ]);
             await as(MED);
             expect(await refusedFinish(id, "back_to_class")).toMatchObject({ hint: "finished" });
-            // Later the same day he can come again.
-            await visit(s.stuPriA, { reason: "unwell" });
+            // Later the same day he can come again. Line breaks alone are not something given.
+            const again = await visit(s.stuPriA, { reason: "unwell", details: "\n\n", given: "\n\n" });
+            await finish(again, "back_to_class", "\n \n");
+            expect(await rowOf("select details, given from medical_visits where id = $1", [again])).toEqual({ details: null, given: null });
           });
         });
 
@@ -14984,7 +14986,93 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(CT3);
             expect(await idsNow("medical_visits")).toEqual([told]);
             expect((await toldNow()).map((v) => v.reason)).toEqual(["headache"]);
+            // The link the office gave her but she has not confirmed, or said is not hers, hides it as well (review of #1554).
+            for (const link of ["confirmed_at = null, confirmed_by = null", `denied_at = now(), denied_by = '${CT3}'`]) {
+              await as(null);
+              await client.query(`update student_guardians set ${link} where guardian_id = $1`, [parent]);
+              await as(CT3);
+              expect(await idsNow("medical_visits"), link).toEqual([told]);
+              expect((await toldNow()).map((v) => v.reason), link).toEqual(["headache"]);
+            }
           });
+        });
+
+        it("Kabir's mother is the principal: a visit kept from his family stays kept from her on the 91st day after he left, when the family's own time is over", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'P One', $2) returning id", [S1, P1]);
+            await client.query(
+              "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+              [S1, s.stuPriA, parent, P1],
+            );
+            await as(MED);
+            const kept = await visit(s.stuPriA, { reason: "other", details: "Afraid to say at home", tell: false });
+            await as(null);
+            await client.query(`update enrollments set valid_to = ${TODAY} - 91, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+            await client.query(`update student_admissions set left_on = ${TODAY} - 91, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+            await as(P1);
+            expect((await rowOf<{ theirs: boolean }>("select is_guardian_of($1, $2) as theirs", [S1, s.stuPriA])).theirs).toBe(false);
+            expect(await idsNow("medical_visits")).toEqual([]);
+            // Another who reads his health still does.
+            await as(CNS);
+            expect(await idsNow("medical_visits")).toEqual([kept]);
+          });
+        });
+
+        it("Only 3-A's Class teacher of today is told: not one whose time ended yesterday though she still teaches Kabir, not an admin who is his Class teacher, not a nurse who is and wrote the visit herself", async () => {
+          const visitOfKabir = async (as: (uid: string | null) => Promise<void>) => {
+            await ready();
+            await as(MED);
+            return visit(s.stuPriA, { outcome: "back_to_class" });
+          };
+          await inTx(async (as) => {
+            const id = await visitOfKabir(as);
+            await as(null);
+            await makeClassTeacher(TPRI, s.secPriA);
+            await as(TPRI);
+            expect(await toldNow()).toHaveLength(1);
+            await as(null);
+            await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 1 where code = 'class_teacher' and section_id = $1`, [s.secPriA]);
+            await as(TPRI);
+            expect(await toldNow()).toEqual([]);
+            expect(await idsNow("medical_visits")).toEqual([id]);
+          });
+          for (const uid of [ADM, MED]) {
+            await inTx(async (as) => {
+              const id = await visitOfKabir(as);
+              await as(null);
+              await makeClassTeacher(uid, s.secPriA);
+              await as(uid);
+              expect(await toldNow(), uid).toEqual([]);
+              expect(await idsNow("medical_visits"), uid).toEqual([id]);
+            });
+          }
+        });
+
+        it("Whoever cannot write Kabir's visit cannot finish or correct one: a teacher given the health tick by hand, and a nurse whose health access to 3-A was taken away", async () => {
+          for (const [uid, given] of [[TPRI, true], [MED, false]] as const) {
+            await inTx(async (as) => {
+              await ready();
+              await as(MED);
+              const id = await visit(s.stuPriA);
+              await as(ADM);
+              await client.query(
+                `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+                 values ($1, (select id from staff where user_id = $2 and school_id = $1), 'health.manage', $3, 'section', $4, ${TODAY})`,
+                [S1, uid, given, s.secPriA],
+              );
+              await as(uid);
+              // Each still stands on one side of the rule: she holds the tick for him, or works in the medical room.
+              const { tick, room } = await rowOf<{ tick: boolean; room: boolean }>(
+                "select $2::uuid in (select children_in_scope('health.manage')) as tick, $1::uuid in (select schools_i_record_health()) as room",
+                [S1, s.stuPriA],
+              );
+              expect({ tick, room }, uid).toEqual({ tick: given, room: !given });
+              expect((await refusedVisit(s.stuPriA))?.code, uid).toBe("42501");
+              expect((await refusedFinish(id, "back_to_class"))?.code, uid).toBe("42501");
+              expect((await attempt("select medical_visit_in_error($1)", [id]))?.code, uid).toBe("42501");
+            });
+          }
         });
 
         it("When the admin takes 3-A's health away from Kabir's Class teacher, his visit reaches her no more", async () => {
@@ -15079,6 +15167,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               [{ reason: "bored" }, "reason"],
               [{ reason: "other" }, "details"],
               [{ reason: "other", details: "   " }, "details"],
+              [{ reason: "other", details: "\n\r\n\t\u00a0" }, "details"],
               [{ details: "x".repeat(501) }, "details"],
               [{ given: "x".repeat(501) }, "given"],
               [{ outcome: "asleep" }, "outcome"],

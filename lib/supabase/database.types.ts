@@ -15596,6 +15596,7 @@ export type Database = {
       }
       // Called only inside the admission's last-day trigger (no grant to anyone).
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
+      linked_to_child: { Args: { p_school: string; p_student: string }; Returns: boolean }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }

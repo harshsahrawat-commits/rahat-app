@@ -100,6 +100,27 @@ create unique index medical_visits_one_open_a_day
 create index medical_visits_student_idx on public.medical_visits (student_id, came_at desc);
 create index medical_visits_school_day_idx on public.medical_visits (school_id, came_on);
 
+-- Whether the signed-in person is on this child's family at all: the family's
+-- sign-in is linked to him, confirmed or not, and however long ago he left.
+-- is_guardian_of() asks who may use the family's side today, so its "no" cannot
+-- decide what is kept from a parent who also works here (review of #1554).
+create function public.linked_to_child(p_school uuid, p_student uuid)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.student_guardians sg
+    join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+    where g.user_id = (select auth.uid())
+      and sg.school_id = p_school
+      and sg.student_id = p_student
+  );
+$$;
+revoke execute on function public.linked_to_child(uuid, uuid) from public, anon, service_role;
+grant execute on function public.linked_to_child(uuid, uuid) to authenticated;
+comment on function public.linked_to_child(uuid, uuid) is
+  'Whether the signed-in person''s sign-in is linked to this child as his parent or guardian at all, whatever the state of the link and however long ago he left. For hiding from a parent on the staff what was kept from the family; never for showing (is_guardian_of() decides that); 20261223200000.';
+
 alter table public.medical_visits enable row level security;
 grant select on public.medical_visits to authenticated;
 -- No insert, update or delete for anyone signed in: §2 is the only way in.
@@ -112,7 +133,7 @@ create policy medical_visits_read on public.medical_visits
       or student_id in (select public.children_in_scope('health.manage'))
     )
     -- A visit kept from his family is kept from a parent who works here too.
-    and (told_family or not public.is_guardian_of(school_id, student_id))
+    and (told_family or not public.linked_to_child(school_id, student_id))
   );
 comment on policy medical_visits_read on public.medical_visits is
   'Read as student_health is (student_health_read, 20261222040000): the admin, and health.see or the medical room''s health.manage within reach (D-0029); but a visit kept from the family never to the child''s own parent on the staff.';
@@ -136,6 +157,17 @@ grant execute on function public.staff_may_add_medical_visit(uuid) to authentica
 comment on function public.staff_may_add_medical_visit(uuid) is
   'Whether the signed-in person may write a visit to the medical room for this child: only the medical room (schools_i_record_health(), never the admin; audit F-003), while he is on the roll and at the school. add_medical_visit() checks it and the Medical room page asks it; 20261223200000.';
 
+-- What was typed, without the blanks at either end, line breaks and the
+-- no-break space included; null when nothing is left.
+create function public.medical_visit_words(p_typed text)
+returns text
+language sql immutable set search_path = '' as $$
+  select nullif(btrim(replace(p_typed, E'\r\n', E'\n'), E' \t\n\r\f\x0b\u00a0\u200b\ufeff'), '');
+$$;
+revoke execute on function public.medical_visit_words(text) from public, anon, authenticated, service_role;
+comment on function public.medical_visit_words(text) is
+  'The words typed in a visit to the medical room, trimmed of every kind of blank, or null when nothing is left. For add_medical_visit(), finish_medical_visit() and medical_visit_in_error() only; 20261223200000.';
+
 create function public.add_medical_visit(
   p_student uuid,
   p_reason text,
@@ -152,8 +184,8 @@ declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_came timestamptz := date_trunc('minute', coalesce(p_came_at, now()));
   v_left timestamptz := date_trunc('minute', p_left_at);
-  v_details text := nullif(btrim(replace(coalesce(p_details, ''), E'\r\n', E'\n')), '');
-  v_given text := nullif(btrim(replace(coalesce(p_given, ''), E'\r\n', E'\n')), '');
+  v_details text := public.medical_visit_words(p_details);
+  v_given text := public.medical_visit_words(p_given);
   v_me uuid;
   v_name text;
   v_id uuid;
@@ -206,7 +238,7 @@ begin
   end if;
 
   v_me := public.my_staff_id(v_school);
-  select nullif(btrim(st.full_name), '') into v_name from public.staff st where st.id = v_me;
+  select public.medical_visit_words(st.full_name) into v_name from public.staff st where st.id = v_me;
   v_name := coalesce(v_name, 'Medical room');
 
   insert into public.medical_visits (
@@ -256,7 +288,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_row public.medical_visits;
   v_left timestamptz := date_trunc('minute', p_left_at);
-  v_given text := nullif(btrim(replace(coalesce(p_given, ''), E'\r\n', E'\n')), '');
+  v_given text := public.medical_visit_words(p_given);
   v_me uuid;
   v_name text;
 begin
@@ -290,7 +322,7 @@ begin
   end if;
 
   v_me := public.my_staff_id(v_row.school_id);
-  select nullif(btrim(st.full_name), '') into v_name from public.staff st where st.id = v_me;
+  select public.medical_visit_words(st.full_name) into v_name from public.staff st where st.id = v_me;
   update public.medical_visits v
      set outcome = p_outcome,
          left_at = v_left,
@@ -324,7 +356,7 @@ begin
       using errcode = 'object_not_in_prerequisite_state', hint = 'in_error';
   end if;
   v_me := public.my_staff_id(v_row.school_id);
-  select nullif(btrim(st.full_name), '') into v_name from public.staff st where st.id = v_me;
+  select public.medical_visit_words(st.full_name) into v_name from public.staff st where st.id = v_me;
   update public.medical_visits v
      set in_error_at = clock_timestamp(),
          in_error_by_staff_id = v_me,
@@ -430,7 +462,7 @@ language sql stable security definer set search_path = '' as $$
     and (r.student_id in (select public.children_in_scope('health.see'))
          or r.student_id in (select public.children_in_scope('health.manage')))
     -- Her own child's, kept from his family, is kept from her here too.
-    and (r.told_family or not public.is_guardian_of(r.school_id, r.student_id))
+    and (r.told_family or not public.linked_to_child(r.school_id, r.student_id))
   order by r.changed_at desc, r.id;
 $$;
 revoke execute on function public.medical_visits_to_tell_me(timestamptz) from public, anon, service_role;

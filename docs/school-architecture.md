@@ -1874,8 +1874,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   the reason. The child's Class teacher hears of each visit in "For your
   information" (`medical_visits_to_tell_me()`), without the reason where the
   nurse kept it from the family; she still reads it on the child's page. A
-  kept visit is also kept from the child's own parent who works at the school. A
-  visit changes nothing in the attendance register. No screen uses these yet.
+  kept visit is also kept from the child's own parent who works at the school,
+  whatever the state of the link and however long ago the child left
+  (`linked_to_child()`). A visit changes nothing in the attendance register. No screen uses these yet.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
