@@ -56,6 +56,16 @@ export function owedMonths(lines: readonly FeeLine[]): OwedMonth[] {
 export type LeaverOwed = { amount: number; months: string[]; onFeesPage: boolean };
 
 /**
+ * The last day a leaving child's fees are counted to on the child's page: the
+ * day the office recorded, or else the day the family told the school, so
+ * whoever keeps fees can follow it up during the notice period (audit F-021,
+ * item d55). None once the admission was taken back as a mistake.
+ */
+export function leaverOwedDay(child: { takenBack: boolean; leftOn: string | null; toldLastDay: string | null }): string | null {
+  return child.takenBack ? null : (child.leftOn ?? child.toldLastDay ?? null);
+}
+
+/**
  * What a leaving child's family still owes, all months together, and which
  * months: the sum of owedMonths(), so a month half paid counts only its
  * unpaid half. What a family said it paid and waits for Accounts to confirm

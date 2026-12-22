@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byMonth, owedMonths, stillOwed } from "./owed";
+import { byMonth, leaverOwedDay, owedMonths, stillOwed } from "./owed";
 import type { FeeLine } from "./reads";
 
 /**
@@ -73,5 +73,25 @@ describe("what a leaving child's family still owes", () => {
 
   it("paise add up to the paisa: ₹1,000.30 and ₹0.40 come to ₹1,000.70", () => {
     expect(stillOwed([line("2026-12", "Tuition", 1500.5, 500.2), line("2026-12", "Transport", 0.4, 0)], "2027-01-15").amount).toBe(1000.7);
+  });
+});
+
+// Part 46's first review of #1577, finding 4: the child's page counted fees only to a recorded last day, and nothing
+// showed while the family's notice ran.
+describe("the last day Kabir's fees are counted to on his page", () => {
+  it("once the office records 15 January 2027, that day, even when the family told another", () => {
+    expect(leaverOwedDay({ takenBack: false, leftOn: "2027-01-15", toldLastDay: "2027-01-31" })).toBe("2027-01-15");
+  });
+
+  it("while his family has only told the school 31 January 2027, that day, so his fees show during the notice period", () => {
+    expect(leaverOwedDay({ takenBack: false, leftOn: null, toldLastDay: "2027-01-31" })).toBe("2027-01-31");
+  });
+
+  it("with no last day recorded or told, none, and no fees are read", () => {
+    expect(leaverOwedDay({ takenBack: false, leftOn: null, toldLastDay: null })).toBeNull();
+  });
+
+  it("once his admission is taken back as a mistake, none", () => {
+    expect(leaverOwedDay({ takenBack: true, leftOn: "2027-01-15", toldLastDay: "2027-01-31" })).toBeNull();
   });
 });

@@ -48,8 +48,18 @@ describe("a certificate that asks about school dues is noticed", () => {
     expect(asksAboutDues(rows("Fees paid up to the month of"))).toBe(true);
   });
 
+  // Part 46's first review of #1577, finding 2: these five wordings carried no note.
+  it("the words may sit apart or in the other order: fees have been paid, all fees are paid, paid tuition fees, Fee(s) paid, cleared all fees", () => {
+    expect(asksAboutDues(rows("Month up to which fees have been paid"))).toBe(true);
+    expect(asksAboutDues(rows("Whether all fees are paid"))).toBe(true);
+    expect(asksAboutDues(rows("Has the pupil paid tuition fees"))).toBe(true);
+    expect(asksAboutDues(rows("Fee(s) paid up to"))).toBe(true);
+    expect(asksAboutDues(rows("Whether the pupil has cleared all fees"))).toBe(true);
+  });
+
   it("a certificate asking only about a fee concession, or nothing about fees, has no dues row", () => {
     expect(asksAboutDues(rows("Any fee concession availed of; if so, the nature of such concession"))).toBe(false);
+    expect(asksAboutDues(rows("Whether in receipt of any fee concession", "Date of application for certificate", "Reason for leaving the school"))).toBe(false);
     expect(asksAboutDues(rows("Name of the pupil", "Reason for leaving the school"))).toBe(false);
     expect(asksAboutDues(null)).toBe(false);
   });
