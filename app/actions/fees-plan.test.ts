@@ -91,6 +91,33 @@ describe("Mr Arun (Accounts; keeps fees) marks which fees count for income tax",
     expect(await markFeesForTax("dev-school", form([[`head-${TUITION}`, "yes"]]))).toContain("tax_error=not_yours");
   });
 
+  it("a colleague takes Transport off the plan while Mr Arun's save runs: he is told to try again, never that it was saved", async () => {
+    arun((u) => ({ data: u.heads.filter((id) => id !== TRANSPORT).map((id) => ({ id })), error: null }));
+    const to = await markFeesForTax("dev-school", form([[`head-${TUITION}`, "yes"], [`head-${TRANSPORT}`, "yes"]]));
+    expect(to).toContain("tax_error=try_again");
+    expect(to).not.toContain("tax_saved");
+  });
+
+  it("a colleague marked Transport as Not counted since Mr Arun opened the page: his Save changes only Exam, the one he changed", async () => {
+    const { updates } = arun();
+    const to = await markFeesForTax(
+      "dev-school",
+      form([
+        [`was-${TUITION}`, "yes"], [`head-${TUITION}`, "yes"],
+        [`was-${TRANSPORT}`, "yes"], [`head-${TRANSPORT}`, "yes"],
+        [`was-${EXAM}`, ""], [`head-${EXAM}`, "no"],
+      ]),
+    );
+    expect(updates).toEqual([{ counts: false, school: SCHOOL, heads: [EXAM] }]);
+    expect(to).toContain("tax_saved=1");
+  });
+
+  it("Save with every answer as it was saves nothing again, and says saved", async () => {
+    const { updates } = arun();
+    expect(await markFeesForTax("dev-school", form([[`was-${TUITION}`, "yes"], [`head-${TUITION}`, "yes"]]))).toContain("tax_saved=1");
+    expect(updates).toEqual([]);
+  });
+
   it("a save the database fails says to try again", async () => {
     arun(() => ({ data: null, error: { code: "XX000", message: "down" } }));
     expect(await markFeesForTax("dev-school", form([[`head-${TUITION}`, "yes"]]))).toContain("tax_error=try_again");

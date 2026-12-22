@@ -116,6 +116,8 @@ export type TaxYearWords = {
   soFar: (day: string) => string;
   changed: (number: string) => string;
   lapsed: (number: string) => string;
+  /** One they have, when nothing paid in its year counts any more: the school marked its heads Not counted since. */
+  emptied: (number: string) => string;
   heads: (heads: string) => string;
   none: string;
   making: string;
@@ -132,7 +134,7 @@ export function taxYearView(y: TaxYear, w: TaxYearWords, today: string): { lines
   }
   if (y.state === "current") return { lines, action: "download" };
   if (y.state === "heads") return { lines: [...lines, w.heads(y.unsaid.join(", "))], action: had?.stands ? "download" : null };
-  if (y.state === "none") return { lines: [...lines, w.none], action: null };
+  if (y.state === "none") return { lines: [...lines, ...(had?.stands ? [w.emptied(had.number)] : []), w.none], action: null };
   if (y.state === "making") return { lines: [...lines, w.making], action: null };
   if (had?.stands) lines.push(w.changed(had.number));
   lines.push(w.counts(formatRupees(y.counted)));

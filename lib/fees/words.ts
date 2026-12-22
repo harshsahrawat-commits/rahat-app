@@ -345,6 +345,7 @@ export const FEES_TAX_WORDS = {
   soFar: (day) => `It counts payments up to ${day}. One for the whole year can be made after 31 March.`,
   changed: (number) => `${number} is out of date: something it says has changed. A new certificate replaces it.`,
   lapsed: (number) => `${number} is no longer valid: a payment it counted was returned or cancelled.`,
+  emptied: (number) => `${number} is out of date: the fees it counted no longer count for income tax.`,
   heads: (heads) => `Not marked for income tax yet: ${heads}. Mark them on the Fee plan page, then make the certificate.`,
   none: "Nothing paid in this year counts for income tax.",
   making: "Being printed. Reload the page in two minutes.",

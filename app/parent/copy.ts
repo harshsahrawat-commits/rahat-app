@@ -257,6 +257,7 @@ export const PARENT_COPY = {
       soFar: (day: string) => `It counts payments up to ${day}. One for the whole year can be made after 31 March.`,
       changed: (number: string) => `${number} is out of date: something it says has changed. A new certificate replaces it.`,
       lapsed: (number: string) => `${number} is no longer valid: a payment it counted was returned or cancelled.`,
+      emptied: (number: string) => `${number} is out of date: the fees it counted no longer count for income tax.`,
       heads: (heads: string) => `The school hasn't marked these fees for income tax yet: ${heads}. Ask its office, then get the certificate here.`,
       none: "Nothing paid in this year counts for income tax.",
       making: "Being printed. Open Fees again in two minutes.",

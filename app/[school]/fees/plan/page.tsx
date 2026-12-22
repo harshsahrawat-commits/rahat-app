@@ -434,6 +434,8 @@ function IncomeTax({ school, sessions, saved, error }: { school: string; session
                       {h.name}
                       {h.counts === null ? <span className="ml-2 text-[14px] text-muted">{words.taxUnmarked}</span> : null}
                     </legend>
+                    {/* What this page showed, so Save sends only what the person changed (markFeesForTax()). */}
+                    <input type="hidden" name={`was-${h.id}`} value={h.counts === null ? "" : h.counts ? "yes" : "no"} />
                     {(["yes", "no"] as const).map((value) => (
                       <label key={value} className="flex min-h-[44px] items-center gap-2">
                         <input type="radio" name={`head-${h.id}`} value={value} defaultChecked={h.counts === (value === "yes")} className="h-5 w-5" />

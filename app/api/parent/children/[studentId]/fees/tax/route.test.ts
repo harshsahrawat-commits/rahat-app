@@ -124,6 +124,14 @@ describe("POST /api/parent/children/[studentId]/fees/tax", () => {
     expect((await res.json()).error).toBe("Couldn't print it just now. Try again in two minutes.");
   });
 
+  it("one that is numbered but couldn't be shown to the family says to try again in a moment, never that it is ready", async () => {
+    signedIn({ "rpc.fees_make_tax_certificate": MADE });
+    server({ "rpc.fees_issue_shown": { error: { message: "down" } } });
+    const res = await post();
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ ok: false, error: "It is made, but couldn't be shown just now. Try again in a moment." });
+  });
+
   it("refuses anything that isn't a year before the database is asked", async () => {
     const supabase = signedIn();
     for (const body of [{}, { year: "2026-27" }, { year: 26 }]) expect((await post(body)).status).toBe(400);

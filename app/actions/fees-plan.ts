@@ -264,8 +264,10 @@ async function addConcession(slug: string, form: FormData): Promise<Outcome> {
 /**
  * Marks which of one session's heads count on the yearly fee certificate for
  * income tax (docs/fees.md, part 9): tuition does; a development fee, a
- * donation or the bus doesn't. A head left unmarked stays as it was. What
- * happened shows under "Income tax" itself (?tax_saved or ?tax_error), far
+ * donation or the bus doesn't. A head left unmarked stays as it was, and so
+ * does one whose answer the person didn't change: was-<head> says what the
+ * page showed, so Save on a page opened earlier never undoes a colleague's
+ * answer (#1653). What happened shows under "Income tax" itself (?tax_saved or ?tax_error), far
  * below the top of the page.
  */
 export async function markFeesForTax(slug: string, form: FormData): Promise<string> {
@@ -278,11 +280,14 @@ async function markForTax(slug: string, form: FormData): Promise<Outcome> {
   const me = await who(slug);
   if (!me.ok) return me;
   const said: Record<"yes" | "no", string[]> = { yes: [], no: [] };
+  let answered = false;
   for (const [name, value] of form.entries()) {
     const head = name.startsWith("head-") ? name.slice("head-".length) : "";
-    if (isUuid(head) && (value === "yes" || value === "no")) said[value].push(head.toLowerCase());
+    if (!isUuid(head) || (value !== "yes" && value !== "no")) continue;
+    answered = true;
+    if (form.get(`was-${head}`) !== value) said[value].push(head.toLowerCase());
   }
-  if (said.yes.length + said.no.length === 0) return { ok: false, error: "tax_none" };
+  if (!answered) return { ok: false, error: "tax_none" };
   for (const counts of ["yes", "no"] as const) {
     const heads = said[counts];
     if (heads.length === 0) continue;

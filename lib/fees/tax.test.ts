@@ -103,6 +103,13 @@ describe("what a year says on the family's Fees page", () => {
     });
   });
 
+  it("Accounts changes Tuition to Not counted after Sunita has the certificate: she is told it is out of date, never only that nothing counts", () => {
+    expect(view({ state: "none", counted: 0 })).toEqual({
+      lines: ["NGPS/FT/2026-27/0001 is out of date: the fees it counted no longer count for income tax.", "Nothing paid in this year counts for income tax."],
+      action: null,
+    });
+  });
+
   it("while one is being printed, nothing is offered twice", () => {
     expect(view({ state: "making", ...none })).toEqual({ lines: ["Being printed. Open Fees again in two minutes."], action: null });
   });
