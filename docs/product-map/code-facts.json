@@ -15524,7 +15524,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:249",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -15580,7 +15580,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff/people",
      "pattern": "/*/admin/staff/people",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:190",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:191",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/people"
@@ -15590,7 +15590,7 @@
      "kind": "link",
      "written": "/${found.slug}/staff/${staffId}",
      "pattern": "/*/staff/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:237",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:238",
      "from": "screen",
      "targets": [
       "/[school]/staff/[staffId]"
@@ -15600,7 +15600,7 @@
      "kind": "link",
      "written": "/${found.slug}/handover/${staffId}",
      "pattern": "/*/handover/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:247",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:248",
      "from": "screen",
      "targets": [
       "/[school]/handover/[staffId]"
@@ -16130,27 +16130,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:58",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:59",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:87",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:88",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:56",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:57",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:45",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:46",
      "from": "screen"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:44",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:45",
      "from": "screen"
     },
     {
@@ -17550,32 +17550,32 @@
     },
     {
      "action": "setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.resetKindToDefault",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
@@ -18573,32 +18573,32 @@
     },
     {
      "action": "setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.resetKindToDefault",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
@@ -19570,32 +19570,32 @@
     },
     {
      "action": "setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.resetKindToDefault",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
@@ -20563,32 +20563,32 @@
     },
     {
      "action": "setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.resetKindToDefault",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
@@ -20688,7 +20688,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:249",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -21229,7 +21229,7 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/people/page.tsx:20",
+     "at": "app/[school]/admin/staff/people/page.tsx:21",
      "from": "screen"
     },
     {
@@ -21581,32 +21581,32 @@
     },
     {
      "action": "setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.resetKindToDefault",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
@@ -22609,32 +22609,32 @@
     },
     {
      "action": "setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.resetKindToDefault",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
@@ -23631,32 +23631,32 @@
     },
     {
      "action": "setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.resetKindToDefault",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
      "action": "setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "at": "app/[school]/admin/staff/KindsManager.tsx:37",
      "from": "screen"
     },
     {
@@ -74109,7 +74109,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/me/page.tsx:71",
+     "at": "app/[school]/me/page.tsx:75",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -74130,7 +74130,7 @@
      "kind": "link",
      "written": "/${school}/staff/${actor.staffId}",
      "pattern": "/*/staff/*",
-     "at": "app/[school]/me/page.tsx:89",
+     "at": "app/[school]/me/page.tsx:93",
      "from": "screen",
      "targets": [
       "/[school]/staff/[staffId]"
@@ -74140,7 +74140,7 @@
      "kind": "link",
      "written": "/${school}/pay",
      "pattern": "/*/pay",
-     "at": "app/[school]/me/page.tsx:103",
+     "at": "app/[school]/me/page.tsx:107",
      "from": "screen",
      "targets": [
       "/[school]/pay"
@@ -74150,7 +74150,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=scheduled",
      "pattern": "/*/chats",
-     "at": "app/[school]/me/page.tsx:120",
+     "at": "app/[school]/me/page.tsx:124",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -74161,7 +74161,7 @@
      "kind": "link",
      "written": "/${school}/me/habits",
      "pattern": "/*/me/habits",
-     "at": "app/[school]/me/page.tsx:135",
+     "at": "app/[school]/me/page.tsx:139",
      "from": "screen",
      "targets": [
       "/[school]/me/habits"

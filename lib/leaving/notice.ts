@@ -49,6 +49,22 @@ export function shortNotice({ lastDay, from, noticeDays }: { lastDay: string; fr
   return daysBetween(from, lastDay) < noticeDays;
 }
 
+/**
+ * How many days' notice a member of staff gives: her kind's own number when
+ * it has one, else the school's (Harsh, 5 December 2026, audit F-153:
+ * "This number can be the same for every employee of the school or even might
+ * vary"). staff_notice_began() counts the same (migration 20261223180000).
+ */
+export function noticeDaysFor(rule: { days: number; byKind?: Readonly<Record<string, number>> }, kindId: string | null | undefined): number {
+  const own = kindId ? rule.byKind?.[kindId] : undefined;
+  return typeof own === "number" ? own : rule.days;
+}
+
+/** Each kind's own notice days, for the kinds that have one (audit F-153): the rest follow the school's number. */
+export function kindNoticeDays(kinds: readonly { id: string; noticeDays: number | null }[]): Record<string, number> {
+  return Object.fromEntries(kinds.filter((k) => k.noticeDays !== null).map((k) => [k.id, k.noticeDays as number]));
+}
+
 /** "Less than the school's 30 days' notice" when the day is short; null otherwise. */
 export function noticeShortWords(input: { lastDay: string; from: string; noticeDays: number }): string | null {
   return shortNotice(input) ? NOTICE_WORDS.short(input.noticeDays) : null;

@@ -4159,32 +4159,32 @@
      "label": "\u2190 Back home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/me/page.tsx:71"
+     "at": "app/[school]/me/page.tsx:75"
     },
     {
      "label": "What changed",
      "to": "/[school]/me/habits",
      "when": null,
-     "at": "app/[school]/me/page.tsx:135"
+     "at": "app/[school]/me/page.tsx:139"
     },
     {
      "label": "Scheduled tasks (under Let Rahat work while I'm gone)",
      "to": "/[school]/chats",
      "when": null,
-     "at": "app/[school]/me/page.tsx:120",
+     "at": "app/[school]/me/page.tsx:124",
      "toNote": "?view=scheduled"
     },
     {
      "label": "My pay (under Your pay)",
      "to": "/[school]/pay",
      "when": null,
-     "at": "app/[school]/me/page.tsx:103"
+     "at": "app/[school]/me/page.tsx:107"
     },
     {
      "label": "Open page",
      "to": "/[school]/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/me/page.tsx:87"
+     "at": "app/[school]/me/page.tsx:91"
     }
    ],
    "access": [
@@ -7900,19 +7900,19 @@
      "label": "Edit, then Save",
      "does": "Changes a person's name, kind of account, post title, joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:410"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:411"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:322"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:323"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:342"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:343"
     }
    ],
    "leadsTo": [
@@ -7926,7 +7926,7 @@
      "label": "A person's name (the staff list)",
      "to": "/[school]/admin/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:249"
     },
     {
      "label": "Overview (side menu)",
@@ -8041,7 +8041,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/staff/people/page.tsx:20",
+     "at": "app/[school]/admin/staff/people/page.tsx:21",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -8094,37 +8094,37 @@
      "label": "Suggest abilities",
      "does": "Records the new kind's name and description and asks Rahat which things it should be able to do, with a reason for each",
      "calls": "app/actions/setup-kinds.proposeKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:272"
+     "at": "app/[school]/admin/staff/KindsManager.tsx:279"
     },
     {
      "label": "Tick boxes (Tick what this kind should be able to do)",
      "does": "Ticks or unticks what the new kind may do; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/staff/KindsManager.tsx:374"
+     "at": "app/[school]/admin/staff/KindsManager.tsx:381"
     },
     {
      "label": "Approve",
      "does": "Makes the new kind with what is ticked, so staff can be put on it",
      "calls": "app/actions/setup-kinds.approveKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:293"
+     "at": "app/[school]/admin/staff/KindsManager.tsx:300"
     },
     {
      "label": "Edit, then Save (a kind)",
      "does": "Changes a kind's name and description, and the ticks of the school's own kinds; Rahat's default kinds keep their ticks",
      "calls": "app/actions/setup-kinds.updateKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:583"
+     "at": "app/[school]/admin/staff/KindsManager.tsx:591"
     },
     {
      "label": "Retire, then Retire",
      "does": "After asking, stops the kind being given to anyone new; people on it keep it",
      "calls": "app/actions/setup-kinds.retireKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:524"
+     "at": "app/[school]/admin/staff/KindsManager.tsx:532"
     },
     {
      "label": "Use again (a kind)",
      "does": "Lets a retired kind be given again",
      "calls": "app/actions/setup-kinds.restoreKind",
-     "at": "app/[school]/admin/staff/KindsManager.tsx:493"
+     "at": "app/[school]/admin/staff/KindsManager.tsx:500"
     }
    ],
    "leadsTo": [
@@ -9190,19 +9190,19 @@
      "label": "Edit, then Save",
      "does": "Changes the person's name, kind of account, post title (this kind's or the school's own), joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:410"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:411"
     },
     {
      "label": "Sign out, then Sign out",
      "does": "Ends every sign-in the person has",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:322"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:323"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes the person from the school's staff and goes back to Staff",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:342"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:343"
     },
     {
      "label": "Add teaching",
@@ -9264,7 +9264,7 @@
      "label": "\u2190 Your staff",
      "to": "/[school]/admin/staff/people",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:190"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:191"
     },
     {
      "label": "Open (a relieving letter being written)",
@@ -9295,19 +9295,19 @@
      "label": "The person's name",
      "to": "/[school]/admin/staff/[staffId]",
      "when": "Never here: the row shared with the Staff list makes the name a link only on the list; on this page it is plain text",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:249"
     },
     {
      "label": "Open handover",
      "to": "/[school]/handover/[staffId]",
      "when": "Once the person's last day is saved",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:231"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:232"
     },
     {
      "label": "Staff page",
      "to": "/[school]/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:237"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:238"
     }
    ],
    "access": [
@@ -9326,7 +9326,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the person is on the school's staff.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:56",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:57",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -9335,7 +9335,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:58",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:59",
      "text": "if (!isUuid(staffId)) notFound();"
     },
     {
@@ -9344,7 +9344,7 @@
      ],
      "result": "not-found",
      "note": "Someone who is not on this school's staff: the same set-up not-found message.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:87",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:88",
      "text": "if (!person) notFound();"
     },
     {

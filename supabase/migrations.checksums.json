@@ -260,6 +260,7 @@
     "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4",
     "20261223140000_each_school_sets_how_long_a_family_keeps_rahat.sql": "sha256:0cf6394914539745eba4d56d9b495a1b77c2caf3f45530aa87e84d71c7c14344",
     "20261223160000_whoever_issues_relieving_letters_makes_them.sql": "sha256:bec32c88cf7ac600e83e6f3a158d9879dda1282548889b9f74a6e61930b28514",
-    "20261223170000_a_character_certificate_is_given_apart_from_the_transfer_package.sql": "sha256:fa7dfcdc48f558a44b98a877ec6f3f214c183114acf0c495cce44a2eefc2ce5c"
+    "20261223170000_a_character_certificate_is_given_apart_from_the_transfer_package.sql": "sha256:fa7dfcdc48f558a44b98a877ec6f3f214c183114acf0c495cce44a2eefc2ce5c",
+    "20261223180000_each_kind_of_staff_can_have_its_own_notice_days.sql": "sha256:ff24c601b0510d5741286eac91678a6aca97346331bc581caa72fb97269caecd"
   }
 }

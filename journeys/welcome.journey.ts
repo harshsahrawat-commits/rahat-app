@@ -167,10 +167,11 @@ function dayAfter(day: string): string {
   return next.toISOString().slice(0, 10);
 }
 
-test("17. A leaver's notes reach whoever takes her work: Anita saves today as Sunita's last day, gives her classes to Neha Kapoor, a new teacher, and makes Sunita's relieving letter from her Workspace; Sunita leaves a note for Hindi, 4-A; Anita reads it on Sunita's handover and in its PDF; Neha's part opens to her only from tomorrow", async ({ cast }) => {
+test("17. A leaver's notes reach whoever takes her work: Anita gives the Teacher kind 60 days' notice, saves today as Sunita's last day (less than the 60 days' notice), gives her classes to Neha Kapoor, a new teacher, and makes Sunita's relieving letter from her Workspace; Sunita leaves a note for Hindi, 4-A; Anita reads it on Sunita's handover and in its PDF; Neha's part opens to her only from tomorrow", async ({ cast }) => {
   walks(
     "/[school]/admin/staff",
     "/[school]/admin/staff/add",
+    "/[school]/admin/staff/kinds",
     "/[school]/admin/staff/people",
     "/[school]/admin/staff/[staffId]",
     "/[school]/workspace",
@@ -196,13 +197,28 @@ test("17. A leaver's notes reach whoever takes her work: Anita saves today as Su
     await expect(add.getByText(new RegExp(`^Added ${neha.name}\\. Their sign-in is ready`))).toBeVisible();
   });
 
-  await step("Step 2: Anita saves today as Sunita's last day, and her page lists what stands on Sunita after it", async () => {
+  // Each kind of staff can have its own notice days, settled in the onboarding week (Harsh, 5 December 2026,
+  // audit F-153: "This number can be the same for every employee of the school or even might vary").
+  // This file runs last (above), so the Teacher kind's 60 days reach no other journey.
+  await step("Step 1b: on Kinds of account, Anita gives the Teacher kind 60 days' notice, and its card says so", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff/kinds`);
+    const card = anita.getByRole("listitem").filter({ has: anita.getByRole("heading", { level: 3, name: "Teacher", exact: true }) });
+    await card.getByRole("button", { name: "Edit the kind Teacher" }).click();
+    await card.getByRole("textbox", { name: /^Notice period/ }).fill("60");
+    await card.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(anita.getByText("Saved Teacher.")).toBeVisible();
+    await expect(card.getByText("60 days' notice")).toBeVisible();
+  });
+
+  await step("Step 2: Anita saves today as Sunita's last day, which Rahat says is less than the Teacher kind's 60 days' notice, and her page lists what stands on Sunita after it", async () => {
     await anita.goto(`${SCHOOL}/admin/staff/people`);
     await anita.getByRole("link", { name: sunita, exact: true }).click();
     await expect(anita.getByRole("heading", { level: 1, name: sunita })).toBeVisible();
     const details = anita.getByRole("region", { name: "Details" });
     await details.getByRole("button", { name: `Edit ${sunita}` }).click();
     await details.getByRole("textbox", { name: /^Left on/ }).fill(today());
+    // Said beside the day, never a refusal (the owner's question 4, 29 November 2026).
+    await expect(details.getByText("Less than the school's 60 days' notice")).toBeVisible();
     await details.getByRole("button", { name: "Save", exact: true }).click();
     await expect(details.getByText(new RegExp(`Last day ${Number(today().slice(8))} `))).toBeVisible();
     await expect(anita.getByRole("region", { name: /^\w+ things? stands? on Sunita Teacher Test after / })).toBeVisible();

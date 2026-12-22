@@ -27,7 +27,7 @@ import {
 } from "@/app/actions/setup-staff";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { leavingEnds, leavingGivesBack } from "@/lib/school/still-running";
-import { NOTICE_WORDS, noticeShortWords, typedDayShortWords } from "@/lib/leaving/notice";
+import { NOTICE_WORDS, noticeDaysFor, noticeShortWords, typedDayShortWords } from "@/lib/leaving/notice";
 import { confirmLeavingNotice } from "@/app/actions/leaving-notice";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
@@ -65,7 +65,8 @@ export type StaffNoticeView = { id: string; lastDay: string; note: string | null
  * The school's notice period for staff and today in India, for the words
  * beside a last day that comes with less notice (lib/leaving/notice.ts).
  */
-export type NoticeRule = { days: number; today: string };
+/** The school's staff notice days, a kind's own where it has one (audit F-153), and today. */
+export type NoticeRule = { days: number; byKind?: Readonly<Record<string, number>>; today: string };
 
 /** A kind as the add and edit forms offer it (kept in ./options, which the Add person page reads). */
 export type { KindOption } from "./options";
@@ -452,7 +453,8 @@ function StaffEditForm({
   const errorFor = (at: StaffField) => (field === at ? action.error : null);
   // A last day typed now, counted from the notice they gave or, with none, from today (check 8, Mr Khan):
   // said beside the day, never a refusal (the owner's question 4).
-  const short = typedDayShortWords({ typed: leftOn, saved: person.leftOn, givenOn: person.notice?.givenOn ?? null, today: noticeRule.today, days: noticeRule.days });
+  // Counted from the kind chosen in the form, which is the one the day will be saved with.
+  const short = typedDayShortWords({ typed: leftOn, saved: person.leftOn, givenOn: person.notice?.givenOn ?? null, today: noticeRule.today, days: noticeDaysFor(noticeRule, kindId || null) });
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
@@ -589,7 +591,7 @@ function NoticeBanner({
   error: string | null;
   onConfirm: () => void;
 }) {
-  const short = noticeShortWords({ lastDay: notice.lastDay, from: notice.givenOn, noticeDays: noticeRule.days });
+  const short = noticeShortWords({ lastDay: notice.lastDay, from: notice.givenOn, noticeDays: noticeDaysFor(noticeRule, person.kindId) });
   return (
     <div className="mt-3 flex max-w-[60rem] flex-col gap-2 rounded-md border border-edge bg-bg p-4">
       <p className="text-[16px] font-medium leading-[1.5] text-text">

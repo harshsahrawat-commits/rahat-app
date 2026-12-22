@@ -346,6 +346,10 @@ catalogue lives in `lib/permissions/catalogue.ts`; `can(actor, code)` in
 there answer for one child or one Section. The Kinds screen is
 `app/[school]/admin/staff/KindsManager.tsx`, with its words in `copy.ts` beside it; its
 actions, `updateKind` and `resetKindToDefault`, are in `app/actions/setup-kinds.ts`.
+A kind also carries `notice_days`, the days' notice someone on it gives before their last
+day (0 to 180, empty for the school's `staff_notice_days`; Harsh, 5 December 2026, audit
+F-153, migration `20261223180000`): the admin sets it in the kind's Edit form, it is no tick,
+so it makes no new version, and `docs/leaving.md`, "The notice period", says what reads it.
 
 **The access rule (#64).** `staff_kinds.reach`; `seed_default_staff_kinds` with the new ticks
 (a test keeps it equal to `DEFAULT_KINDS`, and the one-time rewrite of every school's existing

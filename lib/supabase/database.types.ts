@@ -11897,6 +11897,7 @@ export type Database = {
           id: string
           name: string
           no_sign_in: boolean
+          notice_days: number | null
           reach: string
           school_id: string
           status: string
@@ -11914,6 +11915,7 @@ export type Database = {
           id?: string
           name: string
           no_sign_in?: boolean
+          notice_days?: number | null
           reach?: string
           school_id: string
           status?: string
@@ -11931,6 +11933,7 @@ export type Database = {
           id?: string
           name?: string
           no_sign_in?: boolean
+          notice_days?: number | null
           reach?: string
           school_id?: string
           status?: string

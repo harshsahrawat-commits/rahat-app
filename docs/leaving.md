@@ -97,8 +97,15 @@ migration `20261130120000_notice_period.sql`:
   every employee or different numbers for different staff. A fourth setting
   came later, `family_leaver_access_days`: how many days after their child's
   last day a family still reads him (0 to 365, 90 when unset; "What a family
-  keeps" below, migration `20261223140000`, #1187). Not built yet:
-  today a school has one number for all its staff.
+  keeps" below, migration `20261223140000`, #1187). Since migration
+  `20261223180000` a kind of staff can have its own notice days
+  (`staff_kinds.notice_days`, 0 to 180, empty for the school's number): the
+  admin types it on the kind's card under Staff › Kinds of account, so
+  Greenfield's teachers can give 60 days while its office staff give the
+  school's 30. Mrs Gupta's page, the staff list and My details warn by her
+  kind's days, else the school's, else 30 (`noticeDaysFor()` in
+  `lib/leaving/notice.ts`), and `staff_notice_began()` counts the same for her
+  working files; a database test compares the two.
 - **Mrs Gupta's notice** (`staff_leaving_notices`). She gives notice of a
   last day from today on, never before she joined, with a few words if she
   likes, through `give_leaving_notice()`; one open notice at a time, and none

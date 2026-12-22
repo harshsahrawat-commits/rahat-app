@@ -51,6 +51,7 @@ import { speaksFor } from "../lib/parent/details";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver } from "../lib/leaving/leaver-days";
+import { noticeDaysFor } from "../lib/leaving/notice";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
@@ -3095,6 +3096,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
       expect(made.rowCount).toBe(1);
       await refusedWith(ADM, "insert into staff_kinds (school_id, name) values ($1, 'Smuggled')", [S2], /row-level security/i);
+    });
+
+    it("only the admin gives a kind of staff its own notice days, a whole number from 0 to 180, or empties it for the school's number; it makes no new version of the kind's ticks (Harsh, 5 December 2026, audit F-153)", async () => {
+      for (const uid of [P1, OFF, CNS, TPRI, CUST]) {
+        const changed = await asUser(uid, (c) => c.query("update staff_kinds set notice_days = 60 where id = $1", [kinds.s1Teacher]));
+        expect(changed.rowCount, uid).toBe(0);
+      }
+      const set = await asUser(ADM, async (c) => {
+        const before = one(await c.query<{ version: number }>("select version from staff_kinds where id = $1", [kinds.s1Teacher])).version;
+        const after = one(await c.query<{ notice_days: number; version: number }>("update staff_kinds set notice_days = 60 where id = $1 returning notice_days, version", [kinds.s1Teacher]));
+        const emptied = one(await c.query<{ notice_days: number | null }>("update staff_kinds set notice_days = null where id = $1 returning notice_days", [kinds.s1Teacher]));
+        return { before, after, emptied };
+      });
+      expect(set.after).toEqual({ notice_days: 60, version: set.before });
+      expect(set.emptied.notice_days).toBeNull();
+      for (const days of [-1, 181]) {
+        await refusedWith(ADM, "update staff_kinds set notice_days = $2 where id = $1", [kinds.s1Teacher, days], /check constraint/i);
+      }
+      expect((await asUser(ADM, (c) => c.query("update staff_kinds set notice_days = 0 where id = $1", [kinds.s1Teacher]))).rowCount).toBe(1);
+      expect((await asUser(ADM, (c) => c.query("update staff_kinds set notice_days = 180 where id = $1", [kinds.s1Teacher]))).rowCount).toBe(1);
+      expect((await asUser(ADM, (c) => c.query("update staff_kinds set notice_days = 60 where id = $1", [kinds.s2Teacher]))).rowCount).toBe(0);
     });
 
     it("anon and service_role hold no grant on the three tables", async () => {
@@ -28592,6 +28614,62 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           expect(await owner(w.doc)).toBe(ADM);
         });
+      });
+
+      it("at a school whose teachers give 60 days' notice and everyone else its 30, Mrs Sharma's notice period is her kind's 60 days: 3-A given to Mr Rao 40 days before her last day sends him her files, 70 days before does not (#1167; Harsh, 5 December 2026, audit F-153)", async () => {
+        for (const [handedAgo, takes] of [[41, TSEC], [71, ADM]] as const) {
+          await inTx(async (as) => {
+            const w = await setUp(as, 1);
+            const kind = one(await client.query<{ kind_id: string | null }>("select kind_id from staff where id = $1", [w.sharma])).kind_id;
+            expect(kind).not.toBeNull();
+            await client.query("update staff_kinds set notice_days = 60 where id = $1", [kind]);
+            await handedOnInNotice(w, handedAgo, null);
+            await asServer();
+            await client.query(PASS);
+            await as(null);
+            expect(await owner(w.doc), String(handedAgo)).toBe(takes);
+          });
+        }
+      });
+
+      it("another kind's own notice days leave Mrs Sharma on the school's 30: 3-A given to Mr Rao 40 days before her last day does not send him her files (audit F-153)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await client.query("update staff_kinds set notice_days = 90 where school_id = $1 and built_in_key = 'office'", [S1]);
+          await handedOnInNotice(w, 41, null);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          expect(await owner(w.doc)).toBe(ADM);
+        });
+      });
+
+      it("the warning on Mrs Sharma's page and the database count the same notice days: her kind's own, else the school's, else 30 (audit F-153)", async () => {
+        for (const [kindDays, schoolDays] of [[null, null], [null, 45], [60, null], [60, 45], [0, 45]] as const) {
+          await inTx(async (as) => {
+            const w = await setUp(as, 1);
+            await as(null);
+            const kind = one(await client.query<{ kind_id: string }>("select kind_id from staff where id = $1", [w.sharma])).kind_id;
+            await client.query("update staff_kinds set notice_days = $2 where id = $1", [kind, kindDays]);
+            if (schoolDays !== null) {
+              await client.query(
+                `insert into school_settings (school_id, key, value) values ($1, 'staff_notice_days', $2::jsonb)
+                 on conflict (school_id, key) do update set value = excluded.value`,
+                [S1, JSON.stringify(schoolDays)],
+              );
+            }
+            await client.query("update staff set left_on_saved_on = null where id = $1", [w.sharma]);
+            // A last day long past, so the notice period before it is the earliest of every way her notice could begin.
+            const counted = one(
+              await client.query<{ days: number }>(
+                "select (current_date - 400) - public.staff_notice_began($1, $2, current_date - 400, false) as days",
+                [S1, w.sharma],
+              ),
+            ).days;
+            const shown = noticeDaysFor({ days: schoolDays ?? 30, byKind: kindDays === null ? {} : { [kind]: kindDays } }, kind);
+            expect(shown, `kind ${kindDays}, school ${schoolDays}`).toBe(counted);
+          });
+        }
       });
 
       it("the admin gave 3-A to Mr Rao in Roles 6 days ago and only now types Mrs Sharma's last day as yesterday, never saved before: the school's 30 days before her last day still count as her notice period, so her page says her files go to Mr Rao, as they would once saved (#1167)", async () => {
