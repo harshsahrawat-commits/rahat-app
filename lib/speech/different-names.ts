@@ -54,7 +54,7 @@ export const DIFFERENT_NAMES: readonly string[] = [
   "Sanjana", "Anjana",
   "Atharv/Atharva",
   "Shaurya/Shourya",
-  "Mohammed/Mohammad/Muhammad",
+  "Mohammed/Mohammad/Muhammad/Muhammed",
   "Ahmed/Ahmad",
   "Aadhya/Aadya",
   "Sonia/Sonya",

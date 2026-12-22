@@ -496,12 +496,18 @@ export function softSlip(a: string, b: string): boolean {
 
 /**
  * A smoothed name word with the sounds one name is often written with brought together further, only to tell whether
- * two children's names are one name written two ways: "sh" as s (Shweta, Sweta), "ou" as au (Shourya, Shaurya), "iy"
- * as i (Riya, Ria), y as i (Jay, Jai; Sonya, Sonia), and a doubled letter once. Never used to find a child: "Ria"
- * heard still names only a Ria, as before.
+ * two children's names are one name written two ways: an h after a consonant left out ("sh" as s: Shweta, Sweta;
+ * Siddharth, Siddarth; Divya, Dhivya), "ck" as k (Vikram, Vickram), "ou" as au (Shourya, Shaurya), "iy" as i (Riya,
+ * Ria; Soniya, Sonia; Kaviya, Kavya), y as i (Jay, Jai; Sonya, Sonia), and a doubled letter once. Never used to find a
+ * child: "Ria" heard still names only a Ria, as before.
  */
 function oneSound(key: string): string {
-  return key.replace(/sh/g, "s").replace(/ou/g, "au").replace(/iy/g, "i").replace(/y/g, "i").replace(/(.)\1+/g, "$1");
+  return withoutAspiration(key)
+    .replace(/ck/g, "k")
+    .replace(/ou/g, "au")
+    .replace(/iy/g, "i")
+    .replace(/y/g, "i")
+    .replace(/(.)\1+/g, "$1");
 }
 
 /**
@@ -530,11 +536,12 @@ const ENTRY_OF = new Map<string, number>(DIFFERENT_NAMES.flatMap((entry, i) => e
 /**
  * Whether a heard name word (smoothed) is itself another name than the child's word it is a slip from: both are kept
  * apart in ./different-names.ts ("vijay" heard, "vinay" on the list), or the heard word is kept there and the child's
- * is not a way of writing it. An a written as e is the same name written two ways, never another (#1550).
+ * is not a way of writing it. One name written two ways (`spellingTwin`: an a written as e, Mohammad and Mohammed; one
+ * sound, Sonia and Soniya, Shreya and Sreya) is never another (#1550; the review of #1636).
  */
 export function anotherName(heard: string, name: string): boolean {
   const entry = ENTRY_OF.get(heard);
-  return entry !== undefined && heard !== name && ENTRY_OF.get(name) !== entry && nearMiss(heard, name) !== "spelling";
+  return entry !== undefined && heard !== name && ENTRY_OF.get(name) !== entry && !spellingTwin(heard, name);
 }
 
 // How well a name fits, from best to worst.

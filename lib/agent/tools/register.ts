@@ -314,8 +314,8 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   // A word said that names a part of the name by a small slip, as matchChild takes one ("Sweta" for Shweta), when
   // the word is long enough to be heard by its sound, or is the very word Rahat asked by (#1550), and the slip is
   // tied to what Rahat asked by: the word heard is one of its words, or the part is and the word is that part but
-  // for vowels and h's ("Sweta" said, "Shweta Mehta" asked), so a word that is not a name ("submit", one letter from
-  // Sumit) names nobody. A word with a digit is never a slip of a name: "DEV003" is an admission number said without
+  // for vowels and h's ("Sweta" said, "Shweta Mehta" asked) or is that part written another way ("Sonia" said, "Soniya
+  // Mehta" asked: spellingTwin), so a word that is not a name ("submit", one letter from Sumit) names nobody. A word with a digit is never a slip of a name: "DEV003" is an admission number said without
   // its dash, not Dev; nor is a word that is itself another name ("Vijay" said never names Vinay, nor "Rahat" Rajat;
   // lib/speech/different-names.ts).
   const bySlip = (word: string, part: string) =>
@@ -323,7 +323,7 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
     byItsSound(word) &&
     (askedWords.has(word)
       ? couldBe(nameKey(word), nameKey(part))
-      : namingWords(part).some((w) => askedWords.has(w)) && softSlip(nameKey(word), nameKey(part))) &&
+      : namingWords(part).some((w) => askedWords.has(w)) && (softSlip(nameKey(word), nameKey(part)) || spellingTwin(nameKey(word), nameKey(part)))) &&
     !anotherName(nameKey(word), nameKey(part));
   const heardParts = nameChunks(child.name)
     .map((part) => {

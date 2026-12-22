@@ -75,6 +75,22 @@ const A_LETTER_APART: Row[] = [
   ["Atharv", "Atharva", T, T, T],
   ["Shourya", "Shaurya", T, T, T],
   ["Aadya", "Aadhya", T, T, T],
+  // One name written two ways by one sound (an h after a consonant, "ck", "iy", y), or kept together in
+  // ./different-names.ts, found in the review of #1636: never another child's name, so taken when only one child fits.
+  ["Shreya", "Sreya", T, T, T],
+  ["Sreya", "Shreya", T, T, T],
+  ["Sonia", "Soniya", T, T, T],
+  ["Soniya", "Sonia", T, T, T],
+  ["Kavya", "Kaviya", T, T, T],
+  ["Kaviya", "Kavya", T, T, T],
+  ["Mohammed", "Muhammed", T, T, T],
+  ["Muhammed", "Mohammed", T, T, T],
+  ["Siddharth", "Siddarth", T, T, T],
+  ["Siddarth", "Siddharth", T, T, T],
+  ["Vikram", "Vickram", T, T, T],
+  ["Vickram", "Vikram", T, T, T],
+  ["Divya", "Dhivya", T, T, T],
+  ["Dhivya", "Divya", T, T, T],
 ];
 
 // Two different children: never one for the other, in either direction.
@@ -218,6 +234,9 @@ const TWO_CHILDREN: Row[] = [
   ["Harsha", "Varsha", A, A, A],
   ["Ayesha", "Ayush", A, A, A],
   ["Ayush", "Ayesha", A, A, A],
+  // "Shreeya" is read as Shriya (ee as i, as Preeti and Priti), a name of its own beside Shreya in ./different-names.ts.
+  ["Shreeya", "Shreya", A, A, A],
+  ["Shreya", "Shreeya", A, A, A],
 ];
 
 const child = (id: string, name: string, roll: string): RosterChild => ({ id, name, rollNo: roll, admissionNo: `NP-${roll}` });
@@ -295,6 +314,21 @@ describe("a child's name written two ways, in the Rahat bar and on the marks she
     ["Atharv", "Atharva", A, T],
     ["Aadya", "Aadhya", A, T],
     ["Muhammad", "Mohammed", A, T],
+    // Found in the review of #1636: the speech service picks between these spellings by chance too.
+    ["Mohammed", "Muhammed", A, T],
+    ["Muhammed", "Mohammed", A, T],
+    ["Siddharth", "Siddarth", A, T],
+    ["Siddarth", "Siddharth", A, T],
+    ["Vikram", "Vickram", A, T],
+    ["Vickram", "Vikram", A, T],
+    ["Divya", "Dhivya", A, T],
+    ["Dhivya", "Divya", A, T],
+    ["Shreya", "Sreya", A, T],
+    ["Sreya", "Shreya", A, T],
+    ["Sonia", "Soniya", A, T],
+    ["Soniya", "Sonia", A, T],
+    ["Kavya", "Kaviya", A, T],
+    ["Kaviya", "Kavya", A, T],
     ["Deva", "Dev", T, T],
     ["Ayesha", "Aisha", T, T],
   ];
