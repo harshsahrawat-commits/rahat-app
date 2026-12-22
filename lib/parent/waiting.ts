@@ -62,6 +62,7 @@ import { isAbsenceNote } from "@/lib/requests/absence";
 import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/calendar-items";
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { documentItems } from "@/lib/waiting/document-items";
+import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
 import { toldItems } from "@/lib/waiting/told-items";
 import { substitutionItems, type ChildSubstitution } from "@/lib/waiting/substitution-items";
 import type { ToldToFamily } from "@/lib/memory/tellings";
@@ -152,6 +153,7 @@ export function familyLists(
   leaves: ReadonlyMap<string, readonly ChildLeave[]> = new Map(),
   now: Date = new Date(),
   substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
+  feeClaims: readonly NotReceivedClaim[] = [],
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -181,6 +183,7 @@ export function familyLists(
       ...documentItems(child, documents.get(child.id) ?? [], today),
       ...toldItems(child, notes.get(child.id) ?? [], today),
       ...substitutionItems(child, substitutions.get(child.id) ?? [], today),
+      ...feeClaimItems(child, feeClaims, today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -240,6 +243,7 @@ export function possibleKeys(
   requests: readonly RequestSummary[] = [],
   notes: ReadonlyMap<string, readonly ToldToFamily[]> = new Map(),
   substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
+  feeClaims: readonly NotReceivedClaim[] = [],
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -252,6 +256,7 @@ export function possibleKeys(
       ...documentItems(child, documents.get(child.id) ?? [], today),
       ...toldItems(child, notes.get(child.id) ?? [], today),
       ...substitutionItems(child, substitutions.get(child.id) ?? [], today),
+      ...feeClaimItems(child, feeClaims, today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,

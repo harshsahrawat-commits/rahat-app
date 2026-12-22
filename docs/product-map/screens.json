@@ -542,10 +542,22 @@
      "at": "components/app/InformationCard.tsx:118"
     },
     {
+     "label": "Open fees (the card's button, on a parent's pages)",
+     "to": "/parent/fees",
+     "when": "A parent whose payment the school marked not received in the last 30 days",
+     "at": "components/app/InformationCard.tsx:83"
+    },
+    {
      "label": "Welcome guide (the card's button, on a parent's pages)",
      "to": "/parent/guide",
      "when": "A parent whose child moved to another Section, or whose child's Section has a new Class teacher, in the last 30 days",
      "at": "components/app/InformationCard.tsx:88"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
+     "to": "/parent/fees",
+     "when": "Every page of the parent side, a parent whose payment the school marked not received in the last 30 days",
+     "at": "components/app/InformationCard.tsx:111"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel, on the parent side)",
@@ -2945,19 +2957,31 @@
      "label": "\u2190 Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:34"
+     "at": "app/[school]/fees/page.tsx:39"
     },
     {
      "label": "Fee plan",
      "to": "/[school]/fees/plan",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:41"
+     "at": "app/[school]/fees/page.tsx:60"
+    },
+    {
+     "label": "To confirm (with how many wait)",
+     "to": "/[school]/fees/to-confirm",
+     "when": null,
+     "at": "app/[school]/fees/page.tsx:47"
+    },
+    {
+     "label": "Online payments",
+     "to": "/[school]/fees/ways",
+     "when": null,
+     "at": "app/[school]/fees/page.tsx:54"
     },
     {
      "label": "4-A (a Section)",
      "to": "/[school]/fees/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/fees/page.tsx:89"
+     "at": "app/[school]/fees/page.tsx:110"
     }
    ],
    "access": [
@@ -2977,7 +3001,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
-     "at": "app/[school]/fees/page.tsx:23",
+     "at": "app/[school]/fees/page.tsx:24",
      "text": "const actor = await feesForPage(school);"
     },
     {
@@ -2990,7 +3014,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/fees/page.tsx:24",
+     "at": "app/[school]/fees/page.tsx:25",
      "text": "if (!actor) notFound();"
     },
     {
@@ -3014,6 +3038,207 @@
    ],
    "differences": null,
    "asBuilt": "Nothing on production, which holds no school. On the local stack the fees module is off for the seed school until the Rahat team switches it on."
+  },
+  {
+   "route": "/[school]/fees/to-confirm",
+   "name": "Payments to confirm",
+   "area": "Staff",
+   "purpose": "Every family's 'I've paid' still waiting, oldest first (docs/fees.md, part 7). Mr Arun finds each in the school's bank statement by its reference or note, then confirms it, which records the payment and prints its receipt into the child's documents, shown to the family (check 6), or marks it not received with a note, when the family is told and those months are owed again, with no receipt (check 7).",
+   "shows": [
+    "'\u2190 Fees', the heading 'Payments to confirm' and what to do",
+    "Each waiting payment: the child (opening the child's fees page) and admission number, the amount, 'Paid by' the parent and the way (UPI or Bank transfer), 'Months', 'Reference' (the UTR), 'Note' (such as NG4127-DEC) and 'Paid on'",
+    "'Received on' (empty: the family's day) and 'Confirm'; 'Not received', which opens 'Note' (for the family, optional) and its own 'Not received'",
+    "With none: 'Nothing to confirm. Families' payments appear here when they press I've paid.'",
+    "After Confirm: 'Confirmed. Receipt NG/FR/2026-27/0007 is in the child's documents, and the family sees it.'; after Not received: 'Done. The family is told it didn't arrive, and those months are owed again.'; or the refusal in words"
+   ],
+   "actions": [
+    {
+     "label": "Confirm",
+     "does": "Records the payment with the family's way, reference and months on the day given, numbers and prints its receipt into the child's documents, shown to the family",
+     "calls": "confirmFeeClaim",
+     "at": "app/[school]/fees/to-confirm/page.tsx:96"
+    },
+    {
+     "label": "Not received",
+     "does": "Marks the payment not received with an optional note; the family is told in For your information and on Fees, those months are owed again, and no receipt is made",
+     "calls": "markFeeClaimNotReceived",
+     "at": "app/[school]/fees/to-confirm/page.tsx:114"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Fees",
+     "to": "/[school]/fees",
+     "when": null,
+     "at": "app/[school]/fees/to-confirm/page.tsx:50"
+    },
+    {
+     "label": "A child's name",
+     "to": "/[school]/fees/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/fees/to-confirm/page.tsx:74"
+    },
+    {
+     "label": "Opens this page again after a refused Confirm, with the refusal",
+     "to": "/[school]/fees/to-confirm",
+     "when": "after a refusal",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again when the receipt could not be printed, saying to print it again in ten minutes",
+     "to": "/[school]/fees/to-confirm",
+     "when": "after a Confirm whose printing failed",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again with the receipt's number",
+     "to": "/[school]/fees/to-confirm",
+     "when": "after a Confirm",
+     "at": "components/app/SaveForm.tsx:35"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
+     "at": "app/[school]/fees/to-confirm/page.tsx:31",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/to-confirm/page.tsx:32",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps fees and the admin.",
+   "asBuilt": "Reads fee_pay_claims waiting (lib/fees/claims-read.ts) under its own rule; Confirm calls fees_confirm_claim() and prints like Record payment (lib/fees/receipts.ts); Not received calls fees_claim_not_received()."
+  },
+  {
+   "route": "/[school]/fees/ways",
+   "name": "Online payments",
+   "area": "Staff",
+   "purpose": "Whoever keeps fees sets whether families may pay the school directly from Rahat, by UPI or bank transfer (docs/fees.md, part 7). For UPI, Accounts picks the school's own UPI QR picture once and Rahat reads the UPI ID, name and any merchant code from it in the browser, so onboarding a school needs only its QR (the owner, 21 December 2026). With neither way on, families see no 'Pay' (check 8).",
+   "shows": [
+    "'\u2190 Fees', the heading 'Online payments' and what happens: families pay the school directly and give the bank's reference; Accounts confirms each once it reaches the bank, and only then is the receipt made",
+    "'UPI': the tick 'Accept UPI', 'QR picture' (a photo or screenshot; nothing is uploaded) with 'Reading the QR\u2026', 'Read from the QR. Check them before saving.' or why it couldn't be read, then 'UPI ID', 'Name' and 'Merchant code' (optional), filled from the QR and editable",
+    "'Bank transfer': the tick 'Accept transfers', 'Account holder', 'Account number', 'IFSC' and 'Bank' (optional)",
+    "'Save'; after it 'Saved. Families see the ways switched on when they open Fees.' or the refusal naming the field, such as 'Type the IFSC: 11 letters and digits, such as HDFC0001234.'"
+   ],
+   "actions": [
+    {
+     "label": "QR picture",
+     "does": "Reads the school's UPI QR from the picture in the browser and fills the UPI ID, name and merchant code; nothing is uploaded",
+     "calls": null,
+     "at": "app/[school]/fees/ways/PayWaysForm.tsx:87"
+    },
+    {
+     "label": "Save",
+     "does": "Saves which ways are on and their details; a way switched on needs its fields. A refusal names the field and leaves everything typed in place",
+     "calls": "saveFeePayWays",
+     "at": "app/[school]/fees/ways/PayWaysForm.tsx:140"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Fees",
+     "to": "/[school]/fees",
+     "when": null,
+     "at": "app/[school]/fees/ways/page.tsx:39"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep fees' at this school today, the Accounts kind by default, and the admin, while the school uses Rahat's fees. The page asks the database's own schools_i_keep_fees() before it reads anything.",
+     "at": "app/[school]/fees/ways/page.tsx:19",
+     "text": "const actor = await feesForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them 'Keep fees', and everyone while the school does not use Rahat's fees: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/fees/ways/page.tsx:20",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:171",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps fees and the admin.",
+   "asBuilt": "Reads fees_pay_ways(s) and saves through fees_set_pay_ways(); the QR is read by jsQR in the browser (lib/fees/read-qr.ts) and its link by upiPayeeFrom() (lib/fees/upi.ts)."
   },
   {
    "route": "/[school]/fees/children/[studentId]",
@@ -19603,10 +19828,22 @@
     },
     {
      "label": "Welcome guide (an item in For your information)",
+     "to": "/parent/fees",
+     "when": "Every page of the parent side, a parent whose payment the school marked not received in the last 30 days",
+     "at": "components/app/InformationCard.tsx:83"
+    },
+    {
+     "label": "Welcome guide (an item in For your information)",
      "to": "/parent/guide",
      "when": "a child moved to another Section, or their Section has a new Class teacher, in the last 30 days, not cleared",
      "at": "components/app/InformationCard.tsx:88",
      "toNote": "the guide names each child's Section and Class teacher today"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/parent/fees",
+     "when": "Every page of the parent side, a parent whose payment the school marked not received in the last 30 days",
+     "at": "components/app/InformationCard.tsx:111"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",
@@ -19998,10 +20235,22 @@
     },
     {
      "label": "Welcome guide (an item in For your information)",
+     "to": "/parent/fees",
+     "when": "Every page of the parent side, a parent whose payment the school marked not received in the last 30 days",
+     "at": "components/app/InformationCard.tsx:83"
+    },
+    {
+     "label": "Welcome guide (an item in For your information)",
      "to": "/parent/guide",
      "when": "a child moved to another Section, or their Section has a new Class teacher, in the last 30 days, not cleared",
      "at": "components/app/InformationCard.tsx:88",
      "toNote": "the guide names each child's Section and Class teacher today"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/parent/fees",
+     "when": "Every page of the parent side, a parent whose payment the school marked not received in the last 30 days",
+     "at": "components/app/InformationCard.tsx:111"
     },
     {
      "label": "[an item] (a row of For your information in the bell's panel)",

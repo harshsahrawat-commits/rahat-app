@@ -40,3 +40,22 @@ export function upiPayLink(payee: UpiPayee, amount: number, note: string): strin
   parts.push(["am", upiAmount(amount)], ["cu", "INR"], ["tn", note]);
   return `upi://pay?${parts.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}`;
 }
+
+/**
+ * The school's own fields read from the link its UPI QR holds, so Accounts
+ * uploads the QR picture once (lib/fees/read-qr.ts reads the picture) and
+ * Rahat keeps the UPI ID, the name and any merchant code. Null when the
+ * text is not a `upi://pay` link with a UPI ID: a bank's BharatQR code in
+ * another format, say, whose fields Accounts then types. A merchant code of
+ * 0000 is no merchant code, as fees_set_pay_ways() keeps it.
+ */
+export function upiPayeeFrom(text: string): UpiPayee | null {
+  const match = /^upi:\/\/pay\?(.*)$/i.exec(text.trim());
+  if (!match) return null;
+  const params = new URLSearchParams(match[1]);
+  const upiId = (params.get("pa") ?? "").trim().toLowerCase();
+  if (!/^[a-z0-9._-]{2,256}@[a-z0-9.-]{2,64}$/.test(upiId)) return null;
+  const name = (params.get("pn") ?? "").replace(/\s+/g, " ").trim();
+  const code = (params.get("mc") ?? "").trim();
+  return { upiId, name, merchantCode: /^\d{4}$/.test(code) && code !== "0000" ? code : null };
+}
