@@ -52,6 +52,9 @@ export default async function SectionFeesPage({ params }: { params: Promise<{ sc
                   {words.soFar}
                 </th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">
+                  {words.paidSoFar}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">
                   {words.session}
                 </th>
               </tr>
@@ -67,6 +70,7 @@ export default async function SectionFeesPage({ params }: { params: Promise<{ sc
                   </th>
                   <td className="px-4 py-3 text-right tabular-nums text-text">{formatRupees(c.totals.thisMonth)}</td>
                   <td className="px-4 py-3 text-right tabular-nums text-text">{formatRupees(c.totals.soFar)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-text">{formatRupees(c.totals.paidSoFar)}</td>
                   <td className="px-4 py-3 text-right tabular-nums text-text">{formatRupees(c.totals.session)}</td>
                 </tr>
               ))}

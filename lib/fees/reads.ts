@@ -18,7 +18,8 @@ import { cache } from "react";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { sectionLabel } from "@/lib/school/labels";
-import { addTotals, totalsByChild, type ChildMonth, type ChildTotals } from "./totals";
+import { addTotals, totalsByChild, type ChildTotals } from "./totals";
+import type { SchoolMonth } from "./not-paid";
 
 /** Whether this person keeps fees at this school, as the database answers it. */
 export async function keepsFeesAt(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<boolean> {
@@ -118,7 +119,7 @@ export async function readFeePlan(actor: Pick<StaffActor, "supabase" | "schoolId
 // ─── The Fees page by Class, a Section's children, one child ────────────────
 
 /** Every row of a read, page by page until an empty page (a short page proves nothing; lib/register.ts). */
-async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+export async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += 1000) {
     const got = readData(await page(from, from + 999)) ?? [];
@@ -136,8 +137,8 @@ const sectionName = (s: SectionNames) =>
 export type FeeSection = { id: string; label: string; children: number; totals: ChildTotals };
 export type FeeClass = { id: string; name: string; sections: FeeSection[]; totals: ChildTotals };
 
-/** What every child of the school owes, month by month, as the database works it out (fee_school_months()). */
-async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string): Promise<ChildMonth[]> {
+/** What every child of the school owes, month by month, what stands paid and what waits, as the database works it out (fee_school_months()). */
+export async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, sessionId: string): Promise<SchoolMonth[]> {
   // One row a child, a month and a due day: a school's session runs to many
   // thousand, past the 1,000 one request returns, so read it page by page in
   // an order that leaves no two rows tied, or a page could repeat or skip one.
@@ -149,7 +150,14 @@ async function schoolMonths(actor: Pick<StaffActor, "supabase" | "schoolId">, se
       .order("due_on", { ascending: true })
       .range(from, to),
   );
-  return rows.map((r) => ({ student_id: r.student_id, month: r.month, due: Number(r.due) }));
+  return rows.map((r) => ({
+    student_id: r.student_id,
+    month: r.month,
+    due: Number(r.due),
+    due_on: r.due_on,
+    paid: Number(r.paid),
+    waiting: Number(r.waiting),
+  }));
 }
 
 /**
@@ -193,7 +201,7 @@ export async function readFeesByClass(actor: Pick<StaffActor, "supabase" | "scho
     const { id, name } = s.class_levels!;
     let row = classes.at(-1);
     if (!row || row.id !== id) {
-      row = { id, name, sections: [], totals: { thisMonth: 0, soFar: 0, session: 0 } };
+      row = { id, name, sections: [], totals: { thisMonth: 0, soFar: 0, session: 0, paidSoFar: 0 } };
       classes.push(row);
     }
     const children = [...(bySection.get(s.id) ?? [])];
@@ -234,7 +242,7 @@ export async function readSectionFees(
     schoolMonths(actor, sessionId),
   ]);
   const totals = totalsByChild(months, today);
-  const none: ChildTotals = { thisMonth: 0, soFar: 0, session: 0 };
+  const none: ChildTotals = { thisMonth: 0, soFar: 0, session: 0, paidSoFar: 0 };
   const children = rows
     .map((r) => ({ id: r.students.id, name: r.students.full_name, admissionNo: r.students.admission_no, rollNo: r.roll_no, totals: totals.get(r.students.id) ?? none }))
     .sort((a, b) => (a.rollNo ?? "").localeCompare(b.rollNo ?? "", "en", { numeric: true }) || a.name.localeCompare(b.name));

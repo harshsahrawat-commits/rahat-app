@@ -4,7 +4,6 @@
 // child's details and health right. What each expects comes from
 // decisions already recorded, never from what the code happens to do.
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, step, test, walks } from "./kit";
-import { testLimit } from "../lib/test-time";
 
 /** 8-A, the Section whose families must not get 4-A's notice (supabase/seed.sql). */
 const SECTION_8A = "de000000-0000-4000-8000-000000000a81";
@@ -135,7 +134,7 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
   });
 });
 
-test("20. A family keeps a child's health right: Pooja adds Aarav's inhaler to his regular medicines, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
+test("21. A family keeps a child's health right: Pooja adds Aarav's inhaler to his regular medicines, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
   // His medicines, not his allergies: journey 16 reads Aarav's allergies in the emergency box as the sample school has them.
   const medicines = "Inhaler before games";
@@ -145,11 +144,6 @@ test("20. A family keeps a child's health right: Pooja adds Aarav's inhaler to h
   const details = pooja.getByRole("region", { name: "Details" });
   await step("Step 1: Pooja changes Aarav's medicines under Health on his page", async () => {
     await pooja.goto("/parent");
-    // TEMPORARY diagnosis of #1518's journey 20 failure: print what the page shows. Removed before merge.
-    await details.getByRole("group", { name: "Address" }).waitFor().catch(() => undefined);
-    console.log("DIAG url", pooja.url());
-    console.log("DIAG details", JSON.stringify(await details.innerText().catch((e) => String(e))));
-    console.log("DIAG health", JSON.stringify(await pooja.locator('[aria-labelledby="health-medicines-label"]').evaluateAll((els) => els.map((e) => e.outerHTML))));
     await details.getByRole("group", { name: "Medicines" }).getByRole("button", { name: "Change" }).click();
     await details.getByRole("textbox", { name: "Medicines" }).fill(medicines);
     await details.getByRole("button", { name: "Save", exact: true }).click();
@@ -185,24 +179,4 @@ test("20. A family keeps a child's health right: Pooja adds Aarav's inhaler to h
     const notes = health.getByRole("list", { name: "Dated notes" }).getByRole("listitem").filter({ hasText: note });
     await expect(notes.first()).toContainText(PEOPLE.tarun.name);
   });
-});
-
-// TEMPORARY reproduction of #1524 on the tree that failed (4ddc4cd). Removed before merge.
-test("99. DIAG Pooja opens /parent twelve times after signing in", async ({ cast }) => {
-  test.setTimeout(testLimit(900_000));
-  let stuck = 0;
-  for (let i = 0; i < 12; i++) {
-    const p = await cast.as("pooja");
-    const landed = p.url();
-    if (i % 2 === 1) await p.waitForURL(/\/parent\/children\//, { timeout: 15_000 }).catch(() => undefined);
-    await p.goto("/parent");
-    const ok = await p.waitForURL(/\/parent\/children\//, { timeout: 15_000 }).then(() => true, () => false);
-    console.log("DIAG loop", i, i % 2 ? "settled-first" : "straight", "landed", landed, ok ? "moved" : "STUCK", p.url());
-    if (!ok) {
-      stuck++;
-      console.log("DIAG stuck body", JSON.stringify(await p.locator("body").ariaSnapshot().catch((e) => String(e))));
-    }
-    await p.context().close();
-  }
-  console.log("DIAG stuck total", stuck);
 });
