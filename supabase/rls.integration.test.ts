@@ -55031,6 +55031,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a Reference book stays in the library also when the list has its title a second time, once with an author and once with none", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(7);
+        await add([
+          { accession_no: "R-8", title: "Oxford Dictionary", author: "Oxford", reference: true }, { accession_no: "3003", title: "Oxford Dictionary" },
+          { accession_no: "R-9", title: "Atlas", reference: true }, { accession_no: "3004", title: "Atlas", author: "Collins" },
+        ]);
+        expect(await giveNewHint("Oxford Dictionary", "Oxford", null, { child: s.stuPriB }, due)).toBe("library_reference");
+        expect(await giveNewHint("Atlas", null, null, { child: s.stuPriB }, due)).toBe("library_reference");
+        // The other book of each title is given as before.
+        await giveNew("Oxford Dictionary", null, null, { child: s.stuPriB }, due);
+        await giveNew("Atlas", "Collins", null, { child: s.stuPriB }, due);
+        // Typed with no author, when both writers' books of that name stay in the library.
+        await add([
+          { accession_no: "R-10", title: "World History", author: "Arjun Dev", reference: true }, { accession_no: "R-11", title: "World History", author: "Bipan Chandra", reference: true },
+        ]);
+        expect(await giveNewHint("World History", null, null, { child: s.stuPriB }, due)).toBe("library_reference");
+      });
+    });
+
     it("a copy Mrs Joshi marked Reference stays Reference when a sheet that says nothing about it gives it its number", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
@@ -55146,6 +55168,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a copy with no author stays as it is, and is not the one given, when a new author is typed and the list has that title by someone else too", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(7);
+        await add([{ accession_no: "6001", title: "Grammar" }, { accession_no: "6002", title: "Grammar", author: "Martin" }]);
+        await giveNew("Grammar", "Wren", null, { child: s.stuPriA }, due);
+        expect((await copiesOf("Grammar")).map((c) => `${c.author} ${c.accession_no}`).sort()).toEqual(["Martin 6002", "Wren null", "null 6001"]);
+        const given = await giveNew("Algebra", null, null, { child: s.stuPriA }, due);
+        await client.query("select library_return($1)", [given.loan_id]);
+        await add([{ accession_no: "5001", title: "Algebra", author: "Hall" }, { accession_no: "5002", title: "Algebra", author: "Knight" }]);
+        await giveNew("Algebra", "Ross", null, { child: s.stuPriB }, due);
+        expect((await copiesOf("Algebra")).map((c) => c.author).sort()).toEqual(["Hall", "Knight", "Ross", null]);
+        // The same with a new number typed, also when the other author's copy was lost.
+        const again = await giveNew("Poems", null, null, { child: s.stuPriB }, due);
+        await client.query("select library_return($1)", [again.loan_id]);
+        await as(null);
+        await client.query("with b as (insert into library_books (school_id, title, author) values ($1, 'Poems', 'Tagore') returning id) insert into library_copies (school_id, book_id, standing) select $1, id, 'lost' from b", [S1]);
+        await as(LIBN);
+        await giveNew("Poems", "Naidu", "7001", { child: s.stuPriB }, due);
+        const poems = (await copiesOf("Poems")).map((c) => `${c.author} ${c.accession_no}`).sort();
+        expect(poems).toEqual(["Naidu 7001", "Tagore null", "null null"]);
+      });
+    });
+
     it("a number goes on the copy that has none only when it can be no other: each case, from the sheet and typed when the book is given", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
@@ -55198,6 +55245,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ["typed: the author the list lacks", [{}], W, true],
           ["typed: another author's numbered copy", [{ author: W }, { author: M, no: "9" }], W, true],
           ["typed: no author in the list, another author's numbered copy", [{}, { author: M, no: "9" }], W, false],
+          ["typed: a numbered copy with no author", [{ author: W }, { no: "9" }], W, false],
+          ["typed: no author, another author's numbered copy", [{}, { author: M, no: "9" }], null, false],
           ["typed: a second copy that was lost", [{ author: W }, { author: W, lost: true }], W, true],
           ["typed: a second copy with no number", [{ author: W }, { author: W }], W, false],
           ["typed: a numbered copy", [{ author: W }, { author: W, no: "9" }], W, false],

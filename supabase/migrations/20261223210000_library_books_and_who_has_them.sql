@@ -708,7 +708,7 @@ declare
   v_author text := public.library_words(p_author);
   v_no text := public.library_words(p_accession_no);
   v_on date := coalesce(p_on, (now() at time zone 'Asia/Kolkata')::date);
-  v_listed text := v_author;
+  v_listed text;
   v_book uuid;
   v_copy uuid;
 begin
@@ -721,6 +721,17 @@ begin
 
   -- The lock library_add_books() takes, so a book is never added twice.
   perform pg_advisory_xact_lock(hashtextextended('library.books:' || p_school::text, 0));
+
+  -- The author as the list has it: the title's one book, with an author
+  -- missing on either side; else as typed here. With books by more than one
+  -- it can be none of the others for sure.
+  select min(b.author) into v_listed
+    from public.library_books b
+   where b.school_id = p_school and lower(b.title) = lower(v_title)
+  having count(distinct lower(coalesce(b.author, ''))) = 1 and bool_and(b.author is null or v_author is null);
+  if not found then
+    v_listed := v_author;
+  end if;
 
   if v_no is not null then
     -- The number written in the book and its title name the copy; its author
@@ -741,7 +752,7 @@ begin
         from public.library_copies c
         join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
        where c.school_id = p_school and c.accession_no is null and c.standing = 'shelf'
-         and lower(b.title) = lower(v_title) and (b.author is null or v_author is null or lower(b.author) = lower(v_author))
+         and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_listed, ''))
          and not exists (
            select 1 from public.library_loans l
             where l.copy_id = c.id and (l.ended_on is null or l.ended_on > v_on))
@@ -751,22 +762,9 @@ begin
              join public.library_copies o on o.book_id = ob.id and o.school_id = ob.school_id
             where ob.school_id = p_school and lower(ob.title) = lower(b.title) and o.id <> c.id
               and (o.accession_no is not null or o.standing = 'shelf')
-              and (ob.author is null or b.author is null or v_author is null or lower(ob.author) = lower(b.author)));
+              and (ob.author is null or b.author is null or lower(ob.author) = lower(b.author)));
       update public.library_copies set accession_no = v_no where id = v_copy;
     end if;
-  end if;
-
-  -- The author as the list has it: as typed here when a book has it so, or
-  -- the one other book of the title it can be, with an author missing on
-  -- either side. Where none can be, or more than one, it is a book of its own.
-  if not exists (
-    select 1 from public.library_books b
-     where b.school_id = p_school and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''))
-  ) then
-    select min(b.author) into v_listed
-      from public.library_books b
-     where b.school_id = p_school and lower(b.title) = lower(v_title) and (b.author is null or v_author is null)
-    having count(distinct lower(coalesce(b.author, ''))) = 1;
   end if;
 
   if v_no is null then
@@ -780,10 +778,11 @@ begin
           where l.copy_id = c.id and (l.ended_on is null or l.ended_on > v_on))
      order by c.created_at, c.id
      limit 1;
-    -- A book whose every copy left is a Reference one stays in the library,
-    -- also when its author is missing here or in the list.
+    -- A book whose every copy left is a Reference one stays in the library:
+    -- the one it is in the list, or all it can be with an author missing.
     if v_copy is null and (
       select bool_and(c.reference_only)
+          or bool_and(c.reference_only) filter (where lower(coalesce(b.author, '')) = lower(coalesce(v_listed, '')))
         from public.library_copies c
         join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
        where c.school_id = p_school and c.standing = 'shelf'
