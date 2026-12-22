@@ -368,8 +368,7 @@ returns table (
   student_id uuid,
   student_name text,
   admission_no text,
-  class_name text,
-  section_name text,
+  section text,
   last_day date,
   due_on date,
   -- 'waiting' for the admin, 'confirmed' or 'kept'.
@@ -397,7 +396,7 @@ language sql stable security definer set search_path = '' as $$
            public.child_details_due_on(p_school, o.student_id) as due_on
     from old_enough o
   )
-  select st.id, st.full_name, st.admission_no, place.class_name, place.section_name,
+  select st.id, st.full_name, st.admission_no, place.section,
          due.last_day, due.due_on, now_is.status,
          greatest(due.due_on, coalesce(asked.asked_on, p_day) + 30),
          case when d.decision = 'keep' or now_is.status = 'confirmed' then d.decided_by_name end,
@@ -416,7 +415,7 @@ language sql stable security definer set search_path = '' as $$
   left join public.leaver_details_asked asked on asked.student_id = st.id and asked.school_id = p_school
   left join lateral (
     -- The last Section he was in.
-    select l.name as class_name, sec.name as section_name
+    select public.section_label(l.name, l.short_name, sec.name) as section
     from public.enrollments e
     join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
     join public.class_levels l on l.id = sec.class_level_id and l.school_id = sec.school_id
@@ -613,8 +612,7 @@ returns table (
   student_id uuid,
   student_name text,
   admission_no text,
-  class_name text,
-  section_name text,
+  section text,
   last_day date,
   due_on date,
   status text,
@@ -626,7 +624,7 @@ returns table (
   goes jsonb
 )
 language sql stable security definer set search_path = '' as $$
-  select l.student_id, l.student_name, l.admission_no, l.class_name, l.section_name, l.last_day, l.due_on, l.status,
+  select l.student_id, l.student_name, l.admission_no, l.section, l.last_day, l.due_on, l.status,
          l.late_from, l.decided_by_name, l.decided_at, l.keep_reason, l.ask_again_on,
          public.leaver_details_counts(p_school, l.student_id)
   from public.leaver_details_on(p_school, (now() at time zone 'Asia/Kolkata')::date) l

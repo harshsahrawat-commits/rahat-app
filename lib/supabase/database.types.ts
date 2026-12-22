@@ -16497,7 +16497,6 @@ export type Database = {
         Returns: {
           admission_no: string | null
           ask_again_on: string | null
-          class_name: string | null
           decided_at: string | null
           decided_by_name: string | null
           due_on: string
@@ -16505,7 +16504,7 @@ export type Database = {
           keep_reason: string | null
           last_day: string
           late_from: string
-          section_name: string | null
+          section: string | null
           status: string
           student_id: string
           student_name: string
@@ -16529,14 +16528,13 @@ export type Database = {
         Returns: {
           admission_no: string | null
           ask_again_on: string | null
-          class_name: string | null
           decided_at: string | null
           decided_by_name: string | null
           due_on: string
           keep_reason: string | null
           last_day: string
           late_from: string
-          section_name: string | null
+          section: string | null
           status: string
           student_id: string
           student_name: string

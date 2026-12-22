@@ -58847,8 +58847,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       student_id: string;
       student_name: string;
       admission_no: string | null;
-      class_name: string | null;
-      section_name: string | null;
+      section: string | null;
       last_day: string;
       due_on: string;
       status: string;
@@ -58859,7 +58858,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       goes: { health: number; staff_notes: number; messages: number; attendance_days: number };
     };
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
-    const LIST = `student_id, student_name, admission_no, class_name, section_name, last_day::text, due_on::text, status, late_from::text,
+    const LIST = `student_id, student_name, admission_no, section, last_day::text, due_on::text, status, late_from::text,
                   decided_by_name, keep_reason, ask_again_on::text`;
     const rowOf = async <T extends QueryResultRow>(sql: string, params: unknown[] = []) => one(await client.query<T>(sql, params));
     /**
@@ -58976,10 +58975,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             student_id: s.stuPriA,
             student_name: "Aarav Mehta",
             admission_no: (await rowOf<{ a: string | null }>("select admission_no as a from students where id = $1", [s.stuPriA])).a,
-            ...(await rowOf<{ class_name: string; section_name: string }>(
-              "select l.name as class_name, x.name as section_name from sections x join class_levels l on l.id = x.class_level_id where x.id = $1",
-              [s.secPriA],
-            )),
+            // As every other screen writes it (section_label()).
+            section: "3-A",
             last_day: "2027-03-31",
             due_on: "2028-03-31",
             status: "waiting",
