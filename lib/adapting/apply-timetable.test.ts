@@ -148,12 +148,46 @@ describe("the bell times, which a timetable sheet does not have", () => {
     const inWeek = ["Monday, Period 1, 8-A: English, Meena Rao", "Monday, Activity 1, 8-B: English, Meena Rao"];
     expect(week(add(sheets, SCHOOL, bell))).toEqual(inWeek);
     const [one, activity] = [{ id: "p1", name: "Period 1", startsAt: "08:00", endsAt: "08:40" }, { id: "a1", name: "Activity 1", startsAt: "08:40", endsAt: "09:20" }];
-    for (const periods of [[one], [one, activity]]) {
+    for (const periods of [[one], [activity], [one, activity]]) {
       const held = { ...SCHOOL, periods };
       const w = add(sheets, held, bell);
       expect(week(w, held)).toEqual(inWeek);
       expect(w.periods).toHaveLength(2 - periods.length);
     }
+    // The same while Activity 1 has no teacher yet.
+    const vacant = add([sheet([["Monday", "1", "8-A", "English", "Meena Rao", ""], ["Monday", "Activity 1", "8-B", "English", "", ""]])], { ...SCHOOL, periods: [activity] }, bell);
+    expect(week(vacant)).toEqual(inWeek.slice(0, 1));
+    // The school has both, so nobody needs to write when they ring.
+    const held = { ...SCHOOL, periods: [one, activity] };
+    expect(week(add(sheets, held, []), held)).toEqual(inWeek);
+  });
+
+  it("takes the sheet's 1 as the school's Lesson 1, the one period with that number, and as Period 1 where the school has a Lesson 1 too", () => {
+    const [lesson, one] = [{ id: "l1", name: "Lesson 1", startsAt: "08:00", endsAt: "08:40" }, { id: "p1", name: "Period 1", startsAt: "08:40", endsAt: "09:20" }];
+    for (const [periods, name] of [[[lesson], "Lesson 1"], [[lesson, one], "Period 1"]] as const) {
+      const held = { ...SCHOOL, periods };
+      expect(week(add([sheet([["Monday", "1", "8-A", "English", "Meena Rao", ""]])], held, []), held)).toEqual([`Monday, ${name}, 8-A: English, Meena Rao`]);
+    }
+  });
+
+  it("tells the school's P1, the juniors' first period, from its Period 1, and asks when a bare 1 rings", () => {
+    const held = { ...SCHOOL, periods: [{ id: "j", name: "P1", startsAt: "08:00:00", endsAt: "08:40:00" }, { id: "s", name: "Period 1", startsAt: "10:00:00", endsAt: "10:40:00" }] };
+    const of = (period: string) => [sheet([["Monday", period, "8-A", "English", "Meena Rao", ""]])];
+    for (const period of ["P1", "Period 1"]) expect(week(add(of(period), held, []), held)).toEqual([`Monday, ${period}, 8-A: English, Meena Rao`]);
+    expect(refused(of("1"), { held, bell: [] })).toBe(TIMETABLE_WORDS.bellNeeded(["1"]));
+    for (const bell of [{ period: "1", starts: "08:00", ends: "08:40" }, { period: "P1", starts: "08:00", ends: "08:45" }]) expect(week(add(of("1"), held, [bell]), held)).toEqual(["Monday, P1, 8-A: English, Meena Rao"]);
+  });
+
+  it("asks when 1 rings where the sheets write both 1 and Lesson 1, and takes them as one period when 1 rings with Lesson 1", () => {
+    const held = { ...SCHOOL, periods: [{ id: "l1", name: "Lesson 1", startsAt: "08:00:00", endsAt: "08:40:00" }] };
+    const sheets = [sheet([["Monday", "1", "8-A", "English", "Meena Rao", ""], ["Monday", "Lesson 1", "8-A", "Hindi", "Sara Khan", ""], ["Tuesday", "1", "8-A", "Maths", "Ravi Verma", ""], ["Tuesday", "Lesson 1", "8-B", "Maths", "Dev Anand", ""]])];
+    expect(refused(sheets, { held, bell: [] })).toBe(TIMETABLE_WORDS.bellNeeded(["1"]));
+    const w = add(sheets, held, [{ period: "1", starts: "08:00", ends: "08:40" }]);
+    expect(week(w, held)).toEqual(["Tuesday, Lesson 1, 8-A: Maths, Ravi Verma", "Tuesday, Lesson 1, 8-B: Maths, Dev Anand"]);
+    expect(told(w)).toEqual([TIMETABLE_WORDS.atOnce(["English in 8-A (1 row)", "Hindi in 8-A (1 row)"])]);
+    // A 1 that only begins or ends with Lesson 1 is another period, and two cannot ring at once.
+    expect(refused(sheets, { held, bell: [{ period: "1", starts: "08:00", ends: "08:30" }] })).toBe(TIMETABLE_WORDS.bellOverlaps("1", "Lesson 1"));
+    expect(refused(sheets, { held, bell: [{ period: "1", starts: "08:10", ends: "08:40" }] })).toBe(TIMETABLE_WORDS.bellOverlaps("1", "Lesson 1"));
   });
 
   it("needs none where the school has every period already", () => {
@@ -299,8 +333,10 @@ describe("the lessons left for the school to set, named and never guessed", () =
         { id: "g-s", label: "Sanskrit", sectionIds: ["8-A", "8-B"], teacherIds: [], whole: false },
       ],
     };
-    // Hindi's group is all it needs: the same where the school has still to make Sanskrit's.
-    for (const school of [held, { ...held, groups: held.groups.slice(0, 1) }]) {
+    // Hindi's group is all it needs: the same where the school has still to make Sanskrit's, and where 8-A has its own English.
+    const ofEnglish = { id: "g-e", label: "English", sectionIds: ["8-A"], teacherIds: [], whole: true };
+    for (const groups of [held.groups, held.groups.slice(0, 1), [...held.groups, ofEnglish]]) {
+      const school = { ...held, groups };
       const w = add([sheet(["8-A", "8-B"].flatMap((s) => [["Monday", "1", s, "Hindi", "Sara Khan", ""], ["Monday", "1", s, "Sanskrit", VACANT, ""]]))], school);
       expect(week(w, school)).toEqual(["Monday, Period 1, 8-A and 8-B: Hindi, Sara Khan"]);
     }
@@ -402,5 +438,17 @@ describe("the lessons left for the school to set, named and never guessed", () =
   it("leaves out the school's Hindi for 8-A and 8-B when 8-B has English at the same time and its Hindi row has no teacher", () => {
     const w = add([sheet([["Monday", "1", "8-A", "Hindi", "Sara Khan", ""], ["Monday", "1", "8-B", "Hindi", VACANT, ""], ["Monday", "1", "8-B", "English", "Meena Rao", ""]])], hindi);
     expect(w.lessons).toEqual([]);
+  });
+
+  it.each(["Meena Rao", VACANT])("leaves out the school's Hindi for 8-A and 8-B where 8-A has its own English at the same time, with %j as its teacher", (teacherOfEnglish) => {
+    const held: TimetableHeld = {
+      ...hindi,
+      subjects: [...hindi.subjects, { id: "e", name: "English", archived: false }],
+      classSubjects: [...hindi.classSubjects, { classId: "Class VIII", subjectId: "e" }],
+      groups: [...hindi.groups, { id: "g-e", label: "English", sectionIds: ["8-A"], teacherIds: [], whole: true }],
+    };
+    const w = add([sheet([["Monday", "1", "8-A", "Hindi", "Sara Khan", ""], ["Monday", "1", "8-B", "Hindi", "Sara Khan", ""], ["Monday", "1", "8-A", "English", teacherOfEnglish, ""]])], held);
+    expect(w.lessons).toEqual([]);
+    expect(told(w)[0]).toContain("Hindi in 8-A and 8-B (2 rows)");
   });
 });

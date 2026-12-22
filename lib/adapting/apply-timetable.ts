@@ -192,17 +192,26 @@ export function timetableToAdd(given: Sheets, bell: unknown, held: TimetableHeld
   }
 
   const periodsOnSheet = new Map(sheets.flatMap((s) => s.proposal.periods.map((p) => [periodKey(p), p] as const)));
-  const times = bellTimes(bell, new Set([...periodsOnSheet.keys(), ...sheets.flatMap((s) => (s.proposal.leftOut ?? []).map((l) => periodKey(l.period ?? "")))]));
+  const allPeriods = new Set([...periodsOnSheet.keys(), ...sheets.flatMap((s) => (s.proposal.leftOut ?? []).map((l) => periodKey(l.period ?? "")))]);
+  const times = bellTimes(bell, allPeriods);
   if (typeof times === "string") return { ok: false, why: times };
 
-  // Each period by its whole name, the school's own or the bell times': "1" alone could be Period 1 or Activity 1.
-  const schoolPeriod = periodFinder(held.periods);
+  // Each period by its name, the sheet's or the bell times'; then as "1", "P1" and "Period 1" are one, where the school
+  // has one such period; and only then is a bare "1" the school's one period with that number, such as Lesson 1. A
+  // period the sheets name as well, such as Activity 1, is that only where the bell times ring the two together.
+  const inSchool = (key: string, onSheet: string, time: BellTime | undefined): TimetableHeld["periods"][number] | undefined => {
+    const called = (name: string) => held.periods.find((p) => nameKey(p.name) === nameKey(name));
+    const alike = held.periods.filter((p) => periodKey(p.name) === key);
+    const ringsWith = (p: { startsAt: string; endsAt: string }) => time !== undefined && shortTime(p.startsAt) === time.startsAt && shortTime(p.endsAt) === time.endsAt;
+    const byNumber = periodFinder(held.periods.filter((p) => !allPeriods.has(periodKey(p.name)) || ringsWith(p)));
+    return called(onSheet) ?? (time && called(time.name)) ?? (alike.length === 1 ? alike[0] : byNumber(onSheet));
+  };
   const newPeriods: WeekToAdd["periods"] = [];
   const periodName = new Map<string, string>();
   const untimed: string[] = [];
   for (const [key, onSheet] of periodsOnSheet) {
     const time = times.get(key);
-    const has = schoolPeriod(onSheet) ?? (time && schoolPeriod(time.name));
+    const has = inSchool(key, onSheet, time);
     if (!has && !time) untimed.push(onSheet);
     else periodName.set(key, (has ?? time)!.name);
     if (!has && time) newPeriods.push({ id: `new:period|${key}`, ...time });
@@ -284,6 +293,8 @@ export function timetableToAdd(given: Sheets, bell: unknown, held: TimetableHeld
     return { ok: false, why: [TIMETABLE_WORDS.rowsRefused, ...rowLines(named, several)].join("\n") };
   }
 
+  /** When a row is: its period, by the name it has in Rahat where the sheets write it two ways, and its day. */
+  const when = (day: number | null, period: string | null) => (day === null || period === null ? null : `${periodName.get(periodKey(period)) ?? periodKey(period)}|${day}`);
   // Every row that says a Section: those the matched lessons came from, and those the reading left out, which are no lesson.
   const groupById = new Map(groups().map((g) => [g.id, g] as const));
   const lessonsRead = reading.sheet;
@@ -293,11 +304,11 @@ export function timetableToAdd(given: Sheets, bell: unknown, held: TimetableHeld
     ...leftOut.map((l) => ({ ...l, row: null })),
   ].map(({ row, section, day, period, subject }) => {
     const subjectKey = subject === null ? null : nameKey(subject);
-    const time = day === null || period === null ? null : `${periodKey(period)}|${day}`;
+    const time = when(day, period);
     const ofSubject = (g: { label: string; sectionIds: readonly string[] }) => g.sectionIds.includes(section.id) && nameKey(g.label) === subjectKey;
     const lesson = row === null ? undefined : lessonAt.get(row);
     // A row with no lesson of its own is of the one its teaching group has then, such as the one another Section of the group gave.
-    const groupId = (lesson ?? lessonsRead.find((l) => time === `${periodKey(lineOf(l.row).lesson.period)}|${lineOf(l.row).lesson.day}` && ofSubject(groupById.get(l.groupId)!)))?.groupId;
+    const groupId = (lesson ?? lessonsRead.find((l) => time === when(lineOf(l.row).lesson.day, lineOf(l.row).lesson.period) && ofSubject(groupById.get(l.groupId)!)))?.groupId;
     return {
       row,
       lesson,
@@ -308,7 +319,8 @@ export function timetableToAdd(given: Sheets, bell: unknown, held: TimetableHeld
       /** The Class and subject a new teaching group is of, null where the school has the group. */
       newFor: subjectKey !== null && !held.groups.some(ofSubject) ? `${section.classId}|${subjectKey}` : null,
       sharedAs: groupId === undefined ? null : `${groupId}|${time}`,
-      whole: lesson ? groupById.get(lesson.groupId)!.whole : row !== null && taughtTogether.has(row),
+      /** A class of the whole Section; one the reading left out is that only where the school has it so. */
+      whole: lesson ? groupById.get(lesson.groupId)!.whole : row === null ? held.groups.some((g) => g.whole && ofSubject(g)) : taughtTogether.has(row),
     };
   });
   type Row = (typeof all)[number];
