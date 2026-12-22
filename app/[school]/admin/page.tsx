@@ -100,7 +100,7 @@ export default async function AdminOverview({
       .or(`valid_to.is.null,valid_to.gte.${waiting.today}`),
     // Departments (docs/departments.md): how many there are, and how many are switched on.
     supabase.from("departments").select("is_on").eq("school_id", found.id),
-    // Rahat's clock: when a run last started and when one last finished its work.
+    // Rahat's clock: when a run last started and when one last finished all its work.
     supabase.rpc("clock_last_run", { s: found.id }),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;

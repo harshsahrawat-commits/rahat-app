@@ -1,9 +1,9 @@
 // The admin's line about Rahat's clock on School set-up (should-have a13):
 // which state it shows for the times clock_last_run() answers. The clock runs
-// at seven minutes past every hour; three hours without a run, or without a
-// finished one, is the line between running and not (lib/school/clock-heartbeat.ts).
+// at seven minutes past every hour; three hours without a run is stopped, and
+// a day without a run that finished all its work is behind (lib/school/clock-heartbeat.ts).
 import { describe, expect, it } from "vitest";
-import { CLOCK_LATE_HOURS, clockLine, clockState, clockTimes } from "./clock-heartbeat";
+import { CLOCK_BEHIND_HOURS, CLOCK_LATE_HOURS, clockLine, clockState, clockTimes } from "./clock-heartbeat";
 
 // 22 December 2026, 3:30 pm in India.
 const NOW = new Date("2026-12-22T10:00:00Z");
@@ -11,8 +11,9 @@ const NOW = new Date("2026-12-22T10:00:00Z");
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 
 describe("Rahat's clock on the admin's School set-up page", () => {
-  it("waits three hours before saying anything is wrong, so one slow hour alarms nobody", () => {
+  it("waits three hours without a run before saying it stopped, so one slow hour alarms nobody", () => {
     expect(CLOCK_LATE_HOURS).toBe(3);
+    expect(clockState({ lastRunAt: ago(2 * 60 + 59), lastOkAt: ago(2 * 60 + 57) }, NOW).kind).toBe("running");
   });
 
   it("says Running when the clock ran at 3:07 pm and finished its work", () => {
@@ -21,20 +22,20 @@ describe("Rahat's clock on the admin's School set-up page", () => {
     expect(clockLine(state, NOW)).toBe("Running. Last ran today at 3:07 pm.");
   });
 
-  it("still says Running when the last run stopped part-way but one finished two hours ago", () => {
-    expect(clockState({ lastRunAt: ago(23), lastOkAt: ago(120) }, NOW).kind).toBe("running");
+  it("still says Running while a large school's nightly checks take several hours of runs, each leaving the rest for the next", () => {
+    // Runs from 12:07 am to 3:07 pm each stopped part-way; the last one to finish everything was at 11:09 pm.
+    expect(CLOCK_BEHIND_HOURS).toBe(24);
+    expect(clockState({ lastRunAt: ago(23), lastOkAt: ago(16 * 60 + 21) }, NOW).kind).toBe("running");
   });
 
-  it("says Behind when runs still start but none has finished its work in over three hours", () => {
-    const state = clockState({ lastRunAt: ago(23), lastOkAt: ago(4 * 60 + 23) }, NOW);
-    expect(state.kind).toBe("behind");
-    expect(clockLine(state, NOW)).toBe("Behind. It last ran today at 3:07 pm, but last finished its work today at 11:07 am.");
+  it("says Running on the clock's first hour, before any run has finished all its work", () => {
+    expect(clockState({ lastRunAt: ago(1), lastOkAt: null }, NOW).kind).toBe("running");
   });
 
-  it("says Behind when runs start but none has ever finished its work", () => {
-    const state = clockState({ lastRunAt: ago(23), lastOkAt: null }, NOW);
+  it("says Behind when runs still start but none has finished all its work in over a day", () => {
+    const state = clockState({ lastRunAt: ago(23), lastOkAt: "2026-12-21T05:37:00Z" }, NOW);
     expect(state.kind).toBe("behind");
-    expect(clockLine(state, NOW)).toBe("Behind. It last ran today at 3:07 pm, but no run has finished its work yet.");
+    expect(clockLine(state, NOW)).toBe("Behind. It last ran today at 3:07 pm, but last finished all its work yesterday at 11:07 am.");
   });
 
   it("says Stopped when no run has started for over three hours, with the day it last ran", () => {
