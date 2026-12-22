@@ -59,6 +59,7 @@ import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } fro
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
 import { moveDays } from "../lib/school/section-move";
+import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
@@ -11337,6 +11338,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const error = "select public.enter_admission_in_error($1, null) as r";
           expect(await hintFrom(error, [moved.student_id])).toBe("admission_error_has_history");
           expect(await hintFrom(error, [twice.student_id])).toBe("admission_error_has_history");
+          // The child's record offers "Admitted by mistake?" by the same history rule
+          // (placesHaveHistory, reading two places as the record does): never for these two.
+          const places = async (student: string) =>
+            (
+              await client.query<{ valid_from: string; valid_to: string | null }>(
+                "select valid_from::text, valid_to::text from enrollments where student_id = $1 order by valid_from limit 2",
+                [student],
+              )
+            ).rows;
+          expect(placesHaveHistory(await places(moved.student_id))).toBe(true);
+          expect(placesHaveHistory(await places(twice.student_id))).toBe(true);
+          expect(placesHaveHistory(await places(later.student_id))).toBe(false);
+          expect(placesHaveHistory(await places(unplaced.student_id))).toBe(false);
           expect(one(await client.query<{ r: Record<string, unknown> }>(error, [later.student_id])).r).toEqual({
             admission_id: later.admission_id,
             section_id: s.secPriA,
