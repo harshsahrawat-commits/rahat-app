@@ -71,7 +71,7 @@ function Days<T extends HomeworkItem>({ days, change, fileAt, wide = false }: { 
                       <ul aria-label={`Worksheets for ${item.title}`} className="flex flex-wrap gap-x-5">
                         {item.files.map((f) => (
                           <li key={f.id} className="min-w-0">
-                            <a href={fileAt(f.id)} target="_blank" rel="noreferrer" className={`${LINK} max-w-full break-all text-text decoration-muted/60`}>
+                            <a href={fileAt(f.id)} target="_blank" rel="noreferrer" className={`${LINK} max-w-full [overflow-wrap:anywhere] text-text decoration-muted/60`}>
                               {f.name}
                             </a>
                           </li>

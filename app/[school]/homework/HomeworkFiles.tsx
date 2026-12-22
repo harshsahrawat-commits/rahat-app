@@ -131,7 +131,9 @@ export default function HomeworkFiles({
         </label>
       )}
       {saved.some((s) => !files.some((f) => f.fileId === s)) ? <p className="mt-2 text-[15px] text-muted">{COPY.removedFile}</p> : null}
-      <FormMessage error={error} />
+      <div className={error ? "mt-2" : undefined}>
+        <FormMessage error={error} />
+      </div>
     </div>
   );
 }
