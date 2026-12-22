@@ -53747,8 +53747,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
         // One child has one stop for each journey; the two journeys may have a stop each.
         expect(await hintFrom(PLACE_MANY, step(move(s.stuPriA, four.stops[0]), move(s.stuPriA, four.stops[1], ["to_home"])))).toBe("bus_trip");
-        await client.query(PLACE_MANY, step(move(s.stuPriA, four.stops[0], ["to_school"]), move(s.stuPriA, seven.stops[0], ["to_home"])));
-        expect(await busesOn(s.stuPriA, day(5))).toEqual(["to_school Bus 4", "to_home Bus 7"]);
+        await client.query(PLACE_MANY, step(move(s.stuPriA, seven.stops[0], ["to_school"]), move(s.stuPriA, four.stops[0], ["to_home"]), move(s.stuPriB, seven.stops[0], ["to_home"])));
+        expect(await busesOn(s.stuPriA, day(5))).toEqual(["to_school Bus 7", "to_home Bus 4"]);
+        expect(await busesOn(s.stuPriB, day(5))).toEqual(["to_school Bus 4", "to_home Bus 7"]);
       });
     });
 
