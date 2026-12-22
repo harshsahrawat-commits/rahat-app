@@ -55164,13 +55164,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("set local session_replication_role = origin");
       }
 
-      it("Mr Arun (Accounts) sees Kabir's last day as his family told it, then as the office recorded it, and only the child and the day", async () => {
+      it("Mr Arun (Accounts) sees Kabir's last day as his family told it, then as the office recorded it, only the child and the day, and never a child of another school", async () => {
         await inTx(async (as) => {
           await feesOn();
           await onAccounts();
           await as(null);
           const toldDay = await dayFrom(30);
           const notice = await told(s.stuPriA, s.gdnS1, toldDay);
+          // A child at another school whose family told it the same is never Mr Arun's to see.
+          await asRecorded(
+            as,
+            `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, request_key)
+             values ($1, $2, $3::date, 'Moving to Pune', 'Another parent', gen_random_uuid())`,
+            [S2, s.stuS2, toldDay],
+          );
           expect(await leaversAs(as, FEEACC)).toEqual([{ student_id: s.stuPriA, last_day: toldDay }]);
           // Nothing but the child and the day: no reason, new school, teller or notice.
           expect(Object.keys(one(await client.query(LEAVERS, [S1])))).toEqual(["student_id", "last_day"]);
@@ -55184,7 +55191,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a notice the family took back, an admission entered in error, a child who came back and a child who left before this session are not listed", async () => {
+      it("a notice the family took back, an admission entered in error, a child who came back, a child who left before this session and a notice whose day passed before it are not listed", async () => {
         await inTx(async (as) => {
           await feesOn();
           await onAccounts();
@@ -55214,6 +55221,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             as,
             "insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason) values ($1, $2, '2025-06-01', '2026-03-20', 'Moving to Delhi')",
             [S1, dev],
+          );
+          // Meera's family told the school on 1 March 2026 that she would leave on 20 March, and nobody settled it.
+          const meera = await insStudent(S1, "Meera Rao");
+          await asRecorded(
+            as,
+            `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, told_at, request_key)
+             values ($1, $2, '2026-03-20', 'Moving to Delhi', 'Sunita Mehta', '2026-03-01', gen_random_uuid())`,
+            [S1, meera],
           );
           expect(await leaversAs(as, FEEACC)).toEqual([]);
           // A child who left this session is listed, so the list above is empty for the right reasons.
