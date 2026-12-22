@@ -40,6 +40,7 @@ import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import { seesFullHealth } from "../lib/school/health-readers";
 import {
   CLASS_WORDS,
+  DEFAULT_SETTINGS,
   SECTION_WORDS,
   SETTING_KEYS,
   isValidSettingValue,
@@ -50,7 +51,7 @@ import { familyPackage, transferClockState, type PackageRow } from "../lib/leavi
 import { speaksFor } from "../lib/parent/details";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
-import { daysOver } from "../lib/leaving/leaver-days";
+import { daysOver, familyReadsUntil } from "../lib/leaving/leaver-days";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
@@ -19366,6 +19367,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update school_settings set value = '90'::jsonb where school_id = $1 and key = 'family_leaver_access_days'", [S1]);
             expect(await windowOpen(), "90 put back").toBe(true);
             expect(await due(), "90 put back").toEqual([]);
+          }
+        });
+      }
+    });
+
+    it("Sunrise School chose 3 days for families today while Green Valley School chose none: Green Valley's family still reads their son 40 days after his last day, and their diary there is kept on the 96th day and goes on the 97th, not held by Sunrise's change (#1572 review)", async () => {
+      const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+      const dueAtGreenValley = async () =>
+        (
+          await asClock(async () =>
+            (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_family_leavers_due()")).rows,
+          )
+        ).filter((r) => r.school_id === S2);
+      for (const [daysAgo, open, goes] of [[40, true, false], [96, false, false], [97, false, true]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR2);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S2, randomUUID()]);
+          await as(null);
+          // Sunrise School (S1) changes its number today; Green Valley (S2) never chose one.
+          await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', '3'::jsonb)", [S1]);
+          await client.query(`update enrollments set valid_to = ${TODAY} - $2::integer, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuS2, daysAgo]);
+          await client.query(`update student_admissions set left_on = ${TODAY} - $2::integer, leaving_reason = 'Moving to Pune' where student_id = $1`, [s.stuS2, daysAgo]);
+          expect(
+            one(await client.query<{ open: boolean }>("select public.family_window_open($1, $2) as open", [S2, s.stuS2])).open,
+            `${daysAgo} days after`,
+          ).toBe(open);
+          if (!goes) {
+            expect(await dueAtGreenValley(), `${daysAgo} days after`).toEqual([]);
+          } else {
+            expect(await dueAtGreenValley(), `${daysAgo} days after`).toEqual([{ school_id: S2, owner_user_id: GPAR2, entries: 1 }]);
+            expect(one(await asClock(() => client.query<{ n: number }>("select memory_remove_family_leaver($1, $2) as n", [S2, GPAR2]))).n).toBe(1);
           }
         });
       }
@@ -49819,6 +49851,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(row).toEqual({ last_day: await dayIs(-30), reads_until: await dayIs(0), at_school: false });
         expect(await askTheOffice()).toBe("no error");
       });
+    });
+
+    it("the office's page tells the same last day of Aarav's family's Documents as the database: Sunrise's 30 days, a school that chose nothing (90) and one that keeps none, on the last day the family reads him and the day after (#1572 review)", async () => {
+      for (const [stored, daysAgo] of [[null, 90], [null, 91], ["30", 30], ["30", 31], ["0", 0], ["0", 1]] as const) {
+        await inTx(async (as) => {
+          if (stored !== null) await familiesKeep(as, stored);
+          await aaravLeft(as, daysAgo);
+          const lastDay = await dayIs(-daysAgo);
+          const today = await dayIs(0);
+          const days = stored === null ? DEFAULT_SETTINGS.familyLeaverAccessDays : Number(stored);
+          await as(null);
+          const open = one(await client.query<{ open: boolean }>("select public.family_window_open($1, $2) as open", [S1, s.stuPriA])).open;
+          const label = `${stored ?? "nothing chosen"}, ${daysAgo} days after`;
+          expect(daysOver(lastDay, days, today), label).toBe(!open);
+          await as(GPAR);
+          const rows = (
+            await client.query<{ reads_until: string }>("select reads_until::text from parent_children_display() where student_id = $1", [s.stuPriA])
+          ).rows;
+          expect(rows, label).toEqual(open ? [{ reads_until: familyReadsUntil(lastDay, days) }] : []);
+        });
+      }
     });
 
     it("Sunrise School keeps families 30 days: from Friday 15 January Aarav's parents no longer see him, his record, attendance or notices, nor write about him, though the 90 days of a school that chose nothing are not over (#1187)", async () => {
