@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-22 at e8baf77
+verified: 2026-12-22 at 4c28c1f
 ---
 # The user journeys
 
@@ -51,8 +51,9 @@ the product map (`walks()` in `journeys/kit.ts`).
 | 18 | Rahat stops telling families on its own: Priya (principal) finds Rahat to families On under Your school at a glance on her Home, turns it off, is asked first, and the tile says Off since today, by her, as the principal may switch direct sending off for the school (audit F-044, Harsh's answer (a) of 5 December 2026); Anita (admin) sees it Off on her Home and turns it back on, since it works both ways and the admin has it too (21 December 2026), and the tile says On again, by her | `journeys/principal.journey.ts` | Yes |
 | 19 | A family keeps a child's details right, and the office reads them: Pooja (parent; mother of Aarav in 4-A), who holds the family's only sign-in and so is not asked "Who is this?", changes the family's address under Details on Aarav's page and adds his Aadhaar, which she left blank at admission; each applies when she saves it, with nobody approving it, and Changes shows each with "Updated by Pooja Parent Test (mother)" and the day; the admission number, which the school keeps, has no Change (a change applies on save and the page keeps who changed what, Harsh, 23 September and 2 December 2026, audit F-004, F-007, F-008, F-010; the families-own-details plan, P2); then Omkar (office; admits children) opens Aarav's record and reads the address and Aadhaar under Personal details and Pooja's two changes under Changes by the family, with nothing there to change (the database refuses the office and the admin, audit F-001 c; P2b). "Who is this?" with two parents, a parent who signs in separately and the refusals are not walked, because the sample school has one parent per child; `app/api/parent/children/[studentId]/details/route.test.ts`, `lib/parent/details.test.ts` and `supabase/rls.integration.test.ts` cover them | `journeys/families.journey.ts` | Yes |
 | 20 | A family pays its fees by UPI: Anita sets the number prefix; Pooja (parent; mother of Aarav in 4-A) opens Fees, presses Pay for Aarav's fees due so far, sees the school's UPI QR, types her bank reference and presses I've paid; Arun (Accounts; keeps fees) finds it under To confirm and confirms it, and Rahat makes receipt DEV/FR/…; Arun's Fees not paid lists Kabir (4-A, nothing paid) but not Aarav, except on 1 April, when nothing has fallen due late; Priya (principal) sees only her Fees tile, what is paid of what has fallen due and how many families are late; Tarun (Class teacher of 4-A) cannot open Fees not paid (the fees plan's checks 6 and 9, Harsh, 21 December 2026). Not received, the bank transfer and Record payment at the counter are not walked; `supabase/rls.integration.test.ts` and `lib/fees/*.test.ts` cover them | `journeys/accounts.journey.ts` | Yes |
+| 21 | A family keeps a child's health right, and a teacher adds a dated note: Pooja (parent; mother of Aarav in 4-A) changes Aarav's regular medicines under Health on his page (medicines, because journey 16 reads his allergies as the sample school has them), and Changes shows it; Tarun (teacher; Class teacher of 4-A) then reads under For your information on his home page that Pooja changed Aarav's regular medicines, with the new medicines and "Your class", opens Aarav's page from that line, reads the new medicines under Health with no Change for him, and adds a dated note that shows under Dated notes with his name (the family keeps a child's standing health facts, with the medical room, Harsh, 5 December 2026, audit F-002 b, F-003; a health change is told to the child's Class teacher and the medical room, a name or date-of-birth change to the office, and a phone, address or email change to nobody, Harsh, 21 December 2026, the families-own-details plan, Q1 a; whoever reads a child's full health but the admin adds dated notes, and only the family and the medical room change the facts, reading 1 of that plan). The medical room's line, the office's and the people told nothing are not walked, because the sample school has no nurse; `supabase/rls.integration.test.ts` covers them | `journeys/families.journey.ts` | Yes |
 
-The 14 journeys of the plan are in place; journey 15 joined with the staff page and journey 16 with the child's page (14 December 2026), journey 17 with the staff handover package (22 December 2026, #1337), journey 18 with the principal's switch for Rahat's messages to families (22 December 2026), journey 19 with a family keeping its child's details (22 December 2026), and journey 20 with fees paid by UPI (22 December 2026).
+The 14 journeys of the plan are in place; journey 15 joined with the staff page and journey 16 with the child's page (14 December 2026), journey 17 with the staff handover package (22 December 2026, #1337), journey 18 with the principal's switch for Rahat's messages to families (22 December 2026), journey 19 with a family keeping its child's details (22 December 2026), journey 20 with fees paid by UPI (22 December 2026), and journey 21 with a family keeping its child's health (22 December 2026).
 
 Journeys that add people to the school (7, 11 and 17) live in
 `journeys/welcome.journey.ts`, which runs last: Playwright takes the files in
@@ -87,6 +88,15 @@ opening an address while that page is still working can make Chrome cancel
 it (`net::ERR_ABORTED`, #1359, journey 11's last step). If an address still
 fails to open, the error lists the requests still open and the page's last
 moves, so the cause is on the check's result.
+
+A family's pages are opened at a family's pace. Each family page reads the
+parent's children and waiting confirmations when it opens, and the server
+allows one sign-in 30 of each a minute; one opening of `/parent` makes up to
+six. Journeys 19 and 21 open Pooja's pages in the same minute, and three
+checks of #1518 failed when the server answered "Too many at once" and her
+home showed "Couldn't load" (#1524). So before a person opens an address, the
+kit waits while their last minute already holds 20 of either read, and says
+so in the check's log (`journeys/family-pace.ts`).
 
 A failed journey is never run again to look for a pass (`retries: 0` in
 `journeys/playwright.config.ts`, the owner's rule of 8 December 2026): one

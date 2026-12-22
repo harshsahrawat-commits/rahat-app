@@ -14818,6 +14818,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await compare(as, "archived")).toEqual([]);
           });
         });
+
+        it("The child's page offers Change on Kabir's health to exactly those whose change is saved: the medical room, and nobody else on the staff (review of #1518)", async () => {
+          // The page shows Change when codes_for_child holds health.manage and
+          // schools_i_record_health() holds the school; student_health_update
+          // decides whether the change is saved. Compared for each person.
+          await inTx(async (as) => {
+            await family();
+            const offered: string[] = [];
+            for (const uid of [TPRI, CT3, MED, ADM, OFF, TSEC, P1, CNS, GPAR]) {
+              await as(uid);
+              const codes = (await rowOf<{ c: string[] | null }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c ?? [];
+              const schools = (await client.query<{ s: string }>("select schools_i_record_health() as s")).rows.map((r) => r.s);
+              const page = codes.includes("health.manage") && schools.includes(S1);
+              const saved = (await client.query("update student_health set notes = 'Checked' where student_id = $1", [s.stuPriA])).rowCount === 1;
+              expect(saved, uid).toBe(page);
+              if (page) offered.push(uid);
+            }
+            expect(offered).toEqual([MED]);
+          });
+        });
       });
     });
 
