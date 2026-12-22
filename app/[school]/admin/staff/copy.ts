@@ -83,6 +83,8 @@ export function staffCopy(t: Terms) {
       removeConfirm: "Remove",
       removing: "Removing…",
       removed: (name: string) => `Removed ${name}.`,
+      // On the Staff list after a removal from the person's own page, whose name the list no longer has (#900).
+      removedSomeone: "Removed.",
       signOut: "Sign out",
       signOutAria: (name: string) => `Sign out ${name} from all their devices`,
       signOutQuestion: (name: string) =>

@@ -117,10 +117,13 @@ export default function StaffManager({
   kinds,
   designations,
   noticeRule,
+  said = null,
 }: {
   school: string;
   terms: Terms;
   noticeRule: NoticeRule;
+  /** What the list says on arrival: a removal from the person's own page whose sign-out failed (left.ts, #900). */
+  said?: string | null;
   /** Everyone on the staff, by name. */
   staff: StaffView[];
   /** Every kind, defaults first. */
@@ -130,7 +133,7 @@ export default function StaffManager({
 }) {
   const copy = staffCopy(terms);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [announce, setAnnounce] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState<string | null>(said);
 
   function left(message: string) {
     setAnnounce(message);
@@ -191,8 +194,8 @@ export function StaffRow({
   noticeRule: NoticeRule;
   /** In the list the name opens the person's page; on that page it does not. */
   linked?: boolean;
-  /** The person has left the list: say so and move the focus. */
-  onLeft: (message: string) => void;
+  /** The person has left the list: say so and move the focus. `note` is the removal's, when their sign-out failed (#900). */
+  onLeft: (message: string, note?: string) => void;
   /** Something changed and the row stays: say so in the list's status line. */
   onSaid: (message: string) => void;
 }) {
@@ -361,7 +364,7 @@ export function StaffRow({
             error={remove.error}
             onConfirm={() =>
               remove.run(() => removeStaffMember(school, person.id), {
-                onDone: (r) => onLeft(r.note ? `${copy.list.removed(person.name)} ${r.note}` : copy.list.removed(person.name)),
+                onDone: (r) => onLeft(r.note ? `${copy.list.removed(person.name)} ${r.note}` : copy.list.removed(person.name), r.note),
               })
             }
           />

@@ -15535,7 +15535,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:251",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -15549,13 +15549,9 @@
     },
     {
      "kind": "push",
-     "written": "/${school}/admin/staff/people",
-     "pattern": "/*/admin/staff/people",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:125",
-     "from": "screen",
-     "targets": [
-      "/[school]/admin/staff/people"
-     ]
+     "computed": "staffListAfterRemoval(school, note)",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:126",
+     "from": "screen"
     },
     {
      "kind": "link",
@@ -20699,7 +20695,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:248",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:251",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]",
@@ -21240,7 +21236,7 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/people/page.tsx:20",
+     "at": "app/[school]/admin/staff/people/page.tsx:28",
      "from": "screen"
     },
     {
