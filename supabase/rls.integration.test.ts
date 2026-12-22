@@ -49,6 +49,8 @@ import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
+import { dueByAsk } from "../lib/parent/confirmation";
+import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver } from "../lib/leaving/leaver-days";
@@ -15574,7 +15576,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("set local session_replication_role = replica");
             await client.query(`update academic_sessions set starts_on = ${TODAY} + 10 where school_id = $1`, [S1]);
             await client.query("set local session_replication_role = origin");
+            // The Students page works out whether a session has begun for itself, for "nothing due now" instead of
+            // "all confirmed" (sessionBegun()), and must agree with the database: due exactly from the first day.
+            const begunAsPage = async () => {
+              const row = await rowOf<{ first: string; today: string }>(
+                `select min(starts_on)::text as first, ${TODAY}::text as today from academic_sessions where school_id = $1`, [S1]);
+              return sessionBegun(row.first, row.today);
+            };
             await as(OFF);
+            expect(await begunAsPage()).toBe(false);
+            expect((await stateOf(s.stuPriB))[0].needed_since).toBeNull();
             expect(await waiting(S1)).toEqual([]);
             expect((await bySection(S1)).flatMap((r) => r.children)).toContain(s.stuPriA);
             await client.query("select ask_families_to_confirm($1::uuid[], null)", [[s.stuPriA]]);
@@ -15583,6 +15594,67 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await sessionStarts(0);
             await as(OFF);
             expect(await waiting(S1)).toContain(s.stuPriB);
+            expect(await begunAsPage()).toBe(true);
+            expect((await stateOf(s.stuPriB))[0].needed_since).not.toBeNull();
+          });
+        });
+
+        it("A confirmation due because the session began and one due because Mrs Gupta asked, with no reason given, are told apart by the family's page, so only her ask counts on the bell", async () => {
+          await inTx(async (as) => {
+            await family();
+            await as(null);
+            await sessionStarts(0);
+            const askedAsPage = async () => {
+              // The time as the page receives it: as JSON.
+              const row = await rowOf<{ since: string }>("select to_json(needed_since) #>> '{}' as since from child_details_confirmation($1)", [s.stuPriA]);
+              return dueByAsk({ neededSince: row.since, confirmedAt: null });
+            };
+            await as(GPAR);
+            expect(await askedAsPage()).toBe(false);
+            await as(OFF);
+            await client.query("select ask_families_to_confirm($1::uuid[], null)", [[s.stuPriA]]);
+            await as(GPAR);
+            expect(await askedAsPage()).toBe(true);
+          });
+        });
+
+        it("The record offers 'Ask family' exactly to whom the database lets ask: a teacher who admits children for Kabir's Class alone, for Kabir and not for a child of another Class, and nobody after his last day", async () => {
+          await inTx(async (as) => {
+            await family();
+            await as(null);
+            const place = (student: string) =>
+              rowOf<{ level: string }>("select sec.class_level_id as level from sections sec join enrollments e on e.section_id = sec.id where e.student_id = $1 and e.valid_to is null", [student]);
+            const level = (await place(s.stuPriA)).level;
+            expect((await place(s.stuSec)).level).not.toBe(level);
+            await client.query(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+               select $1, st.id, 'pupils.admit', true, 'classes', array[$3::uuid], ${TODAY} from staff st where st.user_id = $2 and st.school_id = $1`,
+              [S1, TSEC, level],
+            );
+            /** What the page offers from its own reads, beside what the database answers to the ask itself. */
+            const both = async (uid: string, student: string) => {
+              await as(uid);
+              const { codes, today } = await rowOf<{ codes: string[]; today: string }>(`select codes_for_child($1, $2) as codes, ${TODAY}::text as today`, [S1, student]);
+              const admission = (await client.query<{ left_on: string | null }>("select left_on::text from student_admissions where student_id = $1 order by admitted_on desc limit 1", [student])).rows[0];
+              const page = confirmationBox({ archived: false, leftOn: admission?.left_on ?? null, readsLastDay: true, placedToday: true, admits: codes.includes("pupils.admit"), today }).mayAsk;
+              await client.query("savepoint ask");
+              const refused = (await attempt("select ask_family_to_check($1, 'address', null)", [student]))?.code ?? null;
+              await client.query("rollback to savepoint ask");
+              return { page, database: refused === null };
+            };
+            const yes = { page: true, database: true };
+            const no = { page: false, database: false };
+            expect(await both(TSEC, s.stuPriA)).toEqual(yes);
+            expect(await both(TSEC, s.stuSec)).toEqual(no);
+            for (const uid of [OFF, ADM]) expect(await both(uid, s.stuSec), uid).toEqual(yes);
+            // His last day today, then yesterday.
+            for (const [days, answer] of [[0, yes], [1, no]] as const) {
+              await as(null);
+              await client.query("set local session_replication_role = replica");
+              await client.query(`update student_admissions set left_on = ${TODAY} - $2::int, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA, days]);
+              await client.query("set local session_replication_role = origin");
+              for (const uid of [TSEC, OFF, ADM]) expect(await both(uid, s.stuPriA), `${uid} ${days}`).toEqual(answer);
+            }
           });
         });
 
