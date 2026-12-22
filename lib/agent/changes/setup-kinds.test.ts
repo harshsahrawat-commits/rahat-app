@@ -172,7 +172,8 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     const fields = fieldsOf(changeKindChange, CHANGE);
     expect(fields.slice(0, 3).map((f) => f.key)).toEqual(["name", "description", "reach"]);
     expect(fields.filter((f) => f.kind === "check")).toHaveLength(KIND_CODES.length);
-    expect(fields.find((f) => f.key === `ticks.${KIND_CODES.indexOf("fees.manage")}.on`)?.label).toBe("Keep fee schedules, charges and payments (not in Rahat yet)");
+    // The fees tick opens the Fee plan (fees part 2) while payments are still to come (docs/fees.md).
+    expect(fields.find((f) => f.key === `ticks.${KIND_CODES.indexOf("fees.manage")}.on`)?.label).toBe("Keep fee schedules, charges and payments (payments are not in Rahat yet)");
 
     const draft = draftFrom(changeKindChange, CHANGE);
     const health = `ticks.${KIND_CODES.indexOf("health.see")}.on`;

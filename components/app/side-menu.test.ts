@@ -219,6 +219,16 @@ describe("what the staff menu holds", () => {
     expect(layouts[0]).toMatch(/looksAfterSalaries=\{looksAfterSalaries\}/);
   });
 
+  it("gives whoever keeps fees, and the admin, Fees after Salaries and before School set-up, as the database answers it (the owner, 21 December 2026)", () => {
+    expect(menu).toMatch(/\{keepsFees \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/fees`\}[^>]*label=\{MENU_COPY\.fees\}/);
+    expect(menu.indexOf("/fees`")).toBeGreaterThan(menu.indexOf("/salaries`"));
+    expect(menu.indexOf("/fees`")).toBeLessThan(menu.indexOf("/admin`"));
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_keep_fees"\)/);
+    expect(reach).toMatch(/const keepsFees = !keeping\.error && \(keeping\.data \?\? \[\]\)\.includes\(schoolId\);/);
+    expect(layouts[0]).toMatch(/keepsFees=\{keepsFees\}/);
+    expect(MENU_COPY.fees).toBe("Fees");
+  });
+
   it("gives everyone My pay at the foot, after My memory and before My details", () => {
     // Not behind a condition: the comment before it is stripped to {}.
     expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/pay`\}/);
@@ -264,6 +274,14 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/workspace`\}/);
     expect(menu.indexOf("/workspace`")).toBeGreaterThan(menu.indexOf("/calendar`"));
     expect(menu.indexOf("/workspace`")).toBeLessThan(menu.indexOf("/admissions`"));
+  });
+
+  it("gives everyone School rules, after Leave and before Admissions (audit F-045; Harsh's answer a, 8 December 2026)", () => {
+    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/rules`\} icon=\{ScrollText\}/);
+    expect(menu.indexOf("/rules`")).toBeGreaterThan(menu.indexOf("/leave`"));
+    expect(menu.indexOf("/rules`")).toBeLessThan(menu.indexOf("/admissions`"));
+    expect(MENU_COPY.rules).toBe("School rules");
+    expect(currentPlace("/dev-school/rules", "dev-school")).toBe("rules");
   });
 
   it("offers the parent side to someone who is both, and never to the admin", () => {
