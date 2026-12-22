@@ -22,7 +22,7 @@ drop function public.library_child_books(uuid, uuid);
 drop function public.library_borrower(uuid, uuid, uuid);
 drop function public.library_out(uuid);
 drop function public.library_mark_copy(uuid, text);
-drop function public.library_return(uuid);
+drop function public.library_return(uuid, date);
 drop function public.library_renew(uuid, date);
 drop function public.library_give_by_title(uuid, text, text, text, uuid, uuid, date, date);
 drop function public.library_issue(uuid, uuid, uuid, date, date);

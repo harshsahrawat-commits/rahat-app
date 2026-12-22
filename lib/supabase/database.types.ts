@@ -15831,7 +15831,7 @@ export type Database = {
         }[]
       }
       library_renew: { Args: { p_due?: string; p_loan: string }; Returns: string }
-      library_return: { Args: { p_loan: string }; Returns: undefined }
+      library_return: { Args: { p_loan: string; p_on?: string }; Returns: undefined }
       library_rule_for: {
         Args: { p_day: string; p_staff: string; p_student: string; s: string }
         Returns: {

@@ -47,7 +47,9 @@
 -- someone with a last day it is never later than that day. The loan keeps only
 -- the day set or given by the rule; the rest is worked out when it is read
 -- (library_loans_out()), so a holiday added, or a last day moved or cleared,
--- after the book was given needs no repair.
+-- after the book was given needs no repair. How many days late a book was is
+-- kept as it stood when the book was renewed or came back, and stays so: it is
+-- what the family was told and, later, what the late fee counts.
 --
 -- MONEY. None in this part: a school's late fee is a part of its own, built on
 -- the days a loan keeps. Rahat counts no price of a lost book.
@@ -343,13 +345,14 @@ revoke execute on function public.library_sheet_rows(jsonb) from public, anon, a
 -- "publisher", "isbn", "subject", "shelf", "reference"}, one for each copy.
 -- An accession number the library already has is left exactly as it is, so the
 -- same sheet can be given again. Copies of the same title, author and ISBN
--- join one book.
+-- join one book, and a copy given before its number was typed takes its number.
 create or replace function public.library_add_books(p_school uuid, p_rows jsonb)
 returns table (books_added integer, copies_added integer, copies_already integer)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   v_rows integer;
+  v_same record;
 begin
   if p_school is null or p_school not in (select public.schools_i_keep_library()) then
     raise exception 'not whoever keeps this library' using errcode = 'insufficient_privilege', hint = 'library_not_yours';
@@ -377,6 +380,39 @@ begin
   if (select count(distinct lower(g.accession_no)) from public.library_sheet_rows(p_rows) g) < v_rows then
     raise exception 'an accession number is given twice' using errcode = 'check_violation', hint = 'library_accession_twice';
   end if;
+
+  -- A copy given before its number was typed (library_give_by_title()) is the
+  -- sheet's copy when the title has one such copy and the sheet one new line
+  -- for it: it takes the number, and its book the words it lacks. With more of
+  -- either, which copy is which is not Rahat's to guess, so the sheet's are
+  -- added and the Library puts it right on Books.
+  for v_same in
+    select min(c.id::text)::uuid as copy_id, min(b.id::text)::uuid as book_id, f.accession_no, f.reference, f.publisher, f.isbn, f.subject, f.shelf
+      from (
+        select g.*, count(*) over (partition by lower(g.title), lower(coalesce(g.author, ''))) as lines
+          from public.library_sheet_rows(p_rows) g
+         where not exists (
+           select 1 from public.library_copies k where k.school_id = p_school and lower(k.accession_no) = lower(g.accession_no))
+      ) f
+      join public.library_books b on b.school_id = p_school
+       and lower(b.title) = lower(f.title) and lower(coalesce(b.author, '')) = lower(coalesce(f.author, ''))
+       and (b.isbn is null or f.isbn is null or lower(b.isbn) = lower(f.isbn))
+      join public.library_copies c on c.book_id = b.id and c.school_id = b.school_id and c.accession_no is null
+     where f.lines = 1
+     group by f.ord, f.accession_no, f.reference, f.publisher, f.isbn, f.subject, f.shelf
+    having count(*) = 1
+  loop
+    update public.library_copies set accession_no = v_same.accession_no, reference_only = v_same.reference where id = v_same.copy_id;
+    update public.library_books b
+       set publisher = coalesce(b.publisher, v_same.publisher), subject = coalesce(b.subject, v_same.subject), shelf = coalesce(b.shelf, v_same.shelf),
+           -- Unless the same title is there under that ISBN already.
+           isbn = case when b.isbn is null and not exists (
+             select 1 from public.library_books o
+              where o.school_id = b.school_id and o.id <> b.id and lower(o.title) = lower(b.title)
+                and lower(coalesce(o.author, '')) = lower(coalesce(b.author, '')) and lower(coalesce(o.isbn, '')) = lower(coalesce(v_same.isbn, ''))
+           ) then v_same.isbn else b.isbn end
+     where b.id = v_same.book_id;
+  end loop;
 
   return query
   with given as (
@@ -634,7 +670,8 @@ comment on function public.library_issue(uuid, uuid, uuid, date, date) is
 -- that is on another book is refused. Without one, a copy of the book that has
 -- no number and is on the shelf is given, so a book lent again and again stays
 -- one copy, or a new copy is added. Then library_issue() decides everything
--- else, and when it refuses nothing is added.
+-- else, and when it refuses nothing is added. A book whose every copy is a
+-- Reference one is refused without a number too.
 create or replace function public.library_give_by_title(
   p_school uuid, p_title text, p_author text, p_accession_no text, p_student uuid, p_staff uuid,
   p_on date default null, p_due date default null
@@ -661,18 +698,19 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('library.books:' || p_school::text, 0));
 
   if v_no is not null then
-    select c.id, b.id into v_copy, v_book
+    -- The number written in the book and its title name the copy; its author
+    -- may be written another way, or be missing on either side.
+    select c.id into v_copy
       from public.library_copies c
       join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
-     where c.school_id = p_school and lower(c.accession_no) = lower(v_no)
-       and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''));
+     where c.school_id = p_school and lower(c.accession_no) = lower(v_no) and lower(b.title) = lower(v_title);
     if v_copy is null and exists (
       select 1 from public.library_copies c where c.school_id = p_school and lower(c.accession_no) = lower(v_no)
     ) then
       raise exception 'this accession number is on another book' using errcode = 'check_violation', hint = 'library_number_taken';
     end if;
   else
-    select c.id, b.id into v_copy, v_book
+    select c.id into v_copy
       from public.library_copies c
       join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
      where c.school_id = p_school and c.accession_no is null and c.standing = 'shelf' and not c.reference_only
@@ -682,6 +720,16 @@ begin
           where l.copy_id = c.id and (l.ended_on is null or l.ended_on > v_on))
      order by c.created_at, c.id
      limit 1;
+    -- A book whose every copy left is a Reference one stays in the library.
+    if v_copy is null and (
+      select bool_and(c.reference_only)
+        from public.library_copies c
+        join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
+       where c.school_id = p_school and c.standing = 'shelf'
+         and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''))
+    ) then
+      raise exception 'every copy of this book stays in the library' using errcode = 'check_violation', hint = 'library_reference';
+    end if;
   end if;
 
   if v_copy is null then
@@ -710,7 +758,9 @@ comment on function public.library_give_by_title(uuid, text, text, text, uuid, u
 -- a rule there is no limit, and the day must be set. The days a late book was
 -- late so far stay on the loan. Refused once the borrower has left, and when it would give
 -- no extra day (pressed on the day the book was given, or after the school
--- shortened its days), so a renewal is never used up for nothing.
+-- shortened its days), so a renewal is never used up for nothing. A day
+-- sooner than the present one, set by hand, puts right a day set too far: it
+-- is never before today, and it is no renewal.
 create or replace function public.library_renew(p_loan uuid, p_due date default null)
 returns date
 language plpgsql security definer set search_path = '' as $$
@@ -737,6 +787,11 @@ begin
   if p_due < v_today or p_due > (v_today + interval '1 year')::date then
     raise exception 'a book is wanted back from today up to a year on' using errcode = 'check_violation', hint = 'library_due';
   end if;
+  select o.due_on, o.days_late into v_was, v_late from public.library_loans_out(v_loan.school_id, p_loan => v_loan.id) o;
+  if p_due < v_was then
+    update public.library_loans l set due_on = p_due where l.id = v_loan.id;
+    return (select o.due_on from public.library_loans_out(v_loan.school_id, p_loan => v_loan.id) o);
+  end if;
   select r.* into v_rule from public.library_rule_for(v_loan.school_id, v_loan.student_id, v_loan.staff_id, v_today) r;
   if v_rule.id is null and p_due is null then
     raise exception 'the school has typed no loan rules' using errcode = 'check_violation', hint = 'library_no_rules';
@@ -744,7 +799,6 @@ begin
   if v_loan.renewals >= v_rule.renewals then
     raise exception 'renewed as often as the school allows' using errcode = 'check_violation', hint = 'library_renewals';
   end if;
-  select o.due_on, o.days_late into v_was, v_late from public.library_loans_out(v_loan.school_id, p_loan => v_loan.id) o;
   update public.library_loans l
      set renewals = l.renewals + 1, due_on = coalesce(p_due, v_today + v_rule.loan_days),
          days_kept_late = l.days_kept_late + v_late
@@ -762,11 +816,15 @@ grant execute on function public.library_renew(uuid, date) to authenticated;
 comment on function public.library_renew(uuid, date) is
   'Renews an open loan to the day given here, or from today by the school''s own rule when none is, for whoever keeps the library, and returns the new due day.';
 
--- The copy is back on the shelf today. Works for someone who has left too.
-create or replace function public.library_return(p_loan uuid)
+-- The copy is back on the shelf: today, or on the day it came back when that
+-- is typed later (p_on, from the day it was given), so the days until it was
+-- typed never count as late. Works for someone who has left too.
+create or replace function public.library_return(p_loan uuid, p_on date default null)
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_on date := coalesce(p_on, v_today);
   v_loan public.library_loans%rowtype;
 begin
   select l.* into v_loan from public.library_loans l
@@ -778,16 +836,19 @@ begin
   if v_loan.ended_on is not null then
     raise exception 'this book is no longer out' using errcode = 'check_violation', hint = 'library_ended';
   end if;
+  if v_on > v_today or v_on < v_loan.issued_on then
+    raise exception 'a book comes back from the day it was given up to today' using errcode = 'check_violation', hint = 'library_day';
+  end if;
   update public.library_loans l
-     set ended_on = (now() at time zone 'Asia/Kolkata')::date, outcome = 'returned', ended_by = (select auth.uid()),
-         days_kept_late = l.days_kept_late + (select o.days_late from public.library_loans_out(l.school_id, p_loan => l.id) o)
+     set ended_on = v_on, outcome = 'returned', ended_by = (select auth.uid()),
+         days_kept_late = l.days_kept_late + (select greatest(v_on - o.due_on, 0) from public.library_loans_out(l.school_id, p_loan => l.id) o)
    where l.id = v_loan.id;
 end;
 $$;
-revoke execute on function public.library_return(uuid) from public, anon;
-grant execute on function public.library_return(uuid) to authenticated;
-comment on function public.library_return(uuid) is
-  'Takes a book back today, for whoever keeps the library, and keeps how many days late it was.';
+revoke execute on function public.library_return(uuid, date) from public, anon;
+grant execute on function public.library_return(uuid, date) to authenticated;
+comment on function public.library_return(uuid, date) is
+  'Takes a book back today, or on the earlier day it came back, for whoever keeps the library, and keeps how many days late it was.';
 
 -- Marks a copy lost or withdrawn, or puts it back on the shelf (found, or
 -- withdrawn by mistake). Lost while someone has it ends that loan as lost, so
@@ -805,6 +866,8 @@ begin
     raise exception 'not a copy of a library you keep' using errcode = 'insufficient_privilege', hint = 'library_not_yours';
   end if;
   if p_standing = 'lost' then
+    -- Held first, so a renewal saved at the same moment is counted once.
+    perform 1 from public.library_loans l where l.copy_id = v_copy.id and l.ended_on is null for update;
     update public.library_loans l
        set ended_on = (now() at time zone 'Asia/Kolkata')::date, outcome = 'lost', ended_by = (select auth.uid()),
            days_kept_late = l.days_kept_late + (select o.days_late from public.library_loans_out(l.school_id, p_loan => l.id) o)

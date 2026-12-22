@@ -36,11 +36,11 @@ same people as the child's fees (2 December 2026).
 
 | What the Library does | Function | What it refuses |
 |---|---|---|
-| Adds the sheet, all or none | `library_add_books()` | A line with no title or number, words too long, a number twice. A number already kept is left as it is, so the same sheet can be given again |
+| Adds the sheet, all or none | `library_add_books()` | A line with no title or number, words too long, a number twice. A number already kept is left as it is, so the same sheet can be given again. A copy given before its number was typed takes the number when the title has one such copy and the sheet one new line for it |
 | Gives a copy, today or up to a year back, until a day it sets or the school's days | `library_issue()` | A return date before the book is given or over a year on; no return date where the school has no rule; a copy that is out, lost or withdrawn; a Reference copy; someone not at the school; a book over the limit |
-| Gives a book by its title and author, in the list or not | `library_give_by_title()` | No title, or words too long; an accession number that is on another book; all that `library_issue()` refuses, and then nothing is added. With no number it gives a copy without one that is on the shelf before it adds another |
-| Renews until a day it sets, or from today by the school's days | `library_renew()` | More renewals than the school allows; someone who has left; a renewal that gives no extra day, so none is used up for nothing |
-| Takes a copy back | `library_return()` | A loan that has ended |
+| Gives a book by its title and author, in the list or not | `library_give_by_title()` | No title, or words too long; an accession number that is on another book; all that `library_issue()` refuses, and then nothing is added. With no number it gives a copy without one that is on the shelf before it adds another, and a book whose every copy is Reference is refused |
+| Renews until a day it sets, or from today by the school's days | `library_renew()` | More renewals than the school allows; someone who has left; a renewal that gives no extra day, so none is used up for nothing. A sooner day set by hand, from today on, corrects one set too far and is no renewal |
+| Takes a copy back, today or on the earlier day it came back | `library_return()` | A loan that has ended; a day before it was given or after today |
 | Marks a copy lost, withdrawn or back on the shelf | `library_mark_copy()` | Withdrawing a copy that is out. Lost ends the loan it is on |
 
 **When a book is due.** The day the Library sets, or the day it was given plus
@@ -56,7 +56,8 @@ admission, with its Class and its last day, until the new one begins
 (`library_admission_on()`). The loan keeps only the day set or given by the rule; the rest is worked out
 each time it is read (`library_loans_out()`), so a holiday added after the
 book was given, or a last day moved or cleared, needs no repair. A book is
-late from the day after it is due.
+late from the day after it is due. The days it was late are kept as they stood
+when it was renewed or came back: a holiday added later does not change them.
 
 **Who sees what.** Books, copies, rules, every loan (`library_out()`) and one
 person before a book is given (`library_borrower()`: at the school or not, the
@@ -75,7 +76,7 @@ a child, the admin for staff. Everyone else is refused.
   every page, the line in the list before a last day included.
 - The school's late fee, waiving one, and its line in Fees (20261224220000).
 - The photo that fills in a book's title and author.
-- Telling the family of a book given, with its return date and the late fee.
-  A second line when the book is late waits for the owner's answer.
+- Telling the family of a book given, with its return date and the late fee,
+  then when it is late, and once more a week later (the owner, 22 December 2026).
 - Left out of the first size: reserving a book, families looking through the
   catalogue, barcode labels, buying books.
