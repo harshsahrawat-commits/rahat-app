@@ -41,6 +41,17 @@ export function noteLinesEnabled(env: Env = process.env): boolean {
   return env.MEMORY_NOTE_LINES?.trim().toLowerCase() === "on";
 }
 
+/**
+ * Rahat's own plan for a long leave, written by a model
+ * (lib/leave/rahat-plan-writer.ts; the owner's answer F-279). OFF until the
+ * owner has picked the model from its results on the made-up schools
+ * (lib/leave/rahat-plan-bank.ts); then LONG_LEAVE_PLAN=on switches it on. Off,
+ * the page shows the plan by the school's rules and nothing is sent anywhere.
+ */
+export function longLeavePlanEnabled(env: Env = process.env): boolean {
+  return env.LONG_LEAVE_PLAN?.trim().toLowerCase() === "on";
+}
+
 // Cloudflare's published test site key that always passes (Turnstile docs,
 // "Testing"). supabase/config.toml pairs it with the matching test secret.
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";

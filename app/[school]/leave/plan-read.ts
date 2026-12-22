@@ -15,7 +15,8 @@
  * colleagues, never the kind of leave or her note (the owner's follow-up A of
  * 17 November 2026), so this file reads no staff_leaves row at all.
  * Lessons, teaching groups, Class teachers, covers and bell times are read by
- * all staff.
+ * all staff. Once LONG_LEAVE_PLAN is on, the plan is Rahat's own where it has
+ * written one that still holds (./rahat-plan-read.ts), else the one by rules.
  *
  * Server-only. A failed read throws (readData), so a page never shows "nobody
  * can take it" because a read went wrong.
@@ -26,9 +27,12 @@ import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
+import { longLeavePlanEnabled } from "@/lib/feature-flags";
 import { coversByStaff } from "@/lib/timetable/cover-count";
-import { isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules } from "@/lib/leave/long-leave-plan";
+import { isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules, type PlanTimetable } from "@/lib/leave/long-leave-plan";
 import { allPages, inPieces, monthOf, readCountedCovers, readGroupLabels, readSession, readStaff, sectionsIAmRemindedOf, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
+import { readPlanFacts, readRahatPlan, type PlanBase, type RahatPlanView } from "./rahat-plan-read";
+import type { MadeFrom, PlanFacts } from "@/lib/leave/rahat-plan";
 import type { PlanNewsRow } from "./plan-news";
 import type { ShortenedRow } from "./shortened-news";
 import { readLongLeavesIApprove, type LeavePerson, type LongLeave } from "./read";
@@ -219,6 +223,8 @@ export type LongLeavePlanPage =
        * it, and a Class teacher post it hands over ends that day (apply_long_leave_plan()).
        */
       leavesOn: string | null;
+      /** Rahat's own plan, once switched on: `plan` is Rahat's when its state is "written", else by rules. */
+      rahat?: RahatPlanView;
     };
 
 /**
@@ -235,11 +241,35 @@ export async function readLongLeavePlan(
   today: string,
   calendars: readonly DatedCalendar[],
 ): Promise<LongLeavePlanPage> {
+  const { page, base } = await readPlanAndBase(actor, leave, today, calendars);
+  if (page.kind !== "plan" || !base || !longLeavePlanEnabled()) return page;
+  const { view, plan } = await readRahatPlan(actor, base, calendars, today);
+  return { ...page, plan: plan ?? page.plan, rahat: view };
+}
+
+/** Everything Rahat's model is given to write one leave's plan (app/actions/write-leave-plan.ts); null when there is nothing left to plan. */
+export async function readLongLeaveFacts(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  leave: LongLeave,
+  today: string,
+  calendars: readonly DatedCalendar[],
+): Promise<{ facts: PlanFacts; from: MadeFrom } | null> {
+  const { base } = await readPlanAndBase(actor, leave, today, calendars);
+  return base ? readPlanFacts(actor, base, calendars) : null;
+}
+
+/** The plan by the school's rules, and what it was worked out from. */
+async function readPlanAndBase(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  leave: LongLeave,
+  today: string,
+  calendars: readonly DatedCalendar[],
+): Promise<{ page: LongLeavePlanPage; base: PlanBase | null }> {
   const { supabase, schoolId } = actor;
   const from = leave.startsOn > today ? leave.startsOn : today;
   const sessions = await sessionsBetween(supabase, schoolId, from, leave.endsOn);
   const session = sessionFor(sessions, from) ?? [...sessions].sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0];
-  if (!session) return { kind: "nothing", leave };
+  if (!session) return { page: { kind: "nothing", leave }, base: null };
 
   const month = monthOf(today);
   const firstDay = from > session.startsOn ? from : session.startsOn;
@@ -281,7 +311,7 @@ export async function readLongLeavePlan(
 
   const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
   const herLastDay = staff.find((s) => s.id === leave.staffId)?.leftOn ?? null;
-  const inputs = planInputs({
+  const timetable: PlanTimetable = {
     staffId: leave.staffId,
     startsOn: firstDay,
     endsOn: leave.endsOn,
@@ -293,7 +323,8 @@ export async function readLongLeavePlan(
     classTeachers: classTeachers.flatMap((c) => (c.section_id ? [{ staffId: c.staff_id, sectionId: c.section_id }] : [])),
     away: new Set(onLeave.map((l) => l.staff_id)),
     coversThisMonth: coversByStaff(monthCovers),
-  });
+  };
+  const inputs = planInputs(timetable);
   // Given back before the colleague's first day with it (her leave ended early, leave_plan_end()): never handed over.
   const handed = appliedRows.filter((r) => r.ended_on === null || r.ended_on > r.from_on);
   // What is handed over is no longer planned: once her leave has begun, a group handed over from tomorrow still runs today.
@@ -301,7 +332,7 @@ export async function readLongLeavePlan(
   const handedPosts = new Set(handed.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [r.section_id] : [])));
   inputs.groups = inputs.groups.filter((g) => !handedGroups.has(g.groupId));
   inputs.sections = inputs.sections.filter((sec) => !handedPosts.has(sec.sectionId));
-  if (inputs.groups.length === 0 && inputs.sections.length === 0 && handed.length === 0) return { kind: "nothing", leave };
+  if (inputs.groups.length === 0 && inputs.sections.length === 0 && handed.length === 0) return { page: { kind: "nothing", leave }, base: null };
 
   const nameOf = new Map(staff.map((p) => [p.id, p.name] as const));
   const applied: AppliedChange[] = handed
@@ -325,7 +356,36 @@ export async function readLongLeavePlan(
       sections: g.sectionIds.flatMap((id) => data.labels.sections[id] ?? []).join(", "),
     };
   }
-  return {
+  const leavesOn = herLastDay !== null && herLastDay <= leave.endsOn ? herLastDay : null;
+  // Before Apply: a class handed over still counts as hers, so handing one over never makes the rest's plan out of date.
+  const takerOf = new Map(handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [[r.teaching_group_id, r.staff_id] as const] : [])));
+  const standInOf = new Map(handed.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [[r.section_id, r.staff_id] as const] : [])));
+  const base: PlanBase = {
+    leave,
+    from: firstDay,
+    sessionEndsOn: session.endsOn,
+    leavesOn,
+    rules,
+    left: inputs,
+    whole: planInputs({
+      ...timetable,
+      lessons: timetable.lessons.map((l) => (takerOf.get(l.groupId) === l.staffId ? { ...l, staffId: leave.staffId } : l)),
+      classTeachers: timetable.classTeachers.map((c) => (standInOf.get(c.sectionId) === c.staffId ? { ...c, staffId: leave.staffId } : c)),
+      away: new Set(),
+    }),
+    away: timetable.away,
+    handed: [...takerOf].map(([groupId, staffId]) => ({
+      groupId,
+      label: data.labels.lessons[groupId] ?? "",
+      subjectId: data.groups.find((g) => g.id === groupId)?.subjectId ?? "",
+      staffId,
+      name: nameOf.get(staffId) ?? "",
+    })),
+    classOf: data.classOf,
+    sectionLabels: data.labels.sections,
+    periodNames: new Map(data.periods.map((p) => [p.id, p.name] as const)),
+  };
+  const page: LongLeavePlanPage = {
     kind: "plan",
     leave,
     session: { name: session.name, endsOn: session.endsOn },
@@ -336,8 +396,9 @@ export async function readLongLeavePlan(
     rules,
     applied,
     applyFrom: leave.startsOn > today ? leave.startsOn : addDays(today, 1),
-    leavesOn: herLastDay !== null && herLastDay <= leave.endsOn ? herLastDay : null,
+    leavesOn,
   };
+  return { page, base };
 }
 
 /** A few Sections in words ("3-A"), for Apply's news. */

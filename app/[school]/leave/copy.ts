@@ -187,6 +187,41 @@ export const LEAVE_COPY = {
     underway: (day: string) => `Their leave has begun, so the plan is for the rest of it, from ${day}, by the timetable then.`,
     pastSession: (session: string, day: string) =>
       `Their leave runs past the end of ${session} on ${day}. This plan is made from ${session}'s timetable; the next session's needs its own look once its timetable is in Rahat.`,
+    /** Rahat's own plan, written by its model (./rahat-plan-read.ts). */
+    rahat: {
+      heading: "Rahat's plan",
+      intro:
+        "Rahat's suggestion for the weeks they are away, from their classes, their other responsibilities, and the exams, tests and events coming up. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
+      written: (day: string) => `Written on ${day}.`,
+      writing: "Rahat is writing its plan. It takes a minute or two. Until then, this is the plan by the school's rules.",
+      failed: "Rahat couldn't write its plan just now, so this is the plan by the school's rules.",
+      byRules: "Until it is written again, this is the plan by the school's rules.",
+      noMoreToday: "Rahat has written this plan as often as it may today. It can write it again tomorrow.",
+      again: "Write again",
+      changed: (what: string) => `Rahat's plan can't be used any more: ${what} changed after it was written.`,
+      since: (what: string) => `Since this plan was written, ${what} changed. Who takes each class still holds.`,
+      what: {
+        dates: "the dates of the leave",
+        timetable: "the timetable",
+        leave: "a colleague's leave",
+        rules: "the school's substitution rules",
+        duties: "their other responsibilities",
+        events: "the exams, tests or events",
+      },
+      temporary: "Temporary teacher",
+      papers: {
+        heading: "Exams and tests",
+        note: "Only a suggestion: it gives nobody access to marks or papers.",
+        line: (label: string, who: string) => `${label}: ${who} sets and marks`,
+        marksDue: (day: string) => `marks due ${day}`,
+      },
+      events: { heading: "Meetings and events", nobody: "Nothing to hand over" },
+      duties: {
+        heading: "Other responsibilities",
+        note: "Only a suggestion: applying the plan moves none of these. The admin gives them in School set-up.",
+        nobody: "Nobody needed",
+      },
+    },
     classes: {
       heading: "Their classes",
       none: "They teach no lessons during their leave.",
@@ -305,6 +340,9 @@ export const LEAVE_COPY = {
     planNotYours: "You don't arrange substitutions for this person's classes, so you can't apply their plan. Reload the page.",
     planChanged: "The plan changed since you opened it. Reload the page to see it as it is now, then apply it.",
     planNothing: "There is nothing here for you to apply.",
+    planNotSeen: "This isn't a plan you see any more. Reload the page.",
+    planWriting: "Rahat is writing this plan already, or has written it as often as it may today. Reload the page in a minute.",
+    planNotWritten: "Rahat couldn't write its plan. Below is the plan by the school's rules.",
     planNotLong: "This leave is shorter than the school's long leave, so it has no plan.",
     planOver: "Their leave ends today, so there is nothing left to hand over.",
     planApplied: "Some of this is already applied. Reload the page to see it.",

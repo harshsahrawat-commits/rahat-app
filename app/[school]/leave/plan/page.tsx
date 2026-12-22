@@ -3,7 +3,11 @@
  * for one long leave (the school's length), Rahat's suggestion by the school's
  * rules of who takes each of her classes, who stands in as Class teacher of
  * her Section, and how many periods a week are left for a temporary teacher
- * (lib/leave/long-leave-plan.ts). For whoever approves her leave, from her
+ * (lib/leave/long-leave-plan.ts). Once LONG_LEAVE_PLAN is on, the plan is the
+ * one Rahat's model wrote, with who sets each paper, what each event needs and
+ * who could hold their other duties (./RahatPart.tsx); the rules' plan shows
+ * until it is written, when it failed and when it is out of date, and the page
+ * says which. For whoever approves her leave, from her
  * application on, and whoever arranges cover for one of her Sections once it
  * is approved. Whoever arranges cover for her classes may apply it once it is
  * approved (the owner's answer "1. a" of 20 November 2026): Apply hands each
@@ -33,6 +37,11 @@ import { sectionsIArrange } from "../../cover/read";
 import { LEAVE_COPY } from "../copy";
 import { readLongLeavePlan, readLongLeavesIPlan } from "../plan-read";
 import ApplyPlan from "./ApplyPlan";
+import RahatPart, { RahatNotice } from "./RahatPart";
+
+// Writing Rahat's plan is a server action, which runs within the page's time
+// on Vercel (maxDuration): five minutes, stated as the Calendar page does.
+export const maxDuration = 300;
 
 export const metadata: Metadata = { title: `${LEAVE_COPY.plan.title} — Rahat` };
 
@@ -85,6 +94,8 @@ export default async function LongLeavePlanPage({
     leave.arranges && !leave.waiting ? sectionsIArrange(actor.supabase, actor.schoolId) : Promise.resolve(new Set<string>()),
   ]);
   const toApply = page.kind === "plan" && mine.size > 0 ? itemsToApply(page.plan, page.groupSections, mine) : null;
+  const rahat = page.kind === "plan" ? page.rahat : undefined;
+  const byRahat = rahat?.state === "written";
   const remaining = page.kind === "plan" && (page.plan.groups.length > 0 || page.plan.classTeacher.length > 0);
 
   return (
@@ -93,13 +104,16 @@ export default async function LongLeavePlanPage({
       <h1 className={`mt-2 ${H1}`}>{P.heading(leave.name)}</h1>
       <p className="mt-2 text-[18px] text-text">{datesInWords(leave.startsOn, leave.endsOn)}</p>
       {leave.waiting ? <p className="mt-1 text-[16px] text-muted">{P.waiting}</p> : null}
-      <p className={`mt-4 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{P.intro}</p>
+      <p className={`mt-4 text-[18px] leading-[1.55] text-muted ${PROSE}`}>{byRahat ? P.rahat.intro : P.intro}</p>
 
       {page.kind === "nothing" ? (
         <p className="mt-8 text-[18px] text-text">{P.nothing}</p>
       ) : (
         <CoverVoice>
-          <p className={`mt-3 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{P.rules(page.rules.maxADay, page.rules.principal, page.rules.order)}</p>
+          {rahat ? <RahatNotice slug={school} staffId={leave.staffId} startsOn={leave.startsOn} rahat={rahat} /> : null}
+          {byRahat ? null : (
+            <p className={`mt-3 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{P.rules(page.rules.maxADay, page.rules.principal, page.rules.order)}</p>
+          )}
           {leave.startsOn < today && !leave.waiting ? <p className={`mt-3 text-[16px] leading-[1.55] text-text ${PROSE}`}>{P.underway(dayInWords(page.from))}</p> : null}
           {leave.endsOn > page.session.endsOn ? (
             <p className={`mt-3 text-[16px] leading-[1.55] text-text ${PROSE}`}>{P.pastSession(page.session.name, dayInWords(page.session.endsOn))}</p>
@@ -159,7 +173,9 @@ export default async function LongLeavePlanPage({
                       <tbody className="divide-y divide-border">
                         {page.plan.groups.map((g) => {
                           const words = page.groupWords[g.groupId] ?? { subject: "", sections: "" };
-                          const why = !g.takenBy
+                          const why = g.reason
+                            ? g.reason
+                            : !g.takenBy
                             ? P.classes.nobodyWhy
                             : g.takenBy.knows === "subject_and_section"
                               ? P.classes.knows.subject_and_section(words.subject, words.sections)
@@ -172,7 +188,7 @@ export default async function LongLeavePlanPage({
                                 {g.label}
                               </th>
                               <td className={`${CELL} text-text`}>{g.periodsAWeek}</td>
-                              <td className={`${CELL} ${g.takenBy ? "text-text" : "text-muted"}`}>{g.takenBy ? g.takenBy.name : P.classes.nobody}</td>
+                              <td className={`${CELL} ${g.takenBy ? "text-text" : "text-muted"}`}>{g.takenBy ? g.takenBy.name : byRahat ? P.rahat.temporary : P.classes.nobody}</td>
                               <td className={`${CELL} text-[16px] leading-[1.45] text-muted`}>{why}</td>
                             </tr>
                           );
@@ -195,10 +211,10 @@ export default async function LongLeavePlanPage({
                           {c.standIn ? (
                             <>
                               <p className="text-[17px] font-semibold leading-[1.35] text-text">{P.classTeacher.standIn(c.label, c.standIn.name)}</p>
-                              <p className="mt-1 text-[15px] leading-[1.45] text-muted">{P.classTeacher.why(c.standIn.periodsAWeek)}</p>
+                              <p className="mt-1 text-[15px] leading-[1.45] text-muted">{c.reason || P.classTeacher.why(c.standIn.periodsAWeek)}</p>
                             </>
                           ) : (
-                            <p className="text-[17px] leading-[1.35] text-text">{P.classTeacher.nobody(c.label)}</p>
+                            <p className="text-[17px] leading-[1.35] text-text">{c.reason ? `${c.label}: ${c.reason}` : P.classTeacher.nobody(c.label)}</p>
                           )}
                         </li>
                       ))}
@@ -214,6 +230,8 @@ export default async function LongLeavePlanPage({
               </div>
             </>
           ) : null}
+
+          {rahat && byRahat ? <RahatPart rahat={rahat} /> : null}
 
           {toApply && toApply.groups.length + toApply.posts.length > 0 ? (
             <section aria-labelledby="apply-heading" className="mt-12 border-t border-border pt-8">

@@ -30,9 +30,12 @@
  *     no other of hers (a Section has one Class teacher at a time and Rahat
  *     has no co-class teacher: docs/school-architecture.md).
  *
- * Pure: no Supabase, no React, so it is tested alone. A model joins later
- * for moving lessons to free a period, only once it is named, discussed with
- * the owner and tested (docs/leave.md, "Still to build").
+ * This is the plan where Rahat's own (./rahat-plan.ts, written by a model;
+ * the owner's answer F-279) is switched off, not written yet, failed, or out
+ * of date. Both choose from the same people (groupCandidates(),
+ * standInCandidates()), so neither can suggest someone who is teaching then.
+ *
+ * Pure: no Supabase, no React, so it is tested alone.
  */
 
 import type { CoverOrder, CoverPrincipal } from "@/lib/settings/registry";
@@ -99,6 +102,8 @@ export type GroupPlan = {
   periodsAWeek: number;
   /** Who Rahat suggests takes it, or null when nobody can within the rules. */
   takenBy: { staffId: string; name: string; knows: Knows } | null;
+  /** Rahat's own one-line reason, when its model wrote the plan; the rules' plan words its reason from `knows`. */
+  reason?: string;
 };
 
 export type ClassTeacherPlan = {
@@ -106,6 +111,8 @@ export type ClassTeacherPlan = {
   label: string;
   /** Who Rahat suggests stands in, with the periods a week they teach the Section, or null when nobody can. */
   standIn: { staffId: string; name: string; periodsAWeek: number } | null;
+  /** As on GroupPlan. */
+  reason?: string;
 };
 
 export type LongLeavePlan = {
@@ -115,7 +122,7 @@ export type LongLeavePlan = {
   periodsLeft: number;
 };
 
-function knows(c: PlanColleague, g: HerGroup): Knows | null {
+export function knows(c: PlanColleague, g: HerGroup): Knows | null {
   const subject = c.subjects.has(g.subjectId);
   const section = g.sectionIds.some((s) => c.sections.has(s));
   if (subject && section) return "subject_and_section";
@@ -126,6 +133,34 @@ function knows(c: PlanColleague, g: HerGroup): Knows | null {
 const KNOWS_RANK: Record<Knows, number> = { subject_and_section: 3, subject: 2, section: 1 };
 
 const byName = (a: { name: string; staffId: string }, b: { name: string; staffId: string }) => a.name.localeCompare(b.name, "en") || a.staffId.localeCompare(b.staffId);
+
+/** How many of a group's periods fall on each weekday. */
+export function periodsPerDay(slots: readonly PlanSlot[]): Map<number, number> {
+  const days = new Map<number, number>();
+  for (const s of slots) days.set(s.weekday, (days.get(s.weekday) ?? 0) + 1);
+  return days;
+}
+
+/**
+ * Everyone who could take one group by itself: free in every one of its
+ * periods, within the school's extra periods a day, and already teaching its
+ * subject or one of its Sections; the principal only when the school allows
+ * it and nobody else could. Taking two groups may still clash.
+ */
+export function groupCandidates(g: HerGroup, colleagues: readonly PlanColleague[], rules: PlanRules): { colleague: PlanColleague; knows: Knows }[] {
+  const pool = colleagues.flatMap((colleague) => {
+    const k = knows(colleague, g);
+    const free = !g.slots.some((s) => colleague.busy.has(slotKey(s))) && [...periodsPerDay(g.slots).values()].every((n) => n <= rules.maxADay);
+    return k && free ? [{ colleague, knows: k }] : [];
+  });
+  const others = pool.filter((p) => !p.colleague.isPrincipal);
+  return others.length > 0 ? others : rules.principal === "last" ? pool : [];
+}
+
+/** Everyone who could stand in as Class teacher of a Section: teaches it, isn't the principal, and is Class teacher of none. */
+export function standInCandidates(sectionId: string, colleagues: readonly PlanColleague[]): PlanColleague[] {
+  return colleagues.filter((c) => !c.isPrincipal && c.classTeacherOf.size === 0 && (c.periodsInSection.get(sectionId) ?? 0) > 0);
+}
 
 /**
  * The plan for her teaching groups and her Sections, as the rules above make
@@ -186,8 +221,8 @@ export function planLongLeave(
   const classTeacher = [...sections]
     .sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }))
     .map((sec): ClassTeacherPlan => {
-      const pick = colleagues
-        .filter((c) => !c.isPrincipal && c.classTeacherOf.size === 0 && !standing.has(c.staffId) && (c.periodsInSection.get(sec.sectionId) ?? 0) > 0)
+      const pick = standInCandidates(sec.sectionId, colleagues)
+        .filter((c) => !standing.has(c.staffId))
         .sort((a, b) => (b.periodsInSection.get(sec.sectionId) ?? 0) - (a.periodsInSection.get(sec.sectionId) ?? 0) || byName(a, b))[0];
       if (pick) standing.add(pick.staffId);
       return {
