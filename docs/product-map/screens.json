@@ -4083,7 +4083,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4210,7 +4210,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4395,7 +4395,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4495,7 +4495,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4589,7 +4589,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4685,7 +4685,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4780,7 +4780,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4878,7 +4878,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4963,7 +4963,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The page opens the same for all; each reads only the children whose bus they may read.",
    "asBuilt": ""
   },
   {

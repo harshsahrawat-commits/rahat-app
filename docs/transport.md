@@ -306,9 +306,7 @@ checks the file, reads what is new and what is left out, and saves.
 
 ## Not built yet
 
-The late-bus notice to one bus's families; a family asking for a stop.
-Until those pages come, the list shown before a member of staff's last day is
-saved does not say that a bus is left without its driver or marshal. After
+The late-bus notice to one bus's families; a family asking for a stop. After
 those: Driver and Marshal as user types with a page of their own, the boarding
 record, handing a small child over at the stop, and late and early messages;
 and the best routes Rahat works out, which write through the functions above.
