@@ -14835,7 +14835,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             }
             expect(offered).toEqual([MED]);
           });
-        });
+          // Nine people, four reads and a write each: past the default 5 seconds on GitHub's runners (main 0326f11).
+        }, testLimit(20000));
       });
     });
 
