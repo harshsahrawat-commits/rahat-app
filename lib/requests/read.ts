@@ -89,6 +89,12 @@ export type RequestSummary = {
   expiresOn: string;
   closedAt: string | null;
   closedSide: "asker" | "recipient" | "rahat" | null;
+  /**
+   * Who closed it, by their sign-in (requests.closed_by), so a side of more than one person can tell whose Done or
+   * Take back it was: a Class teacher reading her own family's note as its asker pressed some of its asking side's
+   * buttons and not others (#934). Null while open, and when Rahat closed it.
+   */
+  closedBy: string | null;
   declineReason: DeclineReason | null;
   declineWords: string | null;
 };
@@ -123,7 +129,7 @@ export type RequestPerson = {
 };
 
 const REQUEST_COLUMNS =
-  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
+  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, closed_by, decline_reason, decline_words";
 const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, handed_at, accepted_at, accepted_by, first_reply_at, reached_at";
 
 type RequestRow = Pick<
@@ -149,6 +155,7 @@ type RequestRow = Pick<
   | "expires_on"
   | "closed_at"
   | "closed_side"
+  | "closed_by"
   | "decline_reason"
   | "decline_words"
 >;
@@ -239,6 +246,7 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     expiresOn: row.expires_on,
     closedAt: row.closed_at,
     closedSide: row.closed_side as RequestSummary["closedSide"],
+    closedBy: row.closed_by,
     declineReason: row.decline_reason as DeclineReason | null,
     declineWords: row.decline_words,
   };

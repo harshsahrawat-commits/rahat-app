@@ -106,6 +106,8 @@ export const ABSENCE_WORDS = {
     /** Said above "Mark present", which no longer names the child or the day. */
     willMark: (child: string, day: string) => `Marks ${child} present on ${day}.`,
     marked: (child: string, who: string) => `Marked ${child} present. Write to ${who} below to say so.`,
+    /** Said to a member of staff who marked present on their own family's correction: nobody else to tell, it is theirs to close. */
+    markedOwn: (child: string) => `Marked ${child} present. Press Done below to close it.`,
     isPresent: (child: string, day: string) => `${child} is marked present on ${day}.`,
     locked: (day: string) => `The register for ${day} can't be changed any more, so there's nothing to change.`,
     notMarked: (child: string, day: string) => `${child} has no mark on ${day}'s register.`,
@@ -238,6 +240,17 @@ export type RegisterOffer =
  */
 export function receivesNote(r: Pick<RequestSummary, "side" | "recipient">, staffId?: string): boolean {
   return r.side === "recipient" || (staffId !== undefined && r.recipient?.kind === "staff" && r.recipient.staffId === staffId);
+}
+
+/**
+ * What "Mark present" says once pressed: to tell whoever sent the correction,
+ * or, to a member of staff reading their own family's correction as its asker,
+ * what is left to do. Ms Rao, the only Class teacher of 3-A, who sent "Kabir
+ * was at school on 8 November" to the office as his mother, is never told to
+ * write to herself (#934).
+ */
+export function markedLine(child: string, r: Pick<RequestSummary, "side" | "askerName">): string {
+  return r.side === "asker" ? ABSENCE_WORDS.staff.markedOwn(child) : ABSENCE_WORDS.staff.marked(child, r.askerName);
 }
 
 /**

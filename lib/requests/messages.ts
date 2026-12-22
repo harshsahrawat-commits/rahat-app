@@ -102,6 +102,8 @@ export const MESSAGES_WORDS = {
     sent: (to: string) => `Sent to ${to}.`,
     closes: (day: string) => `If nobody writes, Rahat closes it on ${day}.`,
     you: "You",
+    /** Who closed it from the asking side, when it was another of the family's parents who never wrote on it (#934). */
+    yourFamily: "Your family",
     rahat: "Rahat",
     choice: (code: string) => `Pressed: ${code.replace(/_/g, " ")}`,
     /** The reply box's label once this side has written on the conversation. */
@@ -376,13 +378,29 @@ function otherSide(r: RequestSummary): string {
 }
 
 /**
+ * Who closed a conversation from its asking side, said to a member of staff who reads it as its asker: "You" only
+ * for what they pressed themselves. Ms Rao reads her family's notes about Kabir as their asker (#934), so the
+ * father's Take back or his reason, which closes as it is sent, is his, by the name on his messages, and "Your
+ * family" for a parent who never wrote on it. Who closed it is kept (requests.closed_by); unknown, it is "You".
+ */
+function askingCloser(r: RequestSummary, me: { userId: string; messages: readonly RequestMessage[] }): string {
+  const words = MESSAGES_WORDS.conversation;
+  if (r.closedBy === null || r.closedBy === me.userId) return words.you;
+  return me.messages.find((m) => m.side === "asker" && m.authorUserId === r.closedBy)?.authorName ?? words.yourFamily;
+}
+
+/**
  * How a closed conversation ended, from where the person stands: "Ritu Sharma
  * declined it: Not mine to answer.", "You marked this done." Null while it is
- * open, and when Rahat closed it, since Rahat's own line says so.
+ * open, and when Rahat closed it, since Rahat's own line says so. On the staff
+ * side `me` (the reader's sign-in and the conversation's messages) says whose
+ * the asking side's Done or Take back was; a family's parent side reads its
+ * own family's as "You", as before.
  */
-export function closingLine(r: RequestSummary): string | null {
+export function closingLine(r: RequestSummary, me?: { userId: string; messages: readonly RequestMessage[] }): string | null {
   const words = MESSAGES_WORDS.conversation;
-  const by = (side: "asker" | "recipient" | "rahat" | null) => (side === r.side ? words.you : otherSide(r));
+  const by = (side: "asker" | "recipient" | "rahat" | null) =>
+    side === "asker" && r.side === "asker" && me !== undefined ? askingCloser(r, me) : side === r.side ? words.you : otherSide(r);
   if (r.state === "done") return r.closedSide === "rahat" || r.closedSide === null ? null : words.closedDone(by(r.closedSide));
   if (r.state === "withdrawn") return words.closedWithdrawn(by("asker"));
   if (r.state === "declined") {

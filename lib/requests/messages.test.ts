@@ -67,6 +67,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   expiresOn: "2026-11-16",
   closedAt: null,
   closedSide: null,
+  closedBy: null,
   declineReason: null,
   declineWords: null,
   ...over,
@@ -340,6 +341,24 @@ describe("a conversation's lines", () => {
     expect(closingLine(request({ ...at, side: "asker", recipient: recipient({ kind: "office", name: "The office" }), state: "declined", declineReason: "ask_office" }))).toBe(
       "The office declined it: Ask the office.",
     );
+  });
+
+  it("says 'You' to Ms Rao, Kabir's mother and Class teacher, only for what she pressed on her family's notes, and the father's name for his (#934)", () => {
+    // She reads her family's notes as their asker, so her buttons and Kabir's father's are the same asking side.
+    const kabirs = { side: "asker" as const, askerKind: "family" as const, askerName: "Vikram Rao", askerStaffId: null, askerStudentId: "kabir", closedAt: "2026-11-10T05:00:00Z" };
+    const his = [message({ authorName: "Vikram Rao", authorUserId: "u-vikram", body: "Kabir was at school on 8 November" })];
+    const asRao = { userId: "u-rao", messages: his };
+    expect(closingLine(request({ ...kabirs, state: "done", closedSide: "asker", closedBy: "u-rao" }), asRao)).toBe("You marked this done.");
+    expect(closingLine(request({ ...kabirs, state: "withdrawn", closedSide: "asker", closedBy: "u-vikram" }), asRao)).toBe("Vikram Rao took this back.");
+    // His reason closed as he sent it.
+    expect(closingLine(request({ ...kabirs, aboutOn: "2026-11-09", state: "done", closedSide: "asker", closedBy: "u-vikram" }), asRao)).toBe("Vikram Rao marked this done.");
+    // A reason she sent the office, taken back by a parent who never wrote on it.
+    const hers = [message({ authorName: "Meera Rao", authorUserId: "u-rao", body: "Kabir was unwell" })];
+    expect(closingLine(request({ ...kabirs, askerName: "Meera Rao", state: "withdrawn", closedSide: "asker", closedBy: "u-dadi" }), { userId: "u-rao", messages: hers })).toBe(
+      "Your family took this back.",
+    );
+    // On a family's parent side, the family's own closing is "You", as before.
+    expect(closingLine(request({ ...kabirs, state: "withdrawn", closedSide: "asker", closedBy: "u-vikram" }))).toBe("You took this back.");
   });
 
   it("leaves Rahat's own closing to Rahat's line", () => {

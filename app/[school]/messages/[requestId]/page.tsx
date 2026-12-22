@@ -40,13 +40,13 @@ import { isAdminRole } from "@/lib/roles";
 import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
-import { ABSENCE_WORDS, dayName, firstNameOf, isAbsenceNote, registerOffer, type RegisterOffer } from "@/lib/requests/absence";
-import { readData } from "@/lib/supabase/read-guard";
+import { ABSENCE_WORDS, firstNameOf, isAbsenceNote } from "@/lib/requests/absence";
 import { childOf, readNames, readSectionLabel } from "../names";
 import ClaimOnOpen from "./ClaimOnOpen";
 import ConversationControls from "./ConversationControls";
 import HandingControls from "./HandingControls";
 import RegisterNoteControls from "./RegisterNoteControls";
+import { registerFor } from "./register-note";
 import PreparedReply from "./PreparedReply";
 import { readPreparedReply } from "./prepared";
 import { readMyStandingAnswers, type ShownStandingAnswer } from "./standing";
@@ -143,7 +143,7 @@ export default async function ConversationPage({
   const actions = actionsFor(r, actor.staffId);
   const justSent = sent === "1" && r.side === "asker" && r.state === "open";
   const quiet = justSent && conversation.messages.length === 1 ? await quietLine(actor, r) : null;
-  const closing = closingLine(r);
+  const closing = closingLine(r, { userId: user.id, messages: conversation.messages });
   const accepted = acceptedLine(r, { userId: user.id, names: names.staff });
   const office = isOfficeRequest(r) ? r.recipient : null;
   // A department's request, on its receiving side or to its asker: who is handling it.
@@ -296,6 +296,7 @@ export default async function ConversationPage({
           dayLabel={registerNote.dayLabel}
           childName={childName ? firstNameOf(childName) : ABSENCE_WORDS.staff.theChild}
           askerName={r.askerName}
+          side={r.side}
         />
       ) : null}
 
@@ -352,56 +353,6 @@ function Message({ m, r, userId, kept, now }: { m: RequestMessage; r: RequestSum
       {kept ? <p className="max-w-[560px] text-right text-[15px] leading-[1.5] text-muted">{keptLine(kept.kept, kept.parents, now)}</p> : null}
     </li>
   );
-}
-
-/**
- * What a family's absence note offers about the day's register, from the
- * mark as it stands, to whoever takes the child's register on that day
- * (may_take_register(); audit F-046), whomever the note was sent to, their
- * own family's note included (#934); null for any other conversation and
- * for anyone else. A failed read throws, as every page read does.
- */
-async function registerFor(
-  actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>,
-  r: RequestSummary,
-  child: string | null,
-  messages: readonly RequestMessage[],
-): Promise<{ offer: RegisterOffer; where: { sectionId: string; studentId: string; day: string } | null; dayLabel: string } | null> {
-  // Whoever takes the child's register that day has the offer, below, whomever the note was sent to: a Class
-  // teacher keeps it on a note their own family sent, which Rahat sends to the office or a co-Class teacher (#934).
-  if (!isAbsenceNote(r) || !child) return null;
-  const today = todayInIndia();
-  const mark = readData(
-    await actor.supabase
-      .from("attendance")
-      .select("section_id, status, notes")
-      .eq("school_id", actor.schoolId)
-      .eq("student_id", child)
-      .eq("day", r.aboutOn)
-      .maybeSingle(),
-  );
-  // The buttons follow the child's own register on that day: the Section of
-  // the mark, or of the child's place that day while nobody has marked them.
-  const sectionId =
-    mark?.section_id ??
-    readData(
-      await actor.supabase
-        .from("enrollments")
-        .select("section_id")
-        .eq("school_id", actor.schoolId)
-        .eq("student_id", child)
-        .lte("valid_from", r.aboutOn)
-        .or(`valid_to.is.null,valid_to.gte.${r.aboutOn}`)
-        .limit(1)
-        .maybeSingle(),
-    )?.section_id;
-  if (!sectionId || !readData(await actor.supabase.rpc("may_take_register", { p_section: sectionId, p_day: r.aboutOn }))) return null;
-  const reason = messages.find((m) => m.side === "asker")?.body ?? null;
-  return {
-    offer: registerOffer(r, mark, reason, today, actor.staffId),
-    where: mark ? { sectionId: mark.section_id, studentId: child, day: r.aboutOn } : null,
-    dayLabel: dayName(r.aboutOn, today),
-  };
 }
 
 const SETUP_LINK =

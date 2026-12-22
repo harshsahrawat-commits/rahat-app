@@ -33,6 +33,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   expiresOn: "2026-11-15",
   closedAt: null,
   closedSide: null,
+  closedBy: null,
   declineReason: null,
   declineWords: null,
   ...over,
@@ -380,6 +381,29 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
     expect(info(back)).toEqual([expect.objectContaining({ what: "Vikram Rao took it back: Kabir was at school on 8 November" })]);
     // Her family took it back: her parent side has nothing to tell her.
     expect(info(back, { ...opts, staffId: null })).toEqual([]);
+  });
+
+  // Who closed it, by their sign-in (requests.closed_by): her own Done and Take back are the asking side's too.
+  const asRao: RequestNewsOptions = { ...opts, userId: "u-rao" };
+
+  it("never tells Ms Rao in her bell the Done she pressed herself on the correction Kabir's father sent her", () => {
+    const done = correction({ state: "done", closedSide: "asker", closedBy: "u-rao", closedAt: "2026-11-09T05:00:00Z" });
+    expect(info(done, asRao)).toEqual([]);
+  });
+
+  it("tells Ms Rao in her bell that Kabir's father took back his correction, by his name", () => {
+    const back = correction({ state: "withdrawn", closedSide: "asker", closedBy: "u-vikram", closedAt: "2026-11-09T05:00:00Z" });
+    expect(info(back, asRao)).toEqual([expect.objectContaining({ what: "Vikram Rao took it back: Kabir was at school on 8 November" })]);
+  });
+
+  it("tells Ms Rao in her bell the reason Kabir's father sent her, which closed as he sent it, by his name", () => {
+    const reason = correction({ neededBy: null, aboutOn: TODAY, state: "done", closedSide: "asker", closedBy: "u-vikram", closedAt: "2026-11-09T03:00:00Z", title: "Kabir was unwell on 9 November" });
+    expect(info(reason, asRao)).toEqual([expect.objectContaining({ what: ABSENCE_WORDS.staff.says("Vikram Rao", "Kabir was unwell on 9 November") })]);
+  });
+
+  it("never tells Ms Rao in her bell the reason she sent herself, which moved to her as Kabir's new Class teacher", () => {
+    const own = correction({ neededBy: null, aboutOn: TODAY, askerName: "Meera Rao", state: "done", closedSide: "asker", closedBy: "u-rao", closedAt: "2026-11-09T03:00:00Z" });
+    expect(info(own, asRao)).toEqual([]);
   });
 
   it("tells Ms Rao once, on her parent side, that the correction her family sent her closed when nobody wrote for seven days", () => {

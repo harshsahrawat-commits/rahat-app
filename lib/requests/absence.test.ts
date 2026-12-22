@@ -11,6 +11,7 @@ import {
   isAbsenceNote,
   isAbsenceReason,
   lastChangeableDay,
+  markedLine,
   noteWith,
   registerOffer,
   toldLine,
@@ -56,6 +57,7 @@ const note = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   expiresOn: "2026-11-17",
   closedAt: "2026-11-10T06:00:00Z",
   closedSide: "asker",
+  closedBy: null,
   declineReason: null,
   declineWords: null,
   closesBy: null,
@@ -162,6 +164,14 @@ describe("the Class teacher's register note", () => {
     expect(registerOffer(fix, { status: "absent", notes: null }, "Aarav was at school", TODAY)).toEqual({ kind: "mark_present" });
     expect(registerOffer(fix, { status: "present", notes: null }, null, TODAY)).toEqual({ kind: "is_present" });
     expect(registerOffer({ ...fix, state: "done" }, { status: "absent", notes: null }, null, TODAY)).toEqual({ kind: "none" });
+  });
+
+  it("tells a Class teacher who marked Aarav present to write to Sunita Mehta, who sent the correction", () => {
+    expect(markedLine("Aarav", { side: "recipient", askerName: "Sunita Mehta" })).toBe("Marked Aarav present. Write to Sunita Mehta below to say so.");
+  });
+
+  it("tells Ms Rao, who marked Kabir present on the correction she sent as his mother, to press Done, never to write to herself (#934)", () => {
+    expect(markedLine("Kabir", { side: "asker", askerName: "Meera Rao" })).toBe("Marked Kabir present. Press Done below to close it.");
   });
 
   it("proposes nothing once the day has locked, and nothing to the asker or on any other conversation", () => {

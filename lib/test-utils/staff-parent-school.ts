@@ -15,6 +15,12 @@ import { createMockSupabase, type CallRecord } from "./supabase-mock";
  * passes late, as it leaves out only a member of staff's own question, never
  * their family's. Which rows she may read, and that the database reads her as
  * her family's questions' asker, is proven in the tenant-isolation suite.
+ *
+ * Ms Rao (teacher; the only Class teacher of 3-A) is Kabir's mother, and
+ * takes 3-A's attendance register; Mrs Iyer takes none. Kabir's family's
+ * reason for his absence went to the office, so both read it: Ms Rao as its
+ * asker, Mrs Iyer as the office (kabirsReasonSchool, for the conversation's
+ * attendance register offer, app/[school]/messages/[requestId]/register-note.test.ts).
  */
 
 export const SCHOOL = "s1";
@@ -46,6 +52,7 @@ export const requestRow = (id: string, over: Record<string, unknown> = {}) => ({
   expires_on: "2026-11-16",
   closed_at: null,
   closed_side: null,
+  closed_by: null,
   decline_reason: null,
   decline_words: null,
   ...over,
@@ -95,12 +102,15 @@ export const IYER_REQUESTS = [
   requestRow("r-riya", { asker_name: "Sanjay Shah", asker_student_id: RIYA, title: "Riya's bus pass" }),
 ];
 
+/** What late_work_i_see() finds for Mrs Iyer: both bus passes, held by the office. */
+export const IYER_LATE = [lateRow("r-own", "Aarav's bus pass", "Lata Iyer"), lateRow("r-riya", "Riya's bus pass", "Sanjay Shah")];
+
 /**
  * Mrs Iyer's school, signed in as her: `children` are the children the
  * database says are hers, Aarav unless the test makes her a clerk who is
- * no parent here.
+ * no parent here; `late` is what late_work_i_see() finds.
  */
-export function iyerSchool(children: readonly string[] = [AARAV]) {
+export function iyerSchool(children: readonly string[] = [AARAV], late: readonly unknown[] = IYER_LATE) {
   return createMockSupabase({
     user: { id: "u-iyer" },
     responses: {
@@ -120,7 +130,40 @@ export function iyerSchool(children: readonly string[] = [AARAV]) {
       "department_members.select": {
         data: [{ department_id: OFFICE, valid_to: null, is_head: false, head_from: null, head_to: null, departments: { name: "Office", built_in_key: "office", sort_order: 1, is_on: true }, staff: { joined_on: null, left_on: null } }],
       },
-      "rpc.late_work_i_see": { data: [lateRow("r-own", "Aarav's bus pass", "Lata Iyer"), lateRow("r-riya", "Riya's bus pass", "Sanjay Shah")] },
+      "rpc.late_work_i_see": { data: late },
+    },
+  });
+}
+
+export const RAO = "staff-rao";
+export const KABIR = "child-kabir";
+export const SECTION_3A = "section-3a";
+/** The day Kabir was away, and today in the tests that use it: 3-A's attendance register for it can still change. */
+export const KABIR_AWAY_ON = "2026-11-10";
+
+/** Kabir's family's reason, sent to the office: it tells, so it closed as it was sent. */
+export const KABIRS_REASON = requestRow("r-kabir", {
+  asker_name: "Meera Rao",
+  asker_student_id: KABIR,
+  about_student_id: KABIR,
+  about_on: KABIR_AWAY_ON,
+  title: "Kabir was away on 10 November",
+  state: "done",
+  closed_side: "asker",
+  closed_at: "2026-11-10T03:00:00Z",
+});
+
+/**
+ * Kabir's absence on 3-A's attendance register, signed in as `who`: the
+ * database answers may_take_register() yes for Ms Rao, who takes 3-A's
+ * attendance register that day, and no for Mrs Iyer (office clerk).
+ */
+export function kabirsReasonSchool(who: "rao" | "iyer") {
+  return createMockSupabase({
+    user: { id: who === "rao" ? "u-rao" : "u-iyer" },
+    responses: {
+      "attendance.select": { data: { section_id: SECTION_3A, status: "absent", notes: null } },
+      "rpc.may_take_register": { data: who === "rao" },
     },
   });
 }

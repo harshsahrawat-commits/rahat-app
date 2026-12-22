@@ -78,6 +78,11 @@ export type RequestNewsOptions = {
   /** The person's staff id at the school, for a department's request someone is handling; null for a family. */
   staffId: string | null;
   /**
+   * The person's sign-in, on the staff side: what they closed themselves is no news to them. Ms Rao reading her own
+   * family's correction as Kabir's Class teacher presses Done on the asking side, the father's, yet it was her (#934).
+   */
+  userId?: string | null;
+  /**
    * The departments the person is in today (lib/requests/read.ts,
    * readMyDepartments): a department's request nobody is handling waits only
    * for them. None for a family, who is never a department's side.
@@ -166,6 +171,8 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   }
   const closedAt = r.closedAt;
   const key = `request:${r.id}:${r.state}`;
+  // What the person closed themselves is never told back to them, whichever side the database recorded it on (#934).
+  if (opts.userId != null && r.closedBy === opts.userId) return items;
   // A note the person's own family sent them by name as the child's Class teacher, a reason or a correction, is told
   // as any Class teacher is told it; its asker's lines reach them on their parent side, once (#934).
   if (r.side === "asker" && !toOwnClassTeacher(r, opts)) {
