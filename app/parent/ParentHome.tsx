@@ -134,7 +134,11 @@ export default function ParentHome() {
           group={model.group}
           languages={model.languages}
           changed={changed > 0}
-          onAnswered={() => refresh()}
+          onAnswered={async () => {
+            await refresh();
+            // Home is shorter than the page just answered, so without this it opens at its own foot.
+            window.scrollTo(0, 0);
+          }}
           onWordsChanged={() => refresh(true)}
         />
       </section>
