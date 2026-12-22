@@ -1043,6 +1043,8 @@ export const PAPER_FORM_WORDS = {
   /** On the child's page, beside a slip recorded beside the wrong child: whoever recorded it, or the admin. */
   mistake: "Mistake",
   mistakeAria: (title: string) => `Mistake: ${title}`,
+  /** Under a slip a newer one replaced, shown only to whoever may mark it a mistake. */
+  replaced: "A newer slip replaced this one. If this slip is not this child's, mark it a mistake.",
   mistakeSure: "Was this slip recorded for the wrong child? It stays on record, marked a mistake, and can't be unmarked. The family is asked to sign again unless another answer of theirs stands.",
   mistakeYes: "Mark mistake",
   /** In place of the button, beside a family that signed already and owes only the file the notice also asks for. */

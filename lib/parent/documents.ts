@@ -64,6 +64,12 @@ export type SignedCopyRow = {
   paper?: true;
   /** On a slip signed in ink: whether the person may mark it recorded beside the wrong child (whoever recorded it, or the admin). */
   canMarkMistake?: true;
+  /**
+   * On a slip signed in ink: a newer slip not marked a mistake stands for the
+   * family's answer instead. Only whoever may mark it a mistake is shown one,
+   * so a wrong child's slip recorded before the right one can be marked.
+   */
+  replaced?: true;
 };
 
 export type ChildDocuments = {

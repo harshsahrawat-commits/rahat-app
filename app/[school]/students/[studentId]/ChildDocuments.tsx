@@ -193,6 +193,7 @@ export default function ChildDocuments({
                       {CHILD_SIGNED_WORDS.answer(copy.answers.map((a) => FAMILY_SIGNING_WORDS.answers[a] ?? a))}
                     </p>
                   ) : null}
+                  {copy.replaced ? <p className="mt-0.5 text-[15px] text-muted">{PAPER_FORM_WORDS.replaced}</p> : null}
                 </div>
                 {copy.paper ? (
                   <div className="flex flex-wrap items-center gap-2">

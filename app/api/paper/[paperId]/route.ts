@@ -24,10 +24,12 @@ const ENDINGS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png
  * (paper_form_readable(): the recorder, the notice's sender or holder, the
  * form's issuer, the principal, the admin and staff who may read the child's
  * details): the record's row names its child, and
- * child_forms_signed_on_paper() for that child lists it, the newest for its
- * notice, with where the photo is kept. Only then is the file fetched from
- * the private bucket with the secret key. A record the person may not read,
- * one a newer slip replaced, and a malformed id all get the same "gone".
+ * child_forms_signed_on_paper() for that child lists it, the slip that
+ * stands for its notice or, for whoever may mark it a mistake, an older one
+ * it replaced, with where the photo is kept. Only then is the file fetched
+ * from the private bucket with the secret key. A record the person may not
+ * read, one a newer slip replaced that they may not mark, and a malformed id
+ * all get the same "gone".
  */
 export async function GET(req: Request, { params }: { params: Promise<{ paperId: string }> }) {
   const session = await resolveApiSession(req);

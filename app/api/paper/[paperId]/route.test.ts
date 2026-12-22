@@ -58,7 +58,7 @@ describe("GET /api/paper/[paperId]", () => {
     expect(mockDownload).toHaveBeenCalledWith("s/workspace/u/slip.jpg");
   });
 
-  it("answers a record the person may not read, one a newer slip replaced, or a malformed address with no file", async () => {
+  it("answers a record the person may not read, one a newer slip replaced that they may not mark, or a malformed address with no file", async () => {
     signedIn({ "forms_signed_on_paper.select": { data: null } });
     expect((await call()).status).toBe(404);
     signedIn({ "forms_signed_on_paper.select": { data: { student_id: STUDENT } }, "rpc.child_forms_signed_on_paper": { data: [{ ...LISTED, paper_id: "eeeeeeee-0000-4000-8000-0000000000d2" }] } });

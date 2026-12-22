@@ -144,7 +144,7 @@ describe("readChildDocuments", () => {
     expect(supabase.callsFor("rpc.child_signed_copies")[0]!.args[0]).toEqual({ p_student: CHILD });
   });
 
-  it("lists a slip the family signed in ink beside the copies signed on Rahat, newest first, with its answer, and lets whoever recorded a slip mark it a mistake (a80)", async () => {
+  it("lists a slip the family signed in ink beside the copies signed on Rahat, newest first, with its answer, and lets whoever recorded a slip mark it a mistake, also an older one a newer slip replaced (a80)", async () => {
     const supabase = db({
       "issued_documents.select": { data: [] },
       "rpc.child_signed_copies": {
@@ -177,6 +177,7 @@ describe("readChildDocuments", () => {
             recorded_at: "2026-11-14T08:00:00Z",
             storage_path: "s/uploads/u/slip.jpg",
             content_type: "image/jpeg",
+            replaced: false,
             can_mark_mistake: false,
           },
           {
@@ -190,6 +191,7 @@ describe("readChildDocuments", () => {
             recorded_at: "2026-11-13T08:00:00Z",
             storage_path: "s/uploads/u/slip-2.jpg",
             content_type: "image/jpeg",
+            replaced: true,
             can_mark_mistake: true,
           },
         ],
@@ -198,8 +200,8 @@ describe("readChildDocuments", () => {
     const out = await readChildDocuments(supabase as never, where);
     expect(out.signed).toEqual([
       { id: id(501), number: "DPS/CF/2026-27/0005", title: "Sports day consent", completedAt: "2026-11-14T08:00:00Z", answers: ["no_consent"], paper: true },
-      // The slip this person recorded may be marked a mistake from here.
-      { id: id(502), number: "DPS/CF/2026-27/0006", title: "Picnic consent", completedAt: "2026-11-13T08:00:00Z", answers: ["consent"], paper: true, canMarkMistake: true },
+      // An older slip this person recorded, which a newer one replaced, may be marked a mistake from here.
+      { id: id(502), number: "DPS/CF/2026-27/0006", title: "Picnic consent", completedAt: "2026-11-13T08:00:00Z", answers: ["consent"], paper: true, canMarkMistake: true, replaced: true },
       { id: id(201), number: "DPS/CF/2026-27/0004", title: "Trip consent", completedAt: "2026-11-12T06:00:00Z", answers: ["consent"] },
     ]);
     expect(supabase.callsFor("rpc.child_forms_signed_on_paper")[0]!.args[0]).toEqual({ p_student: CHILD });

@@ -14231,7 +14231,7 @@
      "label": "Mistake, then Mark mistake (on a slip signed on paper, in 'Signed forms')",
      "does": "For whoever recorded the slip, while still on the staff, and the admin: marks a slip recorded beside the wrong child a mistake, once asked to be sure. The record stays with who marked it and when, and the mark is never taken off; the slip leaves the list, and unless another answer of the family stands, the family shows again under 'Families who haven't done it' and may sign on Rahat (the coordinator's choice of 22 December 2026, for Harsh to overrule)",
      "calls": "app/actions/paper-forms.markPaperFormMistake",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:204"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:205"
     },
     {
      "label": "Add / Change, then Save (beside 'APAAR ID' or 'PEN')",
@@ -14422,14 +14422,14 @@
      "label": "Download photo (in 'Signed forms')",
      "to": null,
      "when": "Each slip the child's family signed in ink that the school recorded, for whoever may read it (should-have a80)",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:200",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:201",
      "toNote": "the photo or scan of the slip, through /api/paper/<record>, which reads the record as the person"
     },
     {
      "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:210",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:211",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -14449,7 +14449,7 @@
      "label": "Download (in 'From the family')",
      "to": null,
      "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:242",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:243",
      "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],

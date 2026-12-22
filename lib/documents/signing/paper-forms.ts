@@ -46,10 +46,11 @@ export async function paperFormFamilies(db: SupabaseClient<Database>, noticeIds:
 }
 
 /**
- * A child's forms signed on paper (child_forms_signed_on_paper(), the newest
- * standing slip for each notice), as rows of "Signed forms": the slip's
- * answer, when the school recorded it, and whether this person may mark it
- * a mistake.
+ * A child's forms signed on paper (child_forms_signed_on_paper(): for each
+ * notice the slip that stands, the newest not marked a mistake, and, for
+ * whoever may mark a slip, the older ones it replaced), as rows of "Signed
+ * forms": the slip's answer, when the school recorded it, whether a newer
+ * slip replaced it, and whether this person may mark it a mistake.
  */
 export function toPaperForms(rows: readonly PaperRpcRow[]): SignedCopyRow[] {
   return rows.map((r) => ({
@@ -60,6 +61,7 @@ export function toPaperForms(rows: readonly PaperRpcRow[]): SignedCopyRow[] {
     answers: [r.answer],
     paper: true,
     ...(r.can_mark_mistake ? { canMarkMistake: true as const } : {}),
+    ...(r.replaced ? { replaced: true as const } : {}),
   }));
 }
 
