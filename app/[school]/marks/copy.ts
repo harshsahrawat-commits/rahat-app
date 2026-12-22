@@ -173,6 +173,7 @@ export const MARKS_COPY = {
     heard: (words: string) => `Heard: "${words}"`,
     saved: (name: string, mark: string) => `${name}: ${mark}`,
     which: (heard: string) => `Which child is "${heard}"? Choose, or say the full name and the mark again.`,
+    didYouMean: (name: string, heard: string) => `Did you mean ${name}? Rahat heard "${heard}".`,
     pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
     notOnSheet: (heard: string) => `No child on this sheet matches "${heard}". Say the name again.`,
     refused: (name: string, why: string) => `${name}: ${why}`,

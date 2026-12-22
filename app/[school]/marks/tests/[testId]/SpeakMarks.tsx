@@ -16,6 +16,12 @@
  * order", a bare mark fills the next child without one, whose row is
  * highlighted; a name moves the place (the owner's answer 3c, 14 November).
  *
+ * A name that fits no child, where HEARD_NAMES is on, is also asked of a
+ * model, which can only point at children of this sheet (docs/voice.md, "A
+ * name Rahat could not place"): a moment later the same line asks "Did you
+ * mean Souvik Das?", and only her tap saves the mark. She can go on speaking
+ * meanwhile.
+ *
  * Rahat never talks back (answer 2a): what it heard and did is written in
  * the list, newest first.
  */
@@ -24,6 +30,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SpeakButton from "@/components/speech/SpeakButton";
 import { useSpeak } from "@/components/speech/useSpeak";
 import { formatMarks, type MarkValue } from "@/lib/marks/sheet";
+import { askMeant } from "@/lib/speech/ask-meant";
+import { nameHeard } from "@/lib/speech/doubtful-names";
+import { markOffer, stillOffered, type MarkOffer } from "@/lib/speech/meant-offers";
 import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet, type SheetVoice } from "@/lib/speech/speak-marks";
 import type { SheetChild, SpokenEntry } from "@/lib/speech/spoken-marks";
 import type { SheetRow } from "../../read";
@@ -40,10 +49,14 @@ type Line = {
   text: string;
   /** For a question: the children it could be, and the mark to save for the one she chooses. */
   ask?: { studentIds: string[]; mark: string };
+  /** For a name no child matched: what was heard, and the children a model thinks she meant. */
+  offer?: MarkOffer & { heard: string };
 };
 
 type Props = {
   schoolId: string;
+  /** The test, where a name that fits no child is asked about (HEARD_NAMES); null asks nothing. */
+  asksAbout: string | null;
   /** The rows to draw (the names on the choice buttons, and the names sent with each piece). */
   rows: SheetRow[];
   /** The rows as they stand this moment, for reading words: two pieces can be answered before React draws the first. */
@@ -73,7 +86,7 @@ function refusal(why: Extract<SpokenEntry, { kind: "mark" }>["problem"], outOf: 
   return why === "over_max" ? R.overMax(outOf) : why === "negative" ? R.negative : why === "too_precise" ? R.tooPrecise : R.notANumber;
 }
 
-export default function SpeakMarks({ schoolId, rows, currentRows, maxMarks, save, onNext }: Props) {
+export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, maxMarks, save, onNext }: Props) {
   const [lines, setLines] = useState<Line[]>([]);
   /** The list as it stands now, for the words of the next piece, which can come before React draws the last. */
   const linesNow = useRef<Line[]>([]);
@@ -91,7 +104,28 @@ export default function SpeakMarks({ schoolId, rows, currentRows, maxMarks, save
     linesNow.current = next(linesNow.current);
     setLines(linesNow.current);
   }, []);
-  const add = useCallback((line: Omit<Line, "id">) => change((ls) => [{ ...line, id: ++lineId.current }, ...ls].slice(0, KEPT_LINES)), [change]);
+  const add = useCallback(
+    (line: Omit<Line, "id">): number => {
+      const id = ++lineId.current;
+      change((ls) => [{ ...line, id }, ...ls].slice(0, KEPT_LINES));
+      return id;
+    },
+    [change],
+  );
+
+  /** Asks who she meant by a name no child matched; the line turns into an offer if there is one, and stays as it is if not. */
+  const askWho = useCallback(
+    (line: number, heard: string, mark: string) => {
+      const said = asksAbout === null ? null : nameHeard(heard);
+      if (asksAbout === null || said === null) return;
+      const then = currentRows();
+      void askMeant({ schoolId, page: { kind: "marks", testId: asksAbout }, said, doubtful: [said] }).then((children) => {
+        const offer = markOffer(mark, children?.[0] ?? [], then);
+        if (offer) change((ls) => ls.map((l) => (l.id === line ? { ...l, offer: { ...offer, heard } } : l)));
+      });
+    },
+    [asksAbout, change, currentRows, schoolId],
+  );
 
   const showNext = useCallback(() => {
     const d = voice.current.dictation;
@@ -129,7 +163,9 @@ export default function SpeakMarks({ schoolId, rows, currentRows, maxMarks, save
       for (const e of result.entries) {
         if (e.kind === "mark") {
           if (e.match.kind === "none") {
-            add({ tone: "problem", text: S.notOnSheet(e.heard) });
+            const line = add({ tone: "problem", text: S.notOnSheet(e.heard) });
+            // A mark the sheet would refuse whoever it was for is not asked about.
+            if (!e.problem) askWho(line, e.heard, e.mark);
           } else if (e.problem) {
             // Refused whoever it was for, so not asked about first.
             add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e.problem, outOf)) });
@@ -169,7 +205,7 @@ export default function SpeakMarks({ schoolId, rows, currentRows, maxMarks, save
       showNext();
       return result.used;
     },
-    [add, change, currentRows, maxMarks, nameOf, outOf, save, saveSpoken, showNext],
+    [add, askWho, change, currentRows, maxMarks, nameOf, outOf, save, saveSpoken, showNext],
   );
 
   const speak = useSpeak({ schoolId, side: "staff", names, onWords });
@@ -187,13 +223,21 @@ export default function SpeakMarks({ schoolId, rows, currentRows, maxMarks, save
     if (speak.state === "starting") voice.current = { ...voice.current, leftover: "" };
   }, [speak.state]);
 
-  function pick(line: Line, studentId: string) {
-    if (!line.ask) return;
+  function pick(line: Line, studentId: string, mark: string) {
     voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId);
-    saveSpoken(studentId, line.ask.mark);
+    saveSpoken(studentId, mark);
     change((ls) => ls.filter((l) => l.id !== line.id));
-    add({ tone: "done", text: S.saved(nameOf(studentId), markText(line.ask.mark)) });
+    add({ tone: "done", text: S.saved(nameOf(studentId), markText(mark)) });
     showNext();
+  }
+
+  /** A line as it reads now, with the children to choose from: an offer stands only while its child's mark is as it was. */
+  function shown(line: Line): { text: string; question?: { studentIds: string[]; mark: string } } {
+    if (line.ask) return { text: line.text, question: line.ask };
+    const studentIds = line.offer ? stillOffered(line.offer, rows) : [];
+    if (!line.offer || studentIds.length === 0) return { text: line.text };
+    const { heard, mark } = line.offer;
+    return { text: studentIds.length === 1 ? S.didYouMean(nameOf(studentIds[0]!), heard) : S.which(heard), question: { studentIds, mark } };
   }
 
   return (
@@ -204,28 +248,31 @@ export default function SpeakMarks({ schoolId, rows, currentRows, maxMarks, save
           <h2 className="text-[15px] font-medium text-muted">{S.recent}</h2>
           {heard ? <p className="mt-1 text-[15px] text-muted">{S.heard(heard)}</p> : null}
           <ul aria-live="polite" className="mt-2 space-y-2">
-            {lines.map((line) => (
-              <li key={line.id} className={`text-[16px] ${line.tone === "problem" ? "text-primary-hover" : "text-text"}`}>
-                <p>{line.text}</p>
-                {line.ask ? (
-                  <div className="mt-1 flex flex-wrap gap-2">
-                    {line.ask.studentIds.map((id) => {
-                      const row = rows.find((r) => r.studentId === id);
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          onClick={() => pick(line, id)}
-                          className="min-h-[44px] rounded-md border border-edge bg-bg px-3 text-[15px] font-medium text-text hover:border-muted cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-                        >
-                          {S.pick(row?.name ?? "", row?.rollNo ?? null)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </li>
-            ))}
+            {lines.map((line) => {
+              const { text, question } = shown(line);
+              return (
+                <li key={line.id} className={`text-[16px] ${line.tone === "problem" && !question ? "text-primary-hover" : "text-text"}`}>
+                  <p>{text}</p>
+                  {question ? (
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {question.studentIds.map((id) => {
+                        const row = rows.find((r) => r.studentId === id);
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => pick(line, id, question.mark)}
+                            className="min-h-[44px] rounded-md border border-edge bg-bg px-3 text-[15px] font-medium text-text hover:border-muted cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                          >
+                            {S.pick(row?.name ?? "", row?.rollNo ?? null)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}
