@@ -7972,7 +7972,7 @@
      "label": "A person's name (the staff list)",
      "to": "/[school]/admin/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/StaffManager.tsx:250"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:253"
     },
     {
      "label": "Overview (side menu)",
@@ -8087,7 +8087,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/staff/people/page.tsx:20",
+     "at": "app/[school]/admin/staff/people/page.tsx:28",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -9335,13 +9335,13 @@
      "label": "After Remove",
      "to": "/[school]/admin/staff/people",
      "when": "After removing the person",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:115"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:126"
     },
     {
      "label": "The person's name",
      "to": "/[school]/admin/staff/[staffId]",
      "when": "Never here: the row shared with the Staff list makes the name a link only on the list; on this page it is plain text",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:250"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:253"
     },
     {
      "label": "Open handover",
