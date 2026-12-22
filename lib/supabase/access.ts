@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import { teamCodeTyped } from "./team-code-step";
+import { codeStepDue, teamCodeTyped } from "./team-code-step";
 
 /**
  * What a server action answers when it could not read who is asking (#33).
@@ -165,3 +165,13 @@ export const isRahatTeam = cache(async (): Promise<boolean> => {
  * request, so the layout and its page share one check.
  */
 export const hasTypedTeamCode = cache(async (): Promise<boolean> => teamCodeTyped(await createClient()));
+
+/**
+ * Whether this sign-in still owes the Rahat team's second step: it began with
+ * the password and the authenticator app's code has not been typed (#1003).
+ * Read from the sign-in's checked claims, never from is_rahat_team(), which
+ * answers no until the code is typed. The code page shows its form only then,
+ * the team's layout sends such a sign-in to the code page before anything
+ * else, and /app sends it to the team's area. Cached per request.
+ */
+export const teamCodeStepDue = cache(async (): Promise<boolean> => codeStepDue(await createClient()));

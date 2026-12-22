@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { mockCreateClient } = vi.hoisted(() => ({ mockCreateClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
 
-import { COULDNT_REACH, hasTypedTeamCode, mySchools, schoolBySlug, schoolExists } from "./access";
+import { COULDNT_REACH, hasTypedTeamCode, mySchools, schoolBySlug, schoolExists, teamCodeStepDue } from "./access";
 import {
   createMockSupabase,
   type MockResponses,
@@ -136,5 +136,36 @@ describe("hasTypedTeamCode — the Rahat team's second step, the authenticator a
     expect(await hasTypedTeamCode()).toBe(false);
     claims({ data: null, error: null });
     expect(await hasTypedTeamCode()).toBe(false);
+  });
+});
+
+describe("teamCodeStepDue — a sign-in that still owes the authenticator app's code (#1003)", () => {
+  function claims(answer: { data: { claims: { aal?: string; amr?: unknown } } | null; error: unknown }) {
+    mockCreateClient.mockResolvedValue({ auth: { getClaims: vi.fn().mockResolvedValue(answer) } } as never);
+  }
+  const by = (...methods: string[]) => methods.map((method, i) => ({ method, timestamp: 1766300000 + i }));
+
+  it("says yes to a sign-in that began with the password and has not typed the code, without asking the database who is on the team", async () => {
+    claims({ data: { claims: { aal: "aal1", amr: by("password") } }, error: null });
+    expect(await teamCodeStepDue()).toBe(true);
+  });
+
+  it("says no once the code was typed after the password", async () => {
+    claims({ data: { claims: { aal: "aal2", amr: by("totp", "password") } }, error: null });
+    expect(await teamCodeStepDue()).toBe(false);
+  });
+
+  it("says no to a member of staff or a parent who signed in with an emailed code", async () => {
+    claims({ data: { claims: { aal: "aal1", amr: by("otp") } }, error: null });
+    expect(await teamCodeStepDue()).toBe(false);
+  });
+
+  it("says no when the sign-in cannot be checked, nobody is signed in, or it lists no way it was proved", async () => {
+    claims({ data: null, error: { message: "invalid JWT" } });
+    expect(await teamCodeStepDue()).toBe(false);
+    claims({ data: null, error: null });
+    expect(await teamCodeStepDue()).toBe(false);
+    claims({ data: { claims: { aal: "aal1" } }, error: null });
+    expect(await teamCodeStepDue()).toBe(false);
   });
 });

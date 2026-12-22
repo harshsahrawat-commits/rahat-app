@@ -29,6 +29,11 @@ export const TEAM_CODE_COPY = {
   failed: "Couldn't check the code. Check your connection and try again.",
   setUpFailed: "Couldn't get a QR code ready. Reload the page to try again.",
   lostPhone: "Lost your phone? Ask Rahat to reset your authenticator app.",
+  // A member of the team whose sign-in began with an emailed code: Supabase
+  // takes the authenticator code only after the team's password
+  // (check_sign_in(), migration 20261221233000), so the form would never work.
+  passwordFirst: "You signed in with an emailed code. Sign out, then sign in to the Rahat team with your password.",
+  signOut: "Sign out",
 } as const;
 
 type AuthErrorLike = { status?: number; code?: string; message?: string };
