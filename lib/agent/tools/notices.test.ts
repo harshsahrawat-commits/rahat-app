@@ -126,6 +126,10 @@ describe("draft_notice", () => {
     });
     const other = await noticeTool("draft_notice").run({ ...DRAFT, to: ["4-A"] }, undefined);
     expect(other.output).toEqual({ notProposed: expect.stringContaining("4-A"), choices: ["3-A", "3-B"] });
+    // A teacher with no group of hers to write to, and a child within her reach.
+    const oneChild = noticeReads({ audiences: vi.fn(async () => [{ audience: "child", target_id: null, label: "One child's parents", sort_order: 0 }]) });
+    expect((await noticeTool("draft_notice", oneChild).run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined)).card?.proposal).toMatchObject({ audience: "child", targets: [uid(1)] });
+    expect((await noticeTool("draft_notice", oneChild).run(DRAFT, undefined)).output).toMatchObject({ mayWriteTo: [{ audience: "child", means: "One child's parents" }] });
     const none = await noticeTool("draft_notice", noticeReads({ audiences: vi.fn(async () => []) })).run(DRAFT, undefined);
     expect(none.output).toEqual({ notProposed: expect.stringContaining("may not send notices") });
   });

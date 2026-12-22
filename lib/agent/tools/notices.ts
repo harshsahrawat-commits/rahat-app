@@ -22,7 +22,7 @@
  */
 
 import { z } from "zod";
-import { audienceKinds, audienceLabel, isNoticeAudience, NOTICE_AUDIENCES, NOTICE_LIMITS, noticesCopy, reachesParents, targetsFor, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
+import { audienceKinds, audienceLabel, isNoticeAudience, NOTICE_AUDIENCES, NOTICE_LIMITS, noticesCopy, reachesAChild, reachesParents, targetsFor, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
 import { readClearedKeys } from "@/lib/notices/cleared";
 import { waitsForThem } from "@/lib/notices/staff-items";
 import { readData } from "@/lib/supabase/read-guard";
@@ -240,8 +240,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
       const oneLine = title.replace(/\s+/g, " ").trim();
 
       const rows = await reads.audiences(ctx);
-      const writesToParents = rows.some((r) => r.audience === "school" || r.audience === "classes" || r.audience === "section" || r.audience === "group");
-      const kinds = audienceKinds(rows, writesToParents);
+      const kinds = audienceKinds(rows, reachesAChild(rows));
       if (kinds.length === 0) return { output: { notProposed: "This person may not send notices at this school." }, line: "May not send notices" };
       const kind = kinds.find((k) => k.audience === audience);
       if (!kind) {

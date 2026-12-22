@@ -8,6 +8,7 @@ import {
   isNoticeAudience,
   noticesCopy,
   peopleCount,
+  reachesAChild,
   reachesParents,
   repliesCloseOn,
   sentInWords,
@@ -63,6 +64,13 @@ describe("the audiences a person is offered", () => {
     expect(audienceKinds(rows, true).map((k) => k.audience)).toEqual(["group", "child"]);
     expect(audienceKinds(rows, false).map((k) => k.audience)).toEqual(["group"]);
     expect(audienceKinds([], false)).toEqual([]);
+  });
+
+  it("says a child is within reach for whoever writes to a Section or a group, and for a teacher whose one group is out of reach while a child of it is not; never for the teacher in charge of a club alone, or for staff", () => {
+    const reach = (...audiences: string[]) => reachesAChild(audiences.map((a) => row(a, A, a, 0)));
+    for (const audience of ["school", "classes", "section", "group", "child"]) expect(reach("staff", audience), audience).toBe(true);
+    expect(reach("student_group", "staff", "staff_subject")).toBe(false);
+    expect(reach()).toBe(false);
   });
 
   it("knows which audiences reach parents, and how many choices each takes", () => {

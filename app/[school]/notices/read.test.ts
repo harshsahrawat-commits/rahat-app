@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { CLOSED_READ_IDS, readHeldNotices, readNotice, readSentNotices } from "./read";
+import { CLOSED_READ_IDS, readAudienceKinds, readHeldNotices, readNotice, readSentNotices } from "./read";
 
 /**
  * readHeldNotices() with Supabase mocked: the notices still collecting answers
@@ -230,5 +230,33 @@ describe("the notices you sent, once one is closed past its deadline (should-hav
     });
     const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
     await expect(readSentNotices(me)).rejects.toThrow();
+  });
+});
+
+describe("One child's parents, on Write a notice", () => {
+  it("is all Mrs Sharma is offered when the database names a child within her reach and no group of hers", async () => {
+    const { me } = actor({ "rpc.notice_audiences": { data: [{ audience: "child", target_id: null, label: "One child's parents", sort_order: 0 }] } });
+    const sharma = { ...me, codes: ["notices.send"] } as unknown as StaffActor;
+    expect(await readAudienceKinds(sharma)).toEqual([{ audience: "child", options: [] }]);
+  });
+
+  it("is not offered to someone who may write only to staff", async () => {
+    const { me } = actor({ "rpc.notice_audiences": { data: [{ audience: "staff", target_id: null, label: "All staff", sort_order: 1 }] } });
+    expect((await readAudienceKinds({ ...me, codes: ["notices.send"] } as unknown as StaffActor)).map((k) => k.audience)).toEqual(["staff"]);
+  });
+
+  it("is not offered to Sunita, in charge of the Chess Club alone: a club is no child within her reach", async () => {
+    const { me } = actor({ "rpc.notice_audiences": { data: [{ audience: "student_group", target_id: "00000000-0000-4000-8000-0000000000c1", label: "Chess Club", sort_order: 1 }] } });
+    const sunita = { ...me, codes: ["notices.send"] } as unknown as StaffActor;
+    expect((await readAudienceKinds(sunita)).map((k) => k.audience)).not.toContain("child");
+  });
+
+  it("is offered, as before, to a teacher who may write to a Section or to a teaching group, and never to someone who may not send notices to parents", async () => {
+    for (const audience of ["section", "group"]) {
+      const { me } = actor({ "rpc.notice_audiences": { data: [{ audience, target_id: "00000000-0000-4000-8000-0000000000d1", label: "3-A", sort_order: 1 }] } });
+      const kinds = async (codes: string[]) => (await readAudienceKinds({ ...me, codes } as unknown as StaffActor)).map((k) => k.audience);
+      expect(await kinds(["notices.send"])).toEqual([audience, "child"]);
+      expect(await kinds([])).toEqual([audience]);
+    }
   });
 });

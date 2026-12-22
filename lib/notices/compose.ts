@@ -88,6 +88,19 @@ export function audienceKinds(rows: readonly AudienceRow[], findsChild: boolean)
 }
 
 /**
+ * Whether some child is within the person's reach, so that "One child's
+ * parents" is offered, from what notice_audiences() or meeting_audiences()
+ * answered: the database says so itself ("child"), or offers them a Section
+ * or a group of families. A house, a club or a team is no such reach:
+ * send_notice() would refuse the child. A teacher can have a child within
+ * reach and no group to write to: her one group is out of her reach while a
+ * child in it is of a Section the school took the ability away for (#1570).
+ */
+export function reachesAChild(rows: readonly { audience: string }[]): boolean {
+  return rows.some((r) => r.audience === "child" || r.audience === "school" || r.audience === "classes" || r.audience === "section" || r.audience === "group");
+}
+
+/**
  * The words the people reached see for whom a notice is to, as send_notice()
  * writes them ("Parents of 8-B", "Teachers of Class VI, Class VII"), from the
  * labels of the chosen targets in the school's order, or the child's name.
