@@ -269,7 +269,8 @@ function Release({
         setDeleteError(result.error);
         return;
       }
-      router.push(afterDelete);
+      // A full page load: a move inside the page right after a save can stall on the old page, showing a test that is gone (#252).
+      window.location.assign(afterDelete);
     });
   }
   const busy = (a: ReleaseAction) => pending && doing === a;
@@ -492,7 +493,7 @@ function Row({
           </>
         ) : (
           <p className="text-[18px] tabular-nums text-text">
-            {row.mark.kind === "marks" ? `${formatMarks(row.mark.value)} / ${outOf}` : row.mark.kind === "absent" ? COPY.sheet.absent : COPY.sheet.noMark}
+            {row.mark.kind === "marks" ? `${formatMarks(row.mark.value)} / ${outOf}` : row.mark.kind === "absent" ? COPY.sheet.absent : row.blank ? COPY.sheet.noMark : COPY.sheet.none}
           </p>
         )}
       </div>

@@ -72008,9 +72008,9 @@
      ]
     },
     {
-     "kind": "push",
+     "kind": "assign",
      "computed": "afterDelete",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:272",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:273",
      "from": "screen"
     },
     {

@@ -17133,7 +17133,7 @@
      "label": "Delete forever",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Once a test never published is deleted, back to its group's tests",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:272"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:273"
     },
     {
      "label": "(adding a test)",
