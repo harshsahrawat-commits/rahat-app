@@ -192,8 +192,11 @@ const ASK_MS = 120_000;
 /** Room for the thinking before the answer and a line for each of a full timetable's classes, duties and events. */
 export const PLAN_MAX_TOKENS = 16_000;
 
+/** The model to ask; `keep` is given each answer whole, for the by-hand test's record. */
+export type PlanUse = { model: string; effort: "low" | "medium" | "high"; keep?: (response: unknown) => void };
+
 /** Writes the plan. Never throws: any failure comes back as no plan. */
-export async function writeRahatPlan(facts: PlanFacts, use: { model: string; effort: "low" | "medium" | "high" } = { model: LONG_LEAVE_PLAN_MODEL, effort: LONG_LEAVE_PLAN_EFFORT }): Promise<WrittenPlan> {
+export async function writeRahatPlan(facts: PlanFacts, use: PlanUse = { model: LONG_LEAVE_PLAN_MODEL, effort: LONG_LEAVE_PLAN_EFFORT }): Promise<WrittenPlan> {
   const out: WrittenPlan = { plan: null, failed: null, problems: [], usage: { inputTokens: 0, outputTokens: 0 } };
   if (!process.env.ANTHROPIC_API_KEY) return { ...out, failed: "no_key" };
   const called = names(facts);
@@ -209,6 +212,7 @@ export async function writeRahatPlan(facts: PlanFacts, use: { model: string; eff
         messages: [{ role: "user", content: `${text}${before}` }],
         output_config: { effort: use.effort, format: zodOutputFormat(schemaFor(called)) },
       });
+      use.keep?.(response);
       out.usage.inputTokens += response.usage.input_tokens;
       out.usage.outputTokens += response.usage.output_tokens;
       if (response.stop_reason === "refusal") return { ...out, failed: "refused" };

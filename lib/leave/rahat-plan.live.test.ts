@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,7 +18,10 @@ import { PLAN_MAX_TOKENS, PLAN_SYSTEM_PROMPT, planText, writeRahatPlan } from ".
  * wrote for the fullest case is printed whole, for the owner to read.
  *
  * It writes report.json and report.md to one folder, again after each case,
- * so a run cut short keeps what was paid for.
+ * and every answer whole, thinking and token counts included, to raw.jsonl.
+ * Run again with the same folder, it asks only for what is missing and scores
+ * the kept plans afresh, so a run cut short, a first case looked at by itself
+ * (LEAVE_PLAN_CASES=12-everything) or a corrected key pays for nothing twice.
  *
  * SKIPPED BY DEFAULT: it makes paid calls with a real key. Run it by hand with
  * ANTHROPIC_API_KEY in the environment or in .env.local:
@@ -27,7 +30,9 @@ import { PLAN_MAX_TOKENS, PLAN_SYSTEM_PROMPT, planText, writeRahatPlan } from ".
  *
  * LEAVE_PLAN_ROUNDS is how often each case is asked (default 2: a plan that
  * is right once and wrong once is not steady); LEAVE_PLAN_OUT names the
- * folder; LEAVE_PLAN_BUDGET (US dollars, default 8) stops the run before a
+ * folder; LEAVE_PLAN_CASES keeps to the cases named, by commas;
+ * LEAVE_PLAN_BUDGET (US dollars, default 8, what the folder's earlier runs
+ * spent included) stops the run before a
  * case that could pass it. It asserts only that every case ran or the budget
  * stopped it.
  */
@@ -45,9 +50,24 @@ const SKIP = process.env.SKIP_LEAVE_PLAN !== "0" || !process.env.ANTHROPIC_API_K
 const OUT = process.env.LEAVE_PLAN_OUT || join(tmpdir(), "rahat-leave-plan");
 const BUDGET = Number(process.env.LEAVE_PLAN_BUDGET || "8");
 const ROUNDS = Number(process.env.LEAVE_PLAN_ROUNDS || "2");
+const ONLY = process.env.LEAVE_PLAN_CASES?.split(",").map((x) => x.trim());
+const CASES = BANK.filter((c) => !ONLY || ONLY.includes(c.id));
 
 type Candidate = (typeof LONG_LEAVE_PLAN_CANDIDATES)[number];
 type Row = { by: string; round: number; id: string; score: CaseScore; plan: KeptPlan | null; failed: string | null; problems: string[][]; seconds: number; usd: number };
+
+/** The rows an earlier run in the same folder paid for, scored by the bank as it is now. */
+function earlier(): Row[] {
+  try {
+    const { rows } = JSON.parse(readFileSync(join(OUT, "report.json"), "utf8")) as { rows: Row[] };
+    return rows.flatMap((r) => {
+      const c = BANK.find((x) => x.id === r.id);
+      return c && r.by !== RULES ? [{ ...r, score: scorePlan(c, r.plan) }] : [];
+    });
+  } catch {
+    return [];
+  }
+}
 
 /** The most one plan may cost before it is asked: two askings, each at its whole max_tokens. */
 function worstUsd(c: BankCase, use: Candidate): number {
@@ -91,22 +111,29 @@ describe.skipIf(SKIP)("Rahat's plan for the bank of made-up long leaves", () => 
         // The rules say nothing of papers, duties and events, so only its lines count here, not what it leaves out.
         return { by: RULES, round: 1, id: c.id, score: scorePlan(c, plan), plan, failed: null, problems: [], seconds: 0, usd: 0 };
       });
+      rows.push(...earlier());
+      const wanted = (round: number, c: BankCase) => LONG_LEAVE_PLAN_CANDIDATES.filter((use) => !rows.some((r) => r.by === nameOf(use) && r.round === round && r.id === c.id));
       let stopped = false;
       const save = () => {
         writeFileSync(join(OUT, "report.json"), JSON.stringify({ rounds: ROUNDS, spent: sum(rows, (r) => r.usd), rows }, null, 1));
         writeFileSync(join(OUT, "report.md"), report(rows, stopped));
       };
       run: for (let round = 1; round <= ROUNDS; round += 1) {
-        for (const c of BANK) {
+        for (const c of CASES) {
+          const ask = wanted(round, c);
+          if (ask.length === 0) continue;
           // The candidates of one case side by side, so the whole run takes minutes; the budget counts them together.
-          if (sum(rows, (r) => r.usd) + LONG_LEAVE_PLAN_CANDIDATES.reduce((n, use) => n + worstUsd(c, use), 0) > BUDGET) {
+          if (sum(rows, (r) => r.usd) + ask.reduce((n, use) => n + worstUsd(c, use), 0) > BUDGET) {
             stopped = true;
             break run;
           }
           const got = await Promise.all(
-            LONG_LEAVE_PLAN_CANDIDATES.map(async (use): Promise<Row> => {
+            ask.map(async (use): Promise<Row> => {
               const began = Date.now();
-              const w = await writeRahatPlan(c.facts, use);
+              const w = await writeRahatPlan(c.facts, {
+                ...use,
+                keep: (response) => appendFileSync(join(OUT, "raw.jsonl"), `${JSON.stringify({ id: c.id, round, by: nameOf(use), response })}\n`),
+              });
               const price = MODEL_PRICES[use.model]!;
               return { by: nameOf(use), round, id: c.id, score: scorePlan(c, w.plan), plan: w.plan, failed: w.failed, problems: w.problems, seconds: (Date.now() - began) / 1000, usd: (w.usage.inputTokens * price.in + w.usage.outputTokens * price.out) / 1_000_000 };
             }),
@@ -119,7 +146,7 @@ describe.skipIf(SKIP)("Rahat's plan for the bank of made-up long leaves", () => 
       save();
       console.log(`Report: ${join(OUT, "report.md")}`);
       console.log(`Problem report: ${rows.some((r) => r.failed === "failed" || r.failed === "refused") ? "some calls failed or were refused; see report.json" : "none"}`);
-      expect(stopped || rows.length === BANK.length * (1 + ROUNDS * LONG_LEAVE_PLAN_CANDIDATES.length)).toBe(true);
+      expect(stopped || CASES.every((c) => Array.from({ length: ROUNDS }, (_, i) => wanted(i + 1, c)).flat().length === 0)).toBe(true);
     },
     testLimit(60 * 60_000),
   );
