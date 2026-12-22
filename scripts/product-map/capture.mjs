@@ -532,8 +532,9 @@ export function visitsFor(routes, ids) {
     "/[school]/classes/attendance-rules/[ruleId]": ids.ruleAddress ?? `/${SCHOOL}/classes/attendance-rules/${NOWHERE}`,
     // The seed holds no signing: the page's "doesn't exist" for everyone.
     "/[school]/signing/[signingId]": `/${SCHOOL}/signing/${NOWHERE}`,
-    // The seeded school does not use Transport, so the page is "doesn't exist" for everyone.
+    // The seeded school does not use Transport, so both pages are "doesn't exist" for everyone.
     "/[school]/transport/buses/[busId]": `/${SCHOOL}/transport/buses/${NOWHERE}`,
+    "/[school]/transport/routes/[routeId]": `/${SCHOOL}/transport/routes/${NOWHERE}`,
     "/team/[school]/sources/[source]": `/team/${SCHOOL}/sources/no-such-source`,
     // Every sample member of staff is still at the school, so the pages of the days after a last day are not found
     // for them (screens.json says so beside what a leaver sees).

@@ -5,14 +5,14 @@
  */
 
 import { dayInWords } from "@/lib/school/dates";
-import type { CrewJob } from "./form";
+import type { CrewJob, Trip } from "./form";
 
 const day = (iso: string) => dayInWords(iso) ?? iso;
 
 export const TRANSPORT_WORDS = {
   title: "Transport",
   back: "Home",
-  intro: "The school's buses, who drives each one, and who its marshal is.",
+  intro: "The school's buses, who drives each one, who its marshal is, and the routes they run.",
   noBuses: "No buses yet. Add the first one below.",
 
   // One bus.
@@ -45,14 +45,54 @@ export const TRANSPORT_WORDS = {
   person: (name: string, post: string | null, onBus: string | null) => `${name}${post ? `, ${post}` : ""}${onBus ? ` (${onBus})` : ""}`,
   noStaff: "No one is on the school's staff list yet. The admin adds drivers and marshals in School set-up.",
 
+  // The routes, and which bus runs each.
+  routesTitle: "Routes",
+  routesIntro: "A bus may run two routes, one after the other. Each is a journey of its own, with all the seats free again.",
+  noRoutes: "No routes yet.",
+  busFirst: "Add a bus first, then the route it runs.",
+  noRouteOnBus: "This bus runs no route. Add one on the Transport page.",
+  route: "Route",
+  routeHint: "Such as Rohini Sector 21.",
+  addRoute: "Add route",
+  stopsCount: (n: number) => (n === 0 ? "No stops yet" : n === 1 ? "1 stop" : `${n} stops`),
+  noBus: "No bus",
+  noBusToday: "No bus today",
+  changeBus: "Change bus",
+  routeBusIntro: "For the week a bus is in the workshop, choose another one with a last day.",
+  routeBusHint: "Leave Until empty when it is for good. With a last day, the bus before it runs the route again by itself the day after.",
+
+  // A route's stops and their times.
+  stopsTitle: "Stops",
+  stopsIntro: "In the order the bus reaches them. Pick-up is on the way to school, drop on the way home.",
+  noStops: "No stops yet. Add the first one below.",
+  stop: "Stop",
+  time: { to_school: "Pick-up", to_home: "Drop" } satisfies Record<Trip, string>,
+  notUsed: "Not used",
+  addStop: "Add stop",
+  oneWayHint: "Leave one time empty for a stop used one way only.",
+  addDaysHint: "Leave Until empty when it is for good.",
+  timesHint: "Leave Until empty when it is for good. With a last day, the time before it is back by itself the day after. A time you don't touch stays as planned.",
+  changeStop: (stop: string) => `Change ${stop}`,
+
+  // What is planned: "Bus 9 from 11 January 2027 to 15 January 2027".
+  planned: (what: string, from: string, to: string | null) => (to === from ? `${what} on ${day(from)}` : `${what} from ${day(from)}${to ? ` to ${day(to)}` : ""}`),
+  keepTime: "Keep",
+  keepTimeOf: (time: string) => `Keep ${time}`,
+  keepTimeHint: "To take back a planned change, tick Keep under that time: the time in the box then holds from the first day on.",
+  notBegunHint: "To take back a time that has not begun, empty its box.",
+  takeBack: "To take back a planned change, save what stood before again, from the day the change begins.",
+
   // The days of a change, and why.
   from: "From",
   until: "Until",
   reason: "Reason",
   daysHint: "Leave Until empty when it is for good. With a last day, the job goes back by itself the day after.",
   crewReasonHint: "the school's staff can read it, so leave out anything private.",
+  familyReasonHint: "the families it reaches read it, so leave out anything private.",
 
   // Removing. What was past stays written down; nothing of it is erased.
+  removeRouteNote: "The route goes with its stops. What is past stays written down.",
+  removeStopNote: "The stop leaves the route. What is past stays written down.",
   removeBusNote: "For a new vehicle in its place, change its number plate and seats instead. What is past stays written down.",
 
   // After a save, and refusals.
@@ -63,14 +103,22 @@ export const TRANSPORT_WORDS = {
   badBusName: "Type the bus's name, 1 to 40 letters.",
   badPlate: "Type a number plate of up to 20 letters, or leave it empty.",
   badSeats: "Type the seats as a whole number from 1 to 100.",
+  badPlaceName: "Type a name of 1 to 80 letters.",
+  badTime: "Choose a pick-up time, a drop time, or both.",
+  sameTimes: "Neither time was changed. Type a new one, or tick Keep where a change is planned.",
+  badBus: "Choose the bus.",
   badPerson: "Choose who has the job, or Nobody.",
   badDay: "Choose the first day.",
+  badPastDay: "Choose today or a later day.",
   badUntil: "Choose a last day that is not before the first and not already past, or leave it empty.",
   badReason: "Type a reason of up to 200 letters, or leave it empty.",
   nameTaken: "That name is already used. Choose another.",
   removed: "That was removed meanwhile. Reload the page.",
   hasRoutes: "This bus still has a route, now or from a coming day. Give the route another bus first.",
   seatsTaken: "More children ride this bus than that. Move some off it first.",
+  routeFull: "More children ride this route than that bus has seats, on some of those days. Move some off it first, or choose a larger bus.",
+  routeInUse: "Children ride this route on some of those days, so it needs a bus. Move them to another route first.",
+  stopInUse: "Children use this stop, now or from a coming day. Move them to another stop first.",
   crewBegun: "Someone began this job after that day. Choose a later day.",
   crewNotHere: "They don't work at the school on the first day. Choose another day or another person.",
   crewElsewhere: "They have a job on another bus, or the other job on this one, on those days. Take them off it first.",
@@ -84,14 +132,22 @@ export const TRANSPORT_ERRORS = {
   bus_name: TRANSPORT_WORDS.badBusName,
   plate: TRANSPORT_WORDS.badPlate,
   seats: TRANSPORT_WORDS.badSeats,
+  place_name: TRANSPORT_WORDS.badPlaceName,
+  time: TRANSPORT_WORDS.badTime,
+  same_times: TRANSPORT_WORDS.sameTimes,
+  bus: TRANSPORT_WORDS.badBus,
   person: TRANSPORT_WORDS.badPerson,
   day: TRANSPORT_WORDS.badDay,
+  past_day: TRANSPORT_WORDS.badPastDay,
   until: TRANSPORT_WORDS.badUntil,
   reason: TRANSPORT_WORDS.badReason,
   name_taken: TRANSPORT_WORDS.nameTaken,
   removed: TRANSPORT_WORDS.removed,
   has_routes: TRANSPORT_WORDS.hasRoutes,
   seats_taken: TRANSPORT_WORDS.seatsTaken,
+  route_full: TRANSPORT_WORDS.routeFull,
+  route_in_use: TRANSPORT_WORDS.routeInUse,
+  stop_in_use: TRANSPORT_WORDS.stopInUse,
   crew_begun: TRANSPORT_WORDS.crewBegun,
   crew_not_here: TRANSPORT_WORDS.crewNotHere,
   crew_elsewhere: TRANSPORT_WORDS.crewElsewhere,

@@ -1,18 +1,22 @@
 /**
  * Reading what Mr Khan (Transport in-charge) types on the Transport pages
- * (docs/transport.md): a bus's name, number plate and seats, and the days and
- * the reason of a change. Checked here only so a mistake comes back in plain
- * words before the database refuses it; the database holds every rule itself
- * (migration 20261223090000): a bus's name of 1 to 40 letters, a number plate
- * of up to 20, 1 to 100 seats, a last day that is not before the first nor
- * already past, and a reason of up to 200 letters.
+ * (docs/transport.md): a bus's name, number plate and seats, a route's and a
+ * stop's name, a stop's two times, and the days and the reason of a change.
+ * Checked here only so a mistake comes back in plain words before the database
+ * refuses it; the database holds every rule itself (migration
+ * 20261223090000): a bus's name of 1 to 40 letters, a route's and a stop's of 1
+ * to 80, a number plate of up to 20, 1 to 100 seats, a last day that is not
+ * before the first nor already past, and a reason of up to 200 letters.
  *
  * Pure, so it is tested without a database.
  */
 
 import { dayInWords } from "@/lib/school/dates";
+import { checkTime } from "@/lib/timetable/times";
 
 export const BUS_NAME_MAX = 40;
+/** A route's and a stop's name. */
+export const PLACE_NAME_MAX = 80;
 export const PLATE_MAX = 20;
 export const SEATS_MAX = 100;
 export const REASON_MAX = 200;
@@ -27,6 +31,17 @@ export function isCrewJob(value: unknown): value is CrewJob {
 
 /** What the driver or marshal list sends when nobody has the job from that day. */
 export const NOBODY = "nobody";
+
+/** What a route's bus list sends when no bus runs it on those days. */
+export const NO_BUS = "none";
+
+/** The two journeys of a school day, as the database names them (bus_stop_times_trip_check). */
+export const TRIPS = ["to_school", "to_home"] as const;
+export type Trip = (typeof TRIPS)[number];
+
+export function isTrip(value: unknown): value is Trip {
+  return value === "to_school" || value === "to_home";
+}
 
 const tidy = (raw: string) => raw.trim().replace(/\s+/g, " ");
 
@@ -77,4 +92,33 @@ export function changeDaysFrom(boxes: { from: unknown; until: unknown; reason: u
   const reason = typeof boxes.reason === "string" ? tidy(boxes.reason) : "";
   if ([...reason].length > REASON_MAX) return { error: "reason" };
   return { from, until, reason: reason || null };
+}
+
+/** A time from a time box ("07:05"), null for an empty one, undefined for anything else. */
+export function timeFrom(raw: unknown): string | null | undefined {
+  if (raw === null || raw === undefined || (typeof raw === "string" && raw.trim() === "")) return null;
+  const checked = checkTime(raw);
+  return checked.ok ? checked.time : undefined;
+}
+
+/** A stop's two times, null on a journey the bus does not stop there; undefined for a time that is none, or for no time at all. */
+export type StopTimes = Record<Trip, string | null>;
+
+export function stopTimesFrom(boxes: Record<Trip, unknown>): StopTimes | undefined {
+  const toSchool = timeFrom(boxes.to_school);
+  const toHome = timeFrom(boxes.to_home);
+  if (toSchool === undefined || toHome === undefined || (toSchool === null && toHome === null)) return undefined;
+  return { to_school: toSchool, to_home: toHome };
+}
+
+/**
+ * The journeys a change of a stop's times names. The boxes start with today's
+ * times, so a time the person left as it was is not a change: it is left out,
+ * and whatever is planned for that journey stays. To take a planned change
+ * back the person ticks Keep under that time, and it is sent as it stands.
+ * Undefined when nothing was changed or kept.
+ */
+export function timesToChange(now: StopTimes, typed: StopTimes, keep: readonly Trip[] = []): Partial<StopTimes> | undefined {
+  const moved = TRIPS.filter((trip) => typed[trip] !== now[trip] || keep.includes(trip));
+  return moved.length ? Object.fromEntries(moved.map((trip) => [trip, typed[trip]])) : undefined;
 }

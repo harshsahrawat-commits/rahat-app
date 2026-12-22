@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRESET_POST_TITLES } from "@/lib/school/presets";
-import { BUS_TITLES, byBusName, jobOn, staffToChoose, type CrewTurn } from "./view";
+import { BUS_TITLES, ahead, byBusName, jobOn, routesOf, staffToChoose, stopsInOrder, type Ahead, type CrewTurn, type Route, type Stop } from "./view";
 
 const RAMESH = "ramesh";
 const SURESH = "suresh";
@@ -85,5 +85,95 @@ describe("the people to choose a driver or marshal from", () => {
 
   it("the bus titles are ones Rahat ships", () => {
     for (const key of BUS_TITLES) expect(PRESET_POST_TITLES.map((d) => d.key), key).toContain(key);
+  });
+});
+
+describe("which bus runs a route, today and on the days to come", () => {
+  const TODAY = "2026-12-22";
+
+  it("Bus 9 runs Bus 4's route from 11 to 15 January, and Bus 4 runs it again from the 16th", () => {
+    const got = ahead(
+      [
+        { from: "2027-01-16", to: null, value: "bus4" },
+        { from: "2026-07-01", to: "2027-01-10", value: "bus4" },
+        { from: "2027-01-11", to: "2027-01-15", value: "bus9" },
+      ],
+      TODAY,
+    );
+    expect(got.now).toEqual({ from: "2026-07-01", to: "2027-01-10", value: "bus4" });
+    expect(got.next).toEqual([
+      { from: "2027-01-11", to: "2027-01-15", value: "bus9" },
+      { from: "2027-01-16", to: null, value: "bus4" },
+    ]);
+  });
+
+  it("the days no bus runs it are said, in between and at the end", () => {
+    const got = ahead(
+      [
+        { from: "2026-07-01", to: "2027-01-10", value: "bus4" },
+        { from: "2027-01-16", to: "2027-03-31", value: "bus4" },
+      ],
+      TODAY,
+    );
+    expect(got.next).toEqual([
+      { from: "2027-01-11", to: "2027-01-15", value: null },
+      { from: "2027-01-16", to: "2027-03-31", value: "bus4" },
+      { from: "2027-04-01", to: null, value: null },
+    ]);
+  });
+
+  it("a route that begins on 4 January has no bus today, and one that never had a bus has none ahead", () => {
+    expect(ahead([{ from: "2027-01-04", to: null, value: "bus4" }], TODAY)).toEqual({
+      now: { from: TODAY, to: "2027-01-03", value: null },
+      next: [{ from: "2027-01-04", to: null, value: "bus4" }],
+    });
+    expect(ahead([], TODAY)).toEqual({ now: { from: TODAY, to: null, value: null }, next: [] });
+  });
+
+  it("a bus still runs the route on its last day, and what is past is left out", () => {
+    expect(ahead([{ from: "2026-07-01", to: TODAY, value: "bus4" }], TODAY).now.value).toBe("bus4");
+    expect(ahead([{ from: "2026-07-01", to: "2026-12-21", value: "bus4" }], TODAY)).toEqual({ now: { from: TODAY, to: null, value: null }, next: [] });
+  });
+
+  it("a bus lists the routes it runs today and those it is to run", () => {
+    const route = (id: string, bus: Ahead<string>): Route => ({ id, name: id, stopCount: 2, bus });
+    const today = { now: { from: "2026-07-01", to: null, value: "bus4" }, next: [] };
+    const later = { now: { from: "2026-07-01", to: "2027-01-10", value: "bus9" }, next: [{ from: "2027-01-11", to: null, value: "bus4" }] };
+    const other = { now: { from: "2026-07-01", to: null, value: "bus9" }, next: [] };
+    expect(routesOf("bus4", [route("Rohini", today), route("Pitampura", later), route("Dwarka", other)]).map((r) => [r.route.name, r.when.from])).toEqual([
+      ["Rohini", "2026-07-01"],
+      ["Pitampura", "2027-01-11"],
+    ]);
+  });
+});
+
+describe("the stops of a route", () => {
+  const always = (at: string | null): Ahead<string> => ({ now: { from: "2026-07-01", to: null, value: at }, next: [] });
+  const stop = (name: string, toSchool: string | null, toHome: string | null): Stop => ({ id: name, name, times: { to_school: always(toSchool), to_home: always(toHome) } });
+
+  it("come in the order the bus reaches them on the way to school, and a stop used only on the way home comes last", () => {
+    const listed = stopsInOrder([
+      stop("Temple gate", null, "14:20"),
+      stop("Rohini West metro", "07:15", "14:25"),
+      stop("Market gate", null, "14:10"),
+      stop("Sector 21 market", "07:05", "14:35"),
+    ]);
+    expect(listed.map((s) => s.name)).toEqual(["Sector 21 market", "Rohini West metro", "Market gate", "Temple gate"]);
+  });
+
+  it("a stop that begins in January takes its place by the time it is to have", () => {
+    const coming: Stop = {
+      id: "new",
+      name: "Sector 22 park",
+      times: {
+        to_school: { now: { from: "2026-12-22", to: "2027-01-03", value: null }, next: [{ from: "2027-01-04", to: null, value: "07:10" }] },
+        to_home: always(null),
+      },
+    };
+    expect(stopsInOrder([stop("Rohini West metro", "07:15", null), coming, stop("Sector 21 market", "07:05", null)]).map((s) => s.name)).toEqual([
+      "Sector 21 market",
+      "Sector 22 park",
+      "Rohini West metro",
+    ]);
   });
 });

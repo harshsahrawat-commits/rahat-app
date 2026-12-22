@@ -1,12 +1,15 @@
 /**
  * A school's buses as the Transport pages show them (docs/transport.md): who
- * drives a bus today, who its marshal is, and who is to have either job next.
- * Built from the rows the database answers (lib/transport/reads.ts).
+ * drives a bus today, who its marshal is, and who is to have either job next;
+ * which bus runs a route and when it is at each stop, today and on the days a
+ * change is planned for. Built from the rows the database answers
+ * (lib/transport/reads.ts).
  *
  * Pure, so it is tested without a database.
  */
 
-import type { CrewJob } from "./form";
+import { addDays } from "@/lib/calendar/days";
+import type { CrewJob, Trip } from "./form";
 
 /** One turn on a bus as bus_crew_of() answers it: from a day, until a day or open. */
 export type CrewTurn = { busId: string; job: CrewJob; staffId: string; from: string; to: string | null };
@@ -73,4 +76,61 @@ export function staffToChoose(rows: readonly StaffSource[], turns: readonly Crew
       onBus: onBus.get(r.id) || null,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-IN", { sensitivity: "base" }) || a.id.localeCompare(b.id));
+}
+
+// ─── what stands today, and what is planned ─────────────────────────────────
+
+/** Something that holds from a day, until a day or open: a route's bus, a stop's time. */
+export type Span<V> = { from: string; to: string | null; value: V };
+
+/** What holds today and what follows it, with no day left out: null on the days nothing holds. */
+export type Ahead<V> = { now: Span<V | null>; next: Span<V | null>[] };
+
+/**
+ * The spans from `today` on, in order, with the days between them written out:
+ * a route with no bus from 11 to 15 January says so, rather than leaving Mr
+ * Khan (Transport in-charge) to work it out from two dates. The database never
+ * holds two on one day.
+ */
+export function ahead<V>(spans: readonly Span<V>[], today: string): Ahead<V> {
+  const all: Span<V | null>[] = [];
+  // The first day not yet written out; null once a span has no last day.
+  let open: string | null = today;
+  for (const span of [...spans].sort((a, b) => a.from.localeCompare(b.from))) {
+    if (open === null || (span.to !== null && span.to < open)) continue;
+    if (span.from > open) all.push({ from: open, to: addDays(span.from, -1), value: null });
+    all.push(span);
+    open = span.to === null ? null : addDays(span.to, 1);
+  }
+  if (open !== null) all.push({ from: open, to: null, value: null });
+  const [now, ...next] = all as [Span<V | null>, ...Span<V | null>[]];
+  return { now, next };
+}
+
+/** A stop with its time on each journey, "07:05" (lib/timetable/times.ts, shortTime), today and as planned. */
+export type Stop = { id: string; name: string; times: Record<Trip, Ahead<string>> };
+
+/**
+ * The stops in the order the bus reaches them on the way to school; a stop
+ * used only on the way home comes after them, in the order of the way home. A
+ * stop that is not used yet goes by its first planned time.
+ */
+export function stopsInOrder(stops: readonly Stop[]): Stop[] {
+  const first = (stop: Stop, trip: Trip) => [stop.times[trip].now, ...stop.times[trip].next].find((s) => s.value !== null)?.value ?? null;
+  const by = (a: string | null, b: string | null) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a.localeCompare(b));
+  return [...stops].sort(
+    (a, b) =>
+      by(first(a, "to_school"), first(b, "to_school")) || by(first(a, "to_home"), first(b, "to_home")) || a.name.localeCompare(b.name, "en-IN"),
+  );
+}
+
+/** A route in use: its name, how many stops it has, and which bus runs it, by id. */
+export type Route = { id: string; name: string; stopCount: number; bus: Ahead<string> };
+
+/** The routes a bus runs today or is to run, with what holds for it on each. */
+export function routesOf(busId: string, routes: readonly Route[]): { route: Route; when: Span<string | null> }[] {
+  return routes.flatMap((route) => {
+    const when = [route.bus.now, ...route.bus.next].find((s) => s.value === busId);
+    return when ? [{ route, when }] : [];
+  });
 }

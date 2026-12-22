@@ -149,8 +149,9 @@ only, and a kind that reaches only its own children cannot hold it.
 
 | Page | What Mr Khan (Transport in-charge) does there |
 |---|---|
-| Transport (`/transport`) | Sees every bus, Bus 4 before Bus 10, with its number plate, its seats, who drives it today, who its marshal is and who has either job next. A bus with nobody on a job today says so in red. Adds a bus. |
-| One bus (`/transport/buses/[busId]`) | Changes its name, number plate and seats, removes it, and names its driver and marshal: from a day, until a day or for good, with an optional reason. Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself. |
+| Transport (`/transport`) | Sees every bus, Bus 4 before Bus 10, with its number plate, its seats, who drives it today, who its marshal is and who has either job next. A bus with nobody on a job today says so in red. Below them, every route with the bus that runs it today, the bus planned after it, and how many stops it has. Adds a bus, or a route with its bus. |
+| One bus (`/transport/buses/[busId]`) | Changes its name, number plate and seats, removes it, and names its driver and marshal: from a day, until a day or for good, with an optional reason. Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself. The routes the bus runs are listed there. |
+| One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). |
 
 - **Who opens them:** whoever `schools_i_keep_transport()` names, the admin
   included (`transportForPage()`). Everyone else, and everyone at a school
@@ -159,15 +160,26 @@ only, and a kind that reaches only its own children cannot hold it.
 - **The database decides every rule.** The pages check what was typed first
   only so a mistake arrives in plain words, and put each refusal of the
   database in words (`lib/transport/words.ts`).
-- **Removing a bus asks first** and erases nothing (`removed_at`).
+- **Removing a bus, a route or a stop asks first** and erases nothing
+  (`removed_at`).
+- **Only a time that was changed is saved.** The two times of a stop are typed
+  side by side, so the page sends what each box started with, and a planned
+  change of the drop stays when only the pick-up is changed
+  (`timesToChange()`). Ticking Keep under a time takes back what is planned for
+  that journey, and leaves the other journey's plan alone.
+- **A route's bus and a stop's times change from today or a later day,** and a
+  first day already past is refused in those words. A driver's turn or a child's
+  place may be written down late.
+- **A planned change is read from the same dated rows the family is told
+  from.** `ahead()` puts them in order for the pages, and one test on a real
+  database compares it with `child_bus()` day by day.
 - **The person is chosen from the staff list,** those with a bus title first,
   each with the bus they are on. The admin's account is left out, because it is
   nobody's driver (the owner, 3 October 2026).
 
 ## Not built yet
 
-Routes, stops and their times on the Transport pages, the list of every
-change, and Transport in the side menu; the children
+The list of every change, and Transport in the side menu; the children
 on a bus with the seats left and the printed Bus list; the bus in the family's
 app and on the child's page; the late-bus notice to one bus's families; a
 family asking for a stop. Until those pages come, the list shown before a

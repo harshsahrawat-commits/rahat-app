@@ -19,16 +19,20 @@ function stripComments(src: string): string {
 const src = (file: string) => stripComments(readFileSync(path.join(here, file), "utf8"));
 const LIST = "page.tsx";
 const BUS = path.join("buses", "[busId]", "page.tsx");
+const ROUTE = path.join("routes", "[routeId]", "page.tsx");
+const PAGES = [LIST, BUS, ROUTE];
 
 describe("the Transport pages", () => {
   it("open only for whoever keeps transport, and are not found for anyone else", () => {
     expect(src(LIST)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
     expect(src(BUS)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(busId\)\) notFound\(\);/);
-    for (const file of [LIST, BUS]) expect(src(file), file).not.toMatch(/createAdminClient|service_role/);
+    expect(src(ROUTE)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(routeId\)\) notFound\(\);/);
+    for (const file of PAGES) expect(src(file), file).not.toMatch(/createAdminClient|service_role/);
   });
 
-  it("a bus of another school, or one that was removed, is not found", () => {
-    // readBuses() reads this school's buses in use only.
+  it("a bus or a route of another school, or one that was removed, is not found", () => {
+    // readBuses() and readRoutes() read this school's buses and routes in use only.
+    expect(src(ROUTE)).toMatch(/const route = routes\.find\(\(r\) => r\.id === routeId\);\s*if \(!route\) notFound\(\);/);
     expect(src(BUS)).toMatch(/const bus = all\.buses\.find\(\(b\) => b\.id === busId\);\s*if \(!bus\) notFound\(\);/);
   });
 
@@ -36,27 +40,30 @@ describe("the Transport pages", () => {
     const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", "transport.ts"), "utf8"));
     expect(action).not.toMatch(/\bredirect\(/);
     expect(action).toMatch(/&n=\$\{saveMark\(\)\}/);
-    for (const file of [LIST, BUS]) {
+    for (const file of PAGES) {
       expect(src(file), file).not.toMatch(/<form\b/);
       expect(src(file), file).toMatch(/<SaveForm\b/);
     }
   });
 
-  it("removing a bus asks first, in the owner's words, naming the bus", () => {
+  it("removing a bus, a route or a stop asks first, in the owner's words, naming what goes", () => {
     expect(`${DELETE_WORDS.delete.heading("Bus 4")} ${DELETE_WORDS.delete.ask}`).toBe("You are about to delete Bus 4. Do you still want to delete it?");
     // Rahat's one box for every delete (components/app/ConfirmDeleteSave.tsx): the first tap only asks, the bus goes on the second.
     expect(src(BUS)).toMatch(/<ConfirmDeleteSave[^>]*what=\{bus\.name\}[^>]*action=\{removeBus\.bind/);
+    expect(src(ROUTE)).toMatch(/<ConfirmDeleteSave[^>]*what=\{route\.name\}[^>]*action=\{removeRoute\.bind/);
+    expect(src(ROUTE)).toMatch(/<ConfirmDeleteSave[^>]*what=\{stop\.name\}[^>]*action=\{removeStop\.bind/);
   });
 
   it("how a save went is said at the part of the page it was made in, so a refusal is never out of sight", () => {
     const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", "transport.ts"), "utf8"));
-    const parts = [...action.matchAll(/, "([a-z]+)"\);\n\}/g)].map((m) => m[1]);
-    expect(parts).toContain("crew");
+    const page: Record<string, string> = { crew: BUS, routes: LIST, bus: ROUTE, stops: ROUTE };
+    const parts = new Set([...action.matchAll(/answer\([^\n]*, "([a-z]+)"\)/g)].map((m) => m[1]!));
+    expect([...parts].sort()).toEqual(Object.keys(page).sort());
     for (const at of parts) {
-      expect(src(BUS), at).toMatch(new RegExp(`<section id="${at}"`));
-      expect(src(BUS), at).toContain(`<Notice asked={asked} at="${at}" />`);
+      expect(src(page[at]!), at).toMatch(new RegExp(`<section id="${at}"`));
+      expect(src(page[at]!), at).toContain(`<Notice asked={asked} at="${at}" />`);
     }
-    for (const file of [LIST, BUS]) expect(src(file), file).toContain("<Notice asked={asked} />");
+    for (const file of PAGES) expect(src(file), file).toContain("<Notice asked={asked} />");
   });
 
   it("a mistake is said in words, and an address nobody sent says nothing", () => {

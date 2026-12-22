@@ -1,9 +1,10 @@
-import { BUS_NAME_MAX, PLATE_MAX, REASON_MAX, SEATS_MAX } from "@/lib/transport/form";
+import { BUS_NAME_MAX, PLACE_NAME_MAX, PLATE_MAX, REASON_MAX, SEATS_MAX } from "@/lib/transport/form";
 import { TRANSPORT_WORDS as words, transportError } from "@/lib/transport/words";
 
 // What the Transport pages share (docs/transport.md, part 2): how a save went,
 // a bus's name, number plate and seats, the same whether it is added or
-// changed, and the days and the reason of a change for some days or for good.
+// changed, a route's or a stop's name, which bus runs a route, and the days
+// and the reason of a change for some days or for good.
 // The looks are the Fee plan page's (app/[school]/fees/plan/page.tsx).
 
 export const BOX =
@@ -14,6 +15,9 @@ export const PRIMARY =
   "inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-5 py-3 text-[15px] font-medium text-on-primary hover:bg-primary-hover";
 export const LABEL = "text-[15px] font-medium text-text";
 export const HINT = "text-[14px] text-muted";
+export const SUMMARY = "inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-primary";
+/** A box to add something with, apart from what is there already. */
+export const ADD = "mt-6 flex flex-col gap-4 rounded-xl border border-dashed border-edge p-5";
 
 /** What a save leaves in the page's address (app/actions/transport.ts, answer()). */
 export type Asked = { saved?: string; error?: string; at?: string };
@@ -62,14 +66,48 @@ export function BusBoxes({ bus }: { bus?: { name: string; numberPlate: string | 
   );
 }
 
-/** The first day of a change, its last day when it is for some days, and why. */
-export function DaysBoxes({ today, id, hint, reasonHint }: { today: string; id: string; hint: string; reasonHint: string }) {
+/** A route's or a stop's name. */
+export function PlaceBox({ label, name, hint }: { label: string; name?: string; hint?: string }) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className={LABEL}>{label}</span>
+      <input name="name" required maxLength={PLACE_NAME_MAX} defaultValue={name} placeholder={hint} className={`${BOX} w-80 max-w-full`} />
+    </label>
+  );
+}
+
+/** The bus that runs a route, chosen from the school's; `none` offers a route without one. */
+export function BusChoice({ buses, none }: { buses: readonly { id: string; name: string }[]; none?: string }) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className={LABEL}>{words.bus}</span>
+      <select name="bus" required defaultValue="" className={`${BOX} w-60 max-w-full`}>
+        <option value="" disabled>
+          {words.choose}
+        </option>
+        {none ? <option value={none}>{words.noBus}</option> : null}
+        {buses.map((bus) => (
+          <option key={bus.id} value={bus.id}>
+            {bus.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * The first day of a change, its last day when it is for some days, and why.
+ * A route's bus and a stop's times change from today or later (`fromToday`);
+ * a driver's turn or a child's place may be written down late.
+ */
+export function DaysBoxes({ today, id, hint, reasonHint, fromToday = false }: { today: string; id: string; hint: string; reasonHint: string; fromToday?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
           <span className={LABEL}>{words.from}</span>
-          <input name="from" type="date" required defaultValue={today} className={BOX} />
+          <input name="from" type="date" required min={fromToday ? today : undefined} defaultValue={today} className={BOX} />
         </label>
         <label className="flex flex-col gap-1">
           <span className={LABEL}>{words.until}</span>

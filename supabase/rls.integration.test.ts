@@ -60,6 +60,7 @@ import { daysOver } from "../lib/leaving/leaver-days";
 import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY, standingSlips, type SlipRow } from "../lib/documents/signing/notice-forms";
+import { ahead, jobOn, type Ahead, type CrewTurn, type Span } from "../lib/transport/view";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
 import { familyNotices, needsFamily, type ParentNoticeRow } from "../lib/notices/parent-items";
 import { CBSE_BANDS } from "../lib/documents/card-marks";
@@ -58105,6 +58106,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const times of [{}, { to_moon: "07:00" }, [], null]) {
           expect(await hintFrom(TIMES, [b.stops[0], JSON.stringify(times), day(1), null, null]), JSON.stringify(times)).toBe("bus_trip");
         }
+      });
+    });
+
+    it("the Transport pages show the same bus, stop time and marshal for each day as Aarav's family is told and his marshal can read", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        await as(KHAN);
+        const four = await bus4();
+        const nine = await insId(NEW_BUS, [S1, "Bus 9", 40]);
+        const market = four.stops[0]!;
+        await client.query(PLACE, [s.stuPriA, market, BOTH, day(-10)]);
+        // Bus 9 for some days, an earlier pick-up from some day in between, and Lata up to today with Kavita after her.
+        await client.query(RUNS, [four.route, nine, day(4), day(8), "Bus 4 is in the workshop"]);
+        await client.query(TIMES, [market, { to_school: "06:55" }, day(6), day(12), "Road closed"]);
+        await client.query(CREW_FOR, [four.bus, "marshal", p.lata, day(-30), day(0), null]);
+        await client.query(CREW, [four.bus, "marshal", p.kavita, day(1)]);
+
+        // What the pages read (lib/transport/reads.ts), put in order as they show it.
+        const spans = async (sql: string, values: unknown[]) =>
+          (await client.query<Span<string>>(`select valid_from::text as from, valid_to::text as to, ${sql}`, values)).rows;
+        const buses = ahead(await spans("(select name from buses b where b.id = bus_id) as value from bus_route_buses where route_id = $1", [four.route]), day(0));
+        const times = ahead(await spans("to_char(at, 'HH24:MI') as value from bus_stop_times where stop_id = $1 and trip = 'to_school'", [market]), day(0));
+        const on = (what: Ahead<string>, date: string) => [what.now, ...what.next].find((s) => s.from <= date && (s.to === null || s.to >= date))!.value;
+        const told = (await childBus(s.stuPriA)).filter((r) => r.trip === "to_school");
+        for (let i = 0; i <= 15; i += 1) {
+          const family = told.filter((r) => r.from <= day(i) && (r.to === null || r.to >= day(i))).map((r) => [r.bus, r.at]);
+          expect([[on(buses, day(i)), on(times, day(i))]], `day ${i}`).toEqual(family);
+        }
+        expect([on(buses, day(8)), on(buses, day(9)), on(times, day(12)), on(times, day(13))]).toEqual(["Bus 9", "Bus 4", "06:55", "07:05"]);
+
+        // Today's marshal on the page is the one who reads the children of Bus 4 today, and the next one reads none yet.
+        const turns = (
+          await client.query<CrewTurn>(`select bus_id as "busId", job, staff_id as "staffId", valid_from::text as from, valid_to::text as to from bus_crew_of($1)`, [S1])
+        ).rows;
+        const marshal = jobOn(turns, new Map(), four.bus, "marshal", day(0));
+        expect([marshal.now?.staffId, marshal.next.map((t) => t.staffId)]).toEqual([p.lata, [p.kavita]]);
+        const reads = async (uid: string) => {
+          await as(uid);
+          return (await client.query("select 1 from bus_places where student_id = $1", [s.stuPriA])).rows.length > 0;
+        };
+        expect([await reads(LATA), await reads(KAVITA)]).toEqual([true, false]);
       });
     });
 

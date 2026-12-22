@@ -1,6 +1,7 @@
 /**
  * The reads behind the Transport pages (docs/transport.md): who may open them,
- * and the school's buses with their driver and marshal.
+ * the school's buses with their driver and marshal, and its routes with their
+ * bus, stops and times.
  *
  * Every page asks transportForPage() first: the signed-in person's staff row
  * in the school of the address (staffForPage), and the database's own answer
@@ -14,10 +15,12 @@
  */
 
 import { cache } from "react";
+import { everyRow } from "@/lib/fees/reads";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
-import { isCrewJob } from "./form";
-import { byBusName, staffToChoose, type BusStaff, type CrewTurn } from "./view";
+import { shortTime } from "@/lib/timetable/times";
+import { isCrewJob, type Trip } from "./form";
+import { ahead, byBusName, staffToChoose, stopsInOrder, type BusStaff, type CrewTurn, type Route, type Stop } from "./view";
 
 type Reader = Pick<StaffActor, "supabase" | "schoolId">;
 
@@ -44,12 +47,15 @@ export type SchoolBuses = {
   names: Map<string, string>;
 };
 
+/** Rows that hold today or on a day to come. */
+const fromTodayOn = (today: string) => `valid_to.is.null,valid_to.gte.${today}`;
+
 /** The school's buses in use, with their drivers' and marshals' turns from `today` on. A removed bus is left out. */
 export async function readBuses(actor: Reader, today: string): Promise<SchoolBuses> {
   const { supabase, schoolId } = actor;
   const [buses, crew] = await Promise.all([
     supabase.from("buses").select("id, name, number_plate, seats").eq("school_id", schoolId).is("removed_at", null),
-    supabase.rpc("bus_crew_of", { p_school: schoolId }).or(`valid_to.is.null,valid_to.gte.${today}`),
+    supabase.rpc("bus_crew_of", { p_school: schoolId }).or(fromTodayOn(today)),
   ]);
   const busRows = readData(buses) ?? [];
   const turns = (readData(crew) ?? []).flatMap((c): CrewTurn[] =>
@@ -77,4 +83,60 @@ export async function readBusStaff(actor: Reader, school: Pick<SchoolBuses, "bus
         .or(`left_on.is.null,left_on.gte.${today}`),
     ) ?? [];
   return staffToChoose(rows, school.turns, school.buses, today);
+}
+
+/** The school's routes in use, by name, each with its bus today and as planned, and how many stops it has. */
+export async function readRoutes(actor: Reader, today: string): Promise<Route[]> {
+  const { supabase, schoolId } = actor;
+  const [routes, runs, stops] = await Promise.all([
+    supabase.from("bus_routes").select("id, name").eq("school_id", schoolId).is("removed_at", null),
+    // Planned changes and a large school's stops can pass the 1,000 rows one read answers.
+    everyRow((from, to) =>
+      supabase
+        .from("bus_route_buses")
+        .select("id, route_id, bus_id, valid_from, valid_to")
+        .eq("school_id", schoolId)
+        .or(fromTodayOn(today))
+        .order("id")
+        .range(from, to),
+    ),
+    everyRow((from, to) => supabase.from("bus_stops").select("id, route_id").eq("school_id", schoolId).is("removed_at", null).order("id").range(from, to)),
+  ]);
+  return (readData(routes) ?? [])
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      stopCount: stops.filter((s) => s.route_id === r.id).length,
+      bus: ahead(
+        runs.filter((b) => b.route_id === r.id).map((b) => ({ from: b.valid_from, to: b.valid_to, value: b.bus_id })),
+        today,
+      ),
+    }))
+    .sort(byBusName);
+}
+
+/** The stops of one route in use, in the order the bus reaches them, with their times today and as planned. */
+export async function readStops(actor: Reader, routeId: string, today: string): Promise<Stop[]> {
+  const { supabase, schoolId } = actor;
+  const stops =
+    readData(await supabase.from("bus_stops").select("id, name").eq("school_id", schoolId).eq("route_id", routeId).is("removed_at", null)) ?? [];
+  if (stops.length === 0) return [];
+  const times =
+    readData(
+      await supabase
+        .from("bus_stop_times")
+        .select("stop_id, trip, at, valid_from, valid_to")
+        .eq("school_id", schoolId)
+        .in(
+          "stop_id",
+          stops.map((s) => s.id),
+        )
+        .or(fromTodayOn(today)),
+    ) ?? [];
+  const on = (stopId: string, trip: Trip) =>
+    ahead(
+      times.filter((t) => t.stop_id === stopId && t.trip === trip).map((t) => ({ from: t.valid_from, to: t.valid_to, value: shortTime(t.at) })),
+      today,
+    );
+  return stopsInOrder(stops.map((s) => ({ id: s.id, name: s.name, times: { to_school: on(s.id, "to_school"), to_home: on(s.id, "to_home") } })));
 }

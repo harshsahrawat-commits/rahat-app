@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeDaysFrom, dayFrom, isCrewJob, nameFrom, plateFrom, seatsFrom } from "./form";
+import { changeDaysFrom, dayFrom, isCrewJob, isTrip, nameFrom, plateFrom, seatsFrom, stopTimesFrom, timeFrom, timesToChange } from "./form";
 
 describe("what the Transport in-charge types", () => {
   it("a bus's name is tidied, and an empty or too long one is refused", () => {
@@ -56,5 +56,48 @@ describe("what the Transport in-charge types", () => {
     expect(changeDaysFrom({ from: "2027-01-11", until: "soon", reason: "" }, today)).toEqual({ error: "until" });
     expect(changeDaysFrom({ from: "2027-01-11", until: "", reason: "x".repeat(200) }, today)).toMatchObject({ reason: "x".repeat(200) });
     expect(changeDaysFrom({ from: "2027-01-11", until: "", reason: "x".repeat(201) }, today)).toEqual({ error: "reason" });
+  });
+});
+
+describe("a stop's two times", () => {
+  it("a time is read from its box, an empty box is no time, and anything else is refused", () => {
+    expect(timeFrom("07:05")).toBe("07:05");
+    expect(timeFrom("")).toBeNull();
+    expect(timeFrom(null)).toBeNull();
+    expect(timeFrom("25:00")).toBeUndefined();
+    expect(timeFrom("soon")).toBeUndefined();
+  });
+
+  it("a stop needs a pick-up time, a drop time, or both", () => {
+    expect(stopTimesFrom({ to_school: "07:05", to_home: "14:35" })).toEqual({ to_school: "07:05", to_home: "14:35" });
+    expect(stopTimesFrom({ to_school: "07:05", to_home: "" })).toEqual({ to_school: "07:05", to_home: null });
+    expect(stopTimesFrom({ to_school: "", to_home: "" })).toBeUndefined();
+    expect(stopTimesFrom({ to_school: "07:05", to_home: "25:00" })).toBeUndefined();
+  });
+
+  it("only a time that was changed is saved, so a planned change of the other journey stays", () => {
+    const now = { to_school: "07:05", to_home: "14:35" };
+    expect(timesToChange(now, { to_school: "06:55", to_home: "14:35" })).toEqual({ to_school: "06:55" });
+    // The bus no longer stops there on the way home.
+    expect(timesToChange(now, { to_school: "07:05", to_home: null })).toEqual({ to_home: null });
+    expect(timesToChange(now, { to_school: "06:55", to_home: "14:45" })).toEqual({ to_school: "06:55", to_home: "14:45" });
+  });
+
+  it("Mr Khan (Transport in-charge) takes back the pick-up planned from 11 January, and the drop planned from 20 January stays", () => {
+    const now = { to_school: "07:05", to_home: "14:35" };
+    expect(timesToChange(now, now, ["to_school"])).toEqual({ to_school: "07:05" });
+    expect(timesToChange(now, now, ["to_school", "to_home"])).toEqual(now);
+    // One taken back and the other changed, in one save.
+    expect(timesToChange(now, { to_school: "07:05", to_home: "14:45" }, ["to_school"])).toEqual({ to_school: "07:05", to_home: "14:45" });
+  });
+
+  it("with neither time changed nor taken back there is nothing to save", () => {
+    const now = { to_school: "07:05", to_home: "14:35" };
+    expect(timesToChange(now, now)).toBeUndefined();
+  });
+
+  it("the two journeys are to school and home", () => {
+    expect(["to_school", "to_home"].every(isTrip)).toBe(true);
+    expect(isTrip("to_market")).toBe(false);
   });
 });

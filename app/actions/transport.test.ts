@@ -15,11 +15,15 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // A school day before the changes below.
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-12-22" }));
 
-import { addBus, changeBus, removeBus, setBusCrew } from "./transport";
+import { addBus, addRoute, addStop, changeBus, changeRoute, changeStop, removeBus, removeRoute, removeStop, setBusCrew, setRouteBus, setStopTimes } from "./transport";
+import { TRANSPORT_WORDS } from "@/lib/transport/words";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
 const BUS = id(4);
+const BUS_9 = id(9);
+const ROUTE = id(21);
+const STOP = id(31);
 const SURESH = id(41);
 
 function setup(responses: MockResponses = {}) {
@@ -49,6 +53,7 @@ async function landing(run: Promise<string>): Promise<string> {
   return `${to.pathname}${to.search}${to.hash}`;
 }
 
+const MARKET = { name: "Sector 21 market", to_school: "07:05", to_home: "14:35", from: "2027-01-04" };
 const BUS_4 = { name: " Bus 4 ", plate: "dl 1p c 4321", seats: "48" };
 
 beforeEach(() => {
@@ -157,6 +162,139 @@ describe("a bus's driver and marshal", () => {
   });
 });
 
+describe("a route and the bus that runs it", () => {
+  const at = (query: string) => `/nextgen/transport/routes/${ROUTE}?${query}&at=bus#bus`;
+
+  it("check 1: the route Rohini Sector 21, run by Bus 4 from 4 January, is added and its page opens for its stops", async () => {
+    const supabase = setup({ "rpc.add_bus_route": { data: ROUTE } });
+    expect(await landing(addRoute("nextgen", form({ name: " Rohini  Sector 21", bus: BUS, from: "2027-01-04" })))).toBe(`/nextgen/transport/routes/${ROUTE}?saved=1`);
+    expect(asked(supabase, "add_bus_route")).toEqual([
+      { p_school: SCHOOL, p_name: "Rohini Sector 21", p_bus: BUS, p_from: "2027-01-04", p_until: undefined, p_reason: undefined },
+    ]);
+  });
+
+  it("a route with no name, no bus or no first day is refused before anything is saved, and a name already used in words", async () => {
+    const supabase = setup();
+    const back = (error: string) => `/nextgen/transport?error=${error}&at=routes#routes`;
+    expect(await landing(addRoute("nextgen", form({ name: "", bus: BUS, from: "2027-01-04" })))).toBe(back("place_name"));
+    expect(await landing(addRoute("nextgen", form({ name: "Rohini", bus: "", from: "2027-01-04" })))).toBe(back("bus"));
+    expect(await landing(addRoute("nextgen", form({ name: "Rohini", bus: BUS, from: "" })))).toBe(back("day"));
+    expect(supabase.calls).toHaveLength(0);
+    setup({ "rpc.add_bus_route": { error: { code: "23505", message: "duplicate" } } });
+    expect(await landing(addRoute("nextgen", form({ name: "Rohini", bus: BUS, from: "2027-01-04" })))).toBe(back("name_taken"));
+  });
+
+  it("Bus 9 runs the route from 11 to 15 January while Bus 4 is in the workshop, with the reason", async () => {
+    const supabase = setup({ "rpc.set_route_bus": { data: null } });
+    expect(await landing(setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2027-01-11", until: "2027-01-15", reason: "Bus 4 is in the workshop" })))).toBe(at("saved=1"));
+    expect(asked(supabase, "set_route_bus")).toEqual([
+      { p_route: ROUTE, p_bus: BUS_9, p_from: "2027-01-11", p_until: "2027-01-15", p_reason: "Bus 4 is in the workshop" },
+    ]);
+  });
+
+  it("No bus leaves the route without one from that day, and no choice at all is refused", async () => {
+    const supabase = setup({ "rpc.set_route_bus": { data: null } });
+    await landing(setRouteBus("nextgen", ROUTE, form({ bus: "none", from: "2027-01-11" })));
+    expect(asked(supabase, "set_route_bus")).toMatchObject([{ p_bus: null }]);
+    expect(await landing(setRouteBus("nextgen", ROUTE, form({ bus: "", from: "2027-01-11" })))).toBe(at("error=bus"));
+    expect(asked(supabase, "set_route_bus")).toHaveLength(1);
+  });
+
+  it("a bus with too few seats, or no bus while children ride, is refused in its own words", async () => {
+    for (const [hint, error] of [
+      ["bus_full", "route_full"],
+      ["bus_route_in_use", "route_in_use"],
+      // The days typed were checked before asking, so what is left is a first day already past.
+      ["bus_day", "past_day"],
+      ["transport_removed", "removed"],
+    ]) {
+      setup({ "rpc.set_route_bus": { error: { code: "P0001", message: "x", hint } } });
+      expect(await landing(setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2027-01-11" }))), hint).toBe(at(`error=${error}`));
+    }
+  });
+
+  it("changing a route's name changes this school's route only, and removing it marks the day and erases nothing", async () => {
+    const supabase = setup({ "bus_routes.update": { data: [{ id: ROUTE }] } });
+    expect(await landing(changeRoute("nextgen", ROUTE, form({ name: "Rohini Sector 22" })))).toBe(`/nextgen/transport/routes/${ROUTE}?saved=1`);
+    expect(await landing(removeRoute("nextgen", ROUTE))).toBe("/nextgen/transport?saved=1&at=routes#routes");
+    expect(written(supabase, "bus_routes", "update")).toEqual([{ name: "Rohini Sector 22" }, { removed_at: expect.any(String) }]);
+    const eq = supabase.callsFor("bus_routes").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(eq).toEqual([["id", ROUTE], ["school_id", SCHOOL], ["id", ROUTE], ["school_id", SCHOOL]]);
+    expect(supabase.calls.some((c) => c.method === "delete")).toBe(false);
+  });
+
+  it("a route with children on it is not removed, and its page says so", async () => {
+    setup({ "bus_routes.update": { error: { code: "P0001", message: "x", hint: "bus_stop_in_use" } } });
+    expect(await landing(removeRoute("nextgen", ROUTE))).toBe(`/nextgen/transport/routes/${ROUTE}?error=stop_in_use`);
+  });
+});
+
+describe("a route's stops and their times", () => {
+  const at = (query: string) => `/nextgen/transport/routes/${ROUTE}?${query}&at=stops#stops`;
+  const SHOWN = { shown_to_school: "07:05", shown_to_home: "14:35" };
+
+  it("check 1: the stop Sector 21 market is added, picked up at 7:05 and dropped at 2:35", async () => {
+    const supabase = setup({ "rpc.add_bus_stop": { data: STOP } });
+    expect(await landing(addStop("nextgen", ROUTE, form(MARKET)))).toBe(at("saved=1"));
+    expect(asked(supabase, "add_bus_stop")).toEqual([
+      { p_route: ROUTE, p_name: "Sector 21 market", p_to_school: "07:05", p_to_home: "14:35", p_from: "2027-01-04", p_until: undefined, p_reason: undefined },
+    ]);
+  });
+
+  it("a stop used one way only keeps one time; with neither time it is refused", async () => {
+    const supabase = setup({ "rpc.add_bus_stop": { data: STOP } });
+    await landing(addStop("nextgen", ROUTE, form({ ...MARKET, to_home: "" })));
+    expect(asked(supabase, "add_bus_stop")).toMatchObject([{ p_to_school: "07:05", p_to_home: null }]);
+    expect(await landing(addStop("nextgen", ROUTE, form({ ...MARKET, to_school: "", to_home: "" })))).toBe(at("error=time"));
+    expect(asked(supabase, "add_bus_stop")).toHaveLength(1);
+  });
+
+  it("a road is closed from 11 to 15 January: the pick-up moves to 6:55 for those days, and the drop is left alone", async () => {
+    const supabase = setup({ "rpc.set_bus_stop_times": { data: null } });
+    const typed = { ...SHOWN, to_school: "06:55", to_home: "14:35", from: "2027-01-11", until: "2027-01-15", reason: "Road closed" };
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form(typed)))).toBe(at("saved=1"));
+    expect(asked(supabase, "set_bus_stop_times")).toEqual([
+      { p_stop: STOP, p_times: { to_school: "06:55" }, p_from: "2027-01-11", p_until: "2027-01-15", p_reason: "Road closed" },
+    ]);
+  });
+
+  it("taking back the pick-up planned from 11 January leaves the drop planned from 20 January as it is", async () => {
+    const supabase = setup({ "rpc.set_bus_stop_times": { data: null } });
+    await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...SHOWN, to_school: "07:05", to_home: "14:35", keep_to_school: "1", from: "2027-01-11" })));
+    expect(asked(supabase, "set_bus_stop_times")).toMatchObject([{ p_times: { to_school: "07:05" } }]);
+    expect(asked(supabase, "set_bus_stop_times")[0]).not.toHaveProperty("p_times.to_home");
+  });
+
+  it("saving with neither time changed nor taken back says so, and changes nothing that is planned", async () => {
+    const supabase = setup();
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...SHOWN, to_school: "07:05", to_home: "14:35", from: "2027-01-11" })))).toBe(at("error=same_times"));
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("a first day already past is refused in words that say which days can be chosen", async () => {
+    setup({ "rpc.set_bus_stop_times": { error: { code: "23514", message: "x", hint: "bus_day" } } });
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...SHOWN, to_school: "06:55", to_home: "14:35", from: "2026-12-21" })))).toBe(at("error=past_day"));
+    expect(TRANSPORT_WORDS.badPastDay).toBe("Choose today or a later day.");
+  });
+
+  it("a stop children use is not left without a time, nor removed, and the page says so", async () => {
+    const refusal = { error: { code: "P0001", message: "x", hint: "bus_stop_in_use" } };
+    setup({ "rpc.set_bus_stop_times": refusal, "bus_stops.update": refusal });
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...SHOWN, to_school: "07:05", to_home: "", from: "2027-01-11" })))).toBe(at("error=stop_in_use"));
+    expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe(at("error=stop_in_use"));
+  });
+
+  it("changing a stop's name changes this school's stop only, and removing it marks the day and erases nothing", async () => {
+    const supabase = setup({ "bus_stops.update": { data: [{ id: STOP }] } });
+    expect(await landing(changeStop("nextgen", ROUTE, STOP, form({ name: "Sector 22 market" })))).toBe(at("saved=1"));
+    expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe(at("saved=1"));
+    expect(written(supabase, "bus_stops", "update")).toEqual([{ name: "Sector 22 market" }, { removed_at: expect.any(String) }]);
+    const eq = supabase.callsFor("bus_stops").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(eq).toEqual([["id", STOP], ["school_id", SCHOOL], ["id", STOP], ["school_id", SCHOOL]]);
+    expect(supabase.calls.some((c) => c.method === "delete")).toBe(false);
+  });
+});
+
 describe("who may save", () => {
   it("someone signed out, or not of this school, is told so on every save, and nothing is asked of the database", async () => {
     for (const [refusal, error] of [
@@ -170,6 +308,14 @@ describe("who may save", () => {
         changeBus("nextgen", BUS, form(BUS_4)),
         removeBus("nextgen", BUS),
         setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "2027-01-11" })),
+        addRoute("nextgen", form({ name: "Rohini Sector 21", bus: BUS, from: "2027-01-04" })),
+        changeRoute("nextgen", ROUTE, form({ name: "Rohini Sector 21" })),
+        removeRoute("nextgen", ROUTE),
+        setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2027-01-11" })),
+        addStop("nextgen", ROUTE, form(MARKET)),
+        changeStop("nextgen", ROUTE, STOP, form({ name: "Sector 21 market" })),
+        setStopTimes("nextgen", ROUTE, STOP, form(MARKET)),
+        removeStop("nextgen", ROUTE, STOP),
       ];
       for (const save of saves) expect(await landing(save), refusal).toContain(`?error=${error}`);
     }

@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { addBus } from "@/app/actions/transport";
+import { addBus, addRoute } from "@/app/actions/transport";
 import { SaveForm } from "@/components/app/SaveForm";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { CREW_JOBS } from "@/lib/transport/form";
-import { readBuses, transportForPage, type Bus, type SchoolBuses } from "@/lib/transport/reads";
-import { jobOn } from "@/lib/transport/view";
+import { readBuses, readRoutes, transportForPage, type Bus, type SchoolBuses } from "@/lib/transport/reads";
+import { jobOn, type Route } from "@/lib/transport/view";
 import { TRANSPORT_WORDS as words } from "@/lib/transport/words";
-import { type Asked, BusBoxes, Notice, PRIMARY } from "./parts";
+import { ADD, type Asked, BUTTON, BusBoxes, BusChoice, DaysBoxes, Notice, PRIMARY, PlaceBox } from "./parts";
 
 // The Transport page (docs/transport.md, part 2): Mr Khan (Transport
 // in-charge) sees every bus of the school with its seats, who drives it today
-// and who its marshal is, opens one to change it, and adds a bus.
+// and who its marshal is, and every route with the bus that runs it. He opens
+// one to change it, and adds a bus or a route.
 //
 // Only for whoever keeps transport at this school today with the transport
 // module on, and the admin (transportForPage(), the database's
@@ -31,7 +32,7 @@ export default async function TransportPage({
   if (!actor) notFound();
   const asked = await searchParams;
   const today = todayInIndia();
-  const all = await readBuses(actor, today);
+  const [all, routes] = await Promise.all([readBuses(actor, today), readRoutes(actor, today)]);
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
@@ -53,7 +54,7 @@ export default async function TransportPage({
         ))}
       </ul>
 
-      <SaveForm action={addBus.bind(null, school)} className="mt-6 flex flex-col gap-4 rounded-xl border border-dashed border-edge p-5">
+      <SaveForm action={addBus.bind(null, school)} className={ADD}>
         <BusBoxes />
         <div>
           <button type="submit" className={PRIMARY}>
@@ -61,16 +62,59 @@ export default async function TransportPage({
           </button>
         </div>
       </SaveForm>
+
+      <section id="routes" className="mt-12">
+        <h2 className="font-heading text-[26px] font-semibold text-text">{words.routesTitle}</h2>
+        <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{words.routesIntro}</p>
+        <Notice asked={asked} at="routes" />
+        {routes.length === 0 ? <p className="mt-4 text-[18px] text-text">{words.noRoutes}</p> : null}
+        <ul className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {routes.map((route) => (
+            <li key={route.id} className="min-w-0">
+              <RouteCard school={school} route={route} buses={all.buses} />
+            </li>
+          ))}
+        </ul>
+        {all.buses.length === 0 ? (
+          <p className="mt-4 text-[16px] text-muted">{words.busFirst}</p>
+        ) : (
+          <SaveForm action={addRoute.bind(null, school)} className={ADD}>
+            <div className="flex flex-wrap items-start gap-4">
+              <PlaceBox label={words.route} hint={words.routeHint} />
+              <BusChoice buses={all.buses} />
+            </div>
+            <DaysBoxes today={today} id="route" hint={words.addDaysHint} reasonHint={words.crewReasonHint} />
+            <div>
+              <button type="submit" className={BUTTON}>
+                {words.addRoute}
+              </button>
+            </div>
+          </SaveForm>
+        )}
+      </section>
     </div>
+  );
+}
+
+const CARD =
+  "flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface p-5 hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+
+function RouteCard({ school, route, buses }: { school: string; route: Route; buses: readonly Bus[] }) {
+  const busName = (id: string | null) => buses.find((b) => b.id === id)?.name ?? words.noBus;
+  const { now, next } = route.bus;
+  return (
+    <a href={`/${school}/transport/routes/${route.id}`} className={CARD}>
+      <h3 className="break-words text-[22px] font-semibold text-text">{route.name}</h3>
+      <p className={`mt-1 text-[16px] ${now.value ? "text-text" : "text-error"}`}>{now.value ? busName(now.value) : words.noBusToday}</p>
+      {next[0] ? <p className="text-[14px] text-muted">{words.planned(busName(next[0].value), next[0].from, next[0].to)}</p> : null}
+      <p className="mt-1 text-[16px] text-muted">{words.stopsCount(route.stopCount)}</p>
+    </a>
   );
 }
 
 function BusCard({ school, bus, all, today }: { school: string; bus: Bus; all: SchoolBuses; today: string }) {
   return (
-    <a
-      href={`/${school}/transport/buses/${bus.id}`}
-      className="flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface p-5 hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-    >
+    <a href={`/${school}/transport/buses/${bus.id}`} className={CARD}>
       <h2 className="text-[22px] font-semibold text-text">{bus.name}</h2>
       <p className="mt-1 text-[16px] text-muted">
         {bus.numberPlate ? `${bus.numberPlate} · ` : ""}

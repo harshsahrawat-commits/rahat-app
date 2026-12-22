@@ -9,7 +9,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 const { mockStaffForPage } = vi.hoisted(() => ({ mockStaffForPage: vi.fn() }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockStaffForPage }));
 
-import { keepsTransportAt, readBuses, readBusStaff, transportForPage } from "./reads";
+import { keepsTransportAt, readBuses, readBusStaff, readRoutes, readStops, transportForPage } from "./reads";
 
 const SCHOOL = "11111111-1111-1111-1111-111111111111";
 const OTHER = "22222222-2222-2222-2222-222222222222";
@@ -86,5 +86,60 @@ describe("the school's buses", () => {
     await readBusStaff(actor, await readBuses(actor, TODAY), TODAY);
     expect(actor.mock.callsFor("buses")).toContainEqual({ table: "buses", method: "is", args: ["removed_at", null] });
     expect(actor.mock.callsFor("staff")).toContainEqual({ table: "staff", method: "neq", args: ["role", "admin"] });
+  });
+});
+
+describe("the school's routes and their stops", () => {
+  const ROUTE = "rohini";
+  const down = { error: { message: "down" } };
+  const routes = { data: [{ id: ROUTE, name: "Rohini Sector 21" }] };
+  const runs = {
+    data: [
+      { id: "r1", route_id: ROUTE, bus_id: "bus4", valid_from: "2026-07-01", valid_to: "2027-01-10" },
+      { id: "r2", route_id: ROUTE, bus_id: "bus9", valid_from: "2027-01-11", valid_to: null },
+    ],
+  };
+  const stops = { data: [{ id: "market", route_id: ROUTE, name: "Sector 21 market" }] };
+  const times = {
+    data: [
+      { stop_id: "market", trip: "to_school", at: "07:05:00", valid_from: "2026-07-01", valid_to: null },
+      { stop_id: "market", trip: "to_home", at: "14:35:00", valid_from: "2026-07-01", valid_to: null },
+    ],
+  };
+
+  /** A table read page by page answers its rows once, then none (everyRow()). */
+  const once = (answer: { data: unknown[] }) => {
+    let asked = 0;
+    return () => (asked++ === 0 ? answer : { data: [] });
+  };
+
+  it("a route says its bus today, the one planned after it, and how many stops it has", async () => {
+    const [route] = await readRoutes(actorWith({ "bus_routes.select": routes, "bus_route_buses.select": once(runs), "bus_stops.select": once(stops) }), TODAY);
+    expect(route).toEqual({
+      id: ROUTE,
+      name: "Rohini Sector 21",
+      stopCount: 1,
+      bus: { now: { from: "2026-07-01", to: "2027-01-10", value: "bus4" }, next: [{ from: "2027-01-11", to: null, value: "bus9" }] },
+    });
+  });
+
+  it("a stop says when the bus is there on the way to school and on the way home", async () => {
+    const [stop] = await readStops(actorWith({ "bus_stops.select": stops, "bus_stop_times.select": times }), ROUTE, TODAY);
+    expect([stop.name, stop.times.to_school.now.value, stop.times.to_home.now.value]).toEqual(["Sector 21 market", "07:05", "14:35"]);
+  });
+
+  it("routes, stops or times that could not be read are an error, never a school with none", async () => {
+    const all = () => ({ "bus_routes.select": routes, "bus_route_buses.select": once(runs), "bus_stops.select": once(stops) });
+    for (const table of ["bus_routes.select", "bus_route_buses.select", "bus_stops.select"]) {
+      await expect(readRoutes(actorWith({ ...all(), [table]: down }), TODAY), table).rejects.toThrow();
+    }
+    await expect(readStops(actorWith({ "bus_stops.select": down }), ROUTE, TODAY)).rejects.toThrow();
+    await expect(readStops(actorWith({ "bus_stops.select": stops, "bus_stop_times.select": down }), ROUTE, TODAY)).rejects.toThrow();
+  });
+
+  it("a removed route or stop is never asked for", async () => {
+    const actor = actorWith({ "bus_routes.select": routes, "bus_route_buses.select": once(runs), "bus_stops.select": once(stops) });
+    await readRoutes(actor, TODAY);
+    for (const table of ["bus_routes", "bus_stops"]) expect(actor.mock.callsFor(table), table).toContainEqual({ table, method: "is", args: ["removed_at", null] });
   });
 });

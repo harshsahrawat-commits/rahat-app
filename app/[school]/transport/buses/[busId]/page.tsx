@@ -7,22 +7,20 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { CREW_JOBS, NOBODY, type CrewJob } from "@/lib/transport/form";
-import { readBuses, readBusStaff, transportForPage } from "@/lib/transport/reads";
-import { jobOn, type BusStaff, type JobView } from "@/lib/transport/view";
+import { readBuses, readBusStaff, readRoutes, transportForPage } from "@/lib/transport/reads";
+import { jobOn, routesOf, type BusStaff, type JobView } from "@/lib/transport/view";
 import { TRANSPORT_WORDS as words } from "@/lib/transport/words";
-import { type Asked, BOX, BUTTON, BusBoxes, DaysBoxes, LABEL, Notice } from "../../parts";
+import { type Asked, BOX, BUTTON, BusBoxes, DaysBoxes, LABEL, Notice, SUMMARY } from "../../parts";
 
 // One bus's page (docs/transport.md, part 2): Mr Khan (Transport in-charge)
 // changes its name, number plate and seats, and names its driver and marshal,
 // for good or for some days, as when Suresh (driver) drives it while Ramesh
-// (driver) is on leave.
+// (driver) is on leave. Below are the routes it runs, each a link to its page.
 //
 // Only for whoever keeps transport at this school today, and the admin
 // (transportForPage()); the rest, and a bus that is not one of the school's or
 // was removed, find it not there.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
-
-const SUMMARY = "inline-flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium text-primary";
 
 export default async function BusPage({
   params,
@@ -39,7 +37,8 @@ export default async function BusPage({
   const all = await readBuses(actor, today);
   const bus = all.buses.find((b) => b.id === busId);
   if (!bus) notFound();
-  const staff = await readBusStaff(actor, all, today);
+  const [staff, routes] = await Promise.all([readBusStaff(actor, all, today), readRoutes(actor, today)]);
+  const mine = routesOf(bus.id, routes);
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
@@ -86,6 +85,24 @@ export default async function BusPage({
           {CREW_JOBS.map((job) => (
             <li key={job} className="min-w-0">
               <CrewCard school={school} busId={bus.id} job={job} view={jobOn(all.turns, all.names, bus.id, job, today)} staff={staff} today={today} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="font-heading text-[26px] font-semibold text-text">{words.routesTitle}</h2>
+        {mine.length === 0 ? <p className="mt-2 text-[16px] text-muted">{words.noRouteOnBus}</p> : null}
+        <ul className="mt-2 flex flex-col">
+          {mine.map(({ route, when }) => (
+            <li key={route.id} className="py-2 text-[18px]">
+              <a href={`/${school}/transport/routes/${route.id}`} className="font-medium text-primary underline underline-offset-4">
+                {route.name}
+              </a>
+              <span className="ml-3 text-[16px] text-muted">
+                {words.stopsCount(route.stopCount)}
+                {when.from > today ? ` · ${words.planned(bus.name, when.from, when.to)}` : when.to ? ` · ${words.upTo(when.to)}` : ""}
+              </span>
             </li>
           ))}
         </ul>
