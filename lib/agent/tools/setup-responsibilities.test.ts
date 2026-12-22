@@ -355,6 +355,29 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
       expect(ended.output).toMatchObject({ keeps: "Sunita Teacher Test keeps Quiz club from 1 Jan 2027." });
     });
 
+    it("says nothing is kept when the other row, Quiz club for Class I until 1 October, is already over", async () => {
+      const ended = await end({}, at(87, 62, "quiz_club"), at(88, 62, "quiz_club", { classId: uid(11), to: "2026-10-01" }));
+      expect(ended.card).toMatchObject({ proposal: { assignmentId: uid(87) } });
+      expect(ended.card?.proposal).not.toHaveProperty("keeps");
+    });
+
+    it("says nothing is kept for Quiz club Sunita had in 4-A of last session, which is not held now", async () => {
+      const ended = await end({}, at(87, 62, "quiz_club"), at(88, 62, "quiz_club", { sectionId: uid(49), from: "2025-04-01" }));
+      expect(ended.card).toMatchObject({ proposal: { assignmentId: uid(87) } });
+      expect(ended.card?.proposal).not.toHaveProperty("keeps");
+    });
+
+    it("ends today the Class I one that starts today, not the whole-school one from 1 January 2027", async () => {
+      const both = [at(87, 62, "quiz_club", { from: "2027-01-01" }), at(88, 62, "quiz_club", { classId: uid(11), from: "2026-11-05" })];
+      expect((await end({ on: "2026-11-05" }, ...both)).card).toMatchObject({ proposal: { assignmentId: uid(88), on: "2026-11-05", keeps: ["Quiz club from 1 Jan 2027"] } });
+    });
+
+    it("says the last day can't be before 1 January 2027 when the only Quiz club Sunita holds starts then, never asking which one", async () => {
+      expect((await end({ on: "2026-11-05" }, at(87, 62, "quiz_club", { from: "2027-01-01" }))).output).toEqual({
+        notProposed: "Sunita Teacher Test has held it since 1 Jan 2027: their last day can't be before that.",
+      });
+    });
+
     it("says nothing is kept when Sunita holds Quiz club once", async () => {
       const ended = await end({}, at(88, 62, "quiz_club", { classId: uid(11) }));
       expect(ended.card).toMatchObject({ proposal: { assignmentId: uid(88) } });
