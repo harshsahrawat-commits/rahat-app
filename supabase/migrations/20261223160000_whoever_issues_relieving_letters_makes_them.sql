@@ -35,24 +35,46 @@
 --
 -- A letter about a member of staff is being written
 -- (staff_letter_being_written()) until it is issued as a printed copy, and
--- only while one of these holds:
+-- only while somebody can still issue it:
 --
--- - An issue made from it collects signatures and its sender is still on
---   the staff, so the signing can still complete and issue it, even once the
---   letter itself is in the Deleted list.
--- - It is in its owner's Workspace, not deleted, and its owner may still
---   issue relieving letters: on the staff today and the admin or holding the
---   tick (relieving_letter_issuer_today(), which asks for the writer what
+-- - An issue made from it collects signatures and the signing can still
+--   complete, even once the letter itself is in the Deleted list: it
+--   completes with the last signature (completes = 'issuer_signs', whose
+--   place passes on when the sender leaves, signing_place_holder()), or its
+--   sender tapped already, or its sender is still on the staff to tap.
+-- - It is not deleted, and its owner or a colleague it is shared with may
+--   issue relieving letters today: on the staff and the admin or holding
+--   the tick (relieving_letter_issuer_today(), which asks for them what
 --   documents_may_issue_kind() asks for the signed-in person). A letter Mr
 --   Verma left unfinished when his own last day passed, or after the admin
---   took the tick away from him, stays with him, where nobody else opens,
---   deletes or takes it over; it no longer stops the admin, or the admin
---   after her, making Mr Khan's letter (docs/leaving.md, "When the admin
---   writing it leaves").
+--   took the tick away from him, and shared with nobody who issues them,
+--   stays with him, where nobody else opens, deletes or takes it over; it no
+--   longer stops the admin, or the admin after her, making Mr Khan's letter
+--   (docs/leaving.md, "When the admin writing it leaves"). Shared with Mrs
+--   Kapoor, who issues them too, it still stops a second, since she can
+--   still issue it.
 --
--- restore_document() asks the same: a letter about a member of staff
--- comes back from the Deleted list only while nobody else is writing one
--- about them, so a letter deleted for a colleague's cannot return beside it.
+-- restore_document() asks the same: a letter about a member of staff that
+-- would be being written again once back from the Deleted list comes back
+-- only while nobody else is writing one about them, so a letter deleted for
+-- a colleague's cannot return beside it; one issued already, or one nobody
+-- may issue any more, comes back as before.
+--
+-- AT MOST ONE CAN BE ISSUED. Whoever wrote it, a person who leaves has at
+-- most one relieving letter that can be issued (the coordinator's rule after
+-- the second review of this change, 22 December 2026). The two refusals
+-- above keep a second writer from starting, but a letter can be being
+-- written again later: the admin gives the tick back to Mr Verma, his own
+-- last day is moved later, he shares it with Mrs Kapoor, who issues them,
+-- or the admin writes a second of her own. So issued_documents refuses the
+-- second wherever it comes from (issued_documents_one_relieving_letter(),
+-- hint documents_letter_standing): an issue about a member of staff is not
+-- numbered while another letter about them stands (printed, and not
+-- replaced by a printed correction) or is being signed and can still
+-- complete, and not printed while another stands, unless it is the
+-- correction of the one that stands. The page of a relieving letter offers
+-- the one that stands as the copy Issue replaces, so the second writer
+-- issues the correction ("This replaces NGPS/LT/2026-27/0001").
 --
 -- staff_letters_being_written(s) tells the makers which letters are being
 -- written and by whom, since nobody reads another person's Workspace: the
@@ -66,7 +88,12 @@
 -- letter about a member of staff sits in anyone else's Workspace to refuse
 -- the admin a new one or the return of a deleted one, and the admin is
 -- never refused their own. restore_document() takes the same argument and
--- answers as before for every document about nobody.
+-- answers as before for every document about nobody. The deployed app
+-- issues a second relieving letter about the same person only as the
+-- correction of the first, which its Issue panel offers on that letter's
+-- own page; a second that is no correction, which only the admin could
+-- start and which this change exists to stop, it now shows as a failed
+-- Issue. Production holds no relieving letter today.
 --
 -- REVERSE: supabase/reverse/20261223160000_whoever_issues_relieving_letters_makes_them.sql.
 
@@ -109,10 +136,10 @@ comment on function public.relieving_letter_issuer_today(uuid, uuid) is
   'Whether a person may issue the school''s relieving letters today, as documents_may_issue_kind(s, null, ''letter'', true) answers it for them: on the staff today, and the admin or holding documents.issue_relieving by their kind or a given ability not taken away school-wide. Called only by staff_letter_being_written(). Audit F-062, 20261223160000.';
 
 -- Whether a letter about a member of staff is being written, so that nobody
--- else makes another (see above): not issued as a printed copy, and either
--- collecting signatures for a sender still on the staff, deleted or not, or
--- in its owner's Workspace, not deleted, while its owner may still issue
--- relieving letters.
+-- else makes another (see above): not issued as a printed copy, and somebody
+-- can still issue it, through a signing that can still complete, deleted or
+-- not, or, not deleted, as its owner or a colleague it is shared with who
+-- may issue relieving letters today.
 create function public.staff_letter_being_written(s uuid, p_document uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
@@ -128,15 +155,22 @@ language sql stable security definer set search_path = '' as $$
              join public.document_signings g on g.issue_id = i.id and g.school_id = i.school_id
             where i.school_id = s and i.source_document_id = d.id
               and g.completed_at is null and g.withdrawn_at is null
-              and public.signing_staff_today(s, g.sent_by)
+              and (g.completes = 'issuer_signs' or g.tapped_at is not null or public.signing_staff_today(s, g.sent_by))
          )
-         or (d.deleted_at is null and public.relieving_letter_issuer_today(s, d.owner_id))
+         or (d.deleted_at is null and (
+               public.relieving_letter_issuer_today(s, d.owner_id)
+               or exists (
+                 select 1 from public.document_shares sh
+                  where sh.document_id = d.id and sh.school_id = s
+                    and public.relieving_letter_issuer_today(s, sh.user_id)
+               )
+             ))
        )
   );
 $$;
 revoke execute on function public.staff_letter_being_written(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.staff_letter_being_written(uuid, uuid) is
-  'Whether a letter about a member of staff is being written: not issued as a printed copy, and collecting signatures for a sender still on the staff (deleted or not), or not deleted while its owner may still issue relieving letters (relieving_letter_issuer_today()). Called only by create_staff_letter(), staff_letters_being_written() and restore_document(). Audit F-062, 20261223160000.';
+  'Whether a letter about a member of staff is being written: not issued as a printed copy, and somebody can still issue it: a signing of it that can still complete (completed by the last signature, tapped already, or its sender on the staff to tap), deleted or not; or, not deleted, its owner or a colleague it is shared with who may issue relieving letters today (relieving_letter_issuer_today()). Called only by create_staff_letter(), staff_letters_being_written() and restore_document(). Audit F-062, 20261223160000.';
 
 create or replace function public.create_staff_letter(
   p_school_id uuid, p_staff uuid, p_title text, p_body jsonb
@@ -215,8 +249,8 @@ comment on function public.staff_letters_being_written(uuid) is
   'For whoever issues the school''s relieving letters: each letter about a member of staff being written (staff_letter_being_written(); one''s own only when not deleted), newest first, with whose Workspace it is in and whether that is the asker''s own. Nothing for anyone else. Audit F-062, 20261223160000.';
 
 -- The owner restores a document from the Deleted list, as 20261101200000
--- made it; a letter about a member of staff only while nobody else is
--- writing one about them (see above).
+-- made it; a letter about a member of staff that would be being written
+-- again only while nobody else is writing one about them (see above).
 create or replace function public.restore_document(p_document uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -229,20 +263,69 @@ begin
   if v.staff_id is not null and not v.is_template then
     -- As create_staff_letter(): a maker pressing Make letter meanwhile waits, then sees this one back.
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('create_staff_letter ' || v.staff_id::text, 0));
-    if exists (
-      select 1 from public.workspace_documents d
-       where d.school_id = v.school_id and d.staff_id = v.staff_id and d.id <> v.id
-         and d.owner_id <> (select auth.uid())
-         and public.staff_letter_being_written(v.school_id, d.id)
-    ) then
-      raise exception 'someone else is now writing a relieving letter about this member of staff'
-        using errcode = 'unique_violation', hint = 'documents_letter_being_written';
-    end if;
   end if;
   update public.workspace_documents d set deleted_at = null, deleted_by = null where d.id = v.id;
+  -- Back in the Workspace, is it being written again? An issued letter, or
+  -- one nobody may issue any more, is not, and comes back beside anyone's.
+  -- The refusal undoes the restore above.
+  if v.staff_id is not null and not v.is_template
+     and public.staff_letter_being_written(v.school_id, v.id)
+     and exists (
+       select 1 from public.workspace_documents d
+        where d.school_id = v.school_id and d.staff_id = v.staff_id and d.id <> v.id
+          and d.owner_id <> (select auth.uid())
+          and public.staff_letter_being_written(v.school_id, d.id)
+     ) then
+    raise exception 'someone else is now writing a relieving letter about this member of staff'
+      using errcode = 'unique_violation', hint = 'documents_letter_being_written';
+  end if;
 end;
 $$;
 revoke execute on function public.restore_document(uuid) from public, anon;
 grant execute on function public.restore_document(uuid) to authenticated;
 comment on function public.restore_document(uuid) is
-  'The owner restores a document from the Deleted list; a letter about a member of staff only while nobody else is writing one about them (staff_letter_being_written(), audit F-062, 20261223160000).';
+  'The owner restores a document from the Deleted list; a letter about a member of staff that would be being written again only while nobody else is writing one about them (staff_letter_being_written(), audit F-062, 20261223160000).';
+
+-- At most one relieving letter about a member of staff can be issued, whoever
+-- wrote it (see above): numbered while another stands or is being signed and
+-- can still complete, or printed while another stands, it is refused unless
+-- it is the correction of the one that stands. The rules above keep a second
+-- writer from starting; this one holds whatever happened meanwhile (a tick
+-- given back, a last day moved later, a letter shared with a colleague who
+-- issues them, the admin's own second letter).
+create function public.issued_documents_one_relieving_letter() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.staff_id is null
+     or (tg_op = 'UPDATE' and not (old.pdf_file_id is null and new.pdf_file_id is not null)) then
+    return new;
+  end if;
+  -- Two issues about the same person numbered or printed at once: the second waits, then sees the first.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('relieving letter issued ' || new.staff_id::text, 0));
+  if exists (
+    select 1 from public.issued_documents i
+     where i.school_id = new.school_id and i.staff_id = new.staff_id
+       and i.id <> new.id and i.id is distinct from new.replaces_id
+       and (
+         -- One that stands: printed, and not replaced by a printed correction.
+         (i.pdf_file_id is not null
+          and not exists (select 1 from public.issued_documents n where n.replaces_id = i.id and n.pdf_file_id is not null))
+         -- On numbering, also one being signed whose signing can still complete, as staff_letter_being_written() counts it.
+         or (tg_op = 'INSERT' and i.pdf_file_id is null and exists (
+               select 1 from public.document_signings g
+                where g.issue_id = i.id and g.school_id = i.school_id
+                  and g.completed_at is null and g.withdrawn_at is null
+                  and (g.completes = 'issuer_signs' or g.tapped_at is not null or public.signing_staff_today(i.school_id, g.sent_by))))
+       )
+  ) then
+    raise exception 'this member of staff already has a relieving letter issued or being signed; issue this one as its correction'
+      using errcode = 'check_violation', hint = 'documents_letter_standing';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.issued_documents_one_relieving_letter() from public, anon, authenticated, service_role;
+create trigger issued_documents_one_relieving_letter before insert or update of pdf_file_id on public.issued_documents
+  for each row execute function public.issued_documents_one_relieving_letter();
+comment on function public.issued_documents_one_relieving_letter() is
+  'At most one relieving letter about a member of staff can be issued: one numbered while another stands (printed, not replaced by a printed correction) or is being signed and can still complete, or printed while another stands, is refused unless it corrects the one that stands (hint documents_letter_standing). Audit F-062, 20261223160000.';
