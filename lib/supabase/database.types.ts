@@ -7672,6 +7672,7 @@ export type Database = {
         Row: {
           leave_id: string
           leave_staff_id: string
+          leave_starts_on: string
           made_at: string | null
           made_from: string | null
           model: string | null
@@ -7686,6 +7687,7 @@ export type Database = {
         Insert: {
           leave_id: string
           leave_staff_id: string
+          leave_starts_on: string
           made_at?: string | null
           made_from?: string | null
           model?: string | null
@@ -7700,6 +7702,7 @@ export type Database = {
         Update: {
           leave_id?: string
           leave_staff_id?: string
+          leave_starts_on?: string
           made_at?: string | null
           made_from?: string | null
           model?: string | null

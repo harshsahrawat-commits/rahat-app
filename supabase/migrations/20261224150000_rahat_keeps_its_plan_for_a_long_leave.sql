@@ -43,6 +43,9 @@ create table public.long_leave_plans (
   leave_id uuid primary key references public.staff_leaves (id) on delete cascade,
   school_id uuid not null references public.schools(id) on delete cascade,
   leave_staff_id uuid not null,
+  -- Her first day away, which never changes: whoever arranges substitutions
+  -- reads no leave, so the page finds the plan by her and this day.
+  leave_starts_on date not null,
   -- The plan as lib/leave/rahat-plan.ts reads it, the model that wrote it, and
   -- the fingerprint of the facts it was made from. Null until the first one.
   plan jsonb,
@@ -198,8 +201,8 @@ begin
   if v_leave is null then
     return null;
   end if;
-  insert into public.long_leave_plans as p (leave_id, school_id, leave_staff_id, writing_id, writing_from, writing_since, tries_on, tries)
-  values (v_leave, p_school, p_staff, v_writing, p_from, now(), v_today, 1)
+  insert into public.long_leave_plans as p (leave_id, school_id, leave_staff_id, leave_starts_on, writing_id, writing_from, writing_since, tries_on, tries)
+  values (v_leave, p_school, p_staff, p_starts_on, v_writing, p_from, now(), v_today, 1)
   on conflict (leave_id) do update
     set writing_id = excluded.writing_id,
         writing_from = excluded.writing_from,

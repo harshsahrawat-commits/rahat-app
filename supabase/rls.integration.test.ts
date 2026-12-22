@@ -41096,7 +41096,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         await client.query("set local session_replication_role = origin");
         expect(await begin(her, "facts-4")).not.toBeNull();
-        expect((await client.query("select leave_id from long_leave_plans")).rows).toEqual([{ leave_id: leave }]);
+        // Kept by her first day too: the Substitution in Charge reads no leave, and finds the plan by it.
+        expect((await client.query("select leave_id, leave_staff_id, leave_starts_on::text from long_leave_plans")).rows).toEqual([
+          { leave_id: leave, leave_staff_id: p.tpri, leave_starts_on: from },
+        ]);
         expect(await seen(from)).toEqual({ plans: 1, tests: 1 });
       });
     });
@@ -41194,7 +41197,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("update long_leave_plans set plan = '{}'::jsonb"))?.code, uid).toBe("42501");
           expect((await attempt("delete from long_leave_plans"))?.code, uid).toBe("42501");
           expect(
-            (await attempt("insert into long_leave_plans (leave_id, school_id, leave_staff_id, tries_on) values ($1, $2, $3, current_date)", [leave, S1, p.tpri]))?.code,
+            (await attempt("insert into long_leave_plans (leave_id, school_id, leave_staff_id, leave_starts_on, tries_on) values ($1, $2, $3, current_date, current_date)", [leave, S1, p.tpri]))?.code,
             uid,
           ).toBe("42501");
         }
