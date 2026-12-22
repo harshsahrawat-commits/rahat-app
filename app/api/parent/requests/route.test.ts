@@ -127,12 +127,42 @@ describe("POST /api/parent/requests", () => {
     });
   });
 
-  it("tells a parent who sends inside quiet hours when the teacher will most likely see it, with Rahat's hours while the school's can't be read (#707)", async () => {
+  it("tells a parent who writes at 8:30 pm to a school whose quiet hours are 8 pm to 7 am that the teacher will most likely see it after 7 am (#707)", async () => {
+    // 20:30 in India.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T15:00:00Z") });
+    const supabase = signedIn({
+      ...FAMILY,
+      "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] },
+      "rpc.family_quiet_hours": { data: { from: "20:00", to: "07:00" } },
+    });
+    const body = await (await POST(post(message))).json();
+    expect(body.quiet).toBe("It's after 8 pm, so Ritu Sharma will most likely see this after 7 am tomorrow. It's sent.");
+    expect(supabase.callsFor("rpc.family_quiet_hours")[0]?.args[0]).toEqual({ p_school_id: SCHOOL });
+  });
+
+  it("keeps Rahat's 9 pm to 6 am for a school that never changed its quiet hours", async () => {
     // 22:30 in India.
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T17:00:00Z") });
-    signedIn({ ...FAMILY, "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] } });
+    signedIn({
+      ...FAMILY,
+      "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] },
+      "rpc.family_quiet_hours": { data: null },
+    });
     const body = await (await POST(post(message))).json();
     expect(body.quiet).toBe("It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.");
+  });
+
+  it("still sends, with no line, when the school's quiet hours can't be read", async () => {
+    // 22:30 in India.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T17:00:00Z") });
+    signedIn({
+      ...FAMILY,
+      "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Ritu Sharma", recipient_label: "Class teacher of 3-A" }] },
+      "rpc.family_quiet_hours": { data: null, error: { message: "down" } },
+    });
+    const res = await POST(post(message));
+    expect(res.status).toBe(200);
+    expect((await res.json()).quiet).toBeNull();
   });
 
   it("writes to the office with no member of staff named", async () => {

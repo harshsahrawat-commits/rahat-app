@@ -54022,6 +54022,71 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("A parent's late-night line names the school's own quiet hours (#707, should-have a48; 20261223040000)", () => {
+    const hours = (school: string) => client.query<{ v: unknown }>("select family_quiet_hours($1) as v", [school]).then((r) => one(r).v);
+    const setHours = (school: string, from: string, to: string) =>
+      client.query(
+        `insert into school_settings (school_id, key, value) values ($1, 'quiet_hours', jsonb_build_object('from', $2::text, 'to', $3::text))
+         on conflict (school_id, key) do update set value = excluded.value`,
+        [school, from, to],
+      );
+
+    it("Sunita, a parent of a child in 3-A, reads the 8 pm to 7 am her school chose, and a parent at the other school reads that school's own", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await setHours(S2, "22:00", "05:30");
+        await as(GPAR);
+        expect(await hours(S1)).toEqual({ from: "20:00", to: "07:00" });
+        // A parent with a child at each school reads each school's hours.
+        await as(GPAR2);
+        expect(await hours(S1)).toEqual({ from: "20:00", to: "07:00" });
+        expect(await hours(S2)).toEqual({ from: "22:00", to: "05:30" });
+      });
+    });
+
+    it("a school that kept Rahat's 9 pm to 6 am gives no value, so the line keeps the default", async () => {
+      await inTx(async (as) => {
+        await client.query("delete from school_settings where school_id = $1 and key = 'quiet_hours'", [S1]);
+        await as(GPAR);
+        expect(await hours(S1)).toBeNull();
+      });
+    });
+
+    it("only a parent with a confirmed child at the school reads its hours: another school's parent, an unconfirmed link and a leaver's family past its 90 days read nothing", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await setHours(S2, "22:00", "05:30");
+        // Sunita's only child is at school 1.
+        await as(GPAR);
+        expect(await hours(S2)).toBeNull();
+        // A parent whose link to a child in 7-A was never confirmed.
+        await as(GPAR3);
+        expect(await hours(S1)).toBeNull();
+        // A family whose only child at school 1 left on 30 June, more than
+        // 90 days ago (the family window, 20261202200000), still reads its
+        // other school's hours.
+        await as(ADM);
+        await client.query("select public.withdraw_student($1, '2026-06-30', 'Moved to Pune')", [s.stuPriB]);
+        await as(GPAR2);
+        expect(await hours(S1)).toBeNull();
+        expect(await hours(S2)).toEqual({ from: "22:00", to: "05:30" });
+      });
+    });
+
+    it("a parent still reads no other setting of the school, and nobody signed out may ask", async () => {
+      await inTx(async (as) => {
+        await setHours(S1, "20:00", "07:00");
+        await as(GPAR);
+        expect((await client.query("select key from school_settings where school_id = $1", [S1])).rows).toEqual([]);
+        await as(null);
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.family_quiet_hours(uuid)', 'execute') as ok", [role])).ok;
+        expect(await can("authenticated")).toBe(true);
+        expect(await can("anon")).toBe(false);
+      });
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
