@@ -43,6 +43,13 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("Lal Remruata spoke clearly.")).toBe("Lalremruata spoke clearly.");
   });
 
+  // The review of #1586: the "A" of "8-A" was swallowed by the name after it.
+  it("keeps the Section's letter before a child's name, and writes only the name as the school does", () => {
+    expect(spell("In 8-A Aadya leads the team.")).toBe("In 8-A Aadhya leads the team.");
+    expect(spell("In Section A Aadya leads.")).toBe("In Section A Aadhya leads.");
+    expect(spell("In 8-A Siddarth led the team.")).toBe("In 8-A Siddharth led the team.");
+  });
+
   it("never mixes up Aadhya and Aditya", () => {
     for (const heard of ["Aadhya", "Aadya", "Adhya", "Adya"]) expect(spell(`${heard} spoke well.`)).toBe("Aadhya spoke well.");
     for (const heard of ["Aditya", "Adithya", "Aaditya", "Adittya"]) expect(spell(`${heard} spoke well.`)).toBe("Aditya spoke well.");
@@ -75,6 +82,8 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("She recited the Tamil poem.", ["Kamil Khan"])).toBe("She recited the Tamil poem.");
     expect(spell("Rather than play, she reads.", ["Neha Rathore"])).toBe("Rather than play, she reads.");
     expect(spell("Summit day went well.", ["Sumit Rao"])).toBe("Summit day went well.");
+    // The app's own name, which a teacher may say in a remark (round 2 of the review of #1586).
+    expect(spell("Rahat reminded her of the test.", ["Rohit Sharma"])).toBe("Rahat reminded her of the test.");
   });
 
   it("never writes another child's name, heard with a different letter, as a child of the Section", () => {
