@@ -69,6 +69,15 @@ describe("the fee pages", () => {
     expect(page).toMatch(/<input type="radio" name=\{`head-\$\{h\.id\}`\} value=\{value\} defaultChecked=\{h\.counts === \(value === "yes"\)\}/);
   });
 
+  it("the Fee plan: when an answer Mr Arun left alone was changed after he opened the page, Income tax says so, not only Saved (#1662)", () => {
+    const page = src(pages["the Fee plan"]);
+    expect(page).toMatch(/<IncomeTax [^\n]*saved=\{asked\.tax_saved === "moved" \? words\.taxMoved : asked\.tax_saved === "1" \? words\.saved : null\}/);
+    expect(page).toMatch(/\) : saved \? \(\s*<p role="status"[^>]*>\s*\{saved\}\s*<\/p>/);
+    // And beside "try again", when the same Save was refused.
+    expect(page).toMatch(/error=\{feePlanError\(asked\.tax_error\)\} moved=\{asked\.tax_moved === "1"\}/);
+    expect(page).toMatch(/\{error\}\s*\{moved \? ` \$\{words\.taxMovedToo\}` : null\}\s*<\/p>/);
+  });
+
   it("a child who left the school two years ago: Mr Arun, who keeps fees, still reaches the child's fees page, from the child's record", () => {
     const record = src(path.join("..", "students", "[studentId]", "page.tsx"));
     expect(record).toMatch(/keepsFeesAt\(actor\)/);
