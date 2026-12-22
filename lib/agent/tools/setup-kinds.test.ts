@@ -3,7 +3,7 @@ import { defaultKind } from "@/lib/permissions/catalogue";
 import { KIND_CODES, ticked, type KindChange } from "../changes/setup-kinds";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
 import type { SetupClass, SetupSession } from "./setup";
-import { setupKindTools, type KindPerson, type KindRow, type PersonAbility, type SetupKindReads } from "./setup-kinds";
+import { setupKindTools, type DepartmentPlace, type KindPerson, type KindRow, type PersonAbility, type SetupKindReads } from "./setup-kinds";
 import type { TeachSection } from "./setup-teaching";
 import type { AnyRahatTool } from "./shape";
 
@@ -78,6 +78,7 @@ function reads(over: Partial<SetupKindReads> = {}): SetupKindReads {
     kinds: vi.fn(async () => KINDS),
     people: vi.fn(async () => PEOPLE),
     abilities: vi.fn(async () => ABILITIES),
+    departmentPlaces: vi.fn(async () => []),
     ...over,
   };
 }
@@ -214,5 +215,73 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     });
     expect((await run(asAdmin(), "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "remarks.write" })).output).toMatchObject({ notProposed: expect.stringContaining("no ability to") });
     expect((await run(asAdmin(), "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "health.see", on: "2026-03-01" })).output).toMatchObject({ notProposed: expect.stringContaining("can't be before") });
+  });
+});
+
+describe("taking away salaries or health information that Finance or Medical gives (#967)", () => {
+  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office" };
+  const place = (staff: number, key: string, over: Partial<DepartmentPlace> = {}): DepartmentPlace => ({
+    staffId: uid(staff),
+    department: NAMES[key] ?? key,
+    key,
+    isOn: true,
+    carriesAccess: true,
+    from: "2026-06-01",
+    to: null,
+    joinedOn: null,
+    leftOn: null,
+    ...over,
+  });
+  const withPlaces = (places: DepartmentPlace[], over: Partial<SetupKindReads> = {}) => reads({ departmentPlaces: vi.fn(async () => places), ...over });
+  const takeAway = async (r: SetupKindReads, input: object) => run(asAdmin(r), "change_ability", { ...ABILITY, do: "take_away", person: "Tarun", ability: "pay.manage", ...input });
+  const NOTHING = "Tarun Teacher Test's kind of account, Teacher, doesn't give that, so there is nothing to take away.";
+
+  it("offers to take away Tarun's salaries while his place in Finance gives them", async () => {
+    const out = await takeAway(withPlaces([place(61, "finance")]), {});
+    expect(out.card).toMatchObject({
+      tool: "give_ability",
+      title: "Take an ability away from Tarun Teacher Test",
+      proposal: { staffId: uid(61), code: "pay.manage", given: false, scope: "school", from: "2026-11-05" },
+    });
+  });
+
+  it("offers to take away Sunita's health information while her place in Medical gives it, but not salaries, which Medical doesn't give", async () => {
+    const medical = withPlaces([place(62, "medical")]);
+    expect((await takeAway(medical, { person: "Sunita", ability: "health.manage" })).card).toMatchObject({ proposal: { staffId: uid(62), code: "health.manage", given: false } });
+    expect((await takeAway(medical, { person: "Sunita" })).output).toMatchObject({ notProposed: expect.stringContaining("nothing to take away") });
+  });
+
+  it("still finds nothing to take away when Tarun's place gives no salaries: unticked, Finance switched off, ended, not yet begun, before he joins, in the Office, or someone else's", async () => {
+    for (const [why, places] of [
+      ["unticked by the admin", [place(61, "finance", { carriesAccess: false })]],
+      ["Finance switched off", [place(61, "finance", { isOn: false })]],
+      ["ended yesterday", [place(61, "finance", { to: "2026-11-04" })]],
+      ["begins tomorrow", [place(61, "finance", { from: "2026-11-06" })]],
+      ["joins the school tomorrow", [place(61, "finance", { joinedOn: "2026-11-06" })]],
+      ["a place in the Office", [place(61, "office")]],
+      ["Sunita's place in Finance", [place(62, "finance")]],
+    ] as const) {
+      const out = await takeAway(withPlaces([...places]), {});
+      expect(out.card, why).toBeUndefined();
+      expect(out.output, why).toEqual({ notProposed: NOTHING });
+    }
+  });
+
+  it("takes it away from the day the admin names, once Tarun's place in Finance covers that day", async () => {
+    const fromDecember = withPlaces([place(61, "finance", { from: "2026-12-01" })]);
+    expect((await takeAway(fromDecember, { on: "2026-12-01" })).card).toMatchObject({ proposal: { code: "pay.manage", given: false, from: "2026-12-01" } });
+    expect((await takeAway(fromDecember, { on: "2026-11-30" })).output).toEqual({ notProposed: NOTHING });
+    expect((await takeAway(fromDecember, {})).output).toEqual({ notProposed: NOTHING });
+  });
+
+  it("tells the admin reading Tarun that he looks after salaries through Finance, by the school's own name for it, and when the Staff page took it away", async () => {
+    const read = async (r: SetupKindReads, who = "Tarun") => (await run(asAdmin(r), "kinds_of_account", { kind: null, person: who })).output as Record<string, unknown>;
+    expect((await read(withPlaces([place(61, "finance", { department: "Accounts office" })]))).throughDepartments).toEqual(["Looks after salaries through Accounts office"]);
+    expect((await read(withPlaces([place(62, "medical")]), "Sunita")).throughDepartments).toEqual(["Sees and records health information through Medical"]);
+    expect(await read(withPlaces([place(61, "finance", { carriesAccess: false }), place(61, "office")]))).not.toHaveProperty("throughDepartments");
+    const taken = withPlaces([place(61, "finance")], { abilities: vi.fn(async () => [...ABILITIES, ability(58, 61, "pay.manage", { given: false, from: "2026-10-01" })]) });
+    expect((await read(taken)).throughDepartments).toEqual(["Finance would let them look after salaries, but that was taken away on their Staff page"]);
+    // A take-away already in force is not offered again.
+    expect((await takeAway(taken, {})).output).toMatchObject({ notProposed: expect.stringContaining("has that already") });
   });
 });

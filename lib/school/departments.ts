@@ -113,6 +113,28 @@ export function departmentAccess(key: string | null | undefined): DepartmentAcce
   return Object.hasOwn(DEPARTMENT_ACCESS, key) ? DEPARTMENT_ACCESS[key]! : null;
 }
 
+/** A place in a department, with what decides whether it gives its access on a day. */
+export type AccessPlace = {
+  /** departments.built_in_key: which access the department carries (departmentAccess()). */
+  key: string | null;
+  /** departments.is_on: a department that is off gives nothing. */
+  isOn: boolean;
+  /** department_members.carries_access: unticked by the admin, the place gives nothing. */
+  carriesAccess: boolean;
+} & Omit<MembershipDays, "signsIn">;
+
+/**
+ * Whether a place gives a code on a day, as the database's
+ * department_gives() reads it for today (migration 20261122070000): a place
+ * that carries its access, in a department that is switched on and carries
+ * that code, inside the place's days, of someone who has joined the school
+ * and not yet left. The Rahat bar asks it before it says there is nothing to
+ * take away (#967); a test compares the two on a real database.
+ */
+export function placeGives(place: AccessPlace, code: string, day: string): boolean {
+  return place.carriesAccess && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
+}
+
 // ─── who is in a department on a day (School set-up › Departments, D2) ──────
 
 /** The longest name and purpose the database takes (departments_name_check, departments_purpose_check). */

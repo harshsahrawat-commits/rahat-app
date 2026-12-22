@@ -6,6 +6,9 @@
  * own steps: a kind added with its ticks, changed, put back to Rahat's
  * default, retired or used again; one person given an ability beyond their
  * kind, or one their kind gives taken away, from a day; and an ability ended.
+ * A place in Finance or Medical gives its access as a kind would (D5,
+ * migration 20261122070000), so the bar takes that away too and says so when
+ * it reads a person (#967).
  *
  * "Let the Office kind see health information" proposes the card "Change the
  * kind of account Office", which changes nothing until the admin presses
@@ -28,6 +31,7 @@
 import { z } from "zod";
 import { formatDate } from "@/lib/dates";
 import { DEFAULT_KIND_KEYS, defaultKind, permission, type KindReach } from "@/lib/permissions/catalogue";
+import { departmentAccess, placeGives, type AccessPlace, type DepartmentAccessCode } from "@/lib/school/departments";
 import { readData } from "@/lib/supabase/read-guard";
 import {
   ABILITY_CODES,
@@ -73,6 +77,9 @@ export type PersonAbility = {
   to: string | null;
 };
 
+/** One person's place in a department that can carry access, with the department's name as the school has it. */
+export type DepartmentPlace = AccessPlace & { staffId: string; department: string };
+
 export type SetupKindReads = Pick<SetupReads, "sessions" | "classes"> &
   Pick<SetupTeachingReads, "sections"> & {
     /** The school's kinds, as the Staff page orders them: the Admin, Rahat's other defaults, then the school's own. */
@@ -80,6 +87,8 @@ export type SetupKindReads = Pick<SetupReads, "sessions" | "classes"> &
     people(ctx: StaffToolContext): Promise<KindPerson[]>;
     /** Every ability at the school, ended or not, newest first. */
     abilities(ctx: StaffToolContext): Promise<PersonAbility[]>;
+    /** Every place, ended or not, in a department that carries access (Finance, Medical). */
+    departmentPlaces(ctx: StaffToolContext): Promise<DepartmentPlace[]>;
   };
 
 const rank = (key: string | null) => (key === null ? DEFAULT_KIND_KEYS.length + 1 : DEFAULT_KIND_KEYS.indexOf(key) === -1 ? DEFAULT_KIND_KEYS.length : DEFAULT_KIND_KEYS.indexOf(key));
@@ -120,6 +129,39 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
       to: a.valid_to,
     }));
   },
+  async departmentPlaces(ctx) {
+    const [departments, members, staff] = await Promise.all([
+      ctx.db.from("departments").select("id, name, built_in_key, is_on").eq("school_id", ctx.schoolId),
+      ctx.db.from("department_members").select("staff_id, department_id, valid_from, valid_to, carries_access").eq("school_id", ctx.schoolId),
+      ctx.db.from("staff").select("id, joined_on, left_on").eq("school_id", ctx.schoolId),
+    ]);
+    const carrying = new Map((readData(departments) ?? []).filter((d) => departmentAccess(d.built_in_key) !== null).map((d) => [d.id, d] as const));
+    const days = new Map((readData(staff) ?? []).map((p) => [p.id, p] as const));
+    return (readData(members) ?? []).flatMap((m) => {
+      const d = carrying.get(m.department_id);
+      if (!d) return [];
+      const person = days.get(m.staff_id);
+      return [
+        {
+          staffId: m.staff_id,
+          department: d.name,
+          key: d.built_in_key,
+          isOn: d.is_on,
+          carriesAccess: m.carries_access,
+          from: m.valid_from,
+          to: m.valid_to,
+          joinedOn: person?.joined_on ?? null,
+          leftOn: person?.left_on ?? null,
+        },
+      ];
+    });
+  },
+};
+
+/** What a department's access lets a person do, as the bar's read of a person says it. */
+const THROUGH: Record<DepartmentAccessCode, { does: string; may: string }> = {
+  "pay.manage": { does: "Looks after salaries", may: "look after salaries" },
+  "health.manage": { does: "Sees and records health information", may: "see and record health information" },
 };
 
 const ADMIN_KEY = "admin";
@@ -205,7 +247,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     name: "kinds_of_account",
     does: "read",
     description:
-      "The school's kinds of account, as the Staff page holds them: for each, what a person of that kind does, what it lets them do in Rahat, whose records that reaches (every child, or only the children in their care), how many people are on it, and whether it is retired or one of Rahat's defaults changed from Rahat's ticks; and the catalogue of what a kind can be allowed to do, by code. With kind, that kind and who is on it. With person, their kind and their own abilities (given beyond their kind, or taken away from it), now and earlier. Only for the school's admin.",
+      "The school's kinds of account, as the Staff page holds them: for each, what a person of that kind does, what it lets them do in Rahat, whose records that reaches (every child, or only the children in their care), how many people are on it, and whether it is retired or one of Rahat's defaults changed from Rahat's ticks; and the catalogue of what a kind can be allowed to do, by code. With kind, that kind and who is on it. With person, their kind, their own abilities (given beyond their kind, or taken away from it), now and earlier, and what a place in Finance or Medical gives them today. Only for the school's admin.",
     input: z.object({
       kind: KIND.nullable().describe('A kind\'s name ("Teacher", "Office"), or null'),
       person: PERSON.nullable().describe("A person's name, or null"),
@@ -219,17 +261,26 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         const p = personOf(r, a.person);
         if ("output" in p) return p;
         const k = r.kinds.find((x) => x.id === p.kindId) ?? null;
-        const [all, at] = await Promise.all([reads.abilities(ctx), places()]);
+        const [all, at, inDepartments] = await Promise.all([reads.abilities(ctx), places(), reads.departmentPlaces(ctx)]);
         const theirs = all.filter((x) => x.staffId === p.id);
         const inForce = (x: PersonAbility) => x.to === null || x.to >= ctx.today;
         const now = theirs.filter(inForce);
         const earlier = theirs.filter((x) => !inForce(x));
+        // What a place in Finance or Medical gives them today; a take-away for the whole school wins over it (D5).
+        const through = new Set<string>();
+        for (const d of inDepartments) {
+          const code = departmentAccess(d.key);
+          if (d.staffId !== p.id || code === null || !placeGives(d, code, ctx.today)) continue;
+          const taken = theirs.some((x) => x.code === code && !x.given && x.scope === "school" && x.from <= ctx.today && inForce(x));
+          through.add(taken ? `${d.department} would let them ${THROUGH[code].may}, but that was taken away on their Staff page` : `${THROUGH[code].does} through ${d.department}`);
+        }
         return {
           output: {
             person: p.name,
             kind: k ? kindWords(r, k) : "No kind of account",
             abilitiesNow: now.map((x) => `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`})`),
             ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
+            ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
             ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${NO_SIGN_IN}` } : {}),
             ...(p.left ? { left: "They have left the school." } : {}),
           },
@@ -359,7 +410,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     name: "change_ability",
     does: "draft",
     description: [
-      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.see, to see children's health; health.manage is the medical room's, and only Rahat's Medical kind or a place in the Medical department records it); take_away takes away one their kind gives, for them alone; end ends one of theirs on its last day.",
+      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.see, to see children's health; health.manage is the medical room's, and only Rahat's Medical kind or a place in the Medical department records it); take_away takes away one their kind gives, or that their place in Finance (pay.manage) or Medical (health.manage) gives, for them alone; end ends one of theirs on its last day.",
       "ability is a code from the catalogue kinds_of_account gives, for a feature Rahat has built. where is school (the default), classes (with classes, by name) or section (with section, its label, this session). on is the first day for give and take_away and the last day for end, YYYY-MM-DD; null for today. None of these can be undone from the card. Never for the admin, or for someone who never signs in. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -382,7 +433,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if (!p.signsIn || k?.noSignIn) return not(`${p.name} ${NO_SIGN_IN}`, "No sign-in");
       if (!a.ability) return { output: { notFound: "Ask the admin which ability.", abilities: ABILITY_CODES.map((c) => `${c}: ${sentenceOf(c)}`) }, line: "Which ability?" };
       const code = a.ability;
-      const [all, at] = await Promise.all([reads.abilities(ctx), places()]);
+      const [all, at, inDepartments] = await Promise.all([reads.abilities(ctx), places(), reads.departmentPlaces(ctx)]);
       const day = a.on ?? ctx.today;
 
       let section: TeachSection | null = null;
@@ -428,8 +479,10 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if (p.left) return not(`${p.name} has left the school.`, "Has left");
       const given = a.do === "give";
       const kindGives = k !== null && k.codes.includes(code);
+      // A place in Finance or Medical gives its access for the whole school, as a kind would, and a take-away wins over it (#967).
+      const departmentGives = inDepartments.some((d) => d.staffId === p.id && placeGives(d, code, day));
       if (given && kindGives && k!.reach === "school") return not(`${p.name}'s kind of account, ${k!.name}, already lets them ${sentenceOf(code).toLowerCase()} for every child.`, "Already has it");
-      if (!given && !kindGives) {
+      if (!given && !kindGives && !departmentGives) {
         const ownGiven = all.find((x) => x.staffId === p.id && x.code === code && x.given && x.to === null);
         return not(
           `${k ? `${p.name}'s kind of account, ${k.name},` : "Their kind of account"} doesn't give that, so there is nothing to take away${ownGiven ? `: they were given it on its own, so end that instead (${at.words(ownGiven)})` : ""}.`,

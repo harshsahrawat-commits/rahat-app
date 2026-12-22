@@ -15,10 +15,12 @@ import {
   OFFICE_KEY,
   officeInWords,
   officeStartingSentence,
+  placeGives,
   PRESET_DEPARTMENTS,
   PRESET_DEPARTMENT_JOBS,
   staffsOn,
   subjectDepartments,
+  type AccessPlace,
   type MembershipDays,
 } from "./departments";
 
@@ -206,5 +208,33 @@ describe("the access a department carries (D5)", () => {
     expect(departmentAccess(null)).toBeNull();
     // A key is matched as it is, not through the object's own properties.
     expect(departmentAccess("toString")).toBeNull();
+  });
+});
+
+describe("placeGives: whether a place in Finance or Medical gives its access on a day (as department_gives() reads it, #967)", () => {
+  const FINANCE: AccessPlace = { key: "finance", isOn: true, carriesAccess: true, from: "2026-06-01", to: null, joinedOn: null, leftOn: null };
+
+  it("gives Finance's salaries on any day its place covers, and not Medical's health information", () => {
+    expect(placeGives(FINANCE, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGives(FINANCE, "pay.manage", "2026-06-01")).toBe(true);
+    expect(placeGives(FINANCE, "health.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, key: "medical" }, "health.manage", "2026-11-05")).toBe(true);
+  });
+
+  it("gives nothing once the admin unticks it, while the department is off, or from the Office or a department of the school's own", () => {
+    expect(placeGives({ ...FINANCE, carriesAccess: false }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, isOn: false }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, key: OFFICE_KEY }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, key: null }, "pay.manage", "2026-11-05")).toBe(false);
+  });
+
+  it("gives nothing before the place starts or after its last day, before the person joins the school or after they leave", () => {
+    expect(placeGives(FINANCE, "pay.manage", "2026-05-31")).toBe(false);
+    expect(placeGives({ ...FINANCE, to: "2026-11-04" }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, to: "2026-11-05" }, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGives({ ...FINANCE, joinedOn: "2026-11-06" }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, joinedOn: "2026-11-05" }, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGives({ ...FINANCE, leftOn: "2026-11-04" }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, leftOn: "2026-11-05" }, "pay.manage", "2026-11-05")).toBe(true);
   });
 });

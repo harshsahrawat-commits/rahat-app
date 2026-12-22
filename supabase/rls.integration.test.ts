@@ -68,6 +68,7 @@ import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { placeGives, type AccessPlace } from "../lib/school/departments";
 import { isLongLeave } from "../lib/leave/long-leave-plan";
 import { leaveTypeChoices } from "../lib/leave/view";
 import { refusalWords } from "../app/[school]/cover/refusals";
@@ -39844,6 +39845,62 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await codes()).not.toContain("health.manage");
         expect(await visibleIdsIn("student_health")).not.toContain(s.shPriA);
         expect((await client.query("update student_health set notes = 'changed' where id = $1", [s.shPriA])).rowCount).toBe(0);
+      });
+    });
+
+    it("the Rahat bar reads a place in Finance, Medical or the Office as giving salaries or health information exactly when department_gives() does (#967)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const fin = await dept("finance");
+        const med = await dept("medical");
+        const office = await dept("office");
+        const keyOf: Record<string, string> = { [fin]: "finance", [med]: "medical", [office]: "office" };
+        const tsec = await staffOf(TSEC);
+        const today = await day(0);
+        const dbGives = async (code: string) => one(await client.query<{ g: boolean }>("select department_gives($1, $2, $3) as g", [S1, tsec, code])).g;
+        type Case = { why: string; department: string; gives: "pay.manage" | "health.manage" | null; carries?: boolean; from?: number; to?: number; joined?: number; left?: number };
+        const check = async (c: Case) => {
+          await client.query("update staff set joined_on = null, left_on = null where id = $1", [tsec]);
+          await client.query("delete from department_members where school_id = $1 and staff_id = $2", [S1, tsec]);
+          const from = await day(c.from ?? 0);
+          const to = c.to === undefined ? null : await day(c.to);
+          const member = await putIn(c.department, TSEC, from, to);
+          await tick(member, c.carries ?? true);
+          const joinedOn = c.joined === undefined ? null : await day(c.joined);
+          const leftOn = c.left === undefined ? null : await day(c.left);
+          await client.query("update staff set joined_on = $2, left_on = $3 where id = $1", [tsec, joinedOn, leftOn]);
+          const isOn = one(await client.query<{ is_on: boolean }>("select is_on from departments where id = $1", [c.department])).is_on;
+          const place: AccessPlace = { key: keyOf[c.department] ?? null, isOn, carriesAccess: c.carries ?? true, from, to, joinedOn, leftOn };
+          for (const code of ["pay.manage", "health.manage"]) {
+            expect(await dbGives(code), `${c.why}: the database, ${code}`).toBe(c.gives === code);
+            expect(placeGives(place, code, today), `${c.why}: the bar, ${code}`).toBe(c.gives === code);
+          }
+        };
+
+        // Finance and Medical start switched off; the Office is always on and carries nothing.
+        for (const c of [
+          { why: "a place in Finance while it is switched off", department: fin, gives: null },
+          { why: "a place in Medical while it is switched off", department: med, gives: null },
+          { why: "a place in the Office", department: office, gives: null },
+        ] satisfies Case[]) await check(c);
+
+        // Tpri keeps both staffed, so they can be switched on.
+        await putIn(fin, TPRI);
+        await putIn(med, TPRI);
+        await switchOn(fin);
+        await switchOn(med);
+        for (const c of [
+          { why: "a place in Finance from today", department: fin, gives: "pay.manage" },
+          { why: "a place in Medical from today", department: med, gives: "health.manage" },
+          { why: "a place in Finance the admin unticked", department: fin, gives: null, carries: false },
+          { why: "a place in Finance from tomorrow", department: fin, gives: null, from: 1 },
+          { why: "a place in Finance that ended yesterday", department: fin, gives: null, from: -10, to: -1 },
+          { why: "a place in Finance whose last day is today", department: fin, gives: "pay.manage", from: -10, to: 0 },
+          { why: "a place in Medical of someone who joins the school tomorrow", department: med, gives: null, joined: 1 },
+          { why: "a place in Medical of someone who joined today", department: med, gives: "health.manage", joined: 0 },
+          { why: "a place in Finance of someone who left yesterday", department: fin, gives: null, from: -10, left: -1 },
+          { why: "a place in Finance of someone whose last day is today", department: fin, gives: "pay.manage", from: -10, left: 0 },
+        ] satisfies Case[]) await check(c);
       });
     });
   });
