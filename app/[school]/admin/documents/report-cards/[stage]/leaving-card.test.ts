@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CardEditor from "./CardEditor";
+import { RAHAT_WRITING, RAHAT_WROTE } from "@/lib/documents/rahat-writes";
 
 const stub = vi.hoisted(() => ({
   type: () => {},
@@ -17,7 +18,7 @@ const stub = vi.hoisted(() => ({
 
 vi.mock("@/components/documents/editor/RahatEditor", async () => {
   const { useEffect } = await import("react");
-  function StandInEditor({ onChange, onReady }: { onChange?: () => void; onReady: (h: unknown) => void }) {
+  function StandInEditor({ onChange, onReady, toolbarExtra }: { onChange?: () => void; onReady: (h: unknown) => void; toolbarExtra?: unknown }) {
     stub.type = () => onChange?.();
     useEffect(() => {
       onReady({
@@ -30,8 +31,10 @@ vi.mock("@/components/documents/editor/RahatEditor", async () => {
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    return null;
+    // The toolbar is where the page says how its saving stands.
+    return createElement("div", null, toolbarExtra as never);
   }
+  const { createElement } = await import("react");
   return { default: StandInEditor };
 });
 vi.mock("@/app/actions/setup-layouts", () => ({
@@ -77,19 +80,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const open = () =>
+const open = (draft: { layoutId?: string; unplaced?: unknown[] } = {}) =>
   act(async () => {
     root.render(
       createElement(CardEditor, {
         school: "dev-school",
         target: { type: "stage", stage: "foundational", classes: "Classes 1 and 2" },
         name: "Foundational",
-        shown: { kind: "draft", layoutId: "l1", label: "Draft" },
+        shown: { kind: "draft", layoutId: draft.layoutId ?? "l1", label: "Draft" },
         body: { type: "doc", content: [] },
         hasActive: false,
         hasDraft: true,
         versions: [],
-        unplaced: [],
+        unplaced: draft.unplaced ?? [],
         example: false,
         terms: [],
         firstTerm: null,
@@ -151,5 +154,67 @@ describe("leaving a card's page just after typing on it", () => {
     expect(stub.readLayoutDraft).toHaveBeenCalled();
     act(() => root.unmount());
     vi.useRealTimers();
+  });
+
+  // A place left to settle, so that the page has a Done button, which saves at once.
+  const places = [{ id: "u1", blockId: "b1", label: "Signature" }];
+  const done = () => [...page.querySelectorAll("button")].find((b) => b.textContent === "Done")!;
+  const rahat = (name: string, detail: object) => act(async () => void window.dispatchEvent(new CustomEvent(name, { detail })));
+  // Typed on the draft and left at once; the draft cannot be read on coming back.
+  const leaveAndComeBackUnread = async (layoutId: string) => {
+    stub.readLayoutDraft.mockResolvedValue({ ok: false, error: "No" });
+    await open({ layoutId, unplaced: places });
+    stub.words = "the last words";
+    act(() => stub.type());
+    act(() => root.unmount());
+    await settle();
+    sent = [];
+    stub.held = [];
+    // The page the browser kept, from before those words.
+    stub.words = "older";
+    root = createRoot(page);
+    await open({ layoutId, unplaced: places });
+    await settle();
+    await settle();
+  };
+
+  it("saves nothing from the older page while the draft cannot be read: not Done on a place, not after Rahat answers", async () => {
+    await leaveAndComeBackUnread("held");
+    expect(page.textContent).toContain("Reload the page to see your last words");
+    await act(async () => done().click());
+    await settle();
+    expect(sent).toEqual([]);
+    expect(done()).toBeDefined();
+    await rahat(RAHAT_WRITING, { waits: [] });
+    await rahat(RAHAT_WROTE, { changed: false });
+    await settle();
+    expect(stub.held.at(-1)).toBe(true);
+    act(() => root.unmount());
+  });
+
+  it("does not save from Done while the last words are still on their way to be read", async () => {
+    stub.readLayoutDraft.mockReturnValue(new Promise(() => {}));
+    await open({ layoutId: "reading", unplaced: places });
+    stub.words = "the last words";
+    act(() => stub.type());
+    act(() => root.unmount());
+    await settle();
+    sent = [];
+    stub.words = "older";
+    root = createRoot(page);
+    await open({ layoutId: "reading", unplaced: places });
+    await act(async () => done().click());
+    await settle();
+    expect(sent).toEqual([]);
+    act(() => root.unmount());
+  });
+
+  it("says nothing about last words on another draft opened on the same page", async () => {
+    await leaveAndComeBackUnread("first");
+    expect(page.textContent).toContain("Reload the page to see your last words");
+    await open({ layoutId: "second" });
+    await settle();
+    expect(page.textContent).not.toContain("Reload the page to see your last words");
+    act(() => root.unmount());
   });
 });

@@ -127,6 +127,7 @@ const SAVE_AFTER_MS = 1200;
 
 // The drafts left with a save still to finish, by layout. Kept outside the page: on coming back, the page shown
 // may be the one the browser kept from before the last words, so it reads the draft again once they are saved.
+// While a draft is in here the page on it is older than the draft: it is held, and nothing from it is saved.
 const leftDrafts = new Map<string, Promise<void>>();
 
 // Through the draft's own address, so that a save sent while leaving arrives (lib/documents/leaving-send.ts).
@@ -249,6 +250,10 @@ export default function CardEditor({
   async function saveNow(): Promise<boolean> {
     if (!editing || !handle.current) return true;
     if (running.current) await running.current;
+    // A page older than the draft waits for the words left, and saves nothing unless it then reads the draft.
+    const layoutId = shown.layoutId!;
+    await leftDrafts.get(layoutId);
+    if (leftDrafts.has(layoutId)) return false;
     if (!dirty.current) return true;
     dirty.current = false;
     setSaveState("saving");
@@ -279,6 +284,8 @@ export default function CardEditor({
 
   // Done on a place: it goes from the list at once and from the draft with a save straight away.
   function settle(id: string) {
+    // Not on a page older than the draft: the place stays listed, to be settled once the page is read again.
+    if (leftDrafts.has(shown.layoutId!)) return;
     keep.current = keep.current.filter((k) => k !== id);
     setPlaces((all) => all.filter((u) => u.id !== id));
     dirty.current = true;
@@ -312,6 +319,8 @@ export default function CardEditor({
   // A draft left a moment ago and opened again: held still until those words are saved, then read afresh.
   const [ready, setReady] = useState(false);
   const [unread, setUnread] = useState(false);
+  // While Rahat answers, its own hold stays, whatever is read meanwhile.
+  const answering = useRef(false);
   useEffect(() => {
     const layoutId = shown.layoutId;
     const left = layoutId ? leftDrafts.get(layoutId) : undefined;
@@ -327,7 +336,7 @@ export default function CardEditor({
         if (!now?.ok) return setUnread(true);
         leftDrafts.delete(layoutId);
         if (!handle.current.takeBody(now.body as Body)) handle.current.setBody(now.body as Body);
-        handle.current.hold(false);
+        if (!answering.current) handle.current.hold(false);
       });
     return () => {
       alive = false;
@@ -369,6 +378,8 @@ export default function CardEditor({
   saveLatest.current = saveNow;
   // Another version shown starts a new editor, which holds nothing.
   useEffect(() => {
+    answering.current = false;
+    setUnread(false);
     setRahatAnswering(false);
     setRahatUnseen(false);
   }, [shownId]);
@@ -376,6 +387,7 @@ export default function CardEditor({
     const writing = (e: Event) => {
       if (!editing || !handle.current) return;
       handle.current.hold(true);
+      answering.current = true;
       setRahatAnswering(true);
       if (timer.current) clearTimeout(timer.current);
       (e as CustomEvent<WritingDetail>).detail?.waits.push(saveLatest.current());
@@ -390,13 +402,19 @@ export default function CardEditor({
         if (changed && shown.layoutId) {
           const now = await readLayoutDraft(school, { layoutId: shown.layoutId }).catch(() => null);
           if (!now?.ok || !handle.current) {
+            answering.current = false;
             setRahatAnswering(false);
             setRahatUnseen(true);
             return;
           }
           if (!handle.current.takeBody(now.body as Body)) handle.current.setBody(now.body as Body);
+          // Read after Rahat's change, the page is the draft as it stands.
+          leftDrafts.delete(shown.layoutId);
+          setUnread(false);
         }
-        handle.current?.hold(false);
+        answering.current = false;
+        // A page still older than the draft stays held: an answer that changed nothing does not bring it up to date.
+        if (!shown.layoutId || !leftDrafts.has(shown.layoutId)) handle.current?.hold(false);
         setRahatAnswering(false);
       })();
     };
@@ -421,11 +439,9 @@ export default function CardEditor({
   function activate(close: () => void) {
     action.run(
       async () => {
-        // The draft goes into use only with the words left a moment ago in it.
-        if (unread) return { ok: false as const, error: words.lastWords };
-        await leftDrafts.get(shown.layoutId!);
+        // The draft goes into use only with the words left a moment ago in it: saveNow waits for them.
         if (timer.current) clearTimeout(timer.current);
-        if (!(await saveNow())) return { ok: false as const, error: saveError ?? words.notSaved };
+        if (!(await saveNow())) return { ok: false as const, error: leftDrafts.has(shown.layoutId!) ? words.lastWords : (saveError ?? words.notSaved) };
         return activateIt();
       },
       { doneMessage: words.activated, onDone: close },
@@ -444,9 +460,9 @@ export default function CardEditor({
     const stage = target.stage;
     action.run(
       async () => {
-        if (unread) return { ok: false as const, error: words.lastWords };
-        // So that words left a moment ago cannot arrive after Rahat's card and replace it.
+        // So that words left a moment ago cannot arrive after Rahat's card and replace it, nor be read back over it.
         await leftDrafts.get(shown.layoutId!);
+        if (leftDrafts.has(shown.layoutId!)) return { ok: false as const, error: words.lastWords };
         if (timer.current) clearTimeout(timer.current);
         dirty.current = false;
         if (running.current) await running.current;

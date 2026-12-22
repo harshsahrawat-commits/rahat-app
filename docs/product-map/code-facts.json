@@ -8582,14 +8582,14 @@
     {
      "kind": "link",
      "computed": "${home}?version=${v.id}",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:619",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:635",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:707",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:723",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -8598,13 +8598,13 @@
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:386",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:470",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:486",
      "from": "screen"
     },
     {
@@ -9627,14 +9627,14 @@
     {
      "kind": "link",
      "computed": "${home}?version=${v.id}",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:619",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:635",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/admin/documents",
      "pattern": "/*/admin/documents",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:707",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:723",
      "from": "screen",
      "targets": [
       "/[school]/admin/documents"
@@ -9643,13 +9643,13 @@
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:386",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:398",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "home",
-     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:470",
+     "at": "app/[school]/admin/documents/report-cards/[stage]/CardEditor.tsx:486",
      "from": "screen"
     },
     {
