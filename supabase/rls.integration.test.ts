@@ -58783,17 +58783,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await other.connect();
       await watch.connect();
       const key = randomUUID();
-      const due = await openDay(2);
+      const years = (
+        await client.query<{ id: string; starts_on: string; ends_on: string }>(
+          "select id, starts_on::text, ends_on::text from academic_sessions where school_id in ($1, $2)",
+          [S1, S2],
+        )
+      ).rows;
+      let due = "";
       const press = async (c: Client) => {
-        await c.query("begin");
         await c.query("set local role authenticated");
         await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: TPRI, role: "authenticated" })]);
         return c.query<{ ids: string[] }>("select set_homework($1, $2::uuid[], 'Read page 40', $3::date) as ids", [key, [s.grpPriA], due]);
       };
       const pid = one(await other.query<{ pid: number }>("select pg_backend_pid() as pid")).pid;
       try {
+        await client.query("begin");
+        await yearReachesAhead();
+        due = await openDay(2);
         const first = one(await press(client)).ids;
         expect(first).toHaveLength(1);
+        await other.query("begin");
         let done = false;
         const second = press(other).finally(() => {
           done = true;
@@ -58817,6 +58826,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("set local session_replication_role = replica");
         await client.query("delete from events where entity_type = 'homework' and entity_id in (select id from homework where request_key = $1)", [key]);
         await client.query("delete from homework where request_key = $1", [key]);
+        for (const y of years) {
+          await client.query("update academic_sessions set starts_on = $2::date, ends_on = $3::date where id = $1", [y.id, y.starts_on, y.ends_on]);
+        }
         await client.query("commit");
         await other.end();
         await watch.end();
