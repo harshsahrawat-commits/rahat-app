@@ -6,6 +6,7 @@ import {
   coverDayOk,
   coverHref,
   colleaguesToAsk,
+  coverTitleFromWords,
   coverTitleOn,
   coverWhen,
   goesToRegisterOnAccept,
@@ -183,7 +184,7 @@ describe("what a request to take an attendance register offers its recipient (#1
 
 describe("a substitution request's title once its day has passed (#753)", () => {
   // Mrs Rao (teacher; Class teacher of 4-A) asked Mr Khan on 9 November to take 4-A's attendance that day.
-  const asked = { title: "Take 4-A's attendance today", closesBy: "register" as const, aboutOn: "2026-11-09" };
+  const asked = { title: "Take 4-A's attendance today", closesBy: "register" as const, aboutOn: "2026-11-09", sentOn: "2026-11-09" };
 
   it("reads yesterday's request by its day: Take 4-A's attendance on Monday, 9 November 2026", () => {
     expect(coverTitleOn(asked, TODAY)).toBe("Take 4-A's attendance on Monday, 9 November 2026");
@@ -209,5 +210,36 @@ describe("a substitution request's title once its day has passed (#753)", () => 
 
   it("leaves alone a message that does not close by the attendance register, even if it says today", () => {
     expect(coverTitleOn({ ...asked, title: "Bring the sports kit today", closesBy: null }, TODAY)).toBe("Bring the sports kit today");
+  });
+
+  it("keeps the today Mrs Rao wrote on 9 November into a request for Thursday 12 November, which meant the day she sent it", () => {
+    const later = { ...asked, title: "4-A attendance on Thursday, please confirm today", aboutOn: "2026-11-12", sentOn: "2026-11-09" };
+    expect(coverTitleOn(later, "2026-11-13")).toBe(later.title);
+  });
+
+  it("never cuts an emoji in two when it shortens a long title: the emoji at the cut is left out whole", () => {
+    const lead = "Take 4-A's attendance, please, ".repeat(3).slice(0, 91);
+    const long = { ...asked, title: `${lead}🙏 thanks today` };
+    const read = coverTitleOn(long, TODAY);
+    expect(read).toBe(`${lead.trimEnd()}… on Monday, 9 November 2026`);
+    expect(read.length).toBeLessThanOrEqual(REQUEST_LIMITS.title);
+    expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(read)).toBe(false);
+  });
+});
+
+describe("a substitution request's title on the admin's list of what stands on a leaver, which has only its words and its day (#753)", () => {
+  it("reads Take 4-A's attendance today by its day, Monday 9 November, from 10 November", () => {
+    expect(coverTitleFromWords("Take 4-A's attendance today", "2026-11-09", TODAY)).toBe("Take 4-A's attendance on Monday, 9 November 2026");
+    expect(coverTitleFromWords("Take Nursery-Sunflower's attendance today", "2026-11-09", TODAY)).toBe("Take Nursery-Sunflower's attendance on Monday, 9 November 2026");
+  });
+
+  it("keeps today on the day itself, and keeps a request for a later day as sent", () => {
+    expect(coverTitleFromWords("Take 4-A's attendance today", "2026-11-09", "2026-11-09")).toBe("Take 4-A's attendance today");
+    expect(coverTitleFromWords("Take 4-A's attendance on Thursday, 12 November 2026", "2026-11-12", "2026-11-13")).toBe("Take 4-A's attendance on Thursday, 12 November 2026");
+  });
+
+  it("leaves alone any other words that end in today, which may mean the day they were sent", () => {
+    expect(coverTitleFromWords("Bring the sports kit today", "2026-11-09", TODAY)).toBe("Bring the sports kit today");
+    expect(coverTitleFromWords("Please take 4-A's attendance today", "2026-11-12", "2026-11-13")).toBe("Please take 4-A's attendance today");
   });
 });

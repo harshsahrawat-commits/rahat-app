@@ -219,7 +219,7 @@ export async function readOpen(
     childIds.length > 0
       ? supabase
           .from("requests")
-          .select("id, title, asker_name, state, last_message_at, about_on, closes_by")
+          .select("id, title, asker_name, state, last_message_at, about_on, closes_by, sent_on")
           .eq("school_id", schoolId)
           .in("about_student_id", [...childIds])
           .eq("state", "open")
@@ -228,7 +228,7 @@ export async function readOpen(
     sectionIds.length > 0
       ? supabase
           .from("requests")
-          .select("id, title, asker_name, state, last_message_at, about_on, closes_by")
+          .select("id, title, asker_name, state, last_message_at, about_on, closes_by, sent_on")
           .eq("school_id", schoolId)
           .in("about_section_id", [...sectionIds])
           .eq("state", "open")
@@ -252,7 +252,7 @@ export async function readOpen(
     // A substitution request left open reads by its day once that day has passed, as on every screen (#753).
     [...(messages ?? []), ...(aboutChild ?? [])].map((m) => ({
       id: m.id,
-      title: coverTitleOn({ title: m.title, closesBy: m.closes_by === "register" ? "register" : null, aboutOn: m.about_on }, today),
+      title: coverTitleOn({ title: m.title, closesBy: m.closes_by === "register" ? "register" : null, aboutOn: m.about_on, sentOn: m.sent_on }, today),
       askerName: m.asker_name,
       state: m.state,
       lastMessageAt: m.last_message_at,

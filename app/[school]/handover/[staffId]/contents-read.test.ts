@@ -225,6 +225,7 @@ describe("a Class teacher part", () => {
       about_section_id: SIXB,
       about_on: "2026-12-31",
       closes_by: "register",
+      sent_on: "2026-12-31",
     };
     const lines = await ctItem(contentsViewer(partsActor("teacher", KAPOOR, [untaken]), GUPTA), "open");
     expect(lines?.filter((t) => t.startsWith("Message: Take"))).toEqual(["Message: Take 6-B's attendance on Thursday, 31 December 2026, from Meena Gupta"]);

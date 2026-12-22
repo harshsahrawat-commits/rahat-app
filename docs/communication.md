@@ -383,9 +383,13 @@ message start as "Take 4-A's attendance today" and "Could you take 4-A's
 attendance today?", which the person may change. The title is kept as it was
 sent, but once its day has passed every screen reads it by its day instead,
 "Take 4-A's attendance on Monday, 9 November 2026", the colleague's Messages,
-Waiting for you, the bell, Rahat's bar and a handover's contents alike, so one
-nobody took is never mistaken for today's (#753, `coverTitleOn()`, read in
-`toSummary()`). It is something to do, needed
+Waiting for you, the bell, Rahat's bar, a handover's contents and the admin's
+list of what stands on a leaver alike, so one nobody took is never mistaken
+for today's (#753, `coverTitleOn()`, read in `toSummary()`). Only a request
+sent for its own day changes: a "today" its sender wrote into a request for a
+later day means the day it was sent. The leaver's list, which may not open the
+request, goes by its words, as the form writes them for its own day
+(`coverTitleFromWords()`). It is something to do, needed
 by that day, about that Section and day, and it closes by the register
 (`closes_by = 'register'`): Rahat's clock marks it done within the hour once
 every child placed in the Section that day has a mark, and either side may

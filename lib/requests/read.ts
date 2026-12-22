@@ -206,7 +206,7 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     id: row.id,
     schoolId: row.school_id,
     kind: row.kind as RequestKind,
-    title: coverTitleOn({ title: row.title, closesBy, aboutOn: row.about_on }, today),
+    title: coverTitleOn({ title: row.title, closesBy, aboutOn: row.about_on, sentOn: row.sent_on }, today),
     state: row.state as RequestState,
     side: sideOf(row, me),
     askerKind: row.asker_kind as "staff" | "family",

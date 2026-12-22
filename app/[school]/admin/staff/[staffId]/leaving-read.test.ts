@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { LEAVING_LIST_WORDS } from "@/lib/school/leaving-stands";
 import { readFilesReceiver, readLeavingStands, readStillPointing } from "./leaving-read";
@@ -87,6 +87,38 @@ describe("what stands on a leaver, on her page once her last day is saved", () =
   it("still lists Hindi 6-A, handed to Mr Verma from a day to come, and lists it while a day is being typed", async () => {
     expect((await stands(null, "2099-01-01")).map((i) => i.kind)).toEqual(["lesson"]);
     expect((await stands("2025-12-31", "2026-01-01")).map((i) => i.kind)).toEqual(["lesson"]);
+  });
+});
+
+describe("a substitution request still open on a leaver, on their page (#753)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  // Mrs Rao (teacher; Class teacher of 4-A) asked Mr Khan (teacher) on 9 November to take 4-A's attendance that day; he never did, and he is leaving.
+  const stands = () =>
+    readLeavingStands(
+      createMockSupabase({
+        responses: {
+          "rpc.staff_leaving_stands": {
+            data: [{ item: "request", ref: "r1", on_day: "2026-11-09", until_day: null, title: "Take 4-A's attendance today", person_id: null, group_id: null, period_id: null, dept_id: null, takers: ["rao"] }],
+            error: null,
+          },
+          "staff.select": { data: [{ id: "rao", full_name: "Meena Rao", email: null }], error: null },
+        },
+      }) as never,
+      SCHOOL,
+      "khan",
+    );
+
+  it("names it by its day from 10 November: Take 4-A's attendance on Monday, 9 November 2026", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T04:30:00Z"));
+    expect(await stands()).toEqual([{ kind: "request", title: "Take 4-A's attendance on Monday, 9 November 2026", takers: ["Meena Rao"] }]);
+  });
+
+  it("still says today on 9 November itself", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-09T10:00:00Z"));
+    expect((await stands()).map((i) => (i.kind === "request" ? i.title : i.kind))).toEqual(["Take 4-A's attendance today"]);
   });
 });
 
