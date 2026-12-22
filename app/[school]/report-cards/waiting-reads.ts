@@ -9,13 +9,17 @@
  * shows the issuer the cards of children in their reach and the Class
  * teacher her Section's (migration 20261103180000). The issuer's Sections
  * are the access rule's own (readIssuerSections), so a principal who is also
- * a Class teacher is not asked to issue cards she can't. A failed read
- * throws, as every page read does (readData).
+ * a Class teacher is not asked to issue cards she can't. Each card is filed
+ * under the Section the child is in today (filedToday), the one whose cards
+ * page lists them: a child who moved Section after the card was sent is
+ * found on the new Section's page, and its Class teacher is the one told of
+ * a card that came back. A failed read throws, as every page read does
+ * (readData).
  */
 
 import { cache } from "react";
 import { compareRoll } from "@/lib/attendance/register";
-import { issuesCards, readIssuerSections } from "@/lib/documents/issuer-cards";
+import { filedToday, issuesCards, readIssuerSections } from "@/lib/documents/issuer-cards";
 import { namesFor } from "@/lib/documents/reads";
 import { forChildren } from "@/lib/documents/section-cards";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -41,15 +45,14 @@ type RequestRow = {
 };
 
 /** Every request of one status the person may read, a page at a time. */
-async function requestsOf(actor: StaffActor, status: "waiting" | "sent_back", sectionIds?: readonly string[]): Promise<RequestRow[]> {
+async function requestsOf(actor: StaffActor, status: "waiting" | "sent_back"): Promise<RequestRow[]> {
   const rows: RequestRow[] = [];
   for (let from = 0; ; from += 1000) {
-    let read = actor.supabase
+    const read = actor.supabase
       .from("report_card_requests")
       .select("id, section_id, term_id, student_id, note, sent_by, sent_at, reply, replied_by, replied_at")
       .eq("school_id", actor.schoolId)
       .eq("status", status);
-    if (sectionIds) read = read.in("section_id", [...sectionIds]);
     const page = readData(await read.order("id").range(from, from + 999)) ?? [];
     rows.push(...page);
     if (page.length < 1000) return rows;
@@ -78,7 +81,7 @@ function bySectionAndTerm(rows: readonly RequestRow[]): RequestRow[][] {
 export const cardsToIssue = cache(async (slug: string): Promise<CardsToIssue[]> => {
   const actor = await staffForPage(slug);
   if (!actor || !issuesCards(actor)) return [];
-  const rows = await requestsOf(actor, "waiting");
+  const rows = await filedToday(actor, await requestsOf(actor, "waiting"));
   if (rows.length === 0) return [];
   const sections = new Map((await readIssuerSections(actor)).map((s) => [s.id, s.label]));
   const mine = rows.filter((r) => sections.has(r.section_id)).sort((a, b) => a.sent_at.localeCompare(b.sent_at));
@@ -106,7 +109,8 @@ export const cardsSentBack = cache(async (slug: string): Promise<CardsSentBack[]
   if (!actor) return [];
   const sections = new Map((await readMyClassSections(actor)).map((s) => [s.id, s.label]));
   if (sections.size === 0) return [];
-  const rows = await requestsOf(actor, "sent_back", [...sections.keys()]);
+  // Every card that came back that the person may read, then those of children in her Sections today.
+  const rows = (await filedToday(actor, await requestsOf(actor, "sent_back"))).filter((r) => sections.has(r.section_id));
   if (rows.length === 0) return [];
   const sorted = [...rows].sort((a, b) => (a.replied_at ?? a.sent_at).localeCompare(b.replied_at ?? b.sent_at));
   // The roll numbers of the children whose cards came back, to open the first.

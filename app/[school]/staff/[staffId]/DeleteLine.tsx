@@ -13,8 +13,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteLearnedLine } from "@/app/actions/staff-page";
-import { ConfirmRemove } from "@/app/[school]/admin/ui/buttons";
 import { LEARNED_WORDS as W } from "@/lib/staff-page/learned-words";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 export default function DeleteLine({ slug, lineId, line }: { slug: string; lineId: string; line: string }) {
   const router = useRouter();
@@ -35,13 +35,13 @@ export default function DeleteLine({ slug, lineId, line }: { slug: string; lineI
   }
 
   return (
-    <ConfirmRemove
+    <ConfirmDelete
       label={W.delete}
       ariaLabel={W.deleteAria(line)}
-      question={W.deleteSure}
+      what={W.deleteWhat}
+      note={W.deleteNote}
       confirmLabel={W.deleteForGood}
       pendingLabel={W.deleting}
-      cancelLabel={W.keep}
       pending={pending}
       error={error}
       onConfirm={remove}

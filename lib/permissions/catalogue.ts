@@ -68,7 +68,6 @@ export const PERMISSIONS = [
     code: "pupils.place",
     sentence: "Put children into {Sections} and move them between {Sections}.",
     byReach: true,
-    notBuilt: "No screen moves children yet.",
   },
   // Since audit F-046 (8 December 2026) the tick opens no register to mark:
   // its Class teacher takes it, a teacher named for the day, the admin, or

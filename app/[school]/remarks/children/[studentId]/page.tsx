@@ -24,7 +24,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import AboutChild from "../../AboutChild";
 import { backTo } from "../../back";
 import { REMARKS_COPY as COPY } from "../../copy";
-import { readWritePage } from "../../read";
+import { readKnownNames, readWritePage } from "../../read";
 import RemarkWriter from "../../RemarkWriter";
 
 type Search = { subject?: string | string[]; back?: string | string[] };
@@ -90,6 +90,9 @@ export default async function ChildRemarkPage({
   // Speak above the box only where the server can hear (Sarvam's key is set).
   const actor = speechIsOn() ? await staffForPage(school) : null;
   const voice = actor ? { schoolId: actor.schoolId } : null;
+  // The child and their Section, as far as the teacher may see it: a
+  // classmate's name spoken into the remark is written as the school writes it (#1550).
+  const known = actor ? await readKnownNames(actor, page) : [page.name];
 
   const choiceHref = (subjectId: string | null) =>
     `/${school}/remarks/children/${studentId}?subject=${subjectId ?? "whole"}&back=${encodeURIComponent(back.href)}`;
@@ -147,6 +150,7 @@ export default async function ChildRemarkPage({
           back={back.href}
           voice={voice}
           names={[page.name]}
+          known={known}
         />
         <AboutChild firstName={page.firstName} about={page.about} />
       </div>

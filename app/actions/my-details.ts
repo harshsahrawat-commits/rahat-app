@@ -11,8 +11,11 @@
  * staff row (policy staff_update_self and staff_role_write_guard, migration
  * 20261003120000): their name and phone, and their email only to the address
  * they sign in with, never their kind, title, dates or sign-in. A parent's
- * name and phone are the school's record, which the parent side does not
- * write yet; their sign-in email changes the same way.
+ * name and phone are changed on their child's page, under Details, and the
+ * email a parent signs in with is the school office's to change, on the
+ * child's record (audit F-011; the families plan, P4): a person with no staff
+ * row is not sent a code here. A parent keeps a contact email of their own
+ * on the child's page instead.
  */
 
 import { revalidatePath } from "next/cache";
@@ -78,6 +81,14 @@ export async function requestEmailChange(newEmail: string): Promise<Result> {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: COULDNT_REACH };
   if ((user.email ?? "").toLowerCase() === email) return { ok: false, error: COPY.email.same, field: "email" };
+
+  // Only a member of staff changes their own sign-in email here; a parent's is the office's (audit F-011).
+  const mine = await supabase.from("staff").select("id").eq("user_id", user.id).limit(1);
+  if (mine.error) {
+    console.error("[my-details] reading the staff rows failed:", mine.error);
+    return { ok: false, error: COULDNT_REACH };
+  }
+  if (!mine.data || mine.data.length === 0) return { ok: false, error: COPY.email.officeKeeps };
 
   const { error } = await supabase.auth.updateUser({ email });
   if (error) return emailRefusal(error);

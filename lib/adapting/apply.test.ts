@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planBody, planNow, type PlanCase } from "@/app/team/[school]/plan/plan-view";
 import { salaryLayoutProposal } from "./proposals";
-import { APPLY_WORDS, batchForCase, countAfter, listTallies, type Application, type PlanVersion } from "./apply";
+import { APPLY_WORDS, batchForCase, countAfter, stillByHand, type Application, type PlanVersion } from "./apply";
 
 /**
  * Applying the week-two plan (A12, part 2): only the version carrying the
@@ -200,15 +200,12 @@ describe("the count once the batch is in", () => {
     expect(counted).toMatchObject({ matches: true, lines: [] });
   });
 
-  it("takes the lists' own numbers from the readings applied, the newest of each kind", () => {
-    expect(listTallies([])).toEqual({ staff: null, sections: null, children: null });
-    expect(
-      listTallies([
-        { id: "a", kind: "staff_list", body: { records: [{}, {}] } },
-        { id: "b", kind: "staff_list", body: { records: [{}, {}, {}] } },
-        { id: "c", kind: "student_list", body: { counts: { sections: 24, children: 1010, classes: 12 } } },
-      ]),
-    ).toEqual({ staff: 3, sections: 24, children: 1010 });
-    expect(listTallies([{ id: "c", kind: "student_list", body: { counts: { sections: -1, children: "many" } } }])).toEqual({ staff: null, sections: null, children: null });
+  it("names each reading the plan does not set up yet once, in the plan's order, and never the lists or the calendar it loads", () => {
+    const reading = (id: string, kind: string) => ({ id, kind, body: {} });
+    expect(stillByHand([reading("a", "staff_list"), reading("b", "student_list"), reading("c", "calendar")])).toEqual([]);
+    expect(stillByHand([reading("a", "salary_sheet"), reading("b", "staff_list"), reading("c", "timetable"), reading("d", "calendar"), reading("e", "timetable")])).toEqual([
+      "the timetable",
+      "the salary sheet's columns",
+    ]);
   });
 });

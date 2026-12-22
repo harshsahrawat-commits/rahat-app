@@ -7,14 +7,15 @@
  * Each goes at once from the list, and the page is read again; if the write
  * fails, it comes back with a message, since nothing changed.
  *
- * "Forget everything" asks first, with exactly what goes, because it cannot
- * be undone (the two-step pattern of ConfirmRemove).
+ * "Forget this" and "Forget everything" ask first, naming what goes, because
+ * neither can be undone (components/app/ConfirmDelete.tsx).
  */
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ConfirmRemove, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { HABITS_PAGE_COPY as COPY, type Exit } from "@/lib/habits/arrangement";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 async function send(url: string, body: Record<string, unknown>): Promise<boolean> {
   try {
@@ -84,7 +85,7 @@ export function ChangeItem({ id, what, why }: { id: string; what: string; why: s
 
 /** One habit Rahat noticed, with "Forget this". */
 export function HabitItem({ schoolId, habitKey, words }: { schoolId: string; habitKey: string; words: string }) {
-  const { busy, gone, failed, press } = usePress();
+  const { gone, failed, press } = usePress();
   if (gone) return null;
   return (
     <li className="flex items-start justify-between gap-x-6 px-4 py-3">
@@ -92,14 +93,14 @@ export function HabitItem({ schoolId, habitKey, words }: { schoolId: string; hab
         <p className="text-text text-[18px] leading-[1.45]">{words}</p>
         <Failed show={failed} />
       </div>
-      <TextButton
-        busy={busy}
-        className="shrink-0"
-        aria-label={COPY.habits.forgetLabel(words)}
-        onClick={() => void press("/api/habits/arrangement", { action: "forget", schoolId, key: habitKey })}
-      >
-        {COPY.habits.forget}
-      </TextButton>
+      <ConfirmDelete
+        label={COPY.habits.forget}
+        ariaLabel={COPY.habits.forgetLabel(words)}
+        what={COPY.habits.forgetWhat}
+        note={`${words}. ${COPY.exits.forgetConfirm}`}
+        confirmLabel={COPY.habits.forget}
+        onConfirm={() => void press("/api/habits/arrangement", { action: "forget", schoolId, key: habitKey })}
+      />
     </li>
   );
 }
@@ -142,13 +143,13 @@ export function Exits({ schoolId, exit }: { schoolId: string; exit: Exit | null 
         <p className="mt-2 text-muted text-[15px] leading-[1.5]">{COPY.exits.stopHint}</p>
       </div>
       <div className="rounded-md border border-border bg-surface p-4">
-        <ConfirmRemove
+        <ConfirmDelete
           label={COPY.exits.forget}
           ariaLabel={COPY.exits.forget}
-          question={COPY.exits.forgetConfirm}
+          what={COPY.exits.forgetWhat}
+          note={COPY.exits.forgetConfirm}
           confirmLabel={COPY.exits.forget}
           pendingLabel={COPY.exits.forget}
-          cancelLabel={COPY.exits.cancel}
           pending={busy === "forget_everything"}
           onConfirm={() => void act("forget_everything")}
         />
@@ -185,13 +186,13 @@ export function AdminExits({ schoolId, forgotten }: { schoolId: string; forgotte
 
   return (
     <div className="mt-4 max-w-[60ch] rounded-md border border-border bg-surface p-4">
-      <ConfirmRemove
+      <ConfirmDelete
         label={COPY.exits.forget}
         ariaLabel={COPY.exits.forget}
-        question={COPY.exits.forgetConfirm}
+        what={COPY.exits.forgetWhat}
+        note={COPY.exits.forgetConfirm}
         confirmLabel={COPY.exits.forget}
         pendingLabel={COPY.exits.forget}
-        cancelLabel={COPY.exits.cancel}
         pending={busy}
         onConfirm={() => void forget()}
       />

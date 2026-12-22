@@ -44,10 +44,10 @@ export const LEARNED_WORDS = {
   deleteHint: "A line you delete is gone for good, and Rahat never adds it again.",
   delete: "Delete",
   /** After Delete, before anything is deleted: the line goes for good, so she says so once. */
-  deleteSure: "Delete this line for good? Rahat never adds it again.",
+  deleteWhat: "this line",
+  deleteNote: "Rahat never adds it again.",
   deleteForGood: "Delete forever",
   deleting: "Deleting…",
-  keep: "Keep",
   /** Read by screen readers instead of "Delete", so each line's button says which line it deletes. */
   deleteAria: (line: string) => `Delete: ${line}`,
   /** On the page of someone whose last day has passed: the nightly checks stopped, so her lines are not shown. */

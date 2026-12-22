@@ -48,6 +48,7 @@ function everyString(t: Terms): string[] {
     c.passMark.hint,
     c.passMark.note,
     c.passMark.remove,
+    c.passMark.removeWhat(33),
     c.passMark.removed,
     ...Object.values(c.errors),
   ];
