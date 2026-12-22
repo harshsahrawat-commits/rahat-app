@@ -119349,7 +119349,7 @@
     {
      "kind": "link",
      "computed": "s.caseHref",
-     "at": "app/team/page.tsx:60",
+     "at": "app/team/page.tsx:63",
      "from": "screen"
     },
     {
@@ -119471,6 +119471,16 @@
     }
    ],
    "actions": [
+    {
+     "action": "fit-team.answerFitRequestAsTeam",
+     "at": "app/team/FitAnswerForm.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "fit-team.FitTeamField",
+     "at": "app/team/FitAnswerForm.tsx:12",
+     "from": "screen"
+    },
     {
      "action": "feedback-review.answerFeedbackGroup",
      "at": "app/team/ReviewForms.tsx:13",

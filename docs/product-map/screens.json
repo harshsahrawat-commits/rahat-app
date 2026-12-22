@@ -18107,11 +18107,13 @@
    "route": "/team",
    "name": "Rahat team",
    "area": "Getting in",
-   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open, and a school's name leads to its case file. Under the schools it lists the fortnightly reviews of Feedback and ideas, and /team?review=<id> opens one review in the schools' place, where the team answers each group of alike pieces. For everyone else the page does not exist.",
+   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open, and a school's name leads to its case file. Under the schools it lists each school's Fit my school requests, what the school's admin asked Rahat to change in her own words with Rahat's reading of it, and the team answers the ones Rahat could not make by 8 AM India time the morning after they came to it; under those it lists the fortnightly reviews of Feedback and ideas, and /team?review=<id> opens one review in the schools' place, where the team answers each group of alike pieces. For everyone else the page does not exist.",
    "shows": [
     "For a member of the Rahat team: a bar across the top with the wordmark 'Rahat', 'Rahat team' beside it, the member's name as the team recorded it, and a 'Sign out' button",
     "Heading 'Schools' and the line 'Every school on Rahat, and whether its case file is open. Choose a school to open its case file. A case file is the Rahat team's alone: nobody at the school reads it.'",
     "A table across the page, one row for each school in order of name: 'School' (its name, a link to its case file), 'Web address' (/dev-school) and 'Case file' ('Open since 12 Nov 2026', by the date in India, or 'Not opened yet')",
+    "Under the schools, heading 'Fit my school requests', a line saying no answer changes a setting, and how many wait for the team ('1 request waits for the team.'); 'With the team' first, the soonest due first, then the requests the team still holds; 'Answered' beside it, newest first, at most 50. Each request: where it stands ('With the team', 'Waiting for the admin's answer', 'Rahat prepares it on the admin's next visit', 'Planned', 'Done' and so on), who sent it ('Anita Admin Test, Dev School'), 'Sent on 22 December 2026', her words, 'Answer by 8 AM on 23 December' or 'Late: the answer was due by \u2026' while it waits for the team, 'Rahat's reading' (Rahat's words, the protective rule it is against, and Rahat's cards with where each stands, or 'Rahat has not read it yet, or its reading failed.'), and 'Said so far' (the team's answers and the admin's); with none: 'No request yet.'",
+    "On a request the team may answer (with the team, being prepared, or planned): 'Answer' with 'Question', 'Planned', 'Not possible' and 'Ready', a hint under the message box for the answer chosen, 'Message', and 'Send'; then 'Sent. The admin sees it on Fit my school.'",
     "Under the schools, heading 'Feedback and ideas, every two weeks' and a line saying nobody at a school reads any of it; a table, newest first: 'Review' ('Review of 30 Nov 2026', a link to that review), 'Where it stands' ('Rahat is reading it now', 'Ready to read' or 'Rahat could not read it: ' and why), 'Pieces read', 'Groups' and 'Waiting for an answer'; with none yet: 'No review yet. The first comes two weeks after the first piece of feedback arrives.'",
     "One review (/team?review=<id>): '\u2190 Schools', heading 'Feedback review of 30 Nov 2026', where it stands, what it cost ('Sent once at the batch price; \u2026 tokens read and \u2026 written.'), what Rahat's checks left out, and 'What stands out' ('Look at first' and 'Patterns')",
     "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read pieces (N)' with each piece's sender, school and day and 'Ungroup', and 'Answer' with 'Save'",
@@ -18129,6 +18131,12 @@
      "does": "Signs the member out on this device and goes to the sign-in page.",
      "calls": "auth.signOut",
      "at": "app/team/layout.tsx:95"
+    },
+    {
+     "label": "Send",
+     "does": "Answers one Fit my school request with a question back to the school's admin, Planned, Not possible, or Ready, which asks Rahat to read it again with these words the next time the admin opens Fit my school; it never changes a setting.",
+     "calls": "app/actions/fit-team.answerFitRequestAsTeam",
+     "at": "app/team/FitAnswerForm.tsx:68"
     },
     {
      "label": "Save",
@@ -18172,7 +18180,7 @@
      "label": "A school's name (the table)",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/page.tsx:60"
+     "at": "app/team/page.tsx:63"
     },
     {
      "label": "Review of \u2026 (the reviews' table)",

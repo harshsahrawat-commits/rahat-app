@@ -90,7 +90,7 @@ import { isCbse } from "../lib/attendance-rules/setup";
 import { reviewView } from "../app/team/review-view";
 import { ANSWERS } from "../app/team/review-copy";
 import { forSaving } from "../lib/feedback/clock";
-import { needsReading, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
+import { needsReading, teamMayAnswer, waitsForHerAnswer, withTheTeam } from "../lib/fit/rules";
 import { FIT_STATES } from "../lib/fit/words";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
@@ -57921,6 +57921,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(reading, `reading when ${state}`).toBe(withTheTeam(state) ? "no error" : "fit_not_open");
           // The page asks Rahat to read a request only when the database will keep the reading.
           if (needsReading({ state, readings: 0, answers: 0 })) expect(reading, `needsReading when ${state}`).toBe("no error");
+        }
+      });
+    });
+
+    it("the Rahat team's list offers its answer on exactly the requests the database lets the team answer", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        await makeTeam(as);
+        for (const state of FIT_STATES) {
+          await client.query("savepoint fit_state");
+          try {
+            await as(null);
+            await client.query("update fit_requests set state = $2 where id = $1", [id, state]);
+            await as(TEAM);
+            const answered = await hintFrom("select team_answer_fit_request($1, 'planned', 'We will build it in January.')", [id]);
+            expect(answered, `the team's answer when ${state}`).toBe(teamMayAnswer(state) ? "no error" : "fit_not_open");
+          } finally {
+            await client.query("rollback to savepoint fit_state");
+          }
         }
       });
     });
