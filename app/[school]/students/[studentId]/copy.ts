@@ -172,7 +172,7 @@ export function moveCopy(t: Terms) {
       attendanceAfter: `Attendance is already marked for this child in the old ${t.Section} today. Move the child tomorrow morning, before attendance is taken.`,
       marksAfter: "The child has marks in a test held today or later. Move the child after that test, or ask the teacher to correct the mark first.",
       marksUndated: "The child has a mark in a test with no date yet. Ask the teacher to give the test its date first.",
-      notAllowed: `Only whoever places children in these ${t.Sections} moves a child: the teacher the admin gave the Section allotment job for this ${t.Class}, or the admin.`,
+      notAllowed: `Only whoever places children in these ${t.Sections} moves a child: the person the admin gave Section allotment for this ${t.Class}, or the admin.`,
       signIn: "Your sign-in has ended. Sign in again, then try once more.",
       tryAgain: "Rahat couldn't record the move just now. Try again in a moment.",
     },

@@ -22,6 +22,7 @@ export function nextYearCopy(t: Terms) {
     notForYouHint: `The admin gives someone Section allotment for a ${t.Class} in School set-up.`,
     noYear: `Next year isn't set up yet. The admin adds it, with its ${t.Sections}, in School set-up.`,
     noClasses: (year: string) => `No ${t.Class} you can see here has ${t.Sections} for ${year} yet. The admin adds them in School set-up.`,
+    notHere: (year: string) => `This ${t.Class} has no ${t.Sections} for ${year} yet, or someone else arranges it.`,
     intro: (year: string) =>
       `Which ${t.Section} each child sits in for ${year}. Rahat fills each ${t.Class}'s list first, then the person with Section allotment arranges and saves it. Children move on the first day of ${year}, and until then families and next year's Class teachers see nothing.`,
     years: "School year",

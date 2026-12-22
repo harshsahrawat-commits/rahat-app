@@ -700,7 +700,9 @@ departments, since `20261222180000`; `docs/leave.md`) and Timetable in Charge (w
 since `20261213100000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
 or mistress, Club or activity in-charge, Examination duty and Section allotment
 for teachers (Section allotment, the start-of-year reshuffle of children into
-Sections, since #64: the owner, 3 October 2026). A preset can be renamed or
+Sections, since #64: the owner, 3 October 2026; Add person offers it for every
+kind of employee who signs in, an accountant as much as a teacher, because its
+holder is a person the admin chooses: 22 December 2026). A preset can be renamed or
 stopped (no longer given, still on everyone who held it), never removed. "In
 charge of a part of the school", Substitution in Charge, Leave approver,
 Timetable in Charge and Section allotment record the Classes they cover, or none for the whole school. The access rule reads them (#64): an
@@ -818,10 +820,22 @@ every list; next year's Class teachers, the office and families read none.
   repeating into her own Class, whose marks the page says she cannot open. That she may look
   is Harsh's (22 December 2026, 14:54Z); these limits are the coordinator's.
 
+**The page "Next year's Sections"** (`app/[school]/next-year/`) is where the
+lists are read and arranged. Whoever holds Section allotment for a Class opens
+it from "Your responsibilities" on Home, the principal and the admin from
+Classes. It lists each Class of next year with how far its list has come; a
+Class opens its list, which "Start" fills, never a visit. Each child shows this
+year's Section, the average of this year's published tests with a link to the
+marks, next year's Section, and what placed them. Move, Repeat and Leaving
+change every child ticked, and Save saves the list. Beside it, each new
+Section's children against its seats, and how many come from the top, middle
+and bottom third of the Class (`lib/school/next-year.ts`). The principal's page
+has nothing to press. A child whose marks the person may not open says "You
+can't open their marks", never that there are none.
+
 Nothing about a child's place changes until the new year's first day: only a
 saved list makes places, then (Harsh, 22 December 2026). Not built yet: the
-page that arranges a list, and the first day that makes the places
-([part 13](#13-built-now-and-later)).
+first day that makes the places ([part 13](#13-built-now-and-later)).
 
 ## 9. Records: attendance, tests and marks
 
@@ -1296,7 +1310,7 @@ The owner decided on 23 September 2026 (issue #125):
 | See a member of staff's page: Part A, her work in the school's records, and Part B, what Rahat has learned about how she works | Every employee of the school, never her pay, why she was on leave or which kind, or a home address (Harsh, 14 December 2026, replacing audit F-089's "that person and the people above them"); only she deletes a Part B line, and only she has "Request change", which asks the admin to change Part A ([memory.md](memory.md), section 8) |
 | Set up admissions: which session takes applications, and each Class's waiting-list switch, new seats, streams and age rule | The office and the admin both (the owner, 5 October 2026), on the "Admissions settings" page ([admissions.md](admissions.md), step 2) |
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
-| Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026), and the admin; "Move" on a child's record moves one to another Section of the Class mid-year (`MoveSection.tsx`, docs/build-plan.md, 4.1); next year's lists are kept in the database (part 8, migration `20261224230000`), and no screen arranges them yet |
+| Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a person the admin chooses (the owner, 3 October 2026; any kind of employee, 22 December 2026), and the admin; "Move" on a child's record moves one to another Section of the Class mid-year (`MoveSection.tsx`, docs/build-plan.md, 4.1); next year's lists are arranged on Next year's Sections (part 8, `app/[school]/next-year/`) |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
 | Take or correct a Section's attendance, for the last seven days | The Section's Class teacher and the admin; today only, the teacher named for the day (someone on the Teacher or the Principal kind of account), the teacher who took on the Class teacher's or the admin's cover request, and, while it is still not taken, the first teacher to teach the Section that day; a principal only as one of these (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026; migrations 20261208100000 and 20261208190000; [part 9](#attendance)). Rahat records who marked each child |
 | Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); never the admin, who sees published marks only (the owner, 5 December 2026, audit F-028, F-073, in place of #1051; migration `20261208110000`) |
@@ -2054,8 +2068,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   and the admin's too (the owner, 21 November and 5 December 2026, audit F-032:
   when the office clerk is away, the admin admits); **moving children into new
   Sections at the start of the year** is a responsibility the admin gives to a
-  teacher (Section allotment), who starts by keeping each Section together
-  (audit F-172).
+  person they choose, of any kind (Section allotment), who starts from a list
+  Rahat fills the school's way, by keeping each Section together unless the
+  school spreads by results (audit F-172).
 - **NTT** (pre-primary) teachers take attendance and look after their class;
   they get no tests or marks screens for now. **Accounts, Library and
   laboratory, and Transport** get a minimal honest home until their features
@@ -2102,7 +2117,7 @@ their intended shape.
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
 | **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps since step 5a |
-| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. The owner decided on 5 December 2026 (audit F-172) how it works, and on 22 December 2026 that Rahat fills the lists the school's own way. Next year's lists are built in the database (part 8, migration `20261224230000`); the page that arranges them and the first day that makes the places are not built yet |
+| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. The owner decided on 5 December 2026 (audit F-172) how it works, and on 22 December 2026 that Rahat fills the lists the school's own way. Next year's lists are built in the database (part 8, migration `20261224230000`); they are arranged on Next year's Sections (`app/[school]/next-year/`); the first day that makes the places is not built yet |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
 | **Multigrade teaching** | A teaching group that draws from Sections of different Classes. The owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed, and on 5 December 2026 that a teaching group mixes Sections of the same Class only (Sanskrit for 9-A and 9-C, never 9-A and 10-A), so Rahat keeps refusing one (audit F-121); Who teaches what offers the Sections Class by Class and refuses a group of two Classes (#188) |
 | **Grade scales** | A school list. Since step 5a each test records how it is scored (`assessments.grading`); only marks so far, and grade scales widen it. |

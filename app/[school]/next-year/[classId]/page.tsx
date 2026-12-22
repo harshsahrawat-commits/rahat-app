@@ -122,14 +122,15 @@ export default async function NextYearClassPage({
   const COPY = nextYearCopy((await schoolWords(actor.schoolId)).terms);
   // A mistyped address is "not found", not a failed read.
   if (!isUuid(classId)) notFound();
-  const { shown, from } = opensNextYear(actor) ? await readYears(actor, query.session) : { shown: null, from: null };
+  const opens = opensNextYear(actor);
+  const { shown, from } = opens ? await readYears(actor, query.session) : { shown: null, from: null };
   const list = shown && from ? await readClassList(actor, shown, from, classId.toLowerCase()) : null;
   if (!shown || !list) {
     return (
       <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
         <h1 className={H1}>{COPY.heading}</h1>
-        <p className={TEXT}>{COPY.notForYou}</p>
-        <p className={`mt-2 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{COPY.notForYouHint}</p>
+        <p className={TEXT}>{!opens ? COPY.notForYou : shown ? COPY.notHere(shown.name) : COPY.noYear}</p>
+        {opens ? null : <p className={`mt-2 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{COPY.notForYouHint}</p>}
       </section>
     );
   }

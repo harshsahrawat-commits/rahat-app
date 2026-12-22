@@ -510,6 +510,8 @@ export function visitsFor(routes, ids) {
     "/[school]/marks/tests/[testId]": ids.testAddress ?? `/${SCHOOL}/marks/tests/${NOWHERE}`,
     // Always found: without it the run stops, as the teacher's Section is read from it (#1388).
     "/[school]/classes/[classId]": ids.classPageAddress,
+    // The same Class: the seed has no next year, so the page says it isn't set up yet.
+    "/[school]/next-year/[classId]": String(ids.classPageAddress).replace("/classes/", "/next-year/"),
     "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]":
       ids.subjectAddress ?? `/${SCHOOL}/classes/sections/${ids.sectionId}/analytics/subjects/${NOWHERE}`,
     "/[school]/classes/sections/[sectionId]/analytics/tests/[testId]":

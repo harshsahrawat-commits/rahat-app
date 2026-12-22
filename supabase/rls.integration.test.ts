@@ -63,6 +63,7 @@ import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } fro
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
 import { moveDays } from "../lib/school/section-move";
+import { averages, balance, bandsOf, classBefore, yearBefore, type NextYearChild } from "../lib/school/next-year";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
@@ -27538,6 +27539,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The four with no published marks are dealt after the rest, never all to one Section.
         expect(children.slice(56).map(sectionOf).sort()).toEqual(["A", "B", "C", "C"]);
         expect(lines.every((l) => l.filled_by === "spread_by_results")).toBe(true);
+
+        // The page works the averages and the thirds out again, from what Mr Sen himself reads (lib/school/next-year.ts):
+        // its balance shows each Section the like share the database dealt it, and the draft test counts for nothing.
+        const marks = (
+          await client.query<{ studentId: string; obtained: number; max: number }>(
+            `select m.student_id as "studentId", m.obtained_marks::float8 as obtained, a.max_marks::float8 as max
+               from marks m join assessments a on a.id = m.assessment_id
+              where m.student_id = any($1::uuid[]) and m.status = 'submitted' and a.published_at is not null and a.archived_at is null`,
+            [children],
+          )
+        ).rows;
+        const average = averages(marks);
+        expect(average.get(children[0])).toBe(100);
+        expect(average.size).toBe(56);
+        const read = lines.map((l) => ({ studentId: l.student_id, average: average.get(l.student_id) ?? null, marksOpen: true }));
+        const bands = bandsOf(read);
+        const shown = balance(
+          Object.entries(sections).map(([id, label]) => ({ id, label, capacity: 40, alreadyPlaced: 0 })),
+          read.map((c): NextYearChild => {
+            const l = lines.find((x) => x.student_id === c.studentId)!;
+            return { ...c, name: "", fromLabel: "", repeating: false, outcome: "placed", toSectionId: l.to_section_id, filledBy: "spread_by_results", setByName: null, band: bands.get(c.studentId)! };
+          }),
+        );
+        expect(shown.map((x) => x.children)).toEqual([20, 20, 20]);
+        // 56 results make thirds of 19, 19 and 18: 6 or 7 of the first two to a Section, and 6 of the last to each.
+        for (const x of shown) {
+          expect([6, 7], x.label).toContain(x.bands.top);
+          expect([6, 7], x.label).toContain(x.bands.middle);
+          expect(x.bands.bottom, x.label).toBe(6);
+        }
+        expect(shown.reduce((n, x) => n + x.bands.none, 0)).toBe(4);
       });
 
       /** Inside the case: sign in. */
@@ -28130,6 +28162,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const list = await open(six, next);
         const sectionOf = async (child: string) => sections[(await lineOf(list, child))?.to_section_id ?? ""];
         expect([await sectionOf(bela), await sectionOf(asha), await sectionOf(charu)]).toEqual(["A", "B", "C"]);
+      });
+    });
+
+    it("the page's year and Class for the children to come from are the database's own: an archived year and a Class with no Sections that year are passed over", async () => {
+      await inTx(async () => {
+        const fx = await sunrise();
+        // Class III and a half stands between Class III and Class IV with no Section; 2025-26 is long over, and a
+        // short year between the two, archived, is no year for children to come from.
+        await newClass(S1, "Class III and a half", "3h", 13, 3);
+        await client.query(
+          `insert into academic_sessions (school_id, name, starts_on, ends_on, archived_at)
+           select $1, 'Long over', min(starts_on) - 400, min(starts_on) - 300, null from academic_sessions where school_id = $1
+           union all
+           select $1, 'Archived', min(starts_on) - 200, min(starts_on) - 100, now() from academic_sessions where school_id = $1`,
+          [S1],
+        );
+        const years = (
+          await client.query<{ id: string; name: string; startsOn: string; endsOn: string; archivedAt: string | null; before: string | null }>(
+            `select id, name, starts_on::text as "startsOn", ends_on::text as "endsOn", archived_at::text as "archivedAt",
+                    public.next_year_year_before(id) as before
+               from academic_sessions where school_id = $1`,
+            [S1],
+          )
+        ).rows;
+        for (const y of years) expect(yearBefore(years, y.id)?.id ?? null, y.name).toBe(y.before);
+        expect(yearBefore(years, fx.next)?.id).toBe(s.sess1);
+        for (const year of [s.sess1, fx.next]) {
+          const classes = (
+            await client.query<{ id: string; name: string; sortOrder: number; runs: boolean; before: string | null }>(
+              `select cl.id, cl.name, cl.sort_order as "sortOrder", public.class_before(cl.id, $2) as before,
+                      exists (select 1 from sections x where x.class_level_id = cl.id and x.session_id = $2) as runs
+                 from class_levels cl where cl.school_id = $1`,
+              [S1, year],
+            )
+          ).rows;
+          const withSections = new Set(classes.filter((c) => c.runs).map((c) => c.id));
+          for (const c of classes) expect(classBefore(classes, withSections, c.id), c.name).toBe(c.before);
+        }
       });
     });
 
