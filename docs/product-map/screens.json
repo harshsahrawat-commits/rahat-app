@@ -20520,19 +20520,19 @@
      "label": "Add, Change or Remove (an emergency contact)",
      "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'You are about to remove Ramesh Mehta. Do you still want to remove them?' with Remove and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:926"
+     "at": "app/parent/DetailsSection.tsx:933"
     },
     {
      "label": "Send code, then Confirm (the contact email under Parents)",
      "does": "Rahat tells the address they sign in with that a new one was asked for, then emails a six-digit code to the new address (none goes out if that first email can't); once it is typed back the address is the parent's contact email, where Rahat emails the family from then on, Changes shows it, and the address they sign in with is told again, as is the earlier contact email. It is kept on the parent whose sign-in is in use, and Changes names who of the family did it ('Who is this?', as for any other detail); the office keeps the email they sign in with (the families plan, reading 5; audit F-011 b)",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:838"
+     "at": "app/parent/DetailsSection.tsx:845"
     },
     {
      "label": "Remove, then Delete (the contact email)",
      "does": "Asks first ('You are about to delete the contact email sunita@work.example. Rahat will email the address you sign in with instead. Do you still want to delete it?', with Delete and Cancel), then no contact email any more: Rahat emails the address they sign in with again, and tells both addresses. Needs no code",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:843"
+     "at": "app/parent/DetailsSection.tsx:850"
     },
     {
      "label": "Confirm, then Confirm (Confirmation at the top of Details)",

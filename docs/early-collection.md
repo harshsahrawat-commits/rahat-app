@@ -2,7 +2,7 @@
 purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
 read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
 kind: living
-verified: 2026-12-22 at 27d644e
+verified: 2026-12-22 at 9991960
 ---
 # Early collection
 
@@ -151,7 +151,8 @@ recorded it, and, if it was recorded in error, who said so and when.
   asking "Who is this?" as the child's details do when the family has more than
   one sign-in. The page asks it once for both sections
   (`app/parent/who-choice.ts`): a parent chosen, or Switch pressed, under one
-  is the one the other names at once. A "who" refusal (a parent this sign-in
+  is the one the other names at once, and a form already open asks again
+  with nobody ticked. A "who" refusal (a parent this sign-in
   spoke for was given a sign-in of their own since the page was read) asks
   again and reads the parents anew, as the child's details do (#1663). Where
   early collection is off and nothing is on record, the
