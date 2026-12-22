@@ -4531,6 +4531,7 @@ export type Database = {
           added_by_guardian_id: string | null
           added_by_name: string
           added_by_relation: string | null
+          added_by_side: string
           added_by_staff_id: string | null
           full_name: string
           id: string
@@ -4548,6 +4549,7 @@ export type Database = {
           added_by_guardian_id?: string | null
           added_by_name: string
           added_by_relation?: string | null
+          added_by_side: string
           added_by_staff_id?: string | null
           full_name: string
           id?: string
@@ -4565,6 +4567,7 @@ export type Database = {
           added_by_guardian_id?: string | null
           added_by_name?: string
           added_by_relation?: string | null
+          added_by_side?: string
           added_by_staff_id?: string | null
           full_name?: string
           id?: string

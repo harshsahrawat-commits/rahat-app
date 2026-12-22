@@ -58,7 +58,12 @@ list holds at most ten people at once.
   whoever changed the setting (`early_collection_list_ends_with_its_keeper()`,
   a trigger on `school_settings`). A name counts only while the side that added
   it keeps the list: at an `office_list` school nobody the office never saw is
-  handed a child, and old names do not come back with an old setting.
+  handed a child, and old names do not come back with an old setting. Each name
+  keeps the side that added it (`added_by_side`), and
+  `record_early_collection()` accepts only a name of the side that keeps the
+  list now. Adding a name holds the school's setting until it is done, so a
+  name a parent adds at the very moment the admin changes the setting is either
+  taken off with the rest or refused.
 - Who reads the list: the admin, staff whose reach gives them the child's
   family or his admission (`pupils.family`, `pupils.admit`), and his family.
 

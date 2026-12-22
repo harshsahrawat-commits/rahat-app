@@ -40,7 +40,10 @@
 --      everyone on it is taken off, by whoever changed the setting: a name
 --      counts only while the side that added it keeps the list, so a person
 --      the office never saw is not handed a child at an "office_list" school,
---      and old names do not come back with an old setting. Read by the admin, the staff whose reach
+--      and old names do not come back with an old setting. Each name keeps
+--      the side that added it, and adding a name holds the school's
+--      setting until done, so a name added at the very moment the setting
+--      changes is taken off with the rest or refused. Read by the admin, the staff whose reach
 --      gives them the child's family or his admission (pupils.family,
 --      pupils.admit), and his family. Written only through §4.
 --   §3 early_collections: each time a child was collected early: by whom
@@ -170,6 +173,9 @@ create table public.early_collection_people (
   added_by_staff_id uuid,
   added_by_name text not null,
   added_by_relation text,
+  -- Which side kept the list when the name went in: a name counts only while
+  -- that side keeps it (record_early_collection()).
+  added_by_side text not null check (added_by_side in ('family', 'office')),
   added_at timestamptz not null default clock_timestamp(),
   removed_at timestamptz,
   removed_by_guardian_id uuid,
@@ -313,6 +319,15 @@ declare
   v_by_staff uuid;
   v_id uuid;
 begin
+  -- Hold the school's setting while the name goes in, so an admin changing
+  -- who keeps the list at the same moment either waits for this name and
+  -- then takes it off with the rest, or goes first and this side is refused.
+  perform 1
+  from public.school_settings ss
+  join public.students s on s.school_id = ss.school_id
+  where s.id = p_student and ss.key = 'early_collection'
+  for share of ss;
+
   select * into v_keeper from public.collect_list_keeper(p_student);
   if v_keeper.side is null then
     raise exception 'this school''s setting does not let you add people who may collect this child'
@@ -346,18 +361,19 @@ begin
   end if;
   -- A list a reception desk can read at a glance.
   if (select count(*) from public.early_collection_people p
-      where p.student_id = p_student and p.removed_at is null) >= 10 then
+      where p.student_id = p_student and p.removed_at is null
+        and p.added_by_side = v_keeper.side) >= 10 then
     raise exception 'a child''s list holds at most ten people'
       using errcode = 'check_violation', hint = 'full';
   end if;
 
   insert into public.early_collection_people (
     school_id, student_id, full_name, relation, phone,
-    added_by_guardian_id, added_by_staff_id, added_by_name, added_by_relation
+    added_by_guardian_id, added_by_staff_id, added_by_name, added_by_relation, added_by_side
   ) values (
     v_keeper.school_id, p_student, v_name, v_relation, v_phone,
     case when v_keeper.side = 'family' then p_who end, v_by_staff, v_by_name,
-    case when v_keeper.side = 'family' then v_by_relation end
+    case when v_keeper.side = 'family' then v_by_relation end, v_keeper.side
   )
   returning id into v_id;
   return v_id;
@@ -515,10 +531,12 @@ begin
       raise exception 'only the child''s parents may collect him at this school'
         using errcode = 'insufficient_privilege', hint = 'parents_only';
     end if;
+    -- Only a name added by the side that keeps the list now.
     select p.full_name, p.relation into v_name, v_relation
     from public.early_collection_people p
     where p.id = p_person and p.student_id = p_student and p.school_id = v_school
-      and p.removed_at is null;
+      and p.removed_at is null
+      and p.added_by_side = case v_rule when 'family_list' then 'family' when 'office_list' then 'office' end;
     if v_name is null then
       raise exception 'that person is not on the child''s list'
         using errcode = 'insufficient_privilege', hint = 'not_listed';
@@ -556,7 +574,7 @@ $$;
 revoke execute on function public.record_early_collection(uuid, uuid, uuid, text) from public, anon, service_role;
 grant execute on function public.record_early_collection(uuid, uuid, uuid, text) to authenticated;
 comment on function public.record_early_collection(uuid, uuid, uuid, text) is
-  'Records a child collected early at reception, now (office release A5b; audit F-012 c, F-100 c): by the office or the admin (pupils.admit within reach), while he is at the school, once a day, once the person''s ID was checked (parent_card or photo_id), by one of his parents (p_parent, a link not denied) or, at a "family_list" or "office_list" school, a person on his list (p_person). Refused while the school has not named who may collect. Returns the new row''s id; 20261222210000.';
+  'Records a child collected early at reception, now (office release A5b; audit F-012 c, F-100 c): by the office or the admin (pupils.admit within reach), while he is at the school, once a day, once the person''s ID was checked (parent_card or photo_id), by one of his parents (p_parent, a link not denied) or, at a "family_list" or "office_list" school, a person on his list added by the side that keeps it now (p_person). Refused while the school has not named who may collect. Returns the new row''s id; 20261222210000.';
 
 create function public.early_collection_in_error(p_collection uuid)
 returns void
