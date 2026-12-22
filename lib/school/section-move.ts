@@ -173,11 +173,30 @@ export async function readSectionMove(
   { schoolId, studentId, place, today, mayPlace }: { schoolId: string; studentId: string; place: PlaceToday | null; today: string; mayPlace: boolean },
 ): Promise<MoveOnRecord> {
   const none: MoveOnRecord = { pending: null, plan: null, calledOff: null, move: null };
-  if (!place) return none;
+  // The child's plans: the one waiting, and the latest called off lately. Every member of staff reads them.
+  const plans =
+    readData(
+      await supabase
+        .from("section_move_plans")
+        .select(
+          "id, from_section_id, to_section_id, first_day, status, reason, last_refusal, settled_at, to:sections!section_move_plans_to_section_id_school_id_fkey(name, class_levels(name, short_name))",
+        )
+        .eq("school_id", schoolId)
+        .eq("student_id", studentId)
+        .or(`status.eq.waiting,and(status.eq.called_off,settled_at.gte.${addDays(today, -CALLED_OFF_SHOWN_DAYS)}T00:00:00+05:30)`)
+        .order("planned_at", { ascending: false }),
+    ) ?? [];
+  const waiting = plans.find((p) => p.status === "waiting") ?? null;
+  const off = plans.find((p) => p.status === "called_off") ?? null;
+  // A newer plan, or a place that began since (a later move), leaves the called-off one behind.
+  const outdated = waiting !== null || (place !== null && off !== null && Date.parse(off.settled_at ?? "") < Date.parse(`${place.valid_from}T00:00:00+05:30`));
+  const calledOff: CalledOffMove | null = off && !outdated ? { toLabel: off.to ? labelOf(off.to) : "", firstDay: off.first_day, reason: off.reason ?? "" } : null;
+  // With no place today, or one with a last day (a leaving recorded), only what was called off is said.
+  if (!place) return { ...none, calledOff };
 
   if (place.valid_to !== null) {
     // Today's place ends: a move recorded ahead names the place that begins the next day.
-    if (place.status !== "section_changed") return none;
+    if (place.status !== "section_changed") return { ...none, calledOff };
     const next = readData(
       await supabase
         .from("enrollments")
@@ -190,30 +209,12 @@ export async function readSectionMove(
     return { ...none, pending: next?.sections ? { toLabel: labelOf(next.sections), firstDay: next.valid_from } : null };
   }
 
-  // The child's plans: the one waiting, and the latest called off lately. Every member of staff reads them.
-  const plans =
-    readData(
-      await supabase
-        .from("section_move_plans")
-        .select(
-          "id, from_section_id, to_section_id, first_day, status, reason, last_refusal, to:sections!section_move_plans_to_section_id_school_id_fkey(name, class_levels(name, short_name))",
-        )
-        .eq("school_id", schoolId)
-        .eq("student_id", studentId)
-        .or(`status.eq.waiting,and(status.eq.called_off,settled_at.gte.${addDays(today, -CALLED_OFF_SHOWN_DAYS)}T00:00:00+05:30)`)
-        .order("planned_at", { ascending: false }),
-    ) ?? [];
-  const waiting = plans.find((p) => p.status === "waiting") ?? null;
-  const off = plans.find((p) => p.status === "called_off") ?? null;
-  const calledOff: CalledOffMove | null = off ? { toLabel: off.to ? labelOf(off.to) : "", firstDay: off.first_day, reason: off.reason ?? "" } : null;
-
   const scope = mayPlace ? new Set(readData(await supabase.rpc("sections_in_scope_list", { p_code: "pupils.place" })) ?? []) : new Set<string>();
   if (waiting) {
     // Whoever could plan this move may call it off: the database asks the same of call_off_section_move().
     const mayCallOff = scope.has(waiting.from_section_id) && waiting.to_section_id !== null && scope.has(waiting.to_section_id);
     return {
       ...none,
-      calledOff,
       plan: { id: waiting.id, toLabel: waiting.to ? labelOf(waiting.to) : "", firstDay: waiting.first_day, refusal: waiting.last_refusal, mayCallOff },
     };
   }

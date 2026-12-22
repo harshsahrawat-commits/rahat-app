@@ -68,7 +68,7 @@ export default function MoveSection({
     if (busy || !to) return;
     setBusy(true);
     setError(null);
-    const done = await moveToSection(school, { studentId, toSectionId: to.id, firstDay, rollNo }).catch(() => null);
+    const done = await moveToSection(school, { studentId, toSectionId: to.id, firstDay, rollNo, plan: later }).catch(() => null);
     if (done?.ok) {
       // A plain reload, so the record shows the move: Next.js 15.5 can keep a page's old content after a server action's refresh (#252).
       window.location.reload();
@@ -118,7 +118,7 @@ export default function MoveSection({
             <div className="flex flex-col gap-1.5">
               <p className="text-[15px] font-medium text-text">{w.firstDay}</p>
               <p id="move-first-day" className="text-[15px] leading-[1.5] text-text">
-                {w.today(dayWithWeekday(firstDay) ?? firstDay)}
+                {firstDay === today ? w.today(dayWithWeekday(firstDay) ?? firstDay) : (dayWithWeekday(firstDay) ?? firstDay)}
               </p>
             </div>
           ) : (

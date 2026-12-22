@@ -258,6 +258,24 @@ describe("what the child's record shows about a move", () => {
     );
   });
 
+  it("still says a plan was called off once the child's leaving is recorded, before and after the last day", async () => {
+    const off = { ...waiting, status: "called_off", reason: "left", settled_at: "2026-11-10T10:00:00+05:30" };
+    const said = { toLabel: "6-A", firstDay: "2026-11-16", reason: "left" };
+    for (const place of [{ ...PLACE, valid_to: "2026-11-30", status: "left" }, null]) {
+      const got = await readSectionMove(plansDb([SIX_A, SIX_B], [off]) as never, { schoolId: SCHOOL, studentId: STUDENT, place, today: "2026-11-11", mayPlace: true });
+      expect(got).toEqual({ ...NONE, calledOff: said });
+    }
+  });
+
+  it("drops the called-off note once another plan waits, or the child has been moved since", async () => {
+    const off = { ...waiting, id: id(21), status: "called_off", reason: "cancelled", settled_at: "2026-11-08T10:00:00+05:30" };
+    const read = async (plans: unknown[], place: PlaceToday) =>
+      (await readSectionMove(plansDb([SIX_A, SIX_B], plans) as never, { schoolId: SCHOOL, studentId: STUDENT, place, today: "2026-11-11", mayPlace: true })).calledOff;
+    expect(await read([off], PLACE)).not.toBeNull();
+    expect(await read([waiting, off], PLACE)).toBeNull();
+    expect(await read([off], { ...PLACE, valid_from: "2026-11-10" })).toBeNull();
+  });
+
   it("counts a child planned to join 6-A in its seats and roll numbers, so the next roll number is not given twice", async () => {
     const got = await readSectionMove(plansDb([SIX_A, SIX_B], [], [{ to_section_id: SIX_A, roll_no: "32" }]) as never, {
       schoolId: SCHOOL,

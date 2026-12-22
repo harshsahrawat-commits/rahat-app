@@ -175,13 +175,13 @@ export function moveCopy(t: Terms) {
       }`,
     /** A plan called off, said for 30 days after (CALLED_OFF_SHOWN_DAYS), with the reason the database kept. */
     calledOff: (to: string, day: string, reason: string) =>
-      `The move to ${to} planned for ${day} was called off${
+      `The move${to ? ` to ${to}` : ""} planned for ${day} was called off${
         reason === "left"
           ? ": the child's leaving is recorded."
           : reason === "place_changed"
             ? `: the child's ${t.Section} changed before that day.`
             : reason === "section_gone"
-              ? `: ${to} was removed.`
+              ? `: that ${t.Section} was removed.`
               : reason === "year_ended"
                 ? ": the school year ended first."
                 : "."

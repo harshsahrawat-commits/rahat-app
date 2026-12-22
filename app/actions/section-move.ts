@@ -56,12 +56,15 @@ function refusal(error: DbError): string {
 
 export async function moveToSection(
   slug: string,
-  input: { studentId: string; toSectionId: string; firstDay: string; rollNo: string },
+  /** `plan` is true when the screen offered to plan the move ("Plan move") rather than make it. */
+  input: { studentId: string; toSectionId: string; firstDay: string; rollNo: string; plan?: boolean },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isUuid(input?.studentId)) return { ok: false, error: words.notPlaced };
   const today = todayInIndia();
   const problem = moveProblem({ firstDay: input.firstDay, toSectionId: input.toSectionId, rollNo: input.rollNo }, today);
   if (problem) return { ok: false, error: words[problem] };
+  // The day planned for became today while the form was open: never make at once a move the screen called a plan.
+  if (input.plan && input.firstDay <= today) return { ok: false, error: words.dayTurned };
   const gate = await staffForAction(slug);
   if (!gate.ok) return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "try_again" ? words.tryAgain : words.notAllowed };
   if (!can(gate.actor, "pupils.place")) return { ok: false, error: words.notAllowed };
@@ -111,6 +114,18 @@ export async function moveToSection(
 
   const rollNo = cleanRollNo(input.rollNo);
   const args = { p_enrollment_id: place.id, p_to_section_id: to.id, p_on: input.firstDay, ...(rollNo ? { p_roll_no: rollNo } : {}) };
+  // The form is not offered while a plan waits, so one found here was saved after the page opened: keep it.
+  if (input.firstDay > today) {
+    const waiting = await supabase
+      .from("section_move_plans")
+      .select("id")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .eq("status", "waiting")
+      .maybeSingle();
+    if (waiting.error) return { ok: false, error: refusal(waiting.error) };
+    if (waiting.data) return { ok: false, error: words.planned };
+  }
   // From today the move is made now; for a later day it is planned, and Rahat makes it on its day.
   const { error } = input.firstDay > today ? await supabase.rpc("plan_section_move", args) : await supabase.rpc("move_student", args);
   if (error) return { ok: false, error: refusal(error) };

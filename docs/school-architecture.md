@@ -1281,7 +1281,9 @@ year, or of an admission after coming back, may start on any day. While a plan
 waits, the child's record says "Moves to 6-A from <day>" to every member of
 staff, with the reason Rahat could not make it yet if a run was refused, offers
 "Call off" (which asks first) instead of the form to whoever could plan it, and
-says for 30 days that a plan was called off and why.
+says for 30 days that a plan was called off and why, until another plan waits or
+the child has been moved since. The admit page counts a child planned to join a
+Section in its seats and next roll number.
 
 ### Protecting the admin account
 

@@ -143,6 +143,20 @@ describe("moving a child to another Section from their record", () => {
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
+  // The form was opened at 23:55 on 10 November with 11 November ("tomorrow") chosen, and pressed after midnight.
+  it("moves nothing when the screen offered to plan the move and its day has since become today", async () => {
+    const db = setup();
+    expect(await moveToSection("sunrise", { ...INPUT, plan: true })).toEqual({ ok: false, error: w.dayTurned });
+    expect(moves(db)).toEqual([]);
+    expect(plans(db)).toEqual([]);
+  });
+
+  it("does not replace, from a page left open, a plan a colleague saved in the meantime", async () => {
+    const db = setup({ "section_move_plans.select": { data: { id: id(20) }, error: null } });
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-16", plan: true })).toEqual({ ok: false, error: w.planned });
+    expect(plans(db)).toEqual([]);
+  });
+
   it("says that a move was planned for the child while the form was open, and moves nothing", async () => {
     setup({ "rpc.move_student": { data: null, error: { code: "23514", hint: "move_is_planned" } } });
     expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.planned });
