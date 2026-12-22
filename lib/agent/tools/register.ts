@@ -38,7 +38,7 @@ import { ATTENDANCE_COPY } from "@/app/[school]/sections/[sectionId]/attendance/
 import { ATTENDANCE_STATUSES, addDays, compareRoll, countDay, isAttendanceStatus, isChangeable, type AttendanceStatus } from "@/lib/attendance/register";
 import { readData } from "@/lib/supabase/read-guard";
 import { soundsLike, soundWords } from "@/lib/speech/heard-names";
-import { anotherName, couldBe, nameFit, nameKey } from "@/lib/speech/spoken-marks";
+import { anotherName, couldBe, nameFit, nameKey, softSlip, spellingTwin } from "@/lib/speech/spoken-marks";
 import { CARD_WAITING } from "../cards";
 import { REGISTER_MAX, REGISTER_TOOL, RegisterMarks, registerTitle } from "../changes/register";
 import { findSection, noSuchSection, onPageOf, sectionNamedIn, type SectionRef, type StaffToolContext } from "./context";
@@ -310,15 +310,18 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   const heardSounds = new Set(nameChunks(heard).flatMap((chunk) => soundsOfPart(chunk, byItsSound)));
   const heardChunks = nameChunks(heard).map((chunk) => tokens(chunk).join(" "));
   // A word said that names a part of the name by a small slip, as matchChild takes one ("Sweta" for Shweta), when
-  // the slip is tied to what Rahat asked by (the word heard or the part is one of its words) and the word is long
-  // enough to be heard by its sound, or is the very word Rahat asked by (#1550). A word with a digit is never a slip
-  // of a name: "DEV003" is an admission number said without its dash, not Dev; nor is a word that is itself another
-  // name ("Vijay" said never names Vinay; lib/speech/different-names.ts).
+  // the word is long enough to be heard by its sound, or is the very word Rahat asked by (#1550), and the slip is
+  // tied to what Rahat asked by: the word heard is one of its words, or the part is and the word is that part but
+  // for vowels and h's ("Sweta" said, "Shweta Mehta" asked), so a word that is not a name ("submit", one letter from
+  // Sumit) names nobody. A word with a digit is never a slip of a name: "DEV003" is an admission number said without
+  // its dash, not Dev; nor is a word that is itself another name ("Vijay" said never names Vinay, nor "Rahat" Rajat;
+  // lib/speech/different-names.ts).
   const bySlip = (word: string, part: string) =>
     !/\p{N}/u.test(word) &&
     byItsSound(word) &&
-    (askedWords.has(word) || namingWords(part).some((w) => askedWords.has(w))) &&
-    couldBe(nameKey(word), nameKey(part)) &&
+    (askedWords.has(word)
+      ? couldBe(nameKey(word), nameKey(part))
+      : namingWords(part).some((w) => askedWords.has(w)) && softSlip(nameKey(word), nameKey(part))) &&
     !anotherName(nameKey(word), nameKey(part));
   const heardParts = nameChunks(child.name)
     .map((part) => {
@@ -333,12 +336,15 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
     .filter((hits) => hits.length > 0);
   if (heardParts.length === 0) return false;
   // Another child the same words could name ("Souza" is Maria Souza's name too, "Arif" Arif Shah's) means asking;
-  // a word taken by a slip names any other child it is a slip of, or is, too.
+  // a word taken by a slip names any other child it is a slip of, or is, too, and a word spoken names another child
+  // whose name is the same but for an a written as e ("Mohammad" said, with a Mohammed Khan too: the speech service
+  // chose the spelling, #1550), unless the person typed it.
   return !roster.some((other) => {
     if (other.id === child.id) return false;
     const theirs = new Set(nameChunks(other.name).flatMap((chunk) => soundsOfPart(chunk)));
     const theirKeys = nameChunks(other.name).map(nameKey);
-    return heardParts.every((hits) => hits.every((h) => (h.slip ? theirKeys.some((k) => k.length > 1 && couldBe(h.hit, k)) : theirs.has(h.hit))));
+    const sure = (hit: string) => theirs.has(hit) || (typed === null && theirKeys.some((k) => spellingTwin(hit, k)));
+    return heardParts.every((hits) => hits.every((h) => (h.slip ? theirKeys.some((k) => k.length > 1 && couldBe(h.hit, k)) : sure(h.hit))));
   });
 }
 

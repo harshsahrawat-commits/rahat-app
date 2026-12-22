@@ -481,6 +481,20 @@ export function couldBe(a: string, b: string): boolean {
   return total <= 2;
 }
 
+/**
+ * Whether one smoothed name word could be the other by vowels and h's alone ("sweta" for "shveta", "mohamad" for
+ * "mohamed", "savik" for "souvik"): a slip `couldBe` allows with no whole letter changed, added or dropped. "rajat"
+ * is no such slip from "rahat", nor "submit" from "sumit".
+ */
+export function softSlip(a: string, b: string): boolean {
+  return couldBe(a, b) && slips(a, b).hard === 0;
+}
+
+/** Whether two smoothed name words are one name with an a written as e (Mohammad and Mohammed). */
+export function spellingTwin(a: string, b: string): boolean {
+  return nearMiss(a, b) === "spelling";
+}
+
 /** "spelling" for an a written as e (one name written two ways), "other" for any other slip that `couldBe` allows, null when the words are too far apart. */
 function closeness(a: string, b: string): "spelling" | "other" | null {
   if (nearMiss(a, b) === "spelling") return "spelling";

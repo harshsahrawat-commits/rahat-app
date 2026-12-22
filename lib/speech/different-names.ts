@@ -18,6 +18,8 @@ export const DIFFERENT_NAMES: readonly string[] = [
   "Ananya", "Anaya",
   "Kavya", "Navya",
   "Ishaan/Ishan", "Ishani",
+  // A name, and the name of the bar a teacher speaks to ("Rahat, mark Aarav absent"): never a slip for Rajat or Rohit.
+  "Rahat",
   // Common names a slip apart from another common name, and the ways of writing one name among them.
   "Mohit", "Rohit",
   "Mohan", "Rohan", "Sohan",

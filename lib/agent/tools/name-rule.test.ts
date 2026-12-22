@@ -26,6 +26,9 @@ const KABIR = kid(4, "Kabir Shah", "5");
 const MOHAMMAD = kid(5, "Mohammad Ali", "6");
 const MOHAMMED = kid(6, "Mohammed Khan", "7");
 const VINAY = kid(7, "Vinay Kumar", "8");
+const RAJAT = kid(8, "Rajat Verma", "9");
+const ROHIT = kid(9, "Rohit Sen", "10");
+const SUMIT = kid(10, "Sumit Rao", "11");
 
 const context = (place: string | null = null): StaffToolContext => ({
   db: {} as ServerSupabase,
@@ -108,6 +111,31 @@ describe("a child's name on the Rahat bar's attendance card, under the marks she
     const asked = await markAbsent(reads, "Vijay", spoken("Mark Vijay absent in 4-A today"));
     expect(asked.card).toBeUndefined();
     expect(asked.output).toMatchObject({ unclear: [{ asked: "Vijay", children: ["Vinay Kumar (roll 8)"] }] });
+  });
+
+  it("puts no child on the card when the teacher says \"Rahat, mark Aarav absent\" and the model passes Rajat Verma or Rohit Sen: Rahat is the bar's name, not a slip of theirs", async () => {
+    for (const child of [RAJAT, ROHIT]) {
+      const reads = registerReads({ [SEC_4A.id]: [child, ZUBIN], [SEC_4B.id]: [KABIR] });
+      const done = await markAbsent(reads, child.name, spoken("Rahat, mark Aarav absent in 4-A today"));
+      expect(done.card).toBeUndefined();
+      expect(done.output).toMatchObject({ notNamedByThem: [child.name] });
+    }
+  });
+
+  it("puts no child on the card when the teacher says \"submit\" and the model passes Sumit Rao: a word one letter from a name is not that name", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SUMIT, ZUBIN], [SEC_4B.id]: [KABIR] });
+    const done = await markAbsent(reads, SUMIT.name, spoken("Mark everyone in 4-A present and submit"));
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: ["Sumit Rao"] });
+  });
+
+  it("asks the teacher to name the child when they say \"Mohammad\" with Mohammed Khan in 4-A too and the model passes Mohammad Ali's whole name, and takes Mohammad Ali when they typed it", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [MOHAMMAD, MOHAMMED], [SEC_4B.id]: [KABIR] });
+    const said = await markAbsent(reads, MOHAMMAD.name, spoken("Mark Mohammad absent in 4-A today"));
+    expect(said.card).toBeUndefined();
+    expect(said.output).toMatchObject({ notNamedByThem: ["Mohammad Ali"] });
+    const typedIn = await markAbsent(reads, MOHAMMAD.name, typed("Mark Mohammad absent in 4-A today"));
+    expect(typedIn.card?.proposal).toMatchObject({ marks: [{ studentId: MOHAMMAD.id, name: "Mohammad Ali" }] });
   });
 
   it("asks whether the person means Vinay Kumar when they ask for Vijay's attendance in 4-A, and does not say more than one child matches", async () => {
