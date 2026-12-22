@@ -47,6 +47,33 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("saving as you type", () => {
+  it("waits for a save already on its way before letting go of the document, so the two never cross", async () => {
+    const t = setUp();
+    let finish = () => {};
+    t.save.mockImplementationOnce(() => new Promise((done) => (finish = () => done({ ok: true, value: 5 }))));
+    t.saver.changed();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER_PAUSE_MS);
+    const left = t.saver.leave();
+    await settle();
+    expect(t.unlock).not.toHaveBeenCalled();
+    finish();
+    await left;
+    expect(t.unlock).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a renewal of the lock already on its way, so it cannot take the document back after letting go", async () => {
+    const t = setUp();
+    let finish = () => {};
+    t.lock.mockImplementationOnce(() => new Promise((done) => (finish = () => done({ ok: true, value: "2026-11-02T05:14:00Z" }))));
+    void t.saver.renewLock();
+    const left = t.saver.leave();
+    await settle();
+    expect(t.unlock).not.toHaveBeenCalled();
+    finish();
+    await left;
+    expect(t.unlock).toHaveBeenCalledTimes(1);
+  });
+
   it("saves a few seconds after the last change, on top of the version the person saw", async () => {
     const t = setUp();
     t.saver.changed();

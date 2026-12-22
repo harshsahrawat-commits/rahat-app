@@ -11,6 +11,8 @@
  * the family from here, as from the document's own page, and press Correct
  * it on a copy still standing, which opens the document it was issued from
  * with that copy named, so its next Issue replaces it (part c, second half).
+ * A fee certificate for income tax that counted a payment since returned or
+ * cancelled is marked No longer valid, so nobody hands it to a parent.
  *
  * Then the files the family uploaded because a notice asked for them (S6),
  * "From the family", to download.
@@ -96,12 +98,15 @@ export default function ChildDocuments({
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {documents.map((entry) => {
               const replaced = entry.replacedBy !== null;
+              // One already replaced says only that, as the family's list does.
+              const lapsed = !entry.stands && !replaced;
               return (
                 <li key={entry.id} className={`flex flex-wrap items-start gap-x-6 gap-y-2 py-4 ${replaced ? "pl-6 sm:pl-10" : ""}`}>
                   <div className="min-w-0 flex-1">
-                    <p className={`text-[18px] leading-[1.4] ${replaced ? "text-muted" : "text-text"}`}>
+                    <p className={`text-[18px] leading-[1.4] ${replaced || lapsed ? "text-muted" : "text-text"}`}>
                       {entry.title}
                       {replaced ? <span className="ml-3 rounded-sm border border-border px-1.5 py-0.5 text-[13px] text-muted">{w.replacedTag}</span> : null}
+                      {lapsed ? <span className="ml-3 rounded-sm border border-border px-1.5 py-0.5 text-[13px] text-muted">{w.lapsedTag}</span> : null}
                     </p>
                     <p className="mt-1 text-[15px] text-muted tabular-nums">
                       {w.line(entry.number, dayInWords(entry.issuedOn) ?? entry.issuedOn, entry.issuedByName)}
@@ -109,6 +114,7 @@ export default function ChildDocuments({
                     <p className="mt-0.5 text-[15px] text-muted">
                       {[
                         entry.replacedBy ? w.replacedBy(entry.replacedBy) : null,
+                        lapsed ? w.lapsed : null,
                         entry.replaces ? w.replaces(entry.replaces) : null,
                         entry.shownToFamily ? ISSUE_WORDS.shown : ISSUE_WORDS.notShown,
                       ]

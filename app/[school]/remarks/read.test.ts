@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readKnownNames, readSectionNames } from "./read";
+import { readKnownNames, readRemarkNames, readSectionNames } from "./read";
 
 // The names a spoken remark is written against (#1586): the child's own and the
 // classmates of the child's Section today. The stand-in database applies the
@@ -74,5 +74,50 @@ describe("the names a spoken remark is written against", () => {
     );
     expect((await readKnownNames(actor(), { name: "Aadhya Menon", sectionId: SECTION }, TODAY))[0]).toBe("Aadhya Menon");
     expect(await readKnownNames(actor(), { name: "Kavin Raj", sectionId: null }, TODAY)).toEqual(["Kavin Raj"]);
+  });
+});
+
+// What is told to a model when a name spoken into a remark fits no child (check 8 of the misheard names, #1607).
+describe("the child and classmates a teacher may have a misheard name placed among", () => {
+  /** The same filters, and one row or none for a read that ends in `.maybeSingle()`. */
+  const answers = <T extends Row>(table: T[]) => {
+    const rows = applied(table);
+    return (chain: CallRecord[]) => {
+      const found = rows(chain).data;
+      return { data: chain.some((c) => c.method === "maybeSingle") ? (found[0] ?? null) : found, error: null };
+    };
+  };
+  const placed = ENROLLMENTS.map((e) => ({ ...e, sections: { name: "B", class_levels: { name: "Class 8", short_name: "8" } } }));
+
+  /** A teacher to whom the database's `codes_for_child` answers `codes`. */
+  const teacher = (codes: string[]) =>
+    createMockSupabase({
+      responses: {
+        "enrollments.select": answers(placed),
+        "students.select": answers(STUDENTS),
+        "responsibility_assignments.select": { data: [] },
+        "rpc.codes_for_child": { data: codes },
+      },
+    });
+  const names = (supabase: ReturnType<typeof teacher>, child: string) =>
+    readRemarkNames({ supabase: supabase as never, schoolId: SCHOOL, staffId: "me" } as never, child, TODAY);
+
+  it("are Souvik and the children of Souvik's Section today, for a teacher who may write a remark about Souvik", async () => {
+    const found = await names(teacher(["remarks.write"]), "souvik");
+    expect(found).toMatchObject({ name: "Souvik Banerjee", section: "8-B", classTeacher: false });
+    expect([...new Set(found?.known)].sort()).toEqual(["Aadhya Menon", "Souvik Banerjee"]);
+  });
+
+  it.each([
+    ["nothing about Souvik", []],
+    ["Souvik's attendance and health, but not write a remark", ["attendance.see", "health.see"]],
+  ])("are no one for a staff member who may open %s, and no classmate is read", async (_, codes) => {
+    const supabase = teacher(codes);
+    expect(await names(supabase, "souvik")).toBeNull();
+    expect(supabase.callsFor("enrollments")).toEqual([]);
+  });
+
+  it("are no one when the child belongs to another school", async () => {
+    expect(await names(teacher(["remarks.write"]), "elsewhere")).toBeNull();
   });
 });
