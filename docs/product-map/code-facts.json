@@ -16499,12 +16499,12 @@
     },
     {
      "action": "notice-plan.applyNoticePlan",
-     "at": "app/[school]/admin/staff/[staffId]/NoticePlan.tsx:24",
+     "at": "app/[school]/admin/staff/[staffId]/NoticePlan.tsx:30",
      "from": "screen"
     },
     {
      "action": "notice-plan.giveTheRest",
-     "at": "app/[school]/admin/staff/[staffId]/NoticePlan.tsx:24",
+     "at": "app/[school]/admin/staff/[staffId]/NoticePlan.tsx:30",
      "from": "screen"
     },
     {
