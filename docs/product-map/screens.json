@@ -20686,19 +20686,19 @@
      "label": "Open app (UPI)",
      "does": "Opens the phone's UPI app with the school, the amount and the note filled in",
      "calls": null,
-     "at": "app/parent/FamilyFees.tsx:385"
+     "at": "app/parent/FamilyFees.tsx:450"
     },
     {
      "label": "I've paid",
      "does": "Tells the school the bank reference, the day and the amount the panel showed; the months then wait for Accounts to confirm, and no receipt is made until it does. Refused, with words, for a reference already given, a day more than 30 days back, more months than one payment carries, or when what the months come to changed while the family was paying (another guardian paid one meanwhile)",
      "calls": "POST /api/parent/children/[studentId]/fees/claim",
-     "at": "app/parent/FamilyFees.tsx:450"
+     "at": "app/parent/FamilyFees.tsx:515"
     },
     {
      "label": "Close",
      "does": "Closes the pay panel",
      "calls": null,
-     "at": "app/parent/FamilyFees.tsx:453"
+     "at": "app/parent/FamilyFees.tsx:518"
     }
    ],
    "leadsTo": [
@@ -20706,7 +20706,7 @@
      "label": "Open app (UPI)",
      "to": null,
      "when": "The school takes UPI: a upi:// link to the phone's UPI app",
-     "at": "app/parent/FamilyFees.tsx:385"
+     "at": "app/parent/FamilyFees.tsx:450"
     },
     {
      "label": "automatic redirect",
