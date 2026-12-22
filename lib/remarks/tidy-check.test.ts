@@ -60,4 +60,43 @@ describe("Mrs Rao (teacher; Class teacher of 8-B) is offered a tidied remark onl
   it("refuses an empty answer", () => {
     refuses("Reads well.", "  ");
   });
+
+  it("accepts the apostrophe she left out", () => {
+    keeps("she dont listen in class", "She doesn't listen in class.");
+    keeps("He cant read yet", "He can't read yet.");
+    keeps("Rohan need to practise", "Rohan needs to practise.");
+    keeps("He didnt bring his book, he isnt regular", "He didn't bring his book. He isn't regular.");
+  });
+
+  it("refuses moving behaviour into the past", () => {
+    refuses("He disturbs others.", "He disturbed others.");
+    refuses("He comes late.", "He came late.");
+    refuses("Parents practise with him.", "Parents practised with him.");
+    keeps("Marks have improvd.", "Marks have improved.");
+  });
+
+  it("refuses another real word that is one letter away", () => {
+    refuses("Aarav is quiet often.", "Aarav is quite often.");
+    refuses("He likes to fight.", "He lies to fight.");
+    refuses("Parents must meet me.", "Parents most meet me.");
+  });
+
+  it("refuses turning round who did what, or losing a grade", () => {
+    refuses("Aarav is bullied by Rohan.", "Aarav bullied Rohan.");
+    refuses("Aarav ko Rohan ne maara", "Aarav ne Rohan ko maara.");
+    refuses("He takes things from others.", "He takes things to others.");
+    refuses("He got an A in maths.", "He got in maths.");
+    refuses("He is so quiet.", "He is quiet.");
+  });
+
+  it("refuses another child's name, however she typed it", () => {
+    refuses("he fights with aman", "He fights with Amar.");
+    refuses("Riya helps him.", "Rita helps him.");
+  });
+
+  it("refuses a changed gender in Hinglish and Hindi", () => {
+    refuses("Meera karta hai", "Meera karti hai");
+    refuses("Aarav jaldi aata hai", "Aarav jaldi aati hai");
+    refuses("आरव पढ़ता है", "आरव पढ़ती है");
+  });
 });

@@ -20,7 +20,7 @@ describe("tidying a remark about Aarav Mehta", () => {
     const { sent, client } = claude((remark) => remark.replace("do", "does") + ".");
     const result = await tidyRemarkWith("aarav do his homework late, Mehta family knows", ["Aarav Mehta"], { client });
     expect(sent[0]).not.toMatch(/aarav|mehta/i);
-    expect(result).toMatchObject({ kind: "tidied", text: "aarav does his homework late, Mehta family knows." });
+    expect(result).toMatchObject({ kind: "tidied", text: "Aarav does his homework late, Mehta family knows." });
   });
 
   it("offers nothing when the answer says something the teacher did not", async () => {

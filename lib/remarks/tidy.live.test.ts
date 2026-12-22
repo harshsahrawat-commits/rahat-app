@@ -40,8 +40,8 @@ const BUDGET = Number(process.env.REMARK_TIDY_BUDGET || "0.9");
 
 type Row = { candidate: string; id: string; own: string; answer: string; outcome: string; seconds: number; usd: number };
 
-/** The most one call may cost: about 900 tokens in, and 2,000 out with its thinking. */
-const worstUsd = (model: string) => (900 * MODEL_PRICES[model]!.in + 2_000 * MODEL_PRICES[model]!.out) / 1_000_000;
+/** The most one call may cost: about 900 tokens in, and all the 6,000 out that a call allows. */
+const worstUsd = (model: string) => (900 * MODEL_PRICES[model]!.in + 6_000 * MODEL_PRICES[model]!.out) / 1_000_000;
 
 function report(rows: Row[], spent: number, stopped: boolean): string {
   const names = [...new Set(rows.map((r) => r.candidate))];
@@ -93,6 +93,8 @@ describe.skipIf(SKIP)("tidying the bank of remarks", () => {
             row.usd = t.usd;
           } catch (e) {
             row.outcome = `failed (${e instanceof Error ? e.name : "error"})`;
+            // A failed call may still have been billed: count its most.
+            row.usd = worstUsd(model);
           }
           row.seconds = (Date.now() - start) / 1000;
           spent += row.usd;

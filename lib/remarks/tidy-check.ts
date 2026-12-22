@@ -13,16 +13,44 @@
  * (a synonym, a moved word): then her own words stay, which costs nothing.
  */
 
-/** Grammar words Tidy may add, drop or swap. Modals, "not" and "but" are not among them: they change meaning. */
+/**
+ * Grammar words Tidy may add, drop or swap. Modals, "not", "but" and "so" are
+ * not among them, nor "by", "from", "ne", "ko" and "se", which say who did what.
+ */
 const SMALL = new Set(
-  "a an the is am are was were be been being has have had do does did to of in on at for with from by into about and that it its as so there he she him her his hers they them their theirs hai hain tha thi the ka ki ke ko mein me se ne".split(" "),
+  "a an the is am are was were be been being has have had do does did to of in on at for with into about and that it its as there he she him her his hers they them their theirs hai hain tha thi the ka ki ke mein me".split(" "),
 );
 
 /** Short forms written out before comparing. */
 const SHORT: Record<string, string> = {
   gud: "good", vry: "very", plz: "please", pls: "please", bcz: "because", coz: "because", u: "you", r: "are", n: "and",
-  nahin: "nahi", nhi: "nahi",
+  nahin: "nahi", nhi: "nahi", alot: "lot",
 };
+
+/** Words correctly spelled already: Tidy may inflect one, never turn it into another. */
+const REAL = new Set(
+  ("able active also always answer ask attention bad behaviour best better book bright bring calm can care careful careless child class clean clear come " +
+    "complete concept confident copy correct could daily dance diary disturb does draw early easy eat effort english fail fair fast fight fights find fine finish " +
+    "food form friend full game give good great group hard hate have head hear help here high hindi hold home homework honest hope idea improve interest keep " +
+    "kind know last late lazy lead learn leave less lesson lie lies like likes line listen little live long look loose lose lost loud love low make many mark marks maths " +
+    "may meet might mind miss more most move much must neat need never new nice noisy not note often once only open own pace part pass past peace piece play " +
+    "please point polite poor practice practise proper push quick quiet quit quite read ready real regular remember respect rest right rude said say science " +
+    "see seem send share sharp short should shout show shy sing sit slow small smart some speak spell stand start stay still study submit take talk tell test " +
+    "than thank then there these thing think those time tired tries turn use very wait walk want was wear weak well went were what when where while who " +
+    "will wish with work worse write wrong").split(" "),
+);
+
+const PAST = new Set("went came gave took wrote spoke brought got sat did made forgot understood said told ran began fought left lost met".split(" "));
+
+/** "disturbed" is a past form; "need" and "bed" only look like one. */
+const edForm = (w: string) => w.length > 4 && w.endsWith("ed");
+
+/** One is a past form and the other is not: "disturbs" to "disturbed", "comes" to "came". */
+const movesInTime = (a: string, b: string) =>
+  PAST.has(a) !== PAST.has(b) || (edForm(a) && !/[dt]$/.test(b)) || (edForm(b) && !/[dt]$/.test(a));
+
+/** Words that differ only in their last vowel: "karta" and "karti" are a boy and a girl. */
+const changesGender = (a: string, b: string) => a.slice(0, -1) === b.slice(0, -1) && /[aieाीे]$/.test(a) && /[aieाीे]$/.test(b);
 
 const NUMBERS: Record<string, string> = {
   zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
@@ -44,7 +72,7 @@ const FORMS = [
 /** "not polite" and "impolite" are near in spelling and opposite in meaning. */
 const OPPOSITE_PREFIXES = ["un", "im", "in", "dis", "ir", "il", "non"];
 
-type Token = { word: string; name: boolean };
+type Token = { word: string; name: boolean; capital: boolean };
 
 function tokens(text: string): Token[] {
   const spelt = text
@@ -52,7 +80,12 @@ function tokens(text: string): Token[] {
     .replace(/\bcan['’]t\b/gi, "can not")
     .replace(/\bwon['’]t\b/gi, "will not")
     .replace(/n['’]t\b/gi, " not")
+    .replace(/\bmore better\b/gi, "better")
     .replace(/\bcannot\b/gi, "can not")
+    // The same short forms typed without their apostrophe.
+    .replace(/\bcant\b/gi, "can not")
+    .replace(/\bwont\b/gi, "will not")
+    .replace(/\b(do|does|did|is|are|was|were|has|have|had|could|should|would)nt\b/gi, "$1 not")
     .replace(/['’]s\b/g, "")
     .replace(/['’]/g, "");
   const found = [...spelt.matchAll(/\d+(?:[.:/]\d+)*%?|\p{L}[\p{L}\p{M}]*/gu)];
@@ -61,16 +94,18 @@ function tokens(text: string): Token[] {
     const lower = raw.toLowerCase();
     const before = spelt.slice(0, m.index).trimEnd();
     // A capital in the middle of a sentence reads as a name, which must stay as she spelled it.
-    const name = /^\p{Lu}/u.test(raw) && raw !== "I" && before !== "" && !/[.!?।:]$/.test(before);
-    return { word: SHORT[lower] ?? lower, name };
+    const capital = /^\p{Lu}/u.test(raw) && raw !== "I";
+    const name = capital && before !== "" && !/[.!?।:]$/.test(before);
+    // A capital "A" on its own inside a sentence is a grade, not the article.
+    return { word: raw === "A" && name ? "grade-a" : (SHORT[lower] ?? lower), name, capital };
   });
 }
 
 /** The words that carry meaning, numbers written one way. */
 function meaning(all: Token[]): Token[] {
   return all.flatMap((t, i) => {
-    if (t.word === "do" && COUNTED.has(all[i + 1]?.word ?? "")) return [{ word: "2", name: false }];
-    if (t.word in NUMBERS) return [{ word: NUMBERS[t.word]!, name: false }];
+    if (t.word === "do" && COUNTED.has(all[i + 1]?.word ?? "")) return [{ word: "2", name: false, capital: false }];
+    if (t.word in NUMBERS) return [{ word: NUMBERS[t.word]!, name: false, capital: false }];
     return SMALL.has(t.word) ? [] : [t];
   });
 }
@@ -94,10 +129,15 @@ function same(own: Token, tidied: Token): boolean {
   const a = own.word;
   const b = tidied.word;
   if (a === b) return true;
-  if (own.name || /\d/.test(a + b)) return false;
+  if (own.name || tidied.name || /\d/.test(a + b)) return false;
+  if (movesInTime(a, b) || changesGender(a, b)) return false;
   if (FORMS.some((f) => f.has(a) && f.has(b))) return true;
+  if (["s", "es", "ed", "ing"].some((end) => a === b + end || b === a + end)) return true;
   if (OPPOSITE_PREFIXES.some((p) => a === p + b || b === p + a)) return false;
   if (a.length >= 4 && b.length >= 4 && stem(a) === stem(b)) return true;
+  if (REAL.has(a)) return false;
+  // "Riya" to "Rita": one letter swapped in a capitalised word may be another child.
+  if (own.capital && a.length === b.length && distance(a, b) === 1 && [...a].filter((c, i) => c !== b[i]).length === 1) return false;
   const length = Math.max(a.length, b.length);
   return a[0] === b[0] && length >= 4 && distance(a, b) <= (length >= 8 ? 2 : 1);
 }

@@ -36,7 +36,9 @@ export function maskName(remark: string, names: readonly string[]): { masked: st
   if (parts.length === 0) return { masked: remark, restore: (text) => text };
   const escaped = [...parts].sort((a, b) => b.length - a.length).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const pattern = new RegExp(`(?<![\\p{L}\\p{M}])(?:${escaped.join("|")})(?![\\p{L}\\p{M}])`, "giu");
-  const masked = remark.replace(pattern, (name) => `[[${found.push(name)}]]`);
+  // A name typed all in small letters comes back as the school's record spells it.
+  const spelled = (name: string) => (name === name.toLowerCase() ? (parts.find((p) => p.toLowerCase() === name) ?? name) : name);
+  const masked = remark.replace(pattern, (name) => `[[${found.push(spelled(name))}]]`);
   return { masked, restore: (text) => text.replace(/\[\[(\d+)\]\]/g, (mark, n: string) => found[Number(n) - 1] ?? mark) };
 }
 

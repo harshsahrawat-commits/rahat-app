@@ -92,14 +92,14 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
   const [tidying, startTidying] = useTransition();
   // The words that were sent and the answer: shown only while the box still holds those words.
   const [offer, setOffer] = useState<{ own: string; tidied: string } | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [nothing, setNothing] = useState<string | null>(null);
   const shown = offer && offer.own === body ? offer : null;
 
   function askTidy() {
     if (tidying || pending || spoken.stillHearing()) return;
     const own = body;
     setOffer(null);
-    setNote(null);
+    setNothing(null);
     if (own.trim() === "") {
       setError(REMARKS_COPY.refusals.empty);
       return;
@@ -108,7 +108,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
     startTidying(async () => {
       const result = await tidyRemark(slug, { studentId, body: own }).catch(() => ({ ok: false as const, error: REMARKS_COPY.refusals.couldntTidy }));
       if (!result.ok) setError(result.error);
-      else if (result.tidied === null) setNote(COPY.nothingToTidy);
+      else if (result.tidied === null) setNothing(own);
       else setOffer({ own, tidied: result.tidied });
     });
   }
@@ -144,7 +144,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
         maxLength={REMARK_MAX}
         rows={12}
         width="w-full"
-        readOnly={pending}
+        readOnly={pending || tidying}
         onChange={(e) => setBody(e.target.value)}
         className="min-h-[18rem] resize-y text-[18px]"
       />
@@ -154,7 +154,7 @@ export default function RemarkWriter({ slug, studentId, subjectId, label, remark
           <SecondaryButton type="button" busy={tidying} onClick={askTidy} className="self-start">
             {tidying ? COPY.tidying : COPY.tidy}
           </SecondaryButton>
-          {note && !shown ? <p className="text-[15px] text-muted">{note}</p> : null}
+          {nothing === body ? <p className="text-[15px] text-muted">{COPY.nothingToTidy}</p> : null}
           {shown ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
