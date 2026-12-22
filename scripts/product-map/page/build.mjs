@@ -64,6 +64,7 @@ const SHORT = {
   "/team/[school]/feedback": "Feedback (team)",
   "/parent": "Parent home",
   "/parent/children/[studentId]": "A child, for a parent",
+  "/parent/children/[studentId]/clubs": "Choosing clubs, for a parent",
   "/parent/guide": "Welcome to the school",
   "/[school]": "Staff home",
   "/[school]/sections/[sectionId]/attendance": "Attendance register",

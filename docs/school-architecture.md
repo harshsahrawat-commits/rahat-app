@@ -768,10 +768,19 @@ in.
   Once the school has given places before, a club that none of those rounds had
   on offer reads as new; in its first round none does, and a round the admin
   stopped makes nothing old. While a
-  round runs, its clubs' two lines may change and are never emptied. After the
+  round runs, its clubs' two lines may change and are never emptied. The family
+  is told inside Rahat: "Choose Aarav's clubs" waits in "Waiting for you", and
+  the bell counts it from the day the school asks until the family answers
+  (`lib/waiting/club-items.ts`). It opens the child's clubs page
+  (`app/parent/ClubChoices.tsx`, through
+  `/api/parent/children/[studentId]/club-choices`), which the child's own page
+  leads to as well until the last day is over, so an answer can still change;
+  a chosen club that closes brings the item back. After the
   last day the admin gives the places in one save (`place_club_children()`): a
   child leaves the other clubs of that round he was in and joins the one he is
-  given, and one left out of the save keeps what he has. The database never
+  given, and one left out of the save keeps what he has. The family then reads
+  for 30 days which club he got and which choice it was, or that there was no
+  place. The database never
   refuses a child because a club is full. What families chose is the admin's
   and the child's own family's to read, and nobody else's. Which clubs a child
   is offered is worked out in one place, `club_round_offers()`, and what his

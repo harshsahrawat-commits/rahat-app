@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkClubDetails, CLUB_LINE_MAX, CLUB_PLACES_MAX, classesInShort, isReadyForFamilies } from "./club-choices";
+import { checkClubDetails, CLUB_LINE_MAX, CLUB_PLACES_BY, CLUB_PLACES_MAX, classesInShort, isReadyForFamilies } from "./club-choices";
 
 /** What a club is, held to the migration that decides it (20261223230000). */
 
@@ -14,6 +14,10 @@ describe("what a club is, as families read it before they choose", () => {
     expect(sql).toContain(`places between 1 and ${CLUB_PLACES_MAX}`);
     expect(checkClubDetails(typed({ about: "x".repeat(CLUB_LINE_MAX + 1) }))).toEqual({ ok: false, wrong: "about" });
     expect(checkClubDetails(typed({ learns: "x".repeat(CLUB_LINE_MAX + 1) }))).toEqual({ ok: false, wrong: "learns" });
+  });
+
+  it("knows the ways the database gives a full club's places, a fair draw being what a school gets without choosing", () => {
+    expect(sql).toContain(`places_by text not null default '${CLUB_PLACES_BY[0]}' check (places_by in (${CLUB_PLACES_BY.map((w) => `'${w}'`).join(", ")}))`);
   });
 
   it("Robotics keeps its two lines tidied, 30 places and its Classes, each once", () => {

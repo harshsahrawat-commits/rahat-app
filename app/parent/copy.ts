@@ -426,6 +426,50 @@ export const PARENT_COPY = {
     points: (total: string) => `Points this year: ${total}`,
   },
 
+  /** Choosing one child's clubs while the school asks (ClubChoices.tsx; the owner, 22 December 2026), and the line on the child's page that leads there (GroupsSection.tsx). */
+  clubs: {
+    heading: (first: string) => `${first}'s clubs`,
+    /** By how many choices the family gives: three, or as many as there are clubs on offer. */
+    asks: [
+      () => "",
+      (first: string, day: string) => `Say by the end of ${day} if ${first} joins this club.`,
+      (_first: string, day: string) => `Give a first and a second choice by the end of ${day}.`,
+      (_first: string, day: string) => `Give a first, a second and a third choice by the end of ${day}.`,
+    ],
+    /** After it, how the places are given (whenClubsFill()). */
+    whenFull: {
+      draw: "If a club fills up, the children who chose are put in one random order, and each in turn gets the highest choice that still has a place.",
+      turns: "If a club fills up, the children take turns: one who came late in the last draw comes early in this one, and each in turn gets the highest choice that still has a place.",
+      first_come: "If a club fills up, children whose families chose first go first. If you change your choices, your child goes behind those who chose before.",
+      school: "The school decides which child gets a place in each club.",
+    },
+    none: "The school isn't asking about clubs now.",
+    /** The heading over the clubs, for a screen reader. */
+    offered: "Clubs to choose from",
+    learns: "What children learn",
+    places: (n: number) => (n === 1 ? "1 place" : `${n} places`),
+    ranks: ["First", "Second", "Third"],
+    /** The one button when a single club is on offer. */
+    join: "Choose",
+    rankAria: (rank: string, club: string) => `${rank} choice: ${club}`,
+    joinAria: (club: string) => `Choose ${club}`,
+    yours: "Your choices",
+    notYet: "Not chosen yet",
+    noClub: "No club",
+    noClubHint: (first: string) => `Tick this if ${first} joins none of these clubs this time.`,
+    save: "Save",
+    saving: "Saving…",
+    unfinished: ["", "Choose the club, or tick No club.", "Give both choices, or tick No club.", "Give all three choices, or tick No club."],
+    saved: (day: string) => `Saved. You can change it until the end of ${day}.`,
+    chosenBy: (who: string, day: string) => `Chosen by ${who} on ${day}.`,
+    /** On the child's page while the school asks. */
+    asking: (day: string) => `Families choose clubs until the end of ${day}.`,
+    chose: (names: string) => `Your family chose ${names}.`,
+    choseNone: "Your family chose no club this time.",
+    choose: "Choose clubs",
+    change: "Change choices",
+  },
+
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */
   documents: {
     heading: "Documents",

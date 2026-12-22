@@ -12,6 +12,10 @@ import { cleanName } from "./validate";
 export const CLUB_LINE_MAX = 300;
 export const CLUB_PLACES_MAX = 1000;
 
+/** How a round gives its places when a club is full: one random order of the children, the order their families chose in, or the school, place by place (club_round_turns()). */
+export const CLUB_PLACES_BY = ["draw", "first_come", "school"] as const;
+export type ClubPlacesBy = (typeof CLUB_PLACES_BY)[number];
+
 export type ClubDetails = {
   about: string | null;
   learns: string | null;
