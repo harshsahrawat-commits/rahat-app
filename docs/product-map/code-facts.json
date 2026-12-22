@@ -67578,7 +67578,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:70",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:71",
      "from": "screen"
     },
     {
@@ -83423,7 +83423,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/handover/[staffId]/contents-read.ts:70",
+     "at": "app/[school]/handover/[staffId]/contents-read.ts:71",
      "from": "screen"
     },
     {
@@ -100279,27 +100279,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:189",
+     "at": "app/[school]/students/[studentId]/page.tsx:192",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:191",
+     "at": "app/[school]/students/[studentId]/page.tsx:194",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:203",
+     "at": "app/[school]/students/[studentId]/page.tsx:206",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:190",
+     "at": "app/[school]/students/[studentId]/page.tsx:193",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:205",
+     "at": "app/[school]/students/[studentId]/page.tsx:208",
      "from": "screen"
     },
     {
@@ -100627,6 +100627,16 @@
     {
      "action": "entered-in-error.enterAdmissionInError",
      "at": "app/[school]/students/[studentId]/EnteredInError.tsx:17",
+     "from": "screen"
+    },
+    {
+     "action": "family-confirm.askFamilyToCheck",
+     "at": "app/[school]/students/[studentId]/FamilyConfirmation.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "family-confirm.askFamilyToConfirm",
+     "at": "app/[school]/students/[studentId]/FamilyConfirmation.tsx:15",
      "from": "screen"
     },
     {
@@ -101709,9 +101719,20 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${actor.slug}/students/${c.id}",
+     "pattern": "/*/students/*",
+     "at": "app/[school]/students/Confirmations.tsx:65",
+     "from": "screen",
+     "targets": [
+      "/[school]/students/[studentId]",
+      "/[school]/students/admit"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students/admit",
      "pattern": "/*/students/admit",
-     "at": "app/[school]/students/page.tsx:160",
+     "at": "app/[school]/students/page.tsx:167",
      "from": "screen",
      "targets": [
       "/[school]/students/admit"
@@ -101720,7 +101741,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/students/page.tsx:94",
+     "at": "app/[school]/students/page.tsx:99",
      "from": "screen"
     },
     {
@@ -102202,12 +102223,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/page.tsx:115",
+     "at": "app/[school]/students/page.tsx:120",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/page.tsx:114",
+     "at": "app/[school]/students/page.tsx:119",
      "from": "screen"
     },
     {
@@ -102487,6 +102508,11 @@
     }
    ],
    "actions": [
+    {
+     "action": "family-confirm.askFamiliesToConfirm",
+     "at": "app/[school]/students/AskFamilies.tsx:12",
+     "from": "screen"
+    },
     {
      "action": "auth.signOut",
      "at": "app/[school]/layout.tsx:23",
@@ -104456,7 +104482,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${madeSheet.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:216",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:295",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104466,7 +104492,7 @@
      "kind": "push",
      "written": "/${school}/workspace/${made.value.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:131",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104476,7 +104502,7 @@
      "kind": "push",
      "written": "/${school}/workspace/${made.value.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:149",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:182",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104486,7 +104512,17 @@
      "kind": "push",
      "written": "/${school}/workspace/${made.value.documentId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:167",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:207",
+     "from": "screen",
+     "targets": [
+      "/[school]/workspace/[documentId]"
+     ]
+    },
+    {
+     "kind": "push",
+     "written": "/${school}/workspace/${made.value.documentId}",
+     "pattern": "/*/workspace/*",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:225",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -105357,32 +105393,37 @@
     },
     {
      "action": "documents.makeDeckFromUpload",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
+     "from": "screen"
+    },
+    {
+     "action": "documents.makeDocumentFromPdf",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.makeDocumentFromUpload",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.makeSheetFromUpload",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.MadeDeck",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
      "action": "documents.MadeSheet",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:29",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:32",
      "from": "screen"
     },
     {
@@ -105524,7 +105565,7 @@
     },
     {
      "route": "/api/documents/*/preview",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:84",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:94",
      "from": "screen"
     },
     {
@@ -111629,12 +111670,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -112027,12 +112068,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -112410,12 +112451,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -112784,12 +112825,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -113158,12 +113199,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -113532,12 +113573,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -113906,12 +113947,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -114280,12 +114321,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -114666,12 +114707,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -115034,12 +115075,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -115412,12 +115453,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -115786,12 +115827,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -116177,12 +116218,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {
@@ -116565,12 +116606,12 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:568",
+     "at": "app/parent/parent-api.ts:575",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:593",
+     "at": "app/parent/parent-api.ts:600",
      "from": "screen"
     },
     {

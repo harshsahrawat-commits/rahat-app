@@ -85,7 +85,7 @@ test("6. A parent's message and the teacher's reply: Pooja asks Tarun for anothe
   });
 });
 
-test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
+test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, she confirms them, and Omkar in the office reads all three", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]/students", "/[school]/students/[studentId]");
   const address = "14 Civil Lines, Jaipur 302006";
 
@@ -129,11 +129,24 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(details.getByRole("group", { name: "Admission number" }).getByRole("button")).toHaveCount(0);
   });
 
+  // The families-own-details plan, check 6 and reading 4: a family confirms the details are right, which blocks nothing
+  // until then, and the record keeps who confirmed and when.
+  const confirmed = /^Confirmed by Pooja Parent Test \(mother\), \d{1,2} [A-Z][a-z]+ \d{4}$/;
+  await step("Step 4: Pooja confirms Aarav's details, and Confirmation says she confirmed them today", async () => {
+    const confirmation = details.getByRole("group", { name: "Confirmation" });
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(confirmation.getByText(confirmed)).toBeVisible();
+    await expect(confirmation.getByRole("button")).toHaveCount(0);
+  });
+
   // Omkar (office; admits children) reads every child's personal details and family, and changes none of the family's
   // details: the database refuses the office and the admin (audit F-001 c, 5 December 2026; the families-own-details plan, P2b).
   const omkar = await cast.as("omkar");
-  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, and Pooja's two changes under Changes by the family", async () => {
+  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, Pooja's two changes under Changes by the family, and her confirmation", async () => {
     await omkar.goto(`${SCHOOL}/students`);
+    const waitingFor = omkar.getByRole("region", { name: "Confirmation" });
+    await expect(waitingFor.getByRole("button", { name: "Ask families" })).toBeVisible();
     const find = omkar.getByRole("search").filter({ has: omkar.getByRole("searchbox", { name: "Find child" }) });
     await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
     await find.getByRole("button", { name: "Find", exact: true }).click();
@@ -145,6 +158,7 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(changes.getByRole("listitem").filter({ hasText: `Address: ${address}` }).getByText(/^Updated by Pooja Parent Test \(mother\)/)).toBeVisible();
     await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" }).first()).toBeVisible();
     await expect(changes.getByRole("button")).toHaveCount(0);
+    await expect(omkar.getByRole("region", { name: "Confirmation" }).getByText(confirmed)).toBeVisible();
   });
 });
 

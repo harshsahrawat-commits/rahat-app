@@ -9,6 +9,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Confirmation } from "@/lib/parent/confirmation";
 import type { ChildDetails } from "@/lib/parent/details";
 
 const { changeChildDetail, contactEmailStep, fetchChildDetails } = vi.hoisted(() => ({ changeChildDetail: vi.fn(), contactEmailStep: vi.fn(), fetchChildDetails: vi.fn() }));
@@ -26,12 +27,14 @@ const details: ChildDetails = {
   changes: [],
 };
 
+const confirmation: Confirmation = { neededSince: "2026-04-01", confirmedAt: null, byName: null, byRelation: null, reason: null };
+
 let root: Root;
 let page: HTMLElement;
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  fetchChildDetails.mockResolvedValue({ ok: true, value: { today: "2026-12-22", signedIn: "u-pooja", details } });
+  fetchChildDetails.mockResolvedValue({ ok: true, value: { today: "2026-12-22", signedIn: "u-pooja", details, confirmation, checks: [] } });
   page = document.body.appendChild(document.createElement("div"));
   root = createRoot(page);
   await act(async () => {
@@ -103,5 +106,15 @@ describe("a family's change while it is being saved (#1592)", () => {
     await act(async () => answer({ ok: true, email: null }));
     await press(inRow("Aadhaar", "Change"));
     expect(row("Aadhaar").querySelector("form")).not.toBeNull();
+  });
+
+  it("Confirm waits too: Pooja cannot say Aarav's details are right while one of them is still being saved", async () => {
+    const answer = await saveAddress();
+    const confirm = () => buttons("Confirm")[0];
+    expect(waits(confirm())).toBe(true);
+    await press(confirm());
+    expect(page.querySelectorAll("form")).toHaveLength(1);
+    await answer({ ok: true });
+    expect(waits(confirm())).toBe(false);
   });
 });
