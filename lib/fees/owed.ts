@@ -51,3 +51,17 @@ export function owedMonths(lines: readonly FeeLine[]): OwedMonth[] {
     }))
     .filter((m) => m.lines.length > 0);
 }
+
+/**
+ * What a leaving child's family still owes, all months together, and which
+ * months: the sum of owedMonths(), so a month half paid counts only its
+ * unpaid half. What a family said it paid and waits for Accounts to confirm
+ * is still owed until Accounts confirms it, as on the child's fees page.
+ * The database already stops charging at the month of the last day
+ * (fee_months_of(), CBSE Bye-Laws 7.4), so nothing after it is counted.
+ */
+export function stillOwed(lines: readonly FeeLine[]): { amount: number; months: string[] } {
+  const months = owedMonths(lines);
+  const amount = months.reduce((sum, m) => paise(sum + m.lines.reduce((s, l) => paise(s + l.owed), 0)), 0);
+  return { amount, months: months.map((m) => m.month) };
+}

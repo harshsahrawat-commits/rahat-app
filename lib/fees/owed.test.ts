@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byMonth, owedMonths } from "./owed";
+import { byMonth, owedMonths, stillOwed } from "./owed";
 import type { FeeLine } from "./reads";
 
 /**
@@ -45,5 +45,29 @@ describe("The month table adds up each month", () => {
       ["2026-10", 8500, 3000],
       ["2026-11", 7000, 0],
     ]);
+  });
+});
+
+/**
+ * What Accounts sees on a leaving child's page: what the family still owes,
+ * all months together, to follow up during the notice period (Harsh,
+ * 2 December 2026, option a; audit F-021, item d55).
+ */
+describe("what a leaving child's family still owes", () => {
+  it("Kabir owes December's ₹7,000: ₹7,000 for December", () => {
+    expect(stillOwed([line("2026-11", "Tuition", 7000, 7000), line("2026-12", "Tuition", 7000, 0)])).toEqual({ amount: 7000, months: ["2026-12"] });
+  });
+
+  it("half of December paid and all of January owed comes to ₹10,500 for December and January", () => {
+    expect(stillOwed([line("2026-12", "Tuition", 7000, 3500), line("2027-01", "Tuition", 7000, 0)])).toEqual({ amount: 10500, months: ["2026-12", "2027-01"] });
+  });
+
+  it("a family that owes nothing owes ₹0 for no month", () => {
+    expect(stillOwed([line("2026-12", "Tuition", 7000, 7000)])).toEqual({ amount: 0, months: [] });
+    expect(stillOwed([])).toEqual({ amount: 0, months: [] });
+  });
+
+  it("paise add up to the paisa: ₹1,000.30 and ₹0.40 come to ₹1,000.70", () => {
+    expect(stillOwed([line("2026-12", "Tuition", 1500.5, 500.2), line("2026-12", "Transport", 0.4, 0)]).amount).toBe(1000.7);
   });
 });

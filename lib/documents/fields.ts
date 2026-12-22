@@ -121,6 +121,26 @@ export function fieldsIn(body: unknown): string[] {
   return [...new Set(chipsIn((body ?? {}) as Json, []))];
 }
 
+/** Every piece of plain text a body holds, in page order, joined by spaces. */
+function textIn(node: { type?: unknown; text?: unknown; content?: unknown }, out: string[]): string[] {
+  if (node.type === "text" && typeof node.text === "string") out.push(node.text);
+  if (Array.isArray(node.content)) for (const child of node.content) textIn(child as typeof node, out);
+  return out;
+}
+
+/**
+ * Whether a school's document asks about fees owed or paid, as the
+ * CBSE-shaped transfer certificate's "Month up to which the pupil has paid
+ * school dues" does; a fee concession alone is not asked about here. The
+ * page then says beside Make certificate never to write what the family
+ * still owes on it: the Madras High Court forbids fee arrears on a transfer
+ * certificate (W.A. 3075 of 2021, 19 July 2024; audit F-021, item d55).
+ */
+export function asksAboutDues(body: unknown): boolean {
+  const text = textIn((body ?? {}) as Json & { text?: unknown }, []).join(" ");
+  return /\bdues\b|\barrears?\b|\bfees?\s+(?:paid|due|owed|owing|pending|outstanding|balance)\b|\bpaid\s+(?:all\s+)?(?:the\s+)?(?:school\s+)?fees?\b/i.test(text);
+}
+
 /** Every key a body names that Rahat does not know, for a layout to be refused or marked. */
 export function unknownFields(body: unknown): string[] {
   return [...new Set(chipsIn((body ?? {}) as Json, []).filter((k) => !BY_KEY.has(k)))];

@@ -20,6 +20,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { sectionLabel } from "@/lib/school/labels";
 import { addTotals, totalsByChild, type ChildTotals } from "./totals";
 import type { SchoolMonth } from "./not-paid";
+import { stillOwed } from "./owed";
 
 /** Whether this person keeps fees at this school, as the database answers it. */
 export async function keepsFeesAt(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<boolean> {
@@ -295,6 +296,34 @@ export async function readChildFees(
     choices: (readData(choices) ?? []).map((c) => ({ id: c.id, headId: c.head_id, choice: c.choice, from: c.from_month, to: c.to_month })),
     concessions: (readData(concessions) ?? []).map((c) => ({ id: c.id, concessionId: c.concession_id, from: c.from_month, to: c.to_month })),
   };
+}
+
+/**
+ * What a leaving child's family still owes in the session of their last day,
+ * for whoever keeps fees (Accounts, the admin), who follows it up during the
+ * notice period (Harsh, 2 December 2026, option a; audit F-021, item d55).
+ * Null for anyone else, so nobody new learns what a family owes, and null
+ * when no session holds the day. Fees of an earlier session are not counted.
+ */
+export async function readLeaverOwed(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  studentId: string,
+  lastDay: string,
+): Promise<{ amount: number; months: string[] } | null> {
+  if (!(await keepsFeesAt(actor))) return null;
+  const session = readData(
+    await actor.supabase
+      .from("academic_sessions")
+      .select("id")
+      .eq("school_id", actor.schoolId)
+      .lte("starts_on", lastDay)
+      .gte("ends_on", lastDay)
+      .limit(1)
+      .maybeSingle(),
+  );
+  if (!session) return null;
+  const fees = await readChildFees(actor, session.id, studentId);
+  return fees ? stillOwed(fees.lines) : null;
 }
 
 // ─── A child's payments (docs/fees.md, parts 3 and 4) ───────────────────────

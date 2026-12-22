@@ -20,9 +20,16 @@
  * days the office can record ahead, and the family's reason. A last day told
  * with less notice than the school asks for says so; it is never refused.
  *
+ * Whoever keeps fees (Accounts, the admin) also sees what the family still
+ * owes once a last day is recorded or told, to follow it up during the
+ * notice period; and when the school's certificate asks about dues, a line
+ * beside Make certificate says never to write the family's arrears on it
+ * (audit F-021, item d55). Nothing here holds the certificate back.
+ *
  * The page leaves the part out when there is nothing here for the person.
  */
 
+import Link from "next/link";
 import { useState } from "react";
 import { createWorkspaceDocumentFromFormat } from "@/app/actions/documents";
 import { recordLeaving } from "@/app/actions/leaving";
@@ -39,6 +46,8 @@ import ChildLeavingPreview from "./ChildLeavingPreview";
 import { LEAVING_COPY as w } from "./copy";
 import { FAMILY_NOTICE_WORDS, recordLeavingPrefill } from "@/lib/leaving/family-notice";
 import { noticeShortWords } from "@/lib/leaving/notice";
+import { lateMonthsWords } from "@/lib/fees/not-paid";
+import { formatRupees } from "@/lib/pay/payslip";
 
 /** The family's open notice, as the page read it. */
 export type FamilyTold = { lastDay: string; reason: string; newSchool: string | null; toldByName: string; toldOn: string };
@@ -56,6 +65,7 @@ export default function Leaving({
   today,
   told = null,
   noticeDays = 0,
+  owed = null,
 }: {
   school: string;
   studentId: string;
@@ -72,6 +82,8 @@ export default function Leaving({
   told?: FamilyTold | null;
   /** The school's notice period for families, in days. */
   noticeDays?: number;
+  /** What the family still owes, for whoever keeps fees, once a last day is recorded or told (audit F-021, item d55); null for anyone else. */
+  owed?: { amount: number; months: string[] } | null;
 }) {
   const prefill = told ? recordLeavingPrefill(told, today) : null;
   const [asking, setAsking] = useState(false);
@@ -204,6 +216,15 @@ export default function Leaving({
         </>
       ) : null}
 
+      {owed ? (
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-3 text-[15px] leading-[1.5] text-text">
+          <span>{owed.amount > 0 ? w.fees.owed(formatRupees(owed.amount), lateMonthsWords(owed.months)) : w.fees.none}</span>
+          <Link href={`/${school}/fees/children/${studentId}`} className="text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
+            {w.fees.open}
+          </Link>
+        </p>
+      ) : null}
+
       {news ? (
         <p role="status" className="mt-3 text-[15px] text-text">
           {news}
@@ -240,6 +261,7 @@ export default function Leaving({
                   ) : null}
                 </div>
               ) : null}
+              {format?.asksDues ? <p className="max-w-[70ch] text-[15px] leading-[1.55] text-text">{w.tc.duesNote}</p> : null}
               {format?.needs.term && terms.length === 0 ? (
                 <p className="text-[15px] leading-[1.5] text-text">{w.tc.noTerms}</p>
               ) : (

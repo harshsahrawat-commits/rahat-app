@@ -50,6 +50,7 @@ import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
+import { readLeaverOwed } from "@/lib/fees/reads";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
 import TransferPackage, { type PackageSend } from "./TransferPackage";
@@ -316,6 +317,9 @@ export default async function StudentRecordPage({
   const comingSection = comingPlace?.sections?.class_levels
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
+  // What the family still owes, for whoever keeps fees, once a last day is recorded or told (audit F-021, item d55).
+  const leaverDay = takenBack ? null : (leaving?.leftOn ?? familyNotice?.last_day ?? null);
+  const leaverOwed = leaverDay ? await readLeaverOwed(actor, studentId, leaverDay) : null;
   const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.kinds.includes("certificate"));
   const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
   const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
@@ -674,6 +678,7 @@ export default async function StudentRecordPage({
                 : null
             }
             noticeDays={settings.familyNoticeDays}
+            owed={leaverOwed}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
             today={today}
           />
