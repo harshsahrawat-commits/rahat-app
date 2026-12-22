@@ -2,7 +2,7 @@
  * Reminders as the person sees them (the owner, 6 November 2026, answering
  * #622): when a member of staff says "remind", Rahat sets a reminder, and at
  * its time it shows on whatever Rahat page is open, or on the next one they
- * open, until they press Done or "In an hour". It shows in the bar across
+ * open, until they press Done or "In 1 hour". It shows in the bar across
  * the top of the page (components/app/ReminderBar.tsx), in "Waiting for you"
  * and in the bell. A reminder goes off once, or every day, week or month;
  * with no time named, at 8:00 am. It shows only from its own time, never
@@ -15,7 +15,7 @@
  * The rows are the person's own (rahat_reminders, migration
  * 20261106210000), read in ./read.ts; the routes under
  * app/api/rahat/reminders/ answer them shaped here, and carry out Done,
- * "In an hour" and Stop under the person's own sign-in.
+ * "In 1 hour" and Stop under the person's own sign-in.
  *
  * Pure, so the browser shares the words and the shape: no Supabase, no React.
  */
@@ -76,8 +76,8 @@ export const REMINDER_WORDS = {
   stoppedOn: (day: string) => `Stopped on ${day}.`,
   done: "Done",
   doneLabel: (what: string) => `Done: ${what}`,
-  later: "In an hour",
-  laterLabel: (what: string) => `Remind me again in an hour: ${what}`,
+  later: "In 1 hour",
+  laterLabel: (what: string) => `Remind me again in 1 hour: ${what}`,
   saving: "Saving…",
   stop: "Stop",
   stopLabel: (what: string) => `Stop: ${what}`,
@@ -91,12 +91,12 @@ export const REMINDER_WORDS = {
   itemDetail: (at: string) => `Your reminder, for ${at}`,
   /** Under the bar when more are due than it shows. */
   more: (n: number) => (n === 1 ? "1 more reminder" : `${n} more reminders`),
-  /** The refusals Done, "In an hour" and Stop can meet. */
+  /** The refusals Done, "In 1 hour" and Stop can meet. */
   notYours: "This reminder is not yours.",
   finished: "This reminder has already finished.",
 } as const;
 
-/** How long "In an hour" puts a reminder off. */
+/** How long "In 1 hour" puts a reminder off. */
 export const LATER_MS = 60 * 60_000;
 
 /** How much of a reminder's words a line shows. */

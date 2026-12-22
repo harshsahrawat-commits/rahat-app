@@ -16,7 +16,9 @@ export const SHEET_WORDS = {
   gridLabel: (title: string) => `${title}, a sheet`,
   /** The box left of the formula bar names the cell, or the cells selected. */
   cellBox: "Selected cells",
-  formulaBar: "What the cell holds: a value, or a formula starting with =",
+  /** The formula bar's name, heard by a screen reader, with what it takes as its description. */
+  formulaBar: "Cell contents",
+  formulaBarHint: "A value, or a formula starting with =",
   undo: "Undo",
   redo: "Redo",
   linesMenu: "Rows & columns",
