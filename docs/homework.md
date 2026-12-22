@@ -2,7 +2,7 @@
 purpose: Homework as built so far, which is its database part. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and the class's families read it. Once it is due the teacher can mark who did not do it. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, and what is still to come
 read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), or who sets or reads homework
 kind: living
-verified: 2026-12-26 at 5bc8373
+verified: 2026-12-26 at a0588361
 ---
 # Homework
 
@@ -47,7 +47,7 @@ The database holds every one of them (`20261223110000_homework.sql`).
 |---|---|
 | The child's confirmed family | What was set for the classes the child is in, never a neighbour class's. A child who joined on Wednesday sees what is due from then on, not what was due before; one who left keeps what was due up to the last day (`homework_for_child()`, through `parent_child_homework()`). |
 | The class's teachers, and its substitute today | Every piece of the class. |
-| The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), one child at a time and only a child whose marks they see: in a class drawn from 4-A and 4-B, 4-A's Class teacher reads nothing of a 4-B child (`child_homework()`). |
+| The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), one child at a time and only a child whose marks they see: in a class drawn from 4-A and 4-B, 4-A's Class teacher reads nothing of a 4-B child (`child_homework()`). Where the admin has taken "See marks once the teacher has published them" away from one of them for 4-B, a 4-B child's homework closes to them with the marks (migration `20261225130000`, #1672); a teacher of the class keeps reading what was set for it. |
 
 **A "Not done" mark** is read by that child's own family and by the staff who
 read the child's homework, never by another family. The teacher reads the

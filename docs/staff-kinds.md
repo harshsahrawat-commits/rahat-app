@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 896665f
+verified: 2026-12-26 at a0588361
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -109,7 +109,9 @@ a code by their kind, by an ability the admin gives them, by a responsibility, o
 the departments, by a place in a department that carries it: Finance `pay.manage`, Medical
 `health.manage`, Transport `transport.manage`, for the whole school, unless the admin unticks it
 for that person (`department_gives()`, `department_access_code()`; [departments](departments.md)). An ability
-taken away for the whole school still wins over all of them. The school's admin also holds,
+taken away for the whole school still wins over all of them, and one taken away for some
+Classes or a Section wins there, a teaching group's children included
+(`children_closed_to_me()`, migration `20261225130000`: #1570, #1672). The school's admin also holds,
 for the whole school, each code the database lists for the admin (`admin_holds()`, migration
 `20261124210000`): `pupils.admit` (#1025) and, since #1051, every other code a kind can carry,
 whatever the admin's kind says.
@@ -129,7 +131,7 @@ whatever the admin's kind says.
 | `health.see` | See children's health information | by reach: the Principal, Teacher and Counsellor kinds by default, and the school's admin for every child (`admin_holds()`). Added by migration `20261222040000` (b37, audit F-003): until then those kinds held `health.manage` only to read, and the admin could let a teacher read a Section's health only by giving her the medical room's tick. Who reads full health notes is as Harsh kept it on 16 Dec 2026 (draft card D-0029, awaiting his tap; he chose to keep the code): the teachers who teach a child, his Class teacher, the principal (an in-charge for her Classes), the counsellor, the medical room and the admin; every other member of staff sees only the "In an emergency" box (`child_emergency_card()`, Harsh, 14 Dec 2026). The child's page asks the same question as the database (`seesFullHealth()`, `lib/school/health-readers.ts`), and `supabase/rls.integration.test.ts` compares the two for each kind of person |
 | `health.manage` | See children's health information; records it only in Medical | Rahat's Medical kind, and anyone in Medical today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`); by reach. Decided by Harsh on 5 Dec 2026: a child's standing health facts (blood group, an allergy such as Aarav's asthma, a past injury) are entered by the parents and kept up to date by them and the medical room's teacher, nurse or doctor (audit F-002, F-003, F-025); staff may add dated notes, such as the nurse's "inhaler used at 10:40 on 3 December", and the Class teacher sees both (audit F-002); the admin sees a child's health but does not record it (audit F-003). Built (migration `20261221200000`): only the medical room writes it (Rahat's own Medical kind, or a place in Medical carrying its access, `schools_i_record_health()`); anyone else given this tick only reads, and since migration `20261222040000` the see-only `health.see` is the tick to give them. A school's own kind that held this tick before keeps it, and so keeps reading. Since migration `20261222130000` the family records the standing facts too (`family_change_health()`), every change of the family's or the medical room's is kept with who and when, and whoever holds `health.see` or `health.manage` for a child, but the admin, adds dated notes (`add_health_note()`), both on the child's page, in "Health" ("Change" for the medical room, "Add note" for the readers but the admin) |
 | `remarks.write` | Write remarks about children for their parent-teacher meetings | by reach: the children a teacher teaches or looks after, every child for a `school` kind; a subject remark names only a subject the writer teaches the child. The child's Class teacher shares her Section's remarks after the meeting, and only then do parents read them. In the catalogue since 30 October 2026 (migration `20261030130000`); the Principal, Teacher and Counsellor kinds hold it since migration `20261030150000`, which came after an app that knows the tick, so the app deployed before never met a tick it could not save. Written from Remarks in the side menu (for a Class teacher or a teacher with a group), Your Class and a child's page (`app/[school]/remarks`) |
-| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), the houses, clubs and teams a teacher is in charge of (migration `20261223095000`), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), and the school's admin for the whole school since #1051 (below), written on "Write notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`), and since D7 of the departments whoever leads all staff can also write to a department, and a department's head to their own (`docs/departments.md`) |
+| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), the houses, clubs and teams a teacher is in charge of (migration `20261223095000`), each of them only while no child in it is of a Class or a Section this was taken away from the teacher for (a teaching group since migration `20261225130000`, #1570), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), and the school's admin for the whole school since #1051 (below), written on "Write notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`), and since D7 of the departments whoever leads all staff can also write to a department, and a department's head to their own (`docs/departments.md`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210). The owner confirmed on 5 December 2026 that the pipeline for a school's onboarding week stays on hold, and that it is separate from the everyday upload that lets any member of staff put an image, a PDF, a Word or an Excel file into Rahat for it to read, which needs no tick ([documents.md](documents.md), "Uploads and reading files"; audit F-095); there is no Tasks queue of documents Rahat could not read until the pilot (audit F-171) |
 | `reports.issue` | Prepare and issue report cards | by reach: the Principal kind by default; whoever holds it for a child (or the school's admin) prepares and issues the child's report card from its Section's cards (the documents' core, pull request 11; `documents_may_issue_kind()`, migration `20261221230000`). Until that migration it covered every kind of document; each other kind now has its own tick, below |
 | `documents.issue_certificates`, `documents.issue_letters`, `documents.issue_circulars`, `documents.issue_forms`, `documents.issue_other` | Issue certificates, letters, the school's circulars, forms, and its other documents, one tick each | by reach: the Principal kind by default, and everyone who held `reports.issue` before migration `20261221230000`, by kind or by person, was given them the same way, so a school that changes nothing issues as before. Whoever holds a kind's tick for a child (or the school's admin) issues a Workspace document of that kind about the child and shows it to the family; holding it anywhere in the school is enough for a document about no child (`documents_may_issue_kind()`). Everyone else who may edit a Rahat document sends it to be issued, and it waits in Waiting for you of whoever may issue its kind for its child (`20261103140000`, `20261221230000`). Decided by Harsh on 5 Dec 2026: who issues each kind of document depends on the person's kind and responsibilities, and is asked of each school during its onboarding week: a report card needs only the Class teacher's approval, a transfer certificate is issued by the office or HR (audit F-123). Not built yet: the onboarding week's question |
@@ -259,12 +261,22 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   correct one, the teacher unpublishes, corrects and publishes again. Once published, the test
   is seen by the admin, the examination in-charge, the head of department or subject
   coordinator of its subject, and those who reach its Sections' children with
-  `marks.see_published` (a Class teacher for their own Section). Sharing with parents needs
+  `marks.see_published` (a Class teacher for their own Section). When the admin has taken one of
+  the two abilities away for a Section or a Class, only its children's marks close, and the rest
+  of a group drawn from several Sections stays open: with `marks.enter` taken away for 3-B a
+  teacher of a group of 3-A and 3-B enters and reads the marks of 3-A alone, and with
+  `marks.see_published` taken away the examination in-charge, a head of department or a
+  coordinator reads none of 3-B's published ones (migration `20261225130000`, #1672, settled 22
+  December 2026). A child who has left the school counts in the last Section they sat in. "No
+  mark yet" and the number Publish asks about leave such a child out, so neither says whether
+  they have a mark; another teacher of the group enters it, or the test goes out with a gap.
+  Sharing with parents needs
   publishing first (`share_needs_publish`), and unpublishing withdraws the share; a parent sees
   shared marks through `parent_child_results(child)`, with the class average and when a
   correction reached them (migration `20261030120000`, which also keeps every Publish,
-  Unpublish, Share and Un-share in `assessment_releases` and refuses a Publish while a child
-  has neither a mark nor "absent").
+  Unpublish, Share and Un-share in `assessment_releases`). Since migration `20261223045000` a
+  Publish goes ahead with gaps after a warning, and a test never published can be deleted
+  (Harsh, 22 December 2026, audit F-268).
 - **Health:** seen by the admin and whoever holds `health.see` or `health.manage` for the child
   (migration `20261222040000`); recorded only by the medical room's staff among the holders of `health.manage` (`schools_i_record_health()`, migration `20261221200000`), never
   the admin; never deleted. The parents record the standing facts too (the owner, 5 December

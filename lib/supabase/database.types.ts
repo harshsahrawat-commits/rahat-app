@@ -16530,6 +16530,8 @@ export type Database = {
           title: string | null
         }[]
       }
+      children_closed_to_me: { Args: { p_code: string }; Returns: string[] }
+      children_closed_to_me_among: { Args: { p_children: string[]; p_code: string }; Returns: string[] }
       children_i_admit: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_admit_among: { Args: { p_students: string[] }; Returns: string[] }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -19658,6 +19660,7 @@ export type Database = {
       sections_i_am_reminded_of: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_i_timetable: { Args: Record<PropertyKey, never>; Returns: string[] }
+      sections_closed_to_me: { Args: { p_code: string }; Returns: string[] }
       sections_in_scope: { Args: { p_code: string }; Returns: string[] }
       sections_in_scope_list: { Args: { p_code: string }; Returns: string[] }
       seed_default_departments: { Args: { s: string }; Returns: undefined }
@@ -20375,6 +20378,7 @@ export type Database = {
         }[]
       }
       test_blanks: { Args: { p_test: string }; Returns: number }
+      test_children_closed_to_me: { Args: { p_test: string }; Returns: string[] }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       transfer_cover_data: { Args: { p_school: string; p_student: string }; Returns: Json }
