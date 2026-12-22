@@ -371,9 +371,9 @@ Kalyan and "Zoo" begins Jubin.
 
 | She said | Meant | The tap |
 |---|---|---|
-| "Today Sat Wik sang", "Jig met sang", "Today Call Yan left early" | Satvik, Jigmet, Kalyan | both words go |
+| "Today Sat Wik sang", "Jig met sang", "Today Call Yan left early", "Jig met Dorje sang" (his own surname is nobody he met) | Satvik, Jigmet, Kalyan, Jigmet Dorje | both words go |
 | "We met Ali", "Har is absent", "Rosh sang", "On Sports Day Anand sang", "On 5th May Hesh joined" | Mitali, Haris, Roshan, Dayanand, Mahesh | her "met", "is", "sang", "Day" and "May" stay |
-| "Meet Ali tomorrow", "Hi Tish, well done", "We praised Roh it for his song", "Our call Yan is ill", "I taught Sid Art", "At the Zonal Meet Ali won" | Meetali or Ali, Hitesh, Rohit, Kalyan, Siddharth, Meetali | it may be either, so nothing is offered |
+| "Meet Ali tomorrow", "Hi Tish, well done", "We praised Roh it for his song", "Our call Yan is ill", "I taught Sid Art", "At the Zonal Meet Ali won", "I saw that zoo Naid Sharma sat" | Meetali or Ali, Hitesh, Rohit, Kalyan, Siddharth, Meetali, Junaid Sharma | it may be either, so nothing is offered |
 
 Each place the word stands in the box is worked out by itself, and one tap changes the places where the change is the
 same (`putName`): in "Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and

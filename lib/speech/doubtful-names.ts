@@ -289,6 +289,8 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
     // Of "as he ran" after the name, "as" is read with its "he".
     const last = n > at ? n : to;
     const next = follows(last) ? ts[last + 1]!.base : "";
+    // "Today Jig met Dorje sang" is Jigmet Dorje said in full: a child's own surname is nobody they met.
+    if (n > at && near && next !== "" && tokens(child).some((t) => t.base === next)) return sound(heard) === sound(run) ? "name" : "unsure";
     return everydayPiece({
       word: wordAt(n),
       capital: capitalised(ts[n]!.base),
@@ -313,6 +315,8 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   let best: (Place & { apart: number }) | null = null;
   // The nearest two or three words that may be the name in pieces and may not: nearer than the best, nothing is offered.
   let unsure = Infinity;
+  // The same in letters: a surname beside the word makes it look nearer than it is ("zoo Naid Sharma" for Junaid Sharma).
+  let unsureLetters = Infinity;
   // The word alone first, so that more words go only when they are nearer.
   for (let size = 1; size <= MAX_PIECES; size++) {
     for (let from = Math.max(0, at - size + 1); from <= at && from + size <= ts.length; from++) {
@@ -334,12 +338,13 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
         if (everyday && d > EVERYDAY_TOGETHER) {
           // "Sak Hi" is not near enough to Sakshi to go whole, and too near for "Sak" to go alone.
           if (letters(nameKey(heard), nameKey(written)) <= 2) unsure = Math.min(unsure, d);
-        } else if (pieces.includes("unsure")) unsure = d > CLOSE_TOGETHER ? unsure : Math.min(unsure, d);
-        else if (!best || d < best.apart) best = { heard, written, apart: d, from, to };
+        } else if (pieces.includes("unsure")) {
+          if (d <= CLOSE_TOGETHER) [unsure, unsureLetters] = [Math.min(unsure, d), Math.min(unsureLetters, letters(nameKey(heard), nameKey(written)))];
+        } else if (!best || d < best.apart) best = { heard, written, apart: d, from, to };
       }
     }
   }
-  if (!best || unsure < best.apart || best.heard === best.written) return null;
+  if (!best || unsure < best.apart || unsureLetters < letters(nameKey(best.heard), nameKey(best.written)) || best.heard === best.written) return null;
   // Another name word beside it that is not the child's own: half of this name, or somebody else's ("Raj Kumar" and "S
   // Kumar" when Kunal Verma was meant). A capital is enough, also at the start of a sentence, where only an everyday
   // word ("Watching Swavik", "Annual Day") is known to be no name.
