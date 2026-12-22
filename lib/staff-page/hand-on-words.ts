@@ -24,7 +24,7 @@ export const HAND_ON_WORDS = {
   back: "Back",
   pending: "Handing on…",
   done: (name: string, email: string) => `Handed on to ${name}, who now signs in with ${email}. The account is signed out on every device.`,
-  notTold: (who: string) => `Rahat could not email ${who} just now. It tries again every hour.`,
+  notTold: (who: string) => `Rahat could not email ${who} just now. It tries again every hour for 12 hours; tell them yourself if you can.`,
   refusals: {
     nameRequired: "Type the next person's name.",
     nameTooLong: "A name can be at most 80 characters.",

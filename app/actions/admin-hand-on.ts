@@ -24,8 +24,12 @@
  * Supermemory copies after. Each step is written in the ledger once done, and
  * Rahat's clock does, fifteen minutes later, any step not written
  * (lib/staff-page/hand-on-clock.ts), so a stop after the database leaves a
- * note late, never lost. The admin client, which writes those steps, is made
- * before anything changes, so a copy of Rahat without it refuses at once.
+ * note late. The clock tries a note every hour for 12 hours after the
+ * hand-over and then stops (admin_hand_ons_to_finish()), so a note that can
+ * never go does not leave every hour unfinished; the screen says so, and asks
+ * whoever handed it on to tell that person themselves. The admin client,
+ * which writes those steps, is made before anything changes, so a copy of
+ * Rahat without it refuses at once.
  */
 
 import { after } from "next/server";

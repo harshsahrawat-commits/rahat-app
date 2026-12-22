@@ -7,10 +7,11 @@
  * hand-over, while its sign-in is still that address), the address before to
  * tell, and the person before's diary copies to remove. Each is done as the
  * action does it (./hand-on-finish.ts), and written once done, so a note that
- * did not go is tried again next hour.
+ * did not go is tried again next hour, until 12 hours after the hand-over,
+ * when the database stops listing it; copies are listed until they are gone.
  *
  * Counts only, never a name, an address or an id. Nothing here throws: what
- * could not be done is counted and listed again next hour.
+ * could not be done is counted and listed again next hour, within those limits.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -30,7 +31,7 @@ export type HandOnClockCounts = {
   copiesRemoved: number;
   /** Left for a later hour: no email or Supermemory key on this copy of Rahat, copies Supermemory kept, or the time ran out. */
   waiting: number;
-  /** Notes that did not go; each is tried again next hour. */
+  /** Notes that did not go; each is tried again next hour, until 12 hours after its hand-over. */
   failed: number;
   /** The list could not be read. */
   listFailed: boolean;

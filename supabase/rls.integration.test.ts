@@ -56085,6 +56085,84 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await clock(await staffOf(ADM))).toEqual([]);
       });
     });
+
+    const settled = async (hand: number) => {
+      await client.query("set local role service_role");
+      const ended = one(await client.query<{ e: boolean }>("select admin_hand_on_settle($1) as e", [hand])).e;
+      await client.query("reset role");
+      return ended;
+    };
+    const signedIn = async () => one(await client.query<{ n: number }>("select count(*)::int as n from auth.sessions where user_id = $1", [ADM])).n;
+    it("a code Anita typed in the same second as Hand on, read just before it and written just after it, leaves only a session: it ends, and so does a session with its token", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        const first = await handOn(adm);
+        await as(null);
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        await client.query("insert into auth.refresh_tokens (user_id) values ($1::text)", [ADM]);
+        expect(await settled(first.hand_over)).toBe(true);
+        expect(await signedIn()).toBe(0);
+      });
+    });
+    it("handed from Anita to Kavita and on to Ravi, Rahat's clock tells Kavita's address the account left her", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        await handOn(adm);
+        const toRavi = await handOn(adm, "Ravi Menon", "ravi.menon@example.test");
+        await as(null);
+        await client.query("set local role service_role");
+        const rows = (await client.query("select previous_email, tell_before from admin_hand_ons_to_finish('-1 minute'::interval) where hand_over = $1", [toRavi.hand_over])).rows;
+        await client.query("reset role");
+        expect(rows).toEqual([{ previous_email: KAVITA, tell_before: true }]);
+      });
+    });
+    it("a sign-in of Anita's that waited for the hand-over and is still being written when Rahat's server settles the account is waited for, and ends", async () => {
+      // Committed for real, on two connections, then removed: inTx cannot show one sign-in waiting for
+      // another. An admin account made for this test stands in for Anita's, so the school's own admin
+      // account, which later tests read, is left as it was.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const anita = randomUUID();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      try {
+        await addStaff(anita, S1, "admin", `anita-race-${anita.slice(0, 8)}`);
+        const adm = await staffOf(anita);
+        await client.query("begin");
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: P1, role: "authenticated" })]);
+        const first = await handOn(adm);
+        // Supabase read her code before the hand-over; its write waits for the hand-over to finish.
+        await other.query("begin");
+        const hers = other.query("update auth.users set recovery_token = '', updated_at = now() where id = $1", [anita]);
+        await client.query("select pg_sleep(0.2)");
+        await client.query("commit");
+        await hers;
+        await other.query("insert into auth.sessions (user_id) values ($1)", [anita]);
+        const saved = other.query("select pg_sleep(0.6)").then(() => other.query("commit"));
+        await client.query("begin");
+        const ended = await settled(first.hand_over);
+        await client.query("commit");
+        await saved;
+        expect(ended).toBe(true);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from auth.sessions where user_id = $1", [anita])).n).toBe(0);
+      } finally {
+        await other.query("rollback").catch(() => undefined);
+        await client.query("rollback").catch(() => undefined);
+        await client.query("reset role");
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from events where id > $1", [lastEvent]);
+        await client.query("commit");
+        await client.query("delete from auth.sessions where user_id = $1", [anita]);
+        await client.query("delete from auth.refresh_tokens where user_id = $1", [anita]);
+        await client.query("delete from staff where user_id = $1", [anita]);
+        await client.query("delete from auth.users where id = $1", [anita]);
+        await other.end();
+      }
+    });
   });
 
   describe("function privileges — nothing full-power is open to everyone", () => {
