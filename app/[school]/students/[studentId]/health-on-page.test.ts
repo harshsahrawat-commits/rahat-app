@@ -32,4 +32,12 @@ describe("Health on a child's page", () => {
     );
     expect(healthPart).toMatch(/records=\{recordsHealth\}/);
   });
+
+  it("The answers reach the Health part in the order they are read: the medical room's, then the note's", () => {
+    // Promise.all hands back its answers in order, so the two reads must stay
+    // in the order the names take them, or Change and Add note swap.
+    expect(page).toMatch(
+      /const \[health, healthNotes, recordsHealth, mayNoteHealth\] = sees\.health\s*\?\s*await Promise\.all\(\[[\s\S]*?\.from\("student_health"\)[\s\S]*?\.from\("student_health_notes"\)[\s\S]*?supabase\.rpc\("schools_i_record_health"\)[^\n]*\n\s*:\s*Promise\.resolve\(false\),\s*supabase\.rpc\("staff_may_add_health_note"[^\n]*,\s*\]\)/,
+    );
+  });
 });
