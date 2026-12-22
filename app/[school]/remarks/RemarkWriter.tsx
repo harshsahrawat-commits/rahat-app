@@ -23,7 +23,15 @@
  * Save and Delete ask Rahat which of her remarks are still open before
  * leading on (openRemarksAbout), so a share from another computer in the
  * meantime is caught; when that takes words out of their box she stays on the
- * child's page to see them, in a fresh box after a new remark.
+ * child's page to see them, in a fresh box after a new remark. Back to the
+ * list is a move inside the page too while her words still wait about any
+ * child, so saving a remark about Diya never lets go of her words about
+ * Aarav (#1637).
+ *
+ * A new remark's save key waits with its words (draft.ts, keptKey), so a Save
+ * whose answer was lost, sent again from the words the box brought back,
+ * finds the remark already written instead of writing it twice; changed words
+ * go to that remark's box, to be saved there with Change (#1638).
  *
  * A remark never says where a child stands in the class (#96): Save names the
  * words to reword before anything is sent, and the server checks again.
@@ -47,7 +55,25 @@ import { findRankPhrase } from "@/lib/remarks/place-in-class";
 import { REMARK_MAX, REMARKS_COPY } from "./copy";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
-import { afterSave, boxHref, clearLetGo, forgetClosed, keepDraft, letGoWords, readDraft, remarkDrafts, remarkLetGo, setAsideForDelete, stillOpenAfter, type DraftBox, type StillOpen } from "./draft";
+import {
+  afterSave,
+  boxHref,
+  carryToSaved,
+  clearLetGo,
+  draftNote,
+  forgetClosed,
+  keepDraft,
+  keptKey,
+  letGoWords,
+  readDraft,
+  remarkDrafts,
+  remarkLetGo,
+  setAsideForDelete,
+  stillOpenAfter,
+  wordsWaiting,
+  type DraftBox,
+  type StillOpen,
+} from "./draft";
 
 const COPY = REMARKS_COPY.writer;
 
@@ -77,15 +103,15 @@ type Props = {
 export default function RemarkWriter({ slug, staffId, studentId, subjectId, label, remark, back, voice, names, known, open, asksNames = false }: Props) {
   const id = useId();
   const router = useRouter();
-  // The screen's own key for a new remark, so a repeated Save writes one; a fresh one once it is saved and the box starts again.
-  const [key, setKey] = useState(() => crypto.randomUUID());
   const remarkId = remark?.id ?? null;
   const saved = remark?.body ?? "";
   // The page keys this box by subject and remark, so these stay as they are for its life.
   const [box] = useState<DraftBox>(() => ({ staffId, studentId, subjectId, remarkId }));
+  // The screen's own key for a new remark, so a repeated Save writes one: the key kept with words the box brings back (#1638), else a fresh one; a fresh one once it is saved and the box starts again.
+  const [key, setKey] = useState(() => keptKey(remarkDrafts(), box) ?? crypto.randomUUID());
   const [start] = useState(() => {
     const waiting = readDraft(remarkDrafts(), box, saved);
-    return { body: waiting ?? saved, restored: waiting !== null };
+    return { body: waiting ?? saved, restored: waiting !== null, note: waiting !== null ? draftNote(remarkDrafts(), box) : null };
   });
   const [body, setBody] = useState(start.body);
   // When the page that opened this box was drawn: her words here were seen open then.
@@ -104,7 +130,7 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     forgetClosed(remarkDrafts(), staffId, studentId, open, remarkLetGo());
     setLetGo(letGoWords(remarkLetGo(), staffId, studentId));
   }, [staffId, studentId, open]);
-  useEffect(() => keepDraft(remarkDrafts(), box, body, saved, seen), [box, body, saved, seen]);
+  useEffect(() => keepDraft(remarkDrafts(), box, body, saved, seen, box.remarkId === null ? key : undefined), [box, body, saved, seen, key]);
 
   /** The words she is being shown as she presses Save or Delete: anything else Rahat's answer takes out of a box she has yet to see. */
   function shown(): string[] {
@@ -121,6 +147,14 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     const next = afterSave(remarkDrafts(), letGoStore, box, told, open);
     setLetGo(letGoWords(letGoStore, staffId, studentId));
     if (next.to === "list") {
+      if (wordsWaiting(remarkDrafts(), staffId)) {
+        // Her words about another child still wait in the page's memory, which a full page load would empty (#1637).
+        // What she was shown about this child she has seen, and leaving its page puts it away, as a full load would.
+        clearLetGo(letGoStore, staffId, studentId);
+        setLetGo([]);
+        startTransition(() => router.push(back));
+        return;
+      }
       window.location.assign(back);
       return;
     }
@@ -156,6 +190,13 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     const told = shown();
     startTransition(async () => {
       const result = await saveRemark(slug, { key, studentId, subjectId, remarkId, body });
+      if (!result.ok && "savedAs" in result) {
+        // The remark was written by a Save whose answer was lost, without these words: they go to its box, to be saved there with Change (#1638).
+        setAnswered(true);
+        const target = carryToSaved(remarkDrafts(), box, result.savedAs, body);
+        startTransition(() => router.push(boxHref(slug, target, back)));
+        return;
+      }
       if (!result.ok) {
         setError(result.error);
         return;
@@ -234,7 +275,7 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
         className="min-h-[18rem] resize-y text-[18px]"
       />
       <p className="-mt-2 text-[15px] text-muted tabular-nums">{COPY.characters(body.length)}</p>
-      {start.restored && body !== saved ? <p className="text-[15px] leading-[1.5] text-text">{COPY.restored}</p> : null}
+      {start.restored && body !== saved ? <p className="text-[15px] leading-[1.5] text-text">{start.note === "savedBefore" ? COPY.savedBefore : COPY.restored}</p> : null}
       {savedHere && body === "" ? (
         <p role="status" className="text-[15px] leading-[1.5] text-text">
           {COPY.savedHere}

@@ -32,6 +32,15 @@
  * see them. Each waiting word keeps when it was last seen in an open box
  * (seen), and a page drawn before that, which the browser's Back button can
  * show, never lets it go.
+ *
+ * While any of her words still wait, about any child, Save and Delete go back
+ * to the list by a move inside the page, which keeps this memory; a full page
+ * load would empty it for every child (wordsWaiting, #1637). And the save key
+ * of a new remark waits with its words (keptKey), so a Save whose answer was
+ * lost on the way back, saved again from the words the box brought back,
+ * finds the remark already written instead of writing it twice; if she
+ * changed the words in between, they go to that remark's box, to be saved
+ * there with Change (carryToSaved, #1638).
  */
 
 export type DraftBox = {
@@ -44,8 +53,15 @@ export type DraftBox = {
   remarkId: string | null;
 };
 
-/** seen: when the newest page that showed this box open was drawn (the server's clock, in milliseconds). */
-export type Drafts = Map<string, { box: DraftBox; words: string; seen: number }>;
+/**
+ * seen: when the newest page that showed this box open was drawn (the server's
+ * clock, in milliseconds). key: a new remark's save key, kept with its words
+ * (#1638). note: why the words are in this box, said once when it opens.
+ */
+export type Drafts = Map<string, { box: DraftBox; words: string; seen: number; key?: string; note?: DraftNote }>;
+
+/** The words came from a new remark's box whose remark Rahat had already saved without them (#1638). */
+export type DraftNote = "savedBefore";
 
 /** Words that had to leave their box, kept to be shown to her until she presses Done or leaves the child's page (#1647). */
 export type LetGo = Map<string, { box: DraftBox; words: string }>;
@@ -80,11 +96,59 @@ export function readDraft(drafts: Drafts | null, box: DraftBox, saved: string): 
  * drawn; the newest is kept, so a page the browser's Back button shows does
  * not make the words look older than they are (#1647).
  */
-export function keepDraft(drafts: Drafts | null, box: DraftBox, words: string, saved: string, seen = 0): void {
+export function keepDraft(drafts: Drafts | null, box: DraftBox, words: string, saved: string, seen = 0, saveKey?: string): void {
   if (!drafts) return;
   const key = draftKey(box);
-  if (words === saved || words.trim() === "") drafts.delete(key);
-  else drafts.set(key, { box, words, seen: Math.max(seen, drafts.get(key)?.seen ?? 0) });
+  const before = drafts.get(key);
+  if (words === saved || words.trim() === "") {
+    drafts.delete(key);
+    return;
+  }
+  const kept = saveKey ?? before?.key;
+  drafts.set(key, { box, words, seen: Math.max(seen, before?.seen ?? 0), ...(kept === undefined ? {} : { key: kept }) });
+}
+
+/**
+ * The save key kept with a new remark's waiting words, for the box that
+ * brings them back: Save then sends the key the lost Save sent, and Rahat
+ * answers with the remark already written rather than writing it twice
+ * (#1638). Null when no words wait there.
+ */
+export function keptKey(drafts: Drafts | null, box: DraftBox): string | null {
+  return drafts?.get(draftKey(box))?.key ?? null;
+}
+
+/** Why the words waiting in this box are there, said once when it opens; null for words she simply left there. */
+export function draftNote(drafts: Drafts | null, box: DraftBox): DraftNote | null {
+  return drafts?.get(draftKey(box))?.note ?? null;
+}
+
+/**
+ * Save on a new remark whose key Rahat already knows, with words changed since
+ * that remark was written (#1638): Rahat keeps the remark as written and drops
+ * the new words. They leave the new box, its key with them, and wait in the
+ * box of the remark already saved, to be saved there with Change. Answers that
+ * box.
+ */
+export function carryToSaved(drafts: Drafts | null, from: DraftBox, remarkId: string, words: string): DraftBox {
+  const to: DraftBox = { ...from, remarkId };
+  if (!drafts) return to;
+  const seen = drafts.get(draftKey(from))?.seen ?? 0;
+  drafts.delete(draftKey(from));
+  drafts.set(draftKey(to), { box: to, words, seen, note: "savedBefore" });
+  return to;
+}
+
+/**
+ * Whether any of this teacher's words still wait, about any child: Save and
+ * Delete then go back to the list by a move inside the page, which keeps
+ * them, as a full page load would not (#1637). Another teacher's words, left
+ * in the same tab, never hold her to it.
+ */
+export function wordsWaiting(drafts: Drafts | null, staffId: string): boolean {
+  if (!drafts) return false;
+  for (const { box } of drafts.values()) if (box.staffId === staffId) return true;
+  return false;
 }
 
 /** After a save or a delete of this box's remark: those words are no longer waiting. */

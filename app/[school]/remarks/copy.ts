@@ -129,6 +129,8 @@ export const REMARKS_COPY = {
     letGo: "These words weren't saved before their remark was shared or stopped being yours to change, so they are not in it. Copy them if you still need them.",
     /** Puts those words away once she has them. */
     letGoDone: "Done",
+    /** Under the box of a remark Rahat had already saved when her changed words reach it, in place of restored (#1638). */
+    savedBefore: "This remark was saved before your last changes reached Rahat. Your changes are in the box: Save to keep them.",
     /** Under the box when she saved a new remark and stayed to see such words. */
     savedHere: "Your remark is saved. It's under Not shared yet.",
     save: "Save",
@@ -210,5 +212,7 @@ export const REMARKS_COPY = {
     notClassTeacher: "Only the Class teacher of this class shares its remarks.",
     cardTerm: "This term isn't one of the current session's. Reload the page.",
     couldntSave: "Couldn't save just now. Try again.",
+    /** A Save sent again with changed words, after the first one's answer was lost: Rahat had saved the first words (#1638). */
+    savedBefore: "This remark was already saved, without your last changes. Open it with Change to add them.",
   },
 } as const;

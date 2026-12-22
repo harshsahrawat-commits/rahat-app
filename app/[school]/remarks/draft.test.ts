@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { afterSave, boxHref, clearLetGo, dropDraft, forgetClosed, hasDraft, keepDraft, letGoWords, readDraft, setAsideForDelete, stillOpenAfter, waitingBox, writerKey, type DraftBox, type Drafts, type LetGo } from "./draft";
+import {
+  afterSave,
+  boxHref,
+  carryToSaved,
+  clearLetGo,
+  draftNote,
+  dropDraft,
+  forgetClosed,
+  hasDraft,
+  keepDraft,
+  keptKey,
+  letGoWords,
+  readDraft,
+  setAsideForDelete,
+  stillOpenAfter,
+  waitingBox,
+  wordsWaiting,
+  writerKey,
+  type DraftBox,
+  type Drafts,
+  type LetGo,
+} from "./draft";
 
 /**
  * Words Mrs Sharma (teacher; Class teacher of 3-A, and Aarav's English
@@ -258,5 +279,72 @@ describe("Mrs Sharma's remark after Save or Delete has answered", () => {
     ).resolves.toBeNull();
     await expect(stillOpenAfter(async () => ({ ok: false as const }))).resolves.toBeNull();
     await expect(stillOpenAfter(async () => ({ ok: true as const, open: ["remark-new"], at: AFTER_MEETING }))).resolves.toEqual({ remarks: ["remark-new"], at: AFTER_MEETING });
+  });
+});
+
+/** Issue #1637: saving a remark about one child went back to the list by a full page load, which emptied the words waiting about another. */
+describe("Mrs Sharma's unsaved words about Aarav while she writes about Diya (#1637)", () => {
+  const diyaEnglish: DraftBox = { ...newEnglish, studentId: DIYA };
+
+  it("she leaves four unsaved lines about Aarav and saves a remark about Diya: Save goes back to the list inside the page, so the lines are still there when she opens Aarav again", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING);
+    keepDraft(drafts, diyaEnglish, "Diya leads her group well.", "", BEFORE_MEETING);
+    expect(afterSave(drafts, letGo, diyaEnglish, [], { remarks: ["remark-diya"], at: AFTER_MEETING })).toEqual({ to: "list" });
+    expect(wordsWaiting(drafts, SHARMA)).toBe(true);
+    expect(readDraft(drafts, newEnglish, "")).toBe(FOUR_LINES);
+  });
+
+  it("with none of her words waiting about any child, Save goes back to the list by a full page load as before; Mrs Rao's words left in the same tab never hold her to it", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    keepDraft(drafts, { ...newEnglish, staffId: RAO }, FOUR_LINES, "", BEFORE_MEETING);
+    keepDraft(drafts, diyaEnglish, "Diya leads her group well.", "", BEFORE_MEETING);
+    expect(afterSave(drafts, letGo, diyaEnglish, [], { remarks: ["remark-diya"], at: AFTER_MEETING })).toEqual({ to: "list" });
+    expect(wordsWaiting(drafts, SHARMA)).toBe(false);
+    expect(wordsWaiting(drafts, RAO)).toBe(true);
+    expect(wordsWaiting(null, SHARMA)).toBe(false);
+  });
+});
+
+/** Issue #1638: the box brought her words back after a Save whose answer was lost, with a new save key, so saving again wrote the remark twice. */
+describe("Mrs Sharma saves again after the answer to her Save was lost (#1638)", () => {
+  it("the key of her new remark about Aarav's English waits with its words, so the box that brings them back sends the key the lost Save sent", () => {
+    const drafts: Drafts = new Map();
+    keepDraft(drafts, newEnglish, "Aarav reads aloud", "", BEFORE_MEETING, "key-1");
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
+    expect(keptKey(drafts, newEnglish)).toBe("key-1");
+    expect(readDraft(drafts, newEnglish, "")).toBe(FOUR_LINES);
+    // A later keep that names no key, as the box of a remark being changed does, leaves it as it was.
+    keepDraft(drafts, newEnglish, `${FOUR_LINES}\nShe reads with him at home.`, "", AFTER_MEETING);
+    expect(keptKey(drafts, newEnglish)).toBe("key-1");
+  });
+
+  it("the key goes with the words: once they are saved, or the box is left blank, the next new remark gets a key of its own", () => {
+    const drafts: Drafts = new Map();
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
+    dropDraft(drafts, newEnglish);
+    expect(keptKey(drafts, newEnglish)).toBeNull();
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-2");
+    keepDraft(drafts, newEnglish, "", "", BEFORE_MEETING, "key-2");
+    expect(keptKey(drafts, newEnglish)).toBeNull();
+    // Diya's box, and Mrs Rao's for Aarav, never get it.
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-3");
+    expect(keptKey(drafts, { ...newEnglish, studentId: DIYA })).toBeNull();
+    expect(keptKey(drafts, { ...newEnglish, staffId: RAO })).toBeNull();
+  });
+
+  it("Rahat had saved her first words as the remark of 17 December, and she changed them since: the changed words leave the new box, with its key, and wait in that remark's box, which says why", () => {
+    const drafts: Drafts = new Map();
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
+    const seventeenth = carryToSaved(drafts, newEnglish, "remark-17-dec", FOUR_LINES);
+    expect(seventeenth).toEqual({ staffId: SHARMA, studentId: AARAV, subjectId: ENGLISH, remarkId: "remark-17-dec" });
+    expect(hasDraft(drafts, newEnglish)).toBe(false);
+    expect(keptKey(drafts, newEnglish)).toBeNull();
+    expect(readDraft(drafts, seventeenth, "Aarav reads aloud")).toBe(FOUR_LINES);
+    expect(draftNote(drafts, seventeenth)).toBe("savedBefore");
+    expect(draftNote(drafts, tenDecember)).toBeNull();
+    expect(boxHref("sunrise", seventeenth, "/sunrise/remarks")).toBe(`/sunrise/remarks/children/${AARAV}?subject=${ENGLISH}&remark=remark-17-dec&back=%2Fsunrise%2Fremarks`);
   });
 });

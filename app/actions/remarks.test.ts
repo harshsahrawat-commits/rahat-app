@@ -58,6 +58,36 @@ describe("saveRemark", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
+  // Issue #1638: the box sends again the key of a Save whose answer was lost, and write_remark() answers the remark already written.
+  it("a Save sent again with the key of a remark already written, with the same words, saves nothing twice and answers saved", async () => {
+    const supabase = setup({ "rpc.write_remark": { data: REMARK }, "remarks.select": { data: { body: "Reads aloud with confidence; practise joined writing at home." } } });
+    expect(await saveRemark("sunrise", fresh)).toEqual({ ok: true });
+    const filters = supabase.callsFor("remarks").map((c) => [c.method, ...c.args]);
+    expect(filters).toContainEqual(["select", "body"]);
+    expect(filters).toContainEqual(["eq", "school_id", SCHOOL]);
+    expect(filters).toContainEqual(["eq", "id", REMARK]);
+  });
+
+  it("a Save sent again with that key but changed words says the remark was already saved without them and names it, so the box opens it with Change", async () => {
+    setup({ "rpc.write_remark": { data: REMARK }, "remarks.select": { data: { body: "Reads aloud with confidence." } } });
+    expect(await saveRemark("sunrise", fresh)).toEqual({
+      ok: false,
+      error: "This remark was already saved, without your last changes. Open it with Change to add them.",
+      savedAs: REMARK,
+    });
+  });
+
+  it("when the saved words can't be read back, asks her to save again rather than say her words were saved", async () => {
+    setup({ "rpc.write_remark": { data: REMARK }, "remarks.select": { error: { code: "XX000", message: "down" } } });
+    expect(await saveRemark("sunrise", fresh)).toEqual({ ok: false, error: "Couldn't save just now. Try again." });
+  });
+
+  it("changing an open remark reads nothing back", async () => {
+    const supabase = setup();
+    expect(await saveRemark("sunrise", { ...fresh, remarkId: REMARK })).toEqual({ ok: true });
+    expect(supabase.callsFor("remarks")).toHaveLength(0);
+  });
+
   it("sends no subject for a remark about the child as a whole", async () => {
     const supabase = setup({ "rpc.write_remark": { data: REMARK } });
     expect(await saveRemark("sunrise", { ...fresh, subjectId: null })).toEqual({ ok: true });

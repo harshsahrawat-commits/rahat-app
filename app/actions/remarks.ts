@@ -31,6 +31,13 @@ const words = REMARKS_COPY.refusals;
 
 export type RemarkResult = { ok: true } | { ok: false; error: string };
 
+/**
+ * savedAs: a Save sent again with the key of a remark already written, with
+ * changed words (#1638). Rahat kept the remark as it was written; the box
+ * takes the new words to it, to be saved there with Change.
+ */
+export type SaveRemarkResult = RemarkResult | { ok: false; error: string; savedAs: string };
+
 /** The person, in the school of the address, or why not. */
 async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok: false; error: string }> {
   const result = await staffForAction(slug);
@@ -83,8 +90,15 @@ export type RemarkInput = {
   body: string;
 };
 
-/** Writes a new remark, or changes the writer's own open one. */
-export async function saveRemark(slug: string, input: RemarkInput): Promise<RemarkResult> {
+/**
+ * Writes a new remark, or changes the writer's own open one. A new remark's
+ * key may be one Rahat already knows: the box sends again the key of a Save
+ * whose answer was lost on the way back (#1638), and write_remark() then
+ * answers the remark it wrote that time without saving anything. So the
+ * words it holds are read back: the same words are saved; others are not,
+ * and the answer names the remark (savedAs) so the box takes them to it.
+ */
+export async function saveRemark(slug: string, input: RemarkInput): Promise<SaveRemarkResult> {
   const g = await gate(slug);
   if (!g.ok) return g;
   const { supabase, schoolId } = g.actor;
@@ -93,20 +107,32 @@ export async function saveRemark(slug: string, input: RemarkInput): Promise<Rema
   const body = checkBody(input.body);
   if (!body.ok) return body;
 
-  const { error } =
-    input.remarkId !== null
-      ? await supabase.rpc("change_remark", { p_remark: input.remarkId, p_body: body.value })
-      : await supabase.rpc("write_remark", {
-          s: schoolId,
-          p_key: input.key,
-          p_student: input.studentId,
-          // The generated types call every argument a string; the function
-          // takes null for a remark about the child as a whole.
-          p_subject: input.subjectId as string,
-          p_body: body.value,
-        });
-  if (error) return refusal(error, input.remarkId !== null ? "change_remark" : "write_remark");
+  if (input.remarkId !== null) {
+    const { error } = await supabase.rpc("change_remark", { p_remark: input.remarkId, p_body: body.value });
+    if (error) return refusal(error, "change_remark");
+    revalidatePath("/[school]", "layout");
+    return { ok: true };
+  }
+
+  const { data: written, error } = await supabase.rpc("write_remark", {
+    s: schoolId,
+    p_key: input.key,
+    p_student: input.studentId,
+    // The generated types call every argument a string; the function
+    // takes null for a remark about the child as a whole.
+    p_subject: input.subjectId as string,
+    p_body: body.value,
+  });
+  if (error) return refusal(error, "write_remark");
   revalidatePath("/[school]", "layout");
+  if (typeof written !== "string") return { ok: true };
+  const { data: kept, error: readError } = await supabase.from("remarks").select("body").eq("school_id", schoolId).eq("id", written).maybeSingle();
+  if (readError) {
+    // Saving again is safe: the same key finds the same remark, and its words are read again.
+    console.error("[remarks] reading back a written remark failed:", readError);
+    return { ok: false, error: words.couldntSave };
+  }
+  if (kept && kept.body !== body.value) return { ok: false, error: words.savedBefore, savedAs: written };
   return { ok: true };
 }
 

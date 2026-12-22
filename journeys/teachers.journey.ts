@@ -501,6 +501,8 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
   const edit = "Aarav now checks his working and puts it right himself.";
   const laterEdit = "Aarav explains each step aloud, clearly and calmly.";
   const later = "Aarav is ready for carrying in two-digit sums.";
+  const waitingAboutAarav = "Aarav helps his partner when she gets stuck.";
+  const aboutDiya = "Diya draws neat diagrams for her word problems.";
   // What Rahat says over unsaved words their remark no longer takes (#1647).
   const notKept = /so they are not in it\. Copy them if you still need them\./;
 
@@ -595,6 +597,24 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
     expect(texts.findIndex((t) => t.includes(first))).toBeLessThan(texts.findIndex((t) => t.includes(second)));
     await expect(remarks).not.toContainText(unsaved);
     await expect(remarks).not.toContainText(edit);
+  });
+
+  // Issue #1637: Save on Diya's page went back to the list by a full page load, which let go of his unsaved words about Aarav.
+  await step("Step 9: Tarun leaves unsaved words about Aarav, writes and saves a remark about Diya, and his words about Aarav are still there when he opens Aarav again", async () => {
+    const box = tarun.getByLabel("Your Mathematics remark about Aarav");
+    const diyaRow = () => tarun.getByRole("row").filter({ hasText: "Diya Test" });
+    await expect(box).toHaveValue("");
+    await box.fill(waitingAboutAarav);
+    await tarun.getByRole("main").getByRole("link", { name: "List", exact: true }).click();
+    await diyaRow().getByRole("link", { name: /^(Write|Add): Diya Test$/ }).click();
+    await tarun.getByLabel("Your Mathematics remark about Diya").fill(aboutDiya);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await expect(diyaRow()).toContainText(/\d+ written/);
+    await aaravRow().getByRole("link", { name: "Add: Aarav Test" }).click();
+    await expect(box).toHaveValue(waitingAboutAarav);
+    await expect(tarun.getByText("Your unsaved words are back in the box. Save to keep them.")).toBeVisible();
+    // Emptied again, so the new box the next step opens starts empty.
+    await box.fill("");
   });
 
   // Issue #1647: Save had kept no note of a change whose remark was shared from another computer meanwhile.
