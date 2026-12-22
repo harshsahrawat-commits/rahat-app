@@ -16394,6 +16394,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await reaches("pupils.family", s.stuPriA)).toBe(true);
       }));
 
+    it("between two places, a place that has not begun yet is not the last Section the child sat in", () =>
+      inTx(async (as) => {
+        await counsellor();
+        await ability(COUNSELLOR, "pupils.details", false, { section: s.secPriA });
+        const was = one(
+          await client.query<{ admission_id: string; session_id: string }>(
+            `update enrollments set valid_to = ${TODAY} - 1, status = 'section_changed' where student_id = $1 and valid_to is null returning admission_id, session_id`,
+            [s.stuPriA],
+          ),
+        );
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, ${TODAY} + 8)`,
+          [S1, s.stuPriA, was.admission_id, s.secPriB, was.session_id],
+        );
+        await as(COUNSELLOR);
+        expect(await reaches("pupils.details", s.stuPriA)).toBe(false);
+      }));
+
     it("what was given for a Section does not follow a child who has left it", () =>
       inTx(async (as) => {
         await ability(TPRI, "health.manage", true, { section: s.secPriB });
