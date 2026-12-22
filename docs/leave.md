@@ -60,11 +60,10 @@ Follow-ups, "I'll go with your recommendation":
   Decided by Harsh on 5 Dec 2026 (audit F-279), in place of "rules first": the plan
   needs an AI model, because it has to weigh her responsibilities and the
   exams, assignments and events coming up, which matching timetables alone
-  cannot do; it still only suggests. Being built: the database keeps such a
-  plan ("Kept in the database",
-  [The plan for a long leave](#the-plan-for-a-long-leave)), nothing writes one
-  yet, and the page shows the plan built by rules. The model is named,
-  discussed with Harsh and tested before it is used.
+  cannot do; it still only suggests. Built and switched off ("Rahat's own
+  plan", [The plan for a long leave](#the-plan-for-a-long-leave)): the page
+  shows the plan built by rules until Harsh has picked the model from its
+  test results.
   Rahat only suggests the school's schedule changes, to her Leave approver and
   the Substitution in Charge, and nothing is applied without their tap.
 
@@ -1077,6 +1076,37 @@ tenant-isolation suite compares). A new length holds at once.
   Section the most periods a week and is Class teacher of no other Section,
   never the principal, and one person stands in for one Section only (Rahat
   has no co-class teacher: `docs/school-architecture.md`).
+- **Rahat's own plan** (audit F-279), off until `LONG_LEAVE_PLAN` is `on`.
+  Off, nothing is read for it or sent anywhere, and the page is the rules'
+  plan alone. On, the first person to open a plan has Rahat write it
+  (`app/actions/write-leave-plan.ts`): one call to the model named in
+  `LONG_LEAVE_PLAN_MODEL` (`lib/ai-models.ts`), asked once more when its
+  answer breaks a rule (`lib/leave/rahat-plan-writer.ts`). It weighs all of
+  the leave together: who takes each class, who stands in as Class teacher,
+  who sets and marks the papers of each exam and test, who could hold their
+  other responsibilities, and what each meeting or event needs, with a line
+  of reason for each and a short summary. While it writes, and when it
+  fails, the rules' plan shows, and the page says which it is.
+  - **What it is sent** is `planText()` and nothing else: names of staff,
+    classes, periods, dates, and the school's names of exams, tests, events
+    and responsibilities. Never the kind of leave, the note or anything of a
+    child's.
+  - **What it may answer** (`lib/leave/rahat-plan.ts`, `planProblems()`): a
+    class goes to one colleague who teaches its subject and is free in all
+    its periods, inside the school's extra periods a day over the whole plan,
+    or to a temporary teacher. An answer that breaks this is never kept.
+  - **Only suggested:** Apply hands over classes and Class teacher posts as
+    below and nothing else. Naming someone for a paper gives them no access
+    to papers or marks, and the admin moves a responsibility in School
+    set-up.
+  - **When something changes after it is written** (`planChanges()`): the
+    page says what changed. If the plan could no longer be applied (the
+    dates, the timetable, a colleague's leave or the substitution rules), the
+    rules' plan takes its place until "Write again".
+  - **How it is tested:** `npm run leave-plan:bank` puts twelve made-up
+    leaves (`lib/leave/rahat-plan-bank.ts`) to each model in the running and
+    to the rules, and scores each plan on what a good one must hold. It makes
+    paid calls and stops at US$8.
 - **Apply** (`app/[school]/leave/plan/ApplyPlan.tsx`,
   `app/actions/leave-plan.ts`): under the plan, for whoever arranges cover
   for one of her Sections once her leave is approved, each change in words
@@ -1157,8 +1187,8 @@ tenant-isolation suite compares). A new length holds at once.
   colleague now teaches this class while its teacher is on leave" with the
   Substitution page's other called-off substitutions (not by name: a lesson that only begins during her
   leave is handed over whole, so the lesson names the colleague by then).
-- **Kept in the database** (migration 20261224150000; nothing in the app
-  writes or reads it yet): `long_leave_plans`, one row for each leave, holds
+- **Kept in the database** (migration 20261224150000; written and
+  read only while `LONG_LEAVE_PLAN` is on): `long_leave_plans`, one row for each leave, holds
   the plan Rahat's model wrote, the model, a fingerprint of the facts it was
   made from, and whether one is being written now. `long_leaves_i_plan()`
   says who reads it: the admin and whoever approves her leave from her
@@ -1222,6 +1252,6 @@ tenant-isolation suite compares). A new length holds at once.
 Children's leave, told by parents (decision 6), is its own document:
 [children-leave.md](children-leave.md).
 
-The plan for a long leave written by a model (decision B, audit F-279). A
-model for moving lessons to free a period stays left out: counting by rules
+Switching on Rahat's own plan for a long leave, once Harsh has picked its
+model (decision B, audit F-279). A model for moving lessons to free a period stays left out: counting by rules
 on 21 November 2026 showed it offers no real benefit.

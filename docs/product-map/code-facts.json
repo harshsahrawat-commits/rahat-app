@@ -68876,7 +68876,7 @@
      "kind": "link",
      "written": "/${school}/leave",
      "pattern": "/*/leave",
-     "at": "app/[school]/leave/plan/page.tsx:47",
+     "at": "app/[school]/leave/plan/page.tsx:56",
      "from": "screen",
      "targets": [
       "/[school]/leave"
@@ -69355,12 +69355,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/leave/plan/page.tsx:66",
+     "at": "app/[school]/leave/plan/page.tsx:75",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/leave/plan/page.tsx:65",
+     "at": "app/[school]/leave/plan/page.tsx:74",
      "from": "screen"
     },
     {
@@ -69643,6 +69643,11 @@
     {
      "action": "leave-plan.applyLongLeavePlan",
      "at": "app/[school]/leave/plan/ApplyPlan.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "write-leave-plan.writeLongLeavePlan",
+     "at": "app/[school]/leave/plan/WritePlan.tsx:11",
      "from": "screen"
     },
     {
