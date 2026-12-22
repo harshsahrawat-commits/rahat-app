@@ -520,18 +520,25 @@ function hasWordOf(words: string, asked: string): boolean {
  */
 const ASKS_FOR_CHILDREN = new Set(["who", "whom", "absent", "present", "leave", "marks", "mark", "कौन", "किसके", "अनुपस्थित", "अंक"].map((w) => w.normalize("NFC")));
 
-/** Words by which a question of Rahat's points back to a child in the one before it: "Shall I mark him absent?", "Is he absent today?", "Or Vinay Rao?" */
-const BACK = new Set(["he", "she", "him", "her", "them", "उसे", "उन्हें", "इसे", "इन्हें"].map((w) => w.normalize("NFC")));
 /**
- * "That" and "this" point back only on their own ("Is that right?", "Is this the one?"), never before a word they go with
- * ("this week's attendance", "Is that all for today?"), and "it" never does ("Shall I open it?"); the builder's check of
- * #1733's pull request.
+ * Words by which a question of Rahat's points back to a child in the one before it: "Shall I mark him absent?", "Is he
+ * absent today?", "Or Vinay Rao?". Never "them", which points at a whole list ("Shall I mark them all present?"; part
+ * 56's reading of #1744).
+ */
+const BACK = new Set(["he", "she", "him", "her", "उसे", "उन्हें", "इसे", "इन्हें"].map((w) => w.normalize("NFC")));
+/**
+ * "That" and "this" point back only on their own ("Is that right?", "Is this the one?") or before a word for the child
+ * ("Is that the right child?"), never before a word they go with ("this week's attendance", "Is that all for today?",
+ * "Is that the whole list for today?", "Is this the register you want?"), and "it" never does ("Shall I open it?"); the
+ * builder's check of #1733's pull request and part 56's reading of #1744.
  */
 const THAT = new Set(["that", "this"]);
-const AFTER_THAT = new Set(["right", "correct", "ok", "okay", "fine", "the", "one", "child", "student", "him", "her"]);
+const AFTER_THAT = new Set(["right", "correct", "ok", "okay", "fine", "one", "child", "student", "him", "her"]);
+const AFTER_THAT_THE = new Set(["right", "correct", "one", "child", "student", "same"]);
 const pointsBack = (question: string) => {
   const words = tokens(question);
-  return words[0] === "or" || words.some((w, i) => BACK.has(w) || (THAT.has(w) && (i === words.length - 1 || AFTER_THAT.has(words[i + 1]!))));
+  const after = (i: number) => (words[i + 1] === "the" ? AFTER_THAT_THE.has(words[i + 2] ?? "") : AFTER_THAT.has(words[i + 1]!));
+  return words[0] === "or" || words.some((w, i) => BACK.has(w) || (THAT.has(w) && (i === words.length - 1 || after(i))));
 };
 
 /** How one name Rahat asked by is to be judged, from the message it came in. */
@@ -543,9 +550,43 @@ export type NameInChat = { how: HowNamed; sectionNamed: (label: string) => boole
  * goes on with that sheet, are that Section's children (#1733).
  */
 export const ENTERS = {
-  attendance: new Set(["mark", "attendance", "register", "absent", "present", "हाज़िरी", "हाजिरी", "उपस्थिति", "अनुपस्थित", "उपस्थित"].map((w) => w.normalize("NFC"))),
+  attendance: new Set(["mark", "attendance", "register", "absent", "present", "हाज़िरी", "हाजिरी", "उपस्थिति", "अनुपस्थित", "उपस्थित", "गैरहाज़िर", "गैरहाजिर"].map((w) => w.normalize("NFC"))),
   marks: new Set(["marks", "test", "exam", "अंक", "टेस्ट", "परीक्षा"].map((w) => w.normalize("NFC"))),
 } as const;
+
+/**
+ * Words by which a message, or a question of Rahat's, asks to see, send, print, remind or write rather than to enter a
+ * sheet, wherever they stand: "Please show 4-A's attendance", "4-A की हाज़िरी दिखाओ", "Remind me to take 4-A's attendance
+ * at 9", "Would you like to see who was absent in 4-A last month?" (part 56's reading of #1744).
+ */
+const LOOKS_OR_SENDS = new Set(
+  [
+    ...["show", "see", "view", "open", "tell", "list", "read", "check", "print", "download", "send", "share", "write", "remind", "notice", "message", "delete", "remove", "cancel", "compare"],
+    ...["दिखाओ", "दिखाइए", "दिखा", "दिखाना", "देखो", "देखना", "देखनी", "देखने", "देखूँ", "खोलो", "खोलिए", "बताओ", "बताइए", "बताना", "भेजो", "भेजिए", "भेजना", "कितने", "कितनी", "नोटिस", "याद"],
+  ].map((w) => w.normalize("NFC")),
+);
+const looksOrSends = (words: readonly string[]) => words.some((w, i) => LOOKS_OR_SENDS.has(w) || (w === "give" && words[i + 1] === "me"));
+
+/**
+ * Words by which a message asks to enter a sheet, besides naming it: "Mark 4-A's attendance today", "Take 4-A's
+ * attendance", "Enter Unit Test 2 marks for 4-A", "4-A में दीया अनुपस्थित" (a child's status). A message that only names
+ * the sheet ("Add a test for 4-A") enters nothing (part 56's reading of #1744).
+ */
+const ENTERS_A_SHEET = new Set(
+  [
+    ...["mark", "take", "enter", "fill", "put", "record", "note", "do", "start", "begin", "absent", "present", "late"],
+    ...["भरो", "भरिए", "भरना", "भर", "लो", "लीजिए", "लेनी", "लेना", "लगाओ", "लगा", "लगाइए", "दर्ज", "अनुपस्थित", "उपस्थित", "गैरहाज़िर", "गैरहाजिर"],
+  ].map((w) => w.normalize("NFC")),
+);
+
+/**
+ * Words a bare opening may hold besides the Section, the sheet's words and numbers: "4-A attendance", "4-A's Unit Test
+ * 2", "आज 4-A की हाज़िरी", which name the sheet to go on with (part 56's reading of #1744).
+ */
+const BARE = new Set(["s", "today", "unit", "आज", "की", "के", "का"].map((w) => w.normalize("NFC")));
+
+/** The polite start of a request, which makes it no question: "Can you enter Unit Test 2 marks for 4-A", "Could you please mark 4-A's attendance?" */
+const POLITE = /^\s*(?:please\s+)?(?:can|could|will|would)\s+you\s+(?:please\s+)?/iu;
 
 /** Words that make a message a question or a request to see, never one to enter a sheet: "Who was absent in 4-A yesterday", "Show 4-A's attendance". */
 const ASKS = new Set(["who", "whom", "whose", "what", "which", "when", "where", "why", "how", "कौन", "क्या", "कब", "कहाँ", "कैसे", "क्यों", "किसने", "किसका", "किसके"].map((w) => w.normalize("NFC")));
@@ -561,8 +602,11 @@ const ASKS_OR_LOOKS_FIRST = new Set([
 const GOING_ON = new Set(
   [
     ...["roll", "no", "number", "is", "are", "was", "were", "and", "also", "too", "absent", "present", "late", "leave", "on", "marks", "got", "out", "of", "today"],
+    ...["only", "just", "has", "have", "had", "for", "except", "all", "everyone", "here", "come", "came", "away", "medical", "approved", "sick", "isnt", "hasnt", "didnt", "wasnt"],
+    ...["it", "then", "next", "sorry", "thank", "thanks", "you", "rahat", "gets", "get", "scored", "nahi", "hai", "ko", "aaya", "aayi"],
     ...["yes", "yeah", "haan", "han", "ji", "ok", "okay", "not", "sir", "maam", "madam", "please"],
-    ...["रोल", "नंबर", "अंक", "है", "हैं", "था", "थी", "थे", "और", "भी", "को", "के", "ने", "का", "की", "अनुपस्थित", "उपस्थित", "छुट्टी", "हाँ", "हां", "जी", "नहीं"],
+    ...["रोल", "नंबर", "अंक", "है", "हैं", "था", "थी", "थे", "और", "भी", "को", "के", "ने", "का", "की", "अनुपस्थित", "उपस्थित", "गैरहाज़िर", "गैरहाजिर", "छुट्टी", "हाँ", "हां", "जी", "नहीं"],
+    ...["आया", "आई", "आयी", "आए", "आज", "सिर्फ", "सिर्फ़", "केवल", "सब"],
   ].map((w) => w.normalize("NFC")),
 );
 
@@ -573,8 +617,31 @@ export type GoingOn = { entering: ReadonlySet<string>; names: readonly string[] 
 const wordOfNames = (word: string, names: readonly string[]) =>
   names.some((name) => namingWords(name).some((w) => w === word || (LETTERS.test(word) && LETTERS.test(w) && softSlip(nameKey(word), nameKey(w)))));
 
+/** A message's words without apostrophes, so "ma'am" is "maam" and "hasn't" is "hasnt". */
+const plainWords = (words: string) => tokens(words.replace(/['\u2018\u2019`]/g, ""));
+
 /** Whether a message only goes on with a sheet or answers Rahat's question: numbers, GOING_ON words and words of these children's names. */
-const onlyGoesOn = (words: string, names: readonly string[]) => tokens(words).every((w) => /^\p{N}+$/u.test(w) || GOING_ON.has(w) || wordOfNames(w, names));
+const onlyGoesOn = (words: string, names: readonly string[]) => plainWords(words).every((w) => /^\p{N}+$/u.test(w) || GOING_ON.has(w) || wordOfNames(w, names));
+
+/**
+ * Words a person may also say while going on with the sheet they asked to enter, though not in an answer to Rahat's
+ * question, where they make a new request ("Mark Sweta absent today"): "mark roll 4 absent", "give roll 4 18", "put 18
+ * for roll 4" (part 56's reading of #1744).
+ */
+const ON_THE_SHEET = new Set(["mark", "give", "put", "as"]);
+const STATUS_OR_MARK = (w: string) => /^\p{N}+$/u.test(w) || ["absent", "present", "late", "leave", "अनुपस्थित", "उपस्थित", "गैरहाज़िर", "गैरहाजिर", "छुट्टी"].map((s) => s.normalize("NFC")).includes(w);
+
+/**
+ * Whether a message goes on with the sheet the person asked to enter: what onlyGoesOn allows, the words of ON_THE_SHEET,
+ * and a child's name said in Hindi, one or two words, beside a status or a mark ("दीया अनुपस्थित", "दीया 18"), since a
+ * name in Devanagari never matches the school's spelling (part 56's reading of #1744).
+ */
+function goesOnWithSheet(words: string, names: readonly string[]): boolean {
+  const said = plainWords(words);
+  const other = said.filter((w) => !(/^\p{N}+$/u.test(w) || GOING_ON.has(w) || ON_THE_SHEET.has(w) || wordOfNames(w, names)));
+  if (other.length === 0) return true;
+  return other.length <= 2 && other.every((w) => DEVANAGARI.test(w) && !LOOKS_OR_SENDS.has(w)) && said.some(STATUS_OR_MARK);
+}
 
 /**
  * Whether the person named this Section, and none other, when they asked to enter its attendance or marks, and every
@@ -589,11 +656,16 @@ function stillEntering(turn: ToolTurn, messages: readonly SaidMessage[], at: num
   if (k < 0 || k >= at) return false;
   const named = names(messages[k]!);
   if (!named.every((l) => squash(l) === squash(label)) || !sectionNamedIn(messages[k]!.words, label)) return false;
-  const opening = messages[k]!.words;
+  const said = messages[k]!.words;
+  const polite = POLITE.test(said);
+  const opening = polite ? said.replace(POLITE, "").replace(/\?\s*$/u, "") : said;
   const first = tokens(opening);
   if (opening.includes("?") || ASKS_OR_LOOKS_FIRST.has(first[0] ?? "") || first.some((w) => ASKS.has(w)) || !first.some((w) => going.entering.has(w))) return false;
+  const labelWords = new Set(tokens(label));
+  const bare = first.every((w) => /^\p{N}+$/u.test(w) || going.entering.has(w) || labelWords.has(w) || BARE.has(w));
+  if (!(first.some((w) => ENTERS_A_SHEET.has(w)) || bare) || looksOrSends(first)) return false;
   const childNames = [asked, ...going.names];
-  if (!messages.slice(k + 1).every((m) => onlyGoesOn(m.words, childNames))) return false;
+  if (!messages.slice(k + 1).every((m) => goesOnWithSheet(m.words, childNames))) return false;
   return !labels.some((l) => squash(l) !== squash(label) && sectionNamedIn(turn.rahatAsked ?? "", l));
 }
 
@@ -643,7 +715,7 @@ export function nameInChat(turn: ToolTurn, asked: string, labels: readonly strin
  * earlier question is not answered when the last asks something else ("Was Vinay Kumar (roll 8) away yesterday? Shall
  * I mark today's attendance for 4-A?"; the third reading of #1636).
  */
-function questionsIn(rahatAsked: string, offers: (q: string) => boolean): string[] {
+function questionsIn(rahatAsked: string, offers: (q: string) => boolean): string[][] {
   const asks: string[][] = [];
   let underQuestion = false;
   for (const line of rahatAsked.split("\n")) {
@@ -657,13 +729,13 @@ function questionsIn(rahatAsked: string, offers: (q: string) => boolean): string
     underQuestion = sentences.at(-1)?.endsWith("?") ?? false;
   }
   const last = asks.at(-1) ?? [];
-  return last.some(offers) || pointsBack(last[0] ?? "") ? asks.flat() : [];
+  return last.some(offers) || pointsBack(last[0] ?? "") ? asks : [];
 }
 
 /** Whether the question Rahat ended its last message with names this Section and none other of `labels`. */
 function askedAboutAlone(rahatAsked: string | null | undefined, label: string, labels: readonly string[]): boolean {
   const last = (rahatAsked ?? "").trim().split(/(?<=[.!?\u0964])\s+|\n+/).at(-1)?.trim() ?? "";
-  if (!last.endsWith("?") || !sectionNamedIn(last, label) || !tokens(last).some((w) => ASKS_FOR_CHILDREN.has(w))) return false;
+  if (!last.endsWith("?") || !sectionNamedIn(last, label) || !tokens(last).some((w) => ASKS_FOR_CHILDREN.has(w)) || looksOrSends(tokens(last))) return false;
   return labels.every((other) => squash(other) === squash(label) || !sectionNamedIn(last, other));
 }
 
@@ -687,10 +759,14 @@ const ROLL_IN_QUESTION = /(?:\broll|रोल)\s*(?:no\.?|number|नंबर)?\
 export function offeredBy(rahatAsked: string | null | undefined, children: readonly RosterChild[]): Offer {
   if (!rahatAsked) return NO_OFFER;
   const holds = (q: string, c: RosterChild) => tokens(c.name).length > 0 && ` ${tokens(q).join(" ")} `.includes(` ${tokens(c.name).join(" ")} `);
-  const asks = questionsIn(rahatAsked, (q) => children.some((c) => holds(q, c)));
+  const groups = questionsIn(rahatAsked, (q) => children.some((c) => holds(q, c)));
+  const asks = groups.flat();
   const offered = children.filter((c) => asks.some((q) => holds(q, c)));
   const rolls = asks.flatMap((q) => [...q.matchAll(ROLL_IN_QUESTION)].map((m) => m[1]!));
-  const others = rolls.some((r) => !offered.some((c) => c.rollNo === r)) || asks.some((q) => tokens(q).some((w) => w === "or" || w === "या"));
+  // An earlier question, with its list, that names none of these children and does not point back asks about someone
+  // else: "Did you mean Vinay Rao of 4-B? Did you mean Vinay Kumar?" while only 4-A's are read (part 56's reading of #1744).
+  const someoneElse = groups.slice(0, -1).some((g) => !g.some((q) => children.some((c) => holds(q, c))) && !pointsBack(g[0] ?? ""));
+  const others = rolls.some((r) => !offered.some((c) => c.rollNo === r)) || asks.some((q) => tokens(q).some((w) => w === "or" || w === "या")) || someoneElse;
   return { children: offered, others };
 }
 
@@ -699,7 +775,7 @@ export function offeredBy(rahatAsked: string | null | undefined, children: reado
  * roll 4 is absent"), never one that turns it down ("Not roll 4, the other one", "no, roll 4 is wrong", "roll 4 नहीं");
  * the builder's check of #1733's pull request.
  */
-const TURNS_DOWN = new Set(["no", "not", "नहीं"].map((w) => w.normalize("NFC")));
+const TURNS_DOWN = new Set(["no", "not", "nahi", "except", "but", "नहीं"].map((w) => w.normalize("NFC")));
 const BESIDE_ROLL = new Set(
   [...YES, ...GOING_ON, ...["the", "one", "with", "that", "thats", "it", "its", "रोल", "नंबर", "वाला", "वाली", "वाले"]].map((w) => w.normalize("NFC")).filter((w) => !TURNS_DOWN.has(w)),
 );
@@ -725,9 +801,19 @@ export function answerTo(turn: ToolTurn, asked: string, offer: Offer): RosterChi
   }
   const roll = ROLL_ASKED.exec(asked.trim())?.[1];
   const answer = tokens(last.words.replace(/['\u2018\u2019`]/g, "").replace(/\broll\s*no\b\.?/giu, "roll"));
-  if (roll !== undefined && numbersSaid(last.words).includes(roll) && answer.every((w) => /^\p{N}+$/u.test(w) || BESIDE_ROLL.has(w))) {
+  if (!answer.every((w) => /^\p{N}+$/u.test(w) || BESIDE_ROLL.has(w))) return null;
+  if (roll !== undefined && numbersSaid(last.words).includes(roll)) {
     const hit = matchChild(offered, asked);
     if ("found" in hit) return hit.found;
+  }
+  // The roll the person gave, when Rahat passed a name for it: the one child offered with that roll, if the name passed
+  // is that child's or a slip of it ("Sweta Rao" or "Sweta" for "roll 4"; part 56's reading of #1744).
+  const rolls = numbersSaid(last.words);
+  const byRoll = rolls.length === 1 ? offered.filter((c) => c.rollNo === rolls[0]) : [];
+  if (roll === undefined && byRoll.length === 1) {
+    const own = namingWords(byRoll[0]!.name);
+    const passed = namingWords(asked);
+    if (passed.length > 0 && passed.every((w) => own.includes(w) || (LETTERS.test(w) && own.some((o) => LETTERS.test(o) && softSlip(nameKey(w), nameKey(o)))))) return byRoll[0]!;
   }
   return null;
 }
