@@ -113266,7 +113266,7 @@
     {
      "kind": "redirect",
      "computed": "viaEntry(next)",
-     "at": "app/sign-in/team/code/page.tsx:37",
+     "at": "app/sign-in/team/code/page.tsx:41",
      "from": "screen"
     },
     {
@@ -113290,7 +113290,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/sign-in/team/code/page.tsx:37",
+     "at": "app/sign-in/team/code/page.tsx:41",
      "from": "screen"
     }
    ],

@@ -21405,7 +21405,7 @@
      "label": "automatic redirect",
      "to": "/app",
      "when": "when the sign-in did not begin with the password (anyone but the Rahat team) or the code was already typed: on to their own home",
-     "at": "app/sign-in/team/code/page.tsx:37"
+     "at": "app/sign-in/team/code/page.tsx:41"
     },
     {
      "label": "automatic redirect",
@@ -21442,9 +21442,9 @@
       "other-school-staff"
      ],
      "result": "redirect:/app",
-     "note": "Only for a sign-in that began with the password and has not typed the code, which since migration 20261221233000 is the Rahat team's alone: anyone else who is signed in signed in with an emailed code and is sent on to /app and their own home. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the QR code or the code box.",
-     "at": "app/sign-in/team/code/page.tsx:37",
-     "text": "if (!(await teamCodeStepDue())) redirect(viaEntry(next));"
+     "note": "Only for a sign-in that began with the password and has not typed the code, which since migration 20261221233000 is the Rahat team's alone, or a member of the team who has not typed it: anyone else who is signed in signed in with an emailed code and is sent on to /app and their own home. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the QR code or the code box.",
+     "at": "app/sign-in/team/code/page.tsx:41",
+     "text": "if (!owesCode) redirect(viaEntry(next));"
     }
    ],
    "differences": "Only a signed-in member of the Rahat team sees it, straight after the password.",

@@ -4,8 +4,8 @@
 // scan once. It is shown only to a sign-in that began with a password and
 // has not typed the code yet (teamCodeStepDue()): the password page sends a
 // member here, and since migration 20261221233000 nobody else can sign in
-// with a password. It is not asked of is_rahat_team(), which answers no until
-// the code is typed. Anyone else is sent on: signed out to the team's
+// with a password. That is read from the sign-in's own claims, because
+// is_rahat_team() answers no until the code is typed. Anyone else is sent on: signed out to the team's
 // password page, signed in (a member who typed the code included) to their
 // own home.
 import type { Metadata } from "next";
@@ -15,7 +15,7 @@ import { TEAM_CODE_COPY as COPY } from "@/components/auth/team-code";
 import { SIGN_IN_METADATA, type SignInParams } from "@/components/auth/sign-in-page";
 import { teamSignInHref } from "@/components/auth/password-sign-in";
 import { TEAM_PASSWORD_SIGN_IN } from "@/lib/feature-flags";
-import { teamCodeStepDue } from "@/lib/supabase/access";
+import { hasTypedTeamCode, isRahatTeam, teamCodeStepDue } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
 import { viaEntry } from "@/lib/redirects";
 
@@ -34,7 +34,11 @@ export default async function TeamCodeSignInPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(teamSignInHref(TEAM_PASSWORD_SIGN_IN, next));
-  if (!(await teamCodeStepDue())) redirect(viaEntry(next));
+  // Also a member of the team whose sign-in has not typed the code by another
+  // way in (an emailed code before they joined the team): the team's frame
+  // sends them here, and sending them on would send them straight back.
+  const owesCode = (await teamCodeStepDue()) || ((await isRahatTeam()) && !(await hasTypedTeamCode()));
+  if (!owesCode) redirect(viaEntry(next));
   return (
     <main className="min-h-[100dvh] flex items-center justify-center px-6 py-16">
       <div className="w-full max-w-[420px]">
