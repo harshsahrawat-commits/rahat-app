@@ -378,7 +378,9 @@ export function feesTaxError(raw: unknown): string | null {
 export const FEES_WAYS_WORDS = {
   title: "Online payments",
   back: "Fees",
-  intro: "Families pay the school directly, by UPI or bank transfer, then tell Rahat the bank's reference. You confirm each payment once it reaches the school's bank, and only then is the receipt made.",
+  home: "Home",
+  intro: "Families pay the school directly, by UPI or bank transfer, then tell Rahat the bank's reference. Accounts confirms each payment once it reaches the school's bank, and only then is the receipt made. Only you, the admin, set or change these details, and the principal is told of each change.",
+  introSeeOnly: "Families pay the school directly, by UPI or bank transfer, to these details, which their QR carries. Only the admin sets or changes them.",
   upi: "UPI",
   upiOn: "Accept UPI",
   qr: "QR picture",
@@ -408,7 +410,7 @@ export const FEES_WAYS_WORDS = {
 
 export const FEES_WAYS_ERRORS = {
   sign_in: "Sign in again to change the ways to pay.",
-  not_yours: "Only whoever keeps fees at this school, and the admin, changes the ways to pay.",
+  not_yours: "Only the school's admin changes the ways to pay.",
   try_again: "Couldn't save just now. Try again.",
   upi_id: "Type the school's UPI ID, such as nextgen.school@okaxis.",
   upi_name: "Type the name the payment goes to, in up to 100 letters.",
