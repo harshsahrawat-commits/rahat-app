@@ -1,0 +1,184 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { moveCopy } from "@/app/[school]/students/[studentId]/copy";
+import { DEFAULT_TERMS } from "@/lib/terms";
+
+/**
+ * "Move" on a child's record (docs/build-plan.md, 4.1), as a server action
+ * with Supabase and "who is asking" mocked: only whoever places children,
+ * and only into another Section of the same Class this school year that
+ * their reach covers, from today (for now, the coordinator's order of 22
+ * December 2026 after #1541's review: a later day waits for a database
+ * change); the database's
+ * refusals in words; the child's record refreshed. What move_student() ends
+ * and begins, and who the table rule on places lets run it, is the
+ * database's (migration 20261001120000, the tenant-isolation suite).
+ */
+
+const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+  mockStaffForAction: vi.fn(),
+  mockRevalidatePath: vi.fn(),
+}));
+vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-11-11" }));
+
+import { moveToSection } from "./section-move";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const SCHOOL = id(1);
+const CHILD = id(2);
+const PLACE = id(3);
+const SIX_B = id(4);
+const SIX_A = id(5);
+const SEVEN_A = id(6);
+const SESSION = id(7);
+const SIX = id(8);
+const w = moveCopy(DEFAULT_TERMS).errors;
+// Rohan Verma (6-B) moves to 6-A from today, Wednesday 11 November.
+const INPUT = { studentId: CHILD, toSectionId: SIX_A, firstDay: "2026-11-11", rollNo: " 32 " };
+
+const PLACE_ROW = { id: PLACE, section_id: SIX_B, session_id: SESSION, valid_from: "2026-04-01", valid_to: null, sections: { class_level_id: SIX } };
+const SIX_A_ROW = { id: SIX_A, class_level_id: SIX, session_id: SESSION, academic_sessions: { ends_on: "2027-03-31" } };
+
+function setup(responses: MockResponses = {}, codes: string[] = ["pupils.place"]) {
+  const supabase = createMockSupabase({
+    user: { id: id(9) },
+    responses: {
+      "students.select": { data: { id: CHILD }, error: null },
+      "enrollments.select": { data: PLACE_ROW, error: null },
+      "sections.select": { data: SIX_A_ROW, error: null },
+      "rpc.sections_in_scope_list": { data: [SIX_A, SIX_B], error: null },
+      ...responses,
+    },
+  });
+  mockStaffForAction.mockResolvedValue({
+    ok: true,
+    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: id(10), role: "teacher", fullName: "Sunita Rao", codes },
+  });
+  return supabase;
+}
+
+const moves = (db: ReturnType<typeof createMockSupabase>) =>
+  db.calls.filter((c) => c.method === "rpc" && c.table === "rpc.move_student").map((c) => c.args[0]);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("moving a child to another Section from their record", () => {
+  it("moves Rohan from 6-B to 6-A from today as the person, with the roll number tidied, and refreshes his record", async () => {
+    const db = setup();
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: true });
+    expect(moves(db)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2026-11-11", p_roll_no: "32" }]);
+    expect(db.callsFor("students")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(db.callsFor("enrollments")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${CHILD}`);
+  });
+
+  it("leaves the roll number to the database when none is given", async () => {
+    const db = setup();
+    expect(await moveToSection("sunrise", { ...INPUT, rollNo: "  " })).toEqual({ ok: true });
+    expect(moves(db)).toEqual([{ p_enrollment_id: PLACE, p_to_section_id: SIX_A, p_on: "2026-11-11" }]);
+  });
+
+  it("is only for whoever places children: the office, who admits them, moves no one", async () => {
+    const db = setup({}, ["pupils.admit", "pupils.details"]);
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notAllowed });
+    expect(moves(db)).toEqual([]);
+  });
+
+  it("refuses a Section allotment teacher whose reach does not cover both Sections", async () => {
+    const db = setup({ "rpc.sections_in_scope_list": { data: [SIX_B], error: null } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notAllowed });
+    const fromOnly = setup({ "rpc.sections_in_scope_list": { data: [SIX_A], error: null } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notAllowed });
+    expect([...moves(db), ...moves(fromOnly)]).toEqual([]);
+  });
+
+  it("asks for today as the first day, a Section and a short roll number before anything is sent", async () => {
+    const db = setup();
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "16/11/2026" })).toEqual({ ok: false, error: w.day });
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-10" })).toEqual({ ok: false, error: w.past });
+    expect(await moveToSection("sunrise", { ...INPUT, firstDay: "2026-11-12" })).toEqual({ ok: false, error: w.ahead });
+    expect(await moveToSection("sunrise", { ...INPUT, toSectionId: "" })).toEqual({ ok: false, error: w.section });
+    expect(await moveToSection("sunrise", { ...INPUT, rollNo: "12345678901234567" })).toEqual({ ok: false, error: w.rollTooLong });
+    expect(await moveToSection("sunrise", { ...INPUT, studentId: "not-a-child" })).toEqual({ ok: false, error: w.notPlaced });
+    expect(moves(db)).toEqual([]);
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a child of another school, an archived child, or one with no Section today", async () => {
+    const db = setup({ "students.select": { data: null, error: null } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notPlaced });
+    // Kabir's record is archived: the stand-in finds him unless the read leaves archived children out, as the database would.
+    const archived = setup({
+      "students.select": (chain) =>
+        chain.some((c) => c.method === "is" && c.args[0] === "archived_at" && c.args[1] === null) ? { data: null, error: null } : { data: { id: CHILD }, error: null },
+    });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notPlaced });
+    expect(moves(archived)).toEqual([]);
+    const unplaced = setup({ "enrollments.select": { data: null, error: null } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.notPlaced });
+    expect([...moves(db), ...moves(unplaced)]).toEqual([]);
+  });
+
+  it("refuses a place that already has a last day: a move or a leaving recorded ahead", async () => {
+    const db = setup({ "enrollments.select": { data: { ...PLACE_ROW, valid_to: "2026-11-20" }, error: null } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.dated });
+    expect(moves(db)).toEqual([]);
+  });
+
+  it("moves only to another Section of the same Class this school year", async () => {
+    const cases = [
+      { data: null, error: null },
+      { data: { ...SIX_A_ROW, id: SIX_B }, error: null },
+      { data: { ...SIX_A_ROW, id: SEVEN_A, class_level_id: id(11) }, error: null },
+      { data: { ...SIX_A_ROW, session_id: id(12) }, error: null },
+    ];
+    for (const to of cases) {
+      const db = setup({ "sections.select": to });
+      expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.sameClass });
+      expect(moves(db)).toEqual([]);
+    }
+  });
+
+  it("refuses a move on the day the place began, or after the school year ends", async () => {
+    const early = setup({ "enrollments.select": { data: { ...PLACE_ROW, valid_from: "2026-11-11" }, error: null } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.tooEarly });
+    const late = setup({ "sections.select": { data: { ...SIX_A_ROW, academic_sessions: { ends_on: "2026-11-10" } }, error: null } });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.afterSession });
+    expect([...moves(early), ...moves(late)]).toEqual([]);
+  });
+
+  it("says the database's refusals in words", async () => {
+    const cases: [object, string][] = [
+      [{ code: "23514", hint: "place_is_dated" }, w.dated],
+      [{ code: "23514", hint: "move_same_session" }, w.sameClass],
+      [{ code: "23514", hint: "move_date" }, w.tooEarly],
+      [{ code: "23514", hint: "place_outside_session" }, w.afterSession],
+      [{ code: "23514", hint: "place_would_strand_attendance" }, w.attendanceAfter],
+      [{ code: "23514", hint: "membership_would_strand_marks" }, w.marksAfter],
+      [{ code: "23514", hint: "membership_has_undated_marks" }, w.marksUndated],
+      [{ code: "42501" }, w.notAllowed],
+      [{ code: "08006" }, w.tryAgain],
+    ];
+    for (const [error, words] of cases) {
+      setup({ "rpc.move_student": { data: null, error } });
+      expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: words });
+    }
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  // The coordinator, 22 December 2026: where the child's attendance is already marked today, say plainly that the move can be made tomorrow morning before attendance.
+  it("tells the person to move the child tomorrow morning, before attendance, when attendance is already marked in the old Section today", () => {
+    expect(w.attendanceAfter).toBe("Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.");
+  });
+
+  it("says when the sign-in has ended", async () => {
+    setup();
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
+    expect(await moveToSection("sunrise", INPUT)).toEqual({ ok: false, error: w.signIn });
+  });
+});
