@@ -16,6 +16,7 @@ import { parentDiaryChange } from "./parent-diary";
 import { parentMessageChange, parentReplyChange } from "./parent-messages";
 import { registerChange } from "./register";
 import { SETUP_CHANGES } from "./setup";
+import { SETUP_CLUB_CHANGES } from "./setup-clubs";
 import { SETUP_LIST_CHANGES } from "./setup-lists";
 import { SETUP_KIND_CHANGES } from "./setup-kinds";
 import { SETUP_DUTY_CHANGES } from "./setup-responsibilities";
@@ -66,6 +67,7 @@ export const CHANGES: readonly AnyChangeSpec[] = [
   ...SETUP_SETTINGS_CHANGES,
   ...SETUP_CALENDAR_CHANGES,
   ...SETUP_DEPARTMENT_CHANGES,
+  ...SETUP_CLUB_CHANGES,
   keepSkillChange,
   changeSkillChange,
   useVersionChange,

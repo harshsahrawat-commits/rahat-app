@@ -88,7 +88,9 @@
  * thought of would do to a child's (./attendance-rules.ts). Then houses,
  * clubs and teams: who is in charge of each, who is in it, what one child is
  * in, a house's points for whoever may see them, and for the admin how the
- * families' choice of clubs stands (./clubs.ts).
+ * families' choice of clubs stands (./clubs.ts), with the admin's cards to
+ * add, change, close and reopen one and to give the houses points
+ * (./setup-clubs.ts).
  */
 
 import { calendarTools } from "./calendar";
@@ -103,6 +105,7 @@ import { registerTools } from "./register";
 import { resultsTools } from "./results";
 import { setupTools } from "./setup";
 import { setupCalendarTools } from "./setup-calendar";
+import { housePointTools, setupClubTools } from "./setup-clubs";
 import { setupDepartmentTools } from "./setup-departments";
 import { setupListTools } from "./setup-lists";
 import { setupKindTools } from "./setup-kinds";
@@ -134,15 +137,15 @@ export * from "./shape";
 /**
  * School set-up's tools, the admin's (Classes and Sections, subjects, staff,
  * teaching, duties, kinds of account and abilities, settings, the calendar,
- * departments): their changes are the cards Fit my school's reading may
- * propose (lib/fit/reading.ts).
+ * departments, houses, clubs and teams): their changes are the cards Fit my
+ * school's reading may propose (lib/fit/reading.ts).
  */
 export function schoolSetUpTools(ctx: StaffToolContext): AnyRahatTool[] {
-  return [...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...setupDepartmentTools(ctx)];
+  return [...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...setupDepartmentTools(ctx), ...setupClubTools(ctx)];
 }
 
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...resultsTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...schoolSetUpTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx), ...attendanceRuleTools(ctx), ...schoolRulesTools(ctx), ...clubTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...resultsTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...schoolSetUpTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx), ...attendanceRuleTools(ctx), ...schoolRulesTools(ctx), ...clubTools(ctx), ...housePointTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

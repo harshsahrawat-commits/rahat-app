@@ -294,6 +294,8 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
     if (group) return section ? `Reading who from ${section} is in ${group}…` : `Reading ${group}…`;
     return child ? `Reading which house, clubs and teams ${child} is in…` : "Reading the school's houses, clubs and teams…";
   },
+  change_house_club_team: (i) => (value(i, "group") ? `Preparing a change to ${value(i, "group")}…` : value(i, "name") ? `Preparing ${value(i, "name")}…` : "Preparing a change to the houses, clubs and teams…"),
+  give_house_points: () => "Preparing the houses' points…",
 
   // ── Skills and scheduled tasks ───────────────────────────────────────────
   my_skills: () => "Reading your skills…",

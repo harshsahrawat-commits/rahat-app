@@ -18,6 +18,14 @@ const andNames = (names: readonly string[]) =>
 /** Each person's name once, however many times in charge they have here: until 31 December, and again from 5 January. */
 export const eachOnce = (inCharge: readonly { staffId: string; name: string }[]): string[] => [...new Map(inCharge.map((p) => [p.staffId, p.name] as const)).values()];
 
+/** What closing one ends today, in a sentence; null when it has no child and nobody in charge. */
+export function closingEnds(children: number, teachers: readonly string[]): string | null {
+  const leave = children === 0 ? null : children === 1 ? "Its 1 child leaves it today" : `Its ${children} children leave it today`;
+  const end = teachers.length === 0 ? null : `${andNames(teachers)} ${teachers.length === 1 ? "is" : "are"} no longer in charge`;
+  return leave && end ? `${leave}, and ${end}.` : leave || end ? `${leave ?? end}.` : null;
+}
+export const CLOSED_COMES_BACK = "You can open it again later; it then starts empty.";
+
 export function clubsCopy(t: Terms = DEFAULT_TERMS) {
   const kinds: Record<StudentGroupKind, { heading: string; one: string; none: string; add: string; example: string }> = {
     house: { heading: "Houses", one: "house", none: "No houses yet.", add: "Add house", example: "Udaigiri" },
@@ -63,11 +71,8 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       aria: (name: string) => `Close ${name}`,
       /** Said before anything ends: who leaves it today, and that it can come back. */
       question: (name: string, children: number, inCharge: readonly { staffId: string; name: string }[]) => {
-        const teachers = eachOnce(inCharge);
-        const leave = children === 0 ? null : children === 1 ? "Its 1 child leaves it today" : `Its ${children} children leave it today`;
-        const end = teachers.length === 0 ? null : `${andNames(teachers)} ${teachers.length === 1 ? "is" : "are"} no longer in charge`;
-        const ends = leave && end ? `${leave}, and ${end}. ` : leave ? `${leave}. ` : end ? `${end}. ` : "";
-        return `Close ${name}? ${ends}You can open it again later; it then starts empty.`;
+        const ends = closingEnds(children, eachOnce(inCharge));
+        return `Close ${name}? ${ends ? `${ends} ` : ""}${CLOSED_COMES_BACK}`;
       },
       closing: "Closing…",
       closed: (name: string) => `${name} closed.`,
