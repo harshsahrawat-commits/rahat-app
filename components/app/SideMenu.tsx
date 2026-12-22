@@ -42,6 +42,7 @@ import {
   MessageSquareText,
   MessagesSquare,
   NotebookPen,
+  Puzzle,
   School,
   ScrollText,
   Settings,
@@ -233,6 +234,12 @@ export default function SideMenu({
           {isAdmin ? (
             <li>
               <MenuLink href={`/${school}/admin`} icon={Settings} move="turn" label={MENU_COPY.setUp} current={place === "setUp"} />
+            </li>
+          ) : null}
+          {/* The admin's alone: she asks Rahat for a change to her school in her own words (docs/fit-my-school.md; decision card D-0010). */}
+          {isAdmin ? (
+            <li>
+              <MenuLink href={`/${school}/fit`} icon={Puzzle} move="tip" label={MENU_COPY.fit} current={place === "fit"} />
             </li>
           ) : null}
         </>
