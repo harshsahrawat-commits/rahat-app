@@ -57,7 +57,7 @@ export default function FamilyLists({ studentId }: { studentId?: string }) {
                   key={`${item.schoolId}:${item.key}`}
                   item={item}
                   today={lists.value.today}
-                  clear={<ListClearButton item={item} words={item.action} look="filled" />}
+                  clear={<ListClearButton item={item} />}
                 />
               )
             ))}
@@ -84,7 +84,7 @@ export default function FamilyLists({ studentId }: { studentId?: string }) {
                 key={`${item.schoolId}:${item.key}`}
                 item={item}
                 showDay
-                clear={<ListClearButton item={item} words={INFO_COPY.clear} look="quiet" />}
+                clear={<ListClearButton item={item} />}
                 below={item.absence ? <AbsenceAnswer item={item} compact /> : undefined}
               />
             ))}
@@ -99,8 +99,8 @@ export default function FamilyLists({ studentId }: { studentId?: string }) {
 
 /**
  * Today's absence, which the family may still explain: the reasons lead and
- * "I know" is the quiet button beside them, and once a reason is sent "I
- * know" goes, since the school has been told and the card asks nothing more
+ * Clear is the quiet button beside them, and once a reason is sent Clear
+ * goes, since the school has been told and the card asks nothing more
  * (#764; the owner, 11 November 2026).
  */
 function AbsenceCard({ item, today }: { item: ParentLists["waiting"][number]; today: string }) {
@@ -109,7 +109,7 @@ function AbsenceCard({ item, today }: { item: ParentLists["waiting"][number]; to
     <WaitingCard
       item={item}
       today={today}
-      clear={told ? null : <ListClearButton item={item} words={item.action} look="quiet" />}
+      clear={told ? null : <ListClearButton item={item} />}
       below={<AbsenceAnswer item={item} onSent={() => setTold(true)} />}
     />
   );
