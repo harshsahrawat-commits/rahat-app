@@ -39,11 +39,14 @@ export function soundsLike(asked: string, name: string): boolean {
   return true;
 }
 
-// The spellings each sound of a smoothed word may have been written with.
-const WRITTEN: Record<string, string> = { i: "[ie]", u: "[uo]", x: "x|ksh", f: "f|ph", t: "t|th", v: "[vw]" };
-
 // A Latin letter the smoothing reads without its accent (ī as i, and the dotted letters of Indian names, ṛ, ṣ, ṇ, ṭ, ḍ, as r, s, n, t, d), or an accent written on its own.
 const ACCENTED = "[\\u00c0-\\u024f\\u1e00-\\u1eff\\u0300-\\u036f]";
+
+// A spelling of several letters, each of which may carry its accent or be followed by one ("ṭh" and "t̤h" are th).
+const spelt = (letters: string) => [...letters].map((c) => `(${c}|${ACCENTED})+`).join("");
+
+// The spellings each sound of a smoothed word may have been written with.
+const WRITTEN: Record<string, string> = { i: "[ie]", u: "[uo]", x: `x|${spelt("ksh")}`, f: `f|${spelt("ph")}`, t: `t|${spelt("th")}`, v: "[vw]" };
 // What the smoothing leaves out between a word's letters: a digit, ASCII punctuation, a curly apostrophe.
 const BETWEEN = "[\\x21-\\x40\\x5b-\\x60\\x7b-\\x7e\\u2018\\u2019\\u00b4]*";
 

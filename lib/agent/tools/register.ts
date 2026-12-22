@@ -239,19 +239,28 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
     const words = namingWords(child.admissionNo);
     return words.length > 0 && words.every((w) => said.has(w));
   }
-  // A word of the name is heard when it was written as the name writes it, or, as matchChild takes it, when it
-  // sounds like a word the card was asked by ("Kabeer" names Kabir, #1536). A sound alone counts only for the
-  // words asked, so an everyday word that sounds like a name ("Wed", Ved) counts only as written.
-  const askedWords = new Set(tokens(asked));
-  const heardSounds = new Set<string>();
-  for (const chunk of nameChunks(heard)) {
-    if (tokens(chunk).some((w) => askedWords.has(w))) for (const sound of soundWords(chunk) ?? []) heardSounds.add(sound);
-  }
-  const heardOfName = nameChunks(child.name)
-    .filter((part) => namingWords(part).some((w) => said.has(w)) || heardSounds.has(soundOf(part)))
-    .map(soundOf);
-  if (heardOfName.length === 0) return false;
-  return !roster.some((other) => other.id !== child.id && heardOfName.every((w) => nameChunks(other.name).map(soundOf).includes(w)));
+  // Each part of the name the person said: as written ("Shah", "D'Souza"), or, as matchChild takes it, by a word
+  // that sounds like a word Rahat asked for, however either is spelled ("Kabeer" names Kabir, asked as "Kabir
+  // Test", #1536). An everyday word that sounds like a name ("Wed", Ved) counts only as written.
+  const askedSounds = new Set(nameChunks(asked).flatMap(soundsOfPart));
+  const heardSounds = new Set(nameChunks(heard).filter((chunk) => !tokens(chunk).some((w) => EVERYDAY.has(w))).flatMap(soundsOfPart));
+  const heardChunks = nameChunks(heard).map((chunk) => tokens(chunk).join(" "));
+  const heardParts = nameChunks(child.name)
+    .map((part) => {
+      const hits = new Set(namingWords(part).filter((w) => said.has(w)).map(soundOf));
+      if (heardChunks.includes(tokens(part).join(" "))) hits.add(soundOf(part));
+      for (const sound of soundsOfPart(part)) if (heardSounds.has(sound) && askedSounds.has(sound)) hits.add(sound);
+      // A lone letter is never the part heard: the "A" of Kavya A is also the "A" of 4-A.
+      return [...hits].filter((hit) => hit.length > 1);
+    })
+    .filter((hits) => hits.length > 0);
+  if (heardParts.length === 0) return false;
+  // Another child the same words could name ("Souza" is Maria Souza's name too, "Arif" Arif Shah's) means asking.
+  return !roster.some((other) => {
+    if (other.id === child.id) return false;
+    const theirs = new Set(nameChunks(other.name).flatMap(soundsOfPart));
+    return heardParts.every((hits) => hits.every((h) => theirs.has(h)));
+  });
 }
 
 /** What a person wrote, cut where a name's words are cut (lib/speech/heard-names.ts), so "D'Souza" stays one word. */
@@ -259,6 +268,25 @@ const nameChunks = (s: string) => s.normalize("NFC").split(/[\s\-‐‑–—]+/
 
 /** A word of a name as it sounds ("D'Souza" is dsouza), or as written when the smoothing cannot read it (Devanagari). */
 const soundOf = (part: string) => soundWords(part)?.[0] ?? squash(part);
+
+/**
+ * How a part of a name, or a word a person said, may be heard: whole as it
+ * sounds ("D'Souza" is dsouza) and each of its words that can name a child
+ * ("souza"), so "Kabeer's" is heard as Kabeer and "Kabeer,Diya" as both. A
+ * lone letter is never a sound, as it is never a naming word.
+ */
+function soundsOfPart(part: string): string[] {
+  const sounds = new Set([soundOf(part), ...namingWords(part).map(soundOf)]);
+  return [...sounds].filter((s) => s.length > 1);
+}
+
+/** Everyday words that sound like a child's name ("Wed" is Ved): heard, they count only as written. */
+const EVERYDAY = new Set(
+  (
+    "mon monday tue tues tuesday wed weds wednesday thu thur thurs thursday fri friday sat saturday sun sunday " +
+    "jan january feb february mar march apr april may jun june jul july aug august sep sept september oct october nov november dec december"
+  ).split(" "),
+);
 
 /**
  * The children on a register card whom the person never named (#631):

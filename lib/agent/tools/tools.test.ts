@@ -504,6 +504,16 @@ const VED_AND_RIYA: RosterChild[] = [
   { id: id(20), name: "Ved Shah", rollNo: "10", admissionNo: "DEV-010" },
   { id: id(21), name: "Riya Shah", rollNo: "11", admissionNo: "DEV-011" },
 ];
+const WITH_AN_INITIAL: RosterChild[] = [
+  { id: id(22), name: "Kavya A", rollNo: "12", admissionNo: "DEV-012" },
+  { id: id(23), name: "Riya Shah", rollNo: "13", admissionNo: "DEV-013" },
+];
+const SHARED_BY_PART: RosterChild[] = [
+  { id: id(24), name: "Joel D'Souza", rollNo: "14", admissionNo: "DEV-014" },
+  { id: id(25), name: "Maria Souza", rollNo: "15", admissionNo: "DEV-015" },
+  { id: id(26), name: "Mohd.Arif Khan", rollNo: "16", admissionNo: "DEV-016" },
+  { id: id(27), name: "Arif Shah", rollNo: "17", admissionNo: "DEV-017" },
+];
 
 function registerReads(over: Partial<RegisterReads> = {}) {
   return {
@@ -593,6 +603,31 @@ describe("a name spelt as the speech service heard it, on the register card (#15
 
   it("never takes an admission number said without its dash for a child's name on the card", () => {
     expect(saidBy("Mark DEV003 absent", "Dev Shah", DEV_AND_KABIR[1]!, DEV_AND_KABIR)).toBe(false);
+  });
+
+  it("takes \"Mark Kabeer absent\" as naming Kabir Test when Rahat asks for him as the school writes him, and \"Kabeer's\" or \"Kabeer,Diya\" too", () => {
+    const kabir = HEARD[2]!;
+    expect(saidBy("Mark Kabeer absent", "Kabir Test", kabir, HEARD)).toBe(true);
+    expect(saidBy("Mark Kabeer absent", "Kabir", kabir, HEARD)).toBe(true);
+    expect(saidBy("Kabeer's absent today", "Kabeer", kabir, HEARD)).toBe(true);
+    expect(saidBy("Kabeer,Diya absent", "Kabeer", kabir, HEARD)).toBe(true);
+  });
+
+  it("never takes a lone letter for a child's initial: \"4-A\" or \"a child\" does not name Kavya A", () => {
+    const kavya = WITH_AN_INITIAL[0]!;
+    expect(saidBy("Mark everyone in 4-A present today", "Kavya A", kavya, WITH_AN_INITIAL)).toBe(false);
+    expect(saidBy("Mark a child absent", "Kavya A", kavya, WITH_AN_INITIAL)).toBe(false);
+    expect(saidBy("Mark Kavya A absent", "Kavya A", kavya, WITH_AN_INITIAL)).toBe(true);
+  });
+
+  it("asks which child when the part of a name said is another child's name too: \"Souza\" with Maria Souza, \"Arif\" with Arif Shah", () => {
+    const [joel, , arif] = SHARED_BY_PART as [RosterChild, RosterChild, RosterChild, RosterChild];
+    expect(saidBy("Mark Souza absent", "Joel D'Souza", joel, SHARED_BY_PART)).toBe(false);
+    expect(saidBy("Mark D'Souza absent", "Joel D'Souza", joel, SHARED_BY_PART)).toBe(true);
+    expect(saidBy("Mark D'Souza absent", "Joel", joel, SHARED_BY_PART)).toBe(true);
+    expect(saidBy("Mark Arif absent", "Mohd.Arif Khan", arif, SHARED_BY_PART)).toBe(false);
+    expect(saidBy("Mark Mohd Arif absent", "Mohd.Arif Khan", arif, SHARED_BY_PART)).toBe(true);
+    expect(saidBy("Mark Arif Khan absent", "Mohd.Arif Khan", arif, SHARED_BY_PART)).toBe(true);
   });
 });
 

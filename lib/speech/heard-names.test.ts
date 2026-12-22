@@ -10,6 +10,10 @@ describe("a child's name as the speech service may spell it (#1536)", () => {
     expect(soundsLike("Laxmi", "Lakshmi Venkataraman")).toBe(true);
     expect(soundsLike("Kabeer", "Kabīr Test")).toBe(true);
     expect(soundsLike("Krishna", "Kṛiṣhṇa Rao")).toBe(true);
+    expect(soundsLike("Vithal", "Viṭhal Rao")).toBe(true);
+    expect(soundsLike("Vitthal", "Viṭṭhal Rao")).toBe(true);
+    expect(soundsLike("Nilkanth", "Nīlkaṇṭh Rao")).toBe(true);
+    expect(soundsLike("Lakshmi", "Lakṣhmi Rao")).toBe(true);
   });
 
   it("takes no other name, no part of a word, and no word twice", () => {
@@ -48,6 +52,12 @@ describe("a child's name as the speech service may spell it (#1536)", () => {
       ["Rene", "René Pinto"],
       ["Krishna", "Kṛiṣhṇa Rao"],
       ["Krishna", "Kr\u0323is\u0323hn\u0323a Rao"],
+      ["Vithal", "Viṭhal Rao"],
+      ["Vitthal", "Viṭṭhal Rao"],
+      ["Nilkanth", "Nīlkaṇṭh Rao"],
+      ["Nilkanth", "Ni\u0304lkan\u0323t\u0323h Rao"],
+      ["Lakshmi", "Lakṣhmi Rao"],
+      ["Farhan", "P̣harhan Ali"],
     ]) {
       expect(finds(said!, name!), `${said} in ${name}`).toBe(true);
     }
