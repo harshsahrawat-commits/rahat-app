@@ -106,9 +106,11 @@ export function AnswerForm({ school, id }: { school: string; id: string }) {
  * A request the Rahat team asked Rahat to prepare: Rahat reads it again with
  * the team's words as soon as she opens the page, then what the server drew
  * is drawn again if the request changed, so words she is typing meanwhile in
- * the box or an answer stay. Once per page load, so a reading that keeps
- * nothing is not tried in a loop; a reading that breaks off hands the request
- * back to the team.
+ * the box or an answer stay. Once for each change of the request (the page
+ * keys it by the request's last change), so a reading that keeps nothing is
+ * not tried in a loop, while one refused because the team changed its words
+ * meanwhile is followed by a reading of the new words (#1709); a reading that
+ * breaks off hands the request back to the team.
  */
 export function PrepareReading({ school, id }: { school: string; id: string }) {
   const refresh = useRefreshPage();
