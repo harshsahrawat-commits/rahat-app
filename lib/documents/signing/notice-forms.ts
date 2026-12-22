@@ -129,6 +129,13 @@ export type FamilyConsent = {
   answers: string[];
   /** When the copy was finished, or null while a signature is still to give (or the last step failed). */
   completedAt: string | null;
+  /**
+   * Set when the family's slip signed in ink was recorded instead
+   * (forms_signed_on_paper, 20261223060000): the record's id, its photo's
+   * address; copyId is then the same id, answers the one answer ticked on
+   * paper and completedAt when it was recorded.
+   */
+  paperId?: string;
 };
 
 /** The form a notice carries and how its families' signatures stand; null for a notice that carries none. */
@@ -160,8 +167,9 @@ export function consentTally(copies: readonly FamilyConsent[]): { signed: number
 }
 
 /**
- * The notice's form and its families' signed copies, as the person may read
- * them; `names` names the children those rows showed (Rahat's own key, passed
+ * The notice's form, its families' signed copies and the slips signed in ink
+ * recorded on it (each family's newest, in place of a copy it had begun), as
+ * the person may read them; `names` names the children those rows showed (Rahat's own key, passed
  * in so this stays testable). A notice carrying nothing answers null.
  */
 export async function readNoticeConsents(
@@ -171,33 +179,42 @@ export async function readNoticeConsents(
 ): Promise<NoticeConsents | null> {
   const attachment = readData(await db.from("notice_attachments").select("issue_id, families_sign").eq("notice_id", noticeId).maybeSingle());
   if (!attachment?.issue_id) return null;
-  const [issue, copies] = await Promise.all([
+  const familiesSign: 1 | 2 | null = attachment.families_sign === 1 || attachment.families_sign === 2 ? attachment.families_sign : null;
+  const [issue, copies, papers] = await Promise.all([
     db.from("issued_documents").select("id, number, title").eq("id", attachment.issue_id).maybeSingle(),
     db
       .from("signed_copies")
       .select("id, student_id, signatures_needed, completed_at, started_at")
       .eq("notice_id", noticeId)
       .order("started_at", { ascending: true }),
+    // The slips signed in ink recorded on this notice, newest first: a family's newest counts.
+    familiesSign
+      ? db.from("forms_signed_on_paper").select("id, student_id, answer, recorded_at").eq("notice_id", noticeId).order("recorded_at", { ascending: false })
+      : Promise.resolve(null),
   ]);
   const issueRow = readData(issue);
-  const copyRows = readData(copies) ?? [];
-  const familiesSign: 1 | 2 | null = attachment.families_sign === 1 || attachment.families_sign === 2 ? attachment.families_sign : null;
+  const paperOf = new Map<string, { id: string; answer: string; recorded_at: string }>();
+  for (const p of (papers ? readData(papers) : null) ?? []) if (!paperOf.has(p.student_id)) paperOf.set(p.student_id, p);
+  // A family recorded on paper is answered by its slip: a copy it had begun on Rahat no longer counts.
+  const copyRows = (readData(copies) ?? []).filter((c) => !paperOf.has(c.student_id));
   const base = { issue: issueRow ? { id: issueRow.id, number: issueRow.number, title: issueRow.title } : null, familiesSign };
-  if (copyRows.length === 0) return { ...base, copies: [] };
+  if (copyRows.length === 0 && paperOf.size === 0) return { ...base, copies: [] };
 
   const [signatures, named] = await Promise.all([
-    db
-      .from("document_signatures")
-      .select("copy_id, copy_slot, answer")
-      .in(
-        "copy_id",
-        copyRows.map((c) => c.id),
-      )
-      .order("copy_slot", { ascending: true }),
-    names([...new Set(copyRows.map((c) => c.student_id))]),
+    copyRows.length === 0
+      ? Promise.resolve(null)
+      : db
+          .from("document_signatures")
+          .select("copy_id, copy_slot, answer")
+          .in(
+            "copy_id",
+            copyRows.map((c) => c.id),
+          )
+          .order("copy_slot", { ascending: true }),
+    names([...new Set([...copyRows.map((c) => c.student_id), ...paperOf.keys()])]),
   ]);
   const answersOf = new Map<string, string[]>();
-  for (const s of readData(signatures) ?? []) {
+  for (const s of (signatures ? readData(signatures) : null) ?? []) {
     if (!s.copy_id || !s.answer) continue;
     answersOf.set(s.copy_id, [...(answersOf.get(s.copy_id) ?? []), s.answer]);
   }
@@ -211,6 +228,9 @@ export async function readNoticeConsents(
       completedAt: c.completed_at,
     }),
   );
+  for (const [studentId, p] of paperOf) {
+    listed.push({ copyId: p.id, paperId: p.id, studentId, name: named.get(studentId) ?? null, needed: 1, answers: [p.answer], completedAt: p.recorded_at });
+  }
   // Finished ones first, newest first; then those still waiting, by name.
   listed.sort((a, b) => {
     if (a.completedAt && b.completedAt) return b.completedAt.localeCompare(a.completedAt);

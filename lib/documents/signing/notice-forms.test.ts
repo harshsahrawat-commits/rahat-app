@@ -149,6 +149,51 @@ describe("readNoticeConsents", () => {
     expect(supabase.callsFor("signed_copies")).toContainEqual(expect.objectContaining({ method: "eq", args: ["notice_id", NOTICE] }));
   });
 
+  it("lists a family's slip signed in ink as done with its answer, its newest slip counting and a copy it had begun on Rahat dropped", async () => {
+    const supabase = db({
+      "notice_attachments.select": { data: { issue_id: ISSUE, families_sign: 2 } },
+      "issued_documents.select": { data: { id: ISSUE, number: "DPS/CF/2026-27/0004", title: "Trip consent" } },
+      "signed_copies.select": {
+        data: [
+          { id: id(201), student_id: id(301), signatures_needed: 2, completed_at: null, started_at: "2026-11-11T05:00:00Z" },
+          { id: id(202), student_id: id(302), signatures_needed: 2, completed_at: "2026-11-12T06:00:00Z", started_at: "2026-11-11T05:30:00Z" },
+        ],
+      },
+      // Aarav's family: the newer slip says no consent; the first is replaced.
+      "forms_signed_on_paper.select": {
+        data: [
+          { id: id(402), student_id: id(301), answer: "no_consent", recorded_at: "2026-11-13T06:00:00Z" },
+          { id: id(401), student_id: id(301), answer: "consent", recorded_at: "2026-11-12T09:00:00Z" },
+        ],
+      },
+      "document_signatures.select": {
+        data: [
+          { copy_id: id(202), copy_slot: 1, answer: "consent" },
+          { copy_id: id(202), copy_slot: 2, answer: "consent" },
+        ],
+      },
+    });
+    const byId = async (ids: string[]) => new Map(ids.map((s) => [s, s === id(301) ? "Aarav" : "Diya"]));
+    const out = await readNoticeConsents(supabase as never, NOTICE, byId);
+    expect(out?.copies).toEqual([
+      { copyId: id(402), paperId: id(402), studentId: id(301), name: "Aarav", needed: 1, answers: ["no_consent"], completedAt: "2026-11-13T06:00:00Z" },
+      { copyId: id(202), studentId: id(302), name: "Diya", needed: 2, answers: ["consent", "consent"], completedAt: "2026-11-12T06:00:00Z" },
+    ]);
+    // Only the copy still counted has its signatures read.
+    expect(supabase.callsFor("document_signatures")).toContainEqual(expect.objectContaining({ method: "in", args: ["copy_id", [id(202)]] }));
+    expect(consentTally(out?.copies ?? [])).toEqual({ signed: 2, consent: 1, noConsent: 1, mixed: 0, started: 0 });
+  });
+
+  it("does not look for slips signed on paper on a notice whose form families only read", async () => {
+    const supabase = db({
+      "notice_attachments.select": { data: { issue_id: ISSUE, families_sign: null } },
+      "issued_documents.select": { data: { id: ISSUE, number: "DPS/CR/2026-27/0001", title: "Circular" } },
+      "signed_copies.select": { data: [] },
+    });
+    await readNoticeConsents(supabase as never, NOTICE, names);
+    expect(supabase.callsFor("forms_signed_on_paper")).toEqual([]);
+  });
+
   it("names no copies when no family has begun, and says the families only read a form nobody signs", async () => {
     const supabase = db({
       "notice_attachments.select": { data: { issue_id: ISSUE, families_sign: null } },

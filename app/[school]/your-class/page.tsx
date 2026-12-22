@@ -43,6 +43,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import SectionResultsView from "../marks/SectionResultsView";
 import { readClassFamilyNotices } from "../notices/read";
 import WaitingFamilies from "../notices/WaitingFamilies";
+import { paperFormNotices } from "@/lib/documents/signing/paper-forms";
 import { readSectionResults } from "../marks/results";
 import { REMARKS_COPY } from "../remarks/copy";
 import { readSectionRemarkCounts, writesRemarks } from "../remarks/read";
@@ -129,7 +130,8 @@ export default async function YourClassPage({
       .or(`valid_to.is.null,valid_to.gte.${today}`),
     supabase.from("attendance").select("student_id, status").eq("school_id", schoolId).eq("section_id", chosen.id).eq("day", today),
     readSectionResults(actor, chosen.id),
-    readClassFamilyNotices(actor, chosen.id),
+    // With the notices where the Class teacher may record a family's form signed on paper (should-have a80).
+    readClassFamilyNotices(actor, chosen.id).then(async (notices) => ({ notices, paper: await paperFormNotices(supabase, notices.map((n) => n.id)) })),
     // The leaves that keep a child of the person's classes away today (docs/children-leave.md).
     readMyClassLeaves(supabase, { schoolId, userId: actor.userId, from: today, since: `${today}T00:00:00+05:30` }).then(readData),
     // Each child against the attendance rules of the Class (docs/attendance-rules.md).
@@ -211,7 +213,7 @@ export default async function YourClassPage({
 
       {rules.length > 0 ? <AttendanceRules school={school} label={chosen.label} rules={rules} /> : null}
 
-      <FamilyNotices school={school} label={chosen.label} notices={familyNotices} today={today} />
+      <FamilyNotices school={school} label={chosen.label} notices={familyNotices.notices} paper={familyNotices.paper} today={today} />
 
       {remarks ? (
         <section aria-label={REMARKS_COPY.yourClassPart.heading} className="mt-12">
@@ -326,7 +328,20 @@ const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
  * some of the Section's families haven't done, the soonest deadline first,
  * each with its words and those families (decision 19).
  */
-function FamilyNotices({ school, label, notices, today }: { school: string; label: string; notices: ClassFamilyNotice[]; today: string }) {
+function FamilyNotices({
+  school,
+  label,
+  notices,
+  paper,
+  today,
+}: {
+  school: string;
+  label: string;
+  notices: ClassFamilyNotice[];
+  /** The notices whose families' slips signed in ink the Class teacher may record. */
+  paper: ReadonlySet<string>;
+  today: string;
+}) {
   return (
     <section aria-labelledby="family-notices" className="mt-12">
       <h2 id="family-notices" className={H2}>
@@ -362,7 +377,7 @@ function FamilyNotices({ school, label, notices, today }: { school: string; labe
                   </details>
                 </div>
                 <div className="min-w-0">
-                  <WaitingFamilies school={school} families={n.waiting} grouped={false} canMessage />
+                  <WaitingFamilies school={school} families={n.waiting} grouped={false} canMessage paperNotice={paper.has(n.id) ? n.id : null} />
                 </div>
               </li>
             );
