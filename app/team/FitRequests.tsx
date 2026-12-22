@@ -1,8 +1,8 @@
 import { PROSE } from "@/lib/page-frame";
-import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { FitAnswerForm } from "./FitAnswerForm";
-import { FIT_TEAM_COPY, teamFitList, type TeamFitRow, type TeamFitView } from "./fit-view";
+import { readTeamFitRows } from "./fit-read";
+import { FIT_TEAM_COPY, teamFitList, type TeamFitView } from "./fit-view";
 
 /**
  * The Rahat team's list of Fit my school requests, on the team's home
@@ -11,7 +11,8 @@ import { FIT_TEAM_COPY, teamFitList, type TeamFitRow, type TeamFitView } from ".
  * first, each with Rahat's reading and an answer form; then what the team
  * answered and the rest. FOR THE TEAM ONLY: the team's home checks first, and
  * team_fit_requests() refuses anyone else before anything is read (migration
- * 20261223010000). A failed read throws (readData), so the page shows
+ * 20261223010000), read a page at a time so no school's request drops off
+ * (app/team/fit-read.ts). A failed read throws (readData), so the page shows
  * "couldn't load", never an empty list.
  */
 
@@ -19,7 +20,7 @@ const w = FIT_TEAM_COPY;
 
 export async function FitRequests() {
   const supabase = await createClient();
-  const list = teamFitList((readData(await supabase.rpc("team_fit_requests")) ?? []) as TeamFitRow[]);
+  const list = teamFitList(await readTeamFitRows(supabase));
   return (
     <section aria-labelledby="fit-requests" className="mt-16">
       <h2 id="fit-requests" className="font-heading text-[24px] font-semibold leading-[1.25] tracking-tight text-text">
