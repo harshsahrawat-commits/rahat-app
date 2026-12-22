@@ -1,17 +1,20 @@
-import { ANSWER_WORDS, sentence, withSource, type WeekTwoPlan } from "@/lib/adapting/plan";
+import { ANSWER_WORDS, sentence, splitProcedures, withSource, type WeekTwoPlan } from "@/lib/adapting/plan";
 import { dayWords } from "./plan-view";
+import ProcedureFlow from "./ProcedureFlow";
 
 /**
  * One version of the week-two plan as the school's heads read it
  * (docs/adapting-plan.md, section 5.5): the same parts, in the same order and
  * words, as planText() in lib/adapting/plan.ts writes, laid out as a page the
  * owner shows them. A part with nothing in it is left out, except who handles
- * finance, which the plan never goes without (decision 19). It carries no
+ * finance, which the plan never goes without (decision 19). A procedure is
+ * drawn as a flow diagram with its steps beside it (28 November 2026). It carries no
  * name of who said what: the plan holds none.
  */
 export default function PlanDocument({ plan }: { plan: WeekTwoPlan }) {
   const h2 = "mt-10 font-heading text-[24px] font-semibold leading-[1.25] tracking-tight text-text";
   const h3 = "mt-6 text-[18px] font-semibold text-text";
+  const { rules, drawn } = splitProcedures(plan.procedures);
   const list = "mt-2 list-disc space-y-1.5 pl-5 text-[17px] leading-[1.55] text-text";
   return (
     <article className="max-w-[80ch]">
@@ -45,11 +48,27 @@ export default function PlanDocument({ plan }: { plan: WeekTwoPlan }) {
       {plan.procedures.length > 0 ? (
         <>
           <h3 className={h2}>How this school does things</h3>
-          <ul className={list}>
-            {plan.procedures.map((l, i) => (
-              <li key={i}>{withSource(l)}</li>
-            ))}
-          </ul>
+          {rules.length > 0 ? (
+            <ul className={list}>
+              {rules.map((l, i) => (
+                <li key={i}>{withSource(l)}</li>
+              ))}
+            </ul>
+          ) : null}
+          {drawn.map((l, i) => (
+            <section key={i}>
+              <h4 className={h3}>{l.procedure.name}</h4>
+              <p className="mt-2 text-[17px] leading-[1.55] text-text">{withSource(l)}</p>
+              <div className="mt-4 grid items-start gap-x-10 gap-y-5 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+                <ProcedureFlow procedure={l.procedure} />
+                <ol className="list-decimal space-y-2 pl-6 text-[17px] leading-[1.55] text-text">
+                  {l.procedure.steps.map((step, j) => (
+                    <li key={j}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+          ))}
         </>
       ) : null}
 

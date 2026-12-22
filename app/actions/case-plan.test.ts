@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
 import { CASE_COPY } from "@/app/team/[school]/case-view";
 import { PLAN_COPY, planBody, planNow, type PlanCase } from "@/app/team/[school]/plan/plan-view";
-import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, markCaseRuleFor, recordCasePlanGoAhead } from "./case-plan";
+import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, markCaseRuleFor, recordCasePlanGoAhead, saveCaseProcedure } from "./case-plan";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -365,6 +365,66 @@ describe("who each rule is for (audit F-045)", () => {
     const s = setup(rows, {}, { onTeam: false, whoFor: WHO });
     const answer = await markCaseRuleFor("sunrise", { findingId: id(30), forWho: `kind:${OFFICE}` });
     expect(answer.ok).toBe(false);
+    expect(sent(s, "case_change", "case_findings")).toEqual([]);
+  });
+});
+
+describe("a procedure's name and steps (Harsh, 28 November 2026)", () => {
+  const LATE = finding(30, { sentence: "A late bus is told to the parents." });
+  const rows = { case_findings: [LATE, finding(31, { outcome: "gap" }), finding(32, { outcome: "fits", place: "setting.pass_mark_percent" })] };
+  const typed = { findingId: id(30), name: "  Late   bus ", steps: "1. Ring the driver\n\n2) If the bus is more than 15 minutes late: ring each parent\n" };
+  const kept = { procedure_name: "Late bus", procedure_steps: "Ring the driver\nIf the bus is more than 15 minutes late: ring each parent" };
+
+  it("keeps Late bus with one step a line, without the numbers typed before them", async () => {
+    const s = setup(rows);
+    expect(await saveCaseProcedure("sunrise", typed)).toEqual({ ok: true, value: undefined });
+    expect(sent(s, "case_change", "case_findings")).toEqual([{ p_table: "case_findings", p_case: CASE, p_id: id(30), p_change: kept }]);
+    const again = setup({ case_findings: [{ ...LATE, ...kept }] });
+    expect(await saveCaseProcedure("sunrise", typed)).toEqual({ ok: true, value: undefined });
+    expect(sent(again, "case_change", "case_findings")).toEqual([]);
+  });
+
+  it("makes it a rule without steps again when both boxes are emptied", async () => {
+    const s = setup({ case_findings: [{ ...LATE, ...kept }] });
+    expect(await saveCaseProcedure("sunrise", { findingId: id(30), name: " ", steps: "\n" })).toEqual({ ok: true, value: undefined });
+    expect(sent(s, "case_change", "case_findings")[0]).toMatchObject({ p_id: id(30), p_change: { procedure_name: null, procedure_steps: null } });
+  });
+
+  it("changes the steps where they are kept when another interview now speaks for the rule, and empties every one that has them", async () => {
+    const first = finding(29, { sentence: "Parents hear of a late bus." });
+    const s = setup({ case_findings: [first, { ...LATE, ...kept, same_as: id(29) }] });
+    expect(await saveCaseProcedure("sunrise", { findingId: id(29), name: "Late bus", steps: "Ring the driver" })).toEqual({ ok: true, value: undefined });
+    expect(sent(s, "case_change", "case_findings")).toEqual([{ p_table: "case_findings", p_case: CASE, p_id: id(30), p_change: { procedure_name: "Late bus", procedure_steps: "Ring the driver" } }]);
+    const both = setup({ case_findings: [{ ...first, procedure_name: "Bus is late", procedure_steps: "Ring the office" }, { ...LATE, ...kept, same_as: id(29) }] });
+    expect(await saveCaseProcedure("sunrise", { findingId: id(29), name: "", steps: "" })).toEqual({ ok: true, value: undefined });
+    expect(sent(both, "case_change", "case_findings").map((c) => [c.p_id, c.p_change])).toEqual([
+      [id(29), { procedure_name: null, procedure_steps: null }],
+      [id(30), { procedure_name: null, procedure_steps: null }],
+    ]);
+  });
+
+  it("refuses a name without steps, steps without a name, more than 12 steps, and a step over 300 characters, and says which box", async () => {
+    const s = setup(rows);
+    const steps = (n: number) => Array.from({ length: n }, (_, i) => `Do ${i + 1}`).join("\n");
+    expect(await saveCaseProcedure("sunrise", { ...typed, steps: "" })).toEqual({ ok: false, error: r.steps, field: "steps" });
+    expect(await saveCaseProcedure("sunrise", { ...typed, steps: steps(13) })).toEqual({ ok: false, error: r.steps, field: "steps" });
+    expect(await saveCaseProcedure("sunrise", { ...typed, steps: "x".repeat(301) })).toEqual({ ok: false, error: r.steps, field: "steps" });
+    expect(await saveCaseProcedure("sunrise", { ...typed, name: "" })).toEqual({ ok: false, error: r.procedureName, field: "name" });
+    expect(await saveCaseProcedure("sunrise", { ...typed, name: "x".repeat(81) })).toEqual({ ok: false, error: r.procedureName, field: "name" });
+    expect(sent(s, "case_change", "case_findings")).toEqual([]);
+    expect(await saveCaseProcedure("sunrise", { ...typed, steps: steps(12) })).toEqual({ ok: true, value: undefined });
+  });
+
+  it("refuses a gap, a rule that fits one of Rahat's places, and a finding of no case of this school", async () => {
+    const s = setup(rows);
+    for (const n of [31, 32, 77]) expect(await saveCaseProcedure("sunrise", { ...typed, findingId: id(n) })).toEqual({ ok: false, error: r.notProcedure });
+    expect(await saveCaseProcedure("sunrise", { ...typed, findingId: "late-bus" })).toEqual({ ok: false, error: r.gone });
+    expect(sent(s, "case_change", "case_findings")).toEqual([]);
+  });
+
+  it("tells anyone not on the team the page doesn't exist, and keeps nothing", async () => {
+    const s = setup(rows, {}, { onTeam: false });
+    expect((await saveCaseProcedure("sunrise", typed)).ok).toBe(false);
     expect(sent(s, "case_change", "case_findings")).toEqual([]);
   });
 });

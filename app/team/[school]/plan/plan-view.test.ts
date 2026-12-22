@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planText } from "@/lib/adapting/plan";
 import { salaryLayoutProposal } from "@/lib/adapting/proposals";
-import { choicesView, cleanGoAheadFrom, headsLine, cleanLines, gapsView, planBody, planInputFrom, planNow, ruleForChoices, rulesView, samePlan, savedPlan, versionsView, type PlanCase } from "./plan-view";
+import { choicesView, cleanGoAheadFrom, headsLine, cleanLines, gapsView, planBody, proceduresView, planInputFrom, planNow, procedureHolders, ruleForChoices, rulesView, samePlan, savedPlan, versionsView, type PlanCase } from "./plan-view";
 
 /**
  * The week-two plan's page, read from a school's case (A11): only what the
@@ -284,6 +284,45 @@ describe("who each rule is for (audit F-045)", () => {
 
 describe("a procedure's name and steps (Harsh, 28 November 2026)", () => {
   const STEPS = "Ring the driver\nIf the bus is more than 15 minutes late: ring each parent";
+
+  it("asks the team for steps on each rule the school's own words made, never on one that fits a place, a gap or a rule the heads turned down", () => {
+    const c = base();
+    c.findings = [
+      finding("a", "s1", "A late bus is told to the parents.", { procedure_name: "Late bus", procedure_steps: STEPS }),
+      finding("a2", "s2", "Parents hear of a late bus.", { same_as: "a" }),
+      finding("b", "s3", "The pass mark is 33.", { outcome: "fits", place: "setting.pass_mark_percent" }),
+      finding("c", "s1", "Cash is counted every evening."),
+      finding("d", "s2", "Bus tracking.", { outcome: "gap" }),
+      finding("e", "s3", "Turned down."),
+    ];
+    c.contradictions = [{ id: "x", what: "Which", chosen_finding_id: "a", chosen_at: "2026-11-27T05:00:00Z" }];
+    c.links = [
+      { contradiction_id: "x", finding_id: "a" },
+      { contradiction_id: "x", finding_id: "e" },
+    ];
+    expect(proceduresView(c)).toEqual([
+      { id: "a", sentence: "A late bus is told to the parents.", name: "Late bus", steps: ["Ring the driver", "If the bus is more than 15 minutes late: ring each parent"] },
+      { id: "c", sentence: "Cash is counted every evening.", name: null, steps: [] },
+    ]);
+  });
+
+  it("shows Late bus and its steps under the rule that now speaks for both when another interview says the same, as the plan does", () => {
+    const c = base();
+    c.findings = [
+      finding("n", "s2", "Parents hear of a late bus."),
+      finding("a", "s1", "A late bus is told to the parents.", { same_as: "n", procedure_name: "Late bus", procedure_steps: STEPS }),
+    ];
+    c.contradictions = [];
+    c.links = [];
+    expect(proceduresView(c)).toEqual([{ id: "n", sentence: "Parents hear of a late bus.", name: "Late bus", steps: STEPS.split("\n") }]);
+    expect(procedureHolders(c, "n")).toEqual(["a"]);
+    expect(planNow(c, "2026-11-28", lines).plan.procedures[0]!.procedure).toEqual({ name: "Late bus", steps: STEPS.split("\n") });
+    c.findings[0]!.procedure_name = "Bus is late";
+    c.findings[0]!.procedure_steps = "Ring the office";
+    expect(proceduresView(c)[0]).toMatchObject({ name: "Bus is late", steps: ["Ring the office"] });
+    expect(procedureHolders(c, "n")).toEqual(["n", "a"]);
+    expect(planNow(c, "2026-11-28", lines).plan.procedures[0]!.procedure).toEqual({ name: "Bus is late", steps: ["Ring the office"] });
+  });
 
   it("makes the plan with Late bus and its steps, reads that version back, and refuses one whose steps are not words", () => {
     const c = base();

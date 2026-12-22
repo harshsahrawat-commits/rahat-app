@@ -8,7 +8,8 @@
  * answers the plan waits on from him: whether Rahat is building each thing
  * it does not do yet for this school, for every school or not at all, and which account the heads chose
  * where the school said two things; and who each line of the rulebook is
- * for (audit F-045).
+ * for (audit F-045); and the name and steps of a rule that is a procedure
+ * (Harsh, 28 November 2026).
  *
  * MADE BY PLAIN CODE, ON THE SERVER. A version is made here from the case as
  * it stands (lib/adapting/plan.ts, N8), never from anything the screen sends
@@ -48,6 +49,8 @@ import {
   PLAN_COPY,
   planBody,
   planNow,
+  procedureHolders,
+  proceduresView,
   ruleForChoices,
   rulesView,
   samePlan,
@@ -59,12 +62,13 @@ import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
 import { libraryFoundFits } from "@/lib/adapting/library-found";
 import { LIBRARY_MARKS, OWNER_ANSWERS } from "@/lib/adapting/plan";
+import { keptSteps, SKILL_NAME_MAX, skillName, stepList } from "@/lib/agent/skills";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { Json, Tables } from "@/lib/supabase/database.types";
 
 const r = PLAN_COPY.refusals;
 
-export type PlanField = "finance" | "access" | "from" | "found" | "place";
+export type PlanField = "finance" | "access" | "from" | "found" | "place" | "name" | "steps";
 type Refusal = CaseRefusal<PlanField>;
 export type PlanResult<T = undefined> = { ok: true; value: T } | Refusal;
 
@@ -371,6 +375,40 @@ export async function markCaseRuleFor(slug: string, input: { findingId?: unknown
   });
   if (changed.error) return failed("marking who a rule is for", changed.error);
   if (changed.data === null) return refuse(r.gone);
+  refresh(m);
+  return done;
+}
+
+/**
+ * Keeps a rule's short name and its steps, one a line as the team typed them,
+ * so the plan draws it as a flow diagram (Harsh, 28 November 2026); or, with
+ * both left empty, makes it a rule without steps again. Held to a school
+ * skill's own limits (lib/agent/skills.ts), because applying the plan makes
+ * it one. The words are the school's: nothing here is written by a model.
+ */
+export async function saveCaseProcedure(slug: string, input: { findingId?: unknown; name?: unknown; steps?: unknown }): Promise<PlanResult> {
+  if (!isCaseId(input?.findingId) || typeof input.name !== "string" || typeof input.steps !== "string") return refuse(r.gone);
+  const name = skillName(input.name);
+  const none = name === "" && stepList(input.steps).length === 0;
+  if (!none && (name === "" || name.length > SKILL_NAME_MAX)) return refuse(r.procedureName, "name");
+  const steps = none ? null : keptSteps(input.steps);
+  if (!none && steps === null) return refuse(r.steps, "steps");
+  const m = await caseMemberOfCase(slug);
+  if (!m.ok) return m;
+  const read = await readCase(m);
+  if (!read.ok) return read;
+  const id = input.findingId.toLowerCase();
+  const rule = proceduresView(read.c).find((f) => f.id === id);
+  if (!rule) return refuse(r.notProcedure);
+  const change = { procedure_name: none ? null : name, procedure_steps: steps };
+  if (rule.name === change.procedure_name && (rule.steps.join("\n") || null) === steps) return done;
+  // The steps are changed where they are held, which may be another finding that says the same; emptied, in every one.
+  const holders = procedureHolders(read.c, id);
+  for (const at of none ? holders : [holders[0] ?? id]) {
+    const changed = await caseChange(m.supabase, "case_findings", m.caseId, at, change);
+    if (changed.error) return failed("saving a procedure's steps", changed.error);
+    if (changed.data === null) return refuse(r.gone);
+  }
   refresh(m);
   return done;
 }

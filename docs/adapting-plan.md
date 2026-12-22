@@ -1089,12 +1089,23 @@ teacher, and is Finance switched on with someone in it who can sign in
 - **A procedure's name and steps** are `procedure_name` and
   `procedure_steps` (one step a line) on its finding (`case_findings`, the
   same migration), only while the finding is sorted as written down: sorting
-  it as something else empties both, and rewording it keeps them. The plan
-  carries them (`lib/adapting/plan.ts`); no screen writes or draws them yet.
+  it as something else empties both, and rewording it keeps them. The team
+  writes them on the plan's page under "Procedures with steps"
+  (`saveCaseProcedure()`), as the school said them; no model writes them.
   When another finding turns out to say the same and speaks for both, the
   steps stay where they were written and are still the rule's
   (`holdersOfSteps()`). Two procedures cannot share a name, and one rule for
   the same people cannot have two: the plan waits until the team settles it.
+- **Each procedure is drawn as a flow diagram** in the plan the heads read,
+  on the page and in the PDF, with its steps numbered beside it
+  (`lib/adapting/procedure-flow.ts` for what is drawn;
+  `ProcedureFlow.tsx` and `lib/adapting/plan-print.ts` draw it). A step
+  written "If the bus is more than 15 minutes late: ring each parent" is a
+  question, its Yes going down to what to do and its No past it to the next
+  step; every other step is a box, and the last leads to "Done". A step whose
+  commas leave its question in doubt ("If a parent rings, say: the bus is
+  late") stays one box, so a question is never drawn wrong. A rule with
+  no steps stays a sentence, as before.
 
 **As built (A12, part 2, 28 November 2026): applying, on a database on this
 machine.** No database change. The plain rules are `lib/adapting/apply.ts`;
@@ -1291,10 +1302,9 @@ the loader's connection that refuses any database not on this machine.
     already taught end yesterday. The week stays once the school changed any
     lesson of it, a substitute took one, or its session has ended. The
     periods, rooms and subjects stay.
-- **Not yet here:** each procedure drawn as a flow diagram (below); and the
-  report card, letterhead, documents and salary sheet, which the command names
-  as still to set up by hand (#1596).
-- **The owner's answers of 28 November 2026**, for the parts still to come:
+- **Not yet here:** the report card, letterhead, documents and salary sheet,
+  which the command names as still to set up by hand (#1596).
+- **The owner's answers of 28 November 2026:**
   - *Procedures.* A procedure the school shares, in an interview, a document
     or a list of steps, goes into the case like any other answer and is read
     with the rest. In the document the school reads, each procedure is drawn
