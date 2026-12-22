@@ -210,7 +210,7 @@ function MicButton({ state, onPress, className }: { state: SpeakState; onPress: 
 
 /** What the microphone is doing, under the field its words go to; nothing when it is off and all words are in. */
 function VoiceLine({ state, held, writing, problem, keyLabel }: { state: SpeakState; held: boolean; writing: boolean; problem: string | null; keyLabel: string }) {
-  const line = state === "on" ? (held ? BAR_VOICE_WORDS.holding(keyLabel) : BAR_VOICE_WORDS.listening) : state === "starting" ? SPEAK_BUTTON_WORDS.starting : writing ? BAR_VOICE_WORDS.writing : null;
+  const line = state === "on" ? (held ? BAR_VOICE_WORDS.holding(keyLabel) : BAR_VOICE_WORDS.listening) : state === "starting" ? SPEAK_BUTTON_WORDS.startingLine : writing ? BAR_VOICE_WORDS.writing : null;
   if (!line && !problem) return null;
   return (
     <div className="flex flex-col gap-1">
