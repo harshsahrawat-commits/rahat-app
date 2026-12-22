@@ -65668,6 +65668,200 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
     });
+
+    // Harsh, 22 December 2026: the leaving list names what depends on the person. A house, club or team in her charge
+    // reads as a Class teacher post does: who holds it after her, or nobody (docs/leaving.md, "The list before Save").
+    describe("the house, club or team a leaving member of staff is in charge of (20261223190000)", () => {
+      const MEHTA = "00000000-1919-1919-1919-000000000001"; // Ms Mehta, a teacher who joins or leaves around Mrs Sharma's last day
+      type Row = { ref: string; title: string | null; takers: string[] };
+      /** The groups on the admin's list for a last day being typed, or for the one saved. */
+      const listed = async (staff: string, typed: string | null) =>
+        new Map(
+          (
+            await client.query<Row>("select ref, title, takers from staff_leaving_stands($1, $2, $3::date) where item = 'student_group' order by ref", [S1, staff, typed])
+          ).rows.map((r) => [r.ref, r.takers] as const),
+        );
+      /** On the owner connection: the groups that still point at her on a day after her last one. */
+      const pointing = async (staff: string, on: string) =>
+        (await client.query<{ ref: string }>("select ref from leaver_loose_ends_on($1, $2, $3::date) where item = 'student_group'", [S1, staff, on])).rows.map((r) => r.ref).sort();
+      const inChargeFrom = async (staff: string, code: string, group: string, from: string, to: string | null = null) =>
+        insId("insert into responsibility_assignments (school_id, staff_id, code, student_group_id, valid_from, valid_to) values ($1, $2, $3, $4, $5, $6) returning id", [S1, staff, code, group, from, to]);
+
+      it("before Mrs Sharma's last day is saved, the admin's list names the Chess Club, which nobody is in charge of after her, and Udaigiri, which Mr Rao has with her; not Mr Rao's Football team; and the same once the day is saved", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const [sharma, rao] = [await staffOf(TPRI), await staffOf(TSEC)];
+          await putInCharge(TPRI, "house_master", w.udaigiri);
+          await putInCharge(TSEC, "house_master", w.udaigiri);
+          const last = await day(3);
+          const both = new Map([[w.chess, []], [w.udaigiri, [rao]]]);
+          expect(await listed(sharma, last)).toEqual(both);
+          expect(await listed(rao, last)).toEqual(new Map([[w.football, []], [w.udaigiri, [sharma]]]));
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, last]);
+          expect(await listed(sharma, null)).toEqual(both);
+          // Mrs Sharma goes first, so she no longer has Udaigiri after Mr Rao.
+          expect((await listed(rao, await day(4))).get(w.udaigiri)).toEqual([]);
+          // The admin's alone, as the whole list is.
+          for (const uid of [P1, TPRI, TSEC]) {
+            await as(uid);
+            expect(await hintFrom("select * from staff_leaving_stands($1, $2, $3::date)", [S1, sharma, last]), uid).toBe("leaving_not_admin");
+          }
+        });
+      });
+
+      it("whoever is set to be in charge of the Chess Club from the day after her last day has it after her; not Ms Mehta, who leaves on that last day or joins only later", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const [sharma, rao] = [await staffOf(TPRI), await staffOf(TSEC)];
+          const [last, next] = [await day(3), await day(4)];
+          await as(null);
+          await addStaff(MEHTA, S1, "teacher", "mehta");
+          const mehta = await staffOf(MEHTA);
+          await as(ADM);
+          const mehtaRow = await inChargeFrom(mehta, "club_in_charge", w.chess, "2026-04-01");
+          expect((await listed(sharma, last)).get(w.chess)).toEqual([mehta]);
+          await client.query("update staff set left_on = $2 where id = $1", [mehta, last]);
+          expect((await listed(sharma, last)).get(w.chess)).toEqual([]);
+          await as(null);
+          // Nor while her time in charge was left open by whoever wrote it down.
+          await client.query("update responsibility_assignments set valid_to = null where id = $1", [mehtaRow]);
+          await as(ADM);
+          expect((await listed(sharma, last)).get(w.chess)).toEqual([]);
+          await as(null);
+          await client.query("update staff set left_on = null where id = $1", [mehta]);
+          await client.query("update responsibility_assignments set valid_to = null where id = $1", [mehtaRow]);
+          await client.query("update staff set joined_on = $2 where id = $1", [mehta, await day(5)]);
+          await as(ADM);
+          expect((await listed(sharma, last)).get(w.chess)).toEqual([]);
+          await inChargeFrom(rao, "club_in_charge", w.chess, next);
+          expect((await listed(sharma, last)).get(w.chess)).toEqual([rao]);
+          // One day sooner, and Mr Rao's time in charge has not begun the day after.
+          expect((await listed(sharma, await day(2))).get(w.chess)).toEqual([]);
+        });
+      });
+
+      it("leaves out a club closed since, one her time in charge of ends before her last day, and one she would only begin after it", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const sharma = await staffOf(TPRI);
+          const [drama, art, music] = [await makeGroup("club", "Drama Club"), await makeGroup("club", "Art Club"), await makeGroup("club", "Music Club")];
+          await inChargeFrom(sharma, "club_in_charge", drama, "2026-04-01", await day(3));
+          await inChargeFrom(sharma, "club_in_charge", art, "2026-04-01", await day(2));
+          await inChargeFrom(sharma, "club_in_charge", music, await day(4));
+          // The Drama Club, hers up to the very last day, is on it.
+          expect(new Set((await listed(sharma, await day(3))).keys())).toEqual(new Set([w.chess, drama]));
+          await client.query("update student_groups set closed_on = current_date where id = $1", [w.chess]);
+          expect(new Set((await listed(sharma, await day(3))).keys())).toEqual(new Set([drama]));
+          // A last day typed as five days ago, when the Chess Club still ran: it is closed now, so nobody needs to take it on.
+          expect((await listed(sharma, await day(-5))).has(w.chess)).toBe(false);
+        });
+      });
+
+      it("moving Mrs Sharma's saved last day later names again what the saved day ended: the Chess Club, and the Drama Club she was to begin after it; not the Art Club, which ends before the later day either way", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const sharma = await staffOf(TPRI);
+          const [drama, art, music, quiz] = [await makeGroup("club", "Drama Club"), await makeGroup("club", "Art Club"), await makeGroup("club", "Music Club"), await makeGroup("club", "Quiz Club")];
+          await inChargeFrom(sharma, "club_in_charge", drama, await day(5));
+          await inChargeFrom(sharma, "club_in_charge", art, "2026-04-01", await day(8));
+          await inChargeFrom(sharma, "club_in_charge", music, await day(12));
+          await inChargeFrom(sharma, "club_in_charge", quiz, await day(2));
+          const [saved, later] = [await day(3), await day(10)];
+          const before = await listed(sharma, later);
+          expect(new Set(before.keys())).toEqual(new Set([w.chess, drama, quiz]));
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, saved]);
+          expect(new Set((await listed(sharma, null)).keys())).toEqual(new Set([w.chess, art, quiz]));
+          expect(await listed(sharma, later)).toEqual(before);
+          // An earlier day than the one saved gives nothing back: tomorrow, she has not begun the Quiz Club.
+          expect(new Set((await listed(sharma, await day(1))).keys())).toEqual(new Set([w.chess, art]));
+          // What the list said is what the later day leaves once it is saved.
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, later]);
+          expect(await listed(sharma, null)).toEqual(before);
+          // Closed since, it is not hers to come back to.
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, saved]);
+          await client.query("update student_groups set closed_on = current_date where id = $1", [w.chess]);
+          expect(new Set((await listed(sharma, later)).keys())).toEqual(new Set([drama, quiz]));
+        });
+      });
+
+      it("a club closed after her last day and opened again later no longer points at Mrs Sharma: it starts empty, with nobody's place to take over", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const sharma = await staffOf(TPRI);
+          const drama = await makeGroup("club", "Drama Club");
+          // The Drama Club was closed and opened again before she was in charge of it: it still points at her.
+          await as(null);
+          await client.query("update student_groups set closed_on = current_date where id = $1", [drama]);
+          await client.query("update student_groups set closed_on = null, last_closed_on = $2 where id = $1", [drama, await day(-30)]);
+          await inChargeFrom(sharma, "club_in_charge", drama, await day(-30));
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, await day(-3)]);
+          expect(await pointing(sharma, await day(0))).toEqual([w.chess, drama].sort());
+          await as(ADM);
+          await client.query("update student_groups set closed_on = current_date where id = $1", [w.chess]);
+          await client.query("update student_groups set closed_on = null where id = $1", [w.chess]);
+          expect((await client.query("select closed_on, last_closed_on::text from student_groups where id = $1", [w.chess])).rows).toEqual([{ closed_on: null, last_closed_on: await day(0) }]);
+          await as(null);
+          expect(await pointing(sharma, await day(0))).toEqual([drama]);
+          // Before it closed, it did.
+          expect(await pointing(sharma, await day(-1))).toEqual([w.chess, drama].sort());
+          await as(ADM);
+          // A last day typed as five days ago: nobody needs to take the Chess Club on from her either.
+          expect((await listed(sharma, await day(-5))).has(w.chess)).toBe(false);
+          // Her last day moved later while the club was closed: her time in charge of it stayed ended, and opening it again does not bring it back.
+          await client.query("update student_groups set closed_on = current_date where id = $1", [w.chess]);
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, await day(10)]);
+          await client.query("update student_groups set closed_on = null where id = $1", [w.chess]);
+          expect(new Set((await listed(sharma, await day(11))).keys())).toEqual(new Set([drama]));
+          // Nobody writes the day by hand.
+          await expect(client.query("update student_groups set last_closed_on = null where id = $1", [w.chess])).rejects.toThrow(/permission denied/i);
+        });
+      });
+
+      it("the day after her last day the Chess Club still points at Mrs Sharma and is on the admin's card, until someone is in charge of it or it closes; Udaigiri, which Mr Rao has, never does, nor the Chess Club again once someone has had it", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const [sharma, rao] = [await staffOf(TPRI), await staffOf(TSEC)];
+          await putInCharge(TPRI, "house_master", w.udaigiri);
+          await putInCharge(TSEC, "house_master", w.udaigiri);
+          await putInCharge(TPRI, "club_in_charge", w.football);
+          const drama = await makeGroup("club", "Drama Club");
+          await putInCharge(TPRI, "club_in_charge", drama);
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, await day(-3)]);
+          await as(null);
+          // Mr Rao had the Chess Club with her up to that same last day; Ms Mehta, set for the Drama Club, joins only the day after tomorrow.
+          await inChargeFrom(rao, "club_in_charge", w.chess, "2026-04-01", await day(-3));
+          await addStaff(MEHTA, S1, "teacher", "mehta");
+          const mehta = await staffOf(MEHTA);
+          await client.query("update staff set joined_on = $2 where id = $1", [mehta, await day(2)]);
+          await inChargeFrom(mehta, "club_in_charge", drama, "2026-04-01");
+          // On the last day itself she still works at the school.
+          expect(await pointing(sharma, await day(-3))).toEqual([]);
+          expect(await pointing(sharma, await day(-2))).toEqual([w.chess, drama].sort());
+          expect(await pointing(sharma, await day(0))).toEqual([w.chess, drama].sort());
+          // Whatever else of hers the card counts beside them, such as the Section she is Class teacher of.
+          const others = (await client.query<{ n: number }>("select count(*)::int as n from leaver_loose_ends_on($1, $2, $3::date) where item <> 'student_group'", [S1, sharma, await day(0)])).rows[0]!.n;
+          /** How many things the admin's card about her counts; 0 when there is no card. */
+          const card = async () => {
+            await as(ADM);
+            const things = (await client.query<{ things: number }>("select things from leaver_cards($1) where staff_id = $2", [S1, sharma])).rows[0]?.things ?? 0;
+            await as(null);
+            return things;
+          };
+          expect(await card()).toBe(others + 2);
+          await as(ADM);
+          await client.query("update student_groups set closed_on = current_date where id = $1", [drama]);
+          expect(await card()).toBe(others + 1);
+          expect(await pointing(sharma, await day(0))).toEqual([w.chess]);
+          // Mr Rao had it yesterday alone: it is his to pass on since, not hers.
+          await as(null);
+          await inChargeFrom(rao, "club_in_charge", w.chess, await day(-1), await day(-1));
+          expect(await card()).toBe(others);
+          expect(await pointing(sharma, await day(0))).toEqual([]);
+          // The day after her last day both still ran, and nobody had either.
+          expect(await pointing(sharma, await day(-2))).toEqual([w.chess, drama].sort());
+        });
+      });
+    });
   });
 
   // The checks of the plan "Homework in Rahat: plan for version 1" (22 December 2026) that the database decides, by their numbers there, and what stands behind them. The seeded school
