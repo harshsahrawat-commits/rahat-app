@@ -3765,6 +3765,45 @@ export type Database = {
           },
         ]
       }
+      direct_sending_switches: {
+        Row: {
+          id: number
+          school_id: string
+          turned_at: string
+          turned_by: string | null
+          turned_on: boolean
+        }
+        Insert: {
+          id?: never
+          school_id: string
+          turned_at?: string
+          turned_by?: string | null
+          turned_on: boolean
+        }
+        Update: {
+          id?: never
+          school_id?: string
+          turned_at?: string
+          turned_by?: string | null
+          turned_on?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_sending_switches_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_sending_switches_turned_by_fkey"
+            columns: ["turned_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_comments: {
         Row: {
           anchor: NonNullable<Json>
@@ -14100,6 +14139,23 @@ export type Database = {
           unhandled_count: number
         }[]
       }
+      // Empty for anyone who is not the school's principal or admin. Kept by hand:
+      // stopped_at, switched_at and switched_by_name are null until a mark or a press.
+      direct_sending_now: {
+        Args: { p_school: string }
+        Returns: {
+          open: boolean
+          stopped_at: string | null
+          switched_at: string | null
+          switched_by_name: string | null
+          switched_on: boolean
+        }[]
+      }
+      // Called only inside the direct-sending functions (no grant to anyone).
+      // Kept by hand: null while no send was marked "Shouldn't have gone".
+      direct_sending_stopped_at: { Args: { s: string }; Returns: string | null }
+      // Called only inside the direct-sending functions (no grant to anyone).
+      direct_sending_switched_on: { Args: { s: string }; Returns: boolean }
       document_access: { Args: { p_document: string }; Returns: string | null }
       // Rahat's server only (the service role).
       documents_claim_unused_uploads: {
@@ -16966,6 +17022,10 @@ export type Database = {
       submit_admission_application: {
         Args: { p_application: Json; p_slug: string }
         Returns: Json
+      }
+      switch_direct_sending: {
+        Args: { p_on: boolean; p_school: string }
+        Returns: boolean
       }
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
