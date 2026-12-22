@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { isRahatTeam, mySchools, teamCodeStepDue } from "@/lib/supabase/access";
+import { mySchools, onTeamList, teamCodeStepDue } from "@/lib/supabase/access";
 import { entryFor } from "./entry";
 import SchoolChooser from "./SchoolChooser";
 
@@ -25,11 +25,11 @@ import SchoolChooser from "./SchoolChooser";
 //
 // THE RAHAT TEAM. Rahat's own people are on no school's staff, so before
 // someone with no school to go to is taken for a parent, the database is
-// asked whether they are on the Rahat team (isRahatTeam()), and a member goes
-// to the team's area, /team. A member who signed in with the password and
-// has not typed the authenticator app's code yet goes there too, where the
-// team's layout asks for the code: is_rahat_team() answers no until it is
-// typed (#1003), and only the team can sign in with a password. Staff are
+// asked whether they are on the Rahat team's list (onTeamList(), which
+// answers before the authenticator app's code is typed, unlike
+// is_rahat_team(), #1003), and a member goes to the team's area, /team,
+// where the team's layout asks for the code. A sign-in that began with the
+// password goes there too: only the team can sign in with a password. Staff are
 // never asked: their school answers first, and a sign-in costs them no extra
 // question.
 //
@@ -48,7 +48,7 @@ export default async function AppEntry({
   // A repeated ?next param arrives as an array — take the first string.
   const next = Array.isArray(params.next) ? params.next[0] : params.next;
   const schools = await mySchools();
-  const onTeam = schools.every((s) => s.hasLeft) && ((await teamCodeStepDue()) || (await isRahatTeam()));
+  const onTeam = schools.every((s) => s.hasLeft) && ((await teamCodeStepDue()) || (await onTeamList()));
   const entry = entryFor(next, schools, onTeam);
   if ("choose" in entry) return <SchoolChooser schools={entry.choose} />;
   // An admin's home is the school's set-up area (lib/redirects.ts).
