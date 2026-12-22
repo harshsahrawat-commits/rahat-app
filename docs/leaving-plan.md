@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card, the staff handover package, a leaver's working files and who receives them), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-12-22 at 4c28c1f
+verified: 2026-12-22 at 76e5b63
 ---
 # When someone leaves the school
 
@@ -60,7 +60,7 @@ Her page already shows a short list after the save: "Three things stand on Mrs S
 
 - #995: something due to start after her last day is kept as a one-day stub instead of removed.
 - #988: the list shows things she will settle herself before a far-off last day, and repeats a post held in several date ranges.
-- #860: while Finance is switched off, a salary question to a person who leaves goes to the admissions office.
+- #860: while Finance is switched off, a salary question to a person who leaves went to the admissions office. Fixed by migration `20261225100000`: it goes to Finance, else the person Rahat names for pay, else the admin.
 
 ## 3. What Rahat does today: a child and family
 
