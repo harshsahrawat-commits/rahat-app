@@ -304,7 +304,16 @@ export async function saveSectionWord(slug: string, word: string): Promise<Setup
  */
 async function clearSetting(
   actor: AdminActor,
-  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days" | "staff_notice_days" | "family_notice_days" | "leaver_access_days" | "long_leave_plan_days",
+  key:
+    | "pass_mark_percent"
+    | "standing_answer_hours"
+    | "cover_max_a_day"
+    | "late_work_step_days"
+    | "staff_notice_days"
+    | "family_notice_days"
+    | "leaver_access_days"
+    | "long_leave_plan_days"
+    | "early_collection",
 ): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -369,6 +378,35 @@ export async function saveParentsMayMessage(slug: string, choice: string): Promi
   if (!saved.ok) return saved;
 
   await recordSetting(actor, saved.id, "school_setting.updated", "parents_may_message", value);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: saved.id };
+}
+
+// ─── Early collection: who may collect a child at reception ──────────────────
+
+/**
+ * Saves who may collect a child early at reception (docs/early-collection.md;
+ * audit F-012 c, F-100 c): "parents_only", "family_list" (the parents and
+ * the people each family lists) or "office_list" (the parents and the people
+ * the office lists). Nothing chosen removes the row, and early collection is
+ * off again: nobody can be recorded as collecting a child. Collections and
+ * lists already saved stay on record either way. The database reads the
+ * setting itself (early_collection_rule(), migration 20261222210000).
+ */
+export async function saveEarlyCollection(slug: string, choice: string): Promise<SetupResult> {
+  const parsed = parseSettingInput("early_collection", String(choice ?? ""));
+  if (!parsed.ok) return inputRefusal(parsed.reason, "early_collection");
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  if (parsed.value === null) return clearSetting(actor, "early_collection");
+  const value = parsed.value as string;
+
+  const saved = await writeSetting(actor, "early_collection", value);
+  if (!saved.ok) return saved;
+
+  await recordSetting(actor, saved.id, "school_setting.updated", "early_collection", value);
   revalidatePath("/[school]", "layout");
   return { ok: true, id: saved.id };
 }

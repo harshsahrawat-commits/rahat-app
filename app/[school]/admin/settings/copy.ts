@@ -129,6 +129,29 @@ export function settingsCopy(t: Terms) {
       },
       note: "Parents can always write to the office.",
     },
+    earlyCollection: {
+      heading: "Early collection",
+      legend: "When a child leaves before the last bell, who may collect them at reception?",
+      options: {
+        off: {
+          label: "Off",
+          description: "Nobody can be recorded as collecting a child early. Rahat starts here until you choose.",
+        },
+        parents_only: {
+          label: "Parents only",
+          description: "Only the child's parents.",
+        },
+        family_list: {
+          label: "Family list",
+          description: "The parents, and the people each family lists on Rahat, such as a grandfather or the van driver.",
+        },
+        office_list: {
+          label: "Office list",
+          description: "The parents, and the people the office lists on each child's record.",
+        },
+      },
+      note: `The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. The child's Class teacher is told at once, and the ${t.Section}'s attendance register shows when the child left.`,
+    },
     standingAnswers: {
       heading: "Reusing teachers' answers",
       current: (hours: number) => (hours === 0 ? "Never reused" : `Reused for ${hours} hours`),

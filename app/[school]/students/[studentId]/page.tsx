@@ -44,6 +44,8 @@ import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
 import EnteredInError from "./EnteredInError";
 import ChildLeaves from "./ChildLeaves";
+import ChildEarlyCollection from "./ChildEarlyCollection";
+import { readChildCollect } from "@/lib/early-collection/read";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
 import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines, moveCopy } from "./copy";
 import MoveSection from "./MoveSection";
@@ -210,7 +212,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, childCollect] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -240,6 +242,8 @@ export default async function StudentRecordPage({
     readMayRecordLeave(supabase, { schoolId, studentId }).then(readData),
     // And whether the child is the person's own: a parent's telling is saved as the family's, from this page too.
     supabase.rpc("is_guardian_of", { s: schoolId, stu: studentId }).then(readData),
+    // Early collection: the school's rule, the child's list and his collections, for whoever reads them (docs/early-collection.md).
+    readChildCollect(supabase, { schoolId, studentId }).then(readData),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -485,6 +489,11 @@ export default async function StudentRecordPage({
     today,
     mayPlace: can(actor, "pupils.place") && !student.archived_at && !entry.error,
   });
+
+  // Early collection shows once the school names who may collect, or when a collection is on record; while it is off,
+  // only the office and the admin see it, so they know why "Collect early" is missing (F-100 c).
+  const collectShown =
+    childCollect !== null && (childCollect.rule !== null || childCollect.collections.length > 0 || isAdmin || codes.includes("pupils.admit"));
 
   // Memory (the memory plan, pull request 6). Whoever the details rule
   // reaches writes notes about the child, reads the notes on record and the
@@ -751,6 +760,10 @@ export default async function StudentRecordPage({
         ) : null}
 
         {move ? <MoveSection school={school} studentId={studentId} first={first} move={move} terms={terms} /> : null}
+
+        {collectShown && childCollect ? (
+          <ChildEarlyCollection school={school} studentId={studentId} first={first} today={today} collect={childCollect} />
+        ) : null}
 
         {!takenBack && (mayRecordLeaving || leaving?.leftOn) ? (
           <Leaving

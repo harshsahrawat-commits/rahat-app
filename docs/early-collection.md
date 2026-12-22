@@ -82,9 +82,9 @@ recorded it, and, if it was recorded in error, who said so and when.
 - `early_collection_in_error()`: the office and the admin (`pupils.admit`
   within reach), on the same day, so a colleague at reception can put right a
   fresh mistake, as with an admission entered in error (#575); the row keeps
-  who said so. The row stays; the attendance register's line and the Class teacher's
-  item go, and the family reads that it was recorded in error. The child can
-  then be recorded again.
+  who said so. The row stays; the attendance register's line goes, and the
+  Class teacher and the family each read a wrong entry in place of the first
+  item. The child can then be recorded again.
 - Who reads it: whoever reads the list, and his Class teacher of the day.
 
 ## What each person sees
@@ -106,7 +106,23 @@ recorded it, and, if it was recorded in error, who said so and when.
   their Class teacher. The principal and the admin are told nothing item by
   item; they read a child's collections on his record.
 
-Not built yet: the screens (the admin's setting, "Collect early" on the
-child's record, the family's list, the attendance register's line and the two
-"For your information" items) come in the next pull request; a photo of each
-person on the list is not built.
+## The screens
+
+- **The admin's choice:** the "Early collection" card in School set-up
+  (`app/[school]/admin/settings/SettingsManager.tsx`, `saveEarlyCollection()`
+  in `app/actions/setup-settings.ts`) offers Off, Parents only, Family list and
+  Office list. Off removes the setting's row, so early collection is off again.
+- **The child's record** (`app/[school]/students/[studentId]/`,
+  `ChildEarlyCollection.tsx`, drawn by `components/early-collection/CollectPanel.tsx`):
+  the school's rule for the child; for the office and the admin, "Collect
+  early", which asks who is collecting (a parent named by
+  `child_collect_parents()`, or a person on the list) and which ID was checked;
+  the list, with Add and Remove where the office keeps it; and his collections,
+  each with "Wrong entry" on the day for those `may_mark_wrong` names. The server
+  actions (`app/actions/early-collection.ts`) hold no rule of their own: they
+  call the database functions above and turn each refusal's hint into words
+  (`collectRefusal()` in `lib/early-collection/collect.ts`).
+
+Not built yet: the family's list on the family's page, the attendance
+register's line and the two "For your information" items come in the next pull
+requests; a photo of each person on the list is not built.
