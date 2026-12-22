@@ -6,6 +6,8 @@
  */
 
 import { changeLabel, updatedBy, valueShown } from "@/lib/parent/details";
+import type { Terms } from "@/lib/terms";
+import { FIELD_LIMITS } from "@/lib/text-input";
 
 const RELATIONS: Record<string, string> = { father: "Father", mother: "Mother", guardian: "Guardian" };
 
@@ -122,6 +124,57 @@ export const LEAVING_COPY = {
     tryAgain: "Rahat couldn't record it just now. Try again in a moment.",
   },
 };
+
+/**
+ * The words of "Move to another Section" on a child's record (docs/build-plan.md,
+ * 4.1): whoever places children in the child's Sections moves them mid-year
+ * (lib/school/section-move.ts), in the school's own words for Class and
+ * Section (lib/terms.ts). The seats are said as the admit page says them.
+ */
+export function moveCopy(t: Terms) {
+  return {
+    heading: `Move to another ${t.Section}`,
+    intro: (child: string, from: string) =>
+      `Choose the ${t.Section} and ${child}'s first day there. ${child} stays in ${from} until the day before; attendance, marks and notes from those days stay where they are.`,
+    move: "Move",
+    section: t.Section,
+    choose: "Choose…",
+    seats: (children: number, capacity: number | null) =>
+      capacity === null ? (children === 1 ? "1 child" : `${children} children`) : `${children} of ${capacity}`,
+    suggested: (label: string) => `${label} has the most free seats.`,
+    full: (label: string, children: number, capacity: number) =>
+      `${label} has ${children} ${children === 1 ? "child" : "children"} and room for ${capacity}. Moving this child makes it ${children + 1}. You can still go ahead.`,
+    firstDay: "First day",
+    rollNo: "Roll number",
+    optional: "Optional",
+    rollNoHint: (label: string) => `Rahat suggests the next roll number in ${label}. Leave it empty to give one later.`,
+    sure: (child: string, from: string, to: string) =>
+      `${child} then joins ${to} and its groups from that day. ${from}'s Class teacher, ${to}'s Class teacher and the family are told. A move can't be taken back from this page.`,
+    confirm: "Confirm move",
+    moving: "Moving…",
+    cancel: "Cancel",
+    /** Under the record's Class and Section, for everyone, while a move recorded ahead waits for its day. */
+    pending: (to: string, day: string) => `Moves to ${to} from ${day}`,
+    errors: {
+      day: `Choose the first day in the new ${t.Section}.`,
+      past: "Choose today or a later day. A move isn't recorded for days already past.",
+      ahead: "That day is more than two months away. Record the move nearer the time.",
+      section: `Choose the ${t.Section} to move to.`,
+      rollTooLong: `Keep the roll number to ${FIELD_LIMITS.rollNo} characters.`,
+      notPlaced: `This child has no ${t.Section} today to move from.`,
+      dated: "This child's place already has a last day: a move or a leaving is recorded. Open the record again to see it.",
+      sameClass: `Choose another ${t.Section} of the same ${t.Class} this school year.`,
+      tooEarly: "A move starts after the day the child's place began. Choose a later day.",
+      afterSession: "That day is after this school year ends. Choose an earlier day.",
+      attendanceAfter: `Attendance is already marked for this child in the old ${t.Section} on that day or later. Choose a later day.`,
+      marksAfter: "The child has marks in a test held on that day or later. Choose a later day, or ask the teacher to correct the mark first.",
+      marksUndated: "The child has a mark in a test with no date yet. Choose a later day, or ask the teacher to give the test its date first.",
+      notAllowed: `Only whoever places children in these ${t.Sections} moves a child: the teacher the admin gave the Section allotment job for this ${t.Class}, or the admin.`,
+      signIn: "Your sign-in has ended. Sign in again, then try once more.",
+      tryAgain: "Rahat couldn't record the move just now. Try again in a moment.",
+    },
+  };
+}
 
 /**
  * The words of "Admitted by mistake?" on a child's record (#575): the office

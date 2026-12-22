@@ -13,7 +13,10 @@
  * classes (lib/school/new-in-my-classes.ts), Rahat's note the day before a
  * child starts in a Section they are Class teacher of, tagged "From Rahat"
  * (lib/waiting/coming-child-item.ts, read in lib/school/coming-to-my-class.ts;
- * capability 3, R12), the notices sent to them for
+ * capability 3, R12), a child moving out of a Section they are Class teacher
+ * of to another Section of the Class, from the moment the move is recorded
+ * (lib/waiting/moved-out-item.ts, read in lib/school/moved-out-of-my-class.ts;
+ * docs/build-plan.md, 4.1), the notices sent to them for
  * their information, and the replies to the notices they sent that asked for
  * one (lib/notices/staff-items.ts, read in ./notices/received.ts), and the
  * tests published for the Sections the person is Class teacher of
@@ -89,6 +92,8 @@ import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { registersITakeToday } from "@/lib/attendance/takers";
 import { readComingToMyClass } from "@/lib/school/coming-to-my-class";
 import { readNewInMyClasses } from "@/lib/school/new-in-my-classes";
+import { readMovedOutOfMyClass } from "@/lib/school/moved-out-of-my-class";
+import { movedOutItem } from "@/lib/waiting/moved-out-item";
 import { readNewNotesInMyClasses } from "@/lib/memory/new-notes";
 import { staffCalendarItems } from "@/lib/waiting/calendar-items";
 import { INFO_DAYS, infoInOrder, type InfoItem } from "@/lib/waiting/information";
@@ -151,10 +156,11 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers] = await Promise.all([
+  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
+    readMovedOutOfMyClass(supabase, { schoolId, staffId: actor.staffId, today }),
     readNewNotesInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     staffNotices(slug),
     readAskedReplies(actor),
@@ -205,6 +211,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const items = [
     ...children.map((c) => newChildItem(slug, c)),
     ...comingChildItems(slug, coming, today),
+    ...movedOut.map((m) => movedOutItem(slug, m, today)),
     ...notes.map((n) => noteItem(slug, n)),
     ...noticeInfoItems(slug, notices ?? [], today),
     ...replyInfoItems(slug, asked, today),
