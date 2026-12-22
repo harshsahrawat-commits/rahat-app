@@ -346,14 +346,16 @@ the page, and at most four words are asked about at once (`doubtfulNames`, all i
 **What the tap changes in a box** (`nameChange`). The word, and the words beside it when together they are nearer to
 the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. A Class number and a number
 stay. A rarer everyday word (`MORE_COMMON_WORDS`) with a capital goes when it is part of the name as heard ("Tree
-Bhuvan" for Tribhuvan). One of the most everyday words (`everyday-words.ts` and `COMMON_WORDS`) may be half of the
-name or a word of hers, and the words around the two say which (`everydayPiece` in `lib/speech/everyday-piece.ts`):
+Bhuvan" for Tribhuvan). One of the most everyday words (`everyday-words.ts` and `COMMON_WORDS`), and any everyday
+word in small letters, may be half of the name or a word of hers, and the words around the two say which
+(`everydayPiece` in `lib/speech/everyday-piece.ts`). Such a word is compared with the name by its sound: "Call" begins
+Kalyan and "Zoo" begins Jubin.
 
 | She said | Meant | The tap |
 |---|---|---|
-| "Today Sat Wik sang", "Jig met sang" | Satvik, Jigmet | both words go |
-| "We met Ali", "Har is absent", "Rosh sang", "On Sports Day Anand sang" | Mitali, Haris, Roshan, Dayanand | her "met", "is", "sang" and "Day" stay |
-| "Meet Ali tomorrow", "Hi Tish, well done", "We praised Roh it for his song" | Meetali or Ali, Hitesh, Rohit | it may be either, so nothing is offered |
+| "Today Sat Wik sang", "Jig met sang", "Today Call Yan left early" | Satvik, Jigmet, Kalyan | both words go |
+| "We met Ali", "Har is absent", "Rosh sang", "On Sports Day Anand sang", "On 5th May Hesh joined" | Mitali, Haris, Roshan, Dayanand, Mahesh | her "met", "is", "sang", "Day" and "May" stay |
+| "Meet Ali tomorrow", "Hi Tish, well done", "We praised Roh it for his song", "Our call Yan is ill", "I taught Sid Art", "At the Zonal Meet Ali won" | Meetali or Ali, Hitesh, Rohit, Kalyan, Siddharth, Meetali | it may be either, so nothing is offered |
 
 Each place the word stands in the box is worked out by itself, and one tap changes the places where the change is the
 same (`putName`): in "Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and

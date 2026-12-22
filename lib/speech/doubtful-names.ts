@@ -15,7 +15,7 @@
  */
 
 import { ALSO_NAMES, COMMON_WORDS, MORE_COMMON_WORDS } from "./common-words";
-import { DOERS, DOES, EVENTS, everydayPiece, type Piece } from "./everyday-piece";
+import { ASKS, DOERS, DOES, EVENTS, everydayPiece, type Piece } from "./everyday-piece";
 import { everydayWord } from "./everyday-words";
 import { FILLER, nameKey, numberAt, words } from "./spoken-marks";
 
@@ -67,6 +67,9 @@ function apart(a: string, b: string): number {
   }
   return row[b.length]! / Math.max(a.length, b.length, 1);
 }
+
+/** The same, counted in letters. */
+const letters = (a: string, b: string) => Math.round(apart(a, b) * Math.max(a.length, b.length));
 
 /** A name's parts as the school writes them, alone and side by side: "Sri Harsha Reddy" gives Sri, Sri Harsha, and so on. */
 function partsOf(name: string): string[] {
@@ -216,6 +219,12 @@ const BEGINS = /(?:^|[.!?।:\n])[\s"“‘'(]*$/;
 /** Before a thing and never before a person: "on the Monsoon", "In Monsoon". */
 const A_THING = /(?:^|[^\p{L}])(?:the|an?|this|that|every|each|last|next|in|during|on|at)[^\S\n]+$/iu;
 
+/** A name as it sounds with an English word in it: "Call" and "Cup" begin Kalyan and Kapil, and "Zoo" begins Jubin. */
+const sound = (word: string) => nameKey(word).replace(/c(?!h)|q/g, "k").replace(/z/g, "j").replace(/(.)\1+/g, "$1");
+
+/** Before an everyday word that is a word of the teacher's own: "We put Tel first", "At the party Ban sang". */
+const THE_OR_DOER = /^(?:the|an?|i|we|he|she|they|it|who|will)$/;
+
 type Place = { heard: string; written: string; from: number; to: number };
 
 /** What a Section's letter or a grade is said after: "Section B", "Group C", "an A". */
@@ -269,10 +278,14 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   // is a piece by what stands around the two (./everyday-piece.ts).
   const piece = (n: number, from: number, to: number, run: string): Piece => {
     if (ts[n]!.base.length < 2 || allCapitals(ts[n]!.base)) return "word";
-    const verbOrWord = !capitalised(ts[n]!.base) && (DOES.has(wordAt(n)) || (n > at && ordinary(ts[n]!.base)));
-    if (!ownWord(ts[n]!.base) && !verbOrWord) return maybePiece(n) ? "name" : "word";
+    const begins = BEGINS.test(text.slice(0, ts[n]!.start));
+    const verbOrWord = capitalised(ts[n]!.base) ? begins : DOES.has(wordAt(n)) || ASKS.has(wordAt(n)) || n > at;
+    const heard = ts.slice(from, to + 1).map((t) => t.base).join("");
+    const near = letters(sound(heard), sound(run)) <= 1;
+    if (!ownWord(ts[n]!.base) && !(verbOrWord && (ordinary(ts[n]!.base) || DOES.has(wordAt(n))))) return maybePiece(n) ? "name" : near && !THE_OR_DOER.test(wordAt(n - 1)) ? "unsure" : "word";
     const follows = (k: number) => k >= 0 && /^[^\S\n]+$/.test(between(k) ?? "");
-    const previous = follows(n - 1) ? ts[n - 1]!.base : "";
+    const parted = text.slice(ts[n - 1]?.end ?? 0, ts[n]!.start);
+    const previous = n > 0 && /^[^\S\n]+$/.test(parted) ? ts[n - 1]!.base : "";
     // Of "as he ran" after the name, "as" is read with its "he".
     const last = n > at ? n : to;
     const next = follows(last) ? ts[last + 1]!.base : "";
@@ -280,13 +293,19 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
       word: wordAt(n),
       capital: capitalised(ts[n]!.base),
       before: n < at,
-      begins: BEGINS.test(text.slice(0, ts[n]!.start)),
+      begins,
       previous: previous.toLowerCase(),
       previousIsWord: capitalised(previous) && noName(previous),
+      previousIsUnknown: capitalised(previous) && !noName(previous),
+      // "On 5 May", "On 5th May", "From 3 May".
+      figure: /\p{N}(?:st|nd|rd|th)?[^\S\n]+$/u.test(text.slice(0, ts[n]!.start)),
+      owner: previous !== "" && ts[n - 1]!.tail !== "",
       lead: follows(from - 1) ? wordAt(from - 1) : "",
+      leadCapital: follows(from - 1) && capitalised(ts[from - 1]!.base),
       next: next.toLowerCase(),
       nextCapital: capitalised(next),
-      same: nameKey(ts.slice(from, to + 1).map((t) => t.base).join("")) === nameKey(run),
+      same: sound(heard) === sound(run),
+      near,
     });
   };
   const maybeName = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !noName(t.base);
@@ -304,14 +323,18 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
       const small = beside.some((t) => !capitalised(t.base)) && gaps.includes(" ");
       const heard = text.slice(ts[from]!.start, ts[to]!.start + ts[to]!.base.length);
       for (const written of runs) {
-        const d = apart(nameKey(heard), nameKey(written));
-        const same = nameKey(heard) === nameKey(written);
+        const everyday = beside.some((t) => ordinary(t.base));
+        const same = sound(heard) === sound(written);
+        const d = Math.min(apart(nameKey(heard), nameKey(written)), everyday && !small ? apart(sound(heard), sound(written)) : 1);
         if (small && ((alone < FAR_ALONE && !same) || d > CLOSE_TOGETHER || written.includes(" "))) continue;
         const pieces = ts.slice(from, to + 1).flatMap((t, n) => (from + n === at ? [] : [piece(from + n, from, to, written)]));
         if (pieces.includes("word")) continue;
         // An everyday word begins only a name that begins as it does: "Hi Raaj" is no Viraj.
-        if (beside.some((t) => ordinary(t.base)) && (d > EVERYDAY_TOGETHER || (from < at && nameKey(heard)[0] !== nameKey(written)[0]))) continue;
-        if (pieces.includes("unsure")) unsure = d > CLOSE_TOGETHER ? unsure : Math.min(unsure, d);
+        if (everyday && from < at && sound(heard)[0] !== sound(written)[0]) continue;
+        if (everyday && d > EVERYDAY_TOGETHER) {
+          // "Sak Hi" is not near enough to Sakshi to go whole, and too near for "Sak" to go alone.
+          if (letters(nameKey(heard), nameKey(written)) <= 2) unsure = Math.min(unsure, d);
+        } else if (pieces.includes("unsure")) unsure = d > CLOSE_TOGETHER ? unsure : Math.min(unsure, d);
         else if (!best || d < best.apart) best = { heard, written, apart: d, from, to };
       }
     }
