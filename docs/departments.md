@@ -573,12 +573,14 @@ fee receipts but should not see salaries" (answer (a)).
   "Look after salaries" was taken away there does not get it from Finance.
 - **The Rahat bar knows it too (#967).** Asked to "take away Tarun's
   salaries" while Tarun's place in Finance gives them, the bar proposes the
-  take-away card rather than saying his kind of account doesn't give that.
-  It counts a place on the day the take-away starts, by the same reading as
-  `department_gives()` (`placeGives()` in `lib/school/departments.ts`, which
-  a database test compares with it). Its read of a person says "Looks after
-  salaries through Finance", by the school's name for the department, or
-  that the Staff page took it away. The Staff page does not say it yet.
+  take-away card rather than saying his kind of account doesn't give that,
+  and the card says "Their place in Finance gives it". It reads a place as
+  `department_gives()` does (`placeGives()` in `lib/school/departments.ts`,
+  which a database test compares with it), on the day the take-away starts
+  or any later day, so a place that begins on 1 December counts. Its read of
+  a person says "Looks after salaries through Finance", by the school's name
+  for the department, or that the Staff page took it away. The Staff page
+  does not say it yet.
 - **Anyone in it, the admin and the principal included.** A place counts
   whoever holds it: a principal in Finance sees names and amounts, and an
   admin who puts themselves in Finance looks after salaries like anyone in

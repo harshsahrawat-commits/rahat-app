@@ -28,6 +28,7 @@
 import { z } from "zod";
 import { formatDate } from "@/lib/dates";
 import { PERMISSION_CODES, permission, permissionSentence, type KindReach } from "@/lib/permissions/catalogue";
+import { DEPARTMENT_NAME_MAX } from "@/lib/school/departments";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { andWords } from "./setup-teaching";
@@ -264,6 +265,8 @@ export const AbilityGive = z
     sectionId: Id.nullable(),
     section: Label.nullable(),
     from: Day,
+    /** For a take-away of what their place in Finance or Medical gives, not their kind: that department's name (#967). */
+    through: Name(DEPARTMENT_NAME_MAX).optional(),
   })
   .refine((a) => (a.scope === "classes" ? a.classIds.length > 0 && a.classIds.length === a.classNames.length : a.classIds.length === 0), { message: "the Classes it applies in" })
   .refine((a) => (a.scope === "section" ? a.sectionId !== null && a.section !== null : a.sectionId === null), { message: "the Section it applies in" });
@@ -279,7 +282,9 @@ export const giveAbilityChange: ChangeSpec<AbilityGive> = {
   schema: AbilityGive,
   lines: (a) => [
     cap(`${a.person} ${a.given ? "can also" : "can no longer"} ${lower(sentenceOf(a.code))} ${abilityWhere(a)}, from ${formatDate(a.from)}`),
-    a.given ? "This is beyond what their kind of account gives." : "Their kind of account gives it; this takes it away for them alone.",
+    a.given
+      ? "This is beyond what their kind of account gives."
+      : `${a.through ? `Their place in ${a.through}` : "Their kind of account"} gives it; this takes it away for them alone.`,
     ABILITY_STAYS_LINE,
   ],
   fields: [{ key: "from", label: "From", kind: "date" }],

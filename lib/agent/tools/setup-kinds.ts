@@ -31,7 +31,7 @@
 import { z } from "zod";
 import { formatDate } from "@/lib/dates";
 import { DEFAULT_KIND_KEYS, defaultKind, permission, type KindReach } from "@/lib/permissions/catalogue";
-import { departmentAccess, placeGives, type AccessPlace, type DepartmentAccessCode } from "@/lib/school/departments";
+import { departmentAccess, placeGives, placeGivesOnOrAfter, type AccessPlace, type DepartmentAccessCode } from "@/lib/school/departments";
 import { readData } from "@/lib/supabase/read-guard";
 import {
   ABILITY_CODES,
@@ -479,8 +479,9 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if (p.left) return not(`${p.name} has left the school.`, "Has left");
       const given = a.do === "give";
       const kindGives = k !== null && k.codes.includes(code);
-      // A place in Finance or Medical gives its access for the whole school, as a kind would, and a take-away wins over it (#967).
-      const departmentGives = inDepartments.some((d) => d.staffId === p.id && placeGives(d, code, day));
+      // A place in Finance or Medical gives its access for the whole school, as a kind would, and a take-away wins over it
+      // from its first day, so a place that begins after that day counts too (#967).
+      const departmentGives = inDepartments.find((d) => d.staffId === p.id && placeGivesOnOrAfter(d, code, day));
       if (given && kindGives && k!.reach === "school") return not(`${p.name}'s kind of account, ${k!.name}, already lets them ${sentenceOf(code).toLowerCase()} for every child.`, "Already has it");
       if (!given && !kindGives && !departmentGives) {
         const ownGiven = all.find((x) => x.staffId === p.id && x.code === code && x.given && x.to === null);
@@ -511,6 +512,8 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         sectionId: scope === "section" ? section!.id : null,
         section: scope === "section" ? section!.label : null,
         from: day,
+        // The card names what gives it: the kind when it does, otherwise the place.
+        ...(!given && !kindGives && departmentGives ? { through: departmentGives.department } : {}),
       });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
       return card(GIVE_ABILITY_TOOL, SETUP_KIND_TITLES.give(p.name, given), c.data, true, `${given ? "give" : "take away from"} ${p.name}: ${canWords([code])}`);

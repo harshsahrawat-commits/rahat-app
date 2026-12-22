@@ -163,6 +163,13 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(giveAbilityChange.lines({ ...GIVE, given: false, scope: "classes", classIds: [uid(11), uid(12)], classNames: ["Class I", "Class II"] })[0]).toBe(
       "Sunita Teacher Test can no longer see children's health information in Class I and Class II, from 9 Nov 2026",
     );
+    // #967: taken away from what a place in Finance gives, the card names the place, never the kind, which gives no such thing.
+    expect(giveAbilityChange.lines({ ...GIVE, code: "pay.manage", given: false, through: "Accounts office" })).toEqual([
+      "Sunita Teacher Test can no longer look after salaries: see every employee's pay and record each month's across the school, from 9 Nov 2026",
+      "Their place in Accounts office gives it; this takes it away for them alone.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(giveAbilityChange.lines({ ...GIVE, given: false })[1]).toBe("Their kind of account gives it; this takes it away for them alone.");
     expect(endAbilityChange.lines(END)).toEqual([
       "Sunita Teacher Test's ability ends: Given: see children's health information, across the school",
       "Its last day is 5 Nov 2026; it has held since 1 Apr 2026.",

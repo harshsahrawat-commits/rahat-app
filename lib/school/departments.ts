@@ -135,6 +135,18 @@ export function placeGives(place: AccessPlace, code: string, day: string): boole
   return place.carriesAccess && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
 }
 
+/**
+ * Whether a place gives a code on a day or on any later day: the first day
+ * from then that it can count (its own first day, the person's joining day)
+ * decides, since after it only the last days can stop it. A take-away from a
+ * day wins over every later day of it, so the bar offers one for a place in
+ * Finance that begins on 1 December (#967).
+ */
+export function placeGivesOnOrAfter(place: AccessPlace, code: string, day: string): boolean {
+  const first = [day, place.from, place.joinedOn ?? place.from].reduce((a, b) => (a > b ? a : b));
+  return placeGives(place, code, first);
+}
+
 // ─── who is in a department on a day (School set-up › Departments, D2) ──────
 
 /** The longest name and purpose the database takes (departments_name_check, departments_purpose_check). */

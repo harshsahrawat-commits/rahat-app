@@ -16,6 +16,7 @@ import {
   officeInWords,
   officeStartingSentence,
   placeGives,
+  placeGivesOnOrAfter,
   PRESET_DEPARTMENTS,
   PRESET_DEPARTMENT_JOBS,
   staffsOn,
@@ -236,5 +237,23 @@ describe("placeGives: whether a place in Finance or Medical gives its access on 
     expect(placeGives({ ...FINANCE, joinedOn: "2026-11-05" }, "pay.manage", "2026-11-05")).toBe(true);
     expect(placeGives({ ...FINANCE, leftOn: "2026-11-04" }, "pay.manage", "2026-11-05")).toBe(false);
     expect(placeGives({ ...FINANCE, leftOn: "2026-11-05" }, "pay.manage", "2026-11-05")).toBe(true);
+  });
+});
+
+describe("placeGivesOnOrAfter: whether a place gives its access on a day or any day after it (#967)", () => {
+  const FINANCE: AccessPlace = { key: "finance", isOn: true, carriesAccess: true, from: "2026-12-01", to: null, joinedOn: null, leftOn: null };
+
+  it("counts a place that begins later, or a person who joins later, from the day asked", () => {
+    expect(placeGivesOnOrAfter(FINANCE, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGivesOnOrAfter({ ...FINANCE, from: "2026-06-01", joinedOn: "2026-11-20" }, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGivesOnOrAfter(FINANCE, "health.manage", "2026-11-05")).toBe(false);
+  });
+
+  it("gives nothing once the place's last day or the person's last day at school is before the day asked, nor when it never covers a day", () => {
+    expect(placeGivesOnOrAfter({ ...FINANCE, from: "2026-06-01", to: "2026-11-30" }, "pay.manage", "2026-12-01")).toBe(false);
+    expect(placeGivesOnOrAfter({ ...FINANCE, from: "2026-06-01", leftOn: "2026-11-30" }, "pay.manage", "2026-12-01")).toBe(false);
+    expect(placeGivesOnOrAfter({ ...FINANCE, to: "2026-12-31", joinedOn: "2027-01-05" }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGivesOnOrAfter({ ...FINANCE, carriesAccess: false }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGivesOnOrAfter({ ...FINANCE, isOn: false }, "pay.manage", "2026-11-05")).toBe(false);
   });
 });

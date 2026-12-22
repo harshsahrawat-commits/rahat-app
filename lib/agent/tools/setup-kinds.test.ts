@@ -241,7 +241,7 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect(out.card).toMatchObject({
       tool: "give_ability",
       title: "Take an ability away from Tarun Teacher Test",
-      proposal: { staffId: uid(61), code: "pay.manage", given: false, scope: "school", from: "2026-11-05" },
+      proposal: { staffId: uid(61), code: "pay.manage", given: false, scope: "school", from: "2026-11-05", through: "Finance" },
     });
   });
 
@@ -251,13 +251,12 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect((await takeAway(medical, { person: "Sunita" })).output).toMatchObject({ notProposed: expect.stringContaining("nothing to take away") });
   });
 
-  it("still finds nothing to take away when Tarun's place gives no salaries: unticked, Finance switched off, ended, not yet begun, before he joins, in the Office, or someone else's", async () => {
+  it("still finds nothing to take away when Tarun's place gives no salaries: unticked, Finance switched off, ended, in the Office, or someone else's", async () => {
     for (const [why, places] of [
       ["unticked by the admin", [place(61, "finance", { carriesAccess: false })]],
       ["Finance switched off", [place(61, "finance", { isOn: false })]],
       ["ended yesterday", [place(61, "finance", { to: "2026-11-04" })]],
-      ["begins tomorrow", [place(61, "finance", { from: "2026-11-06" })]],
-      ["joins the school tomorrow", [place(61, "finance", { joinedOn: "2026-11-06" })]],
+      ["ended on the day he left the school", [place(61, "finance", { leftOn: "2026-11-04" })]],
       ["a place in the Office", [place(61, "office")]],
       ["Sunita's place in Finance", [place(62, "finance")]],
     ] as const) {
@@ -267,11 +266,24 @@ describe("taking away salaries or health information that Finance or Medical giv
     }
   });
 
-  it("takes it away from the day the admin names, once Tarun's place in Finance covers that day", async () => {
+  it("takes away salaries Tarun's place in Finance gives only from 1 December, or once he joins, from the day the admin names, so it holds when the place begins", async () => {
     const fromDecember = withPlaces([place(61, "finance", { from: "2026-12-01" })]);
-    expect((await takeAway(fromDecember, { on: "2026-12-01" })).card).toMatchObject({ proposal: { code: "pay.manage", given: false, from: "2026-12-01" } });
-    expect((await takeAway(fromDecember, { on: "2026-11-30" })).output).toEqual({ notProposed: NOTHING });
-    expect((await takeAway(fromDecember, {})).output).toEqual({ notProposed: NOTHING });
+    expect((await takeAway(fromDecember, {})).card).toMatchObject({ proposal: { code: "pay.manage", given: false, from: "2026-11-05", through: "Finance" } });
+    expect((await takeAway(fromDecember, { on: "2026-12-10" })).card).toMatchObject({ proposal: { from: "2026-12-10" } });
+    expect((await takeAway(withPlaces([place(61, "finance", { joinedOn: "2026-11-20" })]), {})).card).toMatchObject({ proposal: { from: "2026-11-05" } });
+    // A place whose last day is before the day named gives nothing from then on.
+    expect((await takeAway(withPlaces([place(61, "finance", { to: "2026-11-30" })]), { on: "2026-12-01" })).output).toEqual({ notProposed: NOTHING });
+  });
+
+  it("names Tarun's kind on the card, not Finance, when his kind of account gives salaries as well", async () => {
+    const accounts = reads({
+      kinds: vi.fn(async () => [...KINDS, kind(35, "accounts")]),
+      people: vi.fn(async () => PEOPLE.map((p) => (p.id === uid(61) ? { ...p, kindId: uid(35) } : p))),
+      departmentPlaces: vi.fn(async () => [place(61, "finance")]),
+    });
+    const out = await takeAway(accounts, {});
+    expect(out.card).toMatchObject({ proposal: { code: "pay.manage", given: false } });
+    expect(out.card!.proposal).not.toHaveProperty("through");
   });
 
   it("tells the admin reading Tarun that he looks after salaries through Finance, by the school's own name for it, and when the Staff page took it away", async () => {
