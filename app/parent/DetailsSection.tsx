@@ -21,7 +21,7 @@ import {
   type HealthField,
   type ParentField,
 } from "@/lib/parent/details";
-import { changeChildDetail, fetchChildDetails, type DetailChangeAsked, type DetailSaved } from "./parent-api";
+import { changeChildDetail, contactEmailStep, fetchChildDetails, type ContactEmailAnswer, type ContactEmailAsked, type DetailChangeAsked, type DetailSaved } from "./parent-api";
 import { MISSING_VALUE, type ChildRecord, type Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 
@@ -49,6 +49,11 @@ const CHANGES_SHOWN = 5;
  * stay with the school. The admission number and the school are the school's and have no
  * "Change". A parent who signs in separately changes their own details from
  * their own sign-in, so their rows have none either.
+ *
+ * The parent whose sign-in is in use sets their own contact email, where
+ * Rahat emails the family, after typing a code Rahat emails to the new
+ * address; the office keeps the email they sign in with (the families plan,
+ * reading 5; audit F-011 b).
  *
  * After the child's last day (`left`) everything stays to read and nothing
  * can be changed, as the database already says.
@@ -133,6 +138,29 @@ export default function DetailsSection({
             return answer;
           }}
           onSwitch={() => setWho(null)}
+          contactEmail={async (asked) => {
+            const answer = await contactEmailStep(studentId, asked);
+            const readAgain = () =>
+              void read().then((next) => {
+                if (next.ok) setResult(next);
+              });
+            if (answer.ok) {
+              setWho(asked.who);
+              // A new contact email, or none any more: read the page again so it and Changes show it.
+              if (asked.step !== "send") {
+                setEditing(null);
+                readAgain();
+              }
+            } else if (answer.field === "who") {
+              // As for a refused save above: ask again, offering only those who may still be named.
+              setWho(null);
+              readAgain();
+            } else if (asked.step === "check" && answer.field === null) {
+              // Not kept, and the earlier one may have gone with it: show what holds now.
+              readAgain();
+            }
+            return answer;
+          }}
         />
       )}
     </section>
@@ -176,6 +204,7 @@ function useWho(schoolId: string, signedIn: string): [string | null, (id: string
 }
 
 type Save = (change: DetailChangeAsked) => Promise<DetailSaved>;
+type ContactEmailStep = (asked: ContactEmailAsked) => Promise<ContactEmailAnswer>;
 
 function Details({
   details,
@@ -190,6 +219,7 @@ function Details({
   onShowAll,
   save,
   onSwitch,
+  contactEmail,
 }: {
   details: ChildDetails;
   today: string;
@@ -203,6 +233,7 @@ function Details({
   onShowAll: () => void;
   save: Save;
   onSwitch: () => void;
+  contactEmail: ContactEmailStep;
 }) {
   const speakers = details.parents.filter((p) => p.speaksFor);
   // The parent this visit speaks as: the one picked earlier in the visit, or the only one there is.
@@ -315,7 +346,16 @@ function Details({
 
       <Heading>{W.parents}</Heading>
       {details.parents.map((parent) => (
-        <ParentBlock key={parent.id} parent={parent} mayChange={mayChange} editing={editing} setEditing={setEditing} form={form} save={save} />
+        <ParentBlock
+          key={parent.id}
+          parent={parent}
+          mayChange={mayChange}
+          editing={editing}
+          setEditing={setEditing}
+          form={form}
+          save={save}
+          contactEmail={contactEmail}
+        />
       ))}
 
       <Heading>{W.health}</Heading>
@@ -478,11 +518,14 @@ function SaveForm({
   onCancel,
   onSave,
   submit: submitWord = W.save,
+  submitting = W.saving,
   children,
 }: FormContext & {
   onSave: (who: string) => Promise<DetailSaved>;
   /** The button's word: Save, or Remove when the form takes something away. */
   submit?: string;
+  /** The button's word while it works. */
+  submitting?: string;
   children: (busy: boolean, error: (field?: string) => string | null) => React.ReactNode;
 }) {
   const [picked, setPicked] = useState(speaker?.id ?? "");
@@ -533,7 +576,7 @@ function SaveForm({
       <FormMessage error={formError} />
       <div className="flex flex-wrap items-center gap-3">
         <PrimaryButton type="submit" busy={busy}>
-          {busy ? W.saving : submitWord}
+          {busy ? submitting : submitWord}
         </PrimaryButton>
         <TextButton type="button" busy={busy} onClick={onCancel}>
           {W.cancel}
@@ -543,14 +586,15 @@ function SaveForm({
   );
 }
 
-/** One parent: name, phone, PAN and blood group, each with "Change" when this sign-in speaks for them. */
-function ParentBlock({
+/** One parent: name, phone, PAN and blood group, each with "Change" when this sign-in speaks for them. Exported for its test. */
+export function ParentBlock({
   parent,
   mayChange,
   editing,
   setEditing,
   form,
   save,
+  contactEmail,
 }: {
   parent: FamilyParent;
   mayChange: boolean;
@@ -558,6 +602,7 @@ function ParentBlock({
   setEditing: (key: string | null) => void;
   form: FormContext;
   save: Save;
+  contactEmail: ContactEmailStep;
 }) {
   const changeable = mayChange && parent.speaksFor;
   const row = (field: ParentField, value: string | null, kind: FieldKind = "text") => {
@@ -593,8 +638,147 @@ function ParentBlock({
         {row("parent_phone", parent.phone)}
         {row("parent_pan", parent.pan)}
         {row("parent_blood_group", parent.bloodGroup, "blood")}
+        {parent.you || parent.contactEmail ? (
+          <ContactEmailRow
+            parent={parent}
+            mayChange={mayChange && parent.you}
+            editing={editing === `parent:${parent.id}:contact_email`}
+            removing={editing === `parent:${parent.id}:contact_email:remove`}
+            onChange={() => setEditing(`parent:${parent.id}:contact_email`)}
+            onRemove={() => setEditing(`parent:${parent.id}:contact_email:remove`)}
+            form={form}
+            step={contactEmail}
+          />
+        ) : null}
       </dl>
     </section>
+  );
+}
+
+/**
+ * A parent's own contact email (the families plan, reading 5; audit F-011 b):
+ * Change opens the new address, Rahat emails a code to it, and it becomes the
+ * contact email once the code is typed here; Remove needs no code but is asked
+ * once more first, as every removal in Rahat (Harsh, 22 December 2026). It is
+ * kept on the parent whose sign-in is in use; another parent's shows to read.
+ * Who of the family makes the change is asked as for any other detail.
+ */
+function ContactEmailRow({
+  parent,
+  mayChange,
+  editing,
+  removing,
+  onChange,
+  onRemove,
+  form,
+  step,
+}: {
+  parent: FamilyParent;
+  mayChange: boolean;
+  editing: boolean;
+  removing: boolean;
+  onChange: () => void;
+  onRemove: () => void;
+  form: FormContext;
+  step: ContactEmailStep;
+}) {
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const labelId = `contact-email-${parent.id}-label`;
+  const fieldId = `contact-email-${parent.id}`;
+
+  function start(open: () => void) {
+    setSentTo(null);
+    setEmail("");
+    setCode("");
+    open();
+  }
+
+  return (
+    <div role="group" aria-labelledby={labelId}>
+      <dt id={labelId} className="text-muted text-[15px]">
+        {W.contactEmail}
+      </dt>
+      {editing ? (
+        <dd className="mt-2">
+          {sentTo === null ? (
+            <SaveForm
+              key="send"
+              {...form}
+              submit={W.sendCode}
+              submitting={W.sending}
+              onSave={async (who) => {
+                const answer = await step({ step: "send", email, who });
+                if (answer.ok) setSentTo(answer.email ?? email.trim().toLowerCase());
+                return answer;
+              }}
+            >
+              {(busy, error) => (
+                <TextField
+                  id={`${fieldId}-new`}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  label={W.newEmail}
+                  hint={W.newEmailHint}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  readOnly={busy}
+                  error={error("email")}
+                  width={WIDTH.wide}
+                />
+              )}
+            </SaveForm>
+          ) : (
+            <SaveForm key="check" {...form} submit={W.confirm} submitting={W.confirming} onSave={(who) => step({ step: "check", code, who })}>
+              {(busy, error) => (
+                <>
+                  <p className="max-w-[60ch] text-[15px] text-text">{W.codeSent(sentTo)}</p>
+                  <TextField
+                    id={`${fieldId}-code`}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    label={W.code}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    readOnly={busy}
+                    error={error("code")}
+                    width={WIDTH.short}
+                  />
+                </>
+              )}
+            </SaveForm>
+          )}
+        </dd>
+      ) : (
+        <>
+          <dd className="mt-1 flex items-start justify-between gap-3">
+            <span className="text-text text-[18px] break-words min-w-0">{parent.contactEmail ?? W.noContactEmail}</span>
+            {mayChange && !removing ? (
+              <span className="flex shrink-0 gap-2">
+                <TextButton type="button" onClick={() => start(onChange)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
+                  {parent.contactEmail ? W.change : W.add}
+                </TextButton>
+                {parent.contactEmail ? (
+                  <TextButton type="button" onClick={() => start(onRemove)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
+                    {W.remove}
+                  </TextButton>
+                ) : null}
+              </span>
+            ) : null}
+          </dd>
+          {removing && parent.contactEmail ? (
+            <dd className="mt-2">
+              <SaveForm {...form} submit={W.remove} onSave={(who) => step({ step: "remove", who })}>
+                {() => <p className="max-w-[60ch] text-[15px] text-text">{W.removeContactEmail(parent.contactEmail!)}</p>}
+              </SaveForm>
+            </dd>
+          ) : null}
+          {parent.you ? <dd className="mt-1 text-muted text-[15px]">{W.contactEmailHint}</dd> : null}
+        </>
+      )}
+    </div>
   );
 }
 

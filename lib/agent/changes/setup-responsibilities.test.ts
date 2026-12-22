@@ -89,6 +89,16 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
     expect(responsibilityInUseChange.lines({ ...KIND, inUse: true })[0]).toBe("Sports in-charge is in use again");
   });
 
+  it("refuses a card for a job given for Classes that carries one Class outside its list, which would reach the whole school", async () => {
+    const a = actions();
+    const run = setupDutyRuntimes(a, now());
+    for (const beside of [{ classId: uid(14), className: "Class IV" }, { sectionId: uid(41), section: "4-A" }, { subjectId: uid(71), subject: "Mathematics" }]) {
+      const lost = { ...IN_CHARGE, classIds: [], classNames: [], ...beside };
+      expect(await run.give_responsibility!.carryOut(lost, CTX), JSON.stringify(beside)).toMatchObject({ ok: false });
+    }
+    expect(a.assignResponsibility).not.toHaveBeenCalled();
+  });
+
   it("works out the day before and where a responsibility applies", () => {
     expect(dayBefore("2026-03-01")).toBe("2026-02-28");
     expect(dayBefore("2027-01-01")).toBe("2026-12-31");

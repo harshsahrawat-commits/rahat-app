@@ -36,7 +36,10 @@
  *   - for the principal and the admin (Harsh, 13 December 2026), "Your
  *     school at a glance" above the rest, the same tiles for both: the
  *     whole school as tiles, never a crowded page (the owner's product rule).
- *     Today up to eight tiles, numbers only: "58 of 60 staff paid for October 2026"
+ *     First "Find child", a search box with how many children the school has
+ *     under it, opening the Students page's answer (lib/school/find-child-tile.ts;
+ *     audit F-160, Harsh's choice (a) of 22 December 2026, with no tile that
+ *     repeats a row of the side menu). Then up to eight tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
  *     2026), and "Substitutions this month", "14 covers in November 2026, by 6
  *     teachers", with the way to each teacher's count (./cover/month-read.ts;
@@ -81,7 +84,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { sectionLabel } from "@/lib/school/labels";
 import { headshipOn } from "@/lib/school/departments";
 import { readSchoolSettings } from "@/lib/settings/read";
-import { termsFor } from "@/lib/terms";
+import { termsFor, type Terms } from "@/lib/terms";
 import { todayInIndia } from "@/lib/attendance/register";
 import { registersITakeToday } from "@/lib/attendance/takers";
 import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
@@ -135,6 +138,10 @@ import { schoolAttendanceTileWords } from "@/lib/attendance/school-today";
 import { readRulesTile } from "./classes/attendance-rules-read";
 import { rulesTileWords, SCHOOL_RULE_WORDS, type RulesTile } from "@/lib/attendance-rules/school";
 import { departmentsTileWords, readDepartmentsTile, type DepartmentsTile } from "@/lib/school/departments-tile";
+import { CHILDREN_TILE_WORDS, readChildrenTile, type ChildrenTile } from "@/lib/school/find-child-tile";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import { studentsCopy } from "./students/copy";
 import { COVER_MONTH_WORDS, coverTileWords } from "./cover/month-copy";
 import { readCircularsTile } from "./circulars-tile-read";
 import { CIRCULARS_TILE_WORDS, circularsTileWords, type CircularsTile } from "@/lib/board-circulars/tile";
@@ -185,7 +192,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, directSendingTile, officeToday, beforeLastDay, handovers, feesTile] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, directSendingTile, officeToday, beforeLastDay, handovers, feesTile, childrenTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -263,6 +270,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // "Fees" for the principal and the admin once the school keeps fees in Rahat: what stands paid of what has
     // fallen due, and how many families are late (lib/fees/not-paid-read.ts); null for everyone else.
     readFeesTile(actor, today),
+    // "Find child" for the principal and the admin: a search box that opens any child, with how many
+    // children the school has (lib/school/find-child-tile.ts; F-160); null for everyone else.
+    readChildrenTile(actor),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -366,13 +376,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {attendanceTile || payTile || feesTile || coversTile || leave.tile || departmentsTile || rulesTile || circularsTile || directSendingTile ? (
+      {childrenTile || attendanceTile || payTile || feesTile || coversTile || leave.tile || departmentsTile || rulesTile || circularsTile || directSendingTile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
           </h2>
           {/* Three a row from 52rem of content, so a 1440 px laptop takes three with the side menu open or closed, and six tiles sit 3 + 3 (#911). */}
           <ul className="mt-5 grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
+            {childrenTile ? <FindChildTileCard tile={childrenTile} school={school} terms={termsFor(settings)} /> : null}
             {attendanceTile ? <AttendanceTodayTileCard tile={attendanceTile} school={school} links={admin ? "all" : takesToday} /> : null}
             {payTile ? <PayTileCard tile={payTile} /> : null}
             {feesTile ? <FeesTileCard tile={feesTile} /> : null}
@@ -709,6 +720,38 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
         </section>
       </div>
     </section>
+  );
+}
+
+/**
+ * The "Find child" tile (F-160; Harsh's choice of 22 December 2026): a search,
+ * so the Students page's own "Find child" box leads it and no link to the
+ * Students page sits on it, never a second Students row. A name or admission
+ * number opens the Students page's answer, where each child opens their page
+ * (marks, attendance, remarks, leave). Under the box, how many children the
+ * school has; a failed count says so, and the box is there all the same,
+ * since the search reads on its own.
+ */
+function FindChildTileCard({ tile, school, terms }: { tile: ChildrenTile; school: string; terms: Terms }) {
+  const w = CHILDREN_TILE_WORDS;
+  const find = studentsCopy(terms).search;
+  return (
+    <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
+      <form method="get" action={`/${school}/students`} role="search">
+        <label htmlFor="home-find-child" className="block text-[15px] font-medium text-muted">
+          {find.label}
+        </label>
+        <div className="mt-2 flex gap-2">
+          <Input id="home-find-child" name="q" type="search" placeholder={find.placeholder} autoComplete="off" className="min-w-0 flex-1" />
+          <Button type="submit">{find.button}</Button>
+        </div>
+      </form>
+      {"failed" in tile ? (
+        <p className="mt-2 text-[15px] leading-[1.5] text-error">{w.failed}</p>
+      ) : (
+        <p className="mt-2 text-[15px] leading-[1.5] text-muted tabular-nums">{tile.children === 0 ? w.none : w.count(tile.children)}</p>
+      )}
+    </li>
   );
 }
 
