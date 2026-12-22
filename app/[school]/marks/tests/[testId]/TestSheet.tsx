@@ -227,22 +227,30 @@ function Release({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [doing, setDoing] = useState<ReleaseAction | "delete" | null>(null);
-  // A Publish that waits for "Publish anyway", while children have no mark (Harsh, 22 December 2026, audit F-268, pick b).
-  const [asking, setAsking] = useState<ReleaseAction | null>(null);
+  // A Publish that waits for "Publish anyway", while children have no mark (Harsh, 22 December 2026, audit F-268, pick b),
+  // with the number asked about: the page's own count first, the database's when Publish found another.
+  const [asking, setAsking] = useState<{ action: ReleaseAction; blanks: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A refused delete shows in the box, which stays open, not under the buttons behind it.
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const R = COPY.release;
 
-  function run(action: ReleaseAction) {
+  // `confirmedBlanks`: how many children with no mark the teacher agreed to publish (0 when none was asked about).
+  function run(action: ReleaseAction, confirmedBlanks?: number) {
     if (pending) return;
     setError(null);
     setAsking(null);
     setDoing(action);
     startTransition(async () => {
-      const result = await releaseTest(slug, { testId, action });
+      const result = await releaseTest(slug, { testId, action, confirmedBlanks });
       setDoing(null);
       if (!result.ok) {
+        // Publish found blanks this page did not ask about: ask again with the database's number, and show them.
+        if (result.blanks !== undefined) {
+          setAsking({ action, blanks: result.blanks });
+          router.refresh();
+          return;
+        }
         setError(result.error);
         return;
       }
@@ -254,10 +262,10 @@ function Release({
     if (pending) return;
     if (missing > 0) {
       setError(null);
-      setAsking(action);
+      setAsking({ action, blanks: missing });
       return;
     }
-    run(action);
+    run(action, 0);
   }
   function remove() {
     if (pending) return;
@@ -284,11 +292,11 @@ function Release({
           {asking ? (
             <div role="group" aria-labelledby="publish-gaps">
               <p id="publish-gaps" className="text-text text-[18px]">
-                {R.gaps(missing)}
+                {R.gaps(asking.blanks)}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <PrimaryButton type="button" busy={pending} onClick={() => run(asking)}>
-                  {busy(asking) ? R.publishing : R.anyway}
+                <PrimaryButton type="button" busy={pending} onClick={() => run(asking.action, asking.blanks)}>
+                  {busy(asking.action) ? R.publishing : R.anyway}
                 </PrimaryButton>
                 <TextButton type="button" busy={pending} onClick={() => setAsking(null)}>
                   {R.back}

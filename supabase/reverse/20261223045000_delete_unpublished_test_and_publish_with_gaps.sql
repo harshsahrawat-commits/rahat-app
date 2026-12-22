@@ -1,8 +1,11 @@
--- Reverse of 20261223030000_delete_unpublished_test_and_publish_with_gaps.sql.
+-- Reverse of 20261223045000_delete_unpublished_test_and_publish_with_gaps.sql.
 --
--- Takes away delete_test() and blank_marks_i_see(), puts back Publish waiting for every child's mark
--- or absent, and parent_child_results giving a line for a row with only the
--- teacher's note, each as 20261030120000 left them.
+-- Takes away delete_test(), blank_marks_i_see() and test_blanks(), puts back
+-- Publish waiting for every child's mark or absent, and parent_child_results
+-- giving a line for a row with only the teacher's note and dating every mark
+-- from the test's first share, each as 20261030120000 left them; and
+-- marks_note_change as 20261030210000 left it, before the column
+-- marks.mark_first_given_at goes.
 --
 -- A test published with gaps while the change was live stays published:
 -- the old rule only held Publish back, and its screens show a gap as a dash.
@@ -13,6 +16,36 @@ set lock_timeout = '10s';
 
 drop function public.delete_test(uuid);
 drop function public.blank_marks_i_see(uuid[]);
+drop function public.test_blanks(uuid);
+
+-- marks_note_change as 20261030210000 left it, so it no longer names the
+-- column that goes below.
+create or replace function public.marks_note_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null
+     and new.mark_changed_at is not null
+     and (tg_op = 'INSERT' or new.mark_changed_at is distinct from old.mark_changed_at) then
+    return new;
+  end if;
+  if tg_op = 'INSERT'
+     or new.obtained_marks is distinct from old.obtained_marks
+     or new.status is distinct from old.status then
+    new.mark_changed_at := now();
+  else
+    new.mark_changed_at := old.mark_changed_at;
+  end if;
+  return new;
+end;
+$$;
+
+comment on function public.marks_note_change() is
+  'Stamps marks.mark_changed_at when a mark is given, or its number or absence changes; never from the request. With nobody signed in (the school loader), a given moment is kept. Trigger only.';
+revoke execute on function public.marks_note_change() from public, anon, authenticated, service_role;
 
 create or replace function public.assessments_publish_complete()
 returns trigger
@@ -128,3 +161,5 @@ $$;
 
 comment on function public.parent_child_results(uuid) is
   'A confirmed parent''s view of one child''s results: only tests the teacher published and shared with parents, never archived ones, never notes; with the part of assessment in the school''s words, the class average (empty below five marks, absent children not counted), when parents first saw the test, when this child''s mark was corrected after that and the correction was shared, and the session and term the test belongs to.';
+
+alter table public.marks drop column mark_first_given_at;

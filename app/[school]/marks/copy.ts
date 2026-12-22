@@ -228,6 +228,9 @@ export const MARKS_COPY = {
     maxBelowMark: "A mark already given is above that. Change that mark first.",
     dateStrandsMarks: "A child with a mark wasn't in this class on that day.",
     wasPublished: "This test was published once, so it stays. Correct its marks instead.",
+    // Publish found blanks the page had not asked about: the page asks again with this number (audit F-268).
+    gapsChanged: (missing: number) =>
+      missing === 1 ? "1 child has no mark. Publish anyway?" : `${missing} children have no mark. Publish anyway?`,
     published: "The test is published. Unpublish it to correct it.",
     notPublished: "Publish the test before sharing it with parents.",
     markFirst: "Give a mark or Absent first, then add a note.",

@@ -339,9 +339,10 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
             .lte("valid_from", day)
             .or(`valid_to.is.null,valid_to.gte.${day}`),
           // Only a published test has children left blank on it; the database tells them from marks out of reach.
-          test.published_at ? supabase.rpc("blank_marks_i_see", { p_students: ids }) : null,
+          // Asked for this test alone: the function answers for every published test of these children, and one answer stops at 1,000 rows.
+          test.published_at ? supabase.rpc("blank_marks_i_see", { p_students: ids }).eq("test_id", testId) : null,
         ]);
-  // The function answers for every published test of these children; this sheet keeps its own test's blanks.
+  // This sheet keeps its own test's blanks (the filter above already asks for no other).
   const blank = new Set(
     (blanksRes ? (readData(blanksRes) ?? []) : []).filter((b) => b.test_id === testId).map((b) => b.student_id),
   );

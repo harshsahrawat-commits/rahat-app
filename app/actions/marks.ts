@@ -330,16 +330,37 @@ export async function saveMarkNote(slug: string, input: MarkWhere & { note: stri
 /** The four release steps, and "Publish and share again" after a correction. */
 export type ReleaseAction = "publish" | "share" | "unpublish" | "unshare" | "publish_and_share";
 
+/** A release, or why not; `blanks` when Publish found children with no mark that the teacher did not agree to. */
+export type ReleaseResult = { ok: true } | { ok: false; error: string; blanks?: number };
+
 /**
  * Publishes, shares, unpublishes or stops sharing a test. The times sent are
  * placeholders: the database stamps when and by whom from the signed-in
  * person (assessments_guard), and writes the step to the release history.
+ *
+ * A Publish goes ahead with children still unmarked only when the teacher
+ * agreed to that many ("3 children have no mark. Publish anyway?"; Harsh,
+ * 22 December 2026, audit F-268, pick b). The database counts them just
+ * before publishing (test_blanks), so a blank the open page never knew of (a
+ * save that failed, a colleague who cleared a mark, a child who joined)
+ * comes back as `blanks`, and the page asks again with that number.
  */
-export async function releaseTest(slug: string, input: { testId: string; action: ReleaseAction }): Promise<MarksResult> {
+export async function releaseTest(
+  slug: string,
+  input: { testId: string; action: ReleaseAction; confirmedBlanks?: number },
+): Promise<ReleaseResult> {
   if (!isUuid(input.testId)) return { ok: false, error: words.notYours };
   const g = await gate(slug);
   if (!g.ok) return g;
   const { actor } = g;
+  if (input.action === "publish" || input.action === "publish_and_share") {
+    const { data: blanks, error: countError } = await actor.supabase.rpc("test_blanks", { p_test: input.testId });
+    if (countError) return refusal(countError, "count blanks");
+    const missing = Number(blanks ?? 0);
+    if (missing > 0 && missing !== input.confirmedBlanks) {
+      return { ok: false, error: words.gapsChanged(missing), blanks: missing };
+    }
+  }
   const stamp = new Date().toISOString();
   const change: { published_at?: string | null; shared_with_parents_at?: string | null } =
     input.action === "publish"

@@ -3,9 +3,12 @@
  * them (docs/school-architecture.md, part 9; step 1's marks flow).
  *
  * A mark is a number out of the test's maximum, half marks and quarter marks
- * allowed (the database keeps two decimals), or "absent". A test is published
- * once every child of its group has one or the other: the database refuses a
- * gap too (assessments_publish_complete, migration 20261030120000). The day a
+ * allowed (the database keeps two decimals), or "absent". A test is ready to
+ * publish once every child of its group has one or the other; it may be
+ * published with gaps after "N children have no mark. Publish anyway?", the
+ * database counting them just before (test_blanks), and those children stay
+ * blank, never a zero (Harsh, 22 December 2026, audit F-268, pick b;
+ * migration 20261223045000). The day a
  * test's marks are due is the one the principal or another authority gave the
  * teacher, or a week after the test when none was given (the owner, 29 October
  * 2026). Once the school has a calendar, a test held in an exam week with a
