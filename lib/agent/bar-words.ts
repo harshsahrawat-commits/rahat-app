@@ -35,13 +35,13 @@ export const BAR_WORDS = {
   /** Under a question Rahat answered by opening a page. */
   opening: (title: string) => `Opening ${title}…`,
   /**
-   * A request for a Section's page that names no Section, when the page
+   * A request for the attendance register that names no Section, when it
    * opens for more than one of the person's Sections: a button to each
-   * follows (lib/agent/pages.ts, #1583).
+   * follows, and a reply that names one opens it (lib/agent/pages.ts, #1583).
    */
   whichSection: "Which Section?",
-  /** The same, when more Sections' pages open than an answer has buttons for: the request again with a Section's name. */
-  nameSection: (example: string) => `Which Section? Ask again with its name, such as "${example}".`,
+  /** The same, when more registers open than an answer has buttons for. */
+  nameSection: (example: string) => `Which Section? Say or type its name, such as "${example}".`,
   /**
    * The bar's button that moves the chat into the panel beside the page (pull
    * request 6), named for what it does, since "Continue" alone left a teacher

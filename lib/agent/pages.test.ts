@@ -257,14 +257,28 @@ describe("a request for a Section's page that names no Section (#1583; the coord
     });
   });
 
-  it("asks Mrs Rao (principal), who reads every Section's attendance, to name the Section when more open than an answer has buttons for", async () => {
-    expect(await match("open the register", PRINCIPAL, takes(false))).toEqual({ ask: 'Which Section? Ask again with its name, such as "Open 4-A register".', links: [] });
-    expect(await match("show me the attendance register", PRINCIPAL, takes(false))).toEqual({
-      ask: 'Which Section? Ask again with its name, such as "Open 4-A attendance register".',
-      links: [],
-    });
+  it("asks Mrs Rao (principal), who reads every Section's attendance, to say or type the Section when more open than an answer has buttons for", async () => {
+    const ask = { ask: 'Which Section? Say or type its name, such as "4-A".', links: [] };
+    expect(await match("open the register", PRINCIPAL, takes(false))).toEqual(ask);
+    expect(await match("show me the attendance register", PRINCIPAL, takes(false))).toEqual(ask);
     // As many buttons as an answer shows, and no more.
     expect(MOST_CHOICES).toBe(MAX_LINKS);
+  });
+
+  it("opens the Section a reply to \"Which Section?\" names, spoken or typed, as the request it answers would have", async () => {
+    const replyTo = (reply: string, reach: QuickLinkReach, opens: OpensPage) =>
+      matchPage(reply, { school: "dev-school", sections: SECTIONS, reach, opens, after: "Rahat, open the register." });
+    const eightB = { screen: REGISTER, href: "/dev-school/sections/s-8b/attendance", title: "8-B register" };
+    expect(await replyTo("8-B", TEACHER, takesOnly("s-4a", "s-8b"))).toEqual(eightB);
+    expect(await replyTo("Umm, eight B", TEACHER, takesOnly("s-4a", "s-8b"))).toEqual(eightB);
+    expect(await replyTo("okay, 8B please", TEACHER, takesOnly("s-4a", "s-8b"))).toEqual(eightB);
+    // Mrs Rao (principal) is taken to 8-B's attendance under Classes, never to 8-B's own page.
+    expect(await replyTo("8-B", PRINCIPAL, takes(false))).toMatchObject({ screen: "/classes/sections/[sectionId]/attendance", title: "Attendance in 8-B" });
+    // A Section whose register Sunita may not open: the model answers.
+    expect(await replyTo("Class 9", TEACHER, takesOnly("s-4a", "s-8b"))).toBeNull();
+    // Words that ask more than a Section are a question of their own.
+    expect(await replyTo("who is absent in 8-B", TEACHER, takesOnly("s-4a", "s-8b"))).toBeNull();
+    expect(await replyTo("open my calendar", TEACHER, takesOnly("s-4a", "s-8b"))).toMatchObject({ screen: "/calendar" });
   });
 
   it("takes Mrs Rao (principal), who also takes 8-B's attendance register, to it rather than asking among every register Mrs Rao only reads", async () => {
@@ -281,5 +295,9 @@ describe("a request for a Section's page that names no Section (#1583; the coord
     expect(await match("open the register", { ...NONE, writesNotices: true }, takes(false))).toBeNull();
     // A page with no Section of that name still comes first.
     expect(await match("open marks", TEACHER, takesOnly("s-4a"))).toMatchObject({ screen: "/marks" });
+    // Only the attendance register is asked for with no Section: "the teachers" may mean the staff list, "results" every Section's.
+    expect(await match("show me the teachers", PRINCIPAL, takes(false))).toBeNull();
+    expect(await match("open results", PRINCIPAL, takes(false))).toBeNull();
+    expect(await match("open the children", PRINCIPAL, takes(false))).toMatchObject({ screen: "/students" });
   });
 });

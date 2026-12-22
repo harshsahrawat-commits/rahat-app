@@ -30,16 +30,18 @@
  * 8-B" or "eight B" answering Rahat's "Which Section?" is not a request to
  * open 8-B's page.
  *
- * A request that asks to go to a Section's page but names no Section
- * ("Rahat, open the register") opens that page for the one Section the
- * person may open it for, as the page itself asks it; a Section whose page
- * they act on (the register they take) comes before those they only read.
- * When it opens for two or three Sections, Rahat asks "Which Section?" with
- * a button to each; past that, it asks for the request again with a
- * Section's name (#1583; the coordinator's answer, 22 December 2026). A
- * page with no Section answering to the same words comes first ("open
- * marks" is Marks), and words that do not ask to go anywhere ("register")
- * are read as they are.
+ * A request that asks to go to the attendance register but names no
+ * Section ("Rahat, open the register") opens it for the one Section the
+ * person may open it for, as the page itself asks it; a register they take
+ * comes before those they only read under Classes. When it opens for two or
+ * three Sections, Rahat asks "Which Section?" with a button to each, and
+ * past that asks for the Section's name (#1583; the coordinator's answer,
+ * 22 December 2026). Rahat's question is not kept in the chat, so the bar
+ * sends the request it asked about with the next words (`after`): a reply
+ * that names only a Section ("8-B", "umm, eight B") is that request with
+ * the Section. Words that do not ask to go anywhere ("register") are read
+ * as they are, and other Sections' pages ("the teachers", which may mean
+ * the staff list) still need a Section.
  *
  * Pure: the Sections, the person's places and the pages' own check are
  * handed in.
@@ -55,7 +57,7 @@ import { findSection, type SectionRef } from "./tools/context";
  * it opens only for someone that page would turn away, so a person who may
  * open both is taken to the one they act on.
  */
-type PageWords = { screen: string; words: readonly string[]; aboutSection?: true; insteadOf?: string };
+type PageWords = { screen: string; words: readonly string[]; aboutSection?: true; insteadOf?: string; withoutSection?: true };
 
 const REGISTER_WORDS = ["register", "attendance", "attendance register"];
 
@@ -86,11 +88,12 @@ export const PAGE_WORDS: readonly PageWords[] = [
   { screen: "/staff", words: ["staff"], insteadOf: "/admin/staff" },
   { screen: "/staff", words: ["people", "colleagues", "all staff"] },
   { screen: "/admin/staff/people", words: ["staff list", "your staff"] },
-  { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true },
+  // The register may be asked for with no Section: "open the register" opens the one the person takes (#1583).
+  { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, withoutSection: true },
   // The register as it is read under Classes, for whoever reads it without
   // taking it, such as the office or the counsellor (#619); the admin (#1051)
   // and the principal (20261128000000) take any, so open the register itself.
-  { screen: "/classes/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, insteadOf: "/sections/[sectionId]/attendance" },
+  { screen: "/classes/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, insteadOf: "/sections/[sectionId]/attendance", withoutSection: true },
   { screen: "/marks/sections/[sectionId]", words: ["results", "marks"], aboutSection: true },
   { screen: "/remarks/sections/[sectionId]", words: ["remarks"], aboutSection: true },
   { screen: "/report-cards/[sectionId]", words: ["report cards"], aboutSection: true },
@@ -238,15 +241,39 @@ export type OpensPage = (screen: string, sectionIds: readonly string[]) => Promi
 /** Of the pages that open, those left once a page that stands in for another that also opens is set aside. */
 const actedOn = (open: readonly PageWords[]) => open.filter((p) => !p.insteadOf || !open.some((o) => o.screen === p.insteadOf));
 
+/** Words a reply to "Which Section?" may say around the Section's name and still ask nothing more: "yes, 8-B", "the 4-A one". */
+const REPLY_WORDS = new Set(["yes", "one"]);
+
+/**
+ * A reply to Rahat's "Which Section?" about the request `after`: when it
+ * names one Section and asks nothing more, that request with the Section
+ * named; otherwise null, and the reply is a question of its own.
+ */
+function sectionReply(after: string, reply: string, sections: readonly SectionRef[]): string | null {
+  const words = pageWords(reply).filter((w) => !SPOKEN_SOUNDS.has(w) && !SPOKEN_OPENERS.has(w) && !ONLY_GOING.has(w) && !REPLY_WORDS.has(w));
+  const { section, rest } = sectionIn(words, sections, true);
+  return section && section !== "many" && rest.length === 0 ? `${after} ${section.label}` : null;
+}
+
 /**
  * The page a question asks to go to, when it is exactly one the person has;
- * Rahat's question when it names a Section's page that opens for several of
- * their Sections and names none of them; otherwise null.
+ * Rahat's question when it asks for the attendance register, names no
+ * Section and the register opens for several of theirs; otherwise null.
+ * `after`: the request Rahat last asked "Which Section?" about, sent back by
+ * the bar with the next words.
  */
 export async function matchPage(
   question: string,
-  { school, sections, reach, opens }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage },
+  {
+    school,
+    sections,
+    reach,
+    opens,
+    after = null,
+  }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage; after?: string | null },
 ): Promise<PageMatch | PageChoice | null> {
+  const replied = after ? sectionReply(after, question, sections) : null;
+  if (replied) return matchPage(replied, { school, sections, reach, opens });
   if (!mayNamePage(question)) return null;
   const { words, going } = saidWords(question);
   const { section, rest } = sectionIn(words, sections, going);
@@ -267,9 +294,9 @@ export async function matchPage(
     const title = screen === "/" ? "Home" : SCREEN_TITLES[screen];
     return href && title ? { screen, href, title } : null;
   }
-  // No page without a Section answers to these words: a request to go to a Section's page that names none.
-  if (!going || phrase === "") return null;
-  return sectionUnnamed(school, sections, named(true), opens, phrase);
+  // No page without a Section answers to these words: a request to go to the register that names no Section.
+  if (!going) return null;
+  return sectionUnnamed(school, sections, named(true).filter((p) => p.withoutSection), opens);
 }
 
 /** A Section's page as the bar opens it, called as Quick links call it. */
@@ -284,13 +311,7 @@ function sectionPage(school: string, screen: string, section: SectionRef): PageM
  * for the one Section it opens for, Rahat's question when it opens for more,
  * null when it opens for none. Each page is asked once for every Section.
  */
-async function sectionUnnamed(
-  school: string,
-  sections: readonly SectionRef[],
-  asked: readonly PageWords[],
-  opens: OpensPage,
-  phrase: string,
-): Promise<PageMatch | PageChoice | null> {
+async function sectionUnnamed(school: string, sections: readonly SectionRef[], asked: readonly PageWords[], opens: OpensPage): Promise<PageMatch | PageChoice | null> {
   if (asked.length === 0 || sections.length === 0) return null;
   const ids = sections.map((s) => s.id);
   const openFor = new Map(await Promise.all(asked.map(async (p) => [p.screen, new Set(await opens(p.screen, ids))] as const)));
@@ -304,5 +325,5 @@ async function sectionUnnamed(
   if (theirs.length === 0) return null;
   if (theirs.length === 1) return theirs[0].page;
   if (theirs.length <= MOST_CHOICES) return { ask: BAR_WORDS.whichSection, links: theirs.map(({ page }) => ({ href: page.href, title: page.title })) };
-  return { ask: BAR_WORDS.nameSection(`Open ${theirs[0].section.label} ${phrase}`), links: [] };
+  return { ask: BAR_WORDS.nameSection(theirs[0].section.label), links: [] };
 }

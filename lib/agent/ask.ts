@@ -133,14 +133,14 @@ export async function presentAsker(
 async function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; place?: string | null }): Promise<StaffAsking> {
   const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
   const ctx = staffToolContext(actor.supabase, { id: actor.schoolId, slug: actor.slug }, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId, o.place ?? null);
-  const pages: SocketDeps["pages"] = async (question) => {
-    // Every question is tried, so one too long to name a page reads nothing.
-    if (!mayNamePage(question)) return null;
+  const pages: SocketDeps["pages"] = async (question, after) => {
+    // Every question is tried, so one too long to name a page reads nothing, unless it may answer Rahat's "Which Section?".
+    if (!after && !mayNamePage(question)) return null;
     const [sections, reach] = await Promise.all([
       ctx.sections(),
       readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId, role: actor.role, codes: actor.codes, today: ctx.today }),
     ]);
-    return matchPage(question, { school: actor.slug, sections, reach, opens: (screen, sectionIds) => opensPages(actor, screen, sectionIds) });
+    return matchPage(question, { school: actor.slug, sections, reach, after, opens: (screen, sectionIds) => opensPages(actor, screen, sectionIds) });
   };
   const setAtOnce: SocketDeps["setAtOnce"] = async (cardId) => {
     const answer = await decideCard(
