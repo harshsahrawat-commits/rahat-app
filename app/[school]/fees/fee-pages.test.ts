@@ -54,4 +54,12 @@ describe("the fee pages", () => {
     // Nothing on the page reads the unfiltered rows.
     expect(page).not.toMatch(/found\.(choices|concessions)/);
   });
+
+  it("Online payments: the account box takes an 18-digit number pasted in groups of four, spaces and all", () => {
+    const form = src(path.join("ways", "PayWaysForm.tsx"));
+    const box = /<TextField id="bank-account"(?:(?!\/>)[\s\S])*?\bmaxLength=\{(\d+)\}/.exec(form);
+    expect(box, "the account box").not.toBeNull();
+    // "5010 0123 4567 8901 23" is 22 characters; the database drops the spaces and checks 9 to 18 digits.
+    expect(Number(box![1])).toBeGreaterThanOrEqual("5010 0123 4567 8901 23".length);
+  });
 });

@@ -5,7 +5,8 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { formatRupees, monthWords } from "@/lib/pay/payslip";
 import { feesForPage, readCurrentSession, readFeePlan, readFeesByClass } from "@/lib/fees/reads";
 import { firstOfMonth } from "@/lib/fees/totals";
-import { FEES_WORDS as words } from "@/lib/fees/words";
+import { FEES_WAYS_WORDS, FEES_WORDS as words } from "@/lib/fees/words";
+import { readCount } from "@/lib/supabase/read-guard";
 
 // Fees by Class (docs/fees.md, part 2; the office and Accounts plan's B2,
 // approved 30 November 2026): Mr Arun, who keeps fees, sees each Class of the
@@ -27,6 +28,10 @@ export default async function FeesPage({ params }: { params: Promise<{ school: s
   const plan = session ? await readFeePlan(actor, session.id) : null;
   const classes = session && plan ? await readFeesByClass(actor, session.id, today) : [];
   const month = monthWords(firstOfMonth(today));
+  // The families' "I've paid" still waiting (docs/fees.md, part 7).
+  const waiting = readCount(
+    await actor.supabase.from("fee_pay_claims").select("id", { count: "exact", head: true }).eq("school_id", actor.schoolId).eq("status", "waiting"),
+  );
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
@@ -37,13 +42,29 @@ export default async function FeesPage({ params }: { params: Promise<{ school: s
       </p>
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.title}</h1>
-        <a
-          href={`/${school}/fees/plan`}
-          className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-5 py-3 text-[15px] font-medium text-text hover:border-muted"
-        >
-          {words.plan}
-        </a>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href={`/${school}/fees/to-confirm`}
+            className={`inline-flex min-h-[44px] items-center rounded-md px-5 py-3 text-[15px] font-medium ${waiting > 0 ? "bg-primary text-on-primary hover:bg-primary-hover" : "border border-edge bg-bg text-text hover:border-muted"}`}
+          >
+            {FEES_WAYS_WORDS.toConfirm}
+            {waiting > 0 ? <span className="ml-2 tabular-nums" aria-label={`, ${waiting} waiting`}>({waiting})</span> : null}
+          </a>
+          <a
+            href={`/${school}/fees/ways`}
+            className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-5 py-3 text-[15px] font-medium text-text hover:border-muted"
+          >
+            {FEES_WAYS_WORDS.link}
+          </a>
+          <a
+            href={`/${school}/fees/plan`}
+            className="inline-flex min-h-[44px] items-center rounded-md border border-edge bg-bg px-5 py-3 text-[15px] font-medium text-text hover:border-muted"
+          >
+            {words.plan}
+          </a>
+        </div>
       </div>
+
       {!session ? (
         <p className={`mt-6 text-[18px] text-text ${PROSE}`}>{words.noSession}</p>
       ) : !plan ? (
