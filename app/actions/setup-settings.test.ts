@@ -751,6 +751,43 @@ describe("the notice period: Greenfield School asks for 30 days' notice (the lea
     ]);
   });
 
+  it("Sunrise School keeps a family 30 days after their child's last day, 0 or a whole year of 365; 366 is refused in its own words, and an empty box goes back to Rahat's 90 (#1187)", async () => {
+    setup();
+    expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "366" })).toEqual({
+      ok: false,
+      error: "A family's days after their child's last day must be from 0 to 365.",
+      field: "familyLeaver",
+    });
+    expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "a month" })).toEqual({
+      ok: false,
+      error: "Write the days as a whole number, such as 30.",
+      field: "familyLeaver",
+    });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+
+    for (const days of [30, 0, 365]) {
+      const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-6" }] }, "school_settings.delete": { data: [] } });
+      expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: String(days) })).toEqual({ ok: true });
+      expect(supabase.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => c.args[0])).toEqual([
+        { school_id: SCHOOL, key: "family_leaver_access_days", value: days },
+      ]);
+      expect(mockRecordEvent.mock.calls.at(-1)![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "family_leaver_access_days", value: days } });
+    }
+
+    const cleared = setup({ "school_settings.delete": { data: [] } });
+    expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "" })).toEqual({ ok: true });
+    expect(cleared.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toContainEqual(["key", "family_leaver_access_days"]);
+  });
+
+  it("leaves Sunrise School's 30 days for families as they are when a page open from before the family box existed saves the other three boxes", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-7" }] }, "school_settings.delete": { data: [] } });
+    expect(await saveNoticePeriod("sunrise", { staff: "45", family: "", leaver: "" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).not.toContainEqual(["key", "family_leaver_access_days"]);
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => c.args[0])).toEqual([
+      { school_id: SCHOOL, key: "staff_notice_days", value: 45 },
+    ]);
+  });
+
   it("keeps 0 days: a school may ask for no notice", async () => {
     const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-3" }] }, "school_settings.delete": { data: [] } });
     expect(await saveNoticePeriod("sunrise", { staff: "0", family: "0", leaver: "" })).toEqual({ ok: true });

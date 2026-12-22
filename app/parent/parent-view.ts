@@ -38,7 +38,7 @@ export type ChildRow = {
   identityConfirmedAt: string | null;
   /** The last day the office recorded for the child (YYYY-MM-DD); null while he has not left. */
   lastDay: string | null;
-  /** The last day his family reads his pages: 90 days after his last day (the leaving plan, Part 8). */
+  /** The last day his family reads his pages: the school's days after his last day, 90 unless it chose another number (the leaving plan, Part 8; #1187). */
   readsUntil: string | null;
   /** Still at the school today: up to and including his last day. The Rahat bar follows it. */
   atSchool: boolean;
@@ -317,7 +317,7 @@ export function schoolForBar(children: ChildRow[], pathname: string): string | n
 /**
  * Whether the family has Rahat at all (the bar, their chats, their diary, and
  * feedback to the Rahat team): a child of theirs still at a school. A family
- * whose only children have left reads their pages for 90 days without it
+ * whose only children have left reads their pages for the school's days (90 by default) without it
  * (docs/leaving-plan.md, Part 8).
  */
 export function rahatOn(children: ChildRow[]): boolean {

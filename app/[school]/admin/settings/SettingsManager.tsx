@@ -116,7 +116,14 @@ export default function SettingsManager({
       <ParentsMayMessageCard school={school} saved={settings.parentsMayMessage} copy={copy} />
       <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
       <LateWorkCard school={school} days={settings.lateWorkStepDays} copy={copy} />
-      <NoticePeriodCard school={school} staff={settings.staffNoticeDays} family={settings.familyNoticeDays} leaver={settings.leaverAccessDays} copy={copy} />
+      <NoticePeriodCard
+        school={school}
+        staff={settings.staffNoticeDays}
+        family={settings.familyNoticeDays}
+        leaver={settings.leaverAccessDays}
+        familyLeaver={settings.familyLeaverAccessDays}
+        copy={copy}
+      />
     </div>
   );
 }
@@ -790,17 +797,33 @@ function LateWorkCard({ school, days, copy }: { school: string; days: number; co
 
 // ─── the notice period ───────────────────────────────────────────────────────
 
-function NoticePeriodCard({ school, staff, family, leaver, copy }: { school: string; staff: number; family: number; leaver: number; copy: SettingsCopy }) {
-  // Each box shows the school's own number; Rahat's own (30, 30 and 2) shows as an empty box with the hint.
+function NoticePeriodCard({
+  school,
+  staff,
+  family,
+  leaver,
+  familyLeaver,
+  copy,
+}: {
+  school: string;
+  staff: number;
+  family: number;
+  leaver: number;
+  familyLeaver: number;
+  copy: SettingsCopy;
+}) {
+  // Each box shows the school's own number; Rahat's own (30, 30, 2 and 90) shows as an empty box with the hint.
   const own = (n: number, rahat: number) => (n === rahat ? "" : String(n));
   const [staffValue, setStaffValue] = useState(own(staff, DEFAULT_SETTINGS.staffNoticeDays));
   const [familyValue, setFamilyValue] = useState(own(family, DEFAULT_SETTINGS.familyNoticeDays));
   const [leaverValue, setLeaverValue] = useState(own(leaver, DEFAULT_SETTINGS.leaverAccessDays));
-  const [shown, setShown] = useState({ staff, family, leaver });
-  const [fieldError, setFieldError] = useState<"staff" | "family" | "leaver" | null>(null);
+  const [familyLeaverValue, setFamilyLeaverValue] = useState(own(familyLeaver, DEFAULT_SETTINGS.familyLeaverAccessDays));
+  const [shown, setShown] = useState({ staff, family, leaver, familyLeaver });
+  const [fieldError, setFieldError] = useState<"staff" | "family" | "leaver" | "familyLeaver" | null>(null);
   const staffRef = useRef<HTMLInputElement>(null);
   const familyRef = useRef<HTMLInputElement>(null);
   const leaverRef = useRef<HTMLInputElement>(null);
+  const familyLeaverRef = useRef<HTMLInputElement>(null);
   const action = useSetupAction();
   const headingId = useId();
   const words = copy.noticePeriod;
@@ -813,27 +836,38 @@ function NoticePeriodCard({ school, staff, family, leaver, copy }: { school: str
     const s = parseSettingInput("staff_notice_days", staffValue);
     const f = parseSettingInput("family_notice_days", familyValue);
     const l = parseSettingInput("leaver_access_days", leaverValue);
+    const fl = parseSettingInput("family_leaver_access_days", familyLeaverValue);
     action.run(
       async () => {
-        const result = await saveNoticePeriod(school, { staff: staffValue, family: familyValue, leaver: leaverValue });
-        if (!result.ok && (result.field === "staff" || result.field === "family" || result.field === "leaver")) {
+        const result = await saveNoticePeriod(school, {
+          staff: staffValue,
+          family: familyValue,
+          leaver: leaverValue,
+          familyLeaver: familyLeaverValue,
+        });
+        if (
+          !result.ok &&
+          (result.field === "staff" || result.field === "family" || result.field === "leaver" || result.field === "familyLeaver")
+        ) {
           const at = result.field;
           setFieldError(at);
-          setTimeout(() => ({ staff: staffRef, family: familyRef, leaver: leaverRef })[at].current?.focus(), 0);
+          setTimeout(() => ({ staff: staffRef, family: familyRef, leaver: leaverRef, familyLeaver: familyLeaverRef })[at].current?.focus(), 0);
         }
         return result;
       },
       {
         doneMessage: COMMON.saved,
         onDone: () => {
-          if (!s.ok || !f.ok || !l.ok) return;
+          if (!s.ok || !f.ok || !l.ok || !fl.ok) return;
           const nextStaff = s.value === null ? DEFAULT_SETTINGS.staffNoticeDays : (s.value as number);
           const nextFamily = f.value === null ? DEFAULT_SETTINGS.familyNoticeDays : (f.value as number);
           const nextLeaver = l.value === null ? DEFAULT_SETTINGS.leaverAccessDays : (l.value as number);
-          setShown({ staff: nextStaff, family: nextFamily, leaver: nextLeaver });
+          const nextFamilyLeaver = fl.value === null ? DEFAULT_SETTINGS.familyLeaverAccessDays : (fl.value as number);
+          setShown({ staff: nextStaff, family: nextFamily, leaver: nextLeaver, familyLeaver: nextFamilyLeaver });
           setStaffValue(s.value === null ? "" : String(s.value));
           setFamilyValue(f.value === null ? "" : String(f.value));
           setLeaverValue(l.value === null ? "" : String(l.value));
+          setFamilyLeaverValue(fl.value === null ? "" : String(fl.value));
         },
       },
     );
@@ -844,7 +878,7 @@ function NoticePeriodCard({ school, staff, family, leaver, copy }: { school: str
       <h2 id={headingId} className={H2}>
         {words.heading}
       </h2>
-      <p className="mt-2 text-[15px] font-medium text-text">{words.current(shown.staff, shown.family, shown.leaver)}</p>
+      <p className="mt-2 text-[15px] font-medium text-text">{words.current(shown.staff, shown.family, shown.leaver, shown.familyLeaver)}</p>
       <form noValidate onSubmit={save} className="mt-4 flex flex-1 flex-col gap-4">
         <TextField
           ref={staffRef}
@@ -888,6 +922,21 @@ function NoticePeriodCard({ school, staff, family, leaver, copy }: { school: str
           onChange={(e) => setLeaverValue(e.target.value)}
           readOnly={action.pending}
           error={fieldError === "leaver" ? action.error : null}
+          suffix={words.suffix}
+          width={WIDTH.number}
+        />
+        <TextField
+          ref={familyLeaverRef}
+          id="family-leaver-access-days"
+          label={words.familyLeaverLabel}
+          hint={words.familyLeaverHint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={familyLeaverValue}
+          onChange={(e) => setFamilyLeaverValue(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError === "familyLeaver" ? action.error : null}
           suffix={words.suffix}
           width={WIDTH.number}
         />

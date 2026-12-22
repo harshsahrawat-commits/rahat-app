@@ -304,7 +304,7 @@ export async function saveSectionWord(slug: string, word: string): Promise<Setup
  */
 async function clearSetting(
   actor: AdminActor,
-  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days" | "staff_notice_days" | "family_notice_days" | "leaver_access_days" | "long_leave_plan_days",
+  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days" | "staff_notice_days" | "family_notice_days" | "leaver_access_days" | "family_leaver_access_days" | "long_leave_plan_days",
 ): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -451,15 +451,20 @@ export async function saveLongLeavePlanDays(slug: string, raw: string): Promise<
 }
 
 /**
- * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Parts 1
- * and 9; the owner, 29 November 2026): how many days' notice a member of
- * staff gives, how many a family gives, and how many days after their last
- * day a member of staff keeps Your time at the school, saved together. Every box is checked
- * before anything is written; an empty box removes the row, so the school is
- * back on Rahat's 30 days. Neither refuses a last day: the screens only say
- * when one comes with less notice.
+ * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Parts 1,
+ * 8 and 9; the owner, 29 November 2026; #1187): how many days' notice a
+ * member of staff gives, how many a family gives, how many days after their
+ * last day a member of staff keeps Your time at the school, and how many days
+ * after their child's last day a family still reads him, saved together.
+ * Every box is checked before anything is written; an empty box removes the
+ * row, so the school is back on Rahat's own number (30, 30, 2 and 90 days).
+ * Neither notice refuses a last day: the screens only say when one comes with
+ * less notice.
  */
-export async function saveNoticePeriod(slug: string, input: { staff: string; family: string; leaver?: string }): Promise<SetupResult> {
+export async function saveNoticePeriod(
+  slug: string,
+  input: { staff: string; family: string; leaver?: string; familyLeaver?: string },
+): Promise<SetupResult> {
   const words = copy.noticePeriod.errors;
   const staff = parseSettingInput("staff_notice_days", String(input?.staff ?? ""));
   if (!staff.ok) return { ok: false, error: staff.reason === "out_of_range" ? words.staffOutOfRange : words.notWholeNumber, field: "staff" };
@@ -469,6 +474,12 @@ export async function saveNoticePeriod(slug: string, input: { staff: string; fam
   const leaverSent = typeof input?.leaver === "string";
   const leaver = parseSettingInput("leaver_access_days", leaverSent ? input.leaver! : "");
   if (!leaver.ok) return { ok: false, error: leaver.reason === "out_of_range" ? words.leaverOutOfRange : words.notWholeNumber, field: "leaver" };
+  // Nor before the fourth (#1187): a family's days are then left as they are.
+  const familyLeaverSent = typeof input?.familyLeaver === "string";
+  const familyLeaver = parseSettingInput("family_leaver_access_days", familyLeaverSent ? input.familyLeaver! : "");
+  if (!familyLeaver.ok) {
+    return { ok: false, error: familyLeaver.reason === "out_of_range" ? words.familyLeaverOutOfRange : words.notWholeNumber, field: "familyLeaver" };
+  }
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
@@ -477,6 +488,7 @@ export async function saveNoticePeriod(slug: string, input: { staff: string; fam
     ["staff_notice_days", staff],
     ["family_notice_days", family],
     ...(leaverSent ? ([["leaver_access_days", leaver]] as const) : []),
+    ...(familyLeaverSent ? ([["family_leaver_access_days", familyLeaver]] as const) : []),
   ] as const) {
     if (parsed.value === null) {
       const cleared = await clearSetting(actor, key);

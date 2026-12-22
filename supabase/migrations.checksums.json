@@ -257,6 +257,7 @@
     "20261222110000_families_change_their_childs_details.sql": "sha256:e53ac5b01b2de7b0e6a21382dced7b6582097fa2f1b7be507135b9e66eec7184",
     "20261222120000_paying_fees_online.sql": "sha256:9313384bb348db253d7a59e3b8c88e212cd3d8436953abe3bb35e92d1820a6d5",
     "20261222130000_families_and_the_medical_room_record_health.sql": "sha256:b6c65cacfe69fb5d78c66f82a82eeb43f247f480091f7b8e824771e6ccd88aad",
-    "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4"
+    "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4",
+    "20261223030000_each_school_sets_how_long_a_family_keeps_rahat.sql": "sha256:ba3a9f524385c3fd954203824ea0e9aca8ef713afa4529f7f9f317b2f6ce2541"
   }
 }
