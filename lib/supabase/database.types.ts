@@ -7658,7 +7658,7 @@ export type Database = {
       }
       library_copies: {
         Row: {
-          accession_no: string
+          accession_no: string | null
           book_id: string
           created_at: string
           id: string
@@ -7669,7 +7669,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          accession_no: string
+          accession_no?: string | null
           book_id: string
           created_at?: string
           id?: string
@@ -7679,7 +7679,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          accession_no?: string
+          accession_no?: string | null
           book_id?: string
           created_at?: string
           id?: string
@@ -7709,6 +7709,7 @@ export type Database = {
         Row: {
           copy_id: string
           created_at: string
+          days_kept_late: number
           due_on: string
           ended_by: string | null
           ended_on: string | null
@@ -7726,6 +7727,7 @@ export type Database = {
         Insert: {
           copy_id: string
           created_at?: string
+          days_kept_late?: number
           due_on: string
           ended_by?: string | null
           ended_on?: string | null
@@ -7742,6 +7744,7 @@ export type Database = {
         Update: {
           copy_id?: string
           created_at?: string
+          days_kept_late?: number
           due_on?: string
           ended_by?: string | null
           ended_on?: string | null
@@ -15716,6 +15719,16 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      library_borrower: {
+        Args: { p_school: string; p_staff: string | null; p_student: string | null }
+        Returns: {
+          at_school: boolean
+          books_at_once: number | null
+          loan_days: number | null
+          renewals: number | null
+          times_late: number
+        }[]
+      }
       library_borrower_there: {
         Args: { p_day: string; p_staff: string; p_student: string; s: string }
         Returns: {
@@ -15727,7 +15740,7 @@ export type Database = {
       library_child_books: {
         Args: { p_school: string; p_student: string }
         Returns: {
-          accession_no: string
+          accession_no: string | null
           author: string | null
           days_late: number
           due_on: string
@@ -15738,8 +15751,30 @@ export type Database = {
       }
       library_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
       library_class_on: { Args: { p_day: string; p_student: string; s: string }; Returns: string }
+      library_give_by_title: {
+        Args: {
+          p_accession_no: string | null
+          p_author: string | null
+          p_due?: string
+          p_on?: string
+          p_school: string
+          p_staff: string | null
+          p_student: string | null
+          p_title: string
+        }
+        Returns: {
+          due_on: string
+          loan_id: string
+        }[]
+      }
       library_issue: {
-        Args: { p_copy: string; p_on?: string; p_staff: string | null; p_student: string | null }
+        Args: {
+          p_copy: string
+          p_due?: string
+          p_on?: string
+          p_staff: string | null
+          p_student: string | null
+        }
         Returns: {
           due_on: string
           loan_id: string
@@ -15748,7 +15783,7 @@ export type Database = {
       library_leaving_books: {
         Args: { p_school: string; p_staff: string | null; p_student: string | null }
         Returns: {
-          accession_no: string
+          accession_no: string | null
           due_on: string
           loan_id: string
           title: string
@@ -15757,7 +15792,7 @@ export type Database = {
       library_loans_out: {
         Args: { p_loan?: string; p_staff?: string; p_student?: string; s: string }
         Returns: {
-          accession_no: string
+          accession_no: string | null
           author: string | null
           book_id: string
           copy_id: string
@@ -15778,7 +15813,7 @@ export type Database = {
       library_out: {
         Args: { p_school: string }
         Returns: {
-          accession_no: string
+          accession_no: string | null
           author: string | null
           book_id: string
           borrower: string
@@ -15795,7 +15830,7 @@ export type Database = {
           title: string
         }[]
       }
-      library_renew: { Args: { p_loan: string }; Returns: string }
+      library_renew: { Args: { p_due?: string; p_loan: string }; Returns: string }
       library_return: { Args: { p_loan: string }; Returns: undefined }
       library_rule_for: {
         Args: { p_day: string; p_staff: string; p_student: string; s: string }

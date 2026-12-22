@@ -8,23 +8,30 @@
 -- owner chose to build the Library on 22 December 2026, in its first size:
 -- books and copies from the school's own sheet; issue, return and renew; an
 -- overdue list; parents see what is out; books still due show when a child
--- leaves.
+-- leaves. The same day the owner said how giving a book works: the library
+-- teacher looks the child up, sees the books they have and any that came back
+-- late, keeps the book from a photo of it, and sets the day it is wanted back.
+-- So a book need not be in the school's list first, and the day is theirs.
 --
 -- WHAT IT DOES.
 --   §1 The module "library" in the library of modules, library_on() and
 --      schools_i_keep_library(); "Keep the library" given for the whole
 --      school only.
 --   §2 library_books (a title) and library_copies (one physical copy, by the
---      accession number the school wrote in it); library_add_books(), which
---      takes the school's sheet in one go and adds each copy once.
+--      accession number the school wrote in it, or with none until someone
+--      types it); library_add_books(), which takes the school's sheet in one
+--      go and adds each copy once.
 --   §3 library_rules: for how many days, how many books at once and how many
 --      renewals, for children (a Class may have its own) and for staff. The
 --      school types them; Rahat fills in none, as it never invents a fee.
+--      Without them a book is given with a return date set by hand.
 --   §4 library_loans, and what the Library does with them: library_issue(),
+--      library_give_by_title() (a book that need not be in the list),
 --      library_renew(), library_return(), library_mark_copy() (lost, found,
---      withdrawn).
+--      withdrawn). A loan keeps how many days late the book was.
 --   §5 library_out() for the Library, every copy that is out and how late it
---      is; library_child_books() for whoever may see one child's books;
+--      is; library_borrower() for the Library, one person before a book is
+--      given: their days, their limit and how often a book was late; library_child_books() for whoever may see one child's books;
 --      library_leaving_books() for the list before a last day is saved.
 --
 -- WHO SEES WHAT. Books, copies, rules and loans are read and written by
@@ -34,19 +41,22 @@
 -- fees are (the owner, 2 December 2026). Nothing at all while the module is
 -- off.
 --
--- WHEN A BOOK IS DUE. The day it was given plus the school's days, moved to
+-- WHEN A BOOK IS DUE. The day the Library sets, or the day it was given plus
+-- the school's days when it sets none, moved to
 -- the next day the child's own Class is open (for staff, the school). For
 -- someone with a last day it is never later than that day. The loan keeps only
--- the day the rule gives; the rest is worked out when it is read
+-- the day set or given by the rule; the rest is worked out when it is read
 -- (library_loans_out()), so a holiday added, or a last day moved or cleared,
 -- after the book was given needs no repair.
 --
--- MONEY. None: Rahat counts no fine and no price of a lost book.
+-- MONEY. None in this part: a school's late fee is a part of its own, built on
+-- the days a loan keeps. Rahat counts no price of a lost book.
 --
 -- HINTS raised here, put into words by the screens: library_not_yours,
 -- library_no_rules, library_limit, library_reference, library_copy_out,
 -- library_copy_gone, library_borrower_away, library_day, library_renewals,
--- library_renew_early, library_ended, library_sheet, library_accession_twice.
+-- library_renew_early, library_ended, library_sheet, library_accession_twice,
+-- library_due, library_words, library_number_taken.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. New tables and functions that app
 -- never reads; one row in rahat_modules, which it never reads by key; two new
@@ -174,7 +184,8 @@ create unique index library_books_same_uq on public.library_books
 comment on table public.library_books is
   'A title a school''s library holds (docs/library.md), once for all its copies: the same title, author and ISBN is the same book.';
 
--- One physical copy, named by the accession number the school wrote in it.
+-- One physical copy, named by the accession number the school wrote in it; a
+-- copy given before anyone typed its number has none yet.
 -- "shelf": the library's to give (or out, while a loan is open); "lost";
 -- "withdrawn": no longer used, torn or given away. The last two are never
 -- given out until the Library puts the copy back on the shelf. A "Reference"
@@ -184,7 +195,7 @@ create table public.library_copies (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,
   book_id uuid not null,
-  accession_no text not null,
+  accession_no text,
   reference_only boolean not null default false,
   standing text not null default 'shelf',
   created_at timestamptz not null default now(),
@@ -197,13 +208,14 @@ create table public.library_copies (
 create unique index library_copies_accession_uq on public.library_copies (school_id, lower(accession_no));
 create index library_copies_book_idx on public.library_copies (book_id, school_id);
 comment on table public.library_copies is
-  'One physical copy of a library book, by the school''s own accession number. standing: shelf (or out, while a loan is open), lost, or withdrawn. A reference_only copy is never given out. A copy that was ever lent is never deleted (library_loans holds it).';
+  'One physical copy of a library book, by the school''s own accession number (none until someone types it, for a copy added by library_give_by_title()). standing: shelf (or out, while a loan is open), lost, or withdrawn. A reference_only copy is never given out. A copy that was ever lent is never deleted (library_loans holds it).';
 
 -- ─── §3 the school's loan rules ─────────────────────────────────────────────
 
 -- For children, one row for every Class and, where the school wants it, a row
--- for one Class that wins over it; for staff, one row. No defaults: the first
--- book cannot be given before the school has typed them.
+-- for one Class that wins over it; for staff, one row. No defaults: until the
+-- school has typed them, whoever gives a book sets the day it is wanted back,
+-- and there is no limit.
 create table public.library_rules (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools(id) on delete cascade,
@@ -239,6 +251,10 @@ create table public.library_loans (
   issued_on date not null,
   due_on date not null,
   renewals smallint not null default 0,
+  -- Days past its due day the book was kept, added up at each renewal of a
+  -- late book and when the loan ends; for an open loan library_loans_out()
+  -- says how late it is now.
+  days_kept_late integer not null default 0,
   issued_by uuid references auth.users(id) on delete set null,
   ended_on date,
   outcome text,
@@ -251,6 +267,7 @@ create table public.library_loans (
   foreign key (staff_id, school_id) references public.staff(id, school_id),
   constraint library_loans_borrower_check check ((student_id is null) <> (staff_id is null)),
   constraint library_loans_due_check check (due_on >= issued_on),
+  constraint library_loans_late_check check (days_kept_late >= 0),
   constraint library_loans_ended_check check (
     (ended_on is null) = (outcome is null)
     and (ended_on is null or ended_on >= issued_on)
@@ -263,7 +280,7 @@ create index library_loans_student_idx on public.library_loans (student_id, scho
 create index library_loans_staff_idx on public.library_loans (staff_id, school_id) where staff_id is not null;
 create index library_loans_school_open_idx on public.library_loans (school_id, due_on) where ended_on is null;
 comment on table public.library_loans is
-  'One copy lent to one child or one member of staff, open until it comes back (returned) or is marked lost, then kept. due_on is the day the rule gives, before closed days and any last day are counted: library_loans_out() gives the day it is really due. Written only by library_issue(), library_renew(), library_return() and library_mark_copy().';
+  'One copy lent to one child or one member of staff, open until it comes back (returned) or is marked lost, then kept, with the days it was late (days_kept_late). due_on is the day the Library set or the rule gives, before closed days and any last day are counted: library_loans_out() gives the day it is really due. Written only by library_issue(), library_give_by_title(), library_renew(), library_return() and library_mark_copy().';
 
 create trigger library_books_updated_at before update on public.library_books
   for each row execute function public.set_updated_at();
@@ -505,8 +522,10 @@ revoke execute on function public.library_borrower_there(uuid, uuid, uuid, date)
 -- to a year back for a book that was already out when the school began using
 -- Rahat; the copy was not with someone else on it. Refused: a reference copy,
 -- a copy that is out, lost or withdrawn, someone not at the school, and a
--- book over the school's limit.
-create or replace function public.library_issue(p_copy uuid, p_student uuid, p_staff uuid, p_on date default null)
+-- book over the school's limit. p_due is the day the Library wants it back,
+-- from the day it is given to a year on; without it the school's rule says,
+-- so a school with no rule must give the day.
+create or replace function public.library_issue(p_copy uuid, p_student uuid, p_staff uuid, p_on date default null, p_due date default null)
 returns table (loan_id uuid, due_on date)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
@@ -530,6 +549,9 @@ begin
   if v_on > v_today or v_on < (v_today - interval '1 year')::date then
     raise exception 'a book is given today or up to a year back' using errcode = 'check_violation', hint = 'library_day';
   end if;
+  if p_due < v_on or p_due > (v_today + interval '1 year')::date then
+    raise exception 'a book is wanted back from the day it is given up to a year on' using errcode = 'check_violation', hint = 'library_due';
+  end if;
   if exists (select 1 from public.library_loans l where l.copy_id = v_copy.id and l.ended_on is null) then
     raise exception 'this copy is out' using errcode = 'check_violation', hint = 'library_copy_out';
   end if;
@@ -548,7 +570,7 @@ begin
   end if;
 
   select r.* into v_rule from public.library_rule_for(v_copy.school_id, p_student, p_staff, v_today) r;
-  if v_rule.id is null then
+  if v_rule.id is null and p_due is null then
     raise exception 'the school has typed no loan rules' using errcode = 'check_violation', hint = 'library_no_rules';
   end if;
   -- One book at a time for one borrower, so two given together cannot both
@@ -562,7 +584,7 @@ begin
   end if;
 
   insert into public.library_loans (school_id, copy_id, student_id, staff_id, issued_on, due_on, issued_by)
-  values (v_copy.school_id, v_copy.id, p_student, p_staff, v_on, v_on + v_rule.loan_days, (select auth.uid()))
+  values (v_copy.school_id, v_copy.id, p_student, p_staff, v_on, coalesce(p_due, v_on + v_rule.loan_days), (select auth.uid()))
   returning id into v_id;
   return query select v_id, o.due_on from public.library_loans_out(v_copy.school_id, p_loan => v_id) o;
 end;
@@ -600,16 +622,96 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.library_loans_out(uuid, uuid, uuid, uuid) from public, anon, authenticated, service_role;
 
-revoke execute on function public.library_issue(uuid, uuid, uuid, date) from public, anon;
-grant execute on function public.library_issue(uuid, uuid, uuid, date) to authenticated;
-comment on function public.library_issue(uuid, uuid, uuid, date) is
-  'Gives a copy to one child or one member of staff, for whoever keeps the library, and returns the day it is due by the school''s own rules. Never over the school''s limit, never a reference copy.';
+revoke execute on function public.library_issue(uuid, uuid, uuid, date, date) from public, anon;
+grant execute on function public.library_issue(uuid, uuid, uuid, date, date) to authenticated;
+comment on function public.library_issue(uuid, uuid, uuid, date, date) is
+  'Gives a copy to one child or one member of staff, for whoever keeps the library, and returns the day it is due: the day given here, or the school''s own days when none is. Never over the school''s limit, never a reference copy.';
 
--- Renews an open loan from today by the school's rule, as many times as the
--- school allows. Refused once the borrower has left, and when it would give
+-- Gives a book by its words, whether or not the school's list has it: the
+-- photo of a cover, or a title typed by hand. The same title and author, in
+-- any letters, is a book already in the list. With an accession number, that
+-- copy of the book is given, or a new copy with that number is added; a number
+-- that is on another book is refused. Without one, a copy of the book that has
+-- no number and is on the shelf is given, so a book lent again and again stays
+-- one copy, or a new copy is added. Then library_issue() decides everything
+-- else, and when it refuses nothing is added.
+create or replace function public.library_give_by_title(
+  p_school uuid, p_title text, p_author text, p_accession_no text, p_student uuid, p_staff uuid,
+  p_on date default null, p_due date default null
+)
+returns table (loan_id uuid, due_on date)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_title text := public.library_words(p_title);
+  v_author text := public.library_words(p_author);
+  v_no text := public.library_words(p_accession_no);
+  v_on date := coalesce(p_on, (now() at time zone 'Asia/Kolkata')::date);
+  v_book uuid;
+  v_copy uuid;
+begin
+  if p_school is null or p_school not in (select public.schools_i_keep_library()) then
+    raise exception 'not whoever keeps this library' using errcode = 'insufficient_privilege', hint = 'library_not_yours';
+  end if;
+  if v_title is null or char_length(v_title) > 200 or char_length(v_author) > 200 or char_length(v_no) > 30 then
+    raise exception 'a title, and no words too long to keep' using errcode = 'check_violation', hint = 'library_words';
+  end if;
+
+  -- The lock library_add_books() takes, so a book is never added twice.
+  perform pg_advisory_xact_lock(hashtextextended('library.books:' || p_school::text, 0));
+
+  if v_no is not null then
+    select c.id, b.id into v_copy, v_book
+      from public.library_copies c
+      join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
+     where c.school_id = p_school and lower(c.accession_no) = lower(v_no)
+       and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''));
+    if v_copy is null and exists (
+      select 1 from public.library_copies c where c.school_id = p_school and lower(c.accession_no) = lower(v_no)
+    ) then
+      raise exception 'this accession number is on another book' using errcode = 'check_violation', hint = 'library_number_taken';
+    end if;
+  else
+    select c.id, b.id into v_copy, v_book
+      from public.library_copies c
+      join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
+     where c.school_id = p_school and c.accession_no is null and c.standing = 'shelf' and not c.reference_only
+       and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''))
+       and not exists (
+         select 1 from public.library_loans l
+          where l.copy_id = c.id and (l.ended_on is null or l.ended_on > v_on))
+     order by c.created_at, c.id
+     limit 1;
+  end if;
+
+  if v_copy is null then
+    -- The same title and author may be there under two ISBNs: the first kept.
+    select b.id into v_book from public.library_books b
+     where b.school_id = p_school
+       and lower(b.title) = lower(v_title) and lower(coalesce(b.author, '')) = lower(coalesce(v_author, ''))
+     order by b.created_at, b.id
+     limit 1;
+    if v_book is null then
+      insert into public.library_books (school_id, title, author) values (p_school, v_title, v_author) returning id into v_book;
+    end if;
+    insert into public.library_copies (school_id, book_id, accession_no) values (p_school, v_book, v_no) returning id into v_copy;
+  end if;
+
+  return query select i.loan_id, i.due_on from public.library_issue(v_copy, p_student, p_staff, p_on, p_due) i;
+end;
+$$;
+revoke execute on function public.library_give_by_title(uuid, text, text, text, uuid, uuid, date, date) from public, anon;
+grant execute on function public.library_give_by_title(uuid, text, text, text, uuid, uuid, date, date) to authenticated;
+comment on function public.library_give_by_title(uuid, text, text, text, uuid, uuid, date, date) is
+  'Gives a book by its title and author, with or without an accession number, for whoever keeps the library: a book or copy the school''s list does not have yet is added first. Everything library_issue() refuses is refused here, and then nothing is added.';
+
+-- Renews an open loan to the day the Library sets (p_due), or from today by the
+-- school's rule when it sets none, as many times as the school allows; without
+-- a rule there is no limit, and the day must be set. The days a late book was
+-- late so far stay on the loan. Refused once the borrower has left, and when it would give
 -- no extra day (pressed on the day the book was given, or after the school
 -- shortened its days), so a renewal is never used up for nothing.
-create or replace function public.library_renew(p_loan uuid)
+create or replace function public.library_renew(p_loan uuid, p_due date default null)
 returns date
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -617,6 +719,7 @@ declare
   v_loan public.library_loans%rowtype;
   v_rule public.library_rules%rowtype;
   v_was date;
+  v_late integer;
   v_due date;
 begin
   select l.* into v_loan from public.library_loans l
@@ -631,16 +734,20 @@ begin
   if not exists (select 1 from public.library_borrower_there(v_loan.school_id, v_loan.student_id, v_loan.staff_id, v_today)) then
     raise exception 'the borrower has left' using errcode = 'check_violation', hint = 'library_borrower_away';
   end if;
+  if p_due < v_today or p_due > (v_today + interval '1 year')::date then
+    raise exception 'a book is wanted back from today up to a year on' using errcode = 'check_violation', hint = 'library_due';
+  end if;
   select r.* into v_rule from public.library_rule_for(v_loan.school_id, v_loan.student_id, v_loan.staff_id, v_today) r;
-  if v_rule.id is null then
+  if v_rule.id is null and p_due is null then
     raise exception 'the school has typed no loan rules' using errcode = 'check_violation', hint = 'library_no_rules';
   end if;
   if v_loan.renewals >= v_rule.renewals then
     raise exception 'renewed as often as the school allows' using errcode = 'check_violation', hint = 'library_renewals';
   end if;
-  select o.due_on into v_was from public.library_loans_out(v_loan.school_id, p_loan => v_loan.id) o;
+  select o.due_on, o.days_late into v_was, v_late from public.library_loans_out(v_loan.school_id, p_loan => v_loan.id) o;
   update public.library_loans l
-     set renewals = l.renewals + 1, due_on = v_today + v_rule.loan_days
+     set renewals = l.renewals + 1, due_on = coalesce(p_due, v_today + v_rule.loan_days),
+         days_kept_late = l.days_kept_late + v_late
    where l.id = v_loan.id;
   select o.due_on into v_due from public.library_loans_out(v_loan.school_id, p_loan => v_loan.id) o;
   if v_due <= v_was then
@@ -650,10 +757,10 @@ begin
   return v_due;
 end;
 $$;
-revoke execute on function public.library_renew(uuid) from public, anon;
-grant execute on function public.library_renew(uuid) to authenticated;
-comment on function public.library_renew(uuid) is
-  'Renews an open loan from today by the school''s own rule, for whoever keeps the library, and returns the new due day.';
+revoke execute on function public.library_renew(uuid, date) from public, anon;
+grant execute on function public.library_renew(uuid, date) to authenticated;
+comment on function public.library_renew(uuid, date) is
+  'Renews an open loan to the day given here, or from today by the school''s own rule when none is, for whoever keeps the library, and returns the new due day.';
 
 -- The copy is back on the shelf today. Works for someone who has left too.
 create or replace function public.library_return(p_loan uuid)
@@ -671,15 +778,16 @@ begin
   if v_loan.ended_on is not null then
     raise exception 'this book is no longer out' using errcode = 'check_violation', hint = 'library_ended';
   end if;
-  update public.library_loans
-     set ended_on = (now() at time zone 'Asia/Kolkata')::date, outcome = 'returned', ended_by = (select auth.uid())
-   where id = v_loan.id;
+  update public.library_loans l
+     set ended_on = (now() at time zone 'Asia/Kolkata')::date, outcome = 'returned', ended_by = (select auth.uid()),
+         days_kept_late = l.days_kept_late + (select o.days_late from public.library_loans_out(l.school_id, p_loan => l.id) o)
+   where l.id = v_loan.id;
 end;
 $$;
 revoke execute on function public.library_return(uuid) from public, anon;
 grant execute on function public.library_return(uuid) to authenticated;
 comment on function public.library_return(uuid) is
-  'Takes a book back today, for whoever keeps the library.';
+  'Takes a book back today, for whoever keeps the library, and keeps how many days late it was.';
 
 -- Marks a copy lost or withdrawn, or puts it back on the shelf (found, or
 -- withdrawn by mistake). Lost while someone has it ends that loan as lost, so
@@ -697,9 +805,10 @@ begin
     raise exception 'not a copy of a library you keep' using errcode = 'insufficient_privilege', hint = 'library_not_yours';
   end if;
   if p_standing = 'lost' then
-    update public.library_loans
-       set ended_on = (now() at time zone 'Asia/Kolkata')::date, outcome = 'lost', ended_by = (select auth.uid())
-     where copy_id = v_copy.id and ended_on is null;
+    update public.library_loans l
+       set ended_on = (now() at time zone 'Asia/Kolkata')::date, outcome = 'lost', ended_by = (select auth.uid()),
+           days_kept_late = l.days_kept_late + (select o.days_late from public.library_loans_out(l.school_id, p_loan => l.id) o)
+     where l.copy_id = v_copy.id and l.ended_on is null;
   elsif p_standing = 'withdrawn'
         and exists (select 1 from public.library_loans l where l.copy_id = v_copy.id and l.ended_on is null) then
     raise exception 'this copy is out' using errcode = 'check_violation', hint = 'library_copy_out';
@@ -746,6 +855,41 @@ revoke execute on function public.library_out(uuid) from public, anon;
 grant execute on function public.library_out(uuid) to authenticated;
 comment on function public.library_out(uuid) is
   'Every library copy that is out in a school, the longest due first, with who has it, the day it is due and how many days late it is; for whoever keeps the library.';
+
+-- One person as the Library looks them up before giving a book: whether they
+-- are at the school today, the school's rule for them (nothing where the
+-- school has typed none), and how many of their books were ever late, those
+-- renewed late and lost late among them. What they have now is in
+-- library_out(). No row for someone who is not this school's.
+create or replace function public.library_borrower(p_school uuid, p_student uuid, p_staff uuid)
+returns table (at_school boolean, loan_days smallint, books_at_once smallint, renewals smallint, times_late integer)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+begin
+  if p_school is null or p_school not in (select public.schools_i_keep_library()) then
+    raise exception 'not whoever keeps this library' using errcode = 'insufficient_privilege', hint = 'library_not_yours';
+  end if;
+  if (p_student is null) = (p_staff is null) then
+    raise exception 'one child or one member of staff' using errcode = 'check_violation', hint = 'library_borrower_away';
+  end if;
+  return query
+  select exists (select 1 from public.library_borrower_there(p_school, p_student, p_staff, v_today)),
+         r.loan_days, r.books_at_once, r.renewals,
+         (select count(*) from public.library_loans l
+           where l.school_id = p_school and (l.student_id = p_student or l.staff_id = p_staff) and l.days_kept_late > 0)::integer
+    from (
+      select stu.id from public.students stu where stu.school_id = p_school and stu.id = p_student
+      union all
+      select st.id from public.staff st where st.school_id = p_school and st.id = p_staff
+    ) person
+    left join lateral public.library_rule_for(p_school, p_student, p_staff, v_today) r on true;
+end;
+$$;
+revoke execute on function public.library_borrower(uuid, uuid, uuid) from public, anon;
+grant execute on function public.library_borrower(uuid, uuid, uuid) to authenticated;
+comment on function public.library_borrower(uuid, uuid, uuid) is
+  'One child or member of staff as the library looks them up before giving a book: at the school today or not, the school''s loan rule for them (blank where it has none), and how many of their books were late; for whoever keeps the library.';
 
 -- The books one child has now, for whoever may see them.
 create or replace function public.library_child_books(p_school uuid, p_student uuid)

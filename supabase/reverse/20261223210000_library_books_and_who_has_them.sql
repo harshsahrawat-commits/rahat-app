@@ -19,11 +19,13 @@ set lock_timeout = '10s';
 
 drop function public.library_leaving_books(uuid, uuid, uuid);
 drop function public.library_child_books(uuid, uuid);
+drop function public.library_borrower(uuid, uuid, uuid);
 drop function public.library_out(uuid);
 drop function public.library_mark_copy(uuid, text);
 drop function public.library_return(uuid);
-drop function public.library_renew(uuid);
-drop function public.library_issue(uuid, uuid, uuid, date);
+drop function public.library_renew(uuid, date);
+drop function public.library_give_by_title(uuid, text, text, text, uuid, uuid, date, date);
+drop function public.library_issue(uuid, uuid, uuid, date, date);
 drop function public.library_loans_out(uuid, uuid, uuid, uuid);
 drop function public.library_borrower_there(uuid, uuid, uuid, date);
 drop function public.library_rule_for(uuid, uuid, uuid, date);
