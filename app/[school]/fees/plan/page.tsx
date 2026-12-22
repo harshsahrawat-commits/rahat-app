@@ -1,3 +1,4 @@
+import { ConfirmDeleteSave } from "@/components/app/ConfirmDeleteSave";
 import { SaveForm } from "@/components/app/SaveForm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -33,6 +34,7 @@ export const metadata: Metadata = { title: `${words.title} — Rahat` };
 
 const BOX =
   "min-h-[44px] rounded-md border border-edge bg-bg px-4 py-2 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+const REMOVE = "min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error";
 const BUTTON =
   "inline-flex min-h-[44px] items-center justify-center rounded-md border border-edge bg-bg px-5 py-3 text-[15px] font-medium text-text hover:border-muted";
 const PRIMARY = "inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-5 py-3 text-[15px] font-medium text-on-primary hover:bg-primary-hover";
@@ -153,15 +155,21 @@ function Heads({ school, plan, classes }: { school: string; plan: FeePlan; class
           <li key={head.id} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h3 className="text-[22px] font-semibold text-text">{head.name}</h3>
-              <SaveForm action={removeFeeHead.bind(null, school)} className="flex flex-col items-end">
-                <input type="hidden" name="head" value={head.id} />
-                <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error" aria-describedby={`remove-${head.id}`}>
-                  {words.deleteForever}
-                </button>
+              <div className="flex flex-col items-end">
+                <ConfirmDeleteSave
+                  label={words.deleteForever}
+                  confirmLabel={words.deleteForever}
+                  className={REMOVE}
+                  describedBy={`remove-${head.id}`}
+                  what={words.headWhat(head.name)}
+                  note={words.removeHint}
+                  action={removeFeeHead.bind(null, school)}
+                  fields={{ head: head.id }}
+                />
                 <span id={`remove-${head.id}`} className="block max-w-[28ch] text-right text-[13px] text-muted">
                   {words.removeHint}
                 </span>
-              </SaveForm>
+              </div>
             </div>
             <p className="mt-1 text-[16px] text-muted">
               {head.chargedBy === "class" ? words.byClass : words.byChoice} · {monthsWords(head.months)} · {words.dueOn(head.dueDay)}
@@ -222,12 +230,13 @@ function ChoiceAmounts({ school, head, plan }: { school: string; head: FeeHead; 
               <span className="text-[16px] text-text">
                 {rate.choice} · <span className="tabular-nums">{formatRupees(rate.amount)}</span>
               </span>
-              <SaveForm action={removeFeeChoice.bind(null, school)}>
-                <input type="hidden" name="rate" value={rate.id} />
-                <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error">
-                  {words.remove}
-                </button>
-              </SaveForm>
+              <ConfirmDeleteSave
+                label={words.remove}
+                className={REMOVE}
+                what={words.choiceWhat(rate.choice!, head.name)}
+                action={removeFeeChoice.bind(null, school)}
+                fields={{ rate: rate.id }}
+              />
             </li>
           ))}
         </ul>
@@ -320,15 +329,21 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
                     {heads.length ? words.percentOff(String(c.percent), heads.join(", ")) : words.reducesNothing}
                   </span>
                 </span>
-                <SaveForm action={removeFeeConcession.bind(null, school)} className="flex flex-col items-end">
-                  <input type="hidden" name="concession" value={c.id} />
-                  <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error" aria-describedby={`remove-concession-${c.id}`}>
-                    {words.deleteForever}
-                  </button>
+                <div className="flex flex-col items-end">
+                  <ConfirmDeleteSave
+                    label={words.deleteForever}
+                    confirmLabel={words.deleteForever}
+                    className={REMOVE}
+                    describedBy={`remove-concession-${c.id}`}
+                    what={words.concessionWhat(c.name)}
+                    note={words.removeConcessionHint}
+                    action={removeFeeConcession.bind(null, school)}
+                    fields={{ concession: c.id }}
+                  />
                   <span id={`remove-concession-${c.id}`} className="block max-w-[28ch] text-right text-[13px] text-muted">
                     {words.removeConcessionHint}
                   </span>
-                </SaveForm>
+                </div>
               </li>
             );
           })}

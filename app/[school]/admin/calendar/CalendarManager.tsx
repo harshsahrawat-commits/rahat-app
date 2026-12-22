@@ -42,6 +42,8 @@ import { tellAfterChange } from "./helpers";
 import { PlannerReview, PlannerUpload, type ReadPlanner } from "./Planner";
 import { TellPanel, type TellOffer } from "./TellPanel";
 import type { CalendarView, DayView } from "./view";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type { CalendarView, DayView } from "./view";
 
@@ -251,6 +253,7 @@ function ClassWeekRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 text-[15px] text-text">
       <span>{own.item(week.className, copy.saturdays.options[week.saturdays].short)}</span>
+      {/* delete-confirm-allow: puts the Class back on the school's Saturdays, deleting nothing anyone wrote; it asks first. */}
       <ConfirmRemove
         label={own.remove}
         ariaLabel={own.removeAria(week.className)}
@@ -260,6 +263,7 @@ function ClassWeekRow({
         cancelLabel={COMMON.cancel}
         pending={remove.pending}
         error={remove.error}
+        // delete-confirm-allow: the same "Follow school" as above.
         onConfirm={() => remove.run(() => removeCalendarWeek(school, week.id))}
       />
     </li>
@@ -503,7 +507,7 @@ function DaysPanel({ school, view, copy }: { school: string; view: CalendarView;
                     copy={copy}
                     onChanged={(id, input) => changed(id, input, d)}
                     onRemoved={() => {
-                      heading.current?.focus();
+                      focusAfterDelete(heading.current);
                       changed(d.id, d, null, true);
                     }}
                   />
@@ -588,13 +592,11 @@ function DayRow({
         <TextButton ref={changeButton} type="button" aria-label={copy.days.changeAria(day.name)} onClick={() => setEditing(true)}>
           {copy.days.change}
         </TextButton>
-        <ConfirmRemove
+        <ConfirmDelete
           label={copy.days.remove}
           ariaLabel={copy.days.removeAria(day.name)}
-          question={copy.days.removeQuestion(day.name)}
-          confirmLabel={copy.days.removeConfirm}
-          pendingLabel={copy.days.removing}
-          cancelLabel={COMMON.cancel}
+          what={copy.days.removeWhat(day.name)}
+          note={copy.days.removeNote}
           pending={remove.pending}
           error={remove.error}
           onConfirm={() => remove.run(() => removeCalendarDay(school, day.id), { onDone: onRemoved })}

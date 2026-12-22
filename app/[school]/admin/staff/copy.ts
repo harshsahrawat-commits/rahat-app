@@ -78,11 +78,11 @@ export function staffCopy(t: Terms) {
       cancel: "Cancel",
       remove: "Remove",
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (name: string) =>
-        `Remove ${name} from your school's staff? Their sign-in stops working for your school at once. Nothing else is deleted.`,
-      removeConfirm: "Remove",
-      removing: "Removing…",
+      removeWhat: (name: string) => `${name} from your school's staff`,
+      removeNote: "Their sign-in stops working for your school at once. Nothing else is deleted.",
       removed: (name: string) => `Removed ${name}.`,
+      // On the Staff list after a removal from the person's own page, whose name the list no longer has (#900).
+      removedSomeone: "Removed.",
       signOut: "Sign out",
       signOutAria: (name: string) => `Sign out ${name} from all their devices`,
       signOutQuestion: (name: string) =>
@@ -274,9 +274,8 @@ export function staffCopy(t: Terms) {
       renamed: (name: string) => `Renamed to ${name}.`,
       remove: "Remove",
       removeAria: (name: string) => `Remove the post title ${name}`,
-      removeQuestion: (name: string) => `Remove ${name}? Only a post title nobody holds can be removed.`,
-      removeConfirm: "Remove",
-      removing: "Removing…",
+      removeWhat: (name: string) => `the post title ${name}`,
+      removeNote: "Only a post title nobody holds can be removed.",
       removed: (name: string) => `Removed ${name}.`,
       archive: "Stop using",
       archived: (name: string) => `${name} is no longer offered for new staff.`,
@@ -424,9 +423,8 @@ export function staffCopy(t: Terms) {
         empty: "None yet. Add one, such as Head of department.",
         remove: "Remove",
         removeAria: (label: string) => `Remove the responsibility ${label}`,
-        removeQuestion: (label: string) => `Remove ${label}? Only a responsibility nobody has held can be removed.`,
-        removeConfirm: "Remove",
-        removing: "Removing…",
+        removeWhat: (label: string) => `the responsibility ${label}`,
+        removeNote: "Only a responsibility nobody has held can be removed.",
         removed: (label: string) => `Removed ${label}.`,
         stop: "Stop using",
         stopAria: (label: string) => `Stop using the responsibility ${label}`,
@@ -529,6 +527,8 @@ export function staffCopy(t: Terms) {
       adminKindFixed: "The Admin kind cannot be changed or retired.",
       notRahatsKind: "Only Rahat's own kinds have a default to go back to.",
       signInsUnavailable: "Sign-ins aren't wired up on this copy of Rahat yet.",
+      // Said after "Removed <name>." when the removal went through and the sign-out after it failed (#900).
+      notSignedOut: "Rahat couldn't sign them out of their devices just now, but they can no longer open your school's pages.",
       gone: "That is no longer there. Reload the page.",
       tooManySuggestions: "Too many suggestions at once. Wait a moment and try again.",
       // Class teachers and responsibilities (step 4b)

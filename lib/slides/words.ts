@@ -64,6 +64,12 @@ export const SLIDES_WORDS = {
   front: "To front",
   back: "To back",
   deleteBox: "Delete box",
+  // What the box before a delete names (components/app/ConfirmDelete.tsx).
+  undoNote: "Undo brings it back.",
+  deleteSlideWhat: (n: number) => `slide ${n}`,
+  deleteRowWhat: (n: number) => `row ${n} of the table`,
+  deleteColumnWhat: (n: number) => `column ${n} of the table`,
+  deleteBoxWhat: "the selected box",
   undo: "Undo",
   redo: "Redo",
   stage: (n: number, of: number) => `Slide ${n} of ${of}. Select a box, then type, drag it or use the arrow keys; Delete removes it.`,
