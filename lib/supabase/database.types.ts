@@ -14876,6 +14876,13 @@ export type Database = {
           student_id: string
         }[]
       }
+      fee_leavers: {
+        Args: { s: string }
+        Returns: {
+          last_day: string
+          student_id: string
+        }[]
+      }
       fee_months_of: {
         Args: { p_session: string; s: string; stu: string }
         Returns: {

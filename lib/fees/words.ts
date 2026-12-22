@@ -143,6 +143,10 @@ export const FEES_WORDS = {
   // One child.
   backToSection: "Fees",
   childTitle: (name: string) => `${name}'s fees`,
+  // A leaving child (audit d55): the day only, never why or who told it.
+  lastDay: (day: string) => `Last day at school: ${day}.`,
+  owedByLastDay: (amount: string, months: string) => `Still owed up to then: ${amount} for ${months}.`,
+  nothingByLastDay: "Nothing is owed up to then.",
   linesTitle: "Month by month",
   noLines: "Nothing is charged for this child in this session yet.",
   month: "Month",
@@ -422,6 +426,7 @@ export const FEES_NOT_PAID_WORDS = {
   waiting: "Waiting",
   openChild: (name: string) => `Open ${name}'s fees`,
   unnamed: "Unnamed child",
+  lastDay: (day: string) => `Last day ${day}`,
   toConfirm: "To confirm",
   alsoWaiting: (amount: string) => `${amount} more waiting for you to confirm.`,
 };

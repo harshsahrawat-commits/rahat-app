@@ -120,6 +120,18 @@ export async function readFeePlan(actor: Pick<StaffActor, "supabase" | "schoolId
 // ─── The Fees page by Class, a Section's children, one child ────────────────
 
 /** Every row of a read, page by page until an empty page (a short page proves nothing; lib/register.ts). */
+/**
+ * Each leaving child's last day at the school, by child, for whoever keeps fees (fee_leavers(), audit d55): the
+ * child and the day, never why or who told it. The day the office recorded, else the day the family told; only
+ * days from the current session's first day on. Paged, and a failed read throws.
+ */
+export async function readFeeLeavers(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<Map<string, string>> {
+  const rows = await everyRow((from, to) =>
+    actor.supabase.rpc("fee_leavers", { s: actor.schoolId }).order("student_id", { ascending: true }).range(from, to),
+  );
+  return new Map(rows.map((r) => [r.student_id, r.last_day]));
+}
+
 export async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += 1000) {

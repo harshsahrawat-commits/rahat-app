@@ -13,8 +13,10 @@ import { dayWords, formatRupees } from "@/lib/pay/payslip";
 // still owes for a month whose due day has passed, the longest late first,
 // brothers and sisters as one family, each child opening their own fees.
 // Families whose late months all wait for him to confirm an "I've paid" are
-// shown apart, under their own heading, and never as late. Reminders to
-// families come later (audit F-024).
+// shown apart, under their own heading, and never as late. A leaving child
+// carries their last day beside their name (fee_leavers(), audit d55), so Mr
+// Arun follows up before the family goes; never why or who told it. Reminders
+// to families come later (audit F-024).
 //
 // Only for whoever keeps fees at this school today with the fees module on,
 // and the admin (feesForPage(), schools_i_keep_fees()); the rest find it not
@@ -35,6 +37,7 @@ function Children({ family, school }: { family: NotPaidFamily; school: string })
           </a>
           {c.section ? <span className="ml-2 text-[14px] text-muted">{c.section}</span> : null}
           {c.admissionNo ? <span className="ml-2 text-[14px] text-muted">{c.admissionNo}</span> : null}
+          {c.lastDay ? <span className="ml-2 text-[14px] font-medium text-text">{words.lastDay(dayWords(c.lastDay))}</span> : null}
         </li>
       ))}
     </ul>
