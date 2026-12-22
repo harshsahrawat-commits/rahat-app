@@ -1744,9 +1744,10 @@ The owner's decisions:
   date of birth, and a parent's PAN and blood group with the family's
   record, each only through `child_record()` and `child_family_contacts()`.
   A parent with a sign-in of their own whom the office linked to a child by
-  mistake, and who has not said the child is theirs, shows the child's family
-  nothing of them, and their own changes reach no other child's list
-  (`family_link_is_theirs()`). Not built yet: the family's page
+  mistake, or whose yes is still awaited, shows the child's family nothing
+  of them, neither their details nor the lines of their changes
+  (`family_link_is_theirs()`); the school still sees that link and those
+  lines, to put it right. Not built yet: the family's page
   to make these changes (parents confirm their child once, on the identity
   card, and see the details read only), confirming again each session, and
   the office's screen for the APAAR ID and PEN after admission.
