@@ -16304,6 +16304,108 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
   // "New" tags and Clear (the owner, 27 October 2026). Each person reaches only
   // their own rows, and only at a school where they are current staff or a
   // parent with a confirmed link.
+  describe("what was taken away for a Section stays taken away once the child has left (#1712)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const COUNSELLOR = "00000000-1712-1712-1712-000000000001";
+
+    /** The counsellor reaches the whole school by her kind. */
+    async function counsellor(): Promise<void> {
+      await client.query("insert into auth.users (id, email) values ($1, 'cou1712@example.test')", [COUNSELLOR]);
+      await client.query(
+        `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+         select $1, $2, 'custom', k.id, 'Mrs Das', 'cou1712@example.test' from staff_kinds k where k.school_id = $1 and k.built_in_key = 'counselor'`,
+        [S1, COUNSELLOR],
+      );
+    }
+    /** Takes a code away from a person, or gives it, for one Section or some Classes. */
+    async function ability(uid: string, code: string, given: boolean, where: { section?: string; classes?: string[] }): Promise<void> {
+      await client.query(
+        `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, class_level_ids, valid_from)
+         values ($1, (select id from staff where user_id = $2 and school_id = $1), $3, $4, $5, $6, $7, '2026-04-01')`,
+        [S1, uid, code, given, where.section ? "section" : "classes", where.section ?? null, where.classes ?? null],
+      );
+    }
+    const leaves = (student: string) =>
+      client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'completed' where student_id = $1 and valid_to is null`, [student]);
+    const reaches = async (code: string, student: string) =>
+      one(await client.query<{ yes: boolean }>("select $2::uuid in (select public.children_in_scope($1)) as yes", [code, student])).yes;
+
+    it.each([["pupils.details"], ["pupils.family"], ["health.see"]])(
+      "%s taken away for 3-A from the counsellor: a child of 3-A is still out of reach the day after leaving, and a child of another Section stays in reach",
+      (code) =>
+        inTx(async (as) => {
+          await counsellor();
+          await ability(COUNSELLOR, code, false, { section: s.secPriA });
+          await as(COUNSELLOR);
+          expect(await reaches(code, s.stuPriA)).toBe(false);
+          expect(await reaches(code, s.stuPriB)).toBe(true);
+          await as(null);
+          await leaves(s.stuPriA);
+          await leaves(s.stuPriB);
+          await as(COUNSELLOR);
+          expect(await reaches(code, s.stuPriA)).toBe(false);
+          expect(await reaches(code, s.stuPriB)).toBe(true);
+        }),
+    );
+
+    it("the same when it was taken away for the Class", () =>
+      inTx(async (as) => {
+        await counsellor();
+        await ability(COUNSELLOR, "pupils.details", false, { classes: [s.lvl3] });
+        await leaves(s.stuPriA);
+        await as(COUNSELLOR);
+        expect(await reaches("pupils.details", s.stuPriA)).toBe(false);
+      }));
+
+    it("a place entered by mistake is not the Section a leaver last sat in", () =>
+      inTx(async (as) => {
+        await counsellor();
+        await ability(COUNSELLOR, "pupils.details", false, { section: s.secPriB });
+        await leaves(s.stuPriA);
+        const mistake = await insId(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+           select e.school_id, e.student_id, e.admission_id, $2, e.session_id, ${TODAY}
+           from enrollments e where e.student_id = $1 limit 1 returning id`,
+          [s.stuPriA, s.secPriB],
+        );
+        await client.query("update enrollments set valid_to = valid_from - 1, status = 'entered_in_error' where id = $1", [mistake]);
+        await as(COUNSELLOR);
+        expect(await reaches("pupils.details", s.stuPriA)).toBe(true);
+      }));
+
+    it("a child moved from 3-A to 3-B who then left is judged by 3-B, the last Section they sat in", () =>
+      inTx(async (as) => {
+        await counsellor();
+        await ability(COUNSELLOR, "pupils.details", false, { section: s.secPriB });
+        await ability(COUNSELLOR, "pupils.family", false, { section: s.secPriA });
+        const was = one(
+          await client.query<{ admission_id: string; session_id: string }>(
+            `update enrollments set valid_to = ${TODAY} - 3, status = 'section_changed' where student_id = $1 and valid_to is null returning admission_id, session_id`,
+            [s.stuPriA],
+          ),
+        );
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, ${TODAY} - 2)`,
+          [S1, s.stuPriA, was.admission_id, s.secPriB, was.session_id],
+        );
+        await leaves(s.stuPriA);
+        await as(COUNSELLOR);
+        expect(await reaches("pupils.details", s.stuPriA)).toBe(false);
+        expect(await reaches("pupils.family", s.stuPriA)).toBe(true);
+      }));
+
+    it("what was given for a Section does not follow a child who has left it", () =>
+      inTx(async (as) => {
+        await ability(TPRI, "health.manage", true, { section: s.secPriB });
+        await as(TPRI);
+        expect(await reaches("health.manage", s.stuPriB)).toBe(true);
+        await as(null);
+        await leaves(s.stuPriB);
+        await as(TPRI);
+        expect(await reaches("health.manage", s.stuPriB)).toBe(false);
+      }));
+  });
+
   describe("each person's own row and cleared items (20261027120000)", () => {
     const rows = async (table: "person_state" | "cleared_items") =>
       (await client.query<{ user_id: string; school_id: string }>(`select user_id, school_id from ${table} order by user_id, school_id`)).rows;

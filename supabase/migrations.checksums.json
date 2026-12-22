@@ -271,6 +271,7 @@
     "20261223010000_fit_my_school.sql": "sha256:5b73ab94a3e9493373cc9ecb1d04a4df5ec0bd9d9c30b334233c5b16ef4956f0",
     "20261223020000_only_the_admin_sets_the_ways_to_pay.sql": "sha256:930553c6330c46540facf6aeadaa9d56ae46bdf780026be3dc660a71a5913a72",
     "20261224230000_next_years_sections_are_listed_before_the_year_begins.sql": "sha256:08acb64ae81d51a285c08547df4f0fd72690b70ce510546d3eb871905622651a",
-    "20261225003000_section_allotment_holder_sees_incoming_childrens_published_marks.sql": "sha256:10c1927a57d4d3ef5de67d4c81e933d6fc121435ddea706c6c06192810d4a905"
+    "20261225003000_section_allotment_holder_sees_incoming_childrens_published_marks.sql": "sha256:10c1927a57d4d3ef5de67d4c81e933d6fc121435ddea706c6c06192810d4a905",
+    "20261225190000_taken_away_stays_after_a_child_leaves.sql": "sha256:ac6b8006f609ec890a5b777cd0529d76b49f83d2b186a0fb839b4e03dd98092b"
   }
 }
