@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-16 at beda93a
+verified: 2026-12-21 at 84911e1
 ---
 
 # The school import format
@@ -115,6 +115,19 @@ by `school:signin`.
 `section` (ref; a Class teacher's), `classes` (refs; an in-charge's), `subject` (ref; a head of
 department's), `from`, `to`, `note`. A Section has one Class teacher on any day.
 
+### department_members
+
+Who works in which of the school's departments: `id`, `department` (one of Rahat's own:
+`finance`, `hr`, `office`, `medical`, `sports`, `exam_cell`, `transport`, `library`, `it`),
+`staff` (ref), `from`, `to`, and `head: true` for the department's head. Written as School set-up's
+Departments page adds a member, with its checks (one membership a person and department at a time,
+one head, nobody after their last day). A membership that begins after the loading day waits, one
+that ends after it loads as current and a later loading day ends it. A department is switched on
+when a load puts its first member in, and switched off, its work going to the Office, once the
+load has left nobody in it, as an admin must before its last member goes; one an admin switched off
+in Rahat stays off. A package names its office staff's places in the Office too; where Rahat has
+already put a clerk there by itself, that place is the one the package names.
+
 ### groups
 
 The teaching groups a subject is taught in.
@@ -130,6 +143,24 @@ The teaching groups a subject is taught in.
 ### teaching
 
 Who teaches each group: `id`, `staff`, `group` (refs), `from`, `to`, `note`.
+
+### periods
+
+The bell for a session (School set-up › Timetable): `id`, `session` (ref), `name` (`Period 1`, up
+to 30 characters), `starts_at` and `ends_at` (India's time, `07:45`). No two periods of a session
+overlap.
+
+### rooms
+
+`id`, `name` (`Room 121`, `Physics lab`; up to 40 characters).
+
+### lessons
+
+One period of a Section's week: `id`, `session`, `period`, `group`, `staff` (refs), `room` (ref,
+or `null`), `weekday` (1 Monday to 6 Saturday; a Saturday lesson is held only on the Saturdays the
+calendar opens), `from` and `to` (the first and last day it is taught, inside the session). A
+double lesson is two lessons. The week is part of the school's shape and loads in full. Rahat's
+rules for the grid apply: a teacher, a room or a whole Section is in one lesson a period.
 
 ### children
 
@@ -245,6 +276,45 @@ open remark per writer, child and subject (`remarks_one_open_idx`).
 | `recipients` | The children whose parents it reached (refs), or for `staff` the staff it reached, as they were on the day it was sent |
 | `sent_at` | |
 
+### staff_leaves
+
+Approved staff leave: `id`, `staff` (ref), `type` (one of Rahat's own kinds of leave: `casual`,
+`medical`, `earned`, `maternity`, `paternity`, `duty`, `without_pay`), `starts_on`, `ends_on`,
+`applied_at`, `decided_at`, and who approved it: `decided_by` (staff ref) or `decided_by_admin: true`
+(the account `school:create` made). It is written as the approver's tap writes it: the leave, then
+the absence it makes, so its lessons come up for substitution. A leave applied for after the
+loading day waits, and so does one approved after it. A leave on days the person already has leave
+or is marked away is left out, as approving refuses it, and the substitutions the person was to
+take on those days from the moment of approval on are called off, as approving does. Rahat's
+starting list has no earned leave, so a package that uses `earned`
+gets it as the admin would add it in School set-up: a kind of the school's own, "Earned leave",
+paid, 30 school days a year.
+
+### substitutions
+
+A lesson taught by a colleague while its teacher was on leave: `id`, `lesson` (ref), `on_date`,
+`leave` (the `staff_leaves` ref it was arranged for), `staff` (the substitute), `confirmed_by`
+(the Substitution in Charge who confirmed it), `confirmed_at`. One a period. A substitution
+confirmed after the loading day waits. One the Substitution page would refuse is left out and
+named: the lesson is not taught that day (its group closed included), its teacher is not away then
+on that leave, or the substitute is the teacher away, the admin, has left the school by then, was
+away then, or teaches or substitutes in another class then, each as it stood when the substitution
+was confirmed. A substitute's own leave approved after that, before the lesson began, calls it off,
+whether the two load on the same loading day or on different ones, as approving does.
+
+### payslips
+
+A month's pay for one member of staff: `id`, `staff` (ref), `month` (its first day, `2026-09-01`),
+`lines` (each a `label`, an `amount` in rupees and a `side`, `earning` or `deduction`), `gross`,
+`deductions`, `net`, `paid_on`, and who recorded it and when: `recorded_by` (staff ref, the
+Accounts Officer) and `recorded_at`. Written as Accounts' upload of the month's salary sheet
+writes it: one save for the month, named `Salaries September 2026.xlsx` and holding a fingerprint
+of the month's rows but no file, then each person's payslip as its first version. A payslip
+recorded after the loading day waits and joins its month's save when it loads; a sheet Accounts
+saved in Rahat is never added to or changed. One the sheet
+would refuse is left out and named: the person is not on the staff that month, already has that
+month's payslip, or the pay day is far from the month or after the day it was recorded.
+
 ## The tools
 
 These are tools Claude Code runs from the repository, never a screen or command inside Rahat:
@@ -310,7 +380,27 @@ How the converter reads NextGen, where a choice had to be made:
   child, shared after the PTM that follows the report. The 24 PTM circulars and the Class IX
   orientation notice are the Principal's notices, sent as NextGen dated them (the owner, 30
   October 2026).
-- **Left out, for now:** clubs and their members (Rahat has no clubs yet), board exams and
+- **The timetable.** Each session has NextGen's eight periods for Classes I to XII, 7:45 to 13:35
+  with a break after Period 4, and the rooms keep NextGen's names (a home room by its number,
+  `Room 121`). Each slot of NextGen's week is a lesson for the session, a double slot two.
+  Balvatika's lessons are left out: Balvatika keeps its own bell times, which overlap the main
+  periods, and Rahat holds one bell a session.
+- **Leave and substitutions.** NextGen's casual, medical and earned leave are Rahat's own kinds,
+  applied for and approved in the afternoon NextGen records, by the Principal or by the School
+  Administrator (the admin). The stage coordinators, who arrange NextGen's substitutions, are
+  each the Substitution in Charge of their Classes too, and confirm each substitution at 7:20 on
+  its day.
+- **Departments and pay.** The Accounts Officer is in Finance, the nurse in Medical, the
+  librarian in the Library, the IT technician in IT, the PET in Sports and the transport posts in
+  Transport, headed by the Transport Manager; the Admissions Officer, the Records Officer and the
+  Receptionist are in the Office, so the school starts with its Office staffed. NextGen keeps no salaries, so each post has a fixed monthly pay for 2026-27 (a Principal
+  1,20,000 rupees, a PGT 55,000, a PRT 38,000), about 5% less for each earlier year, split into
+  basic, dearness allowance, HRA and other allowances with provident fund taken off, recorded by
+  the Accounts Officer of the day and paid on the 1st of the next month (the owner, 21 December
+  2026). This pay is made up, stays on the Mac and is never a real school's.
+- **Left out, for now:** clubs, their members and their periods (Rahat has no clubs yet), houses
+  (noted on their house masters' responsibilities), Balvatika's lessons (above), staff
+  attendance, board exams and
   supplementary exams (Rahat records the school's own tests), retests held in April after the
   session closed, and the few marks NextGen holds as "exempt" or with no source.
 
@@ -352,8 +442,9 @@ How the converter reads NextGen, where a choice had to be made:
   after it has not left yet.
 - **A later loading day carries on.** Run again with a later `--up-to`, the loader adds what
   happened in between and brings what it loaded before up to the new day: places and subjects
-  that ended, children and staff who left, groups that closed, tests published, shared or
-  corrected, remarks shared, calendar days taken off.
+  that ended, children and staff who left, groups that closed, department memberships that ended,
+  tests published, shared or corrected, remarks shared, calendar days taken off. NextGen's stack
+  on the Mac does this every morning with `npm run nextgen:day` (`docs/operations.md`).
 - **Moments are the package's own.** A test published in July 2023 shows as published in July
   2023, and a mark shows when it was given, not when it was loaded, so a parent's "For your
   information" lists a result by when it was first shared, and "Corrected on" only a mark changed

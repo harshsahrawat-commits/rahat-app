@@ -5,8 +5,9 @@
 // the emailed code. The password is a team account's only way in (audit
 // F-106): no emailed code opens one, so this page offers none, and a member
 // who forgets the password asks Rahat for a new one. Supabase still lets a
-// signed-in person set a password on their own account (#1022): it opens
-// only that same account.
+// signed-in person set a password on their own account, but it opens
+// nothing: check_sign_in() refuses a password sign-in to anyone not on the
+// team, as a wrong password is refused (#1022).
 import type { Metadata } from "next";
 import PasswordForm from "@/components/auth/PasswordForm";
 import { PASSWORD_SIGN_IN_COPY as COPY } from "@/components/auth/password-sign-in";

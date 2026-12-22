@@ -229,6 +229,7 @@ describe("issuing a Workspace document", () => {
   it("says the database's refusals in words, and \"couldn't reach\" for anything else", async () => {
     for (const [error, said] of [
       [{ code: "42501", hint: "documents_not_issuer", message: "no" }, e.notIssuer],
+      [{ code: "42501", hint: "documents_waiting_kind", message: "no" }, e.waitingKind],
       [{ code: "P0001", hint: "documents_no_prefix", message: "no" }, e.noPrefix],
       [{ code: "XX000", message: "down" }, COULDNT],
     ] as const) {

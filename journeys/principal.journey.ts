@@ -1,30 +1,17 @@
 // User journeys the principal starts (docs/user-journeys.md, journeys 9, 10
-// and 17): a document the school issues can be checked by anyone who holds the
+// and 18): a document the school issues can be checked by anyone who holds the
 // paper, on the public "Check a school document" page; a term's report cards
 // reach the family; and the principal's switch stops Rahat telling families
 // anything on its own. What each expects comes from
 // decisions already recorded (docs/documents.md, "The check page"), never from
 // what the code happens to do.
-import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
 import { testLimit } from "../lib/test-time";
 import type { Page } from "@playwright/test";
-import { SCHOOL, expect, step, test, today, walks } from "./kit";
+import { SCHOOL, expect, pdfWords, step, test, today, walks } from "./kit";
 
 /** The check code printed along the bottom of an issued PDF ("K7P2-9QXM-4DHT"), read from the file's own text. */
 async function checkCodeIn(pdf: Buffer): Promise<string> {
-  // pdfjs-dist comes with react-pdf, which Rahat uses to show PDFs; its build for Node reads a file's words.
-  // It is found from react-pdf's own place, so it keeps loading wherever npm puts react-pdf's copy.
-  const fromReactPdf = createRequire(require.resolve("react-pdf"));
-  const pdfjs: typeof import("pdfjs-dist/legacy/build/pdf.mjs") = await import(pathToFileURL(fromReactPdf.resolve("pdfjs-dist/legacy/build/pdf.mjs")).href);
-  const { getDocument } = pdfjs;
-  const file = await getDocument({ data: new Uint8Array(pdf) }).promise;
-  let words = "";
-  for (let n = 1; n <= file.numPages; n++) {
-    const content = await (await file.getPage(n)).getTextContent();
-    words += ` ${content.items.map((item) => ("str" in item ? item.str : "")).join(" ")}`;
-  }
-  const code = words.match(/\b[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b/);
+  const code = (await pdfWords(pdf)).match(/\b[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b/);
   if (!code) throw new Error("The issued PDF carries no check code along its bottom.");
   return code[0];
 }
@@ -180,7 +167,7 @@ function rahatToFamilies(page: Page) {
 // 5 December 2026); it works both ways, and the admin, who can do anything in
 // the school, has it too (21 December 2026). The journey turns it back on at
 // the end, so the journeys after it find Rahat telling families as before.
-test("17. Rahat stops telling families on its own: Priya turns Rahat to families off on her Home, and Anita sees it off and turns it back on", async ({ cast }) => {
+test("18. Rahat stops telling families on its own: Priya turns Rahat to families off on her Home, and Anita sees it off and turns it back on", async ({ cast }) => {
   walks("/[school]");
 
   const priya = await cast.as("priya");

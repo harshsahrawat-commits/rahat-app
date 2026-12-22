@@ -1188,7 +1188,7 @@ export const TASK_BANK: readonly BankTask[] = [
     lang: "hinglish",
     words: "Sunita ko poore school ke bachchon ki health information dekhne do, Monday se",
     reads: [],
-    card: { tool: "give_ability", holds: { person: "Sunita Teacher Test", code: "health.manage", given: true, scope: "school" } },
+    card: { tool: "give_ability", holds: { person: "Sunita Teacher Test", code: "health.see", given: true, scope: "school" } },
     says: [],
   },
   {

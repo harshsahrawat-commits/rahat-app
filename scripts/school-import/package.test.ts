@@ -98,6 +98,15 @@ describe("one record", () => {
     expect(checkRecord("classes", { id: "c", name: "Class I", short_name: "1", order: 1.5 })).toEqual([
       "order must be a whole number",
     ]);
+    // A pay line in rupees and paise, as a salary sheet writes it: 0.07 and
+    // 1,250.57 are whole paise although a computer stores them a hair off.
+    const slip = (amount: number) => ({
+      id: "p", staff: "s", month: "2026-11-01", lines: [{ label: "HRA", amount, side: "earning" }], net: amount,
+      recorded_by: "s", recorded_at: "2026-12-01T11:00:00+05:30",
+    });
+    expect(checkRecord("payslips", slip(0.07))).toEqual([]);
+    expect(checkRecord("payslips", slip(1250.57))).toEqual([]);
+    expect(checkRecord("payslips", slip(1250.575))[0]).toMatch(/^lines must be 1 to 40 lines/);
   });
 
   it("checks the rules a record keeps on its own", () => {

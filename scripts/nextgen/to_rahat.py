@@ -11,7 +11,8 @@ and `school:import`. Step 2 of `docs/build-plan.md`, the loader's first half:
 only the families Rahat has rooms for are converted (staff, Classes and
 Sections, subjects and teaching groups, children and their places, families,
 the register, tests and marks, the calendar, remarks and notices); clubs,
-houses, fees, transport, the timetable and the rest wait for their flows.
+houses, fees, transport and the rest wait for their flows. The loader's
+second half adds the timetable (the bell, rooms and each Section's week).
 
 What becomes what is in docs/school-import-format.md, "NextGen in this
 format". As the owner chose on 30 October 2026:
@@ -48,9 +49,10 @@ SCHOOL = {"name": "NextGen Public School", "slug": "nextgen", "board": "CBSE"}
 
 # The order the loader writes them (scripts/school-import/package.mjs, KINDS).
 KINDS = [
-    "sessions", "classes", "sections", "subjects", "class_subjects", "staff", "responsibilities", "groups",
-    "teaching", "children", "places", "subject_choices", "guardians", "guardian_links", "calendar_weeks",
-    "calendar_days", "attendance", "tests", "marks", "mark_corrections", "remarks", "notices",
+    "sessions", "classes", "sections", "subjects", "class_subjects", "staff", "responsibilities", "department_members", "groups",
+    "teaching", "periods", "rooms", "lessons", "children", "places", "subject_choices", "guardians", "guardian_links", "calendar_weeks",
+    "calendar_days", "attendance", "tests", "marks", "mark_corrections", "remarks", "notices", "staff_leaves",
+    "substitutions", "payslips",
 ]
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -67,6 +69,17 @@ for _n, _roman in enumerate(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "
     CLASSES[_roman] = (f"Class {_roman}", str(_n), _n)
 BALVATIKA = ["Balvatika-I", "Balvatika-II", "Balvatika-III"]
 MAIN = [c for c in CLASSES if c not in BALVATIKA]
+
+# ── The timetable ────────────────────────────────────────────────────────────
+# NextGen's bell for Classes I to XII, in minutes from midnight, as its
+# generator places every lesson (scripts/nextgen/nextgen/timetable.py,
+# MAIN_PERIODS; NextGen's records name a lesson's first period and length,
+# not its times). The same in every session.
+PERIODS = {1: (465, 505), 2: (505, 545), 3: (545, 585), 4: (585, 625),
+           5: (655, 695), 6: (695, 735), 7: (735, 775), 8: (775, 815)}
+# NextGen's three kinds of staff leave are three of Rahat's own.
+LEAVE_TYPES = {"casual": "casual", "medical": "medical", "earned": "earned"}
+WEEKDAYS = {"Mon": 1, "Tue": 2, "Wed": 3, "Thu": 4, "Fri": 5, "Sat": 6}
 
 
 def class_span(text):
@@ -163,6 +176,26 @@ RAHAT_TITLES = {
 # title, kept for the admin alone): school:create makes that account, named
 # from the package, and the person is not loaded a second time as staff.
 ADMIN_TITLE = "School Administrator"
+
+# The department each post works in (migration 20261120220000), and the posts
+# that head theirs. The Office takes its clerks by itself.
+DEPARTMENT_OF_POST = {
+    "Admissions Officer": "office", "Records Officer": "office", "Receptionist": "office",
+    "Accounts Officer": "finance", "Nurse": "medical", "Librarian": "library", "IT Technician": "it",
+    "PET": "sports", "Transport Manager": "transport", "Transport Dispatcher": "transport",
+}
+DEPARTMENT_HEADS = {"Transport Manager"}
+# Each post's fixed monthly pay in rupees for the session 2026-27 (gross),
+# made up for NextGen, which keeps none: the owner's choice of 21 December 2026.
+PAY = {
+    "Principal": 120000, "Vice Principal": 90000, "PGT": 55000, "TGT": 45000, "PRT": 38000, "NTT": 28000,
+    "Cross-stage Teacher": 42000, "PET": 40000, "Counsellor & Wellness Teacher": 40000, "Special Educator": 38000,
+    "Career Counsellor": 40000, "Librarian": 35000, "IT Technician": 30000, "Laboratory Assistant": 22000,
+    "Accounts Officer": 40000, "Admissions Officer": 30000, "Records Officer": 30000, "Receptionist": 22000,
+    "Nurse": 28000, "Transport Manager": 35000, "Transport Dispatcher": 25000, "Driver": 20000,
+    "Bus Attendant": 14000, "Housekeeping": 13000, "Security Guard": 15000, "Early Years Assistant": 16000,
+    "Premises Technician": 18000,
+}
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 # A NextGen assessment purpose: the test's name (with {n} for its number) and
@@ -436,6 +469,7 @@ class Convert:
         posts = {p["id"]: p for p in ng.rows("posts")}
         appointment = {a["person_id"]: a for a in ng.rows("appointments")}
         self.staff_ids = set()
+        self.staff_rows = []
         admins = []
         for p in ng.rows("staff_members"):
             a = appointment[p["id"]]
@@ -444,16 +478,19 @@ class Convert:
                 admins.append(p)
                 continue
             self.staff_ids.add(p["id"])
-            out.add("staff", {
+            record = {
                 "id": p["id"], "full_name": p["full_name"], "kind": STAFF_KINDS[title],
                 "designation": RAHAT_TITLES.get(title, title),
                 "joined_on": p["joined_on"], "left_on": p.get("left_on") or a.get("ends_on"),
-            })
+            }
+            out.add("staff", record)
+            self.staff_rows.append(record)
         if len(admins) != 1 or admins[0].get("left_on"):
             sys.exit(f"Expected one School Administrator in post, found {len(admins)}")
         out.school = {**SCHOOL, "admin_name": admins[0]["full_name"]}
         self.leave("staff loaded as the school's admin by school:create (the School Administrator)")
 
+        self.coordinators = defaultdict(list)  # (session, class) -> stage coordinator responsibilities
         # Responsibilities: Class teachers by Section, heads of department by
         # their main subject, stage coordinators and the Vice Principals as
         # in charge of their Classes, house masters and council advisers.
@@ -472,8 +509,13 @@ class Convert:
                     out.add("responsibilities", {**base, "code": "in_charge", "classes": [self.classes[c] for c in class_span("Balvatika-I to V")],
                                                  "note": f"Head of department: {scope}"})
             elif role == "stage_coordinator":
-                out.add("responsibilities", {**base, "code": "in_charge", "classes": [self.classes[c] for c in class_span(scope)],
-                                             "note": f"Stage coordinator, {scope}"})
+                classes = [self.classes[c] for c in class_span(scope)]
+                out.add("responsibilities", {**base, "code": "in_charge", "classes": classes, "note": f"Stage coordinator, {scope}"})
+                # NextGen's stage coordinators arrange every substitution for
+                # their Classes: in Rahat that is the Substitution in Charge.
+                out.add("responsibilities", {**base, "id": f"substitutions:{r['id']}", "code": "arrangement_in_charge", "classes": classes})
+                for c in class_span(scope):
+                    self.coordinators[(r["session"], c)].append(r)
             elif role == "house_master":
                 out.add("responsibilities", {**base, "code": "house_master", "note": f"{scope} house"})
             elif role == "council_adviser":
@@ -530,6 +572,41 @@ class Convert:
                 self.leave("teachers of club groups")
                 continue
             out.add("teaching", {"id": a["id"], "staff": a["person_id"], "group": a["group_id"], "from": a["valid_from"], "to": a["valid_to"]})
+
+    # The timetable: the bell, the rooms and each Section's week.
+
+    def timetable(self):
+        ng, out = self.ng, self.out
+        for label, s in sorted(self.sessions.items()):
+            for n, (start, end) in sorted(PERIODS.items()):
+                out.add("periods", {"id": f"period:{label}:{n}", "session": s["id"], "name": f"Period {n}",
+                                    "starts_at": f"{start // 60:02d}:{start % 60:02d}", "ends_at": f"{end // 60:02d}:{end % 60:02d}"})
+        for r in ng.rows("rooms"):
+            # A home room is named by its number ("Room 121"); the Section it
+            # belongs to changes nothing on a lesson, which names its Section.
+            name = r["name"].split(" (home room", 1)[0] if r["type"] == "home" else r["name"]
+            out.add("rooms", {"id": r["id"], "name": name[:40]})
+        # One lesson a period: a double lesson is two. A NextGen slot names a
+        # session-long week from its first day to its last.
+        self.lesson_of = {}  # (session, unit, group, period) -> lesson id, for the substitutions
+        for r in ng.rows("timetable_slots"):
+            if r["grid"] != "periods":
+                # Rahat holds one bell for the whole school in a session, and
+                # Balvatika's blocks overlap the main periods.
+                self.leave("Balvatika's lessons (Balvatika keeps its own bell times; Rahat has one bell per session)", r["periods"])
+                continue
+            if r["form"] == "club" or r["group_id"] not in self.package_groups:
+                self.leave("club periods (the clubs flow)", r["periods"])
+                continue
+            for k in range(r["periods"]):
+                period = r["start_period"] + k
+                lesson = f"{r['id']}:{k}"
+                self.lesson_of[(r["session"], r["unit_key"], r["group_id"], period)] = lesson
+                out.add("lessons", {
+                    "id": lesson, "session": self.sessions[r["session"]]["id"], "period": f"period:{r['session']}:{period}",
+                    "weekday": WEEKDAYS[r["day"]], "group": r["group_id"], "staff": r["teacher_person_id"],
+                    "room": r["room_id"], "from": r["effective_from"], "to": r["effective_to"],
+                })
 
     # Children, their places and subjects, and their families.
 
@@ -890,11 +967,108 @@ class Convert:
                 "recipients": sorted(invited[o["id"]]), "sent_at": moment(day(o["date"]) - dt.timedelta(days=7), 9),
             })
 
+    # Departments and pay.
+
+    def departments_and_pay(self):
+        out = self.out
+        # Who works in which of Rahat's departments, by their post, from the
+        # day they joined to their last day. The Office takes its clerks by
+        # itself (staff_clerk_joins_office), so nobody is named there, and
+        # NextGen has no HR or exam cell posts.
+        for r in self.staff_rows:
+            department = DEPARTMENT_OF_POST.get(r["designation"])
+            if not department:
+                continue
+            out.add("department_members", {
+                "id": f"department:{department}:{r['id']}", "department": department, "staff": r["id"],
+                "from": r["joined_on"], "to": r.get("left_on"),
+                "head": r["designation"] in DEPARTMENT_HEADS or None,
+            })
+        # NextGen keeps no salaries. The owner chose on 21 December 2026 that
+        # the loader makes them: each post a fixed monthly pay (PAY, for the
+        # session 2026-27, 5% less for each session before), on the sheet an
+        # Accounts Officer uploads on the 1st of the next month, paid that day.
+        accounts = [r for r in self.staff_rows if r["designation"] == "Accounts Officer"]
+        first = dt.date.fromisoformat(min(s["starts_on"] for s in self.sessions.values()))
+        last = dt.date.fromisoformat(max(s["ends_on"] for s in self.sessions.values()))
+        for r in self.staff_rows:
+            joined = dt.date.fromisoformat(r["joined_on"])
+            left = dt.date.fromisoformat(r["left_on"]) if r.get("left_on") else None
+            month = max(first, joined.replace(day=1))
+            while month <= last and (left is None or month <= left):
+                after = (month.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+                on = after.isoformat()
+                recorder = next((a["id"] for a in accounts if a["joined_on"] <= on and (not a.get("left_on") or on <= a["left_on"])), None)
+                if recorder is None:
+                    self.leave("pay with nobody in Accounts to record it")
+                else:
+                    session_start = month.year if month.month >= 4 else month.year - 1
+                    gross = round(PAY[r["designation"]] / 1.05 ** (2026 - session_start))
+                    basic = round(gross * 0.5)
+                    lines = [
+                        {"label": "Basic", "amount": basic, "side": "earning"},
+                        {"label": "Dearness allowance", "amount": round(gross * 0.2), "side": "earning"},
+                        {"label": "HRA", "amount": round(gross * 0.2), "side": "earning"},
+                    ]
+                    lines.append({"label": "Other allowances", "amount": gross - sum(l["amount"] for l in lines), "side": "earning"})
+                    pf = round(min(basic, 15000) * 0.12)
+                    lines.append({"label": "Provident fund", "amount": pf, "side": "deduction"})
+                    out.add("payslips", {
+                        "id": f"pay:{r['id']}:{month.isoformat()[:7]}", "staff": r["id"], "month": month.isoformat(),
+                        "lines": lines, "gross": gross, "deductions": pf, "net": gross - pf, "paid_on": on,
+                        "recorded_by": recorder, "recorded_at": f"{on}T11:00:00+05:30",
+                    })
+                month = after
+
+    # Staff leave and the substitutions arranged for it.
+
+    def leave_and_substitutions(self):
+        ng, out = self.ng, self.out
+        leaves = set()
+        for r in ng.rows("staff_leave"):
+            if r["person_id"] not in self.staff_ids:
+                self.leave("leave of staff not loaded")
+                continue
+            # Applied for in the afternoon and approved at once, by the
+            # Principal or the School Administrator (Rahat's admin).
+            applied = r["recorded_at"]
+            record = {"id": r["id"], "staff": r["person_id"], "type": LEAVE_TYPES[r["leave_type"]],
+                      "starts_on": r["starts_on"], "ends_on": r["ends_on"], "applied_at": applied, "decided_at": applied}
+            if r["approved_by_role"] == "principal":
+                record["decided_by"] = self.principal_of[r["session"]]
+            elif r["approved_by_role"] == "school_administrator":
+                record["decided_by_admin"] = True
+            else:
+                raise SystemExit(f"to_rahat: leave approved by {r['approved_by_role']}")
+            out.add("staff_leaves", record)
+            leaves.add(r["id"])
+        for r in ng.rows("substitutions"):
+            if r["leave_id"] not in leaves or r["substitute_person_id"] not in self.staff_ids:
+                self.leave("substitutions for leave or by staff not loaded", r["periods"])
+                continue
+            coordinator = next((c["person_id"] for c in self.coordinators[(r["session"], r["class"])]
+                                if c["starts_on"] <= r["date"] and (not c["ends_on"] or r["date"] <= c["ends_on"])), None)
+            for k in range(r["periods"]):
+                lesson = self.lesson_of.get((r["session"], r["unit_key"], r["group_id"], r["start_period"] + k))
+                if lesson is None:
+                    self.leave("substitutions for lessons left out (Balvatika and club periods)")
+                    continue
+                if coordinator is None:
+                    self.leave("substitutions with no stage coordinator to confirm them")
+                    continue
+                out.add("substitutions", {
+                    "id": f"{r['id']}:{k}", "lesson": lesson, "on_date": r["date"], "leave": r["leave_id"],
+                    "staff": r["substitute_person_id"], "confirmed_by": coordinator, "confirmed_at": r["recorded_at"],
+                })
+
     def run(self):
         self.teaching = []
         steps = [("the school's shape", self.shape), ("staff", self.staff), ("groups and teaching", self.groups_and_teaching),
+                 ("the timetable", self.timetable),
                  ("children and families", self.children), ("the calendar", self.calendar), ("the register", self.attendance),
-                 ("tests and marks", self.tests_and_marks), ("remarks", self.remarks), ("notices", self.notices)]
+                 ("tests and marks", self.tests_and_marks), ("remarks", self.remarks), ("notices", self.notices),
+                 ("leave and substitutions", self.leave_and_substitutions),
+                 ("departments and pay", self.departments_and_pay)]
         for name, step in steps:
             started = time.time()
             step()

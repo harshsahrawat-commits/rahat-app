@@ -46,6 +46,7 @@ describe("the side menu's places", () => {
       writesRemarks: true,
       writesNotices: false,
       looksAfterSalaries: false,
+      keepsFees: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,
@@ -93,6 +94,16 @@ describe("the side menu's places", () => {
     // The tick alone is not the answer: someone added before their joining day holds it but reads nobody's pay.
     const notYet = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": NONE }, { role: "custom", codes: ["pay.manage"] });
     expect(await notYet.reach).toMatchObject({ looksAfterSalaries: false });
+  });
+
+  it("gives Fees to whoever keeps fees at this school with Rahat's fees on, as the database answers it, and to nobody for another school", async () => {
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_fees": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["fees.manage"] });
+    expect(await here.reach).toMatchObject({ keepsFees: true });
+    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_fees": { data: ["school-other"], error: null } }, { role: "custom", codes: ["fees.manage"] });
+    expect(await elsewhere.reach).toMatchObject({ keepsFees: false });
+    // The tick alone is not the answer: a school that does not use Rahat's fees gives nobody the row.
+    const moduleOff = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_fees": NONE }, { role: "custom", codes: ["fees.manage"] });
+    expect(await moduleOff.reach).toMatchObject({ keepsFees: false });
   });
 
   it("gives Cover to whoever arranges cover for a Section of this school, and not for a Section of another school of theirs", async () => {
@@ -160,6 +171,7 @@ describe("the side menu's places", () => {
       writesRemarks: false,
       writesNotices: false,
       looksAfterSalaries: false,
+      keepsFees: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,

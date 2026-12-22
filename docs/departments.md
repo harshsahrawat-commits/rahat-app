@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-21 at 4ab54e9
+verified: 2026-12-21 at d221f3f
 ---
 # Departments
 
@@ -363,8 +363,8 @@ review of one on request. Nor does the admin open a Workspace document of a
 colleague on the staff that she has not shared or sent to be issued (added by
 Harsh on 8 Dec 2026, audit F-041; built, [documents](documents.md), "Who may
 read what"). A
-department's messages are within what the admin reads. Not built yet: the admin can still
-change a child's personal details ([Not built yet](#not-built-yet)).
+department's messages are within what the admin reads. Nor does the admin change a child's
+personal details or record their health (built, migration `20261221200000`).
 
 **Handling, with no button for it.** The owner decided on 21 November 2026
 that nobody presses "Take it": Rahat notes who is handling an item from what
@@ -626,13 +626,16 @@ members' rules, which only the admin passes. The tests are in
 access (20261122070000)", and the way back is
 `supabase/reverse/20261122070000_departments_carry_access.sql`.
 
-The admin reads every child's health information and, since #1051, records
-it and reads every payslip, without a place in Medical or Finance, under the
-owner's rule of 21 November 2026 that the admin can do anything inside their
-school. Decided by Harsh on 5 Dec 2026 (audit F-003): the admin sees every
-child's health information but does not record it; the parents keep it, with
-the staff of the medical room (a teacher, the nurse or the doctor). Not built
-yet: the admin can still record it.
+The admin reads every child's health information and every payslip, without
+a place in Medical or Finance, under the owner's rule of 21 November 2026 that
+the admin can do anything inside their school. Decided by Harsh on 5 Dec 2026
+(audit F-003): the admin sees every child's health information but does not
+record it; the parents keep it, with the staff of the medical room (a teacher,
+the nurse or the doctor). Built (migration `20261221200000`): only Rahat's own Medical kind and a
+place in Medical that carries its access record it (`schools_i_record_health()`).
+The admin, the principal, teachers and the counsellor read it with the
+see-only tick `health.see` (migration `20261222040000`).
+Not built yet: the parents' own screen.
 
 ## What is built: salary questions go to Finance (D6)
 
@@ -935,7 +938,8 @@ below, and each is built as it reads.
   5 Dec 2026, audit F-016). Harsh's list of what the admin does not do (audit
   F-041, F-003, F-025; "Who reads it", above) is built only in part: the
   admin already opens no conversation between two people, diary, chat with
-  Rahat or unshared Workspace document of a colleague, but can still change
-  a child's personal details and record their health information.
+  Rahat or unshared Workspace document of a colleague, and since migration
+  `20261221200000` changes no child's personal details and records no health
+  information.
 - **A meeting cannot invite a department** yet: meetings keep only the
   families' audiences (D7, above).

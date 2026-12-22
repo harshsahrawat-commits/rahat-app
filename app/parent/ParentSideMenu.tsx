@@ -38,7 +38,7 @@ import { SIGN_OUT_COPY } from "@/components/app/sign-out-copy";
 import { PARENT_COPY } from "./copy";
 import { FAMILY_READ, fetchChildren, type FamilyRead } from "./parent-api";
 import { CALENDAR_PATH, CHATS_PATH, childPath, FEEDBACK_PATH, GUIDE_PATH, MEMORY_PATH, menuChildren, MESSAGES_PATH, NOTICES_PATH, parentPlace, rahatOn, type ChildRow } from "./parent-view";
-import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
+import { INFO_COPY } from "@/lib/waiting/information";
 import ListClearButton from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
 
@@ -72,8 +72,8 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
           <Bell
             list={read ? { today: read.today, items: read.waiting } : null}
             information={read ? { newSince: null, items: read.information } : null}
+            showDay
             home="/parent"
-            isNew={(item) => isNewTo(item, read?.newSince[schoolOf(item)] ?? null)}
             clearFor={(item) => (
               <ListClearButton
                 item={{ schoolId: schoolOf(item), key: item.key, what: item.what }}

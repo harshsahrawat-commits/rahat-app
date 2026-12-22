@@ -239,14 +239,13 @@ describe("the parent's no", () => {
 });
 
 describe("the parent's two lists", () => {
-  it("asks /api/parent/waiting, uncached, and hands on the lists and each school's New start", async () => {
+  it("asks /api/parent/waiting, uncached, and hands on the lists, with no New start (no parent's visit is recorded)", async () => {
     const lists = {
       today: "2026-10-29",
       children: [{ studentId: "c1", schoolId: "s1", today: { kind: "not_marked" } }],
       waiting: [{ key: "absent:c1:2026-10-29", schoolId: "s1", studentId: "c1" }],
       information: [],
       meetingsToday: { readAt: "2026-10-29T04:00:00.000Z", slots: [] },
-      newSince: { s1: null },
     };
     respond({ ok: true, ...lists });
     expect(await fetchWaiting()).toEqual({ ok: true, value: lists });

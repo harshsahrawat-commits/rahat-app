@@ -5375,6 +5375,362 @@ export type Database = {
           },
         ]
       }
+      fee_child_choices: {
+        Row: {
+          choice: string
+          created_at: string
+          from_month: string
+          head_id: string
+          id: string
+          school_id: string
+          student_id: string
+          to_month: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          choice: string
+          created_at?: string
+          from_month: string
+          head_id: string
+          id?: string
+          school_id: string
+          student_id: string
+          to_month?: string | null
+          updated_at?: string
+        }
+        Update: {
+          choice?: string
+          created_at?: string
+          from_month?: string
+          head_id?: string
+          id?: string
+          school_id?: string
+          student_id?: string
+          to_month?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_child_choices_head_id_school_id_fkey"
+            columns: ["head_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_heads"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_child_choices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_child_choices_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      fee_child_concessions: {
+        Row: {
+          concession_id: string
+          created_at: string
+          from_month: string
+          id: string
+          school_id: string
+          student_id: string
+          to_month: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          concession_id: string
+          created_at?: string
+          from_month: string
+          id?: string
+          school_id: string
+          student_id: string
+          to_month?: string | null
+          updated_at?: string
+        }
+        Update: {
+          concession_id?: string
+          created_at?: string
+          from_month?: string
+          id?: string
+          school_id?: string
+          student_id?: string
+          to_month?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_child_concessions_concession_id_school_id_fkey"
+            columns: ["concession_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_concessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_child_concessions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_child_concessions_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      fee_concession_heads: {
+        Row: {
+          concession_id: string
+          head_id: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          concession_id: string
+          head_id: string
+          school_id: string
+        }
+        Update: {
+          concession_id?: string
+          head_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_concession_heads_concession_id_school_id_fkey"
+            columns: ["concession_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_concessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_concession_heads_head_id_school_id_fkey"
+            columns: ["head_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_heads"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_concession_heads_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_concessions: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          percent: number
+          plan_id: string
+          school_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          percent: number
+          plan_id: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          percent?: number
+          plan_id?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_concessions_plan_id_school_id_fkey"
+            columns: ["plan_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_plans"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_concessions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_heads: {
+        Row: {
+          charged_by: string
+          created_at: string
+          due_day: number
+          id: string
+          months: number[]
+          name: string
+          plan_id: string
+          school_id: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          charged_by: string
+          created_at?: string
+          due_day: number
+          id?: string
+          months: number[]
+          name: string
+          plan_id: string
+          school_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          charged_by?: string
+          created_at?: string
+          due_day?: number
+          id?: string
+          months?: number[]
+          name?: string
+          plan_id?: string
+          school_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_heads_plan_id_school_id_fkey"
+            columns: ["plan_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_plans"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_heads_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fee_plans: {
+        Row: {
+          concessions_combine: string
+          created_at: string
+          id: string
+          school_id: string
+          session_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          concessions_combine: string
+          created_at?: string
+          id?: string
+          school_id: string
+          session_id: string
+          updated_at?: string
+        }
+        Update: {
+          concessions_combine?: string
+          created_at?: string
+          id?: string
+          school_id?: string
+          session_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_plans_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_plans_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      fee_rates: {
+        Row: {
+          amount: number
+          choice: string | null
+          class_level_id: string | null
+          created_at: string
+          head_id: string
+          id: string
+          school_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          choice?: string | null
+          class_level_id?: string | null
+          created_at?: string
+          head_id: string
+          id?: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          choice?: string | null
+          class_level_id?: string | null
+          created_at?: string
+          head_id?: string
+          id?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_rates_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_rates_head_id_school_id_fkey"
+            columns: ["head_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "fee_heads"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "fee_rates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback_group_pieces: {
         Row: {
           by_hand: boolean
@@ -13667,16 +14023,24 @@ export type Database = {
       documents_is_sheet_body: { Args: { p_body: Json }; Returns: boolean }
       // Called only inside the documents functions (no grant to anyone).
       documents_is_slides_body: { Args: { p_body: Json }; Returns: boolean }
+      documents_issue_code: { Args: { p_about_staff: boolean; p_kind: string }; Returns: string }
       // Called only inside the documents functions (no grant to anyone).
       documents_keep_deck_pictures: {
         Args: { p_body: Json; p_document: string; p_school_id: string }
         Returns: undefined
       }
       documents_kind_code: { Args: { p_kind: string }; Returns: string }
+      // p_student kept by hand as nullable: empty asks about a school-wide document.
+      documents_kinds_i_issue: { Args: { p_student: string | null; s: string }; Returns: string[] }
       // Called only inside the documents functions (no grant to anyone).
       documents_layout_body_ok: { Args: { p_body: Json; p_unplaced: Json }; Returns: boolean }
       // p_student kept by hand as nullable: empty asks about a school-wide document.
       documents_may_issue: { Args: { p_student: string | null; s: string }; Returns: boolean }
+      // p_student kept by hand as nullable: empty asks about a school-wide document or a member of staff.
+      documents_may_issue_kind: {
+        Args: { p_about_staff: boolean; p_kind: string; p_student: string | null; s: string }
+        Returns: boolean
+      }
       documents_pass_on_leavers_on: { Args: { p_limit: number; p_today: string }; Returns: number }
       // Rahat's server only (the service role).
       documents_purge_deleted: { Args: { p_limit?: number }; Returns: number }
@@ -13790,6 +14154,43 @@ export type Database = {
         Returns: number
       }
       // Called only inside the review's functions (no grant to anyone).
+      fee_child_months: {
+        Args: { p_session: string; s: string; stu: string }
+        Returns: {
+          amount: number
+          choice: string
+          concession: number
+          due: number
+          due_on: string
+          head: string
+          head_id: string
+          month: string
+        }[]
+      }
+      fee_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
+      fee_months_of: {
+        Args: { p_session: string; s: string; stu: string }
+        Returns: {
+          amount: number
+          choice: string
+          concession: number
+          due: number
+          due_on: string
+          head: string
+          head_id: string
+          month: string
+          sort_order: number
+        }[]
+      }
+      fee_school_months: {
+        Args: { p_session: string; s: string }
+        Returns: {
+          due: number
+          due_on: string
+          month: string
+          student_id: string
+        }[]
+      }
       feedback_piece_view: { Args: { p_piece: string }; Returns: Json }
       // Called only inside the review's functions (no grant to anyone).
       feedback_review_set_aside: {
@@ -13803,6 +14204,8 @@ export type Database = {
       }
       // Called only inside the review's functions (no grant to anyone).
       feedback_team_only: { Args: Record<PropertyKey, never>; Returns: undefined }
+      fees_class_teacher_today: { Args: { s: string; stu: string }; Returns: boolean }
+      fees_on: { Args: { s: string }; Returns: boolean }
       file_excerpt_from: {
         Args: { p_document: string }
         Returns: { file_title: string; label: string; leaver_name: string; reason: string }[]
@@ -15874,6 +16277,7 @@ export type Database = {
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
+      schools_i_keep_fees: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_pay: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_principal: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_read_child_leaves: { Args: Record<PropertyKey, never>; Returns: string[] }

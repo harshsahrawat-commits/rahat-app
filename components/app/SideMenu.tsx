@@ -31,6 +31,7 @@ import {
   ClipboardList,
   Contact,
   Banknote,
+  ReceiptIndianRupee,
   FolderOpen,
   GraduationCap,
   House,
@@ -42,6 +43,7 @@ import {
   MessagesSquare,
   NotebookPen,
   School,
+  ScrollText,
   Settings,
   UserRoundCheck,
   Users,
@@ -92,6 +94,8 @@ type SideMenuProps = {
   writesNotices: boolean;
   /** Someone who looks after salaries (schools_i_pay()): Salaries appears, every employee's pay (docs/pay.md). */
   looksAfterSalaries: boolean;
+  /** Someone who keeps fees, or the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees appears, every child's fees by Class and the school's fee plan (docs/fees.md). */
+  keepsFees: boolean;
   /** Someone who arranges cover for a Section of this school (sections_i_arrange()): Cover appears, who is away and who covers (docs/timetable.md). */
   arrangesCover: boolean;
   /**
@@ -123,6 +127,7 @@ export default function SideMenu({
   writesRemarks,
   writesNotices,
   looksAfterSalaries,
+  keepsFees,
   arrangesCover,
   entersTimetable,
   isParent,
@@ -206,6 +211,10 @@ export default function SideMenu({
           <li>
             <MenuLink href={`/${school}/leave`} icon={Luggage} move="roll" label={MENU_COPY.leave} current={place === "leave"} />
           </li>
+          {/* Everyone's: the rules the school's heads agreed, the ones for each person; the admin reads and corrects them all (audit F-045; Harsh's answer a, 8 December 2026). */}
+          <li>
+            <MenuLink href={`/${school}/rules`} icon={ScrollText} move="unroll" label={MENU_COPY.rules} current={place === "rules"} />
+          </li>
           {runsAdmissions ? (
             <li>
               <MenuLink href={`/${school}/admissions`} icon={ClipboardList} move="tilt" label={MENU_COPY.admissions} current={place === "admissions"} />
@@ -214,6 +223,11 @@ export default function SideMenu({
           {looksAfterSalaries ? (
             <li>
               <MenuLink href={`/${school}/salaries`} icon={Banknote} move="count" label={MENU_COPY.salaries} current={place === "salaries"} />
+            </li>
+          ) : null}
+          {keepsFees ? (
+            <li>
+              <MenuLink href={`/${school}/fees`} icon={ReceiptIndianRupee} move="count" label={MENU_COPY.fees} current={place === "fees"} />
             </li>
           ) : null}
           {isAdmin ? (
