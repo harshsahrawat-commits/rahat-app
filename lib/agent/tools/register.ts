@@ -37,6 +37,7 @@ import { readSectionChildren } from "@/app/[school]/students/read";
 import { ATTENDANCE_COPY } from "@/app/[school]/sections/[sectionId]/attendance/copy";
 import { ATTENDANCE_STATUSES, addDays, compareRoll, countDay, isAttendanceStatus, isChangeable, type AttendanceStatus } from "@/lib/attendance/register";
 import { readData } from "@/lib/supabase/read-guard";
+import { soundWords } from "@/lib/speech/heard-names";
 import { CARD_WAITING } from "../cards";
 import { REGISTER_MAX, REGISTER_TOOL, RegisterMarks, registerTitle } from "../changes/register";
 import { findSection, noSuchSection, type SectionRef, type StaffToolContext } from "./context";
@@ -184,17 +185,25 @@ function daysIn(from: string, to: string): number {
 
 const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 
-/** Who among the Section's children the person meant: by admission number, roll number, whole name, or a name that only one child has. */
+/**
+ * Who among the Section's children the person meant: by admission number,
+ * roll number, whole name, or a name that only one child has. A name is also
+ * taken as it sounds, as marks dictation takes it (lib/speech/heard-names.ts):
+ * the speech service wrote Kabir as "Kabeer" (#1536). A name that sounds like
+ * two children's, whichever spelling was heard, names both, so Rahat asks.
+ */
 export function matchChild(roster: readonly RosterChild[], asked: string): { found: RosterChild } | { several: RosterChild[] } | { none: true } {
   const key = squash(asked);
   if (key.length === 0) return { none: true };
   const roll = /^(?:roll\s*(?:no\.?|number)?\s*)?(\d+)$/.exec(key)?.[1];
+  const said = soundWords(asked);
+  const sound = (name: string) => soundWords(name)?.join(" ") ?? null;
   const tries: ((c: RosterChild) => boolean)[] = [
     (c) => c.admissionNo !== null && squash(c.admissionNo) === key,
     (c) => roll !== undefined && c.rollNo !== null && squash(c.rollNo) === roll,
-    (c) => squash(c.name) === key,
+    (c) => squash(c.name) === key || (said !== null && sound(c.name) === said.join(" ")),
     // One of the names ("Aarav", "Mehta"), or how the name begins ("Aarav M").
-    (c) => squash(c.name).split(" ").includes(key) || squash(c.name).startsWith(key),
+    (c) => squash(c.name).split(" ").includes(key) || squash(c.name).startsWith(key) || (said?.length === 1 && (soundWords(c.name) ?? []).includes(said[0]!)),
   ];
   for (const t of tries) {
     const hits = roster.filter(t);
@@ -230,10 +239,15 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
     const words = namingWords(child.admissionNo);
     return words.length > 0 && words.every((w) => said.has(w));
   }
-  const heardOfName = namingWords(child.name).filter((w) => said.has(w));
+  // Words of a name are compared as they sound, as matchChild takes them: "Kabeer" said names Kabir (#1536).
+  const saidSounds = new Set([...said].map(soundOf));
+  const heardOfName = namingWords(child.name).map(soundOf).filter((w) => saidSounds.has(w));
   if (heardOfName.length === 0) return false;
-  return !roster.some((other) => other.id !== child.id && heardOfName.every((w) => namingWords(other.name).includes(w)));
+  return !roster.some((other) => other.id !== child.id && heardOfName.every((w) => namingWords(other.name).map(soundOf).includes(w)));
 }
+
+/** A word as it sounds (lib/speech/heard-names.ts), or as written when the smoothing cannot read it (Devanagari, a number). */
+const soundOf = (word: string) => soundWords(word)?.[0] ?? word;
 
 /**
  * The children on a register card whom the person never named (#631):

@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), or the voice trial
 kind: living
-verified: 2026-12-21 at da03958
+verified: 2026-12-22 at c9df3fb
 ---
 # Rahat's voice
 
@@ -11,7 +11,7 @@ Bikash absent", "open 8-B's register", a remark spoken into its box. A speech se
 said; Claude does all the thinking, and plain code puts a spoken mark on a child. Rahat never talks back: answers
 appear on the screen. This file describes what is built: everything the voice plan in the project files
 (`step-6/voice-plan.md`) set out to build. What is left is the trial's verdict on Sarvam (section 4), the spoken
-request bank's first paid run, and Hindi after English (the build plan's decision 4a).
+request bank's second paid run (its first fell short; section 2), and Hindi after English (the build plan's decision 4a).
 
 ## 1. Decisions
 
@@ -146,7 +146,10 @@ never a page the person may not see. The page half costs nothing and runs with `
 reach). The rest is asked through the race's harness as the bar asks, a page first and then Sonnet 5.5 at medium,
 each request as its person asking themselves: `npm run race:spoken`, on the everyday local stack freshly seeded,
 with the Claude key; eighteen requests reach the model, and it stops at US$1. Its report gives the gate's
-verdict and every whole answer (`docs/rahat-bar.md`, section 9). It has not been run yet.
+verdict and every whole answer (`docs/rahat-bar.md`, section 9). Its first run, on 22 December 2026, got 27 of 31 right,
+short of the gate; two of the misses were the bank's own expected answers, now corrected, and two were "Kabeer" for
+Kabir, which the bar's register card and its search for a child now take as marks dictation does, by the name's sound
+(`lib/speech/heard-names.ts`, #1536). A second run follows.
 
 The microphone settings Rahat asks the browser for (one channel, the browser's echo cancelling, noise suppression
 and level control) are in `lib/speech/microphone.json`, read by both Rahat and the trial's recording page.

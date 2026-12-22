@@ -105,7 +105,33 @@ describe("the children tools", () => {
       { id: "c1", name: "Aarav Sharma", admissionNo: "1021", rollNo: "1" },
       { id: "c3", name: "Diya Patel", admissionNo: "1022", rollNo: "2" },
     ]),
+    searchChildrenBySound: vi.fn(async () => ({ children: [], more: false })),
     ...over,
+  });
+  const kabir = { id: "c13", name: "Kabir Test", admissionNo: "DEV-003", place: { kind: "in" as const, label: "4-A" } };
+  const kabeer = { id: "c14", name: "Kabeer Shah", admissionNo: "DEV-004", place: { kind: "in" as const, label: "4-B" } };
+
+  it("finds Kabir Test when asked for \"Kabeer Test\", and says his name is written another way (#1536)", async () => {
+    const r = reads({ searchChildren: vi.fn(async () => ({ children: [], more: false })), searchChildrenBySound: vi.fn(async () => ({ children: [kabir], more: false })) });
+    const ctx = context();
+    const done = await tool(childrenTools(ctx, r), "find_child").run({ name: "Kabeer Test" }, undefined);
+    expect(r.searchChildrenBySound).toHaveBeenCalledWith({ supabase: ctx.db, schoolId: "school-dev" }, "Kabeer Test", "2026-11-04");
+    expect(done.output).toMatchObject({ children: [{ id: "c13", name: "Kabir Test", admissionNo: "DEV-003", where: "4-A" }], soundsAlike: expect.stringContaining('"Kabeer Test"') });
+    expect(done.line).toBe("1 child found");
+  });
+
+  it("also lists a child whose name only sounds like the one asked for, so Rahat asks which (#1536)", async () => {
+    const r = reads({ searchChildren: vi.fn(async () => ({ children: [kabeer], more: false })), searchChildrenBySound: vi.fn(async () => ({ children: [kabeer, kabir], more: false })) });
+    const done = await tool(childrenTools(context(), r), "find_child").run({ name: "Kabeer" }, undefined);
+    expect(done.output).toMatchObject({ children: [{ name: "Kabeer Shah" }, { name: "Kabir Test" }], soundsAlike: expect.any(String) });
+    expect(done.line).toBe("2 children found");
+  });
+
+  it("looks no further by sound when more children match the letters than it shows (#1536)", async () => {
+    const r = reads({ searchChildren: vi.fn(async () => ({ children: [kabir], more: true })) });
+    const done = await tool(childrenTools(context(), r), "find_child").run({ name: "Test" }, undefined);
+    expect(r.searchChildrenBySound).not.toHaveBeenCalled();
+    expect(done.output).not.toHaveProperty("soundsAlike");
   });
 
   it("finds children by name with where each is today, so Rahat can ask which one", async () => {
@@ -444,6 +470,16 @@ const ROSTER: RosterChild[] = [
   { id: id(3), name: "Ishaan Verma", rollNo: "3", admissionNo: "A-103" },
   { id: id(4), name: "Aarav Shah", rollNo: "4", admissionNo: "A-104" },
 ];
+// The dev school's 4-A (supabase/seed.sql), where the spoken request bank said "Kabeer" for Kabir (#1536).
+const HEARD: RosterChild[] = [
+  { id: id(11), name: "Aarav Test", rollNo: "1", admissionNo: "DEV-001" },
+  { id: id(12), name: "Diya Test", rollNo: "2", admissionNo: "DEV-002" },
+  { id: id(13), name: "Kabir Test", rollNo: "3", admissionNo: "DEV-003" },
+];
+const TWO_KABIRS: RosterChild[] = [
+  { id: id(13), name: "Kabir Test", rollNo: "3", admissionNo: "DEV-003" },
+  { id: id(14), name: "Kabeer Shah", rollNo: "4", admissionNo: "DEV-004" },
+];
 
 function registerReads(over: Partial<RegisterReads> = {}) {
   return {
@@ -473,6 +509,41 @@ describe("who a name on the register picks out", () => {
     expect(matchChild(ROSTER, "Aarav")).toEqual({ several: [ROSTER[0], ROSTER[3]] });
     expect(matchChild(ROSTER, "Kabir")).toEqual({ none: true });
     expect(matchChild(ROSTER, "  ")).toEqual({ none: true });
+  });
+
+  it("finds Kabir Test when the speech service wrote Kabeer, as marks dictation does, and nobody for a name that only looks alike (#1536)", () => {
+    expect(matchChild(HEARD, "Kabeer")).toEqual({ found: HEARD[2] });
+    expect(matchChild(HEARD, "Kabeer Test")).toEqual({ found: HEARD[2] });
+    expect(matchChild(HEARD, "Kabul")).toEqual({ none: true });
+  });
+
+  it("asks which child when the name said sounds like two children's names, whichever spelling the speech service chose (#1536)", () => {
+    expect(matchChild(TWO_KABIRS, "Kabeer")).toEqual({ several: TWO_KABIRS });
+    expect(matchChild(TWO_KABIRS, "Kabir")).toEqual({ several: TWO_KABIRS });
+    expect(matchChild(TWO_KABIRS, "Kabeer Shah")).toEqual({ found: TWO_KABIRS[1] });
+  });
+});
+
+describe("a name spelt as the speech service heard it, on the register card (#1536)", () => {
+  const run = (children: { child: string; status: "present" | "absent" }[], heard: string, roster: RosterChild[]) =>
+    registerTool("mark_register", registerReads({ roster: vi.fn(async () => roster) })).run({ section: "4-A", day: "2026-11-04", children }, undefined, { heard });
+
+  it("puts Diya Test and Kabir Test on the card when the teacher says \"Mark Diya and Kabeer absent today\"", async () => {
+    const done = await run(
+      [
+        { child: "Diya", status: "absent" },
+        { child: "Kabeer", status: "absent" },
+      ],
+      "Mark Diya and Kabeer absent today.",
+      HEARD,
+    );
+    expect(done.card?.proposal).toMatchObject({ marks: [{ name: "Diya Test", status: "absent" }, { name: "Kabir Test", status: "absent" }] });
+  });
+
+  it("takes a name said as the speech service heard it as naming that child, but not when it sounds like two children", () => {
+    expect(saidBy("Mark Diya and Kabeer absent today.", "Kabeer", HEARD[2]!, HEARD)).toBe(true);
+    expect(saidBy("Mark Kabeer absent", "Kabeer Shah", TWO_KABIRS[1]!, TWO_KABIRS)).toBe(false);
+    expect(saidBy("Mark Kabeer Shah absent", "Kabeer Shah", TWO_KABIRS[1]!, TWO_KABIRS)).toBe(true);
   });
 });
 
