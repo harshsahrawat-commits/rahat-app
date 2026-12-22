@@ -119,7 +119,8 @@ the log, and the families it reaches read it.
   and a day taken back gives it back (`bus_crew_dated()`). One who left and
   comes back on the same record has no bus until given one, and a turn that
   would be over before a later joining day has no day still to come
-  (`staff_joining_day_moves_bus()`). A place or a turn that goes for good this
+  (`staff_joining_day_moves_bus()`, and `set_bus_crew()` when the bus is given
+  to somebody else before that day comes). A place or a turn that goes for good this
   way is in the log under whoever saved the day; a turn that is only read
   shorter is not, because the person's own record says it.
 
@@ -129,7 +130,7 @@ the log, and the families it reaches read it.
 |---|---|---|---|
 | Transport in-charge and the Transport kind, the admin, anyone given "Keep transport" | reads and changes | reads and changes | every child: reads and changes |
 | Principal kind, but not someone in charge of only some Classes | reads | reads | every child: reads |
-| Class teacher and co-Class teacher | reads | reads | the children of their own Section today |
+| Class teacher | reads | reads | the children of their own Section today |
 | Driver or marshal, if they sign in | reads | reads | the children on their own bus, on the days they ride it |
 | Other staff | reads | reads | none |
 | The family | none | none | their own child's bus, stop and times |

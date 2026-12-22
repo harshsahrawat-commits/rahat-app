@@ -1221,7 +1221,10 @@ revoke execute on function public.bus_crew_days(uuid, uuid, text, date, date) fr
 -- and is not written over. One person has one job on one bus on any day, and
 -- only while they work at the school. A turn of theirs kept from before,
 -- which was to begin after their last day, goes: a last day taken back would
--- put them on two buses at once.
+-- put them on two buses at once. And where this change ends the turn of
+-- someone who has not joined yet, what would be left of it before their
+-- joining day goes from today on: bus_crew_dated() would take it for a turn
+-- of an earlier stay at the school.
 create or replace function public.set_bus_crew(
   p_bus uuid, p_job text, p_staff uuid, p_from date, p_until date default null, p_reason text default null
 ) returns void
@@ -1231,6 +1234,7 @@ declare
   v_school uuid;
   v_left date;
   v_never record;
+  v_unjoined uuid[];
   v_was jsonb;
 begin
   select b.school_id into v_school from public.buses b where b.id = p_bus;
@@ -1281,8 +1285,15 @@ begin
     end loop;
   end if;
 
+  select array_agg(c.id) into v_unjoined
+    from public.bus_crew c
+    join public.staff st on st.id = c.staff_id and st.school_id = c.school_id
+   where c.bus_id = p_bus and c.job = p_job and c.valid_from < p_from and st.joined_on >= p_from
+     and (c.valid_to is null or c.valid_to >= st.joined_on);
   v_was := public.bus_crew_days(v_school, p_bus, p_job, p_from, p_until);
   perform public.bus_days_set('bus_crew', v_school, p_bus, p_job, p_staff::text, p_from, p_until);
+  delete from public.bus_crew c where c.id = any(v_unjoined) and c.valid_from >= v_today and c.valid_to < p_from;
+  update public.bus_crew c set valid_to = v_today - 1 where c.id = any(v_unjoined) and c.valid_to >= v_today and c.valid_to < p_from;
   perform public.bus_change_logged(v_school, 'crew', jsonb_build_object(p_job, v_was),
     jsonb_build_object(p_job, public.bus_crew_days(v_school, p_bus, p_job, p_from, p_until)),
     p_from, p_until, p_reason, p_bus => p_bus);
@@ -1325,7 +1336,7 @@ begin
   end if;
   if exists (
     select 1 from jsonb_array_elements(p_places) as e(one), jsonb_array_elements_text(e.one -> 'trips') as t(trip)
-     group by e.one ->> 'student', t.trip having count(distinct e.one ->> 'stop') > 1
+     group by (e.one ->> 'student')::uuid, t.trip having count(distinct (e.one ->> 'stop')::uuid) > 1
   ) then
     raise exception 'a child has one stop for each journey' using errcode = 'check_violation', hint = 'bus_trip';
   end if;
@@ -1593,25 +1604,6 @@ create trigger staff_joining_day_moves_bus
 
 -- ─── §10 who reads what ─────────────────────────────────────────────────────
 
--- The children placed today in a Section the signed-in person is Class
--- teacher or co-Class teacher of, up to and on their own last day, as a
--- child's fees are read (fees_class_teacher_today()). children_i_class_teach()
--- leaves a co-Class teacher out, so it is not the same list.
-create or replace function public.children_in_my_section_today() returns setof uuid
-language sql stable security definer set search_path = '' as $$
-  select e.student_id
-    from public.my_responsibilities() r
-    join public.enrollments e on e.school_id = r.school_id and e.section_id = r.section_id
-   where r.code in ('class_teacher', 'co_class_teacher')
-     and e.status <> 'entered_in_error'
-     and e.valid_from <= (now() at time zone 'Asia/Kolkata')::date
-     and (e.valid_to is null or e.valid_to >= (now() at time zone 'Asia/Kolkata')::date);
-$$;
-revoke execute on function public.children_in_my_section_today() from public, anon, service_role;
-grant execute on function public.children_in_my_section_today() to authenticated;
-comment on function public.children_in_my_section_today() is
-  'The children in the Sections the signed-in person is Class teacher of today: she reads their places on the bus (docs/transport.md).';
-
 -- The stops of the buses the signed-in person drives, or is marshal of,
 -- today (the owner, 5 December 2026: only the children on their own bus).
 create or replace function public.stops_i_ride() returns setof uuid
@@ -1690,7 +1682,7 @@ create policy bus_places_read on public.bus_places for select to authenticated
       school_id in (select public.schools_whose_buses_i_see())
       and (
         school_id in (select public.schools_i_principal())
-        or student_id in (select public.children_in_my_section_today())
+        or student_id in (select public.children_i_class_teach())
         or (
           stop_id in (select public.stops_i_ride())
           and valid_from <= (now() at time zone 'Asia/Kolkata')::date
@@ -1711,7 +1703,7 @@ create policy bus_changes_read on public.bus_changes for select to authenticated
       and (
         student_id is null
         or school_id in (select public.schools_i_principal())
-        or student_id in (select public.children_in_my_section_today())
+        or student_id in (select public.children_i_class_teach())
       )
     )
   );
@@ -1746,7 +1738,7 @@ begin
       or (public.transport_on(p_school) and (
            public.is_guardian_of(p_school, p_student)
            or p_school in (select public.schools_i_principal())
-           or p_student in (select public.children_in_my_section_today()))))
+           or p_student in (select public.children_i_class_teach()))))
   ) is not true then
     raise exception 'not yours to see'
       using errcode = 'insufficient_privilege', hint = 'transport_not_yours';
@@ -1804,7 +1796,7 @@ language sql stable security definer set search_path = '' as $$
        p_school in (select public.schools_i_keep_transport())
        or (public.transport_on(p_school) and (
             p_school in (select public.schools_i_principal())
-            or c.student_id in (select public.children_in_my_section_today())
+            or c.student_id in (select public.children_i_class_teach())
             or public.is_guardian_of(p_school, c.student_id)))
      )
    order by c.changed_at desc, c.student_id, d.trip desc, d.valid_from;

@@ -53811,6 +53811,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a marshal can be given a bus on her own last day, and a child a stop on his; on the day after neither can", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        await client.query("update staff set left_on = $2 where id = $1", [p.lata, day(3)]);
+        await client.query("update enrollments set valid_to = $2, status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA, day(3)]);
+        await client.query("update student_admissions set left_on = $2, leaving_reason = 'Moved city' where student_id = $1", [s.stuPriA, day(3)]);
+        await as(KHAN);
+        const b = await bus4();
+        expect(await hintFrom(CREW, [b.bus, "marshal", p.lata, day(4)])).toBe("bus_crew_not_here");
+        expect(await hintFrom(CREW, [b.bus, "marshal", p.lata, day(3)])).toBe("no error");
+        expect(await hintFrom(PLACE, [s.stuPriA, b.stops[0], BOTH, day(4)])).toBe("bus_child_not_here");
+        expect(await hintFrom(PLACE, [s.stuPriA, b.stops[0], BOTH, day(3)])).toBe("no error");
+      });
+    });
+
     it("check 2: Aarav is put on the stop Sector 21 market from a Monday, to school and home: no bus the day before, and Bus 4 at 7:05 and 2:35 from that day", async () => {
       await inTx(async (as) => {
         await transportOn();
@@ -53874,7 +53890,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await busesOn(s.stuPriA, day(4))).toEqual([]);
         await client.query(PLACE, [s.stuPriA, four.stops[1], ["to_school"], day(4)]);
         expect((await client.query("select valid_from::text as from, valid_to::text as to from bus_places where trip = 'to_school'")).rows).toEqual([{ from: day(-20), to: null }]);
-        // Ishaan was put on a bus today by mistake: his place goes, as if never there.
+        // Ishaan's place begins today, and nobody has ridden it on an earlier day: it can still begin yesterday, at another stop.
+        await client.query("savepoint begun_today");
+        await client.query(PLACE, [s.stuPriB, four.stops[0], BOTH, day(0)]);
+        expect(await hintFrom(PLACE, [s.stuPriB, four.stops[1], BOTH, day(-1)])).toBe("no error");
+        expect((await ridesOn(s.stuPriB, day(0))).map((r) => r.stop)).toEqual(["Rohini West metro", "Rohini West metro"]);
+        await client.query("rollback to savepoint begun_today");
+        // He was put on a bus today by mistake: his place goes, as if never there.
         await client.query(PLACE, [s.stuPriB, four.stops[0], BOTH, day(0)]);
         await client.query(OFF_BUS, [s.stuPriB, BOTH, day(-1)]);
         expect((await client.query("select 1 from bus_places where student_id = $1", [s.stuPriB])).rowCount).toBe(0);
@@ -53906,6 +53928,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(PLACE, [last, b.stops[0], ["to_school"], day(25)])).toBe("no error");
         // With the 49th coming, the one who leaves cannot stay after all.
         expect(await hintFrom(PLACE, [children[0], b.stops[0], ["to_school"], day(25)])).toBe("bus_full");
+      });
+    });
+
+    it("check 4: when a van with one seat is to run Bus 4's route from day 10, a second child can ride until day 9 and no longer", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        await as(KHAN);
+        const b = await bus4();
+        const van = await insId(NEW_BUS, [S1, "Van 1", 1]);
+        await client.query(RUNS, [b.route, van, day(10), null, null]);
+        await client.query(PLACE, [s.stuPriA, b.stops[0], BOTH, day(-5)]);
+        expect(await hintFrom(PLACE, [s.stuPriB, b.stops[0], BOTH, day(1)])).toBe("bus_full");
+        expect(await hintFrom(PLACE_FOR, [s.stuPriB, b.stops[0], BOTH, day(1), day(10), null])).toBe("bus_full");
+        expect(await hintFrom(PLACE_FOR, [s.stuPriB, b.stops[0], BOTH, day(1), day(9), null])).toBe("no error");
       });
     });
 
@@ -54081,6 +54118,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
         // One child has one stop for each journey; the two journeys may have a stop each.
         expect(await hintFrom(PLACE_MANY, step(move(s.stuPriA, four.stops[0]), move(s.stuPriA, four.stops[1], ["to_home"])))).toBe("bus_trip");
+        // However the child's id is written in a list that comes from elsewhere, it is one child.
+        expect(await hintFrom(PLACE_MANY, step(move(s.stuPriA, four.stops[0]), move(s.stuPriA.toUpperCase(), four.stops[1])))).toBe("bus_trip");
+        expect(await hintFrom(PLACE_MANY, step(move(s.stuPriA, seven.stops[0]), move(s.stuPriA.toUpperCase(), seven.stops[0].toUpperCase())))).toBe("no error");
         await client.query(PLACE_MANY, step(move(s.stuPriA, seven.stops[0], ["to_school"]), move(s.stuPriA, four.stops[0], ["to_home"]), move(s.stuPriB, seven.stops[0], ["to_home"])));
         expect(await busesOn(s.stuPriA, day(5))).toEqual(["to_school Bus 7", "to_home Bus 4"]);
         expect(await busesOn(s.stuPriB, day(5))).toEqual(["to_school Bus 4", "to_home Bus 7"]);
@@ -54570,6 +54610,49 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Lata (marshal), whose joining day moved later, is not back on Bus 4 before that day when the bus is given to Kavita (marshal) from then, and reads none of its children", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        const joins = async (on: string | null) => {
+          await as(null);
+          await client.query("update staff set joined_on = $2 where id = $1", [p.lata, on]);
+          await as(KHAN);
+        };
+        await as(KHAN);
+        const b = await bus4();
+        await client.query(PLACE, [s.stuPriA, b.stops[0], BOTH, day(-10)]);
+        const hers = { bus: "Bus 4", job: "marshal", who: "Lata" };
+        const kavitas = { bus: "Bus 4", job: "marshal", who: "Kavita" };
+        const readsNone = async () => {
+          await as(LATA);
+          expect((await client.query("select 1 from bus_places")).rowCount).toBe(0);
+          await as(KHAN);
+        };
+        // On the bus since a week ago: those days stay hers, and none from today up to her joining day.
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(-7)]);
+        await joins(day(5));
+        expect(await crewOf()).toEqual([{ ...hers, from: day(5), to: null }]);
+        await readsNone();
+        await client.query("savepoint given");
+        await client.query(CREW, [b.bus, "marshal", p.kavita, day(5)]);
+        expect(await crewOf()).toEqual([{ ...hers, from: day(-7), to: day(-1) }, { ...kavitas, from: day(5), to: null }]);
+        await readsNone();
+        // For some days before and after her joining day: she begins once they are over.
+        await client.query("rollback to savepoint given");
+        await client.query(CREW_FOR, [b.bus, "marshal", p.kavita, day(2), day(8), null]);
+        expect(await crewOf()).toEqual([{ ...hers, from: day(-7), to: day(-1) }, { ...kavitas, from: day(2), to: day(8) }, { ...hers, from: day(9), to: null }]);
+        await readsNone();
+        // A turn that was still to begin leaves nothing before her joining day.
+        await client.query(CREW, [b.bus, "marshal", null, day(0)]);
+        await joins(null);
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(1)]);
+        await joins(day(5));
+        await client.query(CREW, [b.bus, "marshal", p.kavita, day(5)]);
+        expect((await crewOf()).filter((c) => c.from > day(0))).toEqual([{ ...kavitas, from: day(5), to: null }]);
+      });
+    });
+
     it("check 5: Ramesh (driver), who left and comes back months later on the same record, keeps the turn he had and gets no bus until he is given one", async () => {
       await inTx(async (as) => {
         await transportOn();
@@ -54669,6 +54752,100 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(CREW, [four.bus, "marshal", null, day(0)]);
         await as(KAVITA);
         expect(await places(s.stuPriA)).toBe(0);
+      });
+    });
+
+    it("check 6: a marshal reads no child before her turn on the bus begins, or before her bus takes over the route", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        await as(KHAN);
+        const four = await bus4();
+        const seven = await bus7();
+        await client.query(PLACE, [s.stuPriA, four.stops[0], BOTH, day(-5)]);
+        await client.query(CREW, [four.bus, "marshal", p.kavita, day(5)]);
+        await client.query(CREW, [seven.bus, "marshal", p.lata, day(-5)]);
+        await client.query(RUNS, [four.route, seven.bus, day(5), null, null]);
+        for (const uid of [KAVITA, LATA]) {
+          await as(uid);
+          expect((await client.query("select 1 from bus_places")).rowCount, uid).toBe(0);
+        }
+      });
+    });
+
+    it("check 6: when Aarav moves from 3-A to 3-B, his new Class teacher reads his place from that day and the old one up to the day before", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        await makeClassTeacher(TPRI, s.secPriA);
+        await makeClassTeacher(TSEC, s.secPriB);
+        await as(KHAN);
+        const b = await bus4();
+        await client.query(PLACE, [s.stuPriA, b.stops[0], BOTH, day(-5)]);
+        const reads = async (uid: string) => {
+          await as(uid);
+          return (await client.query("select 1 from bus_places where student_id = $1", [s.stuPriA])).rowCount;
+        };
+        /** His places in the two Sections, whatever session the day falls in. */
+        const movedFrom = async (offset: number) => {
+          await as(null);
+          await client.query("savepoint moved");
+          await client.query("set local session_replication_role = replica");
+          await client.query("update enrollments set valid_to = $2, status = 'section_changed' where id = $1", [s.enrPriA, day(offset - 1)]);
+          await client.query(
+            `insert into enrollments (school_id, student_id, admission_id, session_id, section_id, valid_from, status)
+             select school_id, student_id, admission_id, session_id, $2, $3, 'active' from enrollments where id = $1`,
+            [s.enrPriA, s.secPriB, day(offset)],
+          );
+          await client.query("set local session_replication_role = origin");
+          const read = [await reads(TPRI), await reads(TSEC)];
+          await as(null);
+          await client.query("rollback to savepoint moved");
+          return read;
+        };
+        expect(await movedFrom(0)).toEqual([0, 2]);
+        expect(await movedFrom(1)).toEqual([2, 0]);
+      });
+    });
+
+    it("check 6: a teacher with another responsibility for 3-A, a school's own 'Co-class teacher' too (#198), reads no child's place, no change to one, and is told nothing", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        await as(KHAN);
+        const b = await bus4();
+        await client.query(PLACE, [s.stuPriA, b.stops[0], BOTH, day(-5)]);
+        await as(null);
+        await client.query("delete from responsibility_assignments where section_id = $1", [s.secPriA]);
+        for (const [code, label] of [["section_helper", "Section helper"], ["co_class_teacher", "Co-class teacher"]]) {
+          await client.query("insert into vocab (school_id, domain, code, label) values ($1, 'responsibility', $2, $3)", [S1, code, label]);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+             select $1, id, $4, $2, '2026-04-01' from staff where school_id = $1 and user_id = $3`,
+            [S1, s.secPriA, TPRI, code],
+          );
+          await as(TPRI);
+          expect((await client.query("select 1 from bus_places")).rowCount, code).toBe(0);
+          expect((await client.query("select 1 from bus_changes where student_id is not null")).rowCount, code).toBe(0);
+          expect(await hintFrom("select * from child_bus($1, $2)", [S1, s.stuPriA]), code).toBe("transport_not_yours");
+          expect(await toldOf(), code).toEqual([]);
+          await as(null);
+        }
+      });
+    });
+
+    it("check 6: a Transport in-charge whose joining day is still to come reads and changes no child's place", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        await as(KHAN);
+        const b = await bus4();
+        await client.query(PLACE, [s.stuPriA, b.stops[0], BOTH, day(-5)]);
+        await as(null);
+        await client.query("update staff set joined_on = $2 where user_id = $1", [KHAN, day(5)]);
+        await as(KHAN);
+        expect((await client.query("select 1 from bus_places")).rowCount).toBe(0);
+        expect(await hintFrom(PLACE, [s.stuPriA, b.stops[1], BOTH, day(1)])).toBe("transport_not_yours");
       });
     });
 
@@ -54971,7 +55148,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.transport_on(uuid)",
         "public.schools_i_keep_transport()",
         "public.schools_whose_buses_i_see()",
-        "public.children_in_my_section_today()",
         "public.stops_i_ride()",
         "public.bus_crew_of(uuid)",
         "public.add_bus_route(uuid, text, uuid, date, date, text)",

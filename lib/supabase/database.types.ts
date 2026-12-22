@@ -15008,7 +15008,6 @@ export type Database = {
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
-      children_in_my_section_today: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
       // Kept by hand: a notice's text can be empty and the reminder not yet
       // sent; Postgres records no nullability for a RETURNS TABLE column.

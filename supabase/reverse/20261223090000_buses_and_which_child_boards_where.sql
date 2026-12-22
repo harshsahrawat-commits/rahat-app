@@ -64,7 +64,6 @@ drop function public.bus_rides_of(uuid[]);
 drop function public.bus_change_logged(uuid, text, jsonb, jsonb, date, date, text, uuid, uuid, uuid, uuid);
 drop function public.stops_i_ride();
 drop function public.bus_crew_dated(uuid);
-drop function public.children_in_my_section_today();
 alter table public.staff_abilities drop constraint staff_abilities_transport_whole_school;
 alter table public.staff_kinds drop constraint staff_kinds_transport_whole_school;
 drop function public.schools_whose_buses_i_see();
