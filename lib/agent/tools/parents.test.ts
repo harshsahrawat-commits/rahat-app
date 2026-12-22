@@ -370,13 +370,13 @@ describe("child_leave", () => {
 });
 
 describe("child_remarks, child_documents and child_details", () => {
-  it("reads the remarks by meeting, the child as a whole first", async () => {
+  it("reads the remarks by meeting, the child as a whole first, each with the day it was written (audit F-267)", async () => {
     const r = reads({
-      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive." }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions." }] }]),
+      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive.", writtenAt: "2026-10-20T05:30:00Z" }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions.", writtenAt: "2026-10-22T05:30:00Z" }] }]),
     });
     const out = await run(tool("child_remarks", r), { child: null });
     expect(out.output).toMatchObject({
-      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma" }, { about: "Mathematics", by: "Mr Rao" }] }],
+      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma", writtenOn: "Tuesday, 20 October 2026" }, { about: "Mathematics", by: "Mr Rao", writtenOn: "Thursday, 22 October 2026" }] }],
     });
     expect(JSON.stringify((await run(tool("child_remarks"), { child: null })).output)).toContain("No remarks about Aarav Mehta have been shared yet");
   });

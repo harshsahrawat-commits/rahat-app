@@ -44,7 +44,7 @@ export default async function GroupRemarksPage({ params }: { params: Promise<{ s
   const { actor, group, groups } = found;
   const [rows, sections] = await Promise.all([readGroupRoster(actor, group), readMyClassSections(actor)]);
   const here = `/${school}/remarks/groups/${group.id}`;
-  const done = rows.filter((r) => r.remarkId).length;
+  const done = rows.filter((r) => r.mine > 0).length;
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>

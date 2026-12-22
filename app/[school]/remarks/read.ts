@@ -85,9 +85,12 @@ async function readPlaces(actor: StaffActor, studentIds: readonly string[]): Pro
     .map(({ studentId, name, rollNo, section }) => ({ studentId, name, rollNo, section }));
 }
 
-export type GroupRosterRow = RosterRow & { remarkId: string | null };
+export type GroupRosterRow = RosterRow & {
+  /** How many open remarks the person has written about the child in the group's subject: several through the term (audit F-267). */
+  mine: number;
+};
 
-/** A group's children today, each with the person's open remark in the group's subject, if any. */
+/** A group's children today, each with how many open remarks the person has written about them in the group's subject. */
 export async function readGroupRoster(actor: StaffActor, group: MarkGroup): Promise<GroupRosterRow[]> {
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
@@ -115,13 +118,14 @@ export async function readGroupRoster(actor: StaffActor, group: MarkGroup): Prom
       .is("shared_at", null)
       .in("student_id", ids),
   ]);
-  const mine = new Map((readData(mineRes) ?? []).map((r) => [r.student_id, r.id] as const));
-  return rows.map((r) => ({ ...r, remarkId: mine.get(r.studentId) ?? null }));
+  const mine = new Map<string, number>();
+  for (const r of readData(mineRes) ?? []) mine.set(r.student_id, (mine.get(r.student_id) ?? 0) + 1);
+  return rows.map((r) => ({ ...r, mine: mine.get(r.studentId) ?? 0 }));
 }
 
 export type SectionRosterRow = RosterRow & {
-  /** The Class teacher's own open remark about the child as a whole. */
-  remarkId: string | null;
+  /** How many open remarks the Class teacher has written about the child as a whole. */
+  mine: number;
   /** Who else has written: each subject, and anyone's remark about the child as a whole by name. */
   written: string[];
   /** The child's subjects with no remark yet. */
@@ -180,13 +184,14 @@ export async function readSectionRoster(actor: StaffActor, sectionId: string): P
   return {
     rows: rows.map((r) => {
       const about = remarks.filter((m) => m.student_id === r.studentId);
-      const mine = about.find((m) => m.writer_staff_id === actor.staffId && m.subject_id === null);
+      const mine = about.filter((m) => m.writer_staff_id === actor.staffId && m.subject_id === null).length;
       const writtenSubjects = new Set(about.flatMap((m) => (m.subject_id ? [m.subject_id] : [])));
-      const others = about.filter((m) => m.subject_id === null && m !== mine).map((m) => m.writer_name);
+      // Anyone else's remarks about the child as a whole, each writer named once however many they wrote.
+      const others = [...new Set(about.filter((m) => m.subject_id === null && m.writer_staff_id !== actor.staffId).map((m) => m.writer_name))];
       const subjects = [...(taking.get(r.studentId) ?? [])];
       return {
         ...r,
-        remarkId: mine?.id ?? null,
+        mine,
         written: [...[...writtenSubjects].map((s) => subjectName.get(s) ?? "").filter(Boolean).sort(byName), ...others.sort(byName)],
         notYet: subjects
           .filter((s) => !writtenSubjects.has(s))
@@ -200,7 +205,7 @@ export async function readSectionRoster(actor: StaffActor, sectionId: string): P
   };
 }
 
-/** For Your Class: how many children have the Class teacher's own remark, and how many remarks others have written. */
+/** For Your Class: how many children have a remark of the Class teacher's own, and how many remarks others have written. */
 export async function readSectionRemarkCounts(actor: StaffActor, studentIds: readonly string[]): Promise<{ mine: number; others: number }> {
   if (studentIds.length === 0) return { mine: 0, others: 0 };
   const remarks =
@@ -220,6 +225,9 @@ export async function readSectionRemarkCounts(actor: StaffActor, studentIds: rea
 export type RemarkChoice = { subjectId: string | null; label: string };
 
 export type EarlierRemark = { id: string; subject: string | null; body: string; sharedAt: string };
+
+/** One of the person's open remarks about the child in the chosen subject, with the day it was written. */
+export type OpenRemark = { id: string; body: string; writtenAt: string };
 
 export type AboutChild = {
   /** Results in every subject (staff who see the child's published results), or only the writer's own. */
@@ -242,6 +250,9 @@ export type WritePage =
       section: string | null;
       choices: RemarkChoice[];
       chosen: RemarkChoice;
+      /** The person's open remarks about the child in the chosen subject, oldest first: several through the term (audit F-267). */
+      mine: OpenRemark[];
+      /** The one of them being changed (?remark=), or null for the box that writes a new one. */
       remark: { id: string; body: string } | null;
       about: AboutChild;
     };
@@ -255,11 +266,17 @@ export function firstName(fullName: string): string {
  * One child's remark page for the signed-in person: which remarks they may
  * write about the child (each subject they teach the child today, and the
  * child as a whole for the child's Class teacher or someone who teaches the
- * child no subject), the one asked for, their open remark if any, and the
- * "About the child" panel. Null when the address names no child of the
- * school.
+ * child no subject), the one asked for, their open remarks in it, oldest
+ * first, the one of them being changed if the address names it (?remark=),
+ * and the "About the child" panel. Null when the address names no child of
+ * the school.
  */
-export async function readWritePage(actor: StaffActor, studentId: string, asked: string | undefined): Promise<WritePage | null> {
+export async function readWritePage(
+  actor: StaffActor,
+  studentId: string,
+  asked: string | undefined,
+  changing?: string,
+): Promise<WritePage | null> {
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
   const student = readData(await supabase.from("students").select("id, full_name").eq("school_id", schoolId).eq("id", studentId).maybeSingle());
@@ -311,16 +328,18 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
 
   let remarkQuery = supabase
     .from("remarks")
-    .select("id, body")
+    .select("id, body, written_at")
     .eq("school_id", schoolId)
     .eq("student_id", studentId)
     .eq("writer_staff_id", actor.staffId)
     .is("shared_at", null);
-  remarkQuery = chosen.subjectId === null ? remarkQuery.is("subject_id", null) : remarkQuery.eq("subject_id", chosen.subjectId);
+  remarkQuery = (chosen.subjectId === null ? remarkQuery.is("subject_id", null) : remarkQuery.eq("subject_id", chosen.subjectId))
+    .order("written_at")
+    .order("id");
   const sees = { attendance: codes.includes("attendance.see") || codes.includes("attendance.mark") };
 
   const [remarkRes, resultsRes, earlierRes, siblingsRes, schoolRes, subjectsRes, noteRows] = await Promise.all([
-    remarkQuery.maybeSingle(),
+    remarkQuery,
     supabase.rpc("remark_child_results", { p_student: studentId }),
     supabase
       .from("remarks")
@@ -350,7 +369,8 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
         ) ?? [])
       : [];
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
-  const remark = readData(remarkRes);
+  const mine = (readData(remarkRes) ?? []).map((r) => ({ id: r.id, body: r.body, writtenAt: r.written_at }));
+  const remark = mine.find((r) => r.id === changing) ?? null;
 
   return {
     kind: "write",
@@ -359,6 +379,7 @@ export async function readWritePage(actor: StaffActor, studentId: string, asked:
     section,
     choices,
     chosen,
+    mine,
     remark: remark ? { id: remark.id, body: remark.body } : null,
     about: {
       seesEverySubject: codes.includes("marks.see_published"),
@@ -384,6 +405,8 @@ export type ChildRemark = {
   subjectId: string | null;
   subject: string | null;
   body: string;
+  /** When it was written (an ISO time); a writer may write several in one subject (audit F-267). */
+  writtenAt: string;
   /** The person's own open remark: they may change it. */
   mine: boolean;
 };
@@ -394,11 +417,15 @@ export type ChildRemarks = {
   shared: { sharedAt: string; remarks: ChildRemark[] }[];
 };
 
-/** The remark about the child as a whole first, then the subjects by name. */
+/** The remark about the child as a whole first, then the subjects by name, then each writer's in the order written. */
 function wholeFirst(a: ChildRemark, b: ChildRemark): number {
   if (a.subject === null && b.subject !== null) return -1;
   if (a.subject !== null && b.subject === null) return 1;
-  return (a.subject ?? "").localeCompare(b.subject ?? "", "en") || a.writer.localeCompare(b.writer, "en");
+  return (
+    (a.subject ?? "").localeCompare(b.subject ?? "", "en") ||
+    a.writer.localeCompare(b.writer, "en") ||
+    a.writtenAt.localeCompare(b.writtenAt)
+  );
 }
 
 /** The remarks about a child the person may read, for the child's page. */
@@ -407,7 +434,7 @@ export async function readChildRemarks(actor: StaffActor, studentId: string): Pr
   const [remarksRes, subjectsRes] = await Promise.all([
     supabase
       .from("remarks")
-      .select("id, writer_staff_id, writer_name, subject_id, body, shared_at")
+      .select("id, writer_staff_id, writer_name, subject_id, body, written_at, shared_at")
       .eq("school_id", schoolId)
       .eq("student_id", studentId)
       .order("shared_at", { ascending: false, nullsFirst: true }),
@@ -423,6 +450,7 @@ export async function readChildRemarks(actor: StaffActor, studentId: string): Pr
       subjectId: r.subject_id,
       subject: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
       body: r.body,
+      writtenAt: r.written_at,
       mine: r.shared_at === null && r.writer_staff_id === actor.staffId,
     };
     if (r.shared_at === null) open.push(remark);

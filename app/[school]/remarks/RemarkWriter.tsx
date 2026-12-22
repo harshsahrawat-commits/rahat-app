@@ -5,7 +5,8 @@
  * (the owner, 30 October 2026: no drafting by Rahat), which a spoken remark
  * drops into (below). Up to 2,000 characters,
  * with CBSE's hint under the label: "Strengths, what to work on, and how home
- * can help." Save writes it, or changes the teacher's open remark; Delete asks
+ * can help." Save writes a new remark, or changes the one the teacher opened
+ * with Change (several may wait in one subject, audit F-267); Delete asks
  * once. Both lead back to the list she came from by a full page load, not a
  * router.push: in Next.js 15.5 a move made right after a save can stall on
  * the old page, "Saving…" (#252, #429).
