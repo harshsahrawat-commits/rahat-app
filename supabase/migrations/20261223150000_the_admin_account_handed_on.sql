@@ -150,8 +150,9 @@ comment on function public.my_own_pay_from(uuid) is
 -- month before an admin account's holder's own months began (as
 -- my_own_pay_from() counts them), this names the holder of that month: the
 -- person before the first hand-over that came after it, from the hand-over's
--- event. Only for those who read the school's payslips (schools_i_pay(),
--- the payslips' own read rule), and only accounts handed on since.
+-- event. Only for those who read the school's payslips (schools_i_see_pay(),
+-- the payslips' own read rule since 20261223070000: "See salaries" or "Look
+-- after salaries"), and only accounts handed on since.
 create or replace function public.pay_names_in_month(p_school uuid, p_month date)
 returns table (staff_id uuid, name text, email text)
 language sql stable security definer set search_path = '' as $$
@@ -160,13 +161,13 @@ language sql stable security definer set search_path = '' as $$
    where e.school_id = p_school and e.entity_type = 'staff'
      and e.action = 'staff.admin_account_handed_on'
      and (date_trunc('month', ((e.created_at at time zone 'Asia/Kolkata')::date - 1)::timestamp) + interval '1 month')::date > p_month
-     and p_school in (select public.schools_i_pay())
+     and p_school in (select public.schools_i_see_pay())
    order by e.entity_id, e.created_at;
 $$;
 revoke execute on function public.pay_names_in_month(uuid, date) from public, anon, service_role;
 grant execute on function public.pay_names_in_month(uuid, date) to authenticated;
 comment on function public.pay_names_in_month(uuid, date) is
-  'For the school''s payslips of a month, the name and sign-in address each admin account handed on since carried then (audit F-039): the person before the first hand-over whose next holder''s own months began after it. Only for those who read the school''s payslips. Salaries, its pay sheet and a payslip''s PDF use it in place of the staff row''s.';
+  'For the school''s payslips of a month, the name and sign-in address each admin account handed on since carried then (audit F-039): the person before the first hand-over whose next holder''s own months began after it. Only for those who read the school''s payslips (schools_i_see_pay()). Salaries, its pay sheet and a payslip''s PDF use it in place of the staff row''s.';
 
 -- The pay sheet also knows a person by the employee code an earlier payslip
 -- carried, and Anita's code would otherwise still mean the account in
