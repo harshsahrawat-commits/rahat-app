@@ -5,6 +5,7 @@
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { blockFocusBehindModals } from "@/lib/test-utils/modal-focus";
 import { ConfirmDelete } from "./ConfirmDelete";
 import { focusAfterDelete } from "./focus-after-delete";
 
@@ -12,8 +13,10 @@ import { focusAfterDelete } from "./focus-after-delete";
 
 let root: Root;
 let page: HTMLDivElement;
+let unblock: () => void;
 
 beforeEach(() => {
+  unblock = blockFocusBehindModals();
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -22,12 +25,15 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   page.remove();
+  unblock();
 });
 
 const draw = (element: Parameters<Root["render"]>[0]) => act(() => root.render(element));
 const button = (words: string) => [...page.querySelectorAll("button")].find((b) => b.textContent === words)!;
 const press = (element: Element) => act(() => (element as HTMLElement).click());
 const box = () => page.querySelector("dialog");
+/** Long enough for a box's close to be heard and the move it held to happen. */
+const later = () => new Promise<void>((done) => setTimeout(done, 20));
 const key = (element: Element, name: string) => act(() => void element.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true })));
 
 describe("The delete box", () => {
@@ -121,5 +127,39 @@ describe("The delete box", () => {
         done();
       }, 0),
     );
+  });
+
+  it("keeps waiting when a second Escape closes the box while it is still saving", async () => {
+    function Screen() {
+      const [pending, setPending] = useState(false);
+      return createElement(
+        "div",
+        null,
+        createElement("h1", { tabIndex: -1 }, "Rooms"),
+        createElement(ConfirmDelete, {
+          label: "Remove",
+          what: "Room 4",
+          pending,
+          onConfirm: () => {
+            setPending(true);
+            focusAfterDelete(page.querySelector("h1"));
+          },
+        }),
+        createElement("button", { type: "button", onClick: () => setPending(false) }, "Saved"),
+      );
+    }
+    draw(createElement(Screen));
+    press(button("Remove"));
+    press([...box()!.querySelectorAll("button")].find((b) => b.textContent === "Delete")!);
+    // The browser closes a box by itself on a second Escape; the box opens itself again while it saves.
+    await act(async () => {
+      box()!.close();
+      await later();
+    });
+    expect(box()?.open).toBe(true);
+    press(button("Saved"));
+    await act(later);
+    expect(box()).toBeNull();
+    expect(document.activeElement?.tagName).toBe("H1");
   });
 });

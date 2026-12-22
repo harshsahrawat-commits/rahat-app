@@ -6085,19 +6085,19 @@
      "label": "Tell them",
      "does": "Keeps the sentence as an announcement of that day (announce_calendar_change), which reaches every member of staff and the families of the day's Classes under For your information",
      "calls": "app/actions/setup-calendar.announceCalendarChange",
-     "at": "app/[school]/admin/calendar/TellPanel.tsx:65"
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:67"
     },
     {
      "label": "No, thanks",
      "does": "Closes the question; the change stays in the calendar and nobody is told",
      "calls": null,
-     "at": "app/[school]/admin/calendar/TellPanel.tsx:70"
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:72"
     },
     {
      "label": "Close (once told)",
      "does": "Closes the line that says they were told",
      "calls": null,
-     "at": "app/[school]/admin/calendar/TellPanel.tsx:45"
+     "at": "app/[school]/admin/calendar/TellPanel.tsx:47"
     }
    ],
    "leadsTo": [
