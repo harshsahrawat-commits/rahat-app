@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   MARK_PARTS,
@@ -11,6 +13,7 @@ import {
   scoreMarkLine,
   scoreWordsLine,
   scriptNames,
+  speakersOnSheet,
   summariseSetup,
   trialReport,
   wordErrors,
@@ -53,6 +56,26 @@ describe("the trial's scripts", () => {
     // The same hard cases as the first sheet: two first names alike, two surnames alike, a roll, over the maximum, an undo,
     // the surname first, a correction and roll order.
     expect(SECOND_SHEET.lines.filter((l) => l.part === "hard").map((l) => l.id)).toEqual(TRIAL.lines.filter((l) => l.part === "hard").map((l) => l.id));
+  });
+
+  // The fresh test asks whether the name rules hold for a school they were never tuned on, so no word of a second-sheet
+  // name may stand anywhere in the speech code, its word lists, its tests or the first sheet (the builder's check of the
+  // recording page, 22 December 2026: Karma, Tsering and Dash sat in the lists of everyday words that are names, and
+  // Reddy, Gill and Joshi among the names the tests already use).
+  it("has no name on the second sheet that shares a word with a name or word Rahat's speech code, its tests or the first sheet already use", () => {
+    const here = join(process.cwd(), "lib/speech");
+    const files = (readdirSync(here, { recursive: true }) as string[]).filter((f) => /\.(ts|json)$/.test(f) && !f.endsWith("scripts-2.json"));
+    const known = files.map((f) => readFileSync(join(here, f), "utf8").toLowerCase()).join("\n");
+    const words = SECOND_SHEET.sheet.children.flatMap((c) => c.name.toLowerCase().match(/[a-z]+/g) ?? []);
+    expect(words.filter((w) => new RegExp(`(?<![a-z])${w}(?![a-z])`).test(known))).toEqual([]);
+  });
+
+  it("plays only speakers recorded on the sheet the run plays, a folder with no sheet written being the first's, and refuses a run that would mix the two", () => {
+    const folders = [{ id: "harsh-north", about: { region: "North" } }, { id: "anu-south", about: { region: "South", sheet: "1" } }];
+    expect(speakersOnSheet(folders, "1")).toEqual([{ id: "harsh-north", region: "North" }, { id: "anu-south", region: "South" }]);
+    expect(() => speakersOnSheet(folders, "2")).toThrow(/harsh-north was recorded on sheet 1.*anu-south was recorded on sheet 1.*not sheet 2/);
+    expect(() => speakersOnSheet([...folders, { id: "ravi-east", about: { region: "East", sheet: "2" } }], "1")).toThrow(/ravi-east was recorded on sheet 2, not sheet 1/);
+    expect(speakersOnSheet([{ id: "ravi-east", about: { sheet: "2" } }], "2")).toEqual([{ id: "ravi-east", region: "not said" }]);
   });
 
   it("reads every line of the second sheet, as written, into exactly the marks it expects, nothing on the wrong child", () => {

@@ -52,12 +52,26 @@ export const TRIAL_SHEETS: Readonly<Record<string, { script: TrialScripts; folde
   "2": { script: SECOND_SHEET, folder: "Rahat-voice-trial-2" },
 };
 
-/** The sheet SPEECH_TRIAL_SHEET names, the first when it is not set; any other value is refused, never guessed. */
-export function trialSheetNamed(value: string | undefined): { script: TrialScripts; folder: string } {
+/** The sheet SPEECH_TRIAL_SHEET names, with its number, the first when it is not set; any other value is refused, never guessed. */
+export function trialSheetNamed(value: string | undefined): { number: string; script: TrialScripts; folder: string } {
   const key = value?.trim() || "1";
   const found = TRIAL_SHEETS[key];
   if (!found) throw new Error(`SPEECH_TRIAL_SHEET must be ${Object.keys(TRIAL_SHEETS).join(" or ")}, not "${value}".`);
-  return found;
+  return { number: key, ...found };
+}
+
+/**
+ * The speakers a run plays, from each speaker folder's speaker.json. Every folder must have been recorded on the sheet
+ * the run plays: both sheets use the same line ids, so one sheet's recordings scored against the other's children would
+ * put marks on the wrong child, and the run is refused rather than mixed. A folder whose file names no sheet was
+ * recorded before the sheet was written down, on the first.
+ */
+export function speakersOnSheet(folders: { id: string; about: { region?: string; sheet?: string } }[], sheet: string): { id: string; region: string }[] {
+  const other = folders.filter((f) => (f.about.sheet ?? "1") !== sheet);
+  if (other.length > 0) {
+    throw new Error(`${other.map((f) => `${f.id} was recorded on sheet ${f.about.sheet ?? "1"}`).join("; ")}, not sheet ${sheet}: point SPEECH_TRIAL_DIR at sheet ${sheet}'s own folder.`);
+  }
+  return folders.map((f) => ({ id: f.id, region: f.about.region ?? "not said" }));
 }
 
 /** The parts read as marks over the sheet. */

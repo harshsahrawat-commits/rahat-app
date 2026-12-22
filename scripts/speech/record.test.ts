@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,8 +58,8 @@ describe("the recording page's pieces", () => {
   });
 
   it("records the second sheet into its own folder, Rahat-voice-trial-2, when SPEECH_TRIAL_SHEET is 2, and refuses any other sheet", () => {
-    expect(sheetChosen(undefined)).toEqual({ file: "lib/speech/trial/scripts.json", folder: "Rahat-voice-trial" });
-    expect(sheetChosen("2")).toEqual({ file: "lib/speech/trial/scripts-2.json", folder: "Rahat-voice-trial-2" });
+    expect(sheetChosen(undefined)).toEqual({ number: "1", file: "lib/speech/trial/scripts.json", folder: "Rahat-voice-trial" });
+    expect(sheetChosen("2")).toEqual({ number: "2", file: "lib/speech/trial/scripts-2.json", folder: "Rahat-voice-trial-2" });
     expect(() => sheetChosen("3")).toThrow('SPEECH_TRIAL_SHEET must be 1 or 2, not "3".');
     // The page and the trial name the same sheets and folders, so the trial plays what was recorded.
     for (const [key, { file, folder }] of Object.entries(SHEETS) as [string, { file: string; folder: string }][]) {
@@ -126,6 +126,26 @@ describe("the recording server", () => {
     const other = await call("POST", "/api/speaker", JSON.stringify({ label: "anu.", region: "South" }));
     expect(other.status).toBe(409);
     expect(other.json.error).toMatch(/"Anu" from South already used a label like this/);
+  });
+
+  // Both sheets use the same line ids, so a folder of the first sheet's recordings played against the second would put
+  // marks on the wrong children: SPEECH_TRIAL_DIR pointed at the other sheet's folder must never mix the two (the
+  // builder's check of the recording page, 22 December 2026). A folder from before the sheet was written down holds the
+  // first sheet's.
+  it("writes which sheet a speaker reads into their file, and refuses a speaker or a line for a folder that holds another sheet's recordings", async () => {
+    expect((await call("POST", "/api/speaker", JSON.stringify({ label: "Meera", region: "West" }))).status).toBe(200);
+    expect(JSON.parse(readFileSync(join(DIR, "meera-west", "speaker.json"), "utf8"))).toMatchObject({ label: "Meera", sheet: "1" });
+    mkdirSync(join(DIR, "ravi-east"), { recursive: true });
+    writeFileSync(join(DIR, "ravi-east", "speaker.json"), JSON.stringify({ label: "Ravi", region: "East", sheet: "2" }));
+    const ravi = await call("POST", "/api/speaker", JSON.stringify({ label: "Ravi", region: "East" }));
+    expect(ravi.status).toBe(409);
+    expect(ravi.json.error).toMatch(/sheet 2/);
+    const line = await call("POST", "/api/line?label=Ravi&region=East&line=marks-1", encodeWav(new Int16Array(16000), 16000));
+    expect(line.status).toBe(409);
+    expect(existsSync(join(DIR, "ravi-east", "marks-1.wav"))).toBe(false);
+    mkdirSync(join(DIR, "old-north"), { recursive: true });
+    writeFileSync(join(DIR, "old-north", "speaker.json"), JSON.stringify({ label: "Old", region: "North" }));
+    expect((await call("POST", "/api/speaker", JSON.stringify({ label: "Old", region: "North" }))).status).toBe(200);
   });
 
   it("saves each line a speaker reads in that speaker's folder, and says which are done", async () => {

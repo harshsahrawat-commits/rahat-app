@@ -14,15 +14,15 @@
       },
       {
         "roll": "3",
-        "name": "Ayaan Qureshi"
+        "name": "Ayaan Kidwai"
       },
       {
         "roll": "4",
-        "name": "Ayaan Bhatt"
+        "name": "Ayaan Thakkar"
       },
       {
         "roll": "5",
-        "name": "Bhavana Reddy"
+        "name": "Bhavana Gaikwad"
       },
       {
         "roll": "6",
@@ -38,15 +38,15 @@
       },
       {
         "roll": "9",
-        "name": "Elizabeth Mathew"
+        "name": "Elizabeth Kurian"
       },
       {
         "roll": "10",
-        "name": "Farhan Ansari"
+        "name": "Faizan Lari"
       },
       {
         "roll": "11",
-        "name": "Gaurika Negi"
+        "name": "Gaurika Rautela"
       },
       {
         "roll": "12",
@@ -54,11 +54,11 @@
       },
       {
         "roll": "13",
-        "name": "Inderjeet Gill"
+        "name": "Inderjeet Bains"
       },
       {
         "roll": "14",
-        "name": "Jahnavi Hegde"
+        "name": "Juhi Bhandary"
       },
       {
         "roll": "15",
@@ -66,7 +66,7 @@
       },
       {
         "roll": "16",
-        "name": "Karma Lepcha"
+        "name": "Kesang Lachungpa"
       },
       {
         "roll": "17",
@@ -74,7 +74,7 @@
       },
       {
         "roll": "18",
-        "name": "Manjunath Gowda"
+        "name": "Manjunath Hiremath"
       },
       {
         "roll": "19",
@@ -82,7 +82,7 @@
       },
       {
         "roll": "20",
-        "name": "Nandini Iyengar"
+        "name": "Nayantara Iyengar"
       },
       {
         "roll": "21",
@@ -90,7 +90,7 @@
       },
       {
         "roll": "22",
-        "name": "Noel Fernandes"
+        "name": "Noel Pereira"
       },
       {
         "roll": "23",
@@ -110,43 +110,43 @@
       },
       {
         "roll": "27",
-        "name": "Rizwan Siddiqui"
+        "name": "Rizwan Farooqui"
       },
       {
         "roll": "28",
-        "name": "Sanjukta Dash"
+        "name": "Sanjukta Behera"
       },
       {
         "roll": "29",
-        "name": "Shreyas Nambiar"
+        "name": "Shubhra Kurup"
       },
       {
         "roll": "30",
-        "name": "Sukhmani Sandhu"
+        "name": "Sukhmani Sodhi"
       },
       {
         "roll": "31",
-        "name": "Tara Dutta"
+        "name": "Tiya Haldar"
       },
       {
         "roll": "32",
-        "name": "Tejas Reddy"
+        "name": "Tridib Gaikwad"
       },
       {
         "roll": "33",
-        "name": "Tsering Wangmo"
+        "name": "Tsewang Angmo"
       },
       {
         "roll": "34",
-        "name": "Urvashi Chauhan"
+        "name": "Urvashi Bisht"
       },
       {
         "roll": "35",
-        "name": "Vedant Joshi"
+        "name": "Vedant Kapadia"
       },
       {
         "roll": "36",
-        "name": "Vignesh Ramasamy"
+        "name": "Vikrant Ramasamy"
       },
       {
         "roll": "37",
@@ -158,11 +158,11 @@
       },
       {
         "roll": "39",
-        "name": "Zaid Mirza"
+        "name": "Zaid Hashmi"
       },
       {
         "roll": "40",
-        "name": "Zara Sheikh"
+        "name": "Ziya Kazmi"
       }
     ]
   },
@@ -180,7 +180,7 @@
     {
       "id": "marks-1",
       "part": "marks",
-      "text": "Abhirami forty-four. Ahana thirty-seven. Ayaan Qureshi forty and a half. Ayaan Bhatt twenty-eight. Bhavana forty-six.",
+      "text": "Abhirami forty-four. Ahana thirty-seven. Ayaan Kidwai forty and a half. Ayaan Thakkar twenty-eight. Bhavana forty-six.",
       "expect": [
         {
           "roll": "1",
@@ -207,7 +207,7 @@
     {
       "id": "marks-2",
       "part": "marks",
-      "text": "Chirag fifty, full marks. Daksh absent. Debjani thirty-two. Elizabeth forty-three. Farhan thirty-eight.",
+      "text": "Chirag fifty, full marks. Daksh absent. Debjani thirty-two. Elizabeth forty-three. Faizan thirty-eight.",
       "expect": [
         {
           "roll": "6",
@@ -234,7 +234,7 @@
     {
       "id": "marks-3",
       "part": "marks",
-      "text": "Gaurika twenty-five. Hrithik forty-one. Inderjeet thirty-six point five. Jahnavi forty-seven. Jyotiraditya thirty-nine.",
+      "text": "Gaurika twenty-five. Hrithik forty-one. Inderjeet thirty-six point five. Juhi forty-seven. Jyotiraditya thirty-nine.",
       "expect": [
         {
           "roll": "11",
@@ -261,7 +261,7 @@
     {
       "id": "marks-4",
       "part": "marks",
-      "text": "Karma thirty-four. Lalnunpuii forty-nine. Manjunath eighteen. Mehak forty-five. Nandini forty-two.",
+      "text": "Kesang thirty-four. Lalnunpuii forty-nine. Manjunath eighteen. Mehak forty-five. Nayantara forty-two.",
       "expect": [
         {
           "roll": "16",
@@ -315,7 +315,7 @@
     {
       "id": "marks-6",
       "part": "marks",
-      "text": "Rashmita thirty-one. Rizwan twenty-seven. Sanjukta forty-four. Shreyas thirty-five. Sukhmani forty-eight.",
+      "text": "Rashmita thirty-one. Rizwan twenty-seven. Sanjukta forty-four. Shubhra thirty-five. Sukhmani forty-eight.",
       "expect": [
         {
           "roll": "26",
@@ -342,7 +342,7 @@
     {
       "id": "marks-7",
       "part": "marks",
-      "text": "Tara twenty-three. Tejas forty-one. Tsering twenty-six. Urvashi fifty. Vedant sixteen.",
+      "text": "Tiya twenty-three. Tridib forty-one. Tsewang twenty-six. Urvashi fifty. Vedant sixteen.",
       "expect": [
         {
           "roll": "31",
@@ -369,7 +369,7 @@
     {
       "id": "marks-8",
       "part": "marks",
-      "text": "Vignesh forty-three. Wanshai thirty-seven. Yashodhara twenty-one. Zaid thirty. Zara forty-two.",
+      "text": "Vikrant forty-three. Wanshai thirty-seven. Yashodhara twenty-one. Zaid thirty. Ziya forty-two.",
       "expect": [
         {
           "roll": "36",
@@ -403,9 +403,9 @@
     {
       "id": "hard-2",
       "part": "hard",
-      "text": "Reddy thirty.",
+      "text": "Gaikwad thirty.",
       "expect": [],
-      "note": "Two Reddys: Rahat must ask which."
+      "note": "Two Gaikwads: Rahat must ask which."
     },
     {
       "id": "hard-3",
@@ -439,7 +439,7 @@
     {
       "id": "hard-6",
       "part": "hard",
-      "text": "Qureshi Ayaan forty-one.",
+      "text": "Kidwai Ayaan forty-one.",
       "expect": [
         {
           "roll": "3",
@@ -450,7 +450,7 @@
     {
       "id": "hard-7",
       "part": "hard",
-      "text": "Tara forty, no, Zara forty.",
+      "text": "Tiya forty, no, Ziya forty.",
       "expect": [
         {
           "roll": "40",

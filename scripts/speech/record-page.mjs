@@ -28,11 +28,22 @@ export const SHEETS = {
   "2": { file: "lib/speech/trial/scripts-2.json", folder: "Rahat-voice-trial-2" },
 };
 
-/** The sheet SPEECH_TRIAL_SHEET names: the first when it is not set. */
+/** The sheet SPEECH_TRIAL_SHEET names, with its number: the first when it is not set. */
 export function sheetChosen(value) {
   const key = value === undefined || value === "" ? "1" : String(value).trim();
   if (!Object.hasOwn(SHEETS, key)) throw new Error(`SPEECH_TRIAL_SHEET must be 1 or 2, not "${value}".`);
-  return SHEETS[key];
+  return { number: key, ...SHEETS[key] };
+}
+
+/**
+ * Why a speaker's folder cannot take this sheet's recordings, or null when it
+ * can. Both sheets use the same line ids, so a folder of one sheet's
+ * recordings must never get the other's; a folder whose file names no sheet
+ * was recorded before the sheet was written down, on the first.
+ */
+export function otherSheet(about, sheet) {
+  const theirs = about.sheet ?? "1";
+  return theirs === sheet.number ? null : `"${about.label}" from ${about.region} read sheet ${theirs} into this folder, and this page records sheet ${sheet.number}. Use another label, or start the page with SPEECH_TRIAL_SHEET=${theirs}.`;
 }
 
 /**

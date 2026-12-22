@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAX_WAV_BYTES, SAMPLE_RATE, WORKLET_JS, isWav, onlyParts, pageHtml, sheetChosen, speakerFolder } from "./record-page.mjs";
+import { MAX_WAV_BYTES, SAMPLE_RATE, WORKLET_JS, isWav, onlyParts, otherSheet, pageHtml, sheetChosen, speakerFolder } from "./record-page.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 let sheet;
@@ -87,8 +87,10 @@ const server = createServer(async (req, res) => {
         // "Anu" and "anu." make the same folder: keep two people apart unless the label is typed exactly as before.
         const before = JSON.parse(readFileSync(about, "utf8"));
         if (before.label !== label) return json(res, 409, { error: `"${before.label}" from ${before.region} already used a label like this. To carry on as them, type it exactly like that; otherwise add a letter.` });
+        const clash = otherSheet(before, sheet);
+        if (clash) return json(res, 409, { error: clash });
       } else {
-        writeFileSync(about, JSON.stringify({ label, region: body.region, startedAt: new Date().toISOString(), browser: req.headers["user-agent"] ?? "", microphone, sampleRate: SAMPLE_RATE }, null, 2));
+        writeFileSync(about, JSON.stringify({ label, region: body.region, sheet: sheet.number, startedAt: new Date().toISOString(), browser: req.headers["user-agent"] ?? "", microphone, sampleRate: SAMPLE_RATE }, null, 2));
       }
       return json(res, 200, { folder });
     }
@@ -99,6 +101,8 @@ const server = createServer(async (req, res) => {
       if (!LINE_IDS.has(line)) return json(res, 400, { error: "That line is not in the scripts." });
       if (req.headers["content-type"] !== "audio/wav") return json(res, 400, { error: "That was not a recording." });
       if (!existsSync(join(DIR, folder, "speaker.json"))) return json(res, 400, { error: "Press Start first." });
+      const clash = otherSheet(JSON.parse(readFileSync(join(DIR, folder, "speaker.json"), "utf8")), sheet);
+      if (clash) return json(res, 409, { error: clash });
       const wav = await readBody(req, MAX_WAV_BYTES);
       if (!isWav(wav)) return json(res, 400, { error: "That was not a recording." });
       writeFileSync(join(DIR, folder, `${line}.wav`), wav);

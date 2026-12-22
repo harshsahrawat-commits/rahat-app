@@ -7,7 +7,7 @@ import { SPEECH_SAMPLE_RATE, SpeechError } from "./door";
 import { loadKey } from "./live-env";
 import { pacer, playInPieces, playRecording, type Played } from "./play";
 import { SARVAM_RUPEES_PER_MINUTE, sarvamService, sarvamTranscriber } from "./sarvam";
-import { MARK_PARTS, SENT_PARTS, latestResults, rupees, summariseSetup, trialNames, trialReport, trialSheetNamed, type TrialLine, type TrialResult } from "./trial";
+import { MARK_PARTS, SENT_PARTS, latestResults, rupees, summariseSetup, trialNames, trialReport, trialSheetNamed, speakersOnSheet, type TrialLine, type TrialResult } from "./trial";
 import { decodeWav, wavSeconds } from "./wav";
 
 /**
@@ -89,12 +89,10 @@ type Job = { setup: (typeof SETUPS)[number]; speaker: string; region: string; li
 
 function speakers(): { id: string; region: string }[] {
   if (!existsSync(DIR)) return [];
-  return readdirSync(DIR, { withFileTypes: true })
+  const folders = readdirSync(DIR, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(DIR, d.name, "speaker.json")))
-    .map((d) => {
-      const about = JSON.parse(readFileSync(join(DIR, d.name, "speaker.json"), "utf8")) as { region?: string };
-      return { id: d.name, region: about.region ?? "not said" };
-    });
+    .map((d) => ({ id: d.name, about: JSON.parse(readFileSync(join(DIR, d.name, "speaker.json"), "utf8")) as { region?: string; sheet?: string } }));
+  return speakersOnSheet(folders, SHEET.number);
 }
 
 function earlier(): TrialResult[] {
