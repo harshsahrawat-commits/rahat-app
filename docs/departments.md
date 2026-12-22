@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-22 at 19cd5e6
+verified: 2026-12-22 at 964b5a8
 ---
 # Departments
 
@@ -318,7 +318,13 @@ work, else the Office (`department_for_work()`), and is refused with
 request only its asker could read would wait for nobody. With a named job it is
 already with the job's holder when exactly one holder is in the department
 today, at work (not away for the whole day) and not the asker
-(`staff_away_until()`); otherwise it waits for everyone in it. Each
+(`staff_away_until()`); otherwise it waits for everyone in it. `payslips`
+may also name one person (`p_to_kind` `staff`), as "Not received" does
+while Finance is off: it marks the request a salary question and is refused
+with `request_out_of_reach` unless that person reads salary questions
+(migration `20261222220000`); so does the principal's "Ask" to whoever holds a
+late salary question. Only a member of staff names a job: a family is refused
+with `request_to` (`checkRequest()` says the same). Each
 `request_recipients` row names its department (`department_id`) and the job
 it was sent for (`job_id`), kept as written. A request to the office keeps
 its kind `office`, now with the Office's `department_id`; one to any other
@@ -655,8 +661,16 @@ gone: who recorded the school's latest pay save, if they still look after
 salaries, else anyone who does, else the admin (`salary_question_contact()`;
 reason `no_pay_view`), with Rahat's line. "Hand to" offers only those
 `hand_request()` takes, from the database (`request_hand_to_today()`), so a
-salary question is never offered to Mr Bose. Late, it is listed only to
-those who may open it, so the principal above Finance is not shown it.
+salary question is never offered to Mr Bose. It is needed by the first
+school day on or after the day Mrs Sharma sends it, a day Rahat sets
+(`salary_question_needed_by()`), so once nobody has dealt with it, it climbs
+like any late work: whoever has it is reminded, then the one above who looks
+after salaries (Finance's head while she can see payslips, else the admin),
+then the principal, who sees one item, Mrs Sharma's name and its title,
+never its words (audit F-034, Harsh's pick (b) on 5 December 2026; migration
+`20261222220000_late_salary_questions_climb_to_the_principal.sql`;
+[communication](communication.md), "Late work moves up the line"). Mr Bose is
+never reminded or shown it.
 
 A place in Finance whose salaries the admin unticked, or took away on the
 Staff page (D5), does not count: the owner wants a salary question always to
@@ -685,10 +699,12 @@ through `pay_finance_route()`; the request names the job through `toJob` in
 `20261121180000`). [Salaries](pay.md), "Not received", has the
 screen's words. The tests are in `supabase/rls.integration.test.ts`, "a
 salary question goes to Finance only while someone there can see payslips
-(20261122080000)" and, for F-129, the cases of "work reaches a department"
-and "late work moves up the line" marked 20261222060000; the ways back are
-`supabase/reverse/20261122080000_pay_goes_to_finance.sql` and
-`supabase/reverse/20261222060000_salary_questions_reach_only_who_sees_payslips.sql`.
+(20261122080000)" and, for F-129 and F-034, the cases of "work reaches a
+department" and "late work moves up the line" marked 20261222060000 and
+20261222220000; the ways back are
+`supabase/reverse/20261122080000_pay_goes_to_finance.sql`,
+`supabase/reverse/20261222060000_salary_questions_reach_only_who_sees_payslips.sql`
+and `supabase/reverse/20261222220000_late_salary_questions_climb_to_the_principal.sql`.
 
 ## What is built: a notice to a department, and the principal's tile (D7)
 
@@ -877,10 +893,10 @@ Harsh's answers in the audit of 5 December 2026 add two points:
 - A salary question goes to Finance, never to the principal as such (a
   principal with a place in Finance gets it as one of Finance); once it is
   late it climbs to her as one item, like any late work (audit F-034;
-  [communication](communication.md), "Late work moves up the line"). Not
-  built yet: "Not received" sends its question with no needed-by
-  day, so it is never late, and it closes after seven days with nothing
-  written.
+  [communication](communication.md), "Late work moves up the line"). Built
+  in migration `20261222220000`: "Not received" is needed by the first
+  school day on or after the day it is sent, so it turns late, and it stays
+  open until it is done rather than closing after seven quiet days.
 
 What departments do not change: Substitution in Charge (15 November 2026) and
 Leave approver (17 November 2026; [leave](leave.md)) stay responsibilities
