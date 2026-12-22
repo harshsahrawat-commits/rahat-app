@@ -131,6 +131,8 @@ export default async function WorkspaceDocumentPage({
   const issueStart =
     started && !started.kind && correcting && isSchoolDocumentKind(correcting.kind) ? { ...started, kind: correcting.kind } : started;
   const candidates = isOwner ? staff.filter((x) => x.userId !== user.id) : [];
+  // Whom "@" offers while a document is edited (audit F-272): the school's current staff, the person left out.
+  const mentionable = isDocument && !view.deletedAt ? staff.filter((x) => x.userId !== user.id) : [];
   // Whether this presentation is the school's slide template, and whether its owner may make it so
   // (the admin or the principal; the database decides).
   const slidesTemplate = isLiveDeck
@@ -167,6 +169,7 @@ export default async function WorkspaceDocumentPage({
         view={view}
         versions={versions}
         candidates={candidates}
+        mentionable={mentionable}
         signers={issueStart?.mayIssue ? staff : []}
         signingSuggestion={signingSuggestion}
         font={look.font}
