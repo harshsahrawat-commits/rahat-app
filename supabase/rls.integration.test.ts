@@ -34997,7 +34997,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("See salaries serves anyone the admin gives it, the office too: the month's counts, every payslip and save, nothing of another school; given or taken for the whole school only, and nothing before the joining day", async () => {
+    it("See salaries serves anyone the admin gives it, the office too: the month's counts, every payslip and save, nothing of another school; given or taken for the whole school only, nothing before the joining day and all of it from that day", async () => {
       await inTx(async (as) => {
         const { month, payday } = await months();
         await onAccounts(ACC1, "acc1");
@@ -35048,6 +35048,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await slips()).toEqual([]);
         expect((await client.query("select id from pay_batches")).rows).toEqual([]);
         expect(await hintFrom("select * from pay_month_counts($1, $2::date)", [S1, month])).toBe("pay_not_yours");
+        // On the joining day itself the tick works: the same person, joining today, reads all of it.
+        await as(null);
+        await client.query(`update staff set joined_on = ${TODAY} where id = $1`, [await staffOf(GONE)]);
+        await as(GONE);
+        expect((await client.query<{ s: string }>("select s from schools_i_see_pay() s")).rows.map((r) => r.s)).toEqual([S1]);
+        expect((await slips()).map((r) => r.staff_id)).toEqual([tpri]);
+        expect((await client.query("select id from pay_batches")).rows).toHaveLength(1);
+        expect(await counts(month)).toMatchObject({ recorded: 1, paid: 1 });
       });
     });
 
