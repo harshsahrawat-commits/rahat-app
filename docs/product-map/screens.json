@@ -14053,25 +14053,25 @@
      "label": "Collect early (then 'Collected by', 'ID checked' and 'Record')",
      "does": "For the office and the admin while the school has a rule: records the child collected early now, by one of his parents (child_collect_parents()) or a person on his list, once the ID is checked; once a day. A refusal says why in words (early collection off, parents only, not on the list, no ID checked, already collected today)",
      "calls": "app/actions/early-collection.recordEarlyCollection",
-     "at": "components/early-collection/CollectPanel.tsx:183"
+     "at": "components/early-collection/CollectPanel.tsx:191"
     },
     {
      "label": "Wrong entry",
      "does": "On the day only, for the office and the admin (child_collect_rule()'s may_mark_wrong): marks the collection recorded in error; it stays, struck through, and the child can be recorded again",
      "calls": "app/actions/early-collection.markCollectionWrong",
-     "at": "components/early-collection/CollectPanel.tsx:142"
+     "at": "components/early-collection/CollectPanel.tsx:150"
     },
     {
      "label": "Add (Name, Relation, Mobile)",
      "does": "At a school where the office keeps the list, for the office and the admin: adds a person who may collect the child (at most ten)",
      "calls": "app/actions/early-collection.addCollectPersonAsOffice",
-     "at": "components/early-collection/CollectPanel.tsx:256"
+     "at": "components/early-collection/CollectPanel.tsx:264"
     },
     {
      "label": "Remove",
-     "does": "At a school where the office keeps the list: takes the person off; the record keeps that they were on it",
+     "does": "At a school where the office keeps the list: asks first ('You are about to remove Ramesh Kumar from the people who may collect Aarav early.', 'Do you still want to remove them?', Cancel or Remove), then takes the person off; the record keeps that they were on it",
      "calls": "app/actions/early-collection.removeCollectPersonAsOffice",
-     "at": "components/early-collection/CollectPanel.tsx:115"
+     "at": "components/early-collection/CollectPanel.tsx:118"
     }
    ],
    "leadsTo": [

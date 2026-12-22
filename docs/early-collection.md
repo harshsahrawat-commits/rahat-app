@@ -117,7 +117,10 @@ recorded it, and, if it was recorded in error, who said so and when.
   the school's rule for the child; for the office and the admin, "Collect
   early", which asks who is collecting (a parent named by
   `child_collect_parents()`, or a person on the list) and which ID was checked;
-  the list, with Add and Remove where the office keeps it; and his collections,
+  the list, with Add and Remove where the office keeps it (Remove first opens
+  the box every delete in Rahat opens, `components/app/ConfirmDelete.tsx`:
+  "You are about to remove Ramesh Kumar from the people who may collect Aarav
+  early."); and his collections,
   each with "Wrong entry" on the day for those `may_mark_wrong` names. The server
   actions (`app/actions/early-collection.ts`) hold no rule of their own: they
   call the database functions above and turn each refusal's hint into words

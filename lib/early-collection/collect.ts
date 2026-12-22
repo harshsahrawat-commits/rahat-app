@@ -118,6 +118,11 @@ export const COLLECT_WORDS = {
   add: "Add",
   adding: "Adding…",
   remove: "Remove",
+  /** Read out for the Remove beside one person: "Remove Ramesh Kumar". */
+  removeWho: (name: string) => `Remove ${name}`,
+  /** The box every removal opens first: "You are about to remove Ramesh Kumar from the people who may collect Aarav early." */
+  removeWhat: (name: string, child: string) => `${name} from the people who may collect ${child} early`,
+  removeNote: "The list keeps that they were on it, and the collections already recorded stay as they are.",
   cancel: "Cancel",
   whoLabel: "Collected by",
   idLabel: "ID checked",

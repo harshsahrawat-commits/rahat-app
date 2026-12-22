@@ -17,6 +17,7 @@
 
 import { useState } from "react";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { COLLECT_WORDS, ID_CHECKS, isIdCheck, type CollectParent, type IdCheck } from "@/lib/early-collection/collect";
 import type { ChildCollect } from "@/lib/early-collection/read";
@@ -111,9 +112,16 @@ export default function CollectPanel({
                   <span className={`block ${NOTE}`}>{words.addedBy(p.addedBy, p.addedByRelation)}</span>
                 </span>
                 {collect.mayAdd && onRemove ? (
-                  <TextButton type="button" busy={busy} onClick={() => run(() => onRemove(p.id))}>
-                    {words.remove}
-                  </TextButton>
+                  // Nothing is deleted on one press (the owner, 22 December 2026): the box asks first, then closes
+                  // and the panel takes them off, showing a refusal in its own line as for every other step.
+                  <ConfirmDelete
+                    label={words.remove}
+                    ariaLabel={words.removeWho(p.name)}
+                    verb="remove"
+                    what={words.removeWhat(p.name, child)}
+                    note={words.removeNote}
+                    onConfirm={() => void run(() => onRemove(p.id))}
+                  />
                 ) : null}
               </li>
             ))}

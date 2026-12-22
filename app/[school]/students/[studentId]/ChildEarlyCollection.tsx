@@ -39,6 +39,7 @@ export default function ChildEarlyCollection({
       onRecord={collect.mayRecord ? (input) => recordEarlyCollection(school, { studentId, ...input }) : undefined}
       onWrong={collect.mayMarkWrong ? (collectionId) => markCollectionWrong(school, { studentId, collectionId }) : undefined}
       onAdd={officeKeeps && collect.mayAdd ? (input) => addCollectPersonAsOffice(school, { studentId, ...input }) : undefined}
+      // delete-confirm-allow: CollectPanel calls this only from the box (ConfirmDelete), which asks first.
       onRemove={officeKeeps && collect.mayAdd ? (personId) => removeCollectPersonAsOffice(school, { studentId, personId }) : undefined}
     />
   );
