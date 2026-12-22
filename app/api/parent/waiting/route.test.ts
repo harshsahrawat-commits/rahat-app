@@ -641,6 +641,55 @@ describe("GET /api/parent/waiting", () => {
     expect(supabase.callsFor("rpc.child_detail_checks").map((c) => c.args[0])).toEqual([{ p_student: RIYA }]);
   });
 
+  it("tells Riya's mother her grandfather collected Riya early, with the ID the office checked, and a wrong entry in its place (docs/early-collection.md)", async () => {
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "early_collections.select": {
+        data: [
+          {
+            id: "e1",
+            student_id: RIYA,
+            collected_at: `${TODAY}T06:12:00+00:00`,
+            collector_name: "Ramesh Sharma",
+            collector_relation: "Grandfather",
+            id_checked: "photo_id",
+            recorded_by_name: "Mrs Kapoor",
+            in_error_at: null,
+          },
+          {
+            id: "e0",
+            student_id: RIYA,
+            collected_at: "2026-10-27T05:00:00+00:00",
+            collector_name: "Meena Sharma",
+            collector_relation: null,
+            id_checked: "parent_card",
+            recorded_by_name: "Mrs Kapoor",
+            in_error_at: "2026-10-27T05:20:00+00:00",
+          },
+        ],
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("early_collections")).toContainEqual(expect.objectContaining({ method: "gte", args: ["collected_on", "2026-09-30"] }));
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: "early-collection:e1",
+        what: "Ramesh Sharma (grandfather) collected Riya at 11:42 am",
+        detail: "Another photo ID checked at reception by Mrs Kapoor.",
+        href: `/parent/children/${RIYA}#early-collection`,
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+      expect.objectContaining({
+        key: "early-collection:e0:wrong-entry",
+        what: "The school's record that Riya was collected at 10:30 am was a wrong entry",
+        detail: "Riya was not collected then.",
+      }),
+    ]);
+    expect(body.waiting).toEqual([]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -655,6 +704,7 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
       "fee_pay_claims.select",
+      "early_collections.select",
       "cleared_items.select",
       "rpc.child_details_confirmation",
       "rpc.child_detail_checks",

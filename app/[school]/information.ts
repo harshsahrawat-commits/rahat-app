@@ -63,6 +63,10 @@
  * later, a leave taken back and a child back sooner
  * (lib/waiting/child-leave-item.ts, read in lib/children-leave/read.ts for
  * the children she is Class teacher of today; docs/children-leave.md), and,
+ * for a Class teacher, each child of her class the office recorded collected
+ * early at reception, and a wrong entry of one
+ * (lib/waiting/early-collection-item.ts, read in lib/early-collection/read.ts;
+ * docs/early-collection.md), and,
  * for a teacher, each child on leave on the day of one of their tests, with
  * the reason and the teller's words (lib/waiting/test-leave-item.ts, read in
  * lib/children-leave/read.ts), for the admin and the principal of the
@@ -132,6 +136,8 @@ import { staffCoverNews } from "./cover/news-reads";
 import { type AbsentMark, readAbsentOn, readMyClassLeaves, readMyTestsChildrenOnLeave } from "@/lib/children-leave/read";
 import { awayOn } from "@/lib/children-leave/leave";
 import { childLeaveItems } from "@/lib/waiting/child-leave-item";
+import { earlyCollectionItems } from "@/lib/waiting/early-collection-item";
+import { readCollectionsToTellMe } from "@/lib/early-collection/read";
 import { testLeaveItems } from "@/lib/waiting/test-leave-item";
 import { shortageInfoItems } from "@/lib/attendance-rules/shortage";
 import { readShortageNews } from "./classes/shortage-news";
@@ -162,7 +168,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers, familyChanges] = await Promise.all([
+  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers, familyChanges, collectedEarly] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -204,6 +210,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     isThePrincipal(actor).then((is) => (is ? readSettledStaffNotices(actor, since) : [])),
     // The database decides who hears of a family's change (20261222130000); a person on the staff of two schools reads each school's here.
     supabase.rpc("family_changes_to_tell_me", { p_since: since }).then(readData),
+    // The children of her class the office recorded collected early at reception, as their Class teacher (docs/early-collection.md).
+    readCollectionsToTellMe(supabase, schoolId, since).then(readData),
   ]);
   const newSince = readData(visit) ?? null;
   // A teaching group closed under a meeting the person organises (C4): only their own meetings' groups are read.
@@ -243,6 +251,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...planNews(slug, handedOver, actor.staffId, since),
     ...shortenedNews(slug, shortened, leave.theirs),
     ...childLeaveItems(slug, classLeaves ?? [], since, { today, absent: absentToday, markedAt: markedAtToday }),
+    ...earlyCollectionItems(slug, collectedEarly ?? [], since),
     ...testLeaveItems(slug, testLeaves ?? []),
     ...shortageInfoItems(slug, shortage, today),
     ...leavers.map((n) => noticeConfirmedInfoItem(slug, n)),

@@ -2,7 +2,7 @@
 purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
 read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
 kind: living
-verified: 2026-12-22 at 22910ad
+verified: 2026-12-22 at be2f530
 ---
 # Early collection
 
@@ -155,7 +155,17 @@ recorded it, and, if it was recorded in error, who said so and when.
   and the list shows as it now stands, as on the child's record; a change that
   gets no answer says to reload and look before trying again, so nobody is
   listed twice.
+- **The class attendance page** (`app/[school]/sections/[sectionId]/attendance/`):
+  "Left early at 11:42 am" under the child's name, from
+  `section_children_collected_early()`.
+- **For your information:** the Class teacher reads "Aarav left early at
+  11:42 am, collected by Rajesh Kumar (father)" (`lib/waiting/early-collection-item.ts`,
+  from `early_collections_to_tell_me()`); the family reads "Rajesh Kumar
+  (father) collected Aarav at 11:42 am" with the ID checked and who recorded it
+  (`lib/waiting/family-collection-items.ts`, from `early_collections` under its
+  own rule, through `app/api/parent/waiting/route.ts`). Each stays 30 days; a
+  wrong entry replaces it under a key of its own, so a person who cleared the
+  first still reads it. User journey 39 walks the whole flow
+  (`docs/user-journeys.md`).
 
-Not built yet: the attendance register's line and the two "For your
-information" items come in the next pull request; a photo of each person on the
-list is not built.
+Not built: a photo of each person on the list.
