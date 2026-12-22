@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides and the Rahat bar's document tools are built, the gate's checks have run, and a living document describes them
-verified: 2026-12-22 at 97bb1b3
+verified: 2026-12-22 at 4c28c1f
 ---
 # Capability 5: documents inside Rahat
 
@@ -239,7 +239,8 @@ removed with the person, unlike the private diary (the memory plan, decision 3).
 Built since: they pass on Rahat's clock the day after the last day
 ([leaving](leaving.md)). Decided by Harsh on 5 Dec 2026 (audit F-068): they go
 to whoever takes up each of the leaver's responsibilities, and all of them to
-the final replacement once one joins; not built yet.
+the final replacement once one joins; built since (migration `20261213110000`):
+each file follows the part of her work it belongs to, to whoever holds it.
 
 **Upload limits.** PDF, images, Word, Excel, PowerPoint, text and CSV, up to
 25 MB a file. The owner agreed to this on 21 October 2026 (audit F-304), having

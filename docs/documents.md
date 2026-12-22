@@ -2,7 +2,7 @@
 purpose: What documents are in Rahat as built (capability 5's core and its signing), with the Workspace, the editor, the sheet, slides, downloads and uploads, the school's look and formats, issuing, signing and the check page, what a notice carries (a form families sign, a file they upload, a template for staff), a Section's report cards, the family's side, the file store and the clock's 30 days
 read_when: Changing anything under app/[school]/workspace, app/[school]/admin/documents, app/[school]/report-cards, app/[school]/signing, app/check, lib/documents, a notice's form, file or template, a parent's signing card, upload or signature photo, or the documents' and signing's tables and functions; or building requests, the Rahat bar's document tools, the sheet or slides on top of documents
 kind: living
-verified: 2026-12-22 at 77580e1
+verified: 2026-12-22 at 4c28c1f
 ---
 # Documents: the school's files, made, worked on and issued in Rahat
 
@@ -35,7 +35,7 @@ Everything here works by hand, with no model: a person writes a document, shares
 
 **Deleting.** The owner deletes a working file: it disappears for everyone at once and waits in Deleted, from where the owner restores it, for 30 days (agreed with the owner on 21 October 2026, audit F-304); then the clock removes it for good (section 9). An issued document cannot be deleted.
 
-**A leaver's documents.** The day after a member of staff's last day, Rahat's clock passes her working documents to the colleague the admin chose, else the next holder of her Class teacher post, else the admin ([leaving](leaving.md)); the admin can also hand a leaver's documents to a member of current staff (`handOverWorkspaceDocuments` in [documents.ts](../app/actions/documents.ts)). Decided by Harsh on 5 Dec 2026 (audit F-068): a leaver's files go to whoever takes up each of her responsibilities, so when her work is shared among several colleagues each receives the files of the part they took, and once a final replacement joins, all her working files pass to that person. Not built yet: all her files pass together to one colleague.
+**A leaver's documents.** The day after a member of staff's last day, Rahat's clock passes her working documents to the colleague the admin chose, else the next holder of her Class teacher post, else the admin ([leaving](leaving.md)); the admin can also hand a leaver's documents to a member of current staff (`handOverWorkspaceDocuments` in [documents.ts](../app/actions/documents.ts)). Decided by Harsh on 5 Dec 2026 (audit F-068): a leaver's files go to whoever takes up each of her responsibilities, so when her work is shared among several colleagues each receives the files of the part they took, and once a final replacement joins, all her working files pass to that person. Built since (migration `20261213110000`, [leaving](leaving.md), "The staff handover package"): Rahat sorts each file to the part of her work it belongs to, it passes to whoever holds that part the day after her last day, and it moves on to whoever takes the part later, a final replacement included; a file with no part goes as before.
 
 ### The editor
 
