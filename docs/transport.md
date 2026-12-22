@@ -40,7 +40,7 @@ child's place.
 | 4 | Bus 4 has 48 seats and 48 children on its route to school. The 49th is refused, and Bus 4 cannot be set to 40 seats while 48 ride. If one of the 48 leaves the bus on 15 January, the 49th can start on the 16th. | Part 1 |
 | 5 | Aarav's last day at the school is 20 February, so his place ends that day, and one that was to begin later goes. Ramesh's (driver) last day ends his place on Bus 4 the same way. | Part 1 |
 | 6 | Aarav's place is read by his family, Mr Khan, the admin, the principal, his Class teacher Mrs Sharma (teacher; Class teacher of 6-B), and Kavita (marshal of Bus 4) if she signs in, on the days he rides her bus. The Class teacher of 4-A, another family, a marshal of another bus and another school do not read it. | Part 1 |
-| 7 | Aarav's mother sees his bus, his stop and the two times in her app, and nobody else's child, stop or phone number. | Part 1 reads it; her app shows it later |
+| 7 | Aarav's mother sees his bus, his stop and the two times in her app, and nobody else's child, stop or phone number. | Parts 1 and 3 |
 | 8 | On a morning when Bus 4 is late, Mr Khan sends one notice, and it reaches the families whose children ride Bus 4 that day and nobody on Bus 7. | Not yet |
 | 9 | Putting Aarav on a bus, moving him or taking him off changes nothing in his fees. | Part 1 |
 | 10 | A school that does not use Transport in Rahat sees it nowhere. | Part 1 |
@@ -191,10 +191,24 @@ only, and a kind that reaches only its own children cannot hold it.
   each with the bus they are on. The admin's account is left out, because it is
   nobody's driver (the owner, 3 October 2026).
 
+## Part 3: the bus on the child's own pages
+
+| Page | Who | What it says |
+|---|---|---|
+| The family's page of the child (`/parent/children/[studentId]`, from `GET /api/parent/children/[studentId]/bus`) | Aarav's (6-B) family | "School bus": Bus 4, Sector 21 market at 7:05 am to school, and 2:35 pm to home, and each change to come with its days. |
+| The staff's child page (`/students/[studentId]`) | Mr Khan (Transport in-charge), the admin, the principal and Mrs Sharma (teacher; Class teacher of 6-B) | The same words, under "In an emergency". |
+
+- **One read and one drawing.** `readChildBus()` asks `transport_on()` and then
+  `child_bus()`, and `ChildRides` draws the answer there and on the Transport
+  page of the child, so the school and the family never read two versions.
+- **Nothing is said when there is nothing to show:** at a school that does not
+  use transport, to a person who may not read this child's bus, and for a child
+  who rides none today or on a day to come. A read that fails says so.
+
 ## Not built yet
 
-Transport in the side menu; the bus in the family's app and on the child's
-page; the late-bus notice to one bus's families; a family asking for a stop.
+Transport in the side menu; the news of a change in "For your information"; the
+late-bus notice to one bus's families; a family asking for a stop.
 Until those pages come, the list shown before a member of staff's last day is
 saved does not say that a bus is left without its driver or marshal. After
 those: Driver and Marshal as user types with a page of their own, the boarding

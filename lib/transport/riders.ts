@@ -13,6 +13,7 @@
  */
 
 import { addDays } from "@/lib/calendar/days";
+import { shortTime } from "@/lib/timetable/times";
 import { TRIPS, type StopForTrips, type Trip } from "./form";
 import { ahead, firstOf, onDay, type Ahead, type Route, type Span, type Stop } from "./view";
 
@@ -114,6 +115,29 @@ export function seatsLeft(bus: Ahead<string>, seats: ReadonlyMap<string, number>
 
 /** A child's ride as child_bus() answers it, the same the family reads: the bus, the stop and the time. */
 export type ChildRide = { bus: string; stop: string; at: string };
+
+/** A child's rides on each journey, today and as planned. */
+export type ChildRides = Record<Trip, Ahead<ChildRide>>;
+
+/** What child_bus() answers, put in order for each journey, with the days on no bus said. */
+export function childRides(
+  rows: readonly { trip: string; bus: string; stop: string; at: string; valid_from: string; valid_to: string | null }[],
+  today: string,
+): ChildRides {
+  const on = (trip: Trip) =>
+    ahead(
+      rows
+        .filter((r) => r.trip === trip)
+        .map((r) => ({ from: r.valid_from, to: r.valid_to, value: { bus: r.bus, stop: r.stop, at: shortTime(r.at) } })),
+      today,
+    );
+  return { to_school: on("to_school"), to_home: on("to_home") };
+}
+
+/** Whether the child rides a bus today or on a day to come, on either journey. */
+export function ridesABus(rides: ChildRides): boolean {
+  return TRIPS.some((trip) => firstOf(rides[trip]) !== null);
+}
 
 /** A child's ride on one day: the stop, when the bus is there, the route and the bus that runs it that day. */
 export type Ride = { stop: string; at: string | null; routeId: string; route: string; busId: string | null };

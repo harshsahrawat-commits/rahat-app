@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { placeChild, takeChildOff } from "@/app/actions/transport";
 import { SaveForm } from "@/components/app/SaveForm";
+import ChildRides from "@/components/transport/ChildRides";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
-import { clockInWords } from "@/lib/timetable/times";
 import { BOTH_WAYS, TRIPS } from "@/lib/transport/form";
 import { readChildren, readChildRides, readRoutesWithStops, transportForPage } from "@/lib/transport/reads";
-import type { ChildRide } from "@/lib/transport/riders";
+import { ridesABus } from "@/lib/transport/riders";
 import { TRANSPORT_WORDS as words } from "@/lib/transport/words";
 import { type Asked, BOX, BUTTON, DaysBoxes, HINT, LABEL, Notice, PRIMARY, StopChoices, SUMMARY } from "../../parts";
 
@@ -38,9 +38,8 @@ export default async function TransportChildPage({
   const child = (await readChildren(actor, [studentId], today)).get(studentId);
   if (!child) notFound();
   const [rides, routes] = await Promise.all([readChildRides(actor, studentId, today), readRoutesWithStops(actor, today)]);
-  const said = (ride: ChildRide | null) => (ride ? words.childRide(ride.bus, ride.stop, clockInWords(ride.at)) : words.noStopNow);
   const planned = TRIPS.some((trip) => rides[trip].next.length > 0);
-  const rider = TRIPS.some((trip) => [rides[trip].now, ...rides[trip].next].some((s) => s.value !== null));
+  const rider = ridesABus(rides);
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
@@ -53,19 +52,9 @@ export default async function TransportChildPage({
       {child.section ? <p className="mt-2 text-[18px] text-muted">{child.section}</p> : null}
       <Notice asked={asked} />
 
-      <dl className="mt-8 grid gap-6 md:grid-cols-2">
-        {TRIPS.map((trip) => (
-          <div key={trip} className="min-w-0 rounded-xl border border-border bg-surface p-5">
-            <dt className="text-[15px] text-muted">{words.way[trip]}</dt>
-            <dd className={`mt-1 break-words text-[22px] font-semibold ${rides[trip].now.value ? "text-text" : "text-muted"}`}>{said(rides[trip].now.value)}</dd>
-            {rides[trip].next.map((span) => (
-              <dd key={span.from} className="mt-1 text-[16px] text-text">
-                {words.planned(said(span.value), span.from, span.to)}
-              </dd>
-            ))}
-          </div>
-        ))}
-      </dl>
+      <div className="mt-8">
+        <ChildRides rides={rides} />
+      </div>
       {planned ? <p className={`mt-3 ${HINT}`}>{words.takeBackChild}</p> : null}
 
       <h2 className="mt-10 font-heading text-[26px] font-semibold text-text">{words.placeTitle}</h2>

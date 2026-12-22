@@ -105,6 +105,9 @@ export const TRANSPORT_WORDS = {
   moveIntro: "Tick children above, then choose their new stop and the days. A child who goes to another route leaves this one the same day. A journey a child doesn't ride on this route stays as it is.",
   tick: (child: string) => `Move ${child}`,
 
+  // On the child's own pages: the family's, and the staff's.
+  childBus: "School bus",
+
   // The printed list for the bus.
   busList: "Bus list",
   busListIntro: "Print it and keep it on the bus. It holds children's blood groups and family phones, so give it only to the driver and the marshal, and tear up the old one.",

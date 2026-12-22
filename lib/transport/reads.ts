@@ -23,8 +23,8 @@ import { readData } from "@/lib/supabase/read-guard";
 import { shortTime } from "@/lib/timetable/times";
 import { CHANGES_A_PAGE, changesInWords, idsNamed, type ChangeNames, type ChangeStep } from "./changes";
 import { isCrewJob, isTrip, type Trip } from "./form";
-import type { ChildRide, Place, RouteWithStops } from "./riders";
-import { ahead, byBusName, staffToChoose, stopsInOrder, type Ahead, type BusStaff, type CrewTurn, type Route, type Span, type Stop } from "./view";
+import { childRides, type ChildRides, type Place, type RouteWithStops } from "./riders";
+import { ahead, byBusName, staffToChoose, stopsInOrder, type BusStaff, type CrewTurn, type Route, type Stop } from "./view";
 
 type Reader = Pick<StaffActor, "supabase" | "schoolId">;
 
@@ -178,16 +178,8 @@ export async function readPlacesOnRoute(actor: Reader, routeId: string, from: st
 }
 
 /** A child's bus, stop and time on each journey, today and as planned, as the family reads them (child_bus()). */
-export async function readChildRides(actor: Reader, studentId: string, today: string): Promise<Record<Trip, Ahead<ChildRide>>> {
-  const rows = readData(await actor.supabase.rpc("child_bus", { p_school: actor.schoolId, p_student: studentId })) ?? [];
-  const on = (trip: Trip) =>
-    ahead(
-      rows
-        .filter((r) => r.trip === trip)
-        .map((r): Span<ChildRide> => ({ from: r.valid_from, to: r.valid_to, value: { bus: r.bus, stop: r.stop, at: shortTime(r.at) } })),
-      today,
-    );
-  return { to_school: on("to_school"), to_home: on("to_home") };
+export async function readChildRides(actor: Reader, studentId: string, today: string): Promise<ChildRides> {
+  return childRides(readData(await actor.supabase.rpc("child_bus", { p_school: actor.schoolId, p_student: studentId })) ?? [], today);
 }
 
 /** The ids one address can carry (#442), and the answers put together. */
