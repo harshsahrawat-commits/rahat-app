@@ -51800,6 +51800,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           `select id, number from fees_cancel_payment($1, 'returned', ${TODAY}, 'Returned by the bank: funds insufficient', $2)`, [pay.payment_id, sha("cancel-code-1")]));
         expect(back.number).toBe(`NGPS/FC/${await sessionName()}/0001`);
         expect((await paidIn("2026-12-01")).map((l) => l.paid)).toEqual(["0", "0"]);
+        // The school's view drops the returned cheque too: November is owed in full again.
+        expect(one(await client.query<{ due: string; paid: string }>("select due::text, paid::text from fee_school_months($1, $2) where student_id = $3 and month = '2026-11-01'", [S1, session1, s.stuPriA]))).toEqual({ due: "7000.00", paid: "0" });
         await asServer();
         await printed(back.id);
         expect(one(await client.query<{ status: string; replaced_by: string }>("select status, replaced_by from verify_document('receipt-code-1')"))).toEqual({ status: "replaced", replaced_by: back.number });
@@ -51850,6 +51852,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "upi", " ", null, JSON.stringify([dec(p.tuition, 5000)]), sha("f")])).toBe("fees_pay_way");
         expect(await hintFrom(RECORD, [S1, s.stuPriA, session1, "barter", null, null, JSON.stringify([dec(p.tuition, 5000)]), sha("g")])).toBe("fees_pay_way");
         expect(await hintFrom(`select * from fees_record_payment($1, $2, $3, ${TODAY} + 1, 'cash', null, null, $4::jsonb, $5)`, [S1, s.stuPriA, session1, JSON.stringify([dec(p.tuition, 5000)]), sha("h")])).toBe("fees_pay_day");
+        // Nor more than a year ago: 366 days back is refused.
+        expect(await hintFrom(`select * from fees_record_payment($1, $2, $3, ${TODAY} - 366, 'cash', null, null, $4::jsonb, $5)`, [S1, s.stuPriA, session1, JSON.stringify([dec(p.tuition, 5000)]), sha("h2")])).toBe("fees_pay_day");
         // Paid in two parts: ₹3,000 by card, then the ₹2,000 left by UPI, and not a rupee more.
         const part = await record([dec(p.tuition, 3000)], { way: "card", reference: null, payer: null });
         await record([dec(p.tuition, 2000)], { way: "upi", reference: "UTR 412345678901" });
@@ -51861,6 +51865,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const cash = await record([dec(p.transport, 2000)], { way: "cash", reference: null });
         expect(await hintFrom(`select * from fees_cancel_payment($1, 'returned', ${TODAY}, null, $2)`, [cash.payment_id, sha("k")])).toBe("fees_pay_way");
         expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY} + 1, 'Typed for the wrong child', $2)`, [cash.payment_id, sha("l")])).toBe("fees_pay_day");
+        // Nor before the day it was received (today).
+        expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY} - 1, 'Typed for the wrong child', $2)`, [cash.payment_id, sha("l2")])).toBe("fees_pay_day");
         expect(await hintFrom(`select * from fees_cancel_payment($1, 'cancelled', ${TODAY}, 'Typed for the wrong child', $2)`, [cash.payment_id, sha("m")])).toBe("no error");
         // A head something was paid against stays in the plan, and so does the plan.
         expect(await hintFrom("delete from fee_heads where id = $1", [p.tuition])).toBe("fees_head_paid");
