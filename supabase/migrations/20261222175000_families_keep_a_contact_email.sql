@@ -42,9 +42,12 @@
 --      server only: the first keeps a code for the parent signed in with a
 --      confirmed link to a child still at the school; the second checks the
 --      code typed and, when it is right, makes the address the contact email
---      and records the change on every child linked to that parent.
+--      and records the change on every child linked to that parent, naming
+--      the parent picked under "Who is this?" (family_who()), as every
+--      other change by the family does: most families share one sign-in.
 --   §4 family_clear_contact_email(): the family takes its contact email
---      away, with no code, so Rahat writes to the sign-in email again.
+--      away, with no code, so Rahat writes to the sign-in email again; it
+--      names who did it the same way.
 --   §5 family_contact_email(): for Rahat's server, the address to email a
 --      parent at a school: their contact email, or none (the caller then
 --      uses the sign-in email).
@@ -185,6 +188,25 @@ revoke execute on function public.family_own_row(uuid, uuid) from public, anon, 
 comment on function public.family_own_row(uuid, uuid) is
   'The row holding a person''s sign-in for a child they may change today (confirmed link, child not archived and still at the school), else nothing. For the contact email functions only; 20261222175000.';
 
+-- Who of the family is making the change, as they picked under "Who is
+-- this?": one of the child's parents the sign-in speaks for, by the rule of
+-- family_speaks_for() (20261222110000), which reads auth.uid() and so cannot
+-- serve the server's function. Most families share one sign-in, so the
+-- parent holding it is often not the one at the keys.
+create or replace function public.family_who(p_user uuid, p_student uuid, p_who uuid)
+returns table (full_name text, relation text)
+language sql stable security definer set search_path = '' as $$
+  select g.full_name, sg.relation
+  from public.student_guardians sg
+  join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
+  where sg.student_id = p_student and sg.guardian_id = p_who
+    and sg.denied_at is null
+    and (g.user_id is null or g.user_id = p_user);
+$$;
+revoke execute on function public.family_who(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.family_who(uuid, uuid, uuid) is
+  'The name and relation of the parent a family picked under "Who is this?", when the sign-in may speak for them (their own row, or a parent with no sign-in; audit F-004 a), else nothing. For the contact email functions only; 20261222175000.';
+
 -- Rahat's server keeps a fresh code it is about to email to the new address.
 -- Returns the address as it will be kept.
 create or replace function public.family_email_code_make(
@@ -231,19 +253,25 @@ comment on function public.family_email_code_make(uuid, uuid, uuid, text, text) 
 -- Rahat's server checks the code a parent typed against their newest code
 -- for that parent's row. A wrong code spends one of its five tries; the
 -- answer says what happened rather than raising, so the try is kept. A right
--- code makes its address the contact email and records the change on every
--- child linked to that parent.
-create or replace function public.family_email_code_check(p_user uuid, p_student uuid, p_code text)
+-- code makes its address the contact email and records the change, with who
+-- of the family made it, on every child linked to that parent.
+create or replace function public.family_email_code_check(p_user uuid, p_student uuid, p_who uuid, p_code text)
 returns table (outcome text, email text)
 language plpgsql security definer set search_path = '' as $$
 declare
   me record;
+  who record;
   k public.family_email_codes%rowtype;
   v_old text;
 begin
   select * into me from public.family_own_row(p_user, p_student);
   if me.guardian_id is null then
     return query select 'not_family'::text, null::text;
+    return;
+  end if;
+  select * into who from public.family_who(p_user, p_student, p_who);
+  if who.full_name is null then
+    return query select 'who'::text, null::text;
     return;
   end if;
   select * into k from public.family_email_codes c
@@ -281,7 +309,7 @@ begin
         (school_id, student_id, field, guardian_id, old_value, new_value,
          changed_by_guardian_id, changed_by_name, changed_by_relation, changed_by_user)
       select me.school_id, sg.student_id, 'parent_contact_email', me.guardian_id, v_old, k.email,
-             me.guardian_id, me.full_name, me.relation, p_user
+             p_who, who.full_name, who.relation, p_user
       from public.student_guardians sg
       -- Every child linked to the parent and not denied, as the school sees
       -- them on each child (child_family_contacts()); child_detail_changes()
@@ -292,23 +320,29 @@ begin
   end if;
 end;
 $$;
-revoke execute on function public.family_email_code_check(uuid, uuid, text) from public, anon, authenticated;
-grant execute on function public.family_email_code_check(uuid, uuid, text) to service_role;
-comment on function public.family_email_code_check(uuid, uuid, text) is
-  'For Rahat''s server: checks the code a parent typed against their newest contact email code, spending a try when it is wrong (five, ten minutes), and when it is right makes its address the parent''s contact email and records the change on every child linked to that parent (audit F-010, F-011 b). Answers ok, wrong, tries, expired, used, none or not_family. The service role only; 20261222175000.';
+revoke execute on function public.family_email_code_check(uuid, uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.family_email_code_check(uuid, uuid, uuid, text) to service_role;
+comment on function public.family_email_code_check(uuid, uuid, uuid, text) is
+  'For Rahat''s server: checks the code a parent typed against their newest contact email code, spending a try when it is wrong (five, ten minutes), and when it is right makes its address the parent''s contact email and records the change on every child linked to that parent (audit F-010, F-011 b). p_who is the parent picked under "Who is this?". Answers ok, wrong, tries, expired, used, none, who (not one the sign-in speaks for) or not_family. The service role only; 20261222175000.';
 
 -- ─── §4 taking it away ───────────────────────────────────────────────────────
-create or replace function public.family_clear_contact_email(p_student uuid)
+create or replace function public.family_clear_contact_email(p_student uuid, p_who uuid)
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   me record;
+  who record;
   v_old text;
 begin
   select * into me from public.family_own_row((select auth.uid()), p_student);
   if me.guardian_id is null then
     raise exception 'only the child''s family changes its contact email, while he is at the school'
       using errcode = 'insufficient_privilege';
+  end if;
+  select * into who from public.family_who((select auth.uid()), p_student, p_who);
+  if who.full_name is null then
+    raise exception 'say which of the child''s parents is making the change'
+      using errcode = 'invalid_parameter_value', hint = 'who';
   end if;
   select g.contact_email into v_old from public.guardians g where g.id = me.guardian_id;
   if v_old is null then
@@ -320,15 +354,15 @@ begin
     (school_id, student_id, field, guardian_id, old_value, new_value,
      changed_by_guardian_id, changed_by_name, changed_by_relation, changed_by_user)
   select me.school_id, sg.student_id, 'parent_contact_email', me.guardian_id, v_old, null,
-         me.guardian_id, me.full_name, me.relation, (select auth.uid())
+         p_who, who.full_name, who.relation, (select auth.uid())
   from public.student_guardians sg
   where sg.guardian_id = me.guardian_id and sg.school_id = me.school_id and sg.denied_at is null;
 end;
 $$;
-revoke execute on function public.family_clear_contact_email(uuid) from public, anon, service_role;
-grant execute on function public.family_clear_contact_email(uuid) to authenticated;
-comment on function public.family_clear_contact_email(uuid) is
-  'The parent signed in takes their contact email away, so Rahat writes to the email they sign in with again; recorded on every child linked to them. Only a confirmed parent of a child still at the school; 20261222175000.';
+revoke execute on function public.family_clear_contact_email(uuid, uuid) from public, anon, service_role;
+grant execute on function public.family_clear_contact_email(uuid, uuid) to authenticated;
+comment on function public.family_clear_contact_email(uuid, uuid) is
+  'The parent signed in takes their contact email away, so Rahat writes to the email they sign in with again; recorded on every child linked to them with who of the family did it (the parent picked under "Who is this?"). Only a confirmed parent of a child still at the school; 20261222175000.';
 
 -- ─── §5 where Rahat writes to a parent ───────────────────────────────────────
 create or replace function public.family_contact_email(p_user uuid, p_school uuid)

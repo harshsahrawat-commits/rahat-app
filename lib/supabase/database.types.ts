@@ -14521,7 +14521,7 @@ export type Database = {
         }[]
       }
       family_clear_contact_email: {
-        Args: { p_student: string }
+        Args: { p_student: string; p_who: string }
         Returns: undefined
       }
       family_contact_email: {
@@ -14529,7 +14529,7 @@ export type Database = {
         Returns: string
       }
       family_email_code_check: {
-        Args: { p_code: string; p_student: string; p_user: string }
+        Args: { p_code: string; p_student: string; p_user: string; p_who: string }
         Returns: {
           email: string | null
           outcome: string
@@ -14564,6 +14564,13 @@ export type Database = {
           p_who: string
         }
         Returns: undefined
+      }
+      family_who: {
+        Args: { p_student: string; p_user: string; p_who: string }
+        Returns: {
+          full_name: string
+          relation: string | null
+        }[]
       }
       leave_corrections_after_pay: {
         Args: { p_school: string; p_since: string }

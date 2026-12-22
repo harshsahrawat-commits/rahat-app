@@ -1,7 +1,7 @@
 -- Reverse of 20261222175000_families_keep_a_contact_email.sql: puts
 -- child_family_contacts() back as 20261222110000 left it, drops
 -- family_contact_email(), family_clear_contact_email(), the two code
--- functions, family_own_row() and the table family_email_codes, deletes the
+-- functions, family_own_row(), family_who() and the table family_email_codes, deletes the
 -- contact email lines from the history, puts its check and comment back as
 -- 20261222130000 left them, lets staff write every column of a new parent's
 -- record again (20260629140000), and drops the trigger and the two columns. Every contact email a
@@ -48,9 +48,10 @@ comment on function public.child_family_contacts(uuid) is
   'The parents and guardians recorded for one child (name, relation, phone, email, main contact, PAN, blood group, whether they hold the family''s sign-in), to the admin of the child''s school, to staff the access rule reaches with pupils.family, and to the child''s confirmed parent, who never sees a parent with a sign-in of their own who has not confirmed the child; links the parent denied are left out. #64; 20261222110000.';
 
 drop function public.family_contact_email(uuid, uuid);
-drop function public.family_clear_contact_email(uuid);
-drop function public.family_email_code_check(uuid, uuid, text);
+drop function public.family_clear_contact_email(uuid, uuid);
+drop function public.family_email_code_check(uuid, uuid, uuid, text);
 drop function public.family_email_code_make(uuid, uuid, uuid, text, text);
+drop function public.family_who(uuid, uuid, uuid);
 drop function public.family_own_row(uuid, uuid);
 drop table public.family_email_codes;
 drop trigger guardians_contact_email_goes on public.guardians;
