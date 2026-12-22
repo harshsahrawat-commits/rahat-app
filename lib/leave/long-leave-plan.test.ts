@@ -260,6 +260,8 @@ describe("the plan for the classes left counts the ones already handed over towa
   type Handed = ReturnType<typeof gave>[];
   const inputs = (handed: Handed, lessons = [given("g-3a", "p1"), given("g-3b", "p2"), lesson("sharma", "g-4a", 1, "p3")]) =>
     planInputs({
+      // The lessons Apply recorded, read by their ids: one may have ended before the plan's first day.
+      recorded: handed.flatMap((h) => h.lessonIds.map((id) => ({ id, weekday: 1, periodId: id.split("-").at(-1)! }))),
       staffId: "sharma",
       startsOn: "2027-01-05",
       endsOn: "2027-03-31",
@@ -297,6 +299,19 @@ describe("the plan for the classes left counts the ones already handed over towa
   it("still counts a handed-over lesson after its room changes", () => {
     const moved = { ...given("g-3b", "p2"), id: "rao-3b-new-room", validFrom: "2027-02-01" };
     expect(suggested([gave("g-3a", "p1"), gave("g-3b", "p2")], [given("g-3a", "p1"), moved, lesson("sharma", "g-4a", 1, "p3")])).toBeNull();
+  });
+
+  it("does not count one extra 3-B lesson on an exam day, in another period, as an extra of every week", () => {
+    const examDay = { ...lesson("rao", "g-3b", 1, "p4", "2027-02-01"), validTo: "2027-02-01" };
+    expect(suggested([gave("g-3b", "p2")], [given("g-3b", "p2"), examDay, lesson("sharma", "g-4a", 1, "p3")])).toBe("rao");
+  });
+
+  it.each([
+    ["began before the leave and ends inside it", "2026-04-01", "2027-02-26"],
+    ["begins inside the leave and runs past it", "2027-02-01", "2027-04-30"],
+  ])("does not count a lesson in the handed period that %s", (_scene, validFrom, validTo) => {
+    const other = { ...given("g-3b", "p2"), id: "rao-3b-other", validFrom, validTo };
+    expect(suggested([gave("g-3a", "p1"), gave("g-3b", "p2")], [given("g-3a", "p1"), other, lesson("sharma", "g-4a", 1, "p3")])).toBe("rao");
   });
 });
 

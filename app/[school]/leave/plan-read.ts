@@ -296,6 +296,14 @@ export async function readLongLeavePlan(
   const herLastDay = staff.find((s) => s.id === leave.staffId)?.leftOn ?? null;
   // Given back before the colleague's first day with it (her leave ended early, leave_plan_end()): never handed over.
   const handed = appliedRows.filter((r) => r.ended_on === null || r.ended_on > r.from_on);
+  // What Apply gave each colleague, for its weekday and period: a lesson since ended is not among the session's.
+  const recorded = (
+    await Promise.all(
+      inPieces(handed.flatMap((r) => (r.kind === "group" ? r.lesson_ids : []))).map(
+        async (ids) => readData(await supabase.from("lessons").select("id, weekday, period_id").eq("school_id", schoolId).in("id", ids)) ?? [],
+      ),
+    )
+  ).flat();
   const inputs = planInputs({
     staffId: leave.staffId,
     startsOn: firstDay,
@@ -310,6 +318,7 @@ export async function readLongLeavePlan(
     coversThisMonth: coversByStaff(monthCovers),
     booked: bookedFor(leave.staffId, arranged.map((c) => ({ lessonId: c.lesson_id, onDate: c.on_date, staffId: c.staff_id })), data.lessons),
     handed: handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [{ staffId: r.staff_id, groupId: r.teaching_group_id, from: r.from_on, to: r.to_on, lessonIds: r.lesson_ids }] : [])),
+    recorded: recorded.map((l) => ({ id: l.id, weekday: l.weekday, periodId: l.period_id })),
   });
   // What is handed over is no longer planned: once her leave has begun, a group handed over from tomorrow still runs today.
   const handedGroups = new Set(handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [r.teaching_group_id] : [])));

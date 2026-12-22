@@ -291,6 +291,14 @@ describe("the plan for one long leave", () => {
     expect(await asked("2027-01-12")).toEqual(["2027-01-13", "2027-03-31"]);
   });
 
+  it("leaves out a substitution that was called off, so it books nobody", async () => {
+    const a = actor(TIMETABLE);
+    await readLongLeavePlan(a, SHARMA, TODAY, []);
+    const calls = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("substitutions");
+    // Both reads of the table ask for it: the month's count and the plan's own.
+    expect(calls.filter((c) => c.method === "is" && c.args[0] === "cancelled_at" && c.args[1] === null)).toHaveLength(2);
+  });
+
   it("gives her class to someone free in its periods who teaches its Section, stands them in as Class teacher, and leaves nothing over", async () => {
     const a = actor(TIMETABLE);
     expect(await readLongLeavePlan(a, SHARMA, TODAY, [])).toEqual({
@@ -374,6 +382,27 @@ describe("the plan for one long leave", () => {
       [],
     );
     expect(got).toMatchObject({ kind: "plan", plan: { groups: [{ groupId: "g3a", takenBy: null }], periodsLeft: 1 } });
+  });
+
+  it("still counts what Apply handed Mrs Rao after a room change, reading the recorded lesson that has ended by its id", async () => {
+    const hers = (id: string, group: string, period: string, validFrom: string, validTo: string) => ({ ...lesson(id, "rao", group, 1, period), valid_from: validFrom, valid_to: validTo });
+    const change = { kind: "group", section_id: null, staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00", ended_on: null };
+    const running = [lesson("l1", "sharma", "g3a", 1, "p1"), hers("y1", "g3b", "p2", "2027-02-01", "2027-03-31"), hers("x2", "g3c", "p3", "2026-12-01", "2027-03-31")];
+    // x1, the lesson Apply gave her, ended on 31 January: the session's lessons from today in February no longer hold it.
+    const recorded = [hers("x1", "g3b", "p2", "2026-12-01", "2027-01-31"), running[2]!];
+    const a = actor({
+      ...TIMETABLE,
+      "lessons.select": (chain) => once(arg(chain, "in", "id") ? recorded : running)(chain),
+      "teaching_groups.select": once(["g3a", "g3b", "g3c"].map((id) => ({ id, kind: "whole_section", name: null, subject_id: "english", closed_on: null }))),
+      "teaching_group_sections.select": once(["g3a", "g3b", "g3c"].map((id) => ({ teaching_group_id: id, section_id: "s3a" }))),
+      "leave_plan_changes.select": once([
+        { ...change, id: "c1", teaching_group_id: "g3b", lesson_ids: ["x1"] },
+        { ...change, id: "c2", teaching_group_id: "g3c", lesson_ids: ["x2"] },
+      ]),
+    });
+    expect(await readLongLeavePlan(a, SHARMA, "2027-02-10", [])).toMatchObject({ kind: "plan", plan: { groups: [{ groupId: "g3a", takenBy: null }] } });
+    const calls = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("lessons");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "in", args: ["id", ["x1", "x2"]] }));
   });
 
   it("shows a class given back early until the day before it is hers again, and never one given back before it began", async () => {

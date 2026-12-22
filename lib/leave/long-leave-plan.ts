@@ -251,6 +251,8 @@ export type PlanTimetable = {
   booked?: readonly (PlanSlot & { staffId: string })[];
   /** What Apply has already handed to a colleague: the group, the days, and the lessons it gave them. */
   handed?: readonly { staffId: string; groupId: string; from: string; to: string; lessonIds: readonly string[] }[];
+  /** The lessons Apply recorded, for their weekday and period: one may have ended before the plan's first day, and so not be in `lessons`. */
+  recorded?: readonly Pick<DayLesson, "id" | "weekday" | "periodId">[];
 };
 
 /**
@@ -282,6 +284,8 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
   const bookedOf = new Map<string, string[]>();
   for (const b of t.booked ?? []) bookedOf.set(b.staffId, [...(bookedOf.get(b.staffId) ?? []), slotKey(b)]);
 
+  const recordedOf = new Map([...(t.recorded ?? []), ...t.lessons].map((l) => [l.id, slotKey(l)] as const));
+
   const colleagues: PlanColleague[] = t.staff
     .filter((s) => s.id !== t.staffId && !s.isAdmin && (s.leftOn === null || s.leftOn >= t.endsOn) && !t.away.has(s.id))
     .map((s) => {
@@ -301,14 +305,16 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
         classTeacherOf: new Set(t.classTeachers.filter((c) => c.staffId === s.id).map((c) => c.sectionId)),
         coversThisMonth: t.coversThisMonth.get(s.id) ?? 0,
         // The lessons Apply gave them, or what the admin made of one since (a new room ends it and begins another
-        // inside the same days). Their own lesson of the group runs past those days, and was never extra.
+        // in the same period inside the same days), as leave_plan_end() and the timetable upload read it. Their own
+        // lesson of the group, or an extra one in another period, was never handed over.
         handed: slotsOf(
           theirs.filter((l) =>
             t.handed?.some(
               (h) =>
                 h.staffId === s.id &&
                 h.groupId === l.groupId &&
-                (h.lessonIds.includes(l.id) || (l.validFrom >= h.from && l.validTo !== null && l.validTo <= h.to)),
+                (h.lessonIds.includes(l.id) ||
+                  (l.validFrom >= h.from && l.validTo !== null && l.validTo <= h.to && h.lessonIds.some((id) => recordedOf.get(id) === slotKey(l)))),
             ),
           ),
         ),
