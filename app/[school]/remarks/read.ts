@@ -24,6 +24,7 @@ import type { NoteView } from "@/components/memory/note-views";
 import { sectionLabel } from "@/lib/school/labels";
 import { codesForChild, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
+import { forChildren } from "@/lib/documents/section-cards";
 import { describeGroups, type MarkGroup } from "../marks/read";
 import { siblingFromRow, type Sibling } from "./copy";
 import { readMyClassSections, type ClassSection } from "../your-class/read";
@@ -107,19 +108,24 @@ export async function readGroupRoster(actor: StaffActor, group: MarkGroup): Prom
     ) ?? [];
   const ids = [...new Set(members.map((m) => m.student_id))];
   if (ids.length === 0) return [];
-  const [rows, mineRes] = await Promise.all([
+  // A page at a time: with several remarks per subject (audit F-267) they can pass the 1,000 rows one request answers.
+  const [rows, mineRows] = await Promise.all([
     readPlaces(actor, ids),
-    supabase
-      .from("remarks")
-      .select("id, student_id")
-      .eq("school_id", schoolId)
-      .eq("writer_staff_id", actor.staffId)
-      .eq("subject_id", group.subjectId)
-      .is("shared_at", null)
-      .in("student_id", ids),
+    forChildren(ids, (piece, from, to) =>
+      supabase
+        .from("remarks")
+        .select("id, student_id")
+        .eq("school_id", schoolId)
+        .eq("writer_staff_id", actor.staffId)
+        .eq("subject_id", group.subjectId)
+        .is("shared_at", null)
+        .in("student_id", piece)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   const mine = new Map<string, number>();
-  for (const r of readData(mineRes) ?? []) mine.set(r.student_id, (mine.get(r.student_id) ?? 0) + 1);
+  for (const r of mineRows) mine.set(r.student_id, (mine.get(r.student_id) ?? 0) + 1);
   return rows.map((r) => ({ ...r, mine: mine.get(r.studentId) ?? 0 }));
 }
 
@@ -156,14 +162,19 @@ export async function readSectionRoster(actor: StaffActor, sectionId: string): P
     ) ?? [];
   const ids = [...new Set(placed.map((p) => p.student_id))];
   if (ids.length === 0) return { rows: [], open: 0, openChildren: 0 };
-  const [rows, remarksRes, takingRes, subjectsRes] = await Promise.all([
+  const [rows, remarks, takingRes, subjectsRes] = await Promise.all([
     readPlaces(actor, ids),
-    supabase
-      .from("remarks")
-      .select("id, student_id, writer_staff_id, writer_name, subject_id")
-      .eq("school_id", schoolId)
-      .is("shared_at", null)
-      .in("student_id", ids),
+    // Every open remark of the Section, a page at a time: what Share shares, which several remarks per subject (audit F-267) can take past 1,000 rows.
+    forChildren(ids, (piece, from, to) =>
+      supabase
+        .from("remarks")
+        .select("id, student_id, writer_staff_id, writer_name, subject_id")
+        .eq("school_id", schoolId)
+        .is("shared_at", null)
+        .in("student_id", piece)
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("subject_enrollments")
       .select("student_id, subject_id")
@@ -174,7 +185,6 @@ export async function readSectionRoster(actor: StaffActor, sectionId: string): P
       .or(`valid_to.is.null,valid_to.gte.${today}`),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
   ]);
-  const remarks = readData(remarksRes) ?? [];
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
   const taking = new Map<string, Set<string>>();
   for (const t of readData(takingRes) ?? []) {
@@ -208,15 +218,16 @@ export async function readSectionRoster(actor: StaffActor, sectionId: string): P
 /** For Your Class: how many children have a remark of the Class teacher's own, and how many remarks others have written. */
 export async function readSectionRemarkCounts(actor: StaffActor, studentIds: readonly string[]): Promise<{ mine: number; others: number }> {
   if (studentIds.length === 0) return { mine: 0, others: 0 };
-  const remarks =
-    readData(
-      await actor.supabase
-        .from("remarks")
-        .select("student_id, writer_staff_id, subject_id")
-        .eq("school_id", actor.schoolId)
-        .is("shared_at", null)
-        .in("student_id", [...studentIds]),
-    ) ?? [];
+  const remarks = await forChildren(studentIds, (piece, from, to) =>
+    actor.supabase
+      .from("remarks")
+      .select("id, student_id, writer_staff_id, subject_id")
+      .eq("school_id", actor.schoolId)
+      .is("shared_at", null)
+      .in("student_id", piece)
+      .order("id")
+      .range(from, to),
+  );
   const mine = remarks.filter((r) => r.writer_staff_id === actor.staffId && r.subject_id === null);
   return { mine: new Set(mine.map((r) => r.student_id)).size, others: remarks.length - mine.length };
 }
