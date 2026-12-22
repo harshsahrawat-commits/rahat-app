@@ -1,3 +1,6 @@
+// The address the editor saves a Workspace document through (#1633): each step runs the server action of the
+// same name, so its checks are the only ones.
+
 import { describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 

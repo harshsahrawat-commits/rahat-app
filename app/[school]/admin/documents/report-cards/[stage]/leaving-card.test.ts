@@ -118,4 +118,38 @@ describe("leaving a card's page just after typing on it", () => {
     expect(stub.held).toEqual([true, false]);
     act(() => root.unmount());
   });
+
+  it("is not read back before a save queued behind one on its way has landed", async () => {
+    const waiting: (() => void)[] = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push({ url, sent: JSON.parse(String(init.body)) });
+      return new Promise<Response>((done) => waiting.push(() => done(Response.json({ ok: true, layoutId: "l1" }))));
+    });
+    stub.readLayoutDraft.mockClear();
+    vi.useFakeTimers();
+    await open();
+    stub.words = "one";
+    act(() => stub.type());
+    await act(() => vi.advanceTimersByTimeAsync(1200));
+    stub.words = "one two";
+    act(() => stub.type());
+    await act(() => vi.advanceTimersByTimeAsync(1200));
+    expect(sent).toHaveLength(1);
+    act(() => root.unmount());
+    root = createRoot(page);
+    await open();
+    await act(async () => {
+      waiting[0]!();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(sent).toHaveLength(2);
+    expect(stub.readLayoutDraft).not.toHaveBeenCalled();
+    await act(async () => {
+      waiting[1]!();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(stub.readLayoutDraft).toHaveBeenCalled();
+    act(() => root.unmount());
+    vi.useRealTimers();
+  });
 });

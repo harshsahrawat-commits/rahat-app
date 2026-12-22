@@ -14,6 +14,9 @@
  */
 const KEEPALIVE_MAX_BYTES = 48_000;
 
+/** A request with no answer by now is given up, so that leaving and coming back never wait on it for good. Long enough for a 2 MB page on a slow connection. */
+export const ANSWER_WITHIN_MS = 60_000;
+
 /** POSTs to one of Rahat's own addresses and gives its answer. Throws when there is none, so the caller treats it as not saved. */
 export async function sendFromEditor<T extends { ok: boolean }>(url: string, payload: unknown): Promise<T> {
   const body = JSON.stringify(payload);
@@ -21,6 +24,7 @@ export async function sendFromEditor<T extends { ok: boolean }>(url: string, pay
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body,
+    signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
     keepalive: new TextEncoder().encode(body).length <= KEEPALIVE_MAX_BYTES,
   });
   const answer = (await res.json()) as T | null;

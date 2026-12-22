@@ -298,11 +298,13 @@ export default function CardEditor({
     const places = keep.current;
     leftDrafts.set(
       layoutId,
-      (running.current ?? Promise.resolve(true)).then(async () => {
+      (async () => {
+        // A save queued behind the one on its way starts as that one ends, so wait until none is running.
+        while (running.current) await running.current;
         if (!dirty.current) return;
         dirty.current = false;
         await sendDraft(school, layoutId, last, places).catch(() => undefined);
-      }),
+      })(),
     );
   };
   useEffect(() => () => leave.current(), []);
@@ -419,6 +421,9 @@ export default function CardEditor({
   function activate(close: () => void) {
     action.run(
       async () => {
+        // The draft goes into use only with the words left a moment ago in it.
+        if (unread) return { ok: false as const, error: words.lastWords };
+        await leftDrafts.get(shown.layoutId!);
         if (timer.current) clearTimeout(timer.current);
         if (!(await saveNow())) return { ok: false as const, error: saveError ?? words.notSaved };
         return activateIt();
@@ -439,6 +444,9 @@ export default function CardEditor({
     const stage = target.stage;
     action.run(
       async () => {
+        if (unread) return { ok: false as const, error: words.lastWords };
+        // So that words left a moment ago cannot arrive after Rahat's card and replace it.
+        await leftDrafts.get(shown.layoutId!);
         if (timer.current) clearTimeout(timer.current);
         dirty.current = false;
         if (running.current) await running.current;

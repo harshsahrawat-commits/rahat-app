@@ -177,6 +177,9 @@ export class DocumentSaver {
 
   private async leaveOnce(): Promise<void> {
     if (this.closed) return;
+    // No more renewals from a page being left.
+    if (this.renewer) clearInterval(this.renewer);
+    this.renewer = null;
     // A save already on its way goes first: letting go must not overtake it, and if it fails its words are sent again.
     await this.line;
     if (this.dirty && !this.stopped) await this.saveNow();
