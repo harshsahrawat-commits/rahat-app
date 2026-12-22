@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-22 at 4c28c1f
+verified: 2026-12-22 at 3b79cd9
 ---
 # Departments
 
@@ -571,6 +571,14 @@ fee receipts but should not see salaries" (answer (a)).
 - **Taken away still wins.** An ability the admin took away for the whole
   school on the Staff page is read first, as before, so a member whose
   "Look after salaries" was taken away there does not get it from Finance.
+- **The Rahat bar knows it too (#967).** Asked to "take away Tarun's
+  salaries" while Tarun's place in Finance gives them, the bar proposes the
+  take-away card rather than saying his kind of account doesn't give that.
+  It counts a place on the day the take-away starts, by the same reading as
+  `department_gives()` (`placeGives()` in `lib/school/departments.ts`, which
+  a database test compares with it). Its read of a person says "Looks after
+  salaries through Finance", by the school's name for the department, or
+  that the Staff page took it away. The Staff page does not say it yet.
 - **Anyone in it, the admin and the principal included.** A place counts
   whoever holds it: a principal in Finance sees names and amounts, and an
   admin who puts themselves in Finance looks after salaries like anyone in
