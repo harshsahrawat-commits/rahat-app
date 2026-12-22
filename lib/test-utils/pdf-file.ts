@@ -12,7 +12,9 @@ export type OnPage =
   /** Words in a font whose letters are these, whatever is drawn: how a Hindi PDF keeps them. */
   | { letters: string; x: number; y: number; size?: number }
   | { line: [number, number, number, number] }
-  | { box: [number, number, number, number] }
+  | { box: [number, number, number, number]; white?: boolean }
+  /** Words printed upright, reading up the page from here. */
+  | { upright: string; x: number; y: number; size?: number }
   | { dot: [number, number, number] }
   | { picture: Uint8Array; pixels: [number, number]; x: number; y: number; w: number; h: number }
   | { link: string; x: number; y: number; w: number; h: number }
@@ -67,7 +69,8 @@ export function pdfFile(pages: OnPage[][], options: { script?: string; password?
       if ("text" in o) return `BT /${o.bold ? "B" : "R"} ${o.size ?? 11} Tf ${o.hidden ? 3 : 0} Tr ${o.x} ${HEIGHT - o.y} Td (${escaped(o.text)}) Tj ET`;
       if ("letters" in o) return `BT /L ${o.size ?? 11} Tf 0 Tr ${o.x} ${HEIGHT - o.y} Td <${[...o.letters].map((c) => codeOf(c).toString(16)).join("")}> Tj ET`;
       if ("line" in o) return `${o.line[0]} ${HEIGHT - o.line[1]} m ${o.line[2]} ${HEIGHT - o.line[3]} l S`;
-      if ("box" in o) return `${o.box[0]} ${HEIGHT - o.box[1] - o.box[3]} ${o.box[2]} ${o.box[3]} re S`;
+      if ("box" in o) return `${o.box[0]} ${HEIGHT - o.box[1] - o.box[3]} ${o.box[2]} ${o.box[3]} re ${o.white ? "B" : "S"}`;
+      if ("upright" in o) return `BT /R ${o.size ?? 11} Tf 0 Tr 0 1 -1 0 ${o.x} ${HEIGHT - o.y} Tm (${escaped(o.upright)}) Tj ET`;
       if ("dot" in o) {
         const [x, y, r] = [o.dot[0], HEIGHT - o.dot[1], o.dot[2]];
         return `${x - r} ${y} m ${x - r} ${y + r} ${x + r} ${y + r} ${x + r} ${y} c ${x + r} ${y - r} ${x - r} ${y - r} ${x - r} ${y} c f`;

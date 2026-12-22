@@ -23504,9 +23504,9 @@
     },
     {
      "label": "Make document (on a PDF)",
-     "does": "The person who uploaded a PDF makes a Rahat document from it: their own browser reads the PDF page by page ('Reading page 3 of 40…', with Stop), then the document is saved with the PDF kept beside it and opens",
+     "does": "The person who uploaded a PDF makes a Rahat document from it: their own browser reads the PDF page by page ('Reading page 3 of 40…', with Stop), then the document is saved with the PDF kept beside it and opens, or first names the pages that came as pictures, need checking or stayed in the PDF",
      "calls": "app/actions/documents.makeDocumentFromPdf",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:174"
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:176"
     },
     {
      "label": "Save original",
@@ -23650,7 +23650,7 @@
      "label": "Make document (on a PDF)",
      "to": "/[school]/workspace/[documentId]",
      "when": "On the person's own uploaded PDF, when every page came across as words; otherwise through Open document, under what did not",
-     "at": "app/[school]/workspace/[documentId]/FileView.tsx:180",
+     "at": "app/[school]/workspace/[documentId]/FileView.tsx:182",
      "toNote": "/[school]/workspace/<the new document's id>"
     },
     {

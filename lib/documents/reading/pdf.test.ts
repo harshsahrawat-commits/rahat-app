@@ -9,8 +9,9 @@ import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
 import { checkDocumentBody, documentText } from "@/lib/documents/editor/schema";
 import { colour, pdfFile, prose, sportsDayCircular, type OnPage } from "@/lib/test-utils/pdf-file";
+import { testLimit } from "@/lib/test-time";
 import { PDF_PAGES_READ, readPdf, type PdfReading, type PdfTools } from "./pdf";
-import type { Block } from "./pdf-layout";
+import { layoutOf, type Block, type PdfPage } from "./pdf-layout";
 
 // PDF.js draws with a canvas of its own in Node; a page drawn on another version's canvas ends the process.
 const fromPdfjs = createRequire(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
@@ -66,7 +67,7 @@ describe("Mrs Sharma (teacher; Class teacher of 3-A) makes a document from the S
       ["8:15 AM", "March past"],
       ["9:00 AM", "100 metres race"],
     ]);
-    expect(report).toEqual({ scans: [], scrambled: [], scannerWords: [], pagesLeftOut: [], picturesLeftOut: 0 });
+    expect(report).toEqual({ scans: [], scrambled: [], scannerWords: [], partly: [], pagesLeftOut: [], picturesLeftOut: 0 });
   });
 });
 
@@ -189,6 +190,179 @@ describe("a letterhead, a footer and a page number printed on every page", () =>
   });
 });
 
+/** Rows of words at the same places across, each its own piece. */
+const table = (rows: string[][], at: { xs: number[]; y: number; step?: number; size?: number }): OnPage[] =>
+  rows.flatMap((row, r) => row.flatMap((text, c): OnPage[] => (text ? [{ text, x: at.xs[c]!, y: at.y + r * (at.step ?? 20), size: at.size ?? 11 }] : [])));
+/** The borders of a table: every upright and level line. */
+const borders = (xs: number[], ys: number[]): OnPage[] => [
+  ...ys.map((y): OnPage => ({ line: [xs[0]!, y, xs[xs.length - 1]!, y] })),
+  ...xs.map((x): OnPage => ({ line: [x, ys[0]!, x, ys[ys.length - 1]!] })),
+];
+const oneOf = async (page: OnPage[]) => made(pdfFile([page]));
+
+describe("what a school's PDF really holds, found by a cold reading of this change on 22 December 2026", () => {
+  it("keeps the title and the labels of every fee receipt, one for each child", async () => {
+    const receipt = (rows: string[][]) => [{ text: "Fee receipt", x: 60, y: 60, size: 18, bold: true } as OnPage, ...table(rows, { xs: [60, 200, 400], y: 90 })];
+    const { text } = await made(
+      pdfFile([
+        receipt([["Name:", "Aarav Test", "No. 101"], ["Class:", "4-A", "12 June"], ["Amount:", "Rs 500", "Cash"]]),
+        receipt([["Name:", "Diya Nair", "No. 102"], ["Class:", "4-B", "15 June"], ["Amount:", "Rs 700", "UPI"]]),
+      ]),
+    );
+    for (const words of ["Fee receipt", "Name:", "Class:", "Amount:"]) expect(text.split(words)).toHaveLength(3);
+  });
+
+  it("prints a letterhead once, also when a scan stands between two pages of words", async () => {
+    const head: OnPage = { text: "Sunrise Public School", x: 60, y: 50, size: 16, bold: true };
+    const { text, report } = await made(pdfFile([[head, ...letter(200)], [scanned], [head, { text: "Buses leave at 1:30 PM.", x: 60, y: 200 }]]));
+    expect(text.split("Sunrise Public School")).toHaveLength(2);
+    expect(report.scans).toEqual([2]);
+  });
+
+  it("keeps words that run out past a table's edge in the cell they start in", async () => {
+    const { blocks } = await oneOf([...borders([60, 160, 260], [100, 125, 150]), ...table([["Item", "Note"], ["Form", "Bring_the_signed_consent_form_and_two_photographs"]], { xs: [66, 166], y: 118, step: 25 })]);
+    expect(cellsOf(blocks[0]!)).toEqual([["Item", "Note"], ["Form", "Bring_the_signed_consent_form_and_two_photographs"]]);
+  });
+
+  it("reads a maths worksheet as words, not as scrambled Hindi", async () => {
+    const sums = ["Solve x+y=12 and x-y=4", "If a+b=7 find a^2", "If p=q and q=r, find p+r", "Show that a^b=c", "Find m+n when m=n", "Is k=l^m?"];
+    const { text, report } = await oneOf(sums.map((s, i) => ({ text: s, x: 60, y: 100 + i * 40 })));
+    expect(report.scrambled).toEqual([]);
+    for (const s of sums) expect(text).toContain(s);
+  });
+
+  it("keeps the degree sign and arrows of Word's symbol fonts", async () => {
+    const { text, report } = await oneOf([{ letters: "At 30\uF0B0 the water is warm \uF0E0 use it", x: 60, y: 80 }]);
+    expect(text).toBe("At 30° the water is warm → use it");
+    expect(report.partly).toEqual([]);
+  });
+
+  it("names a page with a sign no font names, rather than drop it quietly", async () => {
+    const { report } = await oneOf([...letter(80), { letters: "Hall \uF099 opens at eight", x: 60, y: 120 }]);
+    expect(report.partly).toEqual([1]);
+  });
+
+  it("keeps a heading of two rows once when the table runs over the page, and no row twice", async () => {
+    const part = (rows: string[][]): OnPage[] => [
+      { box: [60, 100, 300, 40 + rows.length * 20] },
+      { line: [160, 120, 360, 120] },
+      ...[140, ...rows.map((_, r) => 160 + r * 20)].map((y): OnPage => ({ line: [60, y, 360, y] })),
+      { line: [160, 100, 160, 140 + rows.length * 20] },
+      { line: [260, 120, 260, 140 + rows.length * 20] },
+      ...table([["Name", "Marks", ""], ["", "Theory", "Oral"], ...rows], { xs: [66, 166, 266], y: 115 }),
+    ];
+    const { blocks } = await made(pdfFile([part([["Aarav", "78", "18"]]), part([["Diya", "84", "19"]])]));
+    expect(cellsOf(blocks[0]!)).toEqual([["Name", "Marks"], ["Theory", "Oral"], ["Aarav", "78", "18"], ["Diya", "84", "19"]]);
+    expect(blocks).toHaveLength(1);
+  });
+
+  it("reads each article of a newsletter to its end, when the two columns do not stand level", async () => {
+    const [one, two] = [
+      "The annual function was held on the school ground and every child of the primary wing took part in it, with songs, two plays and a long dance that the parents asked to see again before they went home.",
+      "The science fair opened on Monday with forty models made by the children of the middle wing, and the judges gave the first prize to a small water filter that is built out of sand, stones and old bottles.",
+    ];
+    const { blocks } = await oneOf([...prose(one, { x: 60, y: 100, width: 225 }), ...prose(two, { x: 310, y: 107, width: 225 })]);
+    expect(blocks.map(wordsOf)).toEqual([one, two]);
+  });
+
+  it("keeps ordinary words as paragraphs beside a large table in smaller print", async () => {
+    const rows = Array.from({ length: 12 }, (_, r) => [`${r + 1} January`, "Mathematics and Science", "9 AM to 12 noon"]);
+    const { blocks } = await oneOf([
+      { text: "Dear Parents, the exam datesheet is given below.", x: 60, y: 80, size: 12 },
+      ...borders([60, 200, 380, 520], Array.from({ length: 13 }, (_, i) => 100 + i * 20)),
+      ...table(rows, { xs: [66, 206, 386], y: 114, size: 10 }),
+      { text: "Children must carry their ID cards on every day of the exams.", x: 60, y: 400, size: 12 },
+    ]);
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "table", "paragraph"]);
+  });
+
+  it("keeps a table's headings that are printed upright", async () => {
+    const { blocks, report } = await oneOf([
+      ...borders([60, 200, 240, 280], [100, 170, 195]),
+      { text: "Name of the child", x: 66, y: 160 },
+      { upright: "English", x: 224, y: 165 },
+      { upright: "Maths", x: 264, y: 165 },
+      ...table([["Aarav Test", "78", "91"]], { xs: [66, 206, 246], y: 188 }),
+    ]);
+    expect(cellsOf(blocks[0]!)).toEqual([["Name of the child", "English", "Maths"], ["Aarav Test", "78", "91"]]);
+    expect(report.partly).toEqual([]);
+  });
+
+  it("names the page when words outside a table are printed upright", async () => {
+    const { report } = await oneOf([...letter(80), { upright: "Office copy", x: 30, y: 400 }]);
+    expect(report.partly).toEqual([1]);
+  });
+
+  it("keeps a table without lines whole when a cell's words turn onto a second line", async () => {
+    const { blocks } = await oneOf(
+      [["Date", "Subject", "Bring", 100], ["4 January", "English", "Pen, pencil and", 124], ["", "", "the reading book", 138], ["5 January", "Maths", "Geometry box", 162]].flatMap(([a, b, c, y]) =>
+        table([[a, b, c] as string[]], { xs: [60, 200, 340], y: y as number }),
+      ),
+    );
+    expect(blocks.map((b) => b.type)).toEqual(["table"]);
+    expect(cellsOf(blocks[0]!)).toEqual([["Date", "Subject", "Bring"], ["4 January", "English", "Pen, pencil and the reading book"], ["5 January", "Maths", "Geometry box"]]);
+  });
+
+  it("asks for a check of words a scanner read, also when the scan fills only half the page", async () => {
+    const { report } = await oneOf([{ ...scanned, h: 400 } as OnPage, { text: "The picnic is on Friday, and every child of Class 3 brings a hat and a bottle.", x: 60, y: 80, hidden: true }]);
+    expect(report.scannerWords).toEqual([1]);
+  });
+
+  it("names the page when words are struck out, and adds no blank beside them", async () => {
+    const { text, report } = await oneOf([{ text: "The fee is Rs 500 for the picnic.", x: 60, y: 100 }, { line: [60, 96.5, 222, 96.5] }]);
+    expect(text).toBe("The fee is Rs 500 for the picnic.");
+    expect(report.partly).toEqual([1]);
+  });
+
+  it("brings a page that is only a drawing across as a picture, and names it", async () => {
+    const { blocks, report } = await made(pdfFile([letter(80), [{ line: [100, 100, 400, 100] }, { line: [400, 100, 250, 400] }, { line: [250, 400, 100, 100] }]]));
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph", "image"]);
+    expect(report.scans).toEqual([2]);
+  });
+
+  it("keeps a box to tick that is filled in white", async () => {
+    const { text } = await oneOf([{ box: [60, 220, 8, 8], white: true }, { text: "The school may give first aid.", x: 78, y: 228 }]);
+    expect(text).toBe("☐ The school may give first aid.");
+  });
+
+  it("reads a letter inside a border as a letter, with its headings", async () => {
+    const { blocks } = await oneOf([
+      { box: [30, 30, 535, 780] },
+      { text: "Sunrise Public School", x: 60, y: 60, size: 18, bold: true },
+      { line: [30, 80, 565, 80] },
+      { text: "Annual Day", x: 60, y: 120, size: 16, bold: true },
+      ...prose("Every child of Classes 3 to 8 takes part, and we hope that you will come and cheer for them from the stand.", { x: 60, y: 160, width: 475 }),
+    ]);
+    expect(blocks.map((b) => b.type)).toEqual(["heading", "horizontalRule", "heading", "paragraph"]);
+  });
+
+  it("keeps a dash that starts a line inside its sentence", async () => {
+    const { blocks } = await oneOf([
+      { text: "The bus for the children of the primary wing waits at the back gate and leaves at two", x: 60, y: 100 },
+      { text: "- except on Saturday, when it leaves at noon from the back gate.", x: 60, y: 116 },
+    ]);
+    expect(blocks.map(wordsOf)).toEqual(["The bus for the children of the primary wing waits at the back gate and leaves at two - except on Saturday, when it leaves at noon from the back gate."]);
+  });
+
+  it("never lets an empty page pass for a scan whose picture could not be drawn", async () => {
+    const white: OnPage = { ...scanned, picture: colour(30, 42, [255, 255, 255]) } as OnPage;
+    const { blocks, report } = await made(pdfFile([letter(80), [white]]));
+    expect(blocks.map((b) => b.type)).toEqual(["paragraph"]);
+    expect(report).toMatchObject({ scans: [2], pagesLeftOut: [2] });
+  });
+
+  it("reads a dense result sheet of many pages without holding the browser up", async () => {
+    const page = (n: number): PdfPage => ({
+      number: n, width: 595, height: 842, rules: [], pictures: [], dots: [], shapes: 0, hiddenWords: "none", upright: [], oldHindiFont: false,
+      text: Array.from({ length: 1200 }, (_, i) => ({ str: `${(n * 31 + i * 17) % 100}`, x: 40 + (i % 20) * 26, y: 40 + Math.floor(i / 20) * 13, w: 12, size: 9, bold: false, italic: false })),
+    });
+    const from = performance.now();
+    layoutOf(Array.from({ length: 20 }, (_, i) => page(i + 1)));
+    // It took 47 seconds before each page's words were looked up instead of searched.
+    expect(performance.now() - from).toBeLessThan(testLimit(5000));
+  });
+});
+
 describe("a file someone else made", () => {
   it("never brings a script or a dangerous link across, only the words", async () => {
     const { blocks, text } = await made(
@@ -237,11 +411,28 @@ describe("a long PDF", () => {
     expect(seen).toEqual([]);
   });
 
-  it("names the scanned pages that had no room, rather than lose them quietly", async () => {
-    // Speckled pages, which a JPEG cannot make small.
+  // A speckled page, which a JPEG cannot make small.
+  const speckled = (): OnPage[] => {
     let seed = 7;
-    const speckled = new Uint8Array(Array.from({ length: 400 * 560 * 3 }, () => (seed = (seed * 1103515245 + 12345) % 2147483648) % 256));
-    const page: OnPage[] = [{ picture: speckled, pixels: [400, 560], x: 0, y: 0, w: 595, h: 842 }];
+    const picture = new Uint8Array(Array.from({ length: 400 * 560 * 3 }, () => (seed = (seed * 1103515245 + 12345) % 2147483648) % 256));
+    return [{ picture, pixels: [400, 560], x: 0, y: 0, w: 595, h: 842 }];
+  };
+
+  it("keeps every word of a long handbook and leaves pictures in the PDF, when the two do not fit in one document", async () => {
+    const line = "Every child of Classes 3 to 8 takes part in at least one event on the school ground, and we hope that parents come and cheer for them from the stand.";
+    const words = Array.from({ length: 80 }, (_, p) => Array.from({ length: 60 }, (_, i): OnPage => ({ text: `${p}.${i} ${line}`, x: 40, y: 40 + i * 13, size: 7 })));
+    const { report, text } = await made(pdfFile([...words, ...Array.from({ length: 5 }, speckled)]));
+    expect(text).toContain("79.59 Every child");
+    expect(report.pagesLeftOut.length).toBeGreaterThan(0);
+  }, testLimit(20_000));
+
+  it("says it could not be reached, not that the PDF is damaged, when the file does not arrive", async () => {
+    const task = { promise: Promise.reject(Object.assign(new Error("Failed to fetch"), { name: "UnknownErrorException" })), destroy: async () => {} };
+    expect(await readPdf(task as unknown as Parameters<typeof readPdf>[0], { OPS: {}, canvas: () => null as never })).toEqual({ ok: false, problem: "unreachable" });
+  });
+
+  it("names the scanned pages that had no room, rather than lose them quietly", async () => {
+    const page = speckled();
     const { blocks, report } = await made(pdfFile([letter(80), ...Array.from({ length: 6 }, () => page)]));
     expect(report.scans).toEqual([2, 3, 4, 5, 6, 7]);
     expect(report.pagesLeftOut.length).toBeGreaterThan(0);

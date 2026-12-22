@@ -33,11 +33,13 @@ export type PdfReport = {
   scrambled: number[];
   /** Pages whose words a scanner read, which may have mistakes. */
   scannerWords: number[];
-  /** Pages that should have come as a picture and had no room left. */
+  /** Pages where some words are not as they are printed: struck out, slanted, or a sign with no name. */
+  partly: number[];
+  /** Pages that should have come as a picture, which could not be drawn or had no room. */
   pagesLeftOut: number[];
   picturesLeftOut: number;
 };
-export type PdfProblem = "locked" | "unreadable" | "too_long" | "scan" | "scrambled" | "empty" | "too_large" | "stopped";
+export type PdfProblem = "locked" | "unreadable" | "too_long" | "scan" | "scrambled" | "empty" | "too_large" | "unreachable" | "stopped";
 export type PdfReading = { ok: true; body: { type: "doc"; content: Block[] }; report: PdfReport } | { ok: false; problem: PdfProblem };
 
 export type PdfTools = {
@@ -50,6 +52,13 @@ export type PdfTools = {
 };
 
 const stopped: PdfReading = { ok: false, problem: "stopped" };
+
+/** Nothing drawn: the picture could not be decoded, and an empty page must not pass for it. */
+function empty(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
+  const { data } = ctx.getImageData(0, 0, width, height);
+  for (let i = 0; i < data.length; i += 4) if (data[i]! < 250 || data[i + 1]! < 250 || data[i + 2]! < 250) return false;
+  return true;
+}
 
 /** The part of a drawn page a picture stands on, small enough to keep inside a document, or null. */
 function cut(from: HTMLCanvasElement, scale: number, p: PictureToCut, room: number, tools: PdfTools): string | null {
@@ -66,6 +75,7 @@ function cut(from: HTMLCanvasElement, scale: number, p: PictureToCut, room: numb
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, small.width, small.height);
     ctx.drawImage(from, x, y, w, h, 0, 0, small.width, small.height);
+    if (empty(ctx, small.width, small.height)) return null;
     // A small logo stays sharp as a PNG; anything larger is a JPEG.
     const png = small.width * small.height <= 160_000 ? small.toDataURL("image/png") : "";
     if (png && png.length <= Math.min(room, 80_000)) return png;
@@ -124,7 +134,12 @@ export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Pr
   tools.signal?.addEventListener("abort", stop, { once: true });
   try {
     if (tools.signal?.aborted) return stopped;
-    const doc = await task.promise;
+    const doc = await task.promise.catch((e: { name?: string }) => {
+      // The file did not arrive: it is not damaged, and pressing again may do.
+      if (e?.name === "ResponseException" || e?.name === "UnknownErrorException") return null;
+      throw e;
+    });
+    if (!doc) return tools.signal?.aborted ? stopped : { ok: false, problem: "unreachable" };
     if (doc.numPages > PDF_PAGES_READ) return { ok: false, problem: "too_long" };
     const pages: PdfPage[] = [];
     for (let n = 1; n <= doc.numPages; n += 1) {
@@ -144,12 +159,25 @@ export async function readPdf(task: PDFDocumentLoadingTask, tools: PdfTools): Pr
 
     const lost = await fillPictures(doc, read.pictures, tools);
     if (tools.signal?.aborted) return stopped;
-    const body = { type: "doc" as const, content: withoutEmptyPictures(read.blocks) };
+    let body = { type: "doc" as const, content: withoutEmptyPictures(read.blocks) };
+    // The words come before the pictures: what does not fit is left in the PDF, from the end, and named.
+    for (let over = sizeOf(body) - BODY_MAX_BYTES; over > 0; over = sizeOf(body) - BODY_MAX_BYTES) {
+      const kept = read.pictures.filter((p) => p.block.attrs?.src);
+      if (kept.length === 0) break;
+      while (over > 0 && kept.length > 0) {
+        const p = kept.pop()!;
+        over -= String(p.block.attrs!.src).length;
+        p.block.attrs = { ...p.block.attrs, src: undefined };
+        lost.push(p);
+      }
+      body = { type: "doc", content: withoutEmptyPictures(read.blocks) };
+    }
     const report: PdfReport = {
       scans: read.scans,
       scrambled: read.scrambled,
       scannerWords: read.scannerWords,
-      pagesLeftOut: lost.filter((p) => p.whole).map((p) => p.page),
+      partly: read.partly,
+      pagesLeftOut: lost.filter((p) => p.whole).map((p) => p.page).sort((a, b) => a - b),
       picturesLeftOut: read.picturesLeftOut + lost.filter((p) => !p.whole).length,
     };
     return sizeOf(body) <= BODY_MAX_BYTES ? { ok: true, body, report } : { ok: false, problem: "too_large" };

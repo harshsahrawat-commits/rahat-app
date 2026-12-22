@@ -44,8 +44,10 @@ export type PdfPage = {
   dots: Spot[];
   /** How many shapes are drawn on it: words drawn as shapes leave no text. */
   shapes: number;
-  /** The words are the hidden ones a scanner adds behind its picture of the page. */
-  hiddenWords: boolean;
+  /** Whether its words are the hidden ones a scanner adds behind its picture of a page, or of a part of it. */
+  hiddenWords: "all" | "some" | "none";
+  /** Words that don't run level: a column's heading printed upright, or a stamp across the page. */
+  upright: { str: string; size: number; spot: Spot }[];
   /** A font on it is an old Hindi one (Kruti Dev and others) whose letters read out as Latin ones. */
   oldHindiFont: boolean;
 };
@@ -64,14 +66,19 @@ export type PdfLayout = {
   scrambled: number[];
   /** Pages whose words a scanner read. */
   scannerWords: number[];
+  /** Pages where some words are not as they are printed: struck out, slanted, or a sign with no name. */
+  partly: number[];
   /** Pictures behind the words, which stay in the file. */
   picturesLeftOut: number;
 };
 
 const LETTERS = /[\p{L}\p{N}]/gu;
-/** Symbol fonts keep their signs in Unicode's private places; the ones Word uses for bullets and boxes. */
+/** Word's Symbol and Wingdings fonts keep their signs in Unicode's private places: bullets, boxes, and the signs a worksheet uses. */
 const SIGNS: Record<string, string> = {
   "\uF0B7": "•", "\uF0A7": "▪", "\uF0D8": "➢", "\uF0FC": "✓", "\uF076": "❖", "\uF0A8": "☐", "\uF06F": "☐", "\uF071": "☐", "\uF0FE": "☑", "\uF02D": "-",
+  "\uF0B0": "°", "\uF0B4": "×", "\uF0B8": "÷", "\uF0B1": "±", "\uF0A3": "≤", "\uF0B3": "≥", "\uF0B9": "≠", "\uF0BB": "≈", "\uF0D6": "√", "\uF0A5": "∞", "\uF02B": "+", "\uF03D": "=",
+  "\uF061": "α", "\uF062": "β", "\uF070": "π", "\uF044": "Δ", "\uF0AE": "→", "\uF0AC": "←", "\uF0AD": "↑", "\uF0AF": "↓", "\uF0E0": "→", "\uF0DF": "←", "\uF0E8": "➔", "\uF0F0": "⇨",
+  "\uF0FB": "✗", "\uF0FD": "☒", "\uF06E": "■", "\uF06C": "●", "\uF0A1": "○", "\uF028": "☎", "\uF02A": "✉",
 };
 const NOT_WRITING = /[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069\uE000-\uF8FF]/g;
 const BULLET = /^[•●▪◦‣∙·■➢✓❖*–-]\s+(?=\S)/;
@@ -110,9 +117,9 @@ function scrambledText(text: TextPiece[]): boolean {
   // A sign that joins a letter, standing before one, as it is drawn: no word of any script starts so ("\u093F\u0926\u0935\u0938" for "दिवस").
   const strayed = all.match(/(?:^|[^\p{L}\p{M}\u200C\u200D])\p{M}/gu)?.length ?? 0;
   if (strayed >= 2) return true;
-  // An old Hindi font without its name reads out as Latin letters around odd signs: "fo|ky;" for "विद्यालय".
+  // An old Hindi font without its name reads out as Latin letters around odd signs: "fo|ky;" for "विद्यालय". A sum's own signs ("x+y=12") are not among them.
   const words = all.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
-  if (words.filter((w) => /[A-Za-z][;|{}[\]^`~+=][A-Za-z]/.test(w)).length > Math.max(4, words.length * 0.08)) return true;
+  if (words.filter((w) => /[A-Za-z][;|{}[\]`~][A-Za-z]/.test(w)).length > Math.max(4, words.length * 0.08)) return true;
   // Urdu runs from the right, which these rules do not read.
   return (all.match(/[\u0590-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/g)?.length ?? 0) >= 20;
 }
@@ -124,9 +131,10 @@ function kindOf(p: PdfPage): Kind {
   const covered = p.pictures.reduce((sum, s) => sum + s.w * s.h, 0) / (p.width * p.height);
   // A scanning app prints its own name under the photo ("Scanned with CamScanner"), so a few words do not make a page of words.
   if (covered > 0.6 && letters < 60) return "scan";
-  if (letters === 0) return p.pictures.length === 0 && p.shapes < 40 ? "blank" : "scan";
+  // A map or a figure drawn with lines has no words to edit either.
+  if (letters === 0) return p.pictures.length + p.rules.length + p.dots.length + p.shapes === 0 ? "blank" : "scan";
   if (p.oldHindiFont || scrambledText(p.text)) return "scrambled";
-  if (covered > 0.6 && p.hiddenWords) return "scanner";
+  if (covered > 0.6 && p.hiddenWords === "all") return "scanner";
   return "words";
 }
 
@@ -171,7 +179,7 @@ function near(values: number[], gap: number): number[] {
 }
 
 /** The tables drawn with lines: lines that touch, crossing into at least two cells, with merged cells found by the borders that are missing. */
-function gridsOf(flat: Rule[], upright: Rule[]): { grids: Grid[]; boxes: Spot[]; loose: Rule[] } {
+function gridsOf(flat: Rule[], upright: Rule[], pageArea: number): { grids: Grid[]; boxes: Spot[]; loose: Rule[] } {
   const group = flat.map((_, i) => i);
   const root = (i: number): number => (group[i] === i ? i : (group[i] = root(group[i]!)));
   const touches = (h: Rule, v: Rule) => v.x1 >= h.x1 - 3 && v.x1 <= h.x2 + 3 && h.y1 >= v.y1 - 3 && h.y1 <= v.y2 + 3;
@@ -229,7 +237,10 @@ function gridsOf(flat: Rule[], upright: Rule[]): { grids: Grid[]; boxes: Spot[];
         spot: { x: xs[b.c1]!, y: ys[b.r1]!, w: xs[b.c2 + 1]! - xs[b.c1]!, h: ys[b.r2 + 1]! - ys[b.r1]! },
       };
     });
-    flat.forEach((_, i) => root(i) === id && used.add(i));
+    // A border round the page, crossed only by lines under a heading, is a page and not a table: those lines divide it.
+    const border = n === 1 && (xs[n]! - xs[0]!) * (ys[m]! - ys[0]!) > pageArea * 0.5;
+    flat.forEach((h, i) => root(i) === id && !(border && h.y1 > ys[0]! + 4 && h.y1 < ys[m]! - 4) && used.add(i));
+    if (border) continue;
     // One cell is a box to tick when it is small; otherwise a box around words, or the page's border, whose words are read as words.
     const only = cells.length === 1 ? cells[0]!.spot : null;
     if (only && only.w <= 18 && only.h <= 18 && Math.abs(only.w - only.h) <= 4) boxes.push(only);
@@ -343,7 +354,10 @@ function paragraphsOf(lines: Segment[], area: { x: number; right: number }): Par
     const words = segmentText(line);
     const start = words.length - words.trimStart().length;
     const body = words.trimStart();
-    const bullet = BULLET.exec(body);
+    const above = made[made.length - 1];
+    // A dash that happens to start a line belongs to the sentence when the line above is full and stops mid-sentence.
+    const midSentence = /^[–-]\s/.test(body) && above !== undefined && !above.marker && above.last.right > edge - line.size * 4 && line.y - above.last.y <= line.size * 2 && Math.abs(line.x - above.last.x) < 3 && !/[.:!?।]\s*$/.test(segmentText(above.last));
+    const bullet = midSentence ? null : BULLET.exec(body);
     const numbered = bullet ? null : NUMBERED.exec(body);
     const mark = (bullet ?? numbered)?.[0].length ?? 0;
     const [before, after] = [line.x - area.x, area.right - line.right];
@@ -400,6 +414,36 @@ function columnsOf(rows: Row[]): [number, number][] | null {
   return columns.length >= 2 ? columns : null;
 }
 
+/**
+ * Two columns of an article whose lines do not stand level with each other:
+ * where the clear strip between them is, and the row after the last one beside
+ * it. Null when there is none, or when the words on one side are not lines of
+ * prose, as in a table.
+ */
+function gutterFrom(rows: Row[], from: number, area: { x: number; right: number }, parted: (a: Row, b: Row) => boolean): { x: number; end: number } | null {
+  const wide = area.right - area.x;
+  const first = rows[from]!.segments[0]!;
+  // The strip starts right of the first line's end, so only places near one of the first lines' ends can be it.
+  for (const x of near(rows.slice(from, from + 6).flatMap((r) => r.segments.map((s) => s.right + 4)), 3)) {
+    if (x < area.x + wide * 0.35 || x > area.x + wide * 0.65 || first.x > x) continue;
+    let end = from;
+    const [left, rest]: [Segment[], Segment[]] = [[], []];
+    while (end < rows.length && (end === from || !parted(rows[end - 1]!, rows[end]!)) && rows[end]!.segments.every((s) => s.right <= x || s.x >= x + 4)) {
+      for (const s of rows[end]!.segments) (s.right <= x ? left : rest).push(s);
+      end += 1;
+    }
+    if (left.length < 3 || rest.length < 3) continue;
+    const beside = Math.min(left[left.length - 1]!.y, rest[rest.length - 1]!.y) - Math.max(left[0]!.y, rest[0]!.y);
+    const shorter = Math.min(left[left.length - 1]!.y - left[0]!.y, rest[rest.length - 1]!.y - rest[0]!.y);
+    const prose = (lines: Segment[]) => {
+      const [a, b] = [Math.min(...lines.map((s) => s.x)), Math.max(...lines.map((s) => s.right))];
+      return b - a > wide * 0.3 && lines.filter((s) => s.right - s.x > (b - a) * 0.7).length >= lines.length * 0.6;
+    };
+    if (beside >= shorter * 0.6 && prose(left) && prose(rest)) return { x, end };
+  }
+  return null;
+}
+
 /** The words of one part of a page (the page itself, or a table's cell), top to bottom. */
 function flow(text: TextPiece[], area: { x: number; right: number }, others: Element[]): Piece[] {
   const elements: Element[] = [...others];
@@ -419,11 +463,31 @@ function flow(text: TextPiece[], area: { x: number; right: number }, others: Ele
   };
   const breaks = others.map((o) => o.top);
   const parted = (a: Row, b: Row) => breaks.some((y) => y > a.y - 2 && y < b.y + 2) || b.y - a.y > 4 * b.size;
+  /** The rest of a cell's words, on a line of their own under it: it starts where one of the cells above does, and stands close. */
+  const wraps = (n: number, start: number) => {
+    const [row, above] = [rows[n]!, rows[n - 1]!];
+    const s = row.segments[0]!;
+    const tops = rows.slice(start, n).find((r) => r.segments.length >= 2)?.segments ?? [];
+    const next = rows[n + 1];
+    return (
+      row.segments.length === 1 && row.y - above.y <= row.size * 1.6 && tops.slice(1).some((c) => Math.abs(c.x - s.x) <= 3) && !BULLET.test(segmentText(s)) &&
+      // The table goes on under it, or it is still one of the cell's lines at the table's foot.
+      (!next || next.y - row.y >= row.y - above.y - 1)
+    );
+  };
   for (let i = 0; i < rows.length; ) {
+    const gutter = gutterFrom(rows, i, area, parted);
+    if (gutter) {
+      flush();
+      const side = (isLeft: boolean) => rows.slice(i, gutter.end).flatMap((r) => r.segments.filter((s) => s.right <= gutter.x === isLeft));
+      const blocks = [side(true), side(false)].flatMap((lines) => paragraphsOf(lines, { x: Math.min(...lines.map((s) => s.x)), right: Math.max(...lines.map((s) => s.right)) }));
+      elements.push({ top: rows[i]!.y - rows[i]!.size, bottom: rows[gutter.end - 1]!.y, blocks });
+      i = gutter.end;
+      continue;
+    }
     let end = i;
-    while (end < rows.length && rows[end]!.segments.length >= 2 && (end === i || !parted(rows[end - 1]!, rows[end]!))) end += 1;
-    // The rest of a cell's words, on a line of their own under it.
-    const columns = end - i >= 2 ? columnsOf(rows.slice(i, end)) : null;
+    while (end < rows.length && (end === i || !parted(rows[end - 1]!, rows[end]!)) && (rows[end]!.segments.length >= 2 || (end > i && wraps(end, i)))) end += 1;
+    const columns = rows.slice(i, end).filter((r) => r.segments.length >= 2).length >= 2 ? columnsOf(rows.slice(i, end)) : null;
     if (!columns) {
       plainRows.push(rows[i]!);
       i += 1;
@@ -445,7 +509,11 @@ function flow(text: TextPiece[], area: { x: number; right: number }, others: Ele
     }
     flush();
     const held: Segment[][][] = [];
-    for (const r of rows.slice(i, end)) held.push(columns.map((_, c) => r.segments.filter((s) => columnAt(s) === c)));
+    for (const r of rows.slice(i, end)) {
+      const own = columns.map((_, c) => r.segments.filter((s) => columnAt(s) === c));
+      if (r.segments.length === 1) own.forEach((segments, c) => held[held.length - 1]![c]!.push(...segments));
+      else held.push(own);
+    }
     const cells = held.map((r) =>
       r.map((segments, c): Block => ({
         type: "tableCell",
@@ -533,21 +601,59 @@ function toBlocks(pieces: Piece[], usualSize: number): Block[] {
 
 // ── One page ──────────────────────────────────────────────────────────────
 
-/** The same words, picture or line at the same place on the page before: a letterhead or footer printed on every page. */
-function repeated(page: PdfPage, before: PdfPage | null, lastPage: boolean, after: PdfPage | null): (y: number, same: (other: PdfPage) => boolean) => boolean {
-  const same = (a: PdfPage, b: PdfPage) => a.text.filter((t) => b.text.some((o) => o.str === t.str && Math.abs(o.x - t.x) < 2 && Math.abs(o.y - t.y) < 2)).length;
-  // Two copies of one slip are both kept: most of the page is the same, not only its top and foot.
-  const copy = (a: PdfPage | null) => a !== null && same(page, a) > page.text.length * 0.6;
-  const [head, foot] = [page.height * 0.2, page.height * 0.88];
-  return (y, matches) =>
-    // The top is kept on the first page it stands on, the foot on the last.
-    (y < head && before !== null && !copy(before) && matches(before)) || (y > foot && !lastPage && after !== null && !copy(after) && matches(after));
+/** Whether a page prints these words at this place. Asked for each piece of the page beside it, so the answers are looked up, not searched. */
+function printedOn(page: PdfPage): (t: TextPiece) => boolean {
+  const places = new Map<string, TextPiece[]>();
+  for (const t of page.text) places.set(t.str, [...(places.get(t.str) ?? []), t]);
+  return (t) => places.get(t.str)?.some((o) => Math.abs(o.x - t.x) < 2 && Math.abs(o.y - t.y) < 2) ?? false;
 }
 
-function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pictures: PictureToCut[]): { pieces: Piece[]; leftOut: number } {
-  const again = repeated(page, before, after === null, after);
+/** Two pages of one form: a slip printed twice, or one receipt for each child. Their labels are the same and are kept on both. */
+function sameForm(page: PdfPage, other: PdfPage, printed: (t: TextPiece) => boolean): boolean {
+  const own = page.text.filter((t) => t.str.trim() !== "" && !PAGE_NUMBER.test(t.str.trim()));
+  // Between the letterhead and the footer, where two pages of one letter differ.
+  const differ = own.filter((t) => !printed(t)).map((t) => t.y);
+  const body = own.filter((t) => t.y >= Math.min(...differ) - 2 && t.y <= Math.max(...differ) + 2);
+  if (body.length === 0 || body.filter(printed).length > body.length * 0.6) return true;
+  // "Name:" is the same and "Aarav" beside it is not, on two lines or more.
+  const label = (str: string) => /^[^:]{2,40}:(?=\s*\S)/.exec(str.trim())?.[0];
+  const labels = new Set(other.text.flatMap((t) => (label(t.str) ? [`${label(t.str)} ${Math.round(t.x)} ${Math.round(t.y)}`] : [])));
+  const lines = new Map<number, { same: boolean; other: boolean }>();
+  for (const t of own) {
+    const line = lines.get(Math.round(t.y)) ?? { same: false, other: false };
+    if (printed(t)) line.same = true;
+    else line.other = true;
+    if (label(t.str) && !printed(t) && labels.has(`${label(t.str)} ${Math.round(t.x)} ${Math.round(t.y)}`)) line.same = true;
+    lines.set(Math.round(t.y), line);
+  }
+  return [...lines.values()].filter((l) => l.same && l.other).length >= 2;
+}
+
+/** The same words, picture or line at the same place on the page before: a letterhead or footer printed on every page. */
+function repeated(page: PdfPage, before: PdfPage | null, after: PdfPage | null) {
+  const beside = (other: PdfPage | null) => {
+    if (!other) return null;
+    const printed = printedOn(other);
+    return sameForm(page, other, printed) ? null : { other, printed };
+  };
+  const [head, foot] = [page.height * 0.2, page.height * 0.88];
+  const [first, last] = [beside(before), beside(after)];
+  // The top is kept on the first page it stands on, the foot on the last.
+  const from = (y: number) => (y < head ? first : y > foot ? last : null);
+  return {
+    words: (t: TextPiece) => from(t.y)?.printed(t) ?? false,
+    other: (y: number, same: (other: PdfPage) => boolean) => {
+      const found = from(y);
+      return found !== null && same(found.other);
+    },
+  };
+}
+
+function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pictures: PictureToCut[]): { pieces: Piece[]; leftOut: number; partly: boolean; loose: TextPiece[] } {
+  const again = repeated(page, before, after);
+  let partly = false;
   const flat = joinRules(page.rules, true);
-  const { grids, boxes, loose } = gridsOf(flat, joinRules(page.rules, false));
+  const { grids, boxes, loose } = gridsOf(flat, joinRules(page.rules, false), page.width * page.height);
   const gridAt = (x: number, y: number) => grids.find((g) => inside(g, x, y));
 
   // A level line right under words underlines them; one beside words is a blank to write on; a long one alone divides.
@@ -563,14 +669,19 @@ function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pi
       continue;
     }
     if (over.length > 0) continue;
+    // A line through the middle of words strikes them out, which a Rahat document has no way to show.
+    if (page.text.some((t) => t.str.trim() && t.y - r.y1 > 0.12 * t.size && t.y - r.y1 < 0.6 * t.size && Math.min(right(t), r.x2) - Math.max(t.x, r.x1) > Math.min(t.w, r.x2 - r.x1) * 0.5)) {
+      partly = true;
+      continue;
+    }
     const beside = page.text.find((t) => t.str.trim() && Math.abs(r.y1 - t.y) <= 0.4 * t.size && !gridAt(t.x, t.y));
     if (beside) blanks.push({ ...beside, bold: false, italic: false, str: "_".repeat(Math.max(3, Math.round((r.x2 - r.x1) / (beside.size * 0.5)))), x: r.x1, w: r.x2 - r.x1 });
     // Lines of one length, one under the other, are a table's drawn without its sides.
     else if (r.x2 - r.x1 > page.width * 0.5 && loose.filter((o) => Math.abs(o.x1 - r.x1) < 3 && Math.abs(o.x2 - r.x2) < 3).length < 3) {
-      if (!again(r.y1, (o) => o.rules.some((q) => level(q) && Math.abs(q.y1 - r.y1) < 2))) dividers.push(r.y1);
+      if (!again.other(r.y1, (o) => o.rules.some((q) => level(q) && Math.abs(q.y1 - r.y1) < 2))) dividers.push(r.y1);
     }
   }
-  const repeats = (t: TextPiece) => again(t.y, (o) => o.text.some((q) => q.str === t.str && Math.abs(q.x - t.x) < 2 && Math.abs(q.y - t.y) < 2));
+  const repeats = again.words;
   for (const t of page.text) {
     const words = t.str.trim();
     if (words === "") continue;
@@ -604,7 +715,7 @@ function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pi
     const words = text.filter((t) => inside(s, t.x + t.w / 2, t.y - t.size * 0.3));
     // Words printed over a picture: it is a background, and stays in the file.
     if (words.some((t) => lettersIn(t.str) > 0)) leftOut += 1;
-    else if (!again(s.y, (o) => o.pictures.some((q) => Math.abs(q.x - s.x) < 2 && Math.abs(q.y - s.y) < 2 && Math.abs(q.w - s.w) < 2))) spots.push(s);
+    else if (!again.other(s.y, (o) => o.pictures.some((q) => Math.abs(q.x - s.x) < 2 && Math.abs(q.y - s.y) < 2 && Math.abs(q.w - s.w) < 2))) spots.push(s);
   }
   const picture = (s: Spot): Piece => {
     const block: Block = { type: "image", attrs: { alt: "", width: Math.max(16, Math.min(PAGE_PIXELS, Math.round((s.w * 96) / 72))) } };
@@ -621,6 +732,13 @@ function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pi
   }
   for (const g of grids) {
     const own = text.filter((t) => gridAt(t.x + Math.min(t.w, 4) / 2, t.y - t.size * 0.3) === g).flatMap((t) => cutAt(t, cutsFor(g, t)));
+    // Each piece goes to the cell its middle stands in; words that run out past the table's edge, to the one they start in.
+    const cellFor = (t: TextPiece) => {
+      const y = t.y - t.size * 0.3;
+      return g.cells.find((c) => inside(c.spot, t.x + t.w / 2, y)) ?? g.cells.find((c) => inside(c.spot, t.x + Math.min(t.w, 4) / 2, y));
+    };
+    const heldBy = new Map<Cell | undefined, TextPiece[]>();
+    for (const t of own) heldBy.set(cellFor(t), [...(heldBy.get(cellFor(t)) ?? []), t]);
     const pixels = (a: number, b: number) => Math.max(16, Math.round(((b - a) / g.w) * PAGE_PIXELS));
     const rows = g.ys.slice(1).map((_, r): Block => ({
       type: "tableRow",
@@ -628,7 +746,13 @@ function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pi
         .filter((c) => c.row === r)
         .sort((a, b) => a.col - b.col)
         .map((c): Block => {
-          const held = own.filter((t) => inside(c.spot, t.x + t.w / 2, t.y - t.size * 0.3));
+          const held = heldBy.get(c) ?? [];
+          // A heading printed upright is laid level under what the cell already holds.
+          const turned = page.upright.filter((u) => inside(c.spot, u.spot.x + u.spot.w / 2, u.spot.y + u.spot.h / 2)).sort((a, b) => a.spot.x - b.spot.x);
+          if (turned.length > 0) {
+            const { size } = turned[0]!;
+            held.push({ str: turned.map((u) => u.str.trim()).join(" "), x: c.spot.x + 4, y: Math.max(c.spot.y, ...held.map((t) => t.y)) + size, w: c.spot.w - 8, size, bold: false, italic: false });
+          }
           const seen = spots.filter((s) => inside(c.spot, s.x + s.w / 2, s.y + s.h / 2)).map((s): Element => ({ top: s.y, bottom: s.y + s.h, blocks: [picture(s)] }));
           const edge = { x: Math.min(c.spot.x + 4, ...held.map((t) => t.x)), right: Math.max(c.spot.x + c.spot.w - 4, ...held.map(right)) };
           return {
@@ -645,7 +769,8 @@ function pageOf(page: PdfPage, before: PdfPage | null, after: PdfPage | null, pi
   }
   const left = Math.min(page.width * 0.25, ...outside.map((t) => t.x), ...grids.map((g) => g.x));
   const area = { x: left, right: Math.max(page.width - left, ...outside.map(right), ...grids.map((g) => g.x + g.w)) };
-  return { pieces: flow(outside, area, elements), leftOut };
+  if (page.upright.some((u) => !gridAt(u.spot.x + u.spot.w / 2, u.spot.y + u.spot.h / 2))) partly = true;
+  return { pieces: flow(outside, area, elements), leftOut, partly, loose: outside };
 }
 
 /** "Page 2 of 3", or a number with nothing beside it but what every page repeats. */
@@ -670,8 +795,9 @@ export function layoutOf(read: PdfPage[]): PdfLayout {
   const kinds = pages.map(kindOf);
   const readable = (k: Kind) => k === "words" || k === "scanner";
   // Past this point a character that is not writing goes: the database keeps no empty character, and one that turns text round could make a line read as another.
+  const partly = new Set(pages.flatMap((p) => (p.text.some((t) => /[\u0000-\u0008\uFFFD\uE000-\uF8FF]/.test(t.str)) ? [p.number] : [])));
   for (const p of pages) for (const t of p.text) t.str = t.str.replace(NOT_WRITING, "").toWellFormed();
-  const usualSize = commonSize(pages.flatMap((p, i) => (readable(kinds[i]!) ? p.text : [])));
+  const loose: TextPiece[] = [];
   const pictures: PictureToCut[] = [];
   const pieces: Piece[] = [];
   let picturesLeftOut = 0;
@@ -686,8 +812,12 @@ export function layoutOf(read: PdfPage[]): PdfLayout {
     }
     // A scanner's own picture of the page stays in the file; its words come across.
     const own = kind === "scanner" ? { ...page, pictures: [], rules: [] } : page;
-    const wordPage = (n: number) => (pages[n] && readable(kinds[n]!) ? pages[n]! : null);
-    const made = pageOf(own, wordPage(i - 1), wordPage(i + 1), pictures);
+    // A scan between two pages of words does not make the letterhead new again.
+    const before = pages.findLast((_, n) => n < i && readable(kinds[n]!)) ?? null;
+    const after = pages.find((_, n) => n > i && readable(kinds[n]!)) ?? null;
+    const made = pageOf(own, before, after, pictures);
+    loose.push(...made.loose);
+    if (made.partly) partly.add(page.number);
     picturesLeftOut += made.leftOut;
     const last = pieces[pieces.length - 1];
     const first = made.pieces[0];
@@ -697,15 +827,19 @@ export function layoutOf(read: PdfPage[]): PdfLayout {
       made.pieces.shift();
     }
     if (last?.kind === "block" && first?.kind === "block" && carriesOn(last.block, first.block)) {
-      const [head, ...rows] = first.block.content!;
-      // A heading row printed again on the new page is kept once.
-      last.block.content!.push(...(JSON.stringify(head) === JSON.stringify(last.block.content![0]) ? rows : [head!, ...rows]));
+      // The heading rows printed again on the new page are kept once: one, or two when a heading stands over others.
+      const [top, rows] = [last.block.content!, first.block.content!];
+      const deep = Math.max(...top[0]!.content!.map((c) => Number(c.attrs?.rowspan ?? 1)));
+      const again = JSON.stringify(rows.slice(0, deep)) === JSON.stringify(top.slice(0, deep));
+      top.push(...(again ? rows.slice(deep) : rows));
       made.pieces.shift();
     }
     pieces.push(...made.pieces);
   });
+  // The size of the words themselves: a large table is often in smaller print, and must not make headings of ordinary words.
+  const usualSize = commonSize(loose.reduce((n, t) => n + lettersIn(t.str), 0) >= 60 ? loose : pages.flatMap((p, i) => (readable(kinds[i]!) ? p.text : [])));
   const named = (kind: Kind) => pages.flatMap((p, i) => (kinds[i] === kind ? [p.number] : []));
-  return { blocks: toBlocks(pieces, usualSize), pictures, scans: named("scan"), scrambled: named("scrambled"), scannerWords: named("scanner"), picturesLeftOut };
+  return { blocks: toBlocks(pieces, usualSize), pictures, scans: named("scan"), scrambled: named("scrambled"), scannerWords: pages.flatMap((p, i) => (readable(kinds[i]!) && p.hiddenWords !== "none" ? [p.number] : [])), partly: [...partly].filter((n) => readable(kinds[pages.findIndex((p) => p.number === n)]!)).sort((a, b) => a - b), picturesLeftOut };
 }
 
 /** A table that runs on over the page: the next page opens with one whose columns are as wide. */

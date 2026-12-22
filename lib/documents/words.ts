@@ -352,6 +352,7 @@ export const FILE_WORDS = {
     scan: "This PDF's pages are photos or scans, so it has no words to edit. Ask for the original Word file, or type it into a new document.",
     scrambled: "The letters in this PDF don't read out right, as in many Hindi PDFs, so Rahat would get its words wrong. Ask for the original Word file, or type it into a new document.",
     empty: "This PDF has nothing on its pages to edit.",
+    unreachable: COULDNT_REACH,
     too_large: "This PDF is too large for one Rahat document. Split it into two, then upload each part.",
   },
   documentMade: "The Rahat document is made, with this PDF kept beside it.",
@@ -362,11 +363,12 @@ export const FILE_WORDS = {
       ? `The letters on page ${pages[0]} don't read out right, so its words can't be edited. It is in the document as a picture.`
       : `The letters on ${pageList(pages).toLowerCase()} don't read out right, so their words can't be edited. They are in the document as pictures.`,
   scannerPages: (pages: number[]) => `The words of ${pageList(pages).toLowerCase()} were read by a scanner. Check them against the PDF before you use them.`,
+  partlyPages: (pages: number[]) => `Some words or signs on ${pageList(pages).toLowerCase()} are not as they are printed, such as words struck out or set at a slant. Check them against the PDF.`,
   pagesLeftOut: (pages: number[]) =>
     pages.length === 1
-      ? `Page ${pages[0]} can't be edited, and there was no room for its picture. It is only in the PDF.`
-      : `${pageList(pages)} can't be edited, and there was no room for their pictures. They are only in the PDF.`,
-  pdfPicturesLeftOut: (n: number) => (n === 1 ? "1 picture stayed in the PDF: one behind the words, or one there was no room for." : `${n} pictures stayed in the PDF: ones behind the words, or ones there was no room for.`),
+      ? `Page ${pages[0]} can't be edited, and its picture couldn't be kept. It is only in the PDF.`
+      : `${pageList(pages)} can't be edited, and their pictures couldn't be kept. They are only in the PDF.`,
+  pdfPicturesLeftOut: (n: number) => (n === 1 ? "1 picture stayed in the PDF: it stands behind the words, or couldn't be kept." : `${n} pictures stayed in the PDF: they stand behind the words, or couldn't be kept.`),
   openDocument: "Open document",
   makeSheet: "Make sheet",
   makeSheetNote:

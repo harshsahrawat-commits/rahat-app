@@ -35,7 +35,7 @@ import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { DocumentFile } from "@/lib/documents/reads";
 import { COLUMNS_SHOWN, PDF_TYPE, POWERPOINT_UPLOAD_TYPE, ROWS_SHOWN, WORD_TYPE, browserShows, isSheetUpload, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
-import { FILE_WORDS as words, WORKSPACE_WORDS as w } from "@/lib/documents/words";
+import { COULDNT_REACH, FILE_WORDS as words, WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { fileWords } from "@/lib/documents/workspace-view";
 import type { PdfReport } from "@/lib/documents/reading/pdf";
 
@@ -146,6 +146,8 @@ export default function FileView({
   }, [school, documentId, router, onProblem]);
 
   const makeFromPdf = useCallback(async () => {
+    // One reading at a time: Stop must end the one it stands beside.
+    if (stopReading.current) return;
     const stop = new AbortController();
     stopReading.current = stop;
     setBusy("make");
@@ -184,7 +186,10 @@ export default function FileView({
       setReading(null);
       setMadeSheet({ documentId: made.value.documentId, lines, said: words.documentMade, open: words.openDocument });
     } catch {
-      if (!stop.signal.aborted) fail(words.pdfProblems.unreadable);
+      // The link, the reader's own code or the saving did not get through: the PDF itself is not at fault.
+      if (!stop.signal.aborted) fail(COULDNT_REACH);
+    } finally {
+      stopReading.current = null;
     }
   }, [school, documentId, file.id, router, onProblem]);
 
@@ -240,7 +245,7 @@ export default function FileView({
             </Button>
           ) : null}
           {mine && !deleted && !madeSheet && file.contentType === PDF_TYPE ? (
-            <Button type="button" busy={busy === "make"} onClick={makeFromPdf} title={words.makePdfNote}>
+            <Button type="button" busy={busy === "make"} disabled={reading !== null} onClick={makeFromPdf} title={words.makePdfNote}>
               {words.makeDocument}
             </Button>
           ) : null}
@@ -394,6 +399,7 @@ function pdfLines(report: PdfReport): string[] {
     scans.length > 0 ? words.scanPages(scans) : null,
     scrambled.length > 0 ? words.scrambledPages(scrambled) : null,
     report.scannerWords.length > 0 ? words.scannerPages(report.scannerWords) : null,
+    report.partly.length > 0 ? words.partlyPages(report.partly) : null,
     report.pagesLeftOut.length > 0 ? words.pagesLeftOut(report.pagesLeftOut) : null,
     report.picturesLeftOut > 0 ? words.pdfPicturesLeftOut(report.picturesLeftOut) : null,
   ].filter((line): line is string => line !== null);

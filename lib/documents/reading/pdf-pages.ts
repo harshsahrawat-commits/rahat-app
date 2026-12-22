@@ -54,7 +54,7 @@ function outlines(path: ArrayLike<number>): { points: [number, number][]; curved
   return made;
 }
 
-type Drawn = { rules: Rule[]; pictures: Spot[]; dots: Spot[]; shapes: number; hiddenWords: boolean };
+type Drawn = { rules: Rule[]; pictures: Spot[]; dots: Spot[]; shapes: number; hiddenWords: "all" | "some" | "none"; fonts: Set<string> };
 
 /** The lines and pictures of a page, from the steps PDF.js would draw it with. */
 function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSteps, start: Matrix, width: number, height: number): Drawn {
@@ -68,6 +68,7 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
   let inNote = false;
   let words = 0;
   let hidden = 0;
+  const fonts = new Set<string>();
 
   const picture = (m: Matrix) => {
     const corners = [at(m, 0, 0), at(m, 1, 0), at(m, 0, 1), at(m, 1, 1)];
@@ -102,7 +103,11 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
       kept.push({ matrix, mode });
       if (args[0]) matrix = times(matrix, args[0] as number[]);
     } else if (fn === OPS.setTextRenderingMode) mode = args[0] as number;
+    else if (fn === OPS.setFont) fonts.add(args[0] as string);
     else if (fn === OPS.showText || fn === OPS.showSpacedText || fn === OPS.nextLineShowText || fn === OPS.nextLineSetSpacingShowText) {
+      // A run of nothing but spaces is not words: some programs leave hidden ones behind.
+      const letters = (args[args.length - 1] as unknown[]).some((g) => ((g as { unicode?: string } | null)?.unicode ?? "").trim() !== "");
+      if (!letters) return;
       words += 1;
       if (mode === 3) hidden += 1;
     } else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintImageMaskXObject) picture(matrix);
@@ -116,13 +121,15 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
       const path = data?.[0];
       if (paint === OPS.endPath || !path || typeof (path as ArrayLike<number>).length !== "number") return;
       const stroked = paint === OPS.stroke || paint === OPS.closeStroke;
+      const onlyFilled = paint === OPS.fill || paint === OPS.eoFill;
       for (const o of outlines(path as ArrayLike<number>)) {
         const points = o.points.map(([x, y]) => at(matrix, x, y));
         const xs = points.map((p) => p[0]);
         const ys = points.map((p) => p[1]);
         const [w, h] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
         const small = Math.min(w, h) >= 1.5 && Math.max(w, h) <= 9 && Math.abs(w - h) <= 1.5;
-        if (small && (o.curved || !stroked)) {
+        // A small square with an edge is a box to tick, also when it is filled in white.
+        if (small && (o.curved || onlyFilled)) {
           dots.push({ x: Math.min(...xs), y: Math.min(...ys), w, h });
           continue;
         }
@@ -138,7 +145,7 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
           continue;
         }
         // A filled box is a colour behind words; only its drawn edge is a line.
-        if (paint === OPS.fill || paint === OPS.eoFill) {
+        if (onlyFilled) {
           shapes += 1;
           continue;
         }
@@ -147,8 +154,20 @@ function drawnOn(steps: { fnArray: number[]; argsArray: unknown[] }, OPS: PdfSte
       }
     }
   });
-  return { rules, pictures: joined(pictures), dots, shapes, hiddenWords: words > 0 && hidden >= words * 0.8 };
+  return { rules, pictures: joined(pictures), dots, shapes, hiddenWords: hidden === 0 ? "none" : hidden >= words * 0.8 ? "all" : "some", fonts };
 }
+
+/** A font is ready a moment after the page's steps are, because the browser loads it first; one that never comes is not waited for long. */
+const fontReady = (page: PDFPageProxy, font: string) =>
+  page.commonObjs.has(font)
+    ? Promise.resolve()
+    : new Promise<void>((done) => {
+        const late = setTimeout(done, 3000);
+        page.commonObjs.get(font, () => {
+          clearTimeout(late);
+          done();
+        });
+      });
 
 /** A picture kept in strips, as many scanners and Word save one, made whole again. */
 function joined(pictures: Spot[]): Spot[] {
@@ -196,6 +215,7 @@ export async function piecesOf(page: PDFPageProxy, OPS: PdfSteps): Promise<PdfPa
   const turn = view.transform as Matrix;
   const [steps, content, notes] = await Promise.all([page.getOperatorList(), page.getTextContent(), page.getAnnotations({ intent: "display" })]);
   const drawn = drawnOn(steps, OPS, turn, view.width, view.height);
+  await Promise.all([...drawn.fonts].map((font) => fontReady(page, font)));
 
   let oldHindiFont = false;
   const styles = new Map<string, { bold: boolean; italic: boolean }>();
@@ -211,6 +231,7 @@ export async function piecesOf(page: PDFPageProxy, OPS: PdfSteps): Promise<PdfPa
   };
 
   const text: TextPiece[] = [];
+  const upright: PdfPage["upright"] = [];
   let sideways = 0;
   for (const item of content.items) {
     if (!("str" in item) || item.str === "") continue;
@@ -219,6 +240,10 @@ export async function piecesOf(page: PDFPageProxy, OPS: PdfSteps): Promise<PdfPa
     // Words that don't run level: a stamp across the page, or a label up its side.
     if (Math.abs(m[1]) > Math.abs(m[0]) * 0.05 || m[0] <= 0) {
       sideways += item.str.trim().length;
+      const [run, rise] = [Math.hypot(m[0], m[1]) || 1, Math.hypot(m[2], m[3]) || 1];
+      const ends = [at([m[0] / run, m[1] / run, m[2] / rise, m[3] / rise, m[4], m[5]], 0, 0), at([m[0] / run, m[1] / run, m[2] / rise, m[3] / rise, m[4], m[5]], item.width, size)];
+      const [x, y] = [Math.min(ends[0]![0], ends[1]![0]), Math.min(ends[0]![1], ends[1]![1])];
+      if (item.str.trim()) upright.push({ str: item.str, size, spot: { x, y, w: Math.abs(ends[1]![0] - ends[0]![0]), h: Math.abs(ends[1]![1] - ends[0]![1]) } });
       continue;
     }
     if (size < 1 || m[4] > view.width || m[4] + item.width < 0 || m[5] < 0 || m[5] - size > view.height) continue;
@@ -232,6 +257,7 @@ export async function piecesOf(page: PDFPageProxy, OPS: PdfSteps): Promise<PdfPa
     width: view.width,
     height: view.height,
     text: turned ? [] : text,
+    upright: turned ? [] : upright,
     rules: drawn.rules,
     pictures: drawn.pictures,
     dots: drawn.dots,

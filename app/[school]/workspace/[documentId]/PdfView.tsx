@@ -17,12 +17,13 @@ import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/TextLayer.css";
 import { PDF_PAGES_SHOWN } from "@/lib/documents/reading/kinds";
 import { FILE_WORDS as words } from "@/lib/documents/words";
+import { PdfDecoders } from "./pdf-decoders";
 
 // Set here, beside the components, as react-pdf's README asks.
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
 // The whole file is fetched at once: its ten-minute link may lapse while the person reads.
-const OPTIONS = { disableRange: true, disableStream: true, isEvalSupported: false };
+const OPTIONS = { disableRange: true, disableStream: true, isEvalSupported: false, BinaryDataFactory: PdfDecoders };
 
 /** The widest a page is drawn, in pixels: about an A4 page at its natural size on a desktop. */
 const PAGE_MAX_WIDTH = 900;
