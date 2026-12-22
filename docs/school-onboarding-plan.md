@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-22 at af9dd0c
+verified: 2026-12-22 at 19cd5e6
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -378,9 +378,9 @@ detail) wait for them.
 | # | Ask the school | Decision behind it | Until answered |
 | --- | --- | --- | --- |
 | 13 | Which documents must follow a set layout (report card, transfer certificate, others)? Please share an example of each. | F-156, 5 Dec. A layout comes from the week, from the admin's upload, or from a member of staff with a task. | Rahat's own layouts. |
-| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | As built: the principal issues every kind of document and the admin can tick it for any kind; only the admin issues a relieving letter. Choosing per kind is not built, so the answer is kept in the school's rulebook until it is. |
+| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | Each kind has its own issue tick, given through a kind of staff or to one person (built, migration `20261221230000`). Until the school answers, the principal issues every kind but the relieving letter and the admin issues every kind. Making a relieving letter stays the admin's: who makes it is not built, so that answer is kept in the school's rulebook. |
 | 15 | Whose signatures does your school need on a transfer certificate? | F-066, 5 Dec. Harsh does not know the legal rule; the school tells us. | Class teacher, "Checked by" and principal (as built). |
-| 16 | What goes in the package given to a leaving child's new school? | F-097, 5 Dec. Differs by school. | Cover page, transfer certificate, report cards, this session's progress. |
+| 16 | What goes in the package given to a leaving child's new school? | F-097, 5 Dec. Differs by school. | Cover page, transfer certificate, report cards, this session's progress, and as built a character certificate as a fifth part when the school has one (F-097 gives it separately; not built yet). |
 | 17 | Is a transfer certificate held back for unpaid fees, or issued anyway? | F-021, 5 Dec. Each school chooses; no default. | No default: the school must choose. |
 | 18 | What are your fee heads, and which concessions do you give (siblings, staff children, others)? | Office and Accounts release, 2 Dec. Per-school settings asked in the week. Fees are not built yet. | Waits for fees. |
 | 19 | Who follows up a family that has not paid after the automatic reminders? | F-024, 5 Dec. Reminders go out by themselves; after 3 days without an answer Accounts calls or writes on WhatsApp. | Accounts. |
@@ -402,7 +402,7 @@ detail) wait for them.
 | 30 | Which leave kinds does the school offer and how many days does each give: Casual, Medical, Maternity, Paternity, others? | F-277, 5 Dec. The six kinds are only a start; each school's own. Maternity and paternity are apart from paid leave. | Casual 12, Medical 10, Maternity 182 days, Paternity 15, Duty leave, Leave without pay. |
 | 31 | Which training and school duties count as Duty leave (no leave days used)? Does training a teacher chooses herself come off her paid leave or is it unpaid? | F-178, 5 Dec. Built: Duty leave costs nothing; her own training is decided by whoever approves. | Duty leave for what the school sends; the rest decided case by case. |
 | 32 | Does a holiday between two days of leave count (the "sandwich" rule), when does the leave year run, and how long a leave needs a plan? | F-278, 5 Dec. Leave year and long leave built; the sandwich rule is not. | No sandwich rule. |
-| 33 | Who approves leave for each group (teachers, office, Accounts)? | `docs/leave.md`. Several Leave approvers can be named, each for some Classes or the whole school; an approver for a department (office, Accounts) is not built. | The principal. |
+| 33 | Who approves leave for each group (teachers, office, Accounts)? | `docs/leave.md`, F-059. Several Leave approvers can be named, each for some Classes, some departments (Finance, the Office, the school's own Accounts) or the whole school. Built 22 Dec. | The principal. |
 
 #### Guide 4: Transport
 

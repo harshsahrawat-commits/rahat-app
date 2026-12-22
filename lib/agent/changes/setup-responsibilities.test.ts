@@ -89,10 +89,22 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
     expect(responsibilityInUseChange.lines({ ...KIND, inUse: true })[0]).toBe("Sports in-charge is in use again");
   });
 
+  it("refuses a card for a job given for Classes that carries one Class outside its list, which would reach the whole school", async () => {
+    const a = actions();
+    const run = setupDutyRuntimes(a, now());
+    for (const beside of [{ classId: uid(14), className: "Class IV" }, { sectionId: uid(41), section: "4-A" }, { subjectId: uid(71), subject: "Mathematics" }]) {
+      const lost = { ...IN_CHARGE, classIds: [], classNames: [], ...beside };
+      expect(await run.give_responsibility!.carryOut(lost, CTX), JSON.stringify(beside)).toMatchObject({ ok: false });
+    }
+    expect(a.assignResponsibility).not.toHaveBeenCalled();
+  });
+
   it("works out the day before and where a responsibility applies", () => {
     expect(dayBefore("2026-03-01")).toBe("2026-02-28");
     expect(dayBefore("2027-01-01")).toBe("2026-12-31");
     expect(whereWords({ section: "4-A", className: null, subject: "English", classNames: [], forClasses: false })).toEqual(["4-A", "English"]);
+    expect(whereWords({ section: null, className: null, subject: null, classNames: ["Class III"], forClasses: true, departmentNames: ["Finance"] })).toEqual(["Class III and Finance"]);
+    expect(whereWords({ section: null, className: null, subject: null, classNames: [], forClasses: true, departmentNames: [] })).toEqual(["the whole school"]);
   });
 
   it("lets the admin edit the days, never a hand-over on or before the Class teacher it has started, or an end before the start", () => {
@@ -114,6 +126,9 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
     expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", { staffId: uid(62), code: "in_charge", sectionId: null, classLevelId: null, subjectId: null, classLevelIds: [uid(11), uid(12)], from: "2026-11-05" });
     await run.give_responsibility!.carryOut(HOD, CTX);
     expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", expect.objectContaining({ subjectId: uid(71), classLevelIds: null }));
+    // A Leave approver for Finance passes its department to the Staff page's action (audit F-059).
+    await run.give_responsibility!.carryOut({ ...IN_CHARGE, code: "leave_approver", responsibility: "Leave approver", classIds: [], classNames: [], departmentIds: [uid(95)], departmentNames: ["Finance"] }, CTX);
+    expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", expect.objectContaining({ code: "leave_approver", classLevelIds: [], departmentIds: [uid(95)] }));
     expect(await run.end_responsibility!.carryOut(END, CTX)).toMatchObject({ ok: true, summary: "Ended Tarun Teacher Test's time as Class teacher of 4-A on 5 Nov 2026", before: { validTo: null } });
     expect(a.endResponsibility).toHaveBeenCalledWith("dev-school", uid(81), "2026-11-05");
     // One with a last day still ahead records the day it had (#647).
