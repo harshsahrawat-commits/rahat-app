@@ -1,16 +1,18 @@
 // User journeys between a teacher and families (docs/user-journeys.md,
-// journeys 5, 6, 19 and 20): a notice that reaches only the families it is for,
-// a parent's message with the teacher's reply, and a family keeping a
-// child's details and health right. What each expects comes from
-// decisions already recorded, never from what the code happens to do.
-import { PEOPLE, SCHOOL, expect, nextSchoolDay, step, test, walks } from "./kit";
+// journeys 5, 6, 19, 21 and 23): a notice that reaches only the families it
+// is for, a parent's message with the teacher's reply, a family keeping a
+// child's details and health right, and a family's own contact email. What
+// each expects comes from decisions already recorded, never from what the
+// code happens to do.
+import { PEOPLE, SCHOOL, codeFor, expect, mailTo, nextSchoolDay, signIn, step, test, walks } from "./kit";
 
 /** 8-A, the Section whose families must not get 4-A's notice (supabase/seed.sql). */
 const SECTION_8A = "de000000-0000-4000-8000-000000000a81";
 
-test("5. A notice reaches the right families: Tarun asks 4-A's families to send colours, Pooja finds it waiting for her, and 8-A's families never get it", async ({ cast }) => {
-  walks("/[school]/notices/new", "/[school]/notices/[noticeId]", "/parent/children/[studentId]", "/parent/notices/[noticeId]", "/[school]/classes/sections/[sectionId]/notices");
+test("5. A notice reaches the right families: Tarun asks 4-A's families to send colours, Pooja finds it waiting for her, 8-A's families never get it, and a notice that only gives news stays in Pooja's list until she clears it", async ({ cast }) => {
+  walks("/[school]/notices/new", "/[school]/notices/[noticeId]", "/parent/children/[studentId]", "/parent/notices/[noticeId]", "/parent/notices", "/[school]/classes/sections/[sectionId]/notices");
   const title = "Please send colours on the next school day";
+  const news = "Gate 2 is closed today";
 
   // Tarun (teacher; Class teacher of 4-A) writes once, for 4-A's families; a deadline puts it under Waiting for you.
   const tarun = await cast.as("tarun");
@@ -34,6 +36,41 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${title}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(pooja.getByRole("main").getByText("Please send colours with your child for the art class.")).toBeVisible();
+  });
+
+  // Harsh, 22 December 2026: nobody presses "I know" on a notice that only gives news, and a parent can clear it. Opening it stores
+  // nothing ("Rahat records nothing about when a parent looks at things", audit F-076), so it is still there until she clears it.
+  await step("Step 3: Tarun sends 4-A's families an urgent notice with no deadline", async () => {
+    await tarun.goto(`${SCHOOL}/notices/new`);
+    await tarun.getByRole("radio", { name: "Parents of a Section" }).check();
+    await tarun.getByRole("combobox", { name: "Which Section?" }).selectOption({ label: "4-A" });
+    await tarun.getByRole("textbox", { name: "Title" }).fill(news);
+    await tarun.getByRole("textbox", { name: /^The notice/ }).fill("Please drop your child at Gate 1 this morning.");
+    await tarun.getByRole("checkbox", { name: "Urgent" }).check();
+    await tarun.getByRole("button", { name: "Send", exact: true }).click();
+    await tarun.getByRole("button", { name: "Send now" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: news })).toBeVisible();
+  });
+  await step("Step 4: Pooja opens it from Waiting for you, and its page has nothing to press", async () => {
+    await pooja.goto("/parent");
+    await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${news}` }).click();
+    await expect(pooja.getByRole("heading", { level: 1, name: news })).toBeVisible();
+    const asks = pooja.getByRole("complementary", { name: "What it asks of you" });
+    await expect(asks.getByText("Urgent", { exact: true })).toBeVisible();
+    await expect(asks.getByRole("button")).toHaveCount(0);
+  });
+  await step("Step 5: Back on her home it is still there; she clears it, the colours notice still waits for Done, and both stay under Notices", async () => {
+    await pooja.goto("/parent");
+    const waiting = pooja.getByRole("region", { name: "Waiting for you" });
+    await waiting.getByRole("button", { name: `Clear: ${news}` }).click();
+    await expect(waiting.getByRole("link", { name: `Read notice: ${news}` })).toHaveCount(0);
+    await expect(waiting.getByRole("link", { name: `Read notice: ${title}` })).toBeVisible();
+    await expect(waiting.getByRole("button", { name: `Clear: ${title}` })).toHaveCount(0);
+    await pooja.goto("/parent/notices");
+    const notices = pooja.getByRole("main").getByRole("listitem");
+    await expect(notices.filter({ hasText: news })).toBeVisible();
+    await expect(notices.filter({ hasText: news }).getByText("Urgent", { exact: true })).toHaveCount(0);
+    await expect(notices.filter({ hasText: title }).getByText("Needs you", { exact: true })).toBeVisible();
   });
 
   // Priya (principal) reads each Section's notices under Classes.
@@ -84,7 +121,7 @@ test("6. A parent's message and the teacher's reply: Pooja asks Tarun for anothe
   });
 });
 
-test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
+test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, she confirms them, and Omkar in the office reads all three", async ({ cast }) => {
   walks("/parent", "/parent/children/[studentId]", "/[school]/students", "/[school]/students/[studentId]");
   const address = "14 Civil Lines, Jaipur 302006";
 
@@ -96,8 +133,21 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await pooja.goto("/parent");
     await details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" }).click();
     await details.getByRole("textbox", { name: "Address" }).fill(address);
+    // Her connection is slow: until the save is answered no other detail opens, because the answer would close it
+    // with what she had typed there (#1592). The typed address is in the box meanwhile, so only the row's own
+    // "Change", back once the form has closed, says it is saved.
+    let answered = () => {};
+    const slow = new Promise<void>((done) => (answered = done));
+    await pooja.route("**/api/parent/children/*/details", async (route) => {
+      if (route.request().method() === "POST") await slow;
+      await route.continue();
+    });
     await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByRole("group", { name: "Aadhaar" }).getByRole("button", { name: "Change" })).toBeDisabled();
+    answered();
+    await expect(details.getByRole("group", { name: "Address" }).getByRole("button", { name: "Change" })).toBeVisible();
     await expect(details.getByRole("group", { name: "Address" }).getByText(address)).toBeVisible();
+    await pooja.unroute("**/api/parent/children/*/details");
   });
 
   await step("Step 2: she adds Aarav's Aadhaar, which she left blank at admission", async () => {
@@ -115,11 +165,24 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(details.getByRole("group", { name: "Admission number" }).getByRole("button")).toHaveCount(0);
   });
 
+  // The families-own-details plan, check 6 and reading 4: a family confirms the details are right, which blocks nothing
+  // until then, and the record keeps who confirmed and when.
+  const confirmed = /^Confirmed by Pooja Parent Test \(mother\), \d{1,2} [A-Z][a-z]+ \d{4}$/;
+  await step("Step 4: Pooja confirms Aarav's details, and Confirmation says she confirmed them today", async () => {
+    const confirmation = details.getByRole("group", { name: "Confirmation" });
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(confirmation.getByText(confirmed)).toBeVisible();
+    await expect(confirmation.getByRole("button")).toHaveCount(0);
+  });
+
   // Omkar (office; admits children) reads every child's personal details and family, and changes none of the family's
   // details: the database refuses the office and the admin (audit F-001 c, 5 December 2026; the families-own-details plan, P2b).
   const omkar = await cast.as("omkar");
-  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, and Pooja's two changes under Changes by the family", async () => {
+  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, Pooja's two changes under Changes by the family, and her confirmation", async () => {
     await omkar.goto(`${SCHOOL}/students`);
+    const waitingFor = omkar.getByRole("region", { name: "Confirmation" });
+    await expect(waitingFor.getByRole("button", { name: "Ask families" })).toBeVisible();
     const find = omkar.getByRole("search").filter({ has: omkar.getByRole("searchbox", { name: "Find child" }) });
     await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
     await find.getByRole("button", { name: "Find", exact: true }).click();
@@ -131,6 +194,7 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(changes.getByRole("listitem").filter({ hasText: `Address: ${address}` }).getByText(/^Updated by Pooja Parent Test \(mother\)/)).toBeVisible();
     await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" }).first()).toBeVisible();
     await expect(changes.getByRole("button")).toHaveCount(0);
+    await expect(omkar.getByRole("region", { name: "Confirmation" }).getByText(confirmed)).toBeVisible();
   });
 });
 
@@ -178,5 +242,64 @@ test("21. A family keeps a child's health right: Pooja adds Aarav's inhaler to h
     await health.getByRole("button", { name: "Add note" }).click();
     const notes = health.getByRole("list", { name: "Dated notes" }).getByRole("listitem").filter({ hasText: note });
     await expect(notes.first()).toContainText(PEOPLE.tarun.name);
+  });
+});
+
+test("23. A family keeps its own contact email: Pooja sets her work email on Aarav's page with a code sent to it, My details leaves her sign-in email to the office, and her sign-in code still goes to the email she signs in with", async ({ cast }) => {
+  walks("/parent", "/parent/children/[studentId]", "/parent/me", "/sign-in");
+  const work = "pooja.work@mail.test";
+
+  // The office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011 b, 5 December
+  // 2026). A new contact email gets a one-time code before it is used (the families-own-details plan, reading 5; check 5).
+  const pooja = await cast.as("pooja");
+  const details = pooja.getByRole("region", { name: "Details" });
+  const contact = details.getByRole("group", { name: "Contact email" });
+  await step("Step 1: Pooja adds her work email as her contact email under Parents on Aarav's page, and Rahat emails a code to it", async () => {
+    await pooja.goto("/parent");
+    await contact.getByRole("button", { name: "Add" }).click();
+    await contact.getByRole("textbox", { name: "New email" }).fill(work);
+    const since = Date.now() - 2_000;
+    await contact.getByRole("button", { name: "Send code" }).click();
+    await expect(contact.getByText(`Rahat emailed a six-digit code to ${work}. It works for 10 minutes.`)).toBeVisible();
+    // The address she signs in with hears of it before the code goes out, and again when it changes, in case it wasn't her.
+    expect(await mailTo(PEOPLE.pooja.email, "A new contact email was asked for at Dev School (local only)", since)).toContain(`asked to make ${work} your contact email`);
+    await contact.getByRole("textbox", { name: "Six-digit code" }).fill(await codeFor(work, since));
+    await contact.getByRole("button", { name: "Confirm" }).click();
+    await expect(contact.getByText(work, { exact: true })).toBeVisible();
+    const told = await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was changed", since);
+    expect(told).toContain(`was changed to ${work}.`);
+    expect(told).toContain("If this wasn't you or your family");
+  });
+
+  await step("Step 2: Changes shows it, updated by Pooja; a phone, address or email change tells nobody at the school", async () => {
+    const line = details.getByRole("list", { name: "Changes" }).getByRole("listitem").filter({ hasText: `${PEOPLE.pooja.name}'s contact email: ${work}` });
+    await expect(line.getByText(/^Updated by Pooja Parent Test \(mother\)/)).toBeVisible();
+  });
+
+  await step("Step 3: My details shows the email she signs in with and no Change email: the school's office changes it", async () => {
+    await pooja.goto("/parent/me");
+    await expect(pooja.getByText(`You sign in with ${PEOPLE.pooja.email}.`)).toBeVisible();
+    await expect(pooja.getByText("Your school's office changes the email you sign in with. To change it, ask the office.")).toBeVisible();
+    await expect(pooja.getByRole("button", { name: "Change email" })).toHaveCount(0);
+  });
+
+  await step("Step 4: Pooja signs in again, and the sign-in code still reaches the email she signs in with", async () => {
+    await pooja.context().clearCookies();
+    await signIn(pooja, "pooja");
+    await expect(pooja).toHaveURL(/\/parent/);
+  });
+
+  await step("Finish: she removes the contact email, is asked once more, and Rahat emails the address she signs in with again", async () => {
+    await pooja.goto("/parent");
+    await contact.getByRole("button", { name: "Remove" }).click();
+    // Every delete asks first, in the owner's words (Harsh, 22 December 2026).
+    await expect(
+      contact.getByText(`You are about to delete the contact email ${work}. Rahat will email the address you sign in with instead. Do you still want to delete it?`),
+    ).toBeVisible();
+    const since = Date.now() - 2_000;
+    await contact.getByRole("button", { name: "Delete" }).click();
+    await expect(contact.getByText("None: Rahat emails the address you sign in with.")).toBeVisible();
+    await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was removed", since);
+    await mailTo(work, "This is no longer your contact email at Dev School (local only)", since);
   });
 });

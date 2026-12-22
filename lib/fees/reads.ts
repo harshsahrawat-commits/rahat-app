@@ -18,6 +18,7 @@ import { cache } from "react";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { sectionLabel } from "@/lib/school/labels";
+import { taxYears, type TaxYear } from "./tax";
 import { addTotals, totalsByChild, type ChildTotals } from "./totals";
 import type { SchoolMonth } from "./not-paid";
 
@@ -376,4 +377,46 @@ export function mayShowFamily(issue: FeeIssue | null): issue is FeeIssue {
 export function mayPrintAgain(issue: FeeIssue | null, now: Date): boolean {
   if (!issue || issue.printed) return false;
   return now.getTime() - new Date(issue.numberedAt).getTime() > 10 * 60 * 1000;
+}
+
+// ─── The yearly fee certificate for income tax (docs/fees.md, part 9) ───────
+
+/** One session's fee heads, each with the school's answer to whether it counts for income tax; null until it gives one. */
+export type TaxHeads = { sessionId: string; session: string; heads: { id: string; name: string; counts: boolean | null }[] };
+
+/**
+ * Every session's fee heads, the newest session first: a certificate for the
+ * year that ended counts what was paid under that session's heads, and a
+ * plan of its own for the new session changes nothing there.
+ */
+export async function readTaxHeads(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<TaxHeads[]> {
+  const { supabase, schoolId } = actor;
+  const plans = readData(await supabase.from("fee_plans").select("id, session_id").eq("school_id", schoolId)) ?? [];
+  if (plans.length === 0) return [];
+  const [sessions, heads] = await Promise.all([
+    supabase.from("academic_sessions").select("id, name, starts_on").eq("school_id", schoolId).in("id", plans.map((p) => p.session_id)).order("starts_on", { ascending: false }),
+    everyRow((from, to) =>
+      supabase
+        .from("fee_heads")
+        .select("id, plan_id, name, counts_for_tax")
+        .eq("school_id", schoolId)
+        .order("sort_order")
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  const planOf = new Map(plans.map((p) => [p.session_id, p.id]));
+  return (readData(sessions) ?? [])
+    .map((s) => ({
+      sessionId: s.id,
+      session: s.name,
+      heads: heads.filter((h) => h.plan_id === planOf.get(s.id)).map((h) => ({ id: h.id, name: h.name, counts: h.counts_for_tax })),
+    }))
+    .filter((s) => s.heads.length > 0);
+}
+
+/** A child's tax years, whatever session the school is in now and whether or not the child is still here. */
+export async function readChildTaxYears(actor: Pick<StaffActor, "supabase" | "schoolId">, studentId: string): Promise<TaxYear[]> {
+  return taxYears(readData(await actor.supabase.rpc("fees_tax_years", { s: actor.schoolId, stu: studentId })) ?? []);
 }

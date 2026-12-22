@@ -95,8 +95,10 @@ class Load {
    * @param {string} upTo
    * @param {Record<string, any[]>} records
    * @param {Record<string, number>} files
+   * @param {boolean} [inside]  true when the caller has a transaction open, which alone decides whether anything stays
+   * @param {boolean} [keepSession]  true to leave the school's current session as it is
    */
-  constructor(db, schoolId, dir, source, upTo, records, files) {
+  constructor(db, schoolId, dir, source, upTo, records, files, inside = false, keepSession = false) {
     this.db = db;
     this.schoolId = schoolId;
     this.dir = dir;
@@ -104,6 +106,8 @@ class Load {
     this.upTo = upTo;
     this.records = records;
     this.files = files;
+    this.inside = inside;
+    this.keepSession = keepSession;
     /** @type {Map<string, Map<string, string>>} package kind → package id → Rahat id */
     this.ids = new Map();
     /** @type {Record<string, Tally>} */
@@ -113,6 +117,21 @@ class Load {
     this.more = 0;
     /** @type {Map<string, any>} */
     this.childById = new Map((records.children ?? []).map((c) => [c.id, c]));
+  }
+
+  /** A step written whole or not at all: a transaction of its own, or, inside the caller's, a savepoint. */
+  async begin() {
+    await this.db.query(this.inside ? "savepoint step" : "begin");
+  }
+
+  async commit() {
+    await this.db.query(this.inside ? "release savepoint step" : "commit");
+  }
+
+  async rollback() {
+    if (!this.inside) return void (await this.db.query("rollback"));
+    await this.db.query("rollback to savepoint step");
+    await this.db.query("release savepoint step");
   }
 
   /** @param {string} kind */
@@ -210,7 +229,7 @@ async function writeChunk(L, kind, chunk, write) {
     written = [];
     loaded = 0;
   };
-  await db.query("begin");
+  await L.begin();
   try {
     await db.query("savepoint chunk");
     try {
@@ -235,9 +254,9 @@ async function writeChunk(L, kind, chunk, write) {
     }
     await L.setMoment(null);
     await note(L, written);
-    await db.query("commit");
+    await L.commit();
   } catch (e) {
-    await db.query("rollback").catch(() => {});
+    await L.rollback().catch(() => {});
     forget();
     throw e;
   }
@@ -273,7 +292,7 @@ async function loadKind(L, kind, records, how) {
 async function eachLoaded(L, kind, items, step) {
   const { db } = L;
   for (let i = 0; i < items.length; i += CHUNK) {
-    await db.query("begin");
+    await L.begin();
     try {
       for (const { key, r } of items.slice(i, i + CHUNK)) {
         await db.query("savepoint one");
@@ -286,9 +305,9 @@ async function eachLoaded(L, kind, items, step) {
           L.leaveOut(kind, key, err);
         }
       }
-      await db.query("commit");
+      await L.commit();
     } catch (e) {
-      await db.query("rollback").catch(() => {});
+      await L.rollback().catch(() => {});
       throw e;
     }
   }
@@ -340,6 +359,7 @@ async function loadSessions(L) {
   // Rahat makes the first session it is given current; the package's own
   // current session, or the one holding the loading day, is the right one,
   // also on a later run whose loading day has moved into the next session.
+  if (L.keepSession) return;
   const sessions = L.records.sessions ?? [];
   const current =
     sessions.find((r) => r.current === true) ?? sessions.find((r) => r.starts_on <= L.upTo && L.upTo <= r.ends_on);
@@ -705,9 +725,24 @@ async function loadChildren(L) {
       const section = L.need("sections", r.section, "section");
       const { id } = await one(
         L,
-        `insert into public.enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, roll_no)
-         select $1, $2, $3, s.id, s.session_id, $5, $6 from public.sections s where s.id = $4 returning id`,
-        [S, L.need("children", r.child, "child"), L.need("admissions", r.child, "child"), section, r.from, r.roll_no ?? null],
+        // A child the caller knows (`known`) may have a last day already, even one still ahead: a place is open only
+        // while the admission is, so theirs goes in with its end.
+        `insert into public.enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, roll_no, valid_to, status)
+         select $1, $2, a.id, s.id, s.session_id, $5, $6, e.valid_to, case when e.valid_to is null then 'active' else $8 end
+           from public.sections s, public.student_admissions a, lateral (select case when a.left_on is not null then $7::date end as valid_to) e
+          where s.id = $4 and a.id = $3 returning id`,
+        [S, L.need("children", r.child, "child"), L.need("admissions", r.child, "child"), section, r.from, r.roll_no ?? null, r.to ?? null, r.ended_as ?? null],
+      );
+      // Rahat gives a Section's subjects only to a place that is open (sync_student_subjects), so one that goes in with
+      // its end gets them here, up to that end: what a child already in the Section has once their last day is recorded.
+      await L.db.query(
+        `insert into public.subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from, valid_to)
+         select e.school_id, e.student_id, e.session_id, g.subject_id, g.id, 'section_default', 'active', e.valid_from, e.valid_to
+           from public.enrollments e
+           join public.teaching_group_sections gs on gs.section_id = e.section_id
+           join public.teaching_groups g on g.id = gs.teaching_group_id
+          where e.id = $1 and e.valid_to is not null and g.kind = 'whole_section' and g.closed_on is null`,
+        [id],
       );
       // The exemptions that begin in it and those that end in it, in the
       // order of their days, each under a savepoint of its own: one a rule
@@ -996,15 +1031,18 @@ async function writeBatch(L, kind, sql, batch, refused) {
   if (batch.length === 0) return;
   const t = L.tally(kind);
   const columns = (/** @type {Array<{ row: unknown[] }>} */ rows) => rows[0].row.map((_, i) => rows.map((b) => b.row[i]));
+  await L.begin();
   try {
     const res = await L.db.query(sql, [L.schoolId, ...columns(batch)]);
+    await L.commit();
     t.loaded += res.rowCount ?? 0;
     t.there += batch.length - (res.rowCount ?? 0);
     return;
   } catch (e) {
+    await L.rollback().catch(() => {});
     if (!isDbError(e)) throw e;
   }
-  await L.db.query("begin");
+  await L.begin();
   try {
     for (const b of batch) {
       await L.db.query("savepoint one");
@@ -1020,9 +1058,9 @@ async function writeBatch(L, kind, sql, batch, refused) {
         refused?.(b);
       }
     }
-    await L.db.query("commit");
+    await L.commit();
   } catch (e) {
-    await L.db.query("rollback").catch(() => {});
+    await L.rollback().catch(() => {});
     throw e;
   }
 }
@@ -1645,12 +1683,12 @@ async function loadDepartments(L) {
         ? "update public.departments set is_on = false, work_goes_to = $2 where id = $1"
         : null;
     if (!sql) continue;
-    await L.db.query("begin");
+    await L.begin();
     try {
       await L.db.query(sql, sql.includes("$2") ? [d.id, office] : [d.id]);
-      await L.db.query("commit");
+      await L.commit();
     } catch (e) {
-      await L.db.query("rollback");
+      await L.rollback();
       L.problems.push({ kind: "department_members", key: d.name, problem: e instanceof Error ? e.message : String(e) });
     }
   }
@@ -1731,7 +1769,23 @@ async function loadPay(L) {
   });
 }
 
-export async function importPackage(db, dir, { upTo }) {
+/**
+ * Load a package into its school.
+ *
+ * Applying a school's week-two plan (lib/adapting/apply-db.ts) loads the
+ * school's own lists with it in the plan's one transaction: `inside` says
+ * that one is open, so this opens and ends none of its own and nothing stays
+ * unless the caller commits. `known` names records the school already has
+ * from elsewhere, by package kind and id, as the Rahat rows they are: they
+ * are pointed at, never written again and never noted as this package's.
+ * `keepSession` leaves the session the school has made current as it is.
+ *
+ * @param {import("pg").Client} db
+ * @param {string} dir
+ * @param {{ upTo: string, inside?: boolean, keepSession?: boolean, known?: Record<string, ReadonlyMap<string, string>> }} options
+ * @returns {Promise<Report>}
+ */
+export async function importPackage(db, dir, { upTo, inside = false, keepSession = false, known = {} }) {
   const { manifest, problems, more, records } = await checkPackage(dir);
   if (problems.length > 0) {
     const shown = problems.slice(0, 20).map((p) => `  ${p.kind} line ${p.line} (${p.key}): ${p.problem}`);
@@ -1746,12 +1800,14 @@ export async function importPackage(db, dir, { upTo }) {
   const ready = await db.query("select to_regclass('public.import_records') is not null as ok");
   if (!ready.rows[0]?.ok) throw new LoadRefusal("this database has no import_records: bring its migrations up to date first");
 
-  const L = new Load(db, school.rows[0].id, dir, manifest.source, upTo, records, manifest.files);
-  const known = await db.query(
+  const L = new Load(db, school.rows[0].id, dir, manifest.source, upTo, records, manifest.files, inside, keepSession);
+  const before = await db.query(
     "select kind, source_id, rahat_id from public.import_records where school_id = $1 and source = $2",
     [L.schoolId, L.source],
   );
-  for (const k of known.rows) L.idsOf(k.kind).set(k.source_id, k.rahat_id);
+  for (const k of before.rows) L.idsOf(k.kind).set(k.source_id, k.rahat_id);
+  // The caller's word last: who an earlier run loaded may have been taken out since and entered again by hand.
+  for (const [kind, ids] of Object.entries(known)) for (const [key, id] of ids) L.idsOf(kind).set(key, id);
 
   // A group this load closes on a past day takes out everyone it still held
   // then, ends already written included; the database does that only for a

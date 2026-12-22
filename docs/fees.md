@@ -1,8 +1,8 @@
 ---
-purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
-read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the tick fees.manage, the parent fee endpoints, or any fees screen
+purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
+read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 9aefec6
+verified: 2026-12-22 at e1f0637
 ---
 # Fees
 
@@ -21,6 +21,7 @@ Class teacher and the principal.
 | 2 Dec 2026 | A child's fees are seen by the family, Accounts, the admin, the child's own Class teacher and the principal (any child). |
 | 5 Dec 2026 (audit F-020 a) | Families pay the school directly, by UPI QR or bank transfer to the school's own account; no payment company; the receipt follows Accounts' confirmation. |
 | 21 Dec 2026 | Fees are a must-have for a school's first day (core: plan, payment with receipt, who has not paid with the principal's tile), and the UPI QR backend is built now, so onboarding a school needs only its QR. |
+| 30 Nov 2026 (B7), asked for again on 22 Dec | In April a family downloads a certificate of the tuition fees it paid from April to March, for its income tax, with a number and a check code. |
 | 22 Dec 2026 | Only the admin sets up or changes the school's QR, and its bank details with it, so nobody in Accounts can put their own UPI ID in its place. Every change is kept with what it was, and the principal is told. Accounts still sees them and confirms each payment. |
 | Fixed | A leaving child owes fees only up to the month they leave (CBSE Bye-Laws 7.4). |
 
@@ -64,7 +65,7 @@ amount (part 3), so a receipt never changes.
 | Fees (`app/[school]/fees/page.tsx`) | Each Class and Section of the current session with what its children owe this month, so far and for the whole session: the sums of `fee_school_months()`, a child counted in the Section they are in today (`lib/fees/totals.ts`), and "Paid so far" (part 8). |
 | A Section's fees | Its children today in roll order, each with the same amounts, each opening the child. |
 | A child's fees | `fee_child_months()` month by month and head by head; the child's choices (a bus band from a month, until a month or open) and concessions, added and removed (`app/actions/fees-child.ts`). |
-| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces (`app/actions/fees-plan.ts`). |
+| Fee plan (`app/[school]/fees/plan/page.tsx`) | Start the current session's plan (Larger counts or Add up), add and remove heads (Class or Choice, months, due day), save a head's amount for each Class, add and remove a choice with its amount, add and remove a concession with the heads it reduces, and mark which heads count for income tax (part 9) (`app/actions/fees-plan.ts`). |
 
 Every page is for whoever keeps fees and the admin (`lib/fees/reads.ts`,
 `feesForPage()`); every save runs through the person's own client, so the
@@ -214,6 +215,7 @@ not received with the school's note.
 |---|---|
 | GET `/api/parent/children/[studentId]/fees` | `{ today, fees }`: the session, months and heads, the ways to pay that are on, and the claims; `fees: null` when the school takes fees at the office |
 | GET `.../fees/note?months=` | The note for those months, from `fees_pay_note()` |
+| GET, POST `.../fees/tax` | The child's tax years with where each stands; POST `{ year }` makes that year's certificate, or gives back the one that is still right (part 9) |
 | POST `.../fees/claim` | `{ way, reference, paidOn, months, amount }`: the family's "I've paid"; refused when the months no longer come to `amount` (another guardian paid one meanwhile), so a claim never records less than was paid, or when they carry more than 60 heads-and-months |
 
 They follow the other parent endpoints (`resolveApiSession`, a rate limit, a
@@ -281,11 +283,57 @@ check 9). No database change of its own: it reads `fee_school_months()` and
 
 Reminders to late families are not built yet (below).
 
+## Part 9: the yearly fee certificate for income tax (20261222230000)
+
+In April Sunita Mehta needs a certificate of the tuition fees she paid for
+Kabir from 1 April to 31 March. Rahat adds up his receipts and numbers it
+NGPS/FT/2026-27/0001. Sunita presses Get certificate on Fees and downloads
+it there or from Kabir's Documents; Mr Arun makes the same one from Kabir's
+fees page for a parent at the window.
+
+| Rule | Where |
+|---|---|
+| Only tuition paid to a school in India for a child's full-time education may be claimed, never a development fee, a donation or a payment like them: [section 123 with Schedule XV, paragraph 1(q)](https://www.incometaxindia.gov.in/w/schedule-xv-3), of the Income-tax Act, 2025, for payments from 1 April 2026, and [section 80C(2)(xvii)](https://www.incometaxindia.gov.in/w/section-80c-59) of the Income-tax Act, 1961, for those up to 31 March 2026. The printed page names the law of its own year. | checked 22 December 2026 |
+| The school says of each fee head whether it counts (`fee_heads.counts_for_tax`), empty until it does. While a head that was paid has no answer there is no certificate for that year (`fees_tax_heads`). | `fees_tax_state_of()` |
+| A payment counts in the year it was received, whichever month's fee it pays: April's tuition paid on 28 March is on the year ending that March. | `fees_tax_lines_of()` |
+| While the year runs, a certificate counts to the day it is made; once the year is over it counts to 31 March, so one made earlier is made again in full. | `fees_tax_state_of()` |
+| Asked for twice, it is the same certificate and number. After another payment, a returned cheque, a head's changed answer, a corrected name or a receipt printed again under a new number, the next one has a new number and replaces the last printed one. | `fees_make_tax_certificate()` |
+| A certificate that counted a payment since returned or cancelled no longer stands: its check code answers `lapsed`, never why, and the family's documents (`stands`) and the staff's list of the child's documents say so. A head's changed answer alone does not end one already given. | `fees_tax_stands()`, `verify_document()`, `parent_child_documents()`, `child_certificates_lapsed()` |
+| One child has one certificate for a year, whoever of the family paid: it names who paid each receipt. | `fees_tax_certificate_data()` |
+
+| Piece | What it holds |
+|---|---|
+| Kind `fee_tax_certificate` (FT) | An issued document Rahat numbers itself, as a receipt is (part 3). A slow printing of one that has since been given a new number, or that counts a payment returned meanwhile, is never filed (`fees_print_not_due`). |
+| `fee_tax_certificates`, `fee_tax_certificate_lines` | The tax year (the year it starts), the day it counts to, the total, the child's name as printed and the heads paid but not counted; each payment and head it counted, with the receipt it names. Write-once, read and written only through the functions. |
+
+| Function | Who | What it does |
+|---|---|---|
+| `fees_tax_years()` | the child's family, whoever keeps fees | The child's tax years with where each stands (`heads`, `none`, `due`, `making`, `hidden`, `current`), what counts, and the newest certificate the family has. |
+| `fees_make_tax_certificate()` | the child's family, whoever keeps fees | The printed certificate that is still right, or a new one to print. A printing that failed gets a new number after two minutes. The server calls `fees_issue_shown()` after either, so one whose showing failed (`hidden`) reaches the family when it is asked for again. |
+| `fees_tax_certificate_data()` | Rahat's server | What it prints: the school, the child, the year, each receipt and what of it counts, the total under each head, and the heads left out. |
+
+| Screen | What it does |
+|---|---|
+| Fee plan, "Income tax" (`#tax`) | Every session's heads, the newest session first, because April's certificate counts the session that ended: each head Counts or Not counted, saved a session at a time (`markFeesForTax()`), with how many are not marked yet. Only the answers the person changed are saved, so a page opened earlier never undoes a colleague's. |
+| The family's Fees, "Tax certificate" (`app/parent/TaxCertificates.tsx`) | A row for each year something was paid in, the newest first: Get certificate, Download, or why there is none (a head not marked: ask the office). |
+| A child's fees, "Tax certificate" (`#tax`) | The same rows for whoever keeps fees, with Make certificate, and Fee plan while a head is not marked (`app/actions/fees-tax.ts`). A child who left is in no Section, so their record under Students links to their fees, for whoever keeps fees. |
+| The printed page (`lib/fees/tax-page.ts`) | The school, the child, the year and its law, each receipt with its day, who paid and what of it counts, the total in figures and words, the heads paid but not counted, and the check strip. |
+| The check page, the family's Documents and the child's Documents under Students | "No longer valid" for one that no longer stands (`lapsed`, `stands`, `child_certificates_lapsed()`). A child's fees page lists only the newest certificate, and says so there when that one no longer stands. |
+
+What a row says and offers is one function for both sides (`taxYearView()` in
+`lib/fees/tax.ts`). Making one numbers it, prints it, files it and shows it to
+the family (`lib/fees/tax-certificate.ts`, with the receipts' printing in
+`lib/fees/receipts.ts`); Rahat's server prints only a number its own call
+gave.
+
+Who reads a printed one: whoever may see the child's fees, as a receipt. The
+principal and the Class teacher make none. Once a child has left more than 90
+days ago the family's side is closed, and whoever keeps fees makes it.
+
 ## Not built yet
 
 The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
 (audit F-024), uploading the
-bank's sheet, the income-tax fee certificate, and whether a transfer
-certificate waits for unpaid fees (each school's choice, audit F-021 b).
+bank's sheet, and whether a transfer certificate waits for unpaid fees (each school's choice, audit F-021 b).

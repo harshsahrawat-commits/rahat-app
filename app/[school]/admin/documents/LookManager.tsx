@@ -385,6 +385,7 @@ function LogoField({
           {pending ? words.uploading : logo ? words.change : words.choose}
         </SecondaryButton>
         {logo && !pending ? (
+          // delete-confirm-allow: takes the logo off the form; nothing changes until Save, and the file stays.
           <TextButton
             type="button"
             onClick={() => {

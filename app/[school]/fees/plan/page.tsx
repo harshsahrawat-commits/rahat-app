@@ -1,15 +1,18 @@
+import { ConfirmDeleteSave } from "@/components/app/ConfirmDeleteSave";
 import { SaveForm } from "@/components/app/SaveForm";
+import ScrollToHash from "@/components/app/ScrollToHash";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { formatRupees } from "@/lib/pay/payslip";
 import { SCHOOL_YEAR_MONTHS, monthShort, monthsWords } from "@/lib/fees/plan-form";
-import { feesForPage, readClassLevels, readCurrentSession, readFeePlan, type FeeHead, type FeePlan, type ClassLevel } from "@/lib/fees/reads";
+import { feesForPage, readClassLevels, readCurrentSession, readFeePlan, readTaxHeads, type FeeHead, type FeePlan, type ClassLevel, type TaxHeads } from "@/lib/fees/reads";
 import { FEE_PLAN_WORDS as words, feePlanError } from "@/lib/fees/words";
 import {
   addFeeChoice,
   addFeeConcession,
   addFeeHead,
+  markFeesForTax,
   removeFeeChoice,
   removeFeeConcession,
   removeFeeHead,
@@ -25,14 +28,22 @@ import {
 // and how two of them count for one child. Rahat never invents a fee (the
 // owner, 30 November and 2 December 2026).
 //
+// Below the plan, "Income tax" (part 9): which heads count on the yearly fee
+// certificate. It lists every session's heads, not only the current one's,
+// because the certificate asked for in April counts the session that ended.
+//
 // Only for whoever keeps fees at this school today with the fees module on,
 // and the admin (feesForPage(), the database's schools_i_keep_fees()); the
 // rest find it not there. Every form posts to a server action and comes back
-// with ?saved or ?error, so the page needs no script.
+// with ?saved or ?error (Income tax's with ?tax_saved or ?tax_error, said
+// under its own heading). Its Save, and the link from a child's fees, open the
+// page at #tax, which ScrollToHash brings into view: the page streams in
+// behind the school's loading line, so the browser alone stays at the top.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
 
 const BOX =
   "min-h-[44px] rounded-md border border-edge bg-bg px-4 py-2 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+const REMOVE = "min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error";
 const BUTTON =
   "inline-flex min-h-[44px] items-center justify-center rounded-md border border-edge bg-bg px-5 py-3 text-[15px] font-medium text-text hover:border-muted";
 const PRIMARY = "inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-5 py-3 text-[15px] font-medium text-on-primary hover:bg-primary-hover";
@@ -44,7 +55,7 @@ export default async function FeePlanPage({
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; tax_saved?: string; tax_error?: string }>;
 }) {
   const { school } = await params;
   const actor = await feesForPage(school);
@@ -54,9 +65,11 @@ export default async function FeePlanPage({
 
   const session = await readCurrentSession(actor);
   const [plan, classes] = session ? await Promise.all([readFeePlan(actor, session.id), readClassLevels(actor)]) : [null, []];
+  const taxHeads = await readTaxHeads(actor);
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
+      <ScrollToHash />
       <p>
         <a href={`/${school}/fees`} className="text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
           ← {words.back}
@@ -85,6 +98,7 @@ export default async function FeePlanPage({
           <Concessions school={school} plan={plan} />
         </>
       )}
+      <IncomeTax school={school} sessions={taxHeads} saved={asked.tax_saved === "1"} error={feePlanError(asked.tax_error)} />
     </div>
   );
 }
@@ -153,15 +167,21 @@ function Heads({ school, plan, classes }: { school: string; plan: FeePlan; class
           <li key={head.id} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h3 className="text-[22px] font-semibold text-text">{head.name}</h3>
-              <SaveForm action={removeFeeHead.bind(null, school)} className="flex flex-col items-end">
-                <input type="hidden" name="head" value={head.id} />
-                <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error" aria-describedby={`remove-${head.id}`}>
-                  {words.deleteForever}
-                </button>
+              <div className="flex flex-col items-end">
+                <ConfirmDeleteSave
+                  label={words.deleteForever}
+                  confirmLabel={words.deleteForever}
+                  className={REMOVE}
+                  describedBy={`remove-${head.id}`}
+                  what={words.headWhat(head.name)}
+                  note={words.removeHint}
+                  action={removeFeeHead.bind(null, school)}
+                  fields={{ head: head.id }}
+                />
                 <span id={`remove-${head.id}`} className="block max-w-[28ch] text-right text-[13px] text-muted">
                   {words.removeHint}
                 </span>
-              </SaveForm>
+              </div>
             </div>
             <p className="mt-1 text-[16px] text-muted">
               {head.chargedBy === "class" ? words.byClass : words.byChoice} · {monthsWords(head.months)} · {words.dueOn(head.dueDay)}
@@ -222,12 +242,13 @@ function ChoiceAmounts({ school, head, plan }: { school: string; head: FeeHead; 
               <span className="text-[16px] text-text">
                 {rate.choice} · <span className="tabular-nums">{formatRupees(rate.amount)}</span>
               </span>
-              <SaveForm action={removeFeeChoice.bind(null, school)}>
-                <input type="hidden" name="rate" value={rate.id} />
-                <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error">
-                  {words.remove}
-                </button>
-              </SaveForm>
+              <ConfirmDeleteSave
+                label={words.remove}
+                className={REMOVE}
+                what={words.choiceWhat(rate.choice!, head.name)}
+                action={removeFeeChoice.bind(null, school)}
+                fields={{ rate: rate.id }}
+              />
             </li>
           ))}
         </ul>
@@ -320,15 +341,21 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
                     {heads.length ? words.percentOff(String(c.percent), heads.join(", ")) : words.reducesNothing}
                   </span>
                 </span>
-                <SaveForm action={removeFeeConcession.bind(null, school)} className="flex flex-col items-end">
-                  <input type="hidden" name="concession" value={c.id} />
-                  <button type="submit" className="min-h-[44px] text-[15px] text-muted underline underline-offset-4 hover:text-error" aria-describedby={`remove-concession-${c.id}`}>
-                    {words.deleteForever}
-                  </button>
+                <div className="flex flex-col items-end">
+                  <ConfirmDeleteSave
+                    label={words.deleteForever}
+                    confirmLabel={words.deleteForever}
+                    className={REMOVE}
+                    describedBy={`remove-concession-${c.id}`}
+                    what={words.concessionWhat(c.name)}
+                    note={words.removeConcessionHint}
+                    action={removeFeeConcession.bind(null, school)}
+                    fields={{ concession: c.id }}
+                  />
                   <span id={`remove-concession-${c.id}`} className="block max-w-[28ch] text-right text-[13px] text-muted">
                     {words.removeConcessionHint}
                   </span>
-                </SaveForm>
+                </div>
               </li>
             );
           })}
@@ -372,6 +399,61 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
           </div>
         </SaveForm>
       ) : null}
+    </section>
+  );
+}
+
+/** Which heads count on the yearly fee certificate for income tax, a form for each session, the newest first; open while a head is still to be marked. */
+function IncomeTax({ school, sessions, saved, error }: { school: string; sessions: TaxHeads[]; saved: boolean; error: string | null }) {
+  return (
+    <section id="tax" aria-labelledby="tax-title" className="mt-12 scroll-mt-6">
+      <h2 id="tax-title" className="font-heading text-[26px] font-semibold text-text">{words.taxTitle}</h2>
+      <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{words.taxHint}</p>
+      {error ? (
+        <p role="alert" className="mt-3 text-[16px] text-error">
+          {error}
+        </p>
+      ) : saved ? (
+        <p role="status" className="mt-3 text-[16px] text-text">
+          {words.saved}
+        </p>
+      ) : null}
+      {sessions.length === 0 ? <p className="mt-4 text-[16px] text-text">{words.taxNoHeads}</p> : null}
+      {sessions.map((s, at) => {
+        const left = s.heads.filter((h) => h.counts === null).length;
+        return (
+          <details key={s.sessionId} open={at === 0 || left > 0} className="mt-4 rounded-xl border border-border bg-surface p-5">
+            <summary className="cursor-pointer text-[18px] font-semibold text-text">
+              {s.session} <span className="ml-2 text-[15px] font-normal text-muted">{words.taxLeft(left)}</span>
+            </summary>
+            <SaveForm action={markFeesForTax.bind(null, school)} className="mt-3 flex flex-col gap-4">
+              <div className="grid gap-x-10 xl:grid-cols-2">
+                {s.heads.map((h) => (
+                  <fieldset key={h.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border/60 py-2">
+                    <legend className="float-left min-w-[12rem] flex-1 text-[16px] text-text">
+                      {h.name}
+                      {h.counts === null ? <span className="ml-2 text-[14px] text-muted">{words.taxUnmarked}</span> : null}
+                    </legend>
+                    {/* What this page showed, so Save sends only what the person changed (markFeesForTax()). */}
+                    <input type="hidden" name={`was-${h.id}`} value={h.counts === null ? "" : h.counts ? "yes" : "no"} />
+                    {(["yes", "no"] as const).map((value) => (
+                      <label key={value} className="flex min-h-[44px] items-center gap-2">
+                        <input type="radio" name={`head-${h.id}`} value={value} defaultChecked={h.counts === (value === "yes")} className="h-5 w-5" />
+                        <span className="text-[16px] text-text">{value === "yes" ? words.taxCounts : words.taxNotCounted}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ))}
+              </div>
+              <div>
+                <button type="submit" className={BUTTON}>
+                  {words.taxSave}
+                </button>
+              </div>
+            </SaveForm>
+          </details>
+        );
+      })}
     </section>
   );
 }

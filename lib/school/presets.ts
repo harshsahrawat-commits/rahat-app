@@ -100,9 +100,10 @@ export const PRESET_RESPONSIBILITIES: readonly PresetResponsibility[] = [
   // school; the principal arranges for any Class nobody holds it for
   // (migration 20261115060000; docs/timetable.md).
   { kind: "principal", code: "arrangement_in_charge", label: "Substitution in Charge", scope: "classes" },
-  // Approves the leave of the staff who work in its Classes, or of the whole
-  // school; the principal approves for anyone nobody holds it for (migration
-  // 20261117060000; docs/leave.md).
+  // Approves the leave of the staff who work in its Classes or are in its
+  // departments, or of the whole school; the principal approves for anyone
+  // nobody holds it for (migrations 20261117060000 and, for departments,
+  // 20261222180000, audit F-059; docs/leave.md).
   { kind: "principal", code: "leave_approver", label: "Leave approver", scope: "classes" },
   // Enters the week of its Classes, on the grid or by upload, beside the
   // admin; bell times and rooms stay the admin's (audit F-250, named by
@@ -121,6 +122,14 @@ export const PRESET_RESPONSIBILITIES: readonly PresetResponsibility[] = [
 export function presetResponsibility(code: string): PresetResponsibility | null {
   return PRESET_RESPONSIBILITIES.find((r) => r.code === code) ?? null;
 }
+
+/**
+ * The Class in a row's one-Class column that it may be named with: none for a
+ * job given for Classes, which the database reads from its list alone, so that
+ * column by itself reaches the whole school (#1578).
+ */
+export const oneClassNamed = (r: { code: string; class_level_id: string | null }) =>
+  presetResponsibility(r.code)?.scope === "classes" ? null : r.class_level_id;
 
 /**
  * Whether a Class of this level is one a title usually teaches. A title with

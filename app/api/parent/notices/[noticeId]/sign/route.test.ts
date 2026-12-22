@@ -95,12 +95,12 @@ describe("POST /api/parent/notices/[noticeId]/sign", () => {
 });
 
 describe("POST /api/parent/notices/[noticeId]/sign/code", () => {
-  it("asks the engine for a code to the address the parent signs in with, and says where it went", async () => {
+  it("asks the engine for a code, giving it the sign-in email, and says where the engine sent it: the family's contact email when set (the families plan, reading 5)", async () => {
     const { userId } = signedIn();
-    mockCode.mockResolvedValue({ ok: true });
+    mockCode.mockResolvedValue({ ok: true, email: "priya.work@mail.test" });
     const res = await code(req({ studentId: STUDENT }), params());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, email: "priya@example.test" });
+    expect(await res.json()).toEqual({ ok: true, email: "priya.work@mail.test" });
     expect(mockCode.mock.calls[0]![1]).toEqual({ noticeId: NOTICE, studentId: STUDENT, userId, email: "priya@example.test" });
   });
 });

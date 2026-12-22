@@ -35,6 +35,8 @@ import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui
 import { FormMessage, TextAreaField, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { subjectsCopy, type SubjectsCopy } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type SubjectView = {
   id: string;
@@ -76,7 +78,7 @@ export default function SubjectsManager({
 
   function left(message: string) {
     setAnnounce(message);
-    heading.current?.focus();
+    focusAfterDelete(heading.current);
   }
 
   return (
@@ -279,13 +281,11 @@ function SubjectRow({
             {copy.list.edit}
           </TextButton>
           {!subject.taughtAnywhere ? (
-            <ConfirmRemove
+            <ConfirmDelete
               label={copy.list.remove}
               ariaLabel={copy.list.removeAria(subject.name)}
-              question={copy.list.removeQuestion(subject.name)}
-              confirmLabel={COMMON.remove}
-              pendingLabel={COMMON.removing}
-              cancelLabel={COMMON.cancel}
+              what={subject.name}
+              note={copy.list.removeNote}
               pending={remove.pending}
               error={remove.error}
               onConfirm={() =>

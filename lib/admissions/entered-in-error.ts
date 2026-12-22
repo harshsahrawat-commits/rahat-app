@@ -59,6 +59,20 @@ export function stillFresh(admission: OpenAdmission, today: string): boolean {
   return admission.firstDay > today || addDays(admission.enteredOn, ERROR_DAYS) >= today;
 }
 
+/** One of the child's places, as readAdmissionEntry reads them. */
+export type PlaceDays = { valid_from: string; valid_to: string | null };
+
+/**
+ * Whether the child's places already have a history, which an admission
+ * entered in error never undoes (admission_error_has_history in
+ * enter_admission_in_error): a place with a last day (a move or a withdrawal)
+ * or a second place (moved Section, or placed for next session too). Two
+ * rows are enough to tell, so the record reads no more.
+ */
+export function placesHaveHistory(places: PlaceDays[]): boolean {
+  return places.length > 1 || places.some((p) => p.valid_to !== null);
+}
+
 export type EnteredInError = {
   /** The day it was taken back, in India. */
   on: string;
@@ -95,16 +109,14 @@ export async function readAdmissionEntry(db: Db, r: { schoolId: string; studentI
       .maybeSingle(),
     db
       .from("enrollments")
-      .select("valid_from")
+      .select("valid_from, valid_to")
       .eq("school_id", r.schoolId)
       .eq("student_id", r.studentId)
-      .is("valid_to", null)
       .order("valid_from", { ascending: true })
-      .limit(1)
-      .maybeSingle(),
+      .limit(2),
   ]);
   const row = readData(admission);
-  const firstPlace = readData(place);
+  const places = readData(place) ?? [];
   if (!row) return { open: null, error: null };
   if (row.entered_in_error_at) {
     return {
@@ -118,8 +130,11 @@ export async function readAdmissionEntry(db: Db, r: { schoolId: string; studentI
     };
   }
   if (row.left_on !== null) return { open: null, error: null };
+  // A child moved to another Section (even a move recorded ahead) or placed
+  // twice is past taking back: the database refuses it, so nothing is offered.
+  if (placesHaveHistory(places)) return { open: null, error: null };
   return {
-    open: { enteredOn: todayInIndia(new Date(row.created_at)), firstDay: firstPlace?.valid_from ?? row.admitted_on },
+    open: { enteredOn: todayInIndia(new Date(row.created_at)), firstDay: places[0]?.valid_from ?? row.admitted_on },
     error: null,
   };
 }

@@ -13,6 +13,10 @@
  * child's standing health facts, which the medical room keeps too); this file
  * only shapes what it answers and puts its refusals into words.
  *
+ * A parent's contact email has its own endpoint (details/email), because a
+ * new address is used only once a code emailed to it is typed back
+ * (lib/parent/contact-email.ts, 20261222175000).
+ *
  * Built field by field from the functions' rows, so a function that grows a
  * column never widens what a family is sent.
  */
@@ -71,6 +75,14 @@ export type FamilyParent = {
    * (family_speaks_for(), 20261222110000).
    */
   speaksFor: boolean;
+  /** Whether this is the parent whose sign-in is in use now: the only one who sets a contact email here. */
+  you: boolean;
+  /**
+   * The email Rahat writes to this parent at when they set one, checked with
+   * a one-time code first (the families plan, reading 5; audit F-011 b;
+   * 20261222175000). Only a parent holding a sign-in has one.
+   */
+  contactEmail: string | null;
 };
 
 /** One of the child's emergency contacts other than the parents (plan reading 7). */
@@ -149,6 +161,8 @@ export function toChildDetails(
       pan: c.pan,
       bloodGroup: c.blood_group,
       speaksFor: speaksFor({ id: c.guardian_id, holdsSignIn: c.holds_sign_in }, myGuardianId),
+      you: c.holds_sign_in && c.guardian_id === myGuardianId,
+      contactEmail: c.contact_email ?? null,
     })),
     emergencyContacts: [...emergency]
       .filter((e) => e.position === 1 || e.position === 2)
@@ -231,10 +245,14 @@ export function valueShown(field: string, value: string): string {
  * names the parent by the name the page lists now, or "A parent's" when the
  * parent is no longer on the child's record.
  */
-export function changeLabel(change: Pick<DetailChange, "field" | "parentId" | "position">, parents: readonly FamilyParent[]): string {
+export function changeLabel(change: Pick<DetailChange, "field" | "parentId" | "position">, parents: readonly Pick<FamilyParent, "id" | "name">[]): string {
   if (isChildField(change.field)) return FIELD_LABELS[change.field];
   if (isHealthField(change.field)) return HEALTH_LABELS[change.field];
   if (change.field === "emergency_contact") return `Emergency contact ${change.position ?? ""}`.trim();
+  if (change.field === "parent_contact_email") {
+    const parent = parents.find((p) => p.id === change.parentId);
+    return parent ? `${parent.name}'s contact email` : "A parent's contact email";
+  }
   if (isParentField(change.field)) {
     const parent = parents.find((p) => p.id === change.parentId);
     const word = PARENT_FIELD_WORDS[change.field];

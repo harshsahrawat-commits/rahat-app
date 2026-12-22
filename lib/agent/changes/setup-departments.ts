@@ -295,6 +295,7 @@ export const removeDepartmentMemberChange: ChangeSpec<MemberRemove> = {
     "If it was a mistake, put them in it again.",
   ],
   fields: [],
+  deletes: (m) => ({ what: `${m.person} from ${m.department}`, verb: "remove" }),
 };
 
 export const HeadSet = z

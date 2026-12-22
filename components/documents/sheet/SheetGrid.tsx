@@ -46,6 +46,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { ArrowDownAZ, ArrowDownZA, Bold, ChartColumn, Funnel, ListFilter, PanelTop, Redo2, Rows3, TextAlignCenter, TextAlignEnd, TextAlignStart, Undo2 } from "lucide-react";
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import { areaName, cellName, columnName, MAX_ROWS, parseAreaName, type CellArea, type CellPlace } from "@/lib/sheets/address";
 import { calculate } from "@/lib/sheets/calc";
 import { addChart, anchorAt, blockAround, changeChart, chartData, CHART_MAX_H, CHART_MAX_W, CHART_MIN_H, CHART_MIN_W, MAX_CHARTS, newChart, removeChart, scrollToShow } from "@/lib/sheets/chart";
@@ -171,6 +172,7 @@ export default function SheetGrid({
   const [editing, setEditing] = useState<Editing | null>(null);
   const [held, setHeld] = useState(false);
   const canEdit = editable && !held;
+  const { askDelete, deleteDialog } = useDeleteConfirm(canEdit);
   const [notice, setNotice] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [liveWidth, setLiveWidth] = useState<{ col: number; width: number } | null>(null);
@@ -592,10 +594,27 @@ export default function SheetGrid({
     setNotice(r.problem === "full" ? (rows ? sw.problems.rowsFull : sw.problems.colsFull) : r.problem === "last" ? (rows ? sw.problems.lastRow : sw.problems.lastCol) : null);
   }
 
+  /** An action from the Rows & columns menu; one that deletes is asked about first. */
   function onLines(action: LinesAction) {
     setMenu(null);
     cellBox.current?.focus({ preventScroll: true });
     if (!canEdit) return;
+    const what =
+      action === "deleteRows"
+        ? partHidden
+          ? sw.deleteShownWhat(rowsInView)
+          : sw.deleteRowsWhat(area.top + 1, area.bottom + 1)
+        : action === "deleteCols"
+          ? sw.deleteColsWhat(columnName(area.left), columnName(area.right))
+          : action === "clear"
+            ? sw.clearWhat
+            : null;
+    if (what === null) return doLines(action);
+    askDelete({ what, note: sw.undoNote, onConfirm: () => doLines(action) });
+  }
+
+  function doLines(action: LinesAction) {
+    cellBox.current?.focus({ preventScroll: true });
     // Rows added are as many as are selected in view, and show; the rows hidden move with them.
     const rows = rowsInView;
     const cols = area.right - area.left + 1;
@@ -1172,9 +1191,13 @@ export default function SheetGrid({
         <label htmlFor="sheet-formula-bar" className="sr-only">
           {sw.formulaBar}
         </label>
+        <span id="sheet-formula-bar-hint" className="sr-only">
+          {sw.formulaBarHint}
+        </span>
         <input
           ref={barBox}
           id="sheet-formula-bar"
+          aria-describedby="sheet-formula-bar-hint"
           value={barText}
           readOnly={!canEdit}
           maxLength={MAX_CELL_CHARS}
@@ -1218,6 +1241,7 @@ export default function SheetGrid({
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-md bg-primary-tint px-4 py-1 text-[15px] text-text">
           <Funnel aria-hidden="true" className="size-5 shrink-0 text-primary" />
           <p className="min-w-0 flex-1">{sw.filterShowing(Math.max(0, rowsInUse - rowsHidden.size), rowsInUse)}</p>
+          {/* delete-confirm-allow: shows the filtered rows again; no cell changes. */}
           <button type="button" className={TOOL} onClick={toggleFilter}>
             {sw.filterOff}
           </button>
@@ -1400,6 +1424,8 @@ export default function SheetGrid({
           onClose={closeFilterMenu}
         />
       ) : null}
+      {/* Not drawn once editing has ended, so nothing is deleted after it. */}
+      {deleteDialog}
     </div>
   );
 }
