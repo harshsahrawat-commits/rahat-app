@@ -72,7 +72,7 @@ export default function ParentNotice({ noticeId }: { noticeId: string }) {
   }, [noticeId]);
 
   return (
-    <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
+    <section data-page-school={page?.ok ? page.value.notice.schoolId : undefined} className={`${PAGE_GUTTER} py-10 sm:py-14`}>
       <Link href="/parent" className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
         {COPY.back}
       </Link>

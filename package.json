@@ -85,6 +85,7 @@
     "@tiptap/react": "^3.32.2",
     "@tiptap/starter-kit": "^3.32.2",
     "@tiptap/static-renderer": "^3.32.2",
+    "@zumer/snapdom": "3.11.0",
     "ai": "7.0.162",
     "cookie": "^1.1.1",
     "docx": "9.15.1",

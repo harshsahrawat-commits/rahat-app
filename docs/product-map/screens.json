@@ -81,7 +81,7 @@
      "label": "Each row of the menu (the places each side gives it)",
      "to": "/[school]",
      "when": "Everyone",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "toNote": "the rows of the staff side menu or of the parent side menu, below"
     }
    ]
@@ -263,6 +263,26 @@
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
      "at": "components/app/SideMenu.tsx:297"
+    }
+   ]
+  },
+  {
+   "file": "components/app/FeedbackLink.tsx",
+   "name": "Feedback and ideas, the row of the side menu, staff and parent alike: pressing it takes a picture of the page the person is on, which they look at on the next page before anything is sent",
+   "leadsTo": [
+    {
+     "label": "Feedback and ideas (the row)",
+     "to": "/[school]/feedback",
+     "when": "Everyone with the row; opened in a new tab, it takes no picture",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "toNote": "/[school]/feedback on the staff side, /parent/feedback on the parent side"
+    },
+    {
+     "label": "Feedback and ideas (once the picture is taken, or after four seconds without one)",
+     "to": "/[school]/feedback",
+     "when": "A plain press of the row",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "toNote": "/[school]/feedback on the staff side, /parent/feedback on the parent side"
     }
    ]
   },
@@ -611,73 +631,73 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:88"
+     "at": "app/parent/ParentSideMenu.tsx:89"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:93"
+     "at": "app/parent/ParentSideMenu.tsx:94"
     },
     {
      "label": "Notices",
      "to": "/parent/notices",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:103"
+     "at": "app/parent/ParentSideMenu.tsx:104"
     },
     {
      "label": "Messages",
      "to": "/parent/messages",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:108"
+     "at": "app/parent/ParentSideMenu.tsx:109"
     },
     {
      "label": "Calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:113"
+     "at": "app/parent/ParentSideMenu.tsx:114"
     },
     {
      "label": "Fees",
      "to": "/parent/fees",
      "when": "A parent with a confirmed child whose school keeps fees in Rahat",
-     "at": "app/parent/ParentSideMenu.tsx:119"
+     "at": "app/parent/ParentSideMenu.tsx:120"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:124"
+     "at": "app/parent/ParentSideMenu.tsx:125"
     },
     {
      "label": "Your chats",
      "to": "/parent/chats",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:135"
+     "at": "app/parent/ParentSideMenu.tsx:136"
     },
     {
      "label": "My memory",
      "to": "/parent/memory",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:141"
+     "at": "app/parent/ParentSideMenu.tsx:142"
     },
     {
      "label": "Feedback and ideas",
      "to": "/parent/feedback",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:147"
+     "at": "app/parent/ParentSideMenu.tsx:148"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:151"
+     "at": "app/parent/ParentSideMenu.tsx:152"
     },
     {
      "label": "Staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:155"
+     "at": "app/parent/ParentSideMenu.tsx:156"
     }
    ]
   },
@@ -2148,15 +2168,22 @@
     "The heading 'Feedback and ideas' and 'Tell the Rahat team what would make Rahat better for you, or what isn't working. Only the Rahat team reads what you write: nobody at your school sees it. The team reads everything together every two weeks.'",
     "'For something about a child, a class or someone at school, write to the school in Messages.'",
     "'What the Rahat team released for your school: New updates.', which opens the school's New updates in Rahat",
-    "Across a wide screen, two columns: the box on the left, 'Feedback' ('In your own words, up to 4,000 characters.') with 'Send'; and 'What you have sent' on the right, newest first, each with 'Sent on 28 November 2026' and its words, or 'Nothing yet.'",
-    "After a Send: the box empties and says 'Thank you. It's with the Rahat team, who read everything together every two weeks.'; a refusal in words under the box ('Write something first.', 'That is longer than 4,000 characters. …', 'You have sent 20 today. Send the rest tomorrow.', 'Couldn't send it just now. Try again.')"
+    "Across a wide screen, two columns: the box on the left, 'Feedback' ('In your own words, up to 4,000 characters.') with 'Send'; and 'What you have sent' on the right, newest first, each with 'Sent on 28 November 2026' and its words, and 'Open picture · Kept until 25 February 2027' where one went, or 'Nothing yet.'",
+    "Opened from the side menu, inside the box above 'Send': 'Picture of the page' ('This is the page you were on when you pressed Feedback. It goes with your words, and it can show children's names. Only the Rahat team and you can open it, and it is erased after 90 days.'), the picture itself, which opens larger in a new tab, and 'Remove'; once removed, 'No picture goes with your words.' and 'Put back'. Opened any other way, no picture",
+    "After a Send: the box empties and says 'Thank you. It's with the Rahat team, who read everything together every two weeks.'; a refusal in words under the box ('Write something first.', 'That is longer than 4,000 characters. …', 'You have sent 20 today. Send the rest tomorrow.', 'Couldn't send it just now. Try again.') When only the picture could not go: 'Your words are with the Rahat team, but the picture couldn't be sent.'"
    ],
    "actions": [
     {
      "label": "Send",
-     "does": "Sends the words to the Rahat team as one piece of feedback from the staff side (send_feedback()); a second press of the same Send writes nothing new, and twenty a day to one school is the most",
+     "does": "Sends the words to the Rahat team as one piece of feedback from the staff side (send_feedback()); a second press of the same Send writes nothing new, and twenty a day to one school is the most; the picture of the page goes after the words (POST /api/feedback/picture, record_feedback_picture())",
      "calls": "app/actions/feedback.sendStaffFeedback",
-     "at": "app/[school]/feedback/StaffFeedback.tsx:14"
+     "at": "app/[school]/feedback/StaffFeedback.tsx:21"
+    },
+    {
+     "label": "Remove / Put back",
+     "does": "Leaves the picture of the page out of this Send, or puts it back; nothing is sent until Send",
+     "calls": "nothing is saved until Send",
+     "at": "components/app/FeedbackForm.tsx:156"
     }
    ],
    "leadsTo": [
@@ -2164,13 +2191,27 @@
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "For something about a child, a class or someone at school",
-     "at": "app/[school]/feedback/page.tsx:50"
+     "at": "app/[school]/feedback/page.tsx:53"
     },
     {
      "label": "New updates",
      "to": "/[school]/updates",
      "when": null,
-     "at": "app/[school]/feedback/page.tsx:57"
+     "at": "app/[school]/feedback/page.tsx:60"
+    },
+    {
+     "label": "The picture of the page, before it is sent",
+     "to": null,
+     "when": "Opened from the side menu, with the picture not removed",
+     "at": "components/app/FeedbackForm.tsx:149",
+     "toNote": "the picture held in this tab, larger, in a new tab"
+    },
+    {
+     "label": "Open picture",
+     "to": null,
+     "when": "A picture of the page went with that piece, until its last day",
+     "at": "components/app/FeedbackPictureLink.tsx:14",
+     "toNote": "GET /api/feedback/picture/[piece]: the picture itself, in a new tab"
     }
    ],
    "access": [
@@ -2194,7 +2235,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens their own: the box, and only what they themselves sent from the staff side. Nobody reads anyone else's, the admin and the principal included.",
-     "at": "app/[school]/feedback/page.tsx:28",
+     "at": "app/[school]/feedback/page.tsx:31",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -2217,7 +2258,7 @@
     }
    ],
    "differences": "Each person sees only what they sent (the owner's answer 3a, 28 November 2026): no shared board, no votes.",
-   "asBuilt": "Sent through send_feedback() and read back from feedback_to_rahat, whose one rule lets the writer alone read a row (migration 20261201180000); nobody is granted insert, update or delete on it. The Rahat team reads a school's on /team/[school]/feedback. What the Rahat team released for the school is on /[school]/updates (F3, F-285). The Rahat team reads every school's together every two weeks on /team (F2), and the thank-you for feedback that asked for an update is on /[school]/updates (F3) (docs/adapting-plan.md, section 5.8)."
+   "asBuilt": "Sent through send_feedback() and read back from feedback_to_rahat, whose one rule lets the writer alone read a row (migration 20261201180000); nobody is granted insert, update or delete on it. The Rahat team reads a school's on /team/[school]/feedback. What the Rahat team released for the school is on /[school]/updates (F3, F-285). The Rahat team reads every school's together every two weeks on /team (F2), and the thank-you for feedback that asked for an update is on /[school]/updates (F3) (docs/adapting-plan.md, section 5.8). The picture is drawn by the person's own browser when they press Feedback and ideas (components/app/screen-picture.ts) and opened through GET /api/feedback/picture/[piece], which asks feedback_pictures_to_open() (migration 20261225050000)."
   },
   {
    "route": "/[school]/updates",
@@ -21857,7 +21898,7 @@
     "On a request the team may answer (with the team, being prepared, or planned): 'Answer' with 'Question', 'Planned', 'Not possible' and 'Ready', a hint under the message box for the answer chosen, 'Message', and 'Send'; then 'Sent. The admin sees it on Fit my school.'",
     "Under the schools, heading 'Feedback and ideas, every two weeks' and a line saying nobody at a school reads any of it; a table, newest first: 'Review' ('Review of 30 Nov 2026', a link to that review), 'Where it stands' ('Rahat is reading it now', 'Ready to read' or 'Rahat could not read it: ' and why), 'Pieces read', 'Groups' and 'Waiting for an answer'; with none yet: 'No review yet. The first comes two weeks after the first piece of feedback arrives.'",
     "One review (/team?review=<id>): '← Schools', heading 'Feedback review of 30 Nov 2026', where it stands, what it cost ('Sent once at the batch price; … tokens read and … written.'), what Rahat's checks left out, and 'What stands out' ('Look at first' and 'Patterns')",
-    "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read pieces (N)' with each piece's sender, school and day and 'Ungroup', and 'Answer' with 'Save'",
+    "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read pieces (N)' with each piece's sender, school and day, 'Open picture' where a picture of their page went with it, and 'Ungroup', and 'Answer' with 'Save'",
     "A group the team chose to build: 'GitHub issue', 'New issue', 'Issue link' with 'Save link'; a group no longer built that kept an address shows it with 'Clear it'",
     "'Pieces in no group': each with its sender and words and 'Group' over the open groups, with 'Place it'; or 'Every piece this review read is in a group.'",
     "For a review Rahat could not read: why, and what follows it: the same pieces tomorrow, the older half of them, or for one piece that made the review fail on its own, 'Set aside' with that piece, 'Group' over every open group from any review with 'Place it', and 'Send back'; once placed or sent back, the page says so",
@@ -21927,14 +21968,14 @@
      "label": "Review of … (the reviews' table)",
      "to": "/team",
      "when": null,
-     "at": "app/team/FeedbackReview.tsx:52",
+     "at": "app/team/FeedbackReview.tsx:55",
      "toNote": "the same page with ?review=<the review's id>, which shows that review"
     },
     {
      "label": "← Schools",
      "to": "/team",
      "when": "On one review",
-     "at": "app/team/FeedbackReview.tsx:75"
+     "at": "app/team/FeedbackReview.tsx:78"
     },
     {
      "label": "New issue",
@@ -21947,15 +21988,22 @@
      "label": "The issue (its address)",
      "to": null,
      "when": "A group that kept an issue's address; opens in a new tab",
-     "at": "app/team/FeedbackReview.tsx:261",
+     "at": "app/team/FeedbackReview.tsx:265",
      "toNote": "the GitHub issue the team made"
     },
     {
      "label": "The issue (its address, kept after the answer changed)",
      "to": null,
      "when": "A group no longer built that kept an issue's address; opens in a new tab",
-     "at": "app/team/FeedbackReview.tsx:275",
+     "at": "app/team/FeedbackReview.tsx:279",
      "toNote": "the GitHub issue the team made"
+    },
+    {
+     "label": "Open picture",
+     "to": null,
+     "when": "A picture of the page went with that piece, until its last day",
+     "at": "components/app/FeedbackPictureLink.tsx:14",
+     "toNote": "GET /api/feedback/picture/[piece]: the picture itself, in a new tab"
     }
    ],
    "access": [
@@ -22397,7 +22445,7 @@
    "purpose": "A school's Feedback and ideas, for the Rahat team: everything the school's staff and parents sent from their own Feedback and ideas page, newest first, with who sent it. The team reads it all together every two weeks and proposes to the school only what it chooses to (the owner, 28 November 2026). Read whether or not a case file is open, since feedback arrives after go-live. Nothing at the school changes here.",
    "shows": [
     "The team's bar, then '← Case file', 'Feedback and ideas' as the heading, the school's name, and 'Everything this school's staff and parents sent the Rahat team, newest first. Nobody at the school reads it, the admin and the principal included. Nothing here goes to the school unless the team proposes it.'",
-    "Across a wide screen, two cards a row: each piece with who sent it and their kind of account ('Mrs Sharma, Class teacher', 'Mr Gupta, Parent') and the day ('28 Nov 2026'), then their words",
+    "Across a wide screen, two cards a row: each piece with who sent it and their kind of account ('Mrs Sharma, Class teacher', 'Mr Gupta, Parent') and the day ('28 Nov 2026'), then their words, and 'Open picture · Kept until 25 February 2027' where a picture of their page went with them",
     "'Nobody at this school has sent anything yet.' when there is nothing; 'Rahat has no school at this address.' with '← Schools' when the address names no school"
    ],
    "actions": [],
@@ -22406,13 +22454,20 @@
      "label": "← Case file",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/[school]/feedback/page.tsx:55"
+     "at": "app/team/[school]/feedback/page.tsx:59"
     },
     {
      "label": "← Schools",
      "to": "/team",
      "when": "when the address names no school on Rahat",
-     "at": "app/team/[school]/feedback/page.tsx:40"
+     "at": "app/team/[school]/feedback/page.tsx:43"
+    },
+    {
+     "label": "Open picture",
+     "to": null,
+     "when": "A picture of the page went with that piece, until its last day",
+     "at": "components/app/FeedbackPictureLink.tsx:14",
+     "toNote": "GET /api/feedback/picture/[piece]: the picture itself, in a new tab"
     }
    ],
    "access": [
@@ -22443,7 +22498,7 @@
     }
    ],
    "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
-   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page asks is_rahat_team() again; the list comes from team_feedback() (migration 20261201180000), which refuses anyone not on the team before it reads anything. The fortnightly review across schools (F2) is on /team (docs/adapting-plan.md, section 5.8). Not indexed by search engines."
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page asks is_rahat_team() again; the list comes from team_feedback() (migration 20261201180000), which refuses anyone not on the team before it reads anything. The fortnightly review across schools (F2) is on /team (docs/adapting-plan.md, section 5.8). Not indexed by search engines. A picture opens through GET /api/feedback/picture/[piece], which asks feedback_pictures_to_open() (migration 20261225050000): the Rahat team and the sender alone, until its last day."
   },
   {
    "route": "/team/[school]/updates",
@@ -25455,16 +25510,23 @@
     "The heading 'Feedback and ideas', the same lead as the staff side, and 'For something about a child, a class or someone at school, write to the school in Messages.'",
     "'One moment.' while loading; 'Couldn't load' with the server's own message if the family can't be read",
     "'What the Rahat team released for your children's school: New updates.', which opens the family's New updates in Rahat",
-    "For each school (under its name when there is more than one): the box, 'Feedback' with 'Send', and 'What you have sent' there, newest first, each with 'Sent on 28 November 2026', or 'Nothing yet.'",
-    "After a Send: 'Thank you. It's with the Rahat team, who read everything together every two weeks.', and the list read again",
+    "For each school (under its name when there is more than one): the box, 'Feedback' with 'Send', and 'What you have sent' there, newest first, each with 'Sent on 28 November 2026', and 'Open picture · Kept until 25 February 2027' where one went, or 'Nothing yet.'",
+    "Opened from the side menu, inside the box above 'Send': 'Picture of the page' ('This is the page you were on when you pressed Feedback. It goes with your words, and it can show children's names. Only the Rahat team and you can open it, and it is erased after 90 days.'), the picture itself, which opens larger in a new tab, and 'Remove'; once removed, 'No picture goes with your words.' and 'Put back'. Opened any other way, no picture; a picture of a child's page is offered only in the box of that child's school",
+    "After a Send: 'Thank you. It's with the Rahat team, who read everything together every two weeks.', and the list read again. When only the picture could not go: 'Your words are with the Rahat team, but the picture couldn't be sent.'",
     "The parent side menu, with 'Feedback and ideas' marked"
    ],
    "actions": [
     {
      "label": "Send",
-     "does": "Sends the words to the Rahat team as one piece of feedback from the parent side, at that school (send_feedback()); a second press of the same Send writes nothing new, and twenty a day to one school is the most",
+     "does": "Sends the words to the Rahat team as one piece of feedback from the parent side, at that school (send_feedback()); a second press of the same Send writes nothing new, and twenty a day to one school is the most; the picture of the page goes after the words (POST /api/feedback/picture, record_feedback_picture())",
      "calls": "POST /api/parent/feedback",
-     "at": "app/parent/FamilyFeedback.tsx:112"
+     "at": "app/parent/FamilyFeedback.tsx:118"
+    },
+    {
+     "label": "Remove / Put back",
+     "does": "Leaves the picture of the page out of this Send, or puts it back; nothing is sent until Send",
+     "calls": "nothing is saved until Send",
+     "at": "components/app/FeedbackForm.tsx:156"
     }
    ],
    "leadsTo": [
@@ -25472,13 +25534,13 @@
      "label": "Messages",
      "to": "/parent/messages",
      "when": "For something about a child, a class or someone at school",
-     "at": "app/parent/FamilyFeedback.tsx:53"
+     "at": "app/parent/FamilyFeedback.tsx:57"
     },
     {
      "label": "New updates",
      "to": "/parent/updates",
      "when": null,
-     "at": "app/parent/FamilyFeedback.tsx:60"
+     "at": "app/parent/FamilyFeedback.tsx:64"
     },
     {
      "label": "automatic redirect",
@@ -25497,6 +25559,20 @@
      "to": "/sign-in",
      "when": null,
      "at": "components/app/SignOutButton.tsx:106"
+    },
+    {
+     "label": "The picture of the page, before it is sent",
+     "to": null,
+     "when": "Opened from the side menu, with the picture not removed",
+     "at": "components/app/FeedbackForm.tsx:149",
+     "toNote": "the picture held in this tab, larger, in a new tab"
+    },
+    {
+     "label": "Open picture",
+     "to": null,
+     "when": "A picture of the page went with that piece, until its last day",
+     "at": "components/app/FeedbackPictureLink.tsx:14",
+     "toNote": "GET /api/feedback/picture/[piece]: the picture itself, in a new tab"
     }
    ],
    "access": [
@@ -25552,7 +25628,7 @@
     }
    ],
    "differences": "A parent sends and reads back only their own, at each school where they have a confirmed child; never anyone else's (the owner's answer 3a, 28 November 2026).",
-   "asBuilt": "Everything comes from GET /api/parent/feedback, which reads feedback_to_rahat for the signed-in parent; a Send goes through POST /api/parent/feedback to send_feedback() (migration 20261201180000), which takes it only from a parent who has said yes to a child at that school who is still there."
+   "asBuilt": "Everything comes from GET /api/parent/feedback, which reads feedback_to_rahat for the signed-in parent; a Send goes through POST /api/parent/feedback to send_feedback() (migration 20261201180000), which takes it only from a parent who has said yes to a child at that school who is still there. The picture is drawn by the person's own browser when they press Feedback and ideas (components/app/screen-picture.ts) and opened through GET /api/feedback/picture/[piece], which asks feedback_pictures_to_open() (migration 20261225050000)."
   },
   {
    "route": "/parent/updates",

@@ -21,7 +21,7 @@ import { failedHeading, type Loaded } from "./parent-view";
 const COPY = PARENT_COPY.clubs;
 const BACK = "text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40";
 
-type Read = { name: string; round: FamilyClubRound | null };
+type Read = { name: string; schoolId: string; round: FamilyClubRound | null };
 
 /**
  * Choosing one child's clubs, while the school asks (the owner, 22 December
@@ -47,7 +47,7 @@ export default function ClubChoices({ studentId }: { studentId: string }) {
       if (!live) return;
       if (!child.ok) return setRead(child);
       const round = await fetchClubChoices(studentId);
-      if (live) setRead(round.ok ? { ok: true, value: { name: child.value.fullName, round: round.value } } : round);
+      if (live) setRead(round.ok ? { ok: true, value: { name: child.value.fullName, schoolId: child.value.schoolId, round: round.value } } : round);
     })();
     return () => {
       live = false;
@@ -55,7 +55,7 @@ export default function ClubChoices({ studentId }: { studentId: string }) {
   }, [studentId]);
 
   return (
-    <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
+    <section data-page-school={read?.ok ? read.value.schoolId : undefined} className={`${PAGE_GUTTER} py-10 sm:py-14`}>
       {read === null ? (
         <p role="status" aria-live="polite" className="text-muted text-[18px]">
           {PARENT_COPY.loading}
@@ -81,7 +81,7 @@ export default function ClubChoices({ studentId }: { studentId: string }) {
               studentId={studentId}
               first={firstNameOf(read.value.name) || read.value.name}
               round={read.value.round}
-              onRound={(round) => setRead({ ok: true, value: { name: read.value.name, round } })}
+              onRound={(round) => setRead({ ok: true, value: { ...read.value, round } })}
             />
           ) : (
             <p className="mt-4 text-text text-[18px] leading-[1.6]">{COPY.none}</p>

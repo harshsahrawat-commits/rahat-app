@@ -14,8 +14,11 @@
  * Everything arrives through the parent endpoints, like every other parent
  * page: the children (and so the schools) from GET /api/parent/children, and
  * each school's list from GET /api/parent/feedback. After a Send the page
- * reads that school's list again. A line leads to New updates in Rahat
- * (/parent/updates), what the Rahat team released at the family's schools.
+ * reads that school's list again. A picture of the page the parent was on goes
+ * with the words when they opened this page from the side menu (row F1b): one
+ * of a child, a notice or a message is offered only in that school's box. A line
+ * leads to New updates in Rahat (/parent/updates), what the Rahat team released
+ * at the family's schools.
  */
 
 import Link from "next/link";
@@ -109,6 +112,8 @@ function SchoolFeedback({ group, named }: { group: ChildGroup; named: boolean })
       <div className={`${named && group.schoolName ? "mt-6 " : ""}grid gap-x-16 gap-y-12 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]`}>
         <div className="min-w-0">
           <FeedbackForm
+            side="parent"
+            school={group.schoolId}
             send={async ({ words, key }) => {
               const answer = await sendFeedback({ schoolId: group.schoolId, key, words });
               return answer.ok ? { ok: true } : { ok: false, error: answer.error };

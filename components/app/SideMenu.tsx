@@ -41,7 +41,6 @@ import {
   Luggage,
   Mail,
   Megaphone,
-  MessageSquareHeart,
   MessageSquareText,
   MessagesSquare,
   NotebookPen,
@@ -55,6 +54,7 @@ import {
 } from "lucide-react";
 import Bell, { type BellInformation, type BellList } from "./Bell";
 import type { QuickLink, QuickLinkReach } from "@/lib/habits/quick-links";
+import FeedbackLink from "./FeedbackLink";
 import MenuFrame, { MenuLink } from "./MenuFrame";
 import QuickLinks from "./QuickLinks";
 import { SIGN_OUT_COPY } from "./sign-out-copy";
@@ -286,7 +286,7 @@ export default function SideMenu({
           </li>
           {/* Everyone's: what they tell the Rahat team, read by the Rahat team alone and never by anyone at the school (docs/adapting-plan.md, section 5.8; the owner, 28 November 2026). */}
           <li>
-            <MenuLink href={`/${school}/feedback`} icon={MessageSquareHeart} move="beat" label={MENU_COPY.feedback} current={place === "feedback"} />
+            <FeedbackLink href={`/${school}/feedback`} side="staff" school={school} current={place === "feedback"} />
           </li>
           <li>
             <MenuLink href={`/${school}/me`} icon={CircleUserRound} move="grow" label={SIGN_OUT_COPY.myDetails} current={place === "me"} />

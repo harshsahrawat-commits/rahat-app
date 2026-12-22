@@ -40,11 +40,19 @@ export const FEEDBACK_WORDS = {
 
 /**
  * The picture of the screen that goes with a piece of feedback (Harsh, 22
- * December 2026, option A): the line where a sent one opens, and what the
- * person reads when it can't be sent or opened.
+ * December 2026, option A): shown above Send, so the person looks at it
+ * first, with Remove to send only their words and Put back to change their
+ * mind. `days` is how long a picture is kept (FEEDBACK_PICTURE_DAYS).
  */
 export const FEEDBACK_PICTURE_WORDS = {
+  title: "Picture of the page",
+  lead: (days: number) =>
+    `This is the page you were on when you pressed Feedback. It goes with your words, and it can show children's names. Only the Rahat team and you can open it, and it is erased after ${days} days.`,
+  alt: "The page you were on when you pressed Feedback",
   open: "Open picture",
+  remove: "Remove",
+  removed: "No picture goes with your words.",
+  putBack: "Put back",
   keptUntil: (day: string) => `Kept until ${day}`,
   /** The words went and the picture did not: nothing is lost, and the person knows what the team will see. */
   notSent: "Your words are with the Rahat team, but the picture couldn't be sent.",

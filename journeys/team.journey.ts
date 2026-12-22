@@ -1,4 +1,4 @@
-// The Rahat team's user journey (docs/user-journeys.md, journey 13): what a
+// The Rahat team's user journeys (docs/user-journeys.md, journeys 13 and 42): what a
 // teacher sends under Feedback and ideas reaches the Rahat team's case file
 // for the school; what the admin asks under Fit my school and Rahat cannot
 // make reaches the team's list, whose question she answers on her own page; the
@@ -10,6 +10,7 @@
 // decision cards D-0010 to D-0012 and docs/fit-my-school.md; supabase/seed.sql,
 // whose section 13 holds the feedback Tarun sent a month ago that the team
 // chose to build), never from what the code happens to do.
+import type { Page } from "@playwright/test";
 import { SCHOOL, expect, step, test, walks } from "./kit";
 
 test("13. Feedback reaches the Rahat team: Tarun sends an idea and Anita asks for a change under Fit my school; Tara finds the idea in Dev School's case file, asks Anita a question about her request, reads her answer, releases a new update in Rahat that Tarun and Pooja read under For your information, thanks Tarun, whose feedback asked for it, and cannot open the school's Students page", async ({ cast }) => {
@@ -156,3 +157,105 @@ test("13. Feedback reaches the Rahat team: Tarun sends an idea and Anita asks fo
     await expect(tara.getByRole("main").getByText("Aarav Test")).toHaveCount(0);
   });
 });
+
+// What it expects is Harsh's choice of 22 December 2026 (option A): the picture is what the person sees, they look
+// at it first and can remove it, and only they and the Rahat team open it.
+test("42. A picture of the page goes with feedback: Tarun presses Feedback on 4-A's class attendance page, looks at its picture and sends it with his words, Pooja looks at hers and sends only her words, and Tara opens Tarun's picture, which nobody else can", async ({ cast }) => {
+  walks("/[school]/sections/[sectionId]/attendance", "/[school]/feedback", "/parent/children/[studentId]", "/parent/feedback", "/sign-in/team/password", "/sign-in/team/code", "/team", "/team/[school]", "/team/[school]/feedback");
+  const words = "This button confuses me: what is Medical leave for?";
+  const familyWords = "I could not find Aarav's Class teacher's name on this page.";
+
+  // Tarun (teacher; Class teacher of 4-A).
+  const tarun = await cast.as("tarun");
+  const tarunSent = picturesSentBy(tarun);
+  const box = tarun.getByRole("group", { name: "Picture of the page" });
+  await step("Step 1: Tarun presses Feedback and ideas on 4-A's class attendance page, and the box shows a picture of that page, with nothing sent", async () => {
+    await tarun.goto(SCHOOL);
+    await tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Attendance, 4-A" })).toBeVisible();
+    await tarun.getByRole("link", { name: "Feedback and ideas" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Feedback and ideas" })).toBeVisible();
+    await expect(box.getByText(/^This is the page you were on when you pressed Feedback\..*Only the Rahat team and you can open it, and it is erased after 90 days\.$/)).toBeVisible();
+    // A real picture the size of his screen, not an empty frame.
+    const picture = box.getByRole("img", { name: "The page you were on when you pressed Feedback" });
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1440, 900]);
+    expect(tarunSent).toHaveLength(0);
+  });
+  await step("Step 2: Tarun removes the picture, then puts it back", async () => {
+    await box.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(box.getByText("No picture goes with your words.")).toBeVisible();
+    await expect(box.getByRole("img")).toHaveCount(0);
+    await box.getByRole("button", { name: "Put back", exact: true }).click();
+    await expect(box.getByRole("img")).toBeVisible();
+  });
+  let address = "";
+  await step("Step 3: Tarun sends his words with the picture, and opens it again under What you have sent", async () => {
+    await tarun.getByRole("textbox", { name: "Feedback" }).fill(words);
+    await tarun.getByRole("button", { name: "Send", exact: true }).click();
+    const sent = tarun.getByRole("listitem").filter({ hasText: words });
+    const link = sent.getByRole("link", { name: "Open picture" });
+    await expect(link).toBeVisible();
+    address = (await link.getAttribute("href"))!;
+    await expectPicture(tarun, address);
+    await expect(box).toHaveCount(0);
+    expect(tarunSent).toHaveLength(1);
+  });
+
+  // Pooja (parent; mother of Aarav in 4-A).
+  const pooja = await cast.as("pooja");
+  const poojaSent = picturesSentBy(pooja);
+  await step("Step 4: Pooja presses Feedback and ideas on Aarav's page, looks at the picture, removes it and sends only her words", async () => {
+    await pooja.goto("/parent");
+    await pooja.getByRole("navigation").getByRole("link", { name: "Aarav Test" }).click();
+    await expect(pooja.getByRole("heading", { level: 1, name: /Aarav/ })).toBeVisible();
+    await pooja.getByRole("link", { name: "Feedback and ideas" }).click();
+    const hers = pooja.getByRole("group", { name: "Picture of the page" });
+    await expect(hers.getByRole("img")).toBeVisible();
+    await hers.getByRole("button", { name: "Remove", exact: true }).click();
+    await pooja.getByRole("textbox", { name: "Feedback" }).fill(familyWords);
+    await pooja.getByRole("button", { name: "Send", exact: true }).click();
+    const sent = pooja.getByRole("listitem").filter({ hasText: familyWords });
+    await expect(sent).toBeVisible();
+    await expect(sent.getByRole("link", { name: "Open picture" })).toHaveCount(0);
+    expect(poojaSent).toHaveLength(0);
+  });
+
+  // Tara (Rahat team; on no school's staff).
+  const tara = await cast.asTeam("tara");
+  await step("Step 5: Tara opens Tarun's picture beside his words in Dev School's feedback, and finds Pooja's words with none", async () => {
+    await tara.goto("/team");
+    await tara.getByRole("link", { name: /^Dev School/ }).click();
+    await tara.getByRole("link", { name: "Feedback and ideas" }).click();
+    const his = tara.getByRole("main").getByRole("listitem").filter({ hasText: words });
+    await expect(his.getByRole("link", { name: "Open picture" })).toHaveAttribute("href", address);
+    await expectPicture(tara, address);
+    const hers = tara.getByRole("main").getByRole("listitem").filter({ hasText: familyWords });
+    await expect(hers).toBeVisible();
+    await expect(hers.getByRole("link", { name: "Open picture" })).toHaveCount(0);
+  });
+
+  await step("Finish: Anita (admin), Priya (principal), Sunita (teacher) and Pooja (parent) cannot open Tarun's picture, even with its address", async () => {
+    const others = [await cast.as("anita"), await cast.as("priya"), await cast.as("sunita"), pooja];
+    for (const other of others) {
+      await other.goto(address);
+      await expect(other.getByText("There is no picture here for you to open.")).toBeVisible();
+    }
+  });
+});
+
+/** Every picture this person's browser sends to Rahat from here on. */
+function picturesSentBy(page: Page): string[] {
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/feedback/picture") sent.push(request.url());
+  });
+  return sent;
+}
+
+/** The person opens the picture's address, as its link does, and gets a picture. */
+async function expectPicture(page: Page, address: string): Promise<void> {
+  const answer = await page.request.get(address);
+  expect(answer.status()).toBe(200);
+  expect(answer.headers()["content-type"]).toBe("image/jpeg");
+  expect((await answer.body()).subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+}

@@ -109,7 +109,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
   const today = lists?.ok ? (lists.value.children.find((c) => c.studentId === studentId)?.today ?? null) : null;
 
   return (
-    <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
+    <section data-page-school={record?.ok ? record.value.schoolId : undefined} className={`${PAGE_GUTTER} py-10 sm:py-14`}>
       <div>
         {record === null ? (
           <p role="status" aria-live="polite" className="text-muted text-[18px]">

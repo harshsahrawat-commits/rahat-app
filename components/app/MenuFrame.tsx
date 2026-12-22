@@ -228,16 +228,30 @@ export function MenuLink({
   move,
   label,
   current = false,
+  onPress,
+  onNear,
 }: {
   href: string;
   icon: LucideIcon;
   move: IconMove;
   label: string;
   current?: boolean;
+  /** Something to do before the place opens (components/app/FeedbackLink.tsx). */
+  onPress?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** The pointer or the keyboard has reached the row. */
+  onNear?: () => void;
 }) {
   const collapsed = useContext(Collapsed);
   return (
-    <Link href={href} data-menu-row="" aria-current={current ? "page" : undefined} className={rowClass(current, collapsed)}>
+    <Link
+      href={href}
+      data-menu-row=""
+      aria-current={current ? "page" : undefined}
+      className={rowClass(current, collapsed)}
+      onClick={onPress}
+      onPointerEnter={onNear}
+      onFocus={onNear}
+    >
       <MenuRow icon={icon} move={move} label={label} current={current} collapsed={collapsed} />
     </Link>
   );

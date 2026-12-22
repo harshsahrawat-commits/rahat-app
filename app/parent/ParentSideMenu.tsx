@@ -30,7 +30,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, Backpack, BookMarked, BookOpen, CalendarDays, CircleUserRound, House, Mail, Megaphone, MessageSquareHeart, MessagesSquare, ReceiptIndianRupee } from "lucide-react";
+import { ArrowLeftRight, Backpack, BookMarked, BookOpen, CalendarDays, CircleUserRound, House, Mail, Megaphone, MessagesSquare, ReceiptIndianRupee } from "lucide-react";
+import FeedbackLink from "@/components/app/FeedbackLink";
 import MenuFrame, { MenuLink } from "@/components/app/MenuFrame";
 import Bell from "@/components/app/Bell";
 import { MENU_COPY } from "@/components/app/side-menu";
@@ -144,7 +145,7 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
           {/* A parent sends feedback where they have a child still at the school (send_feedback), read by the Rahat team alone (docs/adapting-plan.md, section 5.8). */}
           {rahatOn(family.children) ? (
             <li>
-              <MenuLink href={FEEDBACK_PATH} icon={MessageSquareHeart} move="beat" label={MENU_COPY.feedback} current={place?.kind === "feedback"} />
+              <FeedbackLink href={FEEDBACK_PATH} side="parent" current={place?.kind === "feedback"} />
             </li>
           ) : null}
           <li>

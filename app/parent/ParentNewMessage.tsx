@@ -124,7 +124,7 @@ export default function ParentNewMessage({
   }
 
   return (
-    <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
+    <section data-page-school={children.find((c) => c.id === child)?.schoolId} className={`${PAGE_GUTTER} py-10 sm:py-14`}>
       <a href={FAMILY_MESSAGES_PATH} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
         {words.back}
       </a>

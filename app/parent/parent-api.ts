@@ -881,7 +881,6 @@ export function forgetMemory(entryId: string): Promise<Loaded<null>> {
 
 // ── Feedback and ideas: what the parent sent the Rahat team at each school (docs/adapting-plan.md, section 5.8, F1) ──
 
-/** One piece the parent sent, as the endpoint answers it. */
 /** One piece the parent sent, with the picture of the page that went with it while they may still open it. */
 export type SentFeedbackRow = { id: string; words: string; sent_at: string; picture?: SentPicture };
 

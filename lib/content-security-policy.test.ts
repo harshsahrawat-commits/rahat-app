@@ -25,8 +25,13 @@ describe("contentSecurityPolicy", () => {
   it("names Supabase for sign-in calls, uploads and a claim's proof", () => {
     const d = directives();
     expect(d["connect-src"]).toEqual(["'self'", SUPABASE]);
-    expect(d["img-src"]).toEqual(["'self'", SUPABASE]);
+    expect(d["img-src"]).toContain(SUPABASE);
     expect(d["frame-src"]).toEqual(["'self'", SUPABASE, "https://challenges.cloudflare.com"]);
+  });
+
+  it("lets the product show the picture that goes with feedback from the page's own memory, and the website none", () => {
+    expect(directives()["img-src"]).toEqual(["'self'", SUPABASE, "blob:", "data:"]);
+    expect(directives({ nonce: null })["img-src"]).toEqual(["'self'", SUPABASE]);
   });
 
   it("names the Supabase address alone, never a path", () => {

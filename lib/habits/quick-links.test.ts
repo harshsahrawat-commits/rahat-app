@@ -327,7 +327,7 @@ describe("MENU_PLACES", () => {
   // and in the nightly summary.
   it("are the pages the side menu's own links open", () => {
     const menu = readFileSync(join(process.cwd(), "components/app/SideMenu.tsx"), "utf8");
-    const opened = [...menu.matchAll(/<MenuLink href=\{`\/\$\{school\}([^`]*)`\}/g)].map((m) => m[1] || "/");
+    const opened = [...menu.matchAll(/<(?:MenuLink|FeedbackLink) href=\{`\/\$\{school\}([^`]*)`\}/g)].map((m) => m[1] || "/");
     expect(opened.length).toBeGreaterThan(5);
     expect([...opened].sort()).toEqual([...MENU_PLACES].sort());
   });

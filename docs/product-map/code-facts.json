@@ -1032,6 +1032,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -1057,7 +1069,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -1890,6 +1902,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -1980,6 +1997,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -2005,7 +2034,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -2913,6 +2942,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -3005,6 +3039,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -3030,7 +3076,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -3948,6 +3994,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -4050,6 +4101,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -4075,7 +4138,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -5023,6 +5086,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -5135,6 +5203,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -5160,7 +5240,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -6113,6 +6193,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -6216,6 +6301,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -6241,7 +6338,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -7179,6 +7276,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -7289,6 +7391,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -7314,7 +7428,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -8242,6 +8356,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -8342,6 +8461,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -8367,7 +8498,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -9285,6 +9416,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -9421,6 +9557,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -9446,7 +9594,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -10359,6 +10507,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -10479,6 +10632,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -10504,7 +10669,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -11442,6 +11607,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -11548,6 +11718,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -11573,7 +11755,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -12491,6 +12673,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -12591,6 +12778,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -12616,7 +12815,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -13594,6 +13793,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -13711,6 +13915,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -13736,7 +13952,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -14687,6 +14903,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -14802,6 +15023,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -14827,7 +15060,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -15833,6 +16066,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -15948,6 +16186,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -15973,7 +16223,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -16989,6 +17239,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -17075,6 +17330,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -17100,7 +17367,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -18023,6 +18290,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -18129,6 +18401,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -18154,7 +18438,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -19112,6 +19396,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -19258,6 +19547,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -19283,7 +19584,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -20161,6 +20462,11 @@
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -20241,6 +20547,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -20266,7 +20584,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -21214,6 +21532,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -21294,6 +21617,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -21319,7 +21654,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -22292,6 +22627,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -22454,6 +22794,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -22479,7 +22831,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -23497,6 +23849,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -23603,6 +23960,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -23628,7 +23997,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -24621,6 +24990,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -24737,6 +25111,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -24762,7 +25148,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -25740,6 +26126,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -25830,6 +26221,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -25855,7 +26258,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -26833,6 +27236,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -26919,6 +27327,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -26944,7 +27364,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -27922,6 +28342,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -28028,6 +28453,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -28053,7 +28490,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -29061,6 +29498,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -29157,6 +29599,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -29182,7 +29636,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -30185,6 +30639,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -30275,6 +30734,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -30300,7 +30771,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -31278,6 +31749,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -31396,6 +31872,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -31421,7 +31909,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -32354,6 +32842,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -32470,6 +32963,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -32495,7 +33000,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -33428,6 +33933,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -33554,6 +34064,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -33579,7 +34101,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -34517,6 +35039,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -34643,6 +35170,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -34668,7 +35207,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -35631,6 +36170,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -35729,6 +36273,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -35754,7 +36310,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -36697,6 +37253,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -36813,6 +37374,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -36838,7 +37411,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -37761,6 +38334,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -37907,6 +38485,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -37932,7 +38522,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -38790,6 +39380,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -38964,6 +39559,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -38989,7 +39596,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -39917,6 +40524,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -40045,6 +40657,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -40070,7 +40694,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -40918,6 +41542,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -41029,6 +41658,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -41054,7 +41695,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -41897,6 +42538,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -41996,6 +42642,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -42021,7 +42679,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -42869,6 +43527,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -42962,6 +43625,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -42987,7 +43662,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -43830,6 +44505,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -43956,6 +44636,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -43981,7 +44673,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -44844,6 +45536,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -44977,6 +45674,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -45002,7 +45711,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -45860,6 +46569,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -45983,6 +46697,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -46008,7 +46734,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -46839,6 +47565,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -46991,6 +47722,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -47016,7 +47759,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -47854,6 +48597,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -47947,6 +48695,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -47972,7 +48732,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -48810,6 +49570,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -48933,6 +49698,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -48958,7 +49735,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -49831,6 +50608,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -49937,6 +50719,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -49962,7 +50756,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -50810,6 +51604,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -50917,6 +51716,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -50942,7 +51753,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -51810,6 +52621,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -51916,6 +52732,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -51941,7 +52769,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -52799,6 +53627,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -52995,6 +53828,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -53020,7 +53865,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -53858,6 +54703,11 @@
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -53980,6 +54830,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -54005,7 +54867,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -54819,6 +55681,11 @@
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -54912,6 +55779,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -54937,7 +55816,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -55775,6 +56654,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -55882,6 +56766,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -55907,7 +56803,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -56760,6 +57656,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -56839,6 +57740,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -56864,7 +57777,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -57712,6 +58625,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -57811,6 +58729,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -57836,7 +58766,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -58684,6 +59614,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -58768,6 +59703,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -58793,7 +59740,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -59636,6 +60583,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -59731,6 +60683,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -59756,7 +60720,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -60609,6 +61573,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -60698,6 +61667,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -60723,7 +61704,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -61581,6 +62562,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -61670,6 +62656,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -61695,7 +62693,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -62553,6 +63551,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -62642,6 +63645,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -62667,7 +63682,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -63530,6 +64545,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -63609,6 +64629,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -63634,7 +64666,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -64487,6 +65519,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -64577,6 +65614,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -64602,7 +65651,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -65455,6 +66504,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -65546,6 +66600,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -65571,7 +66637,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -66424,6 +67490,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -66599,6 +67670,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -66624,7 +67707,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -67477,6 +68560,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -67562,6 +68650,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -67587,7 +68687,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -68440,6 +69540,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -68529,6 +69634,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -68554,7 +69671,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -69412,6 +70529,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -69507,6 +70629,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -69532,7 +70666,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -70385,6 +71519,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -70518,6 +71657,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -70543,7 +71694,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -71386,6 +72537,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -71515,6 +72671,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -71540,7 +72708,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -72408,6 +73576,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -72522,6 +73695,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -72547,7 +73732,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -73395,6 +74580,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -73488,6 +74678,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -73513,7 +74715,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -74386,6 +75588,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -74418,6 +75625,12 @@
       "/[school]/updates",
       "/parent/updates"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "src",
+     "at": "components/app/FeedbackForm.tsx:149",
+     "from": "screen"
     },
     {
      "kind": "link",
@@ -74487,6 +75700,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -74512,7 +75737,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -75276,7 +76501,7 @@
    "actions": [
     {
      "action": "feedback.sendStaffFeedback",
-     "at": "app/[school]/feedback/StaffFeedback.tsx:11",
+     "at": "app/[school]/feedback/StaffFeedback.tsx:13",
      "from": "screen"
     },
     {
@@ -75336,6 +76561,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/due",
      "at": "components/app/DueRunner.tsx:31",
@@ -75488,6 +76718,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -75513,7 +76755,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -76404,6 +77646,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -76515,6 +77762,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -76540,7 +77799,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -77376,6 +78635,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -77537,6 +78801,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -77562,7 +78838,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -78398,6 +79674,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -78501,6 +79782,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -78526,7 +79819,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -79402,6 +80695,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -79503,6 +80801,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -79528,7 +80838,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -80369,6 +81679,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -80476,6 +81791,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -80501,7 +81828,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -81337,6 +82664,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -81417,6 +82749,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -81442,7 +82786,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -82283,6 +83627,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -82373,6 +83722,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -82398,7 +83759,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -83339,6 +84700,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -83428,6 +84794,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -83453,7 +84831,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -84321,6 +85699,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -84406,6 +85789,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -84431,7 +85826,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -85304,6 +86699,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -85399,6 +86799,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -85424,7 +86836,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -86302,6 +87714,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -86395,6 +87812,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -86420,7 +87849,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -87308,6 +88737,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -87391,6 +88825,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -87416,7 +88862,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -88264,6 +89710,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -88363,6 +89814,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -88388,7 +89851,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -89261,6 +90724,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -89387,6 +90855,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -89412,7 +90892,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -90295,6 +91775,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -90384,6 +91869,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -90409,7 +91906,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -91257,6 +92754,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -91356,6 +92858,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -91381,7 +92895,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -92234,6 +93748,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -92375,6 +93894,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -92400,7 +93931,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -93243,6 +94774,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -93338,6 +94874,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -93363,7 +94911,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -94201,6 +95749,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -94296,6 +95849,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -94321,7 +95886,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -95199,6 +96764,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -95283,6 +96853,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -95308,7 +96890,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -96146,6 +97728,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -96288,6 +97875,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -96313,7 +97912,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -97204,6 +98803,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -97311,6 +98915,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -97336,7 +98952,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -98254,6 +99870,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -98345,6 +99966,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -98370,7 +100003,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -99321,6 +100954,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -99494,6 +101132,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -99519,7 +101169,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -100430,6 +102080,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -100736,6 +102391,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -100761,7 +102428,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -101619,6 +103286,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -101727,6 +103399,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -101752,7 +103436,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -102600,6 +104284,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -102812,6 +104501,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -102837,7 +104538,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -103708,6 +105409,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -103831,6 +105537,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -103856,7 +105574,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -104699,6 +106417,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -104804,6 +106527,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -104829,7 +106564,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -105657,6 +107392,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -105950,6 +107690,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "s.link",
      "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
@@ -105963,7 +107715,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -106931,6 +108683,11 @@
      "route": "/api/habits/visit",
      "at": "components/app/VisitRecorder.tsx:47",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -107027,6 +108784,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -107052,7 +108821,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -107925,6 +109694,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -108029,6 +109803,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -108054,7 +109840,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -108892,6 +110678,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -109001,6 +110792,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -109026,7 +110829,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -109889,6 +111692,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -110002,6 +111810,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -110027,7 +111847,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -110865,6 +112685,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -111008,6 +112833,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -111033,7 +112870,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -111871,6 +113708,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -111984,6 +113826,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -112009,7 +113863,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -112852,6 +114706,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -112938,6 +114797,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -112963,7 +114834,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -113824,6 +115695,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -113917,6 +115793,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -113942,7 +115830,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -114780,6 +116668,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -114860,6 +116753,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -114885,7 +116790,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -115746,6 +117651,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -115829,6 +117739,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -115854,7 +117776,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -116697,6 +118619,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -116786,6 +118713,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -116811,7 +118750,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -117684,6 +119623,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -117816,6 +119760,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -117841,7 +119797,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -118679,6 +120635,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -118796,6 +120757,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -118821,7 +120794,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -119689,6 +121662,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -119800,6 +121778,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -119825,7 +121815,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -120696,6 +122686,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -120769,6 +122764,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -120794,7 +122801,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -121667,6 +123674,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -121750,6 +123762,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -121775,7 +123799,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -122618,6 +124642,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -122703,6 +124732,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -122728,7 +124769,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -123581,6 +125622,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -123702,6 +125748,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -123727,7 +125785,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -124585,6 +126643,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -124860,6 +126923,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -124885,7 +126960,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -125971,6 +128046,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -126086,6 +128166,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -126111,7 +128203,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -126959,6 +129051,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -127074,6 +129171,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -127099,7 +129208,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -127937,6 +130046,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -128066,6 +130180,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -128091,7 +130217,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -128939,6 +131065,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -129050,6 +131181,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -129075,7 +131218,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -129938,6 +132081,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -130057,6 +132205,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -130082,7 +132242,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -130965,6 +133125,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -131080,6 +133245,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -131105,7 +133282,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -131963,6 +134140,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -132073,6 +134255,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -132098,7 +134292,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -132936,6 +135130,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -133025,6 +135224,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -133050,7 +135261,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -133903,6 +136114,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -133996,6 +136212,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -134021,7 +136249,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -134859,6 +137087,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -135009,6 +137242,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -135034,7 +137279,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -135882,6 +138127,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -135965,6 +138215,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -135990,7 +138252,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -136833,6 +139095,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -136978,6 +139245,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -137003,7 +139282,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -137886,6 +140165,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -137969,6 +140253,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -137994,7 +140290,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -138852,6 +141148,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -138925,6 +141226,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -138950,7 +141263,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -139788,6 +142101,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -139988,6 +142306,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -140013,7 +142343,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -141064,6 +143394,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -141207,6 +143542,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -141232,7 +143579,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -142155,6 +144502,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -142228,6 +144580,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -142253,7 +144617,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -143091,6 +145455,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -143302,6 +145671,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -143327,7 +145708,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -144185,6 +146566,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -144291,6 +146677,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -144316,7 +146714,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -145167,6 +147565,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -145256,6 +147659,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -145281,7 +147696,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -146139,6 +148554,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -146258,6 +148678,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -146283,7 +148715,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -147131,6 +149563,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -147214,6 +149651,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -147239,7 +149688,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -148087,6 +150536,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -148432,7 +150886,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -148442,7 +150896,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -148452,7 +150906,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -148461,49 +150915,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -148548,6 +151002,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -148573,7 +151039,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -148758,6 +151224,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -148849,7 +151320,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -148859,7 +151330,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -148869,7 +151340,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -148878,49 +151349,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -148965,6 +151436,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -148990,7 +151473,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -149186,6 +151669,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "screen"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -149255,7 +151743,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -149265,7 +151753,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -149275,7 +151763,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -149284,49 +151772,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -149371,6 +151859,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -149396,7 +151896,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -149598,6 +152098,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -149694,7 +152199,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -149704,7 +152209,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -149714,7 +152219,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -149723,49 +152228,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -149810,6 +152315,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "s.link",
      "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
@@ -149823,7 +152340,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -150008,6 +152525,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -150024,7 +152546,7 @@
      "kind": "link",
      "written": "/parent/updates",
      "pattern": "/parent/updates",
-     "at": "app/parent/FamilyFeedback.tsx:61",
+     "at": "app/parent/FamilyFeedback.tsx:64",
      "from": "screen",
      "targets": [
       "/parent/updates"
@@ -150033,7 +152555,13 @@
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/FamilyFeedback.tsx:54",
+     "at": "app/parent/FamilyFeedback.tsx:57",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "src",
+     "at": "components/app/FeedbackForm.tsx:149",
      "from": "screen"
     },
     {
@@ -150079,7 +152607,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -150089,7 +152617,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -150099,7 +152627,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -150108,49 +152636,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -150195,6 +152723,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -150220,7 +152760,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -150417,6 +152957,11 @@
     {
      "route": "/api/parent/children/*/early-collection",
      "at": "app/parent/parent-api.ts:777",
+     "from": "screen"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "screen"
     },
     {
@@ -150478,7 +153023,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -150488,7 +153033,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -150498,7 +153043,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -150507,49 +153052,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -150594,6 +153139,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -150619,7 +153176,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -150821,6 +153378,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -150877,7 +153439,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -150887,7 +153449,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -150897,7 +153459,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -150906,49 +153468,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -150993,6 +153555,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -151018,7 +153592,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -151220,6 +153794,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -151276,7 +153855,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -151286,7 +153865,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -151296,7 +153875,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -151305,49 +153884,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -151392,6 +153971,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -151417,7 +154008,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -151619,6 +154210,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -151675,7 +154271,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -151685,7 +154281,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -151695,7 +154291,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -151704,49 +154300,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -151791,6 +154387,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -151816,7 +154424,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -152018,6 +154626,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -152086,7 +154699,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -152096,7 +154709,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -152106,7 +154719,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -152115,49 +154728,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -152202,6 +154815,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -152227,7 +154852,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -152429,6 +155054,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -152479,7 +155109,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -152489,7 +155119,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -152499,7 +155129,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -152508,49 +155138,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -152595,6 +155225,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -152620,7 +155262,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -152822,6 +155464,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -152882,7 +155529,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -152892,7 +155539,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -152902,7 +155549,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -152911,49 +155558,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -152998,6 +155645,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -153023,7 +155682,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -153225,6 +155884,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -153281,7 +155945,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -153291,7 +155955,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -153301,7 +155965,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -153310,49 +155974,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -153397,6 +156061,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -153422,7 +156098,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -153624,6 +156300,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -153674,7 +156355,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -153684,7 +156365,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -153694,7 +156375,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -153703,49 +156384,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -153790,6 +156471,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -153815,7 +156508,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -154017,6 +156710,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]
@@ -154076,7 +156774,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -154086,7 +156784,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -154096,7 +156794,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -154105,49 +156803,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -154192,6 +156890,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -154217,7 +156927,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -154420,6 +157130,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -154472,7 +157187,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -154482,7 +157197,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -154492,7 +157207,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -154501,49 +157216,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -154588,6 +157303,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "item.href",
      "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
@@ -154613,7 +157340,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -154836,6 +157563,11 @@
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
      "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
+     "from": "layout"
     }
    ]
   },
@@ -154936,7 +157668,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ParentSideMenu.tsx:88",
+     "at": "app/parent/ParentSideMenu.tsx:89",
      "from": "layout",
      "targets": [
       "/parent"
@@ -154946,7 +157678,7 @@
      "kind": "link",
      "written": "/parent/me",
      "pattern": "/parent/me",
-     "at": "app/parent/ParentSideMenu.tsx:151",
+     "at": "app/parent/ParentSideMenu.tsx:152",
      "from": "layout",
      "targets": [
       "/parent/me"
@@ -154956,7 +157688,7 @@
      "kind": "link",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentSideMenu.tsx:155",
+     "at": "app/parent/ParentSideMenu.tsx:156",
      "from": "layout",
      "targets": [
       "/app"
@@ -154965,49 +157697,49 @@
     {
      "kind": "link",
      "computed": "NOTICES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:103",
+     "at": "app/parent/ParentSideMenu.tsx:104",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MESSAGES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:108",
+     "at": "app/parent/ParentSideMenu.tsx:109",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CALENDAR_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:113",
+     "at": "app/parent/ParentSideMenu.tsx:114",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEES_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:119",
+     "at": "app/parent/ParentSideMenu.tsx:120",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:124",
+     "at": "app/parent/ParentSideMenu.tsx:125",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "CHATS_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:135",
+     "at": "app/parent/ParentSideMenu.tsx:136",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "MEMORY_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:141",
+     "at": "app/parent/ParentSideMenu.tsx:142",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "FEEDBACK_PATH",
-     "at": "app/parent/ParentSideMenu.tsx:147",
+     "at": "app/parent/ParentSideMenu.tsx:148",
      "from": "layout"
     },
     {
@@ -155052,6 +157784,18 @@
     },
     {
      "kind": "link",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:50",
+     "from": "layout"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/FeedbackLink.tsx:45",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "s.link",
      "at": "components/app/MeetingSoonBar.tsx:118",
      "from": "layout"
@@ -155065,7 +157809,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/MenuFrame.tsx:240",
+     "at": "components/app/MenuFrame.tsx:247",
      "from": "layout"
     },
     {
@@ -155254,6 +157998,11 @@
     {
      "route": "/api/rahat/reminders/act",
      "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    },
+    {
+     "route": "/api/feedback/picture",
+     "at": "components/app/screen-picture.ts:158",
      "from": "layout"
     }
    ]

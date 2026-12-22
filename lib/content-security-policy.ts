@@ -31,6 +31,11 @@
  *   the frame it shows its box in, the two Cloudflare's CSP page names.
  * - Supabase: sign-in calls and file uploads from the browser, and a claim's
  *   proof on the claims board, shown as a picture or a framed PDF.
+ * A page rendered for the visit may also show pictures from its own memory
+ * (blob: and data:): the picture of the screen that goes with feedback is
+ * drawn as a data: picture and looked at as a blob: one before it is sent
+ * (components/app/screen-picture.ts, FeedbackForm.tsx). Neither can run a
+ * script or reach another address.
  * Styles written into a page are allowed, because React writes some
  * (style={…}) and a style cannot run a script.
  */
@@ -60,7 +65,7 @@ export function contentSecurityPolicy({ nonce, supabaseUrl, development }: Polic
     ["default-src", "'self'"],
     ["script-src", "'self'", written, ROBOT_CHECK, ...(development ? ["'unsafe-eval'"] : [])],
     ["style-src", "'self'", "'unsafe-inline'"],
-    ["img-src", "'self'", ...supabase],
+    ["img-src", "'self'", ...supabase, ...(nonce ? ["blob:", "data:"] : [])],
     ["font-src", "'self'"],
     ["connect-src", "'self'", ...supabase],
     // 'self' keeps Rahat free to frame its own pages, as frame-ancestors and

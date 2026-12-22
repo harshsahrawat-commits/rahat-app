@@ -281,7 +281,7 @@ describe("what the staff menu holds", () => {
 
   it("gives everyone Feedback and ideas at the foot, after My pay and before My details (docs/adapting-plan.md, section 5.8)", () => {
     // Not behind a condition: the comment before it is stripped to {}.
-    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/feedback`\}/);
+    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<FeedbackLink href=\{`\/\$\{school\}\/feedback`\}/);
     expect(menu.indexOf("/feedback`")).toBeGreaterThan(menu.indexOf("/pay`"));
     expect(menu.indexOf("/feedback`")).toBeLessThan(menu.indexOf("/me`"));
   });
@@ -425,7 +425,7 @@ describe("what the parents' menu holds", () => {
   // theirs is still there, and a family whose children have all left keeps 90 days of reading without Rahat
   // (docs/leaving-plan.md, Part 8).
   it("offers Feedback and ideas once there is a child still at a school, after My memory and before My details (docs/adapting-plan.md, section 5.8)", () => {
-    expect(parentMenu).toMatch(/\{rahatOn\(family\.children\) \? \(\s*<li>\s*<MenuLink href=\{FEEDBACK_PATH\}/);
+    expect(parentMenu).toMatch(/\{rahatOn\(family\.children\) \? \(\s*<li>\s*<FeedbackLink\s+href=\{FEEDBACK_PATH\}/);
     expect(parentMenu.indexOf("href={FEEDBACK_PATH}")).toBeGreaterThan(parentMenu.indexOf("href={MEMORY_PATH}"));
     expect(parentMenu.indexOf("href={FEEDBACK_PATH}")).toBeLessThan(parentMenu.indexOf('href="/parent/me"'));
   });
