@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
+import { authorOf, MESSAGES_WORDS } from "./messages";
 import {
   readConversation,
   readConfirmedParentUsers,
@@ -280,6 +281,26 @@ describe("reading one conversation", () => {
       ["rahat", "closed_by_record"],
     ]);
     expect(db.callsFor("request_messages")).toContainEqual(expect.objectContaining({ method: "order", args: ["sent_at", { ascending: true }] }));
+  });
+
+  // 20261223150000: Anita's account was handed on to Kavita at 10:30 on 22 December 2026; it keeps its sign-in.
+  it("never labels the person before's messages as Kavita's own: on an admin account handed on to her, a message written before the hand-over keeps its writer's name, one after it is hers", async () => {
+    const db = createMockSupabase({
+      user: { id: "u-admin" },
+      responses: {
+        "requests.select": { data: row("r1") },
+        "request_recipients.select": { data: recipient("r1") },
+        "staff.select": { data: { held_since: "2026-12-22T05:00:00Z" } },
+        "request_messages.select": {
+          data: [
+            { id: "m1", side: "asker", author_name: "Anita Rao", author_user_id: "u-admin", body: "My November salary has not reached my account.", choice: null, drafted: false, line: null, sent_at: "2026-12-21T04:00:00Z" },
+            { id: "m2", side: "asker", author_name: "Kavita Rao", author_user_id: "u-admin", body: "Following up on this.", choice: null, drafted: false, line: null, sent_at: "2026-12-22T06:00:00Z" },
+          ],
+        },
+      },
+    });
+    const conversation = await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() });
+    expect(conversation?.messages.map((m) => authorOf(m, "u-admin", conversation.request))).toEqual(["Anita Rao", MESSAGES_WORDS.conversation.you]);
   });
 
   it("answers null for a conversation the person may not read", async () => {

@@ -121,6 +121,9 @@ export const TRIGGER_HINTS = [
   // "Who teaches what", or a subject the whole Section stops being taught,
   // can meet it (#1020).
   "membership_would_strand_marks",
+  // 20261223150000: a school's last admin account is never given a last day
+  // on the Staff page; it is handed on to the next person instead (audit F-039).
+  "admin_account_stays",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

@@ -12,6 +12,7 @@
 
 import { officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
+import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
 export type StaffCopy = ReturnType<typeof staffCopy>;
@@ -488,6 +489,13 @@ export function staffCopy(t: Terms) {
       emailNotForSchools: "That email address cannot be given a sign-in at a school. Use another address for this person.",
       lastAdmin: "Your school's last admin cannot be removed or changed to another kind.",
       leftBeforeJoined: "A person cannot leave before they joined.",
+      // A school's admin account stays (audit F-039): the database refuses its
+      // last day while no other admin account is in use without one, and the
+      // principal or another admin hands it on instead. Until Hand on reaches
+      // schools (HAND_ON_OPEN), the way on is another admin account first.
+      adminAccountStays: HAND_ON_OPEN
+        ? "This admin account cannot be given a last day while it is the only one in use. When the person looking after it leaves, the principal hands it on to the next person from its page on People."
+        : "This admin account cannot be given a last day while it is the only one in use. Make the next person an admin first, then give this one its last day.",
       /**
        * A department that is switched on always has someone in it (the owner,
        * 20 November 2026), so the database refuses a last day or a removal that

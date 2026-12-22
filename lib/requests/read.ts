@@ -12,7 +12,9 @@
  * read, as request_side_of_me() does in the database: the asker when they
  * asked (as a member of staff, by their staff id; as a family, by one of
  * their children), otherwise the recipient, the only other side row-level
- * security lets them see.
+ * security lets them see. A salary question the admin account asked before
+ * it was handed on to them is the person before's, not theirs: they read it
+ * as the admin, where Finance does (migration 20261223150000).
  *
  * A failed read throws (readData): a list that silently came back empty
  * would tell a person nobody wrote to them. The parent routes turn the throw
@@ -123,7 +125,7 @@ export type RequestPerson = {
 };
 
 const REQUEST_COLUMNS =
-  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
+  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words, about_pay";
 const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, handed_at, accepted_at, accepted_by, first_reply_at, reached_at";
 
 type RequestRow = Pick<
@@ -137,6 +139,7 @@ type RequestRow = Pick<
   | "asker_name"
   | "asker_staff_id"
   | "asker_student_id"
+  | "about_pay"
   | "about_student_id"
   | "about_section_id"
   | "about_on"
@@ -169,9 +172,18 @@ type RecipientRow = Pick<
   | "reached_at"
 >;
 
-/** The person's side of a request they can read: the asker when they asked, else the recipient. */
-export function sideOf(row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "asker_student_id">, me: Me): RequestSide {
-  if (row.asker_kind === "staff" && row.asker_staff_id !== null && row.asker_staff_id === me.staffId) return "asker";
+/**
+ * The person's side of a request they can read: the asker when they asked, else the recipient. `heldSince` is when
+ * the admin account was handed on to them (staff.held_since; null when it never was): a salary question the account
+ * asked before then is the person before's, so they are not its asker (request_side_of_me(), 20261223150000).
+ */
+export function sideOf(
+  row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "asker_student_id"> & Partial<Pick<RequestRow, "about_pay" | "sent_at">>,
+  me: Me,
+  heldSince: string | null = null,
+): RequestSide {
+  const theirsBefore = row.about_pay === true && heldSince !== null && row.sent_at !== undefined && Date.parse(row.sent_at) < Date.parse(heldSince);
+  if (row.asker_kind === "staff" && row.asker_staff_id !== null && row.asker_staff_id === me.staffId && !theirsBefore) return "asker";
   if (row.asker_kind === "family" && row.asker_student_id !== null && me.childIds.has(row.asker_student_id)) return "asker";
   return "recipient";
 }
@@ -193,14 +205,32 @@ function toRecipient(row: RecipientRow): RequestRecipient {
   };
 }
 
-export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me): RequestSummary {
+/**
+ * When the admin account was handed on to the signed-in person (staff.held_since), for sideOf: read only when the rows
+ * hold a salary question their account asked, the one case it decides, so other lists cost no read.
+ */
+async function heldSinceFor(db: Db, rows: readonly RequestRow[], me: Me): Promise<string | null> {
+  if (me.staffId === null || !rows.some((r) => r.about_pay === true && r.asker_kind === "staff" && r.asker_staff_id === me.staffId)) return null;
+  return readData(await db.from("staff").select("held_since").eq("id", me.staffId).maybeSingle())?.held_since ?? null;
+}
+
+/**
+ * When the admin account was handed on to the signed-in person, for one conversation: besides sideOf, its messages
+ * written before then are the person before's, never "You" (20261223150000). Null for anyone it was never handed on to.
+ */
+async function myHeldSince(db: Db, me: Me): Promise<string | null> {
+  if (me.staffId === null) return null;
+  return readData(await db.from("staff").select("held_since").eq("id", me.staffId).maybeSingle())?.held_since ?? null;
+}
+
+export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me, heldSince: string | null = null): RequestSummary {
   return {
     id: row.id,
     schoolId: row.school_id,
     kind: row.kind as RequestKind,
     title: row.title,
     state: row.state as RequestState,
-    side: sideOf(row, me),
+    side: sideOf(row, me, heldSince),
     askerKind: row.asker_kind as "staff" | "family",
     askerName: row.asker_name,
     askerStaffId: row.asker_staff_id,
@@ -255,7 +285,8 @@ async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<Reque
   );
   const recipients = read.flat();
   const current = new Map(recipients.map((r) => [r.request_id, r]));
-  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me));
+  const heldSince = await heldSinceFor(db, rows, me);
+  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me, heldSince));
   return [...list.filter((r) => r.state === "open"), ...list.filter((r) => r.state !== "open")];
 }
 
@@ -347,7 +378,7 @@ export async function readRequestsAbout(db: Db, schoolId: string, me: Me, about:
 export async function readConversation(db: Db, requestId: string, me: Me): Promise<Conversation | null> {
   const row = readData(await db.from("requests").select(REQUEST_COLUMNS).eq("id", requestId).maybeSingle());
   if (!row) return null;
-  const [recipient, messages] = await Promise.all([
+  const [recipient, messages, heldSince] = await Promise.all([
     db.from("request_recipients").select(RECIPIENT_COLUMNS).eq("request_id", requestId).eq("current", true).maybeSingle(),
     db
       .from("request_messages")
@@ -355,14 +386,17 @@ export async function readConversation(db: Db, requestId: string, me: Me): Promi
       .eq("request_id", requestId)
       .order("sent_at", { ascending: true })
       .order("id", { ascending: true }),
+    myHeldSince(db, me),
   ]);
+  /** Written by the person before: the account keeps its sign-in, so their messages carry it, yet they are not the reader's. */
+  const before = (sentAt: string) => heldSince !== null && Date.parse(sentAt) < Date.parse(heldSince);
   return {
-    request: toSummary(row, readData(recipient), me),
+    request: toSummary(row, readData(recipient), me, heldSince),
     messages: (readData(messages) ?? []).map((m) => ({
       id: m.id,
       side: m.side as RequestMessage["side"],
       authorName: m.author_name,
-      authorUserId: m.author_user_id,
+      authorUserId: before(m.sent_at) ? null : m.author_user_id,
       body: m.body,
       choice: m.choice,
       drafted: m.drafted,
