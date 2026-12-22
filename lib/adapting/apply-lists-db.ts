@@ -141,6 +141,7 @@ async function loadRecords(
   records: Record<string, unknown[]>,
   known: Record<string, Map<string, string>>,
   today: string,
+  keepSession: boolean,
 ): Promise<{ ok: true; added: Added } | { ok: false; why: string }> {
   // A package always holds its sessions and Classes, if only as empty files.
   const all: Record<string, unknown[]> = { sessions: [], classes: [], ...records };
@@ -149,7 +150,7 @@ async function loadRecords(
     const manifest = { format: FORMAT, source, school: { name: school.name, slug: school.slug }, files: Object.fromEntries(Object.entries(all).map(([kind, rows]) => [kind, rows.length])) };
     await writeFile(join(dir, "package.json"), JSON.stringify(manifest), { mode: 0o600 });
     for (const [kind, rows] of Object.entries(all)) await writeFile(join(dir, `${kind}.jsonl`), rows.map((r) => `${JSON.stringify(r)}\n`).join(""), { mode: 0o600 });
-    const report = await importPackage(db as Client, dir, { upTo: today, inside: true, known });
+    const report = await importPackage(db as Client, dir, { upTo: today, inside: true, keepSession, known });
     if (report.problems.length > 0) {
       // A record left out only because the one it names was refused says nothing new.
       const own = report.problems.filter((p) => !/ was not loaded$/.test(p.problem));
@@ -229,7 +230,11 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
   };
   // Who the lists name, each person once however many lists name them.
   let staff: Set<string> | null = null;
-  const students: { session: string | null; children: Set<string>; sections: Set<string> }[] = [];
+  // The session the school made current before the plan is its own choice; a school with none gets the one holding today.
+  const currentSession = async () =>
+    (await db.query("select a.id, a.name from public.schools s join public.academic_sessions a on a.id = s.current_session_id where s.id = $1", [school.id])).rows[0] as { id: string; name: string } | undefined;
+  const chosen = (await currentSession()) ?? null;
+  const students: { session: string | null; name: string; children: Set<string>; sections: Set<string> }[] = [];
 
   for (const list of opened.lists) {
     const { source } = list;
@@ -239,21 +244,23 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
       );
       const held = (
         await db.query(
-          `select st.id, st.full_name as name, st.email, st.phone, k.built_in_key as kind, st.left_on::text as "leftOn"
-             from public.staff st left join public.staff_kinds k on k.id = st.kind_id where st.school_id = $1 and st.role <> 'admin' order by st.created_at, st.id`,
+          `select st.id, st.full_name as name, st.email, st.phone, k.built_in_key as kind, st.left_on::text as "leftOn", st.role = 'admin' as admin
+             from public.staff st left join public.staff_kinds k on k.id = st.kind_id where st.school_id = $1 order by st.created_at, st.id`,
           [school.id],
         )
       ).rows as unknown as StaffMember[];
       const who = staffToLoad(list.proposal.records, held, await loadedBy(db, school.id, source, "staff"), today, (key) => kinds.get(key) ?? key);
       if (!who.ok) return who;
       if (who.records.length > 0) {
-        const loaded = await loadRecords(db, school, source, "staff list", { staff: who.records }, {}, today);
+        const loaded = await loadRecords(db, school, source, "staff list", { staff: who.records }, {}, today, true);
         if (!loaded.ok) return loaded;
         note(source, "staff list", loaded.added, null);
       }
       const now = new Map([...(await loadedBy(db, school.id, source, "staff")), ...who.there]);
       staff ??= new Set();
-      for (const r of list.proposal.records) if (r.left_on === undefined || r.left_on >= today) staff.add(now.get(r.id)!);
+      // The count leaves the school's admin aside, on the list as in Rahat.
+      const admins = new Set(held.filter((h) => h.admin).map((h) => h.id));
+      for (const r of list.proposal.records) if ((r.left_on === undefined || r.left_on >= today) && !admins.has(now.get(r.id)!)) staff.add(now.get(r.id)!);
       notes.push(...who.notes, ...fitNotes("staff list", list.proposal));
       continue;
     }
@@ -271,10 +278,10 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
       ).rows.flatMap((r) => (r.number === null ? [] : [[r.id as string, r.number as string] as const])),
     );
     const held = await schoolHeld(db, school.id, session.id);
-    const who = studentsToLoad(records, held, numbers, await loadedBy(db, school.id, source, "children"), today);
+    const who = studentsToLoad(records, held, numbers, await loadedBy(db, school.id, source, "children"), await loadedBy(db, school.id, source, "guardians"), today);
     if (!who.ok) return who;
     if (Object.keys(who.records).length > 0) {
-      const loaded = await loadRecords(db, school, source, "student list", who.records, who.known, today);
+      const loaded = await loadRecords(db, school, source, "student list", who.records, who.known, today, chosen !== null);
       if (!loaded.ok) return loaded;
       if (loaded.added.classes) await placeAdded(db, school.id, held.classes);
       note(source, "student list", loaded.added, records.session.name);
@@ -283,6 +290,7 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
     const sectionNow = new Map([...(await loadedBy(db, school.id, source, "sections")), ...who.known.sections!]);
     students.push({
       session: session.id ?? (await loadedBy(db, school.id, source, "sessions")).get(records.session.id) ?? null,
+      name: records.session.name,
       // One who waits is on the list and not in Rahat: counted by what the list says of them.
       children: new Set(records.children.map((c) => now.get(c.id) ?? `${numbers.get(c.id) ?? ""}|${c.full_name}|${c.date_of_birth ?? ""}`)),
       sections: new Set(records.sections.map((s) => sectionNow.get(s.id) ?? s.id)),
@@ -291,8 +299,9 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
   }
 
   // Children and Sections are counted in the school's current session, so only its lists say how many there should be.
-  const current = (await db.query("select current_session_id from public.schools where id = $1", [school.id])).rows[0]?.current_session_id ?? null;
-  const ofNow = students.filter((s) => s.session !== null && s.session === current);
+  const current = await currentSession();
+  const ofNow = students.filter((s) => s.session !== null && s.session === current?.id);
+  if (current) for (const s of students) if (s.session !== current.id) notes.push(LIST_WORDS.notCurrent(s.name, current.name));
   const union = (sets: Set<string>[]) => (sets.length === 0 ? null : new Set(sets.flatMap((s) => [...s])).size);
   return { ok: true, changes, notes, inLists: { staff: staff?.size ?? null, sections: union(ofNow.map((s) => s.sections)), children: union(ofNow.map((s) => s.children)) } };
 }

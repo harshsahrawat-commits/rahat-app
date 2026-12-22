@@ -6,8 +6,8 @@
  *
  * NOBODY TWICE. A school may already hold some of its people: the admin put
  * the principal in, or an earlier version of the plan loaded an older list.
- * Someone is the same person by an email or an admission number, or by their
- * name where nothing else speaks against it. Whoever is already there is left
+ * Someone is the same person by their name and an email or an admission
+ * number, or by one of them where nothing else speaks against it. Whoever is already there is left
  * exactly as they are, and what the list says differently is told to the
  * Rahat team, never written over the school's own record. Where Rahat cannot
  * tell, it does not guess: nothing is applied and the names are given.
@@ -18,8 +18,8 @@
 import { orderWithNew, suggestedPlacement } from "@/app/[school]/admin/classes/helpers";
 import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import { sectionLabel } from "@/lib/school/labels";
-import { tidy, type StaffRecord } from "./staff-list";
-import type { ChildRecord, ClassRecord, GuardianLinkRecord, GuardianRecord, PlaceRecord, SectionRecord } from "./student-list";
+import type { StaffRecord } from "./staff-list";
+import { wordsKey, type ChildRecord, type ClassRecord, type GuardianLinkRecord, type GuardianRecord, type PlaceRecord, type SectionRecord } from "./student-list";
 
 /** The two lists, as the Rahat team reads their names. */
 export type ListName = "staff list" | "student list";
@@ -46,15 +46,19 @@ export const LIST_WORDS = {
   sessionDays: (name: string, list: string, inRahat: string) =>
     `The student list is for ${name}, ${list}, and in Rahat ${name} is ${inRahat}. Nothing was applied: correct the days in one of them first.`,
   unsureStaff: (who: readonly string[]) =>
-    `Rahat cannot tell whether ${names(who)} on the staff list ${who.length === 1 ? "is" : "are"} already on the school's staff or someone else of the same name, so nothing was applied. Put an email or a phone on the list or on their account, read the list again and make a new version of the plan.`,
+    `Rahat cannot tell whether ${names(who)} on the staff list ${who.length === 1 ? "is" : "are"} already on the school's staff or someone else with the same name or email, so nothing was applied. For one person, write the same name and the same email or phone on the list and on their account; for two, give each an email and a phone of their own. Then read the list again and make a new version of the plan.`,
   unsureChildren: (who: readonly string[]) =>
-    `Rahat cannot tell whether ${names(who)} on the student list ${who.length === 1 ? "is" : "are"} already in the school or someone else of the same name, so nothing was applied. Put an admission number or a date of birth on the list or on their record, read the list again and make a new version of the plan.`,
+    `Rahat cannot tell whether ${names(who)} on the student list ${who.length === 1 ? "is" : "are"} already in the school or someone else with the same name or admission number, so nothing was applied. For one child, write the same name and the same admission number or date of birth on the list and on their record; for two, give each a number and a date of birth of their own. Then read the list again and make a new version of the plan.`,
   // What the Rahat team should know once it is applied.
   already: (list: ListName, n: number, who: "staff" | "children") => `${people(n, who)} on the ${list} ${n === 1 ? "was" : "were"} already in Rahat, and ${n === 1 ? "is" : "are"} left as they are.`,
   otherName: (onList: string, inRahat: string, by: "email" | "admission number") => `${onList} on the list is ${inRahat} in Rahat: they have the same ${by}.`,
   otherKind: (name: string, inRahat: string, onList: string) => `${name} is ${inRahat} in Rahat and ${onList} on the staff list.`,
   otherNumber: (name: string, inRahat: string, onList: string) => `${name} has the admission number ${inRahat} in Rahat and ${onList} on the student list.`,
   section: (name: string, inRahat: string, onList: string) => `${name} is in ${inRahat} in Rahat and in ${onList} on the student list.`,
+  lastDay: (name: string, day: string) => `${name}'s last day on the staff list, ${day}, is not in Rahat: the admin gives it on their account.`,
+  parentAgain: (who: readonly string[]) =>
+    `${names(who)}, ${who.length === 1 ? "a parent" : "parents"} on the student list, may be the ${who.length === 1 ? "parent" : "parents"} of the same name already in Rahat. Their phone or email does not settle it, so ${who.length === 1 ? "the new child has a parent record" : "the new children have parent records"} of their own.`,
+  notCurrent: (list: string, current: string) => `The student list is for ${list}, and the school's current session in Rahat is ${current}, so the count leaves the list's children out.`,
   left: (name: string) => `${name} is on the list, and has left the school in Rahat.`,
   moreLike: (n: number) => `${many(n, "more difference", "more differences")} like these.`,
   waiting: (list: ListName, who: readonly string[]) =>
@@ -66,8 +70,14 @@ export const LIST_WORDS = {
   stay: "the staff and children a plan loads stay, marked as loaded by the plan",
 } as const;
 
-/** How a name is compared: its words, whatever their case and spaces. */
-const nameKey = (name: string) => tidy(name).toLowerCase();
+/** How a person's, a Class's or a Section's name is compared: as the student list's reader does, its words whatever their case, spaces, full stops or hyphens. */
+const nameKey = wordsKey;
+/** Whether one name is the other with a word more: "Anita Sharma" and "Anita R Sharma". */
+function oneInTheOther(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((n) => new Set(nameKey(n).split(" ")));
+  const within = (inner: Set<string>, outer: Set<string>) => [...inner].every((w) => outer.has(w));
+  return within(x!, y!) || within(y!, x!);
+}
 const emailKey = (email: string | null | undefined) => (email ? email.trim().toLowerCase() : null);
 /** A phone's last ten digits: an Indian number with or without its 91. */
 const phoneKey = (phone: string | null | undefined) => (phone ? phone.replace(/\D/g, "").slice(-10) : null);
@@ -77,19 +87,23 @@ const phoneKey = (phone: string | null | undefined) => (phone ? phone.replace(/\
 type Says = "same" | "other" | "unsure";
 
 /**
- * Who on a list is whom in Rahat. By the key both carry (an email, an
- * admission number) first, a person of the same name before one of another;
- * then by name, where exactly one person could be them and nobody else on the
- * list could be that person. Whoever is left "unsure" stops the applying.
+ * Who on a list is whom in Rahat. By their name and the key both carry (an
+ * email, an admission number) first; then by the key under another name,
+ * where `renamed` says so (`alone`: nobody else on either side carries the
+ * key, and neither name is anyone else's on the other side); then by name,
+ * where exactly one person could be them and nobody else on the list could be
+ * that person. Whoever is left "unsure" stops the applying.
  */
 export function matchUp<T extends { id: string; name: string }>(
   onList: readonly T[],
   inRahat: readonly T[],
   key: (one: T) => string | null,
+  renamed: (listed: T, held: T, alone: boolean) => Says,
   says: (listed: T, held: T) => Says,
 ): { matched: Map<string, T>; unsure: string[] } {
   const matched = new Map<string, T>();
   const taken = new Set<string>();
+  const unsure = new Set<T>();
   const group = (all: readonly T[], by: (one: T) => string | null) => {
     const groups = new Map<string, T[]>();
     for (const one of all) {
@@ -98,15 +112,25 @@ export function matchUp<T extends { id: string; name: string }>(
     }
     return groups;
   };
-  const byKey = group(inRahat, key);
-  for (const sameName of [true, false]) {
-    for (const listed of onList) {
-      const k = matched.has(listed.id) ? null : key(listed);
-      const held = k === null ? undefined : byKey.get(k)?.find((h) => !taken.has(h.id) && (!sameName || nameKey(h.name) === nameKey(listed.name)));
-      if (!held) continue;
-      matched.set(listed.id, held);
-      taken.add(held.id);
-    }
+  const match = (listed: T, held: T) => {
+    matched.set(listed.id, held);
+    taken.add(held.id);
+  };
+  const [listKeys, heldKeys] = [group(onList, key), group(inRahat, key)];
+  const carriers = (listed: T) => heldKeys.get(key(listed) ?? "") ?? [];
+  for (const listed of onList) {
+    const held = carriers(listed).find((h) => !taken.has(h.id) && nameKey(h.name) === nameKey(listed.name));
+    if (held) match(listed, held);
+  }
+  const [listNames, heldNames] = [onList, inRahat].map((all) => new Set(all.map((one) => nameKey(one.name))));
+  for (const listed of onList) {
+    if (matched.has(listed.id)) continue;
+    const held = carriers(listed).find((h) => !taken.has(h.id));
+    if (!held) continue;
+    const alone = carriers(listed).length === 1 && listKeys.get(key(listed)!)!.length === 1 && !listNames!.has(nameKey(held.name)) && !heldNames!.has(nameKey(listed.name));
+    const is = renamed(listed, held, alone);
+    if (is === "same") match(listed, held);
+    if (is === "unsure") unsure.add(listed);
   }
   const byName = group(
     inRahat.filter((h) => !taken.has(h.id)),
@@ -114,9 +138,8 @@ export function matchUp<T extends { id: string; name: string }>(
   );
   const couldBe = new Map<T, T[]>();
   const claims = new Map<string, number>();
-  const unsure = new Set<T>();
   for (const listed of onList) {
-    if (matched.has(listed.id)) continue;
+    if (matched.has(listed.id) || unsure.has(listed)) continue;
     const near = (byName.get(nameKey(listed.name)) ?? []).map((held) => ({ held, is: says(listed, held) })).filter((n) => n.is !== "other");
     if (near.length === 0) continue;
     if (near.length > 1 || near[0]!.is === "unsure") unsure.add(listed);
@@ -132,14 +155,25 @@ export function matchUp<T extends { id: string; name: string }>(
 
 // ─── the staff list ──────────────────────────────────────────────────────────
 
-/** Someone on the staff, as the list writes them or as Rahat holds them; `kind` is the kind of account's key. */
-export type StaffMember = { id: string; name: string; email: string | null; phone: string | null; kind: string | null; leftOn: string | null };
+/** Someone on the staff, as the list writes them or as Rahat holds them; `kind` is the kind of account's key, and `admin` the school's admin, whom school:create makes. */
+export type StaffMember = { id: string; name: string; email: string | null; phone: string | null; kind: string | null; leftOn: string | null; admin: boolean };
 
-export const staffMember = (r: StaffRecord): StaffMember => ({ id: r.id, name: r.full_name, email: r.email ?? null, phone: r.phone ?? null, kind: r.kind, leftOn: r.left_on ?? null });
+export const staffMember = (r: StaffRecord): StaffMember => ({ id: r.id, name: r.full_name, email: r.email ?? null, phone: r.phone ?? null, kind: r.kind, leftOn: r.left_on ?? null, admin: false });
+
+/** Whether two people's phones are the same; null where one has none. */
+const samePhone = (a: StaffMember, b: StaffMember) => (phoneKey(a.phone) !== null && phoneKey(b.phone) !== null ? phoneKey(a.phone) === phoneKey(b.phone) : null);
+
+/** One email under two names: an email colleagues share (the office's) says nothing, and one that passed on to someone new is not the same person. */
+function staffRenamed(listed: StaffMember, held: StaffMember, alone: boolean): Says {
+  const phones = samePhone(listed, held);
+  if (!alone) return "other";
+  if (oneInTheOther(listed.name, held.name)) return phones === false ? "unsure" : "same";
+  return phones === false ? "other" : "unsure";
+}
 
 /** Two people of one name: told apart by an email or a phone both have. */
-export function staffSays(listed: StaffMember, held: StaffMember): Says {
-  const phones = phoneKey(listed.phone) !== null && phoneKey(held.phone) !== null ? phoneKey(listed.phone) === phoneKey(held.phone) : null;
+function staffSays(listed: StaffMember, held: StaffMember): Says {
+  const phones = samePhone(listed, held);
   if (phones === true) return "same";
   // Their emails differ here, or one of them has none: the same email was matched before any name.
   const otherEmails = emailKey(listed.email) !== null && emailKey(held.email) !== null;
@@ -170,6 +204,7 @@ export function staffToLoad(records: readonly StaffRecord[], inRahat: readonly S
     list.filter((l) => !before.has(l.id)),
     inRahat.filter((h) => !mine.has(h.id)),
     (one) => emailKey(one.email),
+    staffRenamed,
     staffSays,
   );
   if (unsure.length > 0) return { ok: false, why: LIST_WORDS.unsureStaff(unsure) };
@@ -178,6 +213,8 @@ export function staffToLoad(records: readonly StaffRecord[], inRahat: readonly S
   const differs: string[] = [];
   for (const l of list) {
     const held = byId.get(there.get(l.id) ?? "");
+    // The loader writes a last day only once it has come, and nobody already there is changed: the admin gives the day, as for anyone who leaves.
+    if (l.leftOn !== null && (held ? held.leftOn === null : l.leftOn > today)) differs.push(LIST_WORDS.lastDay(held?.name ?? l.name, dayInWords(l.leftOn) ?? l.leftOn));
     if (!held) continue;
     if (nameKey(held.name) !== nameKey(l.name)) differs.push(LIST_WORDS.otherName(l.name, held.name, "email"));
     if (held.leftOn !== null && held.leftOn < today && (l.leftOn === null || l.leftOn >= today)) differs.push(LIST_WORDS.left(held.name));
@@ -269,8 +306,14 @@ export type ChildHeld = Child & {
 };
 export type ParentHeld = { id: string; name: string; phone: string | null; email: string | null };
 
+/** One admission number under two names: the same child only where the names or the dates of birth agree. A number is one child's, so anything else is asked. */
+function childRenamed(listed: Child, held: Child, alone: boolean): Says {
+  const births = listed.bornOn !== null && held.bornOn !== null ? listed.bornOn === held.bornOn : null;
+  return alone && births !== false && (births === true || oneInTheOther(listed.name, held.name)) ? "same" : "unsure";
+}
+
 /** Two children of one name: told apart by a date of birth both have, else by their Section. */
-export function childSays(listed: Child, held: Child): Says {
+function childSays(listed: Child, held: Child): Says {
   if (listed.bornOn !== null && held.bornOn !== null) return listed.bornOn === held.bornOn ? "same" : "other";
   const sameSection = listed.section !== null && listed.section === held.section;
   // Their numbers differ here, or one of them has none: the same number was matched before any name.
@@ -299,10 +342,10 @@ export type StudentsToLoad =
  * have, with their parents and their places, the place of a child it has who
  * has none this session, and the Classes and Sections those are in. A child
  * who joins after today waits for a later day, whole. `numbers` is each
- * listed child's admission number as Rahat compares it, `loaded` whom this
- * same reading loaded before.
+ * listed child's admission number as Rahat compares it, `loaded` and
+ * `parentsLoaded` whom this same reading loaded before.
  */
-export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: ReadonlyMap<string, string>, loaded: ReadonlyMap<string, string>, today: string): StudentsToLoad {
+export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: ReadonlyMap<string, string>, loaded: ReadonlyMap<string, string>, parentsLoaded: ReadonlyMap<string, string>, today: string): StudentsToLoad {
   const classIds = classesHeld(list.classes, held.classes);
   const heldSection = new Map(held.sections.map((s) => [`${s.classId}|${nameKey(s.name ?? "")}`, s.id]));
   const sectionIds = new Map<string, string>();
@@ -311,6 +354,7 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
     if (id !== undefined) sectionIds.set(s.id, id);
   }
   const placeOf = new Map(list.places.map((p) => [p.child, p]));
+  const classOfSection = new Map(list.sections.map((s) => [s.id, s.class]));
   const listed: Child[] = list.children.map((c) => ({
     id: c.id,
     name: c.full_name,
@@ -324,6 +368,7 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
     listed.filter((c) => !before.has(c.id)),
     held.children.filter((h) => !mine.has(h.id)),
     (c) => c.number,
+    childRenamed,
     childSays,
   );
   if (unsure.length > 0) return { ok: false, why: LIST_WORDS.unsureChildren(unsure) };
@@ -372,23 +417,15 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
     } else {
       fresh.add(c.id);
     }
-    children.push(c);
+    // The Class a child already in Rahat first joined is on their own record: only the Class of their place is needed here.
+    children.push(child ? { ...c, class_on_admission: classOfSection.get(place.section)! } : c);
     places.push({ ...place, from });
   }
 
   const links = list.guardian_links.filter((l) => fresh.has(l.child));
   const linked = new Set(links.map((l) => l.guardian));
   const guardians = list.guardians.filter((g) => linked.has(g.id));
-  // A parent the school already has, by their name and the same email or phone, gets the new child, not a second record
-  // (a brother's or sister's parent, as on an application, lib/admissions/known-parents.ts); they still confirm it themselves.
-  const parents = new Map<string, ParentHeld[]>();
-  for (const p of held.parents) parents.set(nameKey(p.name), [...(parents.get(nameKey(p.name)) ?? []), p]);
-  for (const g of guardians) {
-    const email = emailKey(g.email);
-    const phone = phoneKey(g.phone);
-    const same = (parents.get(nameKey(g.full_name)) ?? []).find((p) => (email !== null && emailKey(p.email) === email) || (phone !== null && phoneKey(p.phone) === phone));
-    if (same) known.guardians!.set(g.id, same.id);
-  }
+  const again = knownParents(list.guardians, guardians.filter((g) => !parentsLoaded.has(g.id)), held.parents, known.guardians!);
 
   const usedSections = new Set(places.map((p) => p.section));
   const sections = list.sections.filter((s) => usedSections.has(s.id));
@@ -402,9 +439,54 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
     notes: [
       ...(there.size > 0 ? [LIST_WORDS.already("student list", there.size, "children")] : []),
       ...cutNotes(differs),
+      ...(again.length > 0 ? [LIST_WORDS.parentAgain(again)] : []),
       ...(waiting.length > 0 ? [LIST_WORDS.waiting("student list", waiting)] : []),
     ],
   };
+}
+
+/**
+ * Each new child's parent whom the school already has (a brother's or
+ * sister's, lib/admissions/known-parents.ts) gets the child, not a second
+ * record; they still confirm it themselves. The student list's reader sets
+ * the rule: the same name and a phone or an email that people of no other
+ * name carry, on the list or in Rahat, and never where the other of the two
+ * differs. Gives the names that may be a parent the school has and are not
+ * settled so, for the team to look at: a wrong join would show one family
+ * another's child.
+ */
+function knownParents(all: readonly GuardianRecord[], fresh: readonly GuardianRecord[], held: readonly ParentHeld[], known: Map<string, string>): string[] {
+  type Contacts = { email: string | null; phone: string | null };
+  const of = (p: { email?: string | null; phone?: string | null }): Contacts => ({ email: emailKey(p.email), phone: phoneKey(p.phone) });
+  const names = new Map<string, Set<string>>();
+  for (const p of [...all.map((g) => ({ name: g.full_name, ...of(g) })), ...held.map((h) => ({ name: h.name, ...of(h) }))]) {
+    for (const contact of [p.email, p.phone]) if (contact !== null) names.set(contact, (names.get(contact) ?? new Set()).add(nameKey(p.name)));
+  }
+  const near = new Map<GuardianRecord, ParentHeld[]>();
+  const claims = new Map<string, number>();
+  for (const g of fresh) {
+    const mine = of(g);
+    let could = false;
+    const are: ParentHeld[] = [];
+    for (const h of held) {
+      if (nameKey(h.name) !== nameKey(g.full_name)) continue;
+      const theirs = of(h);
+      const shared = (["email", "phone"] as const).filter((what) => mine[what] !== null && mine[what] === theirs[what]);
+      if (shared.length === 0) continue;
+      could = true;
+      const differs = (["email", "phone"] as const).some((what) => mine[what] !== null && theirs[what] !== null && mine[what] !== theirs[what]);
+      if (!differs && shared.some((what) => names.get(mine[what]!)!.size === 1)) are.push(h);
+    }
+    if (!could) continue;
+    near.set(g, are);
+    for (const h of are) claims.set(h.id, (claims.get(h.id) ?? 0) + 1);
+  }
+  const unsettled: string[] = [];
+  for (const [g, are] of near) {
+    if (are.length === 1 && claims.get(are[0]!.id) === 1) known.set(g.id, are[0]!.id);
+    else unsettled.push(g.full_name);
+  }
+  return unsettled;
 }
 
 // ─── what went in ────────────────────────────────────────────────────────────

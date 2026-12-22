@@ -262,10 +262,36 @@ dbDescribe("applying a plan whose case holds the school's staff list and student
     expect(out.counted.children).toEqual({ inRahat: 5, inList: 5 });
   });
 
+  it("leaves the session the admin made current as it is, and says the list is for another", async () => {
+    expect((await putBackPlan(db, SLUG)).ok).toBe(true);
+    const next = (await one("insert into public.academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2027-28', '2027-04-01', '2028-03-31') returning id", [schoolId])).id as string;
+    await db.query("update public.schools set current_session_id = $2 where id = $1", [schoolId, next]);
+    await setAside(studentList.reading);
+    studentList = await handOver("student_list", [CHILD_HEADINGS, ...CHILDREN, "107,Ishaan Rao,IV,A,2017-02-02,Mohan Rao,9810000107,2023-04-01"]);
+    await goAhead();
+    const out = applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile }));
+    expect(out.changes[0]).toBe("Added from the student list: 1 child and 1 parent");
+    expect(out.notes).toContain(LIST_WORDS.notCurrent("2026-27", "2027-28"));
+    expect((await one("select current_session_id as id from public.schools where id = $1", [schoolId])).id).toBe(next);
+    expect(out.counted.children).toEqual({ inRahat: 0, inList: null });
+    expect((await putBackPlan(db, SLUG)).ok).toBe(true);
+    await db.query("update public.schools set current_session_id = (select id from public.academic_sessions where school_id = $1 and name = '2026-27') where id = $1", [schoolId]);
+  });
+
+  it("knows the admin when the staff list names them, and counts them on neither side", async () => {
+    await setAside(staffList.reading);
+    staffList = await handOver("staff_list", [...STAFF, "Farah Khan,TGT,farah@sunrise.test,", "Harish Menon,Vice Principal,admin@sunrise.test,"]);
+    await goAhead();
+    const out = applied(await applyPlan(db, SLUG, "2026-12-07", { fetchFile }));
+    expect(await staffNames()).toEqual(["Anita Sharma", "Farah Khan", "Kiran Das", "Meena Kapoor"]);
+    expect((await one("select count(*)::int as n from public.staff where school_id = $1 and full_name = 'Harish Menon'", [schoolId])).n).toBe(1);
+    expect(out.counted.staff).toEqual({ inRahat: 4, inList: 4 });
+  });
+
   it("applies nothing when a list's file is no longer the one the Rahat team checked, or cannot be opened", async () => {
     expect((await putBackPlan(db, SLUG)).ok).toBe(true);
     const was = stored.get(studentList.path)!;
-    stored.set(studentList.path, Buffer.from(was.toString().replace("Zoya", "Zoyaa")));
+    stored.set(studentList.path, Buffer.from(was.toString().replace("Aarav", "Aaravv")));
     expect(await applyPlan(db, SLUG, TODAY, { fetchFile })).toEqual({ ok: false, why: LIST_WORDS.fileChanged });
     stored.delete(studentList.path);
     expect(await applyPlan(db, SLUG, TODAY, { fetchFile })).toEqual({ ok: false, why: LIST_WORDS.noFile });

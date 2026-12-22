@@ -96,8 +96,9 @@ class Load {
    * @param {Record<string, any[]>} records
    * @param {Record<string, number>} files
    * @param {boolean} [inside]  true when the caller has a transaction open, which alone decides whether anything stays
+   * @param {boolean} [keepSession]  true to leave the school's current session as it is
    */
-  constructor(db, schoolId, dir, source, upTo, records, files, inside = false) {
+  constructor(db, schoolId, dir, source, upTo, records, files, inside = false, keepSession = false) {
     this.db = db;
     this.schoolId = schoolId;
     this.dir = dir;
@@ -106,6 +107,7 @@ class Load {
     this.records = records;
     this.files = files;
     this.inside = inside;
+    this.keepSession = keepSession;
     /** @type {Map<string, Map<string, string>>} package kind → package id → Rahat id */
     this.ids = new Map();
     /** @type {Record<string, Tally>} */
@@ -357,6 +359,7 @@ async function loadSessions(L) {
   // Rahat makes the first session it is given current; the package's own
   // current session, or the one holding the loading day, is the right one,
   // also on a later run whose loading day has moved into the next session.
+  if (L.keepSession) return;
   const sessions = L.records.sessions ?? [];
   const current =
     sessions.find((r) => r.current === true) ?? sessions.find((r) => r.starts_on <= L.upTo && L.upTo <= r.ends_on);
@@ -1760,13 +1763,14 @@ async function loadPay(L) {
  * unless the caller commits. `known` names records the school already has
  * from elsewhere, by package kind and id, as the Rahat rows they are: they
  * are pointed at, never written again and never noted as this package's.
+ * `keepSession` leaves the session the school has made current as it is.
  *
  * @param {import("pg").Client} db
  * @param {string} dir
- * @param {{ upTo: string, inside?: boolean, known?: Record<string, ReadonlyMap<string, string>> }} options
+ * @param {{ upTo: string, inside?: boolean, keepSession?: boolean, known?: Record<string, ReadonlyMap<string, string>> }} options
  * @returns {Promise<Report>}
  */
-export async function importPackage(db, dir, { upTo, inside = false, known = {} }) {
+export async function importPackage(db, dir, { upTo, inside = false, keepSession = false, known = {} }) {
   const { manifest, problems, more, records } = await checkPackage(dir);
   if (problems.length > 0) {
     const shown = problems.slice(0, 20).map((p) => `  ${p.kind} line ${p.line} (${p.key}): ${p.problem}`);
@@ -1781,7 +1785,7 @@ export async function importPackage(db, dir, { upTo, inside = false, known = {} 
   const ready = await db.query("select to_regclass('public.import_records') is not null as ok");
   if (!ready.rows[0]?.ok) throw new LoadRefusal("this database has no import_records: bring its migrations up to date first");
 
-  const L = new Load(db, school.rows[0].id, dir, manifest.source, upTo, records, manifest.files, inside);
+  const L = new Load(db, school.rows[0].id, dir, manifest.source, upTo, records, manifest.files, inside, keepSession);
   for (const [kind, ids] of Object.entries(known)) for (const [key, id] of ids) L.idsOf(kind).set(key, id);
   const before = await db.query(
     "select kind, source_id, rahat_id from public.import_records where school_id = $1 and source = $2",

@@ -339,7 +339,8 @@ F-246).
 - **`npm run plan:apply`** (a school's week-two plan,
   [adapting-plan.md](adapting-plan.md), section 5.5) loads the staff list and the student list the plan
   takes in through the same code, `importPackage()` with `inside` (the caller's transaction stays
-  open and decides whether anything is kept) and `known` (the records of the list the school already
+  open and decides whether anything is kept), `keepSession` (the session the school made current stays
+  so) and `known` (the records of the list the school already
   has, by the rows they are in Rahat, which other records may name and which are never written).
 - **`npm run school:signin -- <people file>`** gives the few people a test needs a sign-in, by the
   six-digit code the stack's Mailpit receives. The file names the school, the package's source

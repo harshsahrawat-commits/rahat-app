@@ -1136,21 +1136,26 @@ the loader's connection that refuses any database not on this machine.
   school's file, which the command opens in the local stack's Storage: a
   file that is no longer the one the team checked, or that reads
   differently now, writes nothing.
-  - *Nobody twice.* Someone is already in Rahat by the same email (staff) or
-    admission number (children), else by their name where their phones, dates
-    of birth or Sections do not say otherwise. They are left exactly as they
-    are, and the team is told where the list differs (another Section,
-    another kind of account, a child who has left). A child in Rahat with no
-    place this session gets the place. A new child's parent the school
-    already has, by the same name and the same phone or email, is the same
-    parent; no link is confirmed until the parent confirms it.
+  - *Nobody twice.* Someone is already in Rahat (the admin included) by
+    their name with the same email (staff) or admission number (children);
+    by one of the two where nothing else speaks against it, an email
+    colleagues share counting for nothing. They are left exactly as they are,
+    and the team is told where the list differs (another Section, another
+    kind of account, a last day Rahat does not have, a child who has left). A
+    child in Rahat with no place this session gets the place. A new child's
+    parent the school already has is the same parent only by the reader's own
+    rule: the same name and a phone or email nobody of another name carries,
+    the other of the two never different; where that leaves a doubt the child
+    gets a parent record of their own and the team is told. No link is
+    confirmed until the parent confirms it.
   - *A doubt stops the plan.* Where Rahat cannot tell whether someone is the
-    person of the same name already there, or a record is refused by the
+    person of the same name, email or number already there, or a record is refused by the
     tables' own rules, nothing of the plan is written and each is named.
   - *Who waits.* A child who joins after the day of applying is left out
     whole and named with the day; applied again that day, they come in.
   - *A Class the school lacks* takes the place Classes & Sections would
-    suggest for it, and the school's own order stays.
+    suggest for it, and the school's own order stays. So does the session the
+    school has made current.
   - *Put back* leaves the staff and children, marked as loaded by the plan
     (the owner, 28 November 2026, below).
 - **Not yet here:** the school's calendar and the settings a plan line names

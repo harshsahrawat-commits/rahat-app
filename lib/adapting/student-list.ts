@@ -236,7 +236,7 @@ export function columnProblems(columns: readonly Column[]): ColumnProblem[] {
  * inside brackets count: "Nursery (A)" is not "Nursery", and Section
  * "A (Boys)" is not Section "A (Girls)".
  */
-function wordsKey(words: string): string {
+export function wordsKey(words: string): string {
   return words
     .toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
