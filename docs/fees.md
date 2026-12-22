@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at aa4a832
+verified: 2026-12-22 at dd9d3b1
 ---
 # Fees
 
@@ -191,7 +191,12 @@ already due) or "Pay ahead" opens the pay panel; with neither way on there is
 no "Pay" (check 8).
 
 The panel ticks the months already due, adds them up and asks
-`fees_pay_note()` for the note (NG4127-DEC). For UPI it draws the school's
+`fees_pay_note()` for the note (NG4127-DEC). Before the family pays, "What
+you pay" shows the ticked months head by head: each head's charge, the
+concession taken off, what already stands paid or waits, and what this
+payment pays, adding up to the total (`payBreakdown()`; Harsh, 22 December
+2026). A month with a concession also shows each head's charge and
+concession when opened. For UPI it draws the school's
 QR in the browser from a `upi://pay` link (`lib/fees/upi.ts`, NPCI's UPI
 linking fields: `pa`, `pn`, `mc` and `tr` for a merchant QR, `am`, `cu=INR`,
 `tn`), with "Open app" for a phone; for a bank transfer it shows the account

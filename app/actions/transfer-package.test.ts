@@ -174,10 +174,27 @@ describe("Aarav's parents give the new school's email address and ask, and the o
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/ngps/students/${CHILD}`);
   });
 
-  it("reads Aarav's package as the person pressing it, for the school in the address", async () => {
+  it("reads Aarav's package, and when his APAAR ID or PEN last changed, as the person pressing it, for the school in the address", async () => {
     const db = sendSetup();
     await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in");
-    expect(db.calls.filter((c) => c.method === "rpc").map((c) => [c.table, c.args[0]])).toEqual([["rpc.transfer_package", { p_school: SCHOOL, p_student: CHILD }]]);
+    // child_ids joined with the families-own-details plan, P6: a cover page printed before a number changed prints the old one.
+    expect(db.calls.filter((c) => c.method === "rpc").map((c) => [c.table, c.args[0]])).toEqual([
+      ["rpc.transfer_package", { p_school: SCHOOL, p_student: CHILD }],
+      ["rpc.child_ids", { p_student: CHILD }],
+    ]);
+  });
+
+  it("when the office typed Aarav's APAAR ID after his cover page was printed, nothing goes and the office is told to try again once it is reprinted", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T10:00:00Z"));
+    try {
+      // The cover page was printed on 15 December at 14:00 UTC; the office typed his APAAR ID on the 16th.
+      sendSetup({ "rpc.child_ids": { data: [{ apaar_id: "123456789012", pen: null, changed_at: "2026-12-16T09:00:00Z" }], error: null } });
+      expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.coverBehind });
+      expect(mockSendTrackedEmail).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is only for whoever records a child leaving (the office, and the admin, who holds it): a class teacher sends nothing", async () => {
