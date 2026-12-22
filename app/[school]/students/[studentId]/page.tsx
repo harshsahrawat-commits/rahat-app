@@ -54,6 +54,7 @@ import ChildHealth from "./ChildHealth";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readLeaverOwed } from "@/lib/fees/reads";
+import { leaverOwedDay } from "@/lib/fees/owed";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
 import { daysOver, familyReadsUntil } from "@/lib/leaving/leaver-days";
@@ -355,7 +356,7 @@ export default async function StudentRecordPage({
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
   // What the family still owes up to the last day, recorded or told, for whoever keeps fees and sees the Leaving part (audit F-021, item d55).
-  const leaverDay = takenBack ? null : (leaving?.leftOn ?? familyNotice?.last_day ?? null);
+  const leaverDay = leaverOwedDay({ takenBack: Boolean(takenBack), leftOn: leaving?.leftOn ?? null, toldLastDay: familyNotice?.last_day ?? null });
   const leaverOwed = leaverDay ? await readLeaverOwed(actor, studentId, leaverDay) : null;
   const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.kinds.includes("certificate"));
   const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];

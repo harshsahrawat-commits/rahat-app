@@ -302,12 +302,13 @@ export async function readChildFees(
  * What a leaving child's family still owes up to their last day, for whoever
  * keeps fees (Accounts, the admin), who follows it up during the notice
  * period (Harsh, 2 December 2026, option a; audit F-021, item d55). It
- * counts the session that holds the last day and, when the school's current
- * session started before that day, the current one too, so a last day
- * recorded in March for April still shows March's fees. onFeesPage says
- * whether the child's fees page, which shows the current session, shows
- * every month counted. Null for anyone else, so nobody new learns what a
- * family owes, and null when no session holds the day.
+ * counts every session of the school that began by the last day, so March's
+ * fees still show for a child leaving in April, whether or not the next
+ * session is set up yet (fee_months_of() charges a session only for the
+ * months the child was on its roll). onFeesPage says whether the child's
+ * fees page, which shows the current session, shows every month counted.
+ * Null for anyone else, so nobody new learns what a family owes, and null
+ * when the day comes before every session.
  */
 export async function readLeaverOwed(
   actor: Pick<StaffActor, "supabase" | "schoolId">,
@@ -316,14 +317,12 @@ export async function readLeaverOwed(
 ): Promise<LeaverOwed | null> {
   if (!(await keepsFeesAt(actor))) return null;
   const [sessions, school] = await Promise.all([
-    actor.supabase.from("academic_sessions").select("id, ends_on").eq("school_id", actor.schoolId).lte("starts_on", lastDay),
+    actor.supabase.from("academic_sessions").select("id").eq("school_id", actor.schoolId).lte("starts_on", lastDay).order("starts_on"),
     actor.supabase.from("schools").select("current_session_id").eq("id", actor.schoolId).maybeSingle(),
   ]);
-  const started = readData(sessions) ?? [];
-  const held = started.find((s) => s.ends_on >= lastDay);
-  if (!held) return null;
+  const counted = (readData(sessions) ?? []).map((s) => s.id);
+  if (counted.length === 0) return null;
   const current = readData(school)?.current_session_id ?? null;
-  const counted = [held.id, ...(current && current !== held.id && started.some((s) => s.id === current) ? [current] : [])];
   const fees = await Promise.all(counted.map((id) => readChildFees(actor, id, studentId)));
   if (fees.some((f) => !f)) return null;
   const lines = fees.map((f) => f?.lines ?? []);

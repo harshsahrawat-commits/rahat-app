@@ -69,14 +69,14 @@ describe("what a leaving child's family still owes, on the child's page", () => 
   ];
   type Line = { month: string; paid: number };
   const tuition = ({ month, paid }: Line) => ({ month, head_id: "h1", head: "Tuition", choice: null, amount: 7000, concession: 0, due: 7000, due_on: `${month.slice(0, 8)}10`, paid });
-  /** A school whose current session is `current`, and Kabir's tuition in each session, as fee_child_months() gives it. */
-  const school = (current: string, lines: Record<string, Line[]>) =>
+  /** A school whose current session is `current`, its sessions set up so far, and Kabir's tuition in each session, as fee_child_months() gives it. */
+  const school = (current: string, lines: Record<string, Line[]>, sessions = SESSIONS) =>
     ({
       "rpc.schools_i_keep_fees": { data: [SCHOOL] },
       // Like the database: only the sessions that started on or before the day asked about.
       "academic_sessions.select": (chain) => {
         const day = chain.find((c) => c.method === "lte" && c.args[0] === "starts_on")?.args[1] as string;
-        return { data: SESSIONS.filter((x) => x.starts_on <= day) };
+        return { data: sessions.filter((x) => x.starts_on <= day) };
       },
       "schools.select": { data: { current_session_id: current } },
       "students.select": { data: { id: KABIR, full_name: "Kabir Rao", admission_no: "1042" } },
@@ -118,14 +118,57 @@ describe("what a leaving child's family still owes, on the child's page", () => 
     expect(sessionsRead(actor)).toEqual([Y2026]);
   });
 
+  // Part 46's first review of #1577, finding 1: every session that began by the last day is counted, not only
+  // the one holding the day and the current one, so no month owed in an earlier session is left out.
+  it("Kabir leaves on 15 April 2027 owing February and March, with April paid and the school already in 2027-28: ₹14,000 still shows, never 'No fees owed', with no 'Open fees' to a page that lacks it", async () => {
+    const actor = actorWith(
+      school(Y2027, {
+        [Y2026]: [{ month: "2027-02-01", paid: 0 }, { month: "2027-03-01", paid: 0 }],
+        [Y2027]: [{ month: "2027-04-01", paid: 7000 }],
+      }),
+    );
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 14000, months: ["2027-02-01", "2027-03-01"], onFeesPage: false });
+    expect(sessionsRead(actor).sort()).toEqual([Y2026, Y2027].sort());
+  });
+
+  it("Kabir leaves on 15 April 2027 owing February and March, and April too in 2027-28: ₹21,000 for all three months", async () => {
+    const actor = actorWith(
+      school(Y2027, {
+        [Y2026]: [{ month: "2027-02-01", paid: 0 }, { month: "2027-03-01", paid: 0 }],
+        [Y2027]: [{ month: "2027-04-01", paid: 0 }],
+      }),
+    );
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 21000, months: ["2027-02-01", "2027-03-01", "2027-04-01"], onFeesPage: false });
+  });
+
+  it("Kabir leaves on 15 April 2027 owing March and, in 2027-28, April too, while the school is still in 2026-27: ₹14,000, with no 'Open fees' to a page that shows only 2026-27", async () => {
+    const actor = actorWith(
+      school(Y2026, {
+        [Y2026]: [{ month: "2027-03-01", paid: 0 }],
+        [Y2027]: [{ month: "2027-04-01", paid: 0 }],
+      }),
+    );
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 14000, months: ["2027-03-01", "2027-04-01"], onFeesPage: false });
+  });
+
+  it("on 20 March 2027 Kabir's last day is recorded as 10 April 2027 before the school has set up 2027-28: February and March's ₹14,000 still show", async () => {
+    const actor = actorWith(school(Y2026, { [Y2026]: [{ month: "2027-02-01", paid: 0 }, { month: "2027-03-01", paid: 0 }] }, [SESSIONS[0]]));
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-10")).toEqual({ amount: 14000, months: ["2027-02-01", "2027-03-01"], onFeesPage: true });
+  });
+
   it("Mrs Iyer (office; admits children), who keeps no fees, is told nothing, and no fee is read for her", async () => {
     const actor = actorWith({ ...owing, "rpc.schools_i_keep_fees": { data: [] } });
     expect(await readLeaverOwed(actor, KABIR, "2027-01-15")).toBeNull();
     expect((actor.supabase as unknown as { callsFor: (t: string) => unknown[] }).callsFor("students")).toEqual([]);
   });
 
-  it("a last day no session of the school holds shows nothing rather than a wrong ₹0", async () => {
-    expect(await readLeaverOwed(actorWith(owing), KABIR, "2030-01-15")).toBeNull();
+  // Was "a last day no session of the school holds" (2030): part 46's first review of #1577, finding 1, showed that a day
+  // no session holds yet (10 April typed before 2027-28 exists) must still show what is owed, so only a day before
+  // every session shows nothing.
+  it("a last day before any of the school's sessions began shows nothing rather than a wrong ₹0", async () => {
+    const actor = actorWith(owing);
+    expect(await readLeaverOwed(actor, KABIR, "2025-01-15")).toBeNull();
+    expect(sessionsRead(actor)).toEqual([]);
   });
 
   it("the sessions asked for are this school's, started on or before the last day", async () => {

@@ -128,6 +128,14 @@ function textIn(node: { type?: unknown; text?: unknown; content?: unknown }, out
   return out;
 }
 
+/** The words asksAboutDues() looks for: "dues", "arrears", or "fee" near a word about paying or owing. */
+const DUES = (() => {
+  const fee = String.raw`\bfee(?:s|\(s\))?(?!\w)`;
+  const money = String.raw`\b(?:paid|pay|due|owed|owing|pending|outstanding|balance|cleared|clear)\b`;
+  const gap = String.raw`(?:\s+(?!concessions?\b)\S+){0,3}?\s+`;
+  return new RegExp(String.raw`\bdues\b|\barrears?\b|${fee}${gap}${money}|${money}${gap}${fee}`, "i");
+})();
+
 /**
  * Whether a school's document asks about fees owed or paid, as the
  * CBSE-shaped transfer certificate's "Month up to which the pupil has paid
@@ -135,10 +143,12 @@ function textIn(node: { type?: unknown; text?: unknown; content?: unknown }, out
  * page then says beside Make certificate never to write what the family
  * still owes on it: the Madras High Court forbids fee arrears on a transfer
  * certificate (W.A. 3075 of 2021, 19 July 2024; audit F-021, item d55).
+ * "Fee" and a word about paying or owing may stand up to three words apart,
+ * in either order ("fees have been paid", "paid tuition fees", "Fee(s) paid
+ * up to"), unless a word between them is "concession".
  */
 export function asksAboutDues(body: unknown): boolean {
-  const text = textIn((body ?? {}) as Json & { text?: unknown }, []).join(" ");
-  return /\bdues\b|\barrears?\b|\bfees?\s+(?:paid|due|owed|owing|pending|outstanding|balance)\b|\bpaid\s+(?:all\s+)?(?:the\s+)?(?:school\s+)?fees?\b/i.test(text);
+  return DUES.test(textIn((body ?? {}) as Json & { text?: unknown }, []).join(" "));
 }
 
 /** Every key a body names that Rahat does not know, for a layout to be refused or marked. */
