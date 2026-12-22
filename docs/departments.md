@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-22 at b5baeb8
+verified: 2026-12-22 at 6c7be79
 ---
 # Departments
 
@@ -629,14 +629,32 @@ have not received it" under her October payslip. While the school has
 Finance switched on and someone in it today besides her looks after
 salaries, it goes to Finance, the department, by the school's name for it
 ("This goes to Accounts office, who look after salaries at your school."),
-with Rahat's named job "payslips": Ms Kapoor, who holds Finance's Payslips
-job, has it already when she is the one holder at work that day and can see
-payslips; otherwise it waits for everyone in Finance, and whoever opens it
-first is handling it. If Ms Kapoor leaves Finance or is away past its day, it
-goes back to the others in Finance, not to the admissions office (#860). If
-the admin switches Finance off while it is open, it moves to the department
-that takes Finance's work, the Office unless they chose another, like any
-other request (#971).
+with Rahat's named job "payslips", which makes it a salary question
+(`requests.about_pay`, kept as sent). Only those in Finance who look after
+salaries today (`pay_office_today()`), and the admin, read it, open it,
+answer it, are handed it or are reminded when it is late: Mr Bose, in Finance
+with his payslip view taken off, never sees it, though he still reads
+Finance's other messages (audit F-129, Harsh's pick (b) on 5 December 2026;
+migration `20261222060000_salary_questions_reach_only_who_sees_payslips.sql`,
+`reads_salary_questions_today()`). Ms Kapoor, who holds Finance's Payslips
+job, has it already when she is the one holder at work that day who can see
+payslips; otherwise it waits for everyone in Finance who can, and whoever
+opens it first is handling it. If Ms Kapoor leaves Finance, is away past its
+day or stops looking after salaries, it goes back to the others in Finance
+who can, not to the admissions office (#860; reason `no_pay_view` for the
+last). If the admin switches Finance off while it is open, it moves to the
+department that takes Finance's work, the Office unless they chose another,
+like any other request (#971), where again only those who look after
+salaries, and the admin, read it. Wherever it waits, once nobody there
+besides Mrs Sharma looks after salaries (that department has nobody who
+does, or Ms Kapoor was the last and her view was taken off), the clock moves
+it to the one person Rahat names for pay, as a question sent then would have
+gone: who recorded the school's latest pay save, if they still look after
+salaries, else anyone who does, else the admin (`salary_question_contact()`;
+reason `no_pay_view`), with Rahat's line. "Hand to" offers only those
+`hand_request()` takes, from the database (`request_hand_to_today()`), so a
+salary question is never offered to Mr Bose. Late, it is listed only to
+those who may open it, so the principal above Finance is not shown it.
 
 A place in Finance whose salaries the admin unticked, or took away on the
 Staff page (D5), does not count: the owner wants a salary question always to
@@ -646,7 +664,11 @@ where it goes, for the school's own staff: Finance, by its name, while it is
 on and someone in it today besides the asker is among those who look after
 salaries (`pay_office_today()`); and `to_payslips`, whether every Payslips
 holder `send_request()` could hand it to today can see payslips. It gives
-back nothing else, never who looks after salaries.
+back nothing else, never who looks after salaries. Since `20261222060000`
+the page always sends for the Payslips job and no longer reads
+`to_payslips`: `send_request()` itself passes over a holder who cannot see
+payslips, and refuses a salary question (`request_nobody`) where nobody
+besides the asker can.
 
 Otherwise, while Finance is off or has nobody besides the person asking who
 can see payslips, it goes to one person who looks after salaries, as before
@@ -661,8 +683,10 @@ through `pay_finance_route()`; the request names the job through `toJob` in
 `20261121180000`). [Salaries](pay.md), "Not received", has the
 screen's words. The tests are in `supabase/rls.integration.test.ts`, "a
 salary question goes to Finance only while someone there can see payslips
-(20261122080000)", and the way back is
-`supabase/reverse/20261122080000_pay_goes_to_finance.sql`.
+(20261122080000)" and, for F-129, the cases of "work reaches a department"
+and "late work moves up the line" marked 20261222060000; the ways back are
+`supabase/reverse/20261122080000_pay_goes_to_finance.sql` and
+`supabase/reverse/20261222060000_salary_questions_reach_only_who_sees_payslips.sql`.
 
 ## What is built: a notice to a department, and the principal's tile (D7)
 
