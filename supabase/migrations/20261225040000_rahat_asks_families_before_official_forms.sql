@@ -184,7 +184,9 @@ returns table (
   asks_until date,
   children jsonb
 )
-language sql stable security definer set search_path = '' as $$
+-- Without jit off, Postgres compiled this on every call: four seconds of the
+-- five it took for 1,120 children in a school of 3,360.
+language sql stable security definer set search_path = '' set jit = off as $$
   -- One row a Section, never one a child: an answer is cut at 1,000 rows on
   -- its way to the page. A date of birth and the parents' names only to
   -- whoever reads them on the child's record (child_record()).
@@ -220,7 +222,6 @@ language sql stable security definer set search_path = '' as $$
       and public.school_board(sc.board) = 'cbse'
       and place.standard_level between 9 and 12
       and s.id in (select public.children_in_scope('pupils.admit'))
-      and public.child_still_at_school(s.school_id, s.id)
   ),
   forms as (
     -- What the family wrote when it applied, for a child who came by the
@@ -250,6 +251,16 @@ language sql stable security definer set search_path = '' as $$
              'date_of_birth', case when kids.sees_details then f.date_of_birth end,
              'apaar_id', f.apaar_id,
              'apaar_declined', f.apaar_declined) end,
+           -- Which of these details the office already asked the family to
+           -- check, and when last, while it waits for them.
+           'asked', coalesce((
+             select jsonb_object_agg(k.field, k.at) from (
+               select d.field, max(d.asked_at) as at from public.family_detail_checks d
+               where d.student_id = kids.id
+                 and d.field in ('full_name', 'date_of_birth', 'father_name', 'mother_name')
+                 and public.family_detail_check_open(d.student_id, d.field, d.asked_at)
+               group by d.field
+             ) k), '{}'::jsonb),
            -- He leaves before the window ends, so Rahat does not ask for
            -- him (family_forms_due()).
            'leaves_on', case when l.last_day between t.day and w.closes_on then l.last_day end,
@@ -279,9 +290,10 @@ language sql stable security definer set search_path = '' as $$
   cross join lateral public.family_confirm_state(kids.id) c
   left join lateral public.transfer_last_day(kids.school_id, kids.id) l on true
   left join forms f on f.student_id = kids.id
+  where public.child_still_at_school(kids.school_id, kids.id)
   group by kids.section_id, kids.standard_level, w.opens_on, w.closes_on;
 $$;
 revoke execute on function public.board_registration(uuid) from public, anon, service_role;
 grant execute on function public.board_registration(uuid) to authenticated;
 comment on function public.board_registration(uuid) is
-  'Board registration, for the office and the admin of a CBSE school: by today''s Section of Classes IX to XII, the children in the caller''s pupils.admit reach still at the school, each with what CBSE needs (names, date of birth, APAAR ID), what the admission form said, his last day when it comes before the window ends, whether a parent is on Rahat and whether the family has confirmed; and the days Rahat asks them (this year''s, or next year''s once passed). No row for anyone else or for a school of another board; 20261225040000.';
+  'Board registration, for the office and the admin of a CBSE school: by today''s Section of Classes IX to XII, the children in the caller''s pupils.admit reach still at the school, each with what CBSE needs (names, date of birth, APAAR ID), what the admission form said, what the family was already asked to check, his last day when it comes before the window ends, whether a parent is on Rahat and whether the family has confirmed; and the days Rahat asks them (this year''s, or next year''s once passed). No row for anyone else or for a school of another board; 20261225040000.';

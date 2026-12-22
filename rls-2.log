@@ -1,0 +1,56 @@
+
+ RUN  v4.1.12 /home/user/rahat-app
+
+ ✓ supabase/rls.integration.test.ts (1573 tests | 1460 skipped) 109823ms
+       ✓ what each person holds anywhere in the school  1365ms
+       ✓ the admin may do the office's work but is not asked to: my_own_codes leaves out what only the admin holds (#1025, #1051)  9993ms
+       ✓ the Sections in reach come as one list, the same Sections as sections_in_scope, for the admin, a teacher and an in-charge (#989)  4394ms
+       ✓ the admin takes any Section's register under its rules, and keeps no group's tests or marks (#1051; audit F-028, F-073)  1082ms
+       ✓ a principal who teaches keeps the tests and marks of the groups she teaches, and no other group's (20261128000000)  1622ms
+       ✓ until a test is published only its teacher sees its marks, not even the admin (audit F-028, F-073); then the principal, office, counsellor and admin see them, and nobody changes them  16695ms
+       ✓ Mrs Rao, the admin, sees 3-A's Unit Test 1 marks only once Mrs Sharma publishes them, and never enters or changes a mark (audit F-028, F-073)  4050ms
+       ✓ a test starts unpublished, is shared with parents only once published, and unpublishing withdraws the share  1814ms
+       ✓ an in-charge of Class III sees what the principal sees, for Class III only  798ms
+       ✓ the head of a subject sees its published marks in every Section, the examination in-charge sees every published mark  411ms
+       ✓ health: the child's teacher, the principal, counsellor and the admin see it and only the nurse records it (audit F-003, 5 December 2026); the office and the accountant do not see it; nobody deletes it  3442ms
+       ✓ the office and the admin cannot change a child's name, date of birth or parents' names, and keep his admission number (audit F-001, F-025)  360ms
+         ✓ On 3 January Sunita Mehta changes the family address once; Kabir's and Riya's records both show it with her name, and the office and the admin read it and cannot change it  1006ms
+         ✓ Kabir's father, signed in with the same family sign-in, changes his phone number and it applies at once  371ms
+         ✓ Kabir's mother leaves Aadhaar and PAN blank at admission and adds them later from the family's page; the office reads them and cannot change them  1727ms
+         ✓ The family adds two emergency contacts; every member of staff sees them and the regular medicines in the emergency box; a third is refused; the record keeps the old one when it changes  1417ms
+         ✓ The family's page offers to change exactly the parents the database lets this sign-in speak for (lib/parent/details.ts, speaksFor)  431ms
+         ✓ The father, who has said Kabir is his while his link to Riya still waits for his yes, changes his phone: Riya's record shows the line to the admin and the office, and Riya's own family sees neither the line nor him  639ms
+         ✓ The father, still waiting on Riya, changes his PAN, then says Riya is not his and changes his phone: Riya's record shows the admin and the office neither line, and Kabir's shows both  891ms
+         ✓ Mrs Sharma (teacher; Class teacher of 3-A), who reads Kabir's family but not his personal details, sees neither the family's address on his record nor its lines in his changes, nor any parent's address, PAN or blood group from the table  2202ms
+           ✓ Kabir's mother records asthma; Ms Joseph in the medical room adds 'inhaler used at 10:40 on 3 December'; his Class teacher reads both; the admin reads both and can record neither  810ms
+           ✓ Sunita adds 'allergic to peanuts' on Saturday night; on Monday Kabir's Class teacher and the medical room each have a line in For your information, and nobody else does  2279ms
+           ✓ When the admin takes 3-A's health away from Kabir's Class teacher, Sunita's allergy change reaches the medical room and not her  636ms
+           ✓ When Sunita changes Kabir's date of birth the office has the line; when his father changes his phone number nobody is told and the page shows who changed it  1253ms
+           ✓ The medical room changes a standing fact: the record names the nurse, the family sees the line, and nobody is told  1643ms
+           ✓ His English teacher adds a note too; the office, a teacher of another Class and his family cannot, and the family never reads the notes  1962ms
+           ✓ Nobody but the family uses the family's way in; a wrong parent, blood group or field is refused and writes nothing; the medical room cannot pose as a parent  302ms
+           ✓ The child's page offers Add note to exactly those whose note is saved: each member of staff while Kabir is at the school, after his last day and once he is archived (review of #1518; 20261222135000)  319ms
+           ✓ Two asks for a code at the same moment wait their turn, so only one code goes out in a minute  344ms
+           ✓ The record offers 'Ask family' exactly to whom the database lets ask: a teacher who admits children for Kabir's Class alone, for Kabir and not for a child of another Class, and nobody after his last day  498ms
+             ✓ Mrs Iyer (office) sees 9-B's children with what CBSE needs: a name beside the one on the admission form, a missing date of birth, an APAAR ID she types; Classes below 9 are not on it  1706ms
+             ✓ Rahat asks on 1 September; Meera Nair corrects his father's name from 'S. Nair' to 'Suresh Nair' and confirms: the item goes and the page says 'Confirmed by Meera Nair (mother)'; Mrs Iyer's new ask makes Rohan unconfirmed again  7847ms
+             ✓ Mr Verma, Class teacher of 9-B, cannot open it, and no parent or other school can; the admin can; and a school that is not CBSE has none  9693ms
+             ✓ Someone who admits children for Class IX alone sees 9-B, but not a date of birth or a parent's name they may not read; for Class III alone, nothing  2846ms
+             ✓ A child whose last day comes by the last day Rahat asks is on the page with that day, and is the one Rahat does not ask for CBSE; a day after it, or one that passed with nothing recorded, says nothing  3639ms
+             ✓ The page names the days Rahat asks: 1 September to 31 October of this year, and from 1 November the next year's; children who have left are not on it  1192ms
+       ✓ full health notes reach only the people Harsh kept, and the child's page shows them to exactly those (D-0029, 16 December 2026)  421ms
+       ✓ the principal, teachers and counsellor see health with the see-only tick, and only the medical room holds the tick that records it (audit F-003)  457ms
+       ✓ full health notes reach only the people Harsh kept, and the child's page shows them to exactly those (D-0029, 16 December 2026)  474ms
+       ✓ the principal, teachers and counsellor see health with the see-only tick, and only the medical room holds the tick that records it (audit F-003)  628ms
+       ✓ attendance: the admin takes any Section's; a teacher and the principal take only the registers their ways in open (audit F-046, F-261); the office and counsellor see it and take none; the nurse and accountant see none  1084ms
+       ✓ a member of staff whose last day has passed gets nothing: no school, staff list or lists, no ledger line; only their own staff row (#307)  302ms
+       ✓ the tidy-up: placing and moving children, subject choices, admissions and post titles follow the rule  994ms
+       ✓ moving a child on their record: the Sections and first days it offers are the ones the database lets the Section allotment teacher use  1379ms
+       ✓ Section allotment puts children into its Classes' Sections; the codes reaching a child or a Section are the person's own  1114ms
+
+ Test Files  1 passed (1)
+      Tests  113 passed | 1460 skipped (1573)
+   Start at  15:58:24
+   Duration  117.82s (transform 5.90s, setup 0ms, import 7.65s, tests 109.82s, environment 0ms)
+
+JSON report written to /home/user/rahat-app/rls-2.json

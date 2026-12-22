@@ -16005,7 +16005,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             id: string; name: string; admission_no: string | null; sees_details: boolean; date_of_birth: string | null;
             sees_family: boolean; father_name: string | null; mother_name: string | null; apaar_id: string | null;
             form: { name: string; date_of_birth: string | null; apaar_id: string | null; apaar_declined: boolean } | null;
-            leaves_on: string | null; on_rahat: boolean; needed_since: string | null; confirmed_at: string | null; confirmed_by_name: string | null; confirmed_by_relation: string | null;
+            asked: Record<string, string>; leaves_on: string | null; on_rahat: boolean; needed_since: string | null; confirmed_at: string | null; confirmed_by_name: string | null; confirmed_by_relation: string | null;
           };
           const page = async (school = S1) =>
             (await client.query<Row>("select section_id, standard_level, asks_from::text, asks_until::text, children from board_registration($1)", [school])).rows;
@@ -16130,6 +16130,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               });
               await as(TPRI);
               expect(await page()).toEqual([]);
+            });
+          });
+
+          it("Mrs Iyer asks the family to check his name and, twice, his date of birth: the page says each was asked, and when last, until they confirm; an ask about their address is not this page's", async () => {
+            await inTx(async (as) => {
+              const { rohan, tara } = await nineB();
+              await client.query(
+                "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+                [S1, rohan, s.gdnS1, GPAR],
+              );
+              await as(OFF);
+              const asked = async (id: string) => (await page())[0].children.find((c) => c.id === id)!.asked;
+              expect(await asked(rohan)).toEqual({});
+              for (const field of ["full_name", "date_of_birth", "address", "date_of_birth"])
+                await client.query("select ask_family_to_check($1, $2, 'For CBSE')", [rohan, field]);
+              const checks = (await client.query<{ field: string; asked_at: Date }>("select field, asked_at from child_detail_checks($1)", [rohan])).rows;
+              const last = (field: string) => Math.max(...checks.filter((c) => c.field === field).map((c) => c.asked_at.getTime()));
+              const now = await asked(rohan);
+              expect(Object.keys(now).sort()).toEqual(["date_of_birth", "full_name"]);
+              for (const field of ["full_name", "date_of_birth"]) expect(new Date(now[field]).getTime(), field).toBe(last(field));
+              expect(await asked(tara)).toEqual({});
+              await as(GPAR);
+              await client.query("select family_confirm_details($1, $2, (select max(asked_at) from child_detail_checks($1)))", [rohan, s.gdnS1]);
+              await as(OFF);
+              expect(await asked(rohan)).toEqual({});
             });
           });
 
