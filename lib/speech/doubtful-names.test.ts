@@ -44,10 +44,13 @@ describe("whether a mark that fits no child was said with a name", () => {
     ["swavik thirty six", "swavik"],
     ["bhiksha absent", "bhiksha"],
     ["subhashree for forty three", "subhashree for"],
+    ["swavik got forty two", "swavik"],
+    ["swavik absentee", "swavik"],
+    ["abby now forty six", "abby now"],
     ["om prakaash 38", "om prakaash"],
     ["roll seventeen swavik forty and a half", "swavik"],
   ])("is in \"%s\": %s, without the mark or the roll number", (heard, name) => expect(nameHeard(heard)).toBe(name));
-  it.each(["roll 62 40", "roll number sixty two forty", "roll 9 absent"])("is not in \"%s\", so nothing is asked", (heard) => expect(nameHeard(heard)).toBeNull());
+  it.each(["roll 62 40", "roll number sixty two forty", "roll 9 absent", "roll 62 got 40", "roll 62 scored 40 marks", "roll 9 absentee", "roll 62 okay 40"])("is not in \"%s\", so nothing is asked", (heard) => expect(nameHeard(heard)).toBeNull());
 });
 
 describe("what one tap on the child changes in the remark", () => {
@@ -58,6 +61,16 @@ describe("what one tap on the child changes in the remark", () => {
     ["Subha Shree sang.", "Shree", "Subhashree Mohanty", "Subhashree sang."],
     ["Lal Remruata's kite flew.", "Remruata", "Lalremruata Hmar", "Lalremruata's kite flew."],
     ["Om Prakaash led.", "Prakaash", "Omprakash Jha", "Omprakash led."],
+    // Every part of a name written in pieces goes, however the speech service cut it.
+    ["Subha-Shree sang.", "Subha", "Subhashree Mohanty", "Subhashree sang."],
+    ["Subha-shree's song was lovely.", "Subha", "Subhashree Mohanty", "Subhashree's song was lovely."],
+    ["Meena akshi helped with the chart.", "Meena", "Meenakshi Sundaram", "Meenakshi helped with the chart."],
+    ["Lal Rin Pui sang.", "Lal", "Lalrinpuii Sailo", "Lalrinpuii sang."],
+    ["Lal Rin Pui sang.", "Rin", "Lalrinpuii Sailo", "Lalrinpuii sang."],
+    ["Lal Rin Pui sang.", "Pui", "Lalrinpuii Sailo", "Lalrinpuii sang."],
+    // A verb after a misheard name stays.
+    ["Prabhbar drifts off after lunch.", "Prabhbar", "Prajwal Gowda", "Prajwal drifts off after lunch."],
+    ["Prabhbar-led teams win.", "Prabhbar", "Prajwal Gowda", "Prajwal-led teams win."],
     // #1607: no word beside a name is lost.
     ["In Class VI Raaj led the team.", "Raaj", "Viraj Singh", "In Class VI Viraj led the team."],
     ["In Class VI Raaj led the team.", "Raaj", "Kavin Raj", "In Class VI Raj led the team."],
@@ -75,6 +88,10 @@ describe("what one tap on the child changes in the remark", () => {
   it("goes away once the teacher has changed the word herself", () => {
     expect(stillSays("Prabhbar's attention drifts.", "Prabhbar")).toBe(true);
     expect(stillSays("Prajwal's attention drifts.", "Prabhbar")).toBe(false);
+  });
+
+  it("is nothing rather than half a name: \"Subha-Zqxtr\" is never made \"Subhashree-Zqxtr\"", () => {
+    expect(nameChange("Subha-Zqxtr sang.", "Subha", "Subhashree Mohanty")).toBeNull();
   });
 
   it("is nothing when the word is not there, or is the child's name already", () => {

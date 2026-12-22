@@ -324,6 +324,12 @@ longer fits: the child has been given a mark since (`stillOffered`), or she has 
 (`nameOffers`, both in `lib/speech/meant-offers.ts`). No answer, a slow one (8 seconds, `MEANT_WAIT_MS`) or one that
 cannot be read leaves the page as it was.
 
+**In roll order the place waits.** After "Swavik thirty six" nobody knows how far she has read, so a bare "forty" is
+asked about ("Didn't catch whose mark ...") and never put against Souvik, and no row is highlighted, until she names a
+child from the place on, says "roll order" again, or taps the offer with nothing said since (`Dictation.held` in
+`lib/speech/spoken-marks.ts`, only where `HEARD_NAMES` is on). Where it is off, the place stays on the child roll order
+had reached, as section 2 says.
+
 **When a model is asked.** Only about words the rules left in doubt. A name two children share asks "Which child
 is ...?" as before, with no model. On a sheet it is the name of a mark that fits no child (`nameHeard`). In a box it
 is a capitalised word of the new words that no name on the page holds and that is neither an everyday word
@@ -332,6 +338,10 @@ when it is written something like a name on the page, and at most four words are
 (`doubtfulNames`, all in `lib/speech/doubtful-names.ts`). **The class attendance page never asks:** it saves at once,
 with no step where the teacher sees the name first (section 5). Nor does a notice, whose words are to families the
 teacher may not have named, nor the bar.
+
+**What the tap changes in a box** (`nameChange`). The word, and the words beside it when together they are nearer to
+the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. An everyday word, a Class
+number and a verb after the name stay, and where half of a name would be left standing there is no offer.
 
 **What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
 name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
@@ -356,3 +366,16 @@ themselves and cost nothing; `npm test` checks that the other hundred are really
 `HEARD_NAME_CANDIDATES` are asked the same cases at low effort, with the key in the shell or `.env.local`. It counts
 right offers, the right child beside another, a wrong child, no offer, and, on a line of its own, **a child offered
 when she meant nobody**; it gives the wait and the cost, costs about US$1.50 and stops at US$1.80.
+
+**What it showed** (22 December 2026, commit b528b5b, US$1.05, no call failed), over the hundred the rules leave in
+doubt, 66 of them about a child and 34 about nobody:
+
+| Model, low effort | Right | Two offered, one meant | No offer | Wrong child | Nobody meant, a child offered | Middle wait | US$ a question |
+|---|---|---|---|---|---|---|---|
+| Opus 5.5 | 98 | 1 | 0 | 0 | 1 | 1.2 s | 0.0063 |
+| Sonnet 5.5 | 94 | 2 | 2 | 0 | 2 | 1.8 s | 0.0029 |
+| Haiku 5.5 | 94 | 0 | 2 | 2 | 2 | 1.7 s | 0.0002 |
+
+On the owner's own recordings of that day the rules alone land 87 of 91 marks and 21 of 23 names in remarks; with one
+tap each on the offers of Opus or Sonnet it is 90 and 23. Only those five offers are real speech: the other cases, and
+their expected answers, are made up by the builder.

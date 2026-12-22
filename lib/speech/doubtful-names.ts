@@ -16,7 +16,7 @@
 
 import { COMMON_WORDS } from "./common-words";
 import { everydayWord } from "./everyday-words";
-import { nameKey, numberAt, words } from "./spoken-marks";
+import { FILLER, nameKey, numberAt, words } from "./spoken-marks";
 
 /** The most words of one piece asked about at once: a sentence about three classmates and one more. */
 export const MAX_DOUBTFUL = 4;
@@ -96,12 +96,13 @@ export function doubtfulNames(text: string, known: readonly string[]): Doubt | n
   return found.length === 0 ? null : { said: said.join(" "), words: found.slice(0, MAX_DOUBTFUL) };
 }
 
-/** Words that say which roll number, or that a child was absent: never a name. */
-const NOT_NAMES = new Set(["roll", "role", "number", "absent", "marks", "mark", "full", "out", "half", "and", "the", "point"]);
+/** Words said with a mark or a roll number, never a piece of a name. */
+const NOT_NAMES = new Set(["roll", "role", "number", "absent", "absentee", "marks", "mark", "full", "out", "half", "and", "the", "point", "got", "gets", "has", "have", "scored", "scores"]);
 
 /**
  * The name in what was heard for a mark that fits no child, without the mark or roll number said with it ("swavik
- * thirty six": swavik), so that neither is sent on; null when nothing in it can be a name ("roll sixty two forty").
+ * thirty six": swavik), so that neither is sent on; null when nothing in it can be a name ("roll sixty two forty",
+ * "roll 62 okay 40"). A small word beside a name stays, for it can be a piece of it ("abby now" for Abhinav).
  */
 export function nameHeard(heard: string): string | null {
   const ws = words(heard);
@@ -115,37 +116,54 @@ export function nameHeard(heard: string): string | null {
     if (!/\d/.test(ws[i]!) && /\p{L}/u.test(ws[i]!) && !NOT_NAMES.has(ws[i]!)) kept.push(ws[i]!);
     i += 1;
   }
-  return kept.some((w) => /^\p{L}{3,}/u.test(w)) ? kept.join(" ") : null;
+  return kept.some((w) => /^\p{L}{3,}/u.test(w) && !FILLER.has(w)) ? kept.join(" ") : null;
 }
 
 /** What one tap changes: these words of the box, to this part of the child's name as the school writes it. */
 export type NameChange = { heard: string; written: string };
 
+/** The most words one name is heard as: "Lal Rin Pui" for Lalrinpuii. */
+const MAX_PIECES = 3;
+/** A word written small is a piece of the name ("Meena akshi"), not the verb after it, only when the word alone is this far from the name and the two together this near. */
+const FAR_ALONE = 0.3;
+const CLOSE_TOGETHER = 0.25;
+
 /**
  * The change for a doubtful word and the child it was meant for: the part of the child's name the word is nearest to
- * ("Prabhbar" and Prajwal Gowda: Prajwal). The word beside it goes with it when the two together are nearer ("Subha
- * Shree" and Subhashree Mohanty: both words become Subhashree), but never an everyday word, a Class number or a
- * grade, so "In Class VI Raaj" loses no word (#1607). Null when the word is not in the text.
+ * ("Prabhbar" and Prajwal Gowda: Prajwal). The words beside it go with it when together they are nearer ("Subha Shree"
+ * or "Subha-Shree" and Subhashree Mohanty: both words become Subhashree), but never an everyday word, a Class number
+ * or a grade, so "In Class VI Raaj" loses no word (#1607). Null when the word is not in the text, and when half of a
+ * name written with a hyphen would be left standing.
  */
 export function nameChange(text: string, word: string, child: string): NameChange | null {
   const ts = tokens(text);
   const at = ts.findIndex((t) => t.base === word);
   if (at < 0) return null;
   const runs = partsOf(child);
-  const joins = (a: Token | undefined, b: Token | undefined, beside: Token | undefined) =>
-    !!a && !!b && a.tail === "" && text.slice(a.end, b.start) === " " && beside!.base.length > 1 && capitalised(beside!.base) && !allCapitals(beside!.base) && !ordinary(beside!.base);
-  const spans = [[at, at]];
-  if (joins(ts[at - 1], ts[at], ts[at - 1])) spans.push([at - 1, at]);
-  if (joins(ts[at], ts[at + 1], ts[at + 1])) spans.push([at, at + 1]);
-  let best: (NameChange & { apart: number }) | null = null;
-  for (const [from, to] of spans) {
-    const heard = text.slice(ts[from!]!.start, ts[to!]!.start + ts[to!]!.base.length);
-    for (const written of runs) {
-      const d = apart(nameKey(heard), nameKey(written));
-      if (!best || d < best.apart) best = { heard, written, apart: d };
+  const between = (k: number) => (ts[k] && ts[k + 1] ? text.slice(ts[k]!.start + ts[k]!.base.length, ts[k + 1]!.start) : null);
+  const maybeName = (t: Token) => t.base.length > 1 && !allCapitals(t.base) && !ordinary(t.base);
+  const alone = Math.min(...runs.map((r) => apart(nameKey(word), nameKey(r))));
+  let best: (NameChange & { apart: number; from: number; to: number }) | null = null;
+  // The word alone first, so that more words go only when they are nearer.
+  for (let size = 1; size <= MAX_PIECES; size++) {
+    for (let from = Math.max(0, at - size + 1); from <= at && from + size <= ts.length; from++) {
+      const to = from + size - 1;
+      const gaps = ts.slice(from, to).map((_, n) => between(from + n));
+      const beside = ts.slice(from, to + 1).filter((_, n) => from + n !== at);
+      if (!gaps.every((g) => g === " " || g === "-") || !beside.every(maybeName)) continue;
+      const small = beside.some((t) => !capitalised(t.base)) && gaps.includes(" ");
+      const heard = text.slice(ts[from]!.start, ts[to]!.start + ts[to]!.base.length);
+      for (const written of runs) {
+        const d = apart(nameKey(heard), nameKey(written));
+        if (small && (alone < FAR_ALONE || d > CLOSE_TOGETHER || written.includes(" "))) continue;
+        if (!best || d < best.apart) best = { heard, written, apart: d, from, to };
+      }
     }
   }
-  return best && best.heard !== best.written ? { heard: best.heard, written: best.written } : null;
+  if (!best || best.heard === best.written) return null;
+  const half = (k: number, t: Token | undefined) => between(k) === "-" && capitalised(t!.base) && maybeName(t!);
+  if (half(best.from - 1, ts[best.from - 1]) || half(best.to, ts[best.to + 1])) return null;
+  return { heard: best.heard, written: best.written };
 }
 
 const whole = (heard: string) => new RegExp(`(?<![\\p{L}\\p{M}])${heard.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}])`, "gu");

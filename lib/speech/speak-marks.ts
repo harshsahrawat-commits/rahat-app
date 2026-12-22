@@ -34,17 +34,20 @@ export type HeardOnSheet = {
   used: boolean;
 };
 
-/** One piece's words read over the sheet's rows (in the sheet's order), from where the dictation stands. */
-export function hearOnSheet(voice: SheetVoice, words: string, children: SheetChild[], maxMarks: number): HeardOnSheet {
+/**
+ * One piece's words read over the sheet's rows (in the sheet's order), from where the dictation stands. `asksWho`
+ * where a name that fits no child is asked about: roll order then waits for the next name (`Dictation.held`).
+ */
+export function hearOnSheet(voice: SheetVoice, words: string, children: SheetChild[], maxMarks: number, asksWho = false): HeardOnSheet {
   const now = freshNext(voice, children);
-  let reading = readSpokenMarks(now.leftover ? `${now.leftover} ${words}` : words, children, maxMarks, now.dictation);
+  let reading = readSpokenMarks(now.leftover ? `${now.leftover} ${words}` : words, children, maxMarks, now.dictation, asksWho);
   if (now.leftover && namesNoChild(reading.entries[0]) && !now.leftover.split(" ").some((w) => matchChild({ words: [w], rollNo: null }, children).kind !== "none")) {
     // Only when the piece itself says a name that fits, and nothing left over
     // could be part of a name ("Harsh" | "Kumar thirty" must not become Rohit
     // Kumar's thirty): a mark against the wrong child is the one thing this
     // must never do. Nor a bare mark read on its own, which could land on the
     // roll-order child.
-    const alone = readSpokenMarks(words, children, maxMarks, now.dictation);
+    const alone = readSpokenMarks(words, children, maxMarks, now.dictation, asksWho);
     const first = alone.entries[0];
     if (first?.kind === "mark" && first.match.kind !== "none" && !first.byRollOrder) reading = alone;
   }
@@ -77,7 +80,9 @@ export function notSavedOnSheet(voice: SheetVoice, studentId: string): SheetVoic
   if (at < 0) return voice;
   const latest = at === d.saved.length - 1;
   const next = latest && d.rollOrder ? (d.saved[at].nextBefore ?? d.next) : d.next;
-  return { ...voice, dictation: { ...d, saved: d.saved.filter((_, k) => k !== at), next } };
+  // Where the place was not known before that mark, it is not known now, whatever was said since.
+  const held = d.held || d.saved[at].heldBefore;
+  return { ...voice, dictation: { ...d, saved: d.saved.filter((_, k) => k !== at), next, held } };
 }
 
 /** A mark whose name fits no child on the sheet. */
@@ -88,8 +93,11 @@ function namesNoChild(e: SpokenEntry | undefined): boolean {
 /**
  * The dictation once the teacher has answered "Which Aarav?" by choosing a
  * child and that child's mark is saved: "undo" then takes it back, and in roll
- * order the place moves on as it would for a named mark.
+ * order the place moves on as it would for a named mark. `latest` is false
+ * when more was heard since the question: a place that was not known then
+ * (`Dictation.held`) is not known after her tap either.
  */
-export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string): SheetVoice {
-  return { ...voice, dictation: markSaved(voice.dictation, children, studentId) };
+export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string, latest = true): SheetVoice {
+  const picked = markSaved(voice.dictation, children, studentId);
+  return { ...voice, dictation: latest ? picked : { ...picked, held: voice.dictation.held } };
 }

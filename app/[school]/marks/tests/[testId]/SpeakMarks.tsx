@@ -20,7 +20,8 @@
  * model, which can only point at children of this sheet (docs/voice.md, "A
  * name Rahat could not place"): a moment later the same line asks "Did you
  * mean Souvik Das?", and only her tap saves the mark. She can go on speaking
- * meanwhile.
+ * meanwhile; in roll order a bare mark then waits for a name, because the
+ * place is not known (lib/speech/spoken-marks.ts, `Dictation.held`).
  *
  * Rahat never talks back (answer 2a): what it heard and did is written in
  * the list, newest first.
@@ -129,7 +130,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
 
   const showNext = useCallback(() => {
     const d = voice.current.dictation;
-    onNext(d.rollOrder ? d.next : null);
+    onNext(d.rollOrder && !d.held ? d.next : null);
   }, [onNext]);
 
   /**
@@ -158,7 +159,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
     (words: string): boolean => {
       setHeard(words.trim());
       const children = childrenOf(currentRows());
-      const result = hearOnSheet(voice.current, words, children, maxMarks);
+      const result = hearOnSheet(voice.current, words, children, maxMarks, asksAbout !== null);
       voice.current = result.voice;
       for (const e of result.entries) {
         if (e.kind === "mark") {
@@ -198,14 +199,14 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
           add({ tone: "problem", text: S.unclear(e.heard) });
         }
       }
-      if (result.entries.some((e) => e.kind === "roll order")) {
+      if (result.entries.some((e) => e.kind === "roll order") && !result.voice.dictation.held) {
         const next = result.voice.dictation.next;
         add({ tone: "info", text: next ? S.nextIs(nameOf(next)) : S.allDone });
       }
       showNext();
       return result.used;
     },
-    [add, askWho, change, currentRows, maxMarks, nameOf, outOf, save, saveSpoken, showNext],
+    [add, askWho, asksAbout, change, currentRows, maxMarks, nameOf, outOf, save, saveSpoken, showNext],
   );
 
   const speak = useSpeak({ schoolId, side: "staff", names, onWords });
@@ -224,7 +225,8 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
   }, [speak.state]);
 
   function pick(line: Line, studentId: string, mark: string) {
-    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId);
+    const latest = linesNow.current[0]?.id === line.id;
+    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId, latest);
     saveSpoken(studentId, mark);
     change((ls) => ls.filter((l) => l.id !== line.id));
     add({ tone: "done", text: S.saved(nameOf(studentId), markText(mark)) });
