@@ -173,9 +173,9 @@ export const READ_COPY = {
     sectionHint: "Leave it empty where the words name no Section.",
     under: "Whole sheet",
     underHint: "The Class and Section the whole sheet is for. Only when the sheet's name or title says it and its rows don't: VIII-B.",
-    classWord: "Word for Class",
+    classWord: "Class word",
     classWordHint: "Only when the list uses none.",
-    classWordAsList: "As the list says",
+    classWordAsList: "As listed",
     submit: "Read again",
   },
   staffColumns: {
