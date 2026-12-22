@@ -12,42 +12,42 @@
    "id": "admin",
    "name": "Admin",
    "plain": "The school's own control account: sets the school up, manages staff and can do any of the school's work (#1025, #1051).",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "principal",
    "name": "Principal",
    "plain": "Staff on the Principal kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "teacher",
    "name": "Teacher",
    "plain": "Staff on the Teacher kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "office",
    "name": "Office",
    "plain": "Staff on the Office kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "counselor",
    "name": "Counsellor",
    "plain": "Staff on the Counsellor kind of account.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
    "id": "custom",
    "name": "Other staff kinds",
    "plain": "Accounts, Medical, Library and laboratory, Transport, and any kind the school adds.",
-   "at": "lib/roles.ts:28",
+   "at": "lib/roles.ts:30",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
   {
