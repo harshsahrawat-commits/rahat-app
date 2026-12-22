@@ -706,7 +706,9 @@ charge of a part of the school", Substitution in Charge, Leave approver,
 Timetable in Charge and Section allotment record the Classes they cover, or none for the whole school. The access rule reads them (#64): an
 in-charge sees what the principal sees for those Classes; the examination
 in-charge, and a head of department or subject coordinator for their subject,
-see published marks; Section allotment brings putting children into Sections;
+see published marks; Section allotment brings putting children into Sections,
+and the published marks of the children coming up to a list of next year it
+arranges (migration `20261225003000`);
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
 leave of the staff who work in those Classes, or are in the departments it
@@ -805,6 +807,16 @@ every list; next year's Class teachers, the office and families read none.
   repeating onto it, or their Section removed from next year), the list goes
   back to open, and the school's record says why (`next_year_list.reopened`).
 - **A Section over its seats is counted, never refused** (`next_year_seats()`).
+- **Whoever arranges a list sees the published marks of the children coming
+  up to it** (migration `20261225003000`): Mrs Rao, holding Section allotment
+  for Class IV, sees this year's Class III children's published marks once
+  Class IV's list is open, and stops when the first day has carried it out,
+  her responsibility ends or putting children into Class IV's Sections is
+  taken away from her, and for a child who leaves her list (marked as
+  repeating, or whose leaving is recorded). Never a test not yet published,
+  never remarks, never another Class's children, and not a child marked as
+  repeating into her own Class, whose marks the page says she cannot open. That she may look
+  is Harsh's (22 December 2026, 14:54Z); these limits are the coordinator's.
 
 Nothing about a child's place changes until the new year's first day: only a
 saved list makes places, then (Harsh, 22 December 2026). Not built yet: the
@@ -1973,8 +1985,10 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   teacher sees every subject's published marks for their own Section (and
   enters only the subjects they teach), and the principal (for their part of
   the school), the examination in-charge (every test), a head of department or
-  subject coordinator (their subject), and the office and the counsellor (by
-  their tick, which the admin can take off) see published marks. None of them
+  subject coordinator (their subject), whoever arranges next year's list of a
+  Class (the children coming up to it, while the list is open), and the office
+  and the counsellor (by their tick, which the admin can take off) see
+  published marks. None of them
   can change marks. To correct a published mark, the teacher unpublishes
   (everyone else, parents included, stops seeing it), corrects it and
   publishes again. Parents see marks only when the teacher also presses
