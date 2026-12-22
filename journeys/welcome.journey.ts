@@ -206,7 +206,7 @@ test("38. Next year's Sections: Anita gives Vikram, an accountant, Section allot
   await step("Step 2: Anita adds Vikram Sen, an accountant, with Section allotment for Class V", async () => {
     await anita.goto(`${SCHOOL}/admin/staff/add`);
     const add = anita.getByRole("region", { name: "Add person" });
-    await add.getByRole("combobox", { name: /^Kind of account/ }).selectOption({ label: "Accounts" });
+    await add.getByRole("combobox", { name: /^Account kind/ }).selectOption({ label: "Accounts" });
     await add.getByRole("combobox", { name: /^Post title/ }).selectOption({ label: "Accountant" });
     await add.getByRole("textbox", { name: /^Full name/ }).fill(vikram.name);
     await add.getByRole("textbox", { name: /^Email address/ }).fill(vikram.email);

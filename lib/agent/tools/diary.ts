@@ -20,7 +20,7 @@
 
 import { z } from "zod";
 import { searchChildren, type ChildWithPlace, type Reader } from "@/app/[school]/students/read";
-import { readData } from "@/lib/supabase/read-guard";
+import { childrenIReach } from "@/lib/school/children-in-reach";
 import { CARD_WAITING } from "../cards";
 import { DIARY_TOOL, diaryChange, DiaryEntry } from "../changes/diary";
 import { whereInWords } from "./children";
@@ -33,38 +33,9 @@ export type DiaryReads = {
   mayWriteAbout(db: ServerSupabase, schoolId: string, ids: string[]): Promise<Set<string>>;
 };
 
-/** The most rows one read answers (max_rows, supabase/config.toml, as on hosted). */
-export const SCOPE_PAGE = 1000;
-
-/**
- * Of these children, the ones the person may write about in their diary:
- * those children_in_scope('pupils.details') holds. A principal's reach can
- * be more than one read answers, so the list is read a page at a time until
- * a page comes back short. Pages of a list that has no order of its own can
- * shift between reads, so once there was more than one page, a child not
- * seen in them is asked about by itself (codes_for_child, the same rule for
- * one child), and none is wrongly left out.
- */
-export async function childrenIMayWriteAbout(db: ServerSupabase, schoolId: string, ids: string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const asked = new Set(ids);
-  const mine = new Set<string>();
-  let paged = false;
-  for (let from = 0; ; from += SCOPE_PAGE) {
-    const page = readData(await db.rpc("children_in_scope", { p_code: "pupils.details" }).range(from, from + SCOPE_PAGE - 1)) ?? [];
-    for (const id of page) if (asked.has(id)) mine.add(id);
-    if (page.length < SCOPE_PAGE) break;
-    paged = true;
-    if (mine.size === asked.size) break;
-  }
-  if (paged) {
-    const unseen = ids.filter((id) => !mine.has(id));
-    const codes = await Promise.all(unseen.map(async (id) => readData(await db.rpc("codes_for_child", { s: schoolId, p_student: id })) ?? []));
-    unseen.forEach((id, i) => {
-      if (codes[i]!.includes("pupils.details")) mine.add(id);
-    });
-  }
-  return mine;
+/** Of these children, the ones the person may write about in their diary: those children_in_scope('pupils.details') holds. */
+export function childrenIMayWriteAbout(db: ServerSupabase, schoolId: string, ids: string[]): Promise<Set<string>> {
+  return childrenIReach(db, schoolId, "pupils.details", ids);
 }
 
 export const REAL_DIARY_READS: DiaryReads = { searchChildren, mayWriteAbout: childrenIMayWriteAbout };

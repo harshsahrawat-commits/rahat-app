@@ -32,6 +32,7 @@ import {
   type SectionBalance,
   type YearRow,
 } from "@/lib/school/next-year";
+import { childrenIReach } from "@/lib/school/children-in-reach";
 import { isUuid } from "@/lib/school/sessions";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -98,7 +99,7 @@ const statusOf = (list: ListRow | undefined): ClassState["status"] =>
   !list || (list.filled_at === null && list.status === "open") ? "not_started" : (list.status as ListStatus);
 
 async function linesOf(actor: Reader, listId: string) {
-  return allRows((from, to) => actor.supabase.rpc("next_year_list_lines", { p_list: listId }).range(from, to));
+  return allRows((from, to) => actor.supabase.rpc("next_year_list_lines", { p_list: listId }).order("student_id").range(from, to));
 }
 
 async function staffNames(actor: Reader, ids: readonly (string | null)[]): Promise<Map<string, string>> {
@@ -173,13 +174,6 @@ export type ClassList = {
   sections: SectionBalance[];
   repeating: RepeatingChild[];
 };
-
-/** Each of these children whose published marks the reader may open. */
-async function marksOpenFor(actor: Reader, ids: ReadonlySet<string>): Promise<Set<string>> {
-  const { supabase } = actor;
-  const all = await allRows((from, to) => supabase.rpc("children_in_scope", { p_code: "marks.see_published" }).order("children_in_scope").range(from, to));
-  return new Set(all.filter((id) => ids.has(id)));
-}
 
 /** This year's published marks of these children, as the rules on tests and marks let the reader see them. */
 async function publishedMarks(actor: Reader, childIds: readonly string[], yearId: string): Promise<PublishedMark[]> {
@@ -288,7 +282,8 @@ export async function readClassList(actor: Reader, year: YearRow, from: YearRow,
   const [names, staff, open, marks] = await Promise.all([
     childNames(actor, [...ids, ...away.map((e) => e.student_id)]),
     staffNames(actor, [...lines.map((l) => l.set_by), list?.saved_by ?? null]),
-    ids.length > 0 ? marksOpenFor(actor, new Set(ids)) : new Set<string>(),
+    // Each child whose published marks the reader may open.
+    childrenIReach(actor.supabase, actor.schoolId, "marks.see_published", ids),
     publishedMarks(actor, ids, from.id),
   ]);
   const label = new Map(nowSections.map((s) => [s.id, s.label] as const));
