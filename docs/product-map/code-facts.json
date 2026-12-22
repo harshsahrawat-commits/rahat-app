@@ -67520,7 +67520,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:100",
+     "at": "app/[school]/layout.tsx:101",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -68137,27 +68137,27 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:100",
+     "at": "app/[school]/layout.tsx:101",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/layout.tsx:197",
+     "at": "app/[school]/layout.tsx:198",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:58",
+     "at": "app/[school]/layout.tsx:59",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:125",
+     "at": "app/[school]/layout.tsx:126",
      "from": "layout"
     },
     {
      "gate": "staffRoleIn",
-     "at": "app/[school]/layout.tsx:196",
+     "at": "app/[school]/layout.tsx:197",
      "from": "layout"
     },
     {
@@ -68369,7 +68369,7 @@
     },
     {
      "action": "auth.signOut",
-     "at": "app/[school]/layout.tsx:23",
+     "at": "app/[school]/layout.tsx:24",
      "from": "layout"
     },
     {
