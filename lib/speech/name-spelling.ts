@@ -18,7 +18,7 @@
  * Pure: no Supabase, no React.
  */
 
-import { couldBe, nameKey } from "./spoken-marks";
+import { anotherName, couldBe, nameKey } from "./spoken-marks";
 
 export type Respelt = {
   /** The words, with each name the page knows written as the school writes it. */
@@ -54,7 +54,8 @@ function onlyFit(heard: string, known: Known[]): string | null {
   if (key.length < MIN_LETTERS) return null;
   // The same sound (Kabeer and Kabir) wins over a near one.
   const same = known.filter((k) => k.key === key);
-  const fits = same.length > 0 ? same : known.filter((k) => couldBe(key, k.key));
+  // A word that is itself another name (Vijay, with a Vinay on the page) is never respelt into it (./different-names.ts).
+  const fits = same.length > 0 ? same : known.filter((k) => couldBe(key, k.key) && !anotherName(key, k.key));
   const written = new Set(fits.map((k) => k.written));
   return written.size === 1 ? [...written][0]! : null;
 }

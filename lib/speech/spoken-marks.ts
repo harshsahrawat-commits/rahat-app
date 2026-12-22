@@ -29,6 +29,7 @@
  */
 
 import { parseMark, type ParsedMark } from "@/lib/marks/sheet";
+import { DIFFERENT_NAMES } from "./different-names";
 
 /**
  * A row of the mark sheet, as `SheetRow` carries it, in the sheet's order
@@ -486,13 +487,33 @@ function closeness(a: string, b: string): "spelling" | "other" | null {
   return couldBe(a, b) ? "other" : null;
 }
 
+// Each smoothed way of writing a name of ./different-names.ts, to the entry it belongs to.
+const ENTRY_OF = new Map<string, number>(DIFFERENT_NAMES.flatMap((entry, i) => entry.split("/").map((n) => [nameKey(n), i] as const)));
+
+/**
+ * Whether a heard name word (smoothed) is itself another name than the child's word it is a slip from: both are kept
+ * apart in ./different-names.ts ("vijay" heard, "vinay" on the list), or the heard word is kept there and the child's
+ * is not a way of writing it. An a written as e is the same name written two ways, never another (#1550).
+ */
+export function anotherName(heard: string, name: string): boolean {
+  const entry = ENTRY_OF.get(heard);
+  return entry !== undefined && heard !== name && ENTRY_OF.get(name) !== entry && nearMiss(heard, name) !== "spelling";
+}
+
+// How well a name fits, from best to worst.
+const FITS = ["exact", "spelling", "other", "another"] as const;
+type Fit = (typeof FITS)[number];
+const worse = (a: Fit, b: Fit): Fit => (FITS.indexOf(a) >= FITS.indexOf(b) ? a : b);
+
 /**
  * How well the spoken name words fit a child's name: "exact" when every word
  * is one of the child's (in any order, since registers often put the surname
  * first), "spelling" or "other" when one or more fit only as a near miss of
- * that kind ("other" if any does), null when they do not fit.
+ * that kind ("other" if any does), "another" when a word heard is itself
+ * another name than the child's (`anotherName`: Vijay heard for Vinay), so
+ * the child is only asked about, null when they do not fit.
  */
-function fit(spoken: string[], child: string[]): "exact" | "spelling" | "other" | null {
+function fit(spoken: string[], child: string[]): Fit | null {
   const used = new Set<number>();
   const left: string[] = [];
   for (const s of spoken) {
@@ -500,12 +521,12 @@ function fit(spoken: string[], child: string[]): "exact" | "spelling" | "other" 
     if (k >= 0) used.add(k);
     else left.push(s);
   }
-  let kind: "exact" | "spelling" | "other" = "exact";
+  let kind: Fit = "exact";
   for (const s of left) {
     const k = child.findIndex((c, idx) => !used.has(idx) && closeness(c, s) !== null);
     if (k < 0) return null;
-    if (closeness(child[k]!, s) === "other") kind = "other";
-    else if (kind === "exact") kind = "spelling";
+    const how = closeness(child[k]!, s);
+    kind = worse(kind, how === "other" && anotherName(s, child[k]!) ? "another" : how!);
     used.add(k);
   }
   return kind;
@@ -514,10 +535,11 @@ function fit(spoken: string[], child: string[]): "exact" | "spelling" | "other" 
 /**
  * How a name someone gave fits a child's name, by the marks sheet's own rule: "exact" when each word is one of the
  * name's, "spelling" when a word is the same name with an a written as e (Mohammad for Mohammed), "other" when a word
- * is another small slip `couldBe` allows (Sweta for Shweta), null when it does not fit. The Rahat bar uses it too, so
- * a name is judged the same way in both places (#1550).
+ * is another small slip `couldBe` allows (Sweta for Shweta), "another" when a word is a slip from the name but itself
+ * another name (Vijay for Vinay), which is asked about, null when it does not fit. The Rahat bar uses it too, so a
+ * name is judged the same way in both places (#1550).
  */
-export function nameFit(asked: string, name: string): "exact" | "spelling" | "other" | null {
+export function nameFit(asked: string, name: string): Fit | null {
   const keys = nameWordsOf(asked);
   return keys.length === 0 ? null : fit(keys, nameWordsOf(name));
 }
@@ -545,11 +567,13 @@ export function matchChild(spoken: { words: string[]; rollNo: number | null }, c
   const exact: SheetChild[] = [];
   const spelling: SheetChild[] = [];
   const other: SheetChild[] = [];
+  const another: SheetChild[] = [];
   for (const c of pool) {
     const f = fit(keys, nameWordsOf(c.name));
     if (f === "exact") exact.push(c);
     else if (f === "spelling") spelling.push(c);
     else if (f === "other") other.push(c);
+    else if (f === "another") another.push(c);
   }
   // A child whose name was said exactly wins over a near miss that is another
   // name (Rohit over Mohit), but not over another spelling of the same name:
@@ -557,7 +581,7 @@ export function matchChild(spoken: { words: string[]; rollNo: number | null }, c
   // service chose the spelling, not the teacher. A near miss counts only when
   // it is the only one: never a guess between two.
   if (exact.length > 0) return result(spelling.length > 0 ? [...exact, ...spelling] : exact);
-  const near = [...spelling, ...other];
+  const near = [...spelling, ...other, ...another];
   if (near.length === 0) {
     // A name said twice, the first try cut short or misheard ("Pranjwal
     // Prajwal"): the second is the one meant. Only when the words as said fit
@@ -565,6 +589,9 @@ export function matchChild(spoken: { words: string[]; rollNo: number | null }, c
     const restarted = keys.filter((k, i) => !(i + 1 < keys.length && (couldBe(k, keys[i + 1]!) || (k.length >= 3 && keys[i + 1]!.startsWith(k)))));
     if (restarted.length > 0 && restarted.length < keys.length) return matchChild({ words: restarted, rollNo: spoken.rollNo }, children);
   }
+  // A word heard that is another name ("Vijay" with only a Vinay here) is asked about even when only one child fits:
+  // the teacher may have meant a child who is not on this sheet (#1550).
+  if (near.length === 1 && another.length === 1) return { kind: "several", studentIds: [another[0]!.studentId] };
   return near.length === 1 ? result(near) : near.length > 1 ? { kind: "several", studentIds: near.map((c) => c.studentId) } : { kind: "none" };
 }
 

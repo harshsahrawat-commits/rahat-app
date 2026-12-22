@@ -176,7 +176,10 @@ child on the sheet fits (`couldBe`: a slip is a letter changed, added, dropped o
 a vowel or an "h" counts half; a name of four letters or fewer may differ only by an "h" after a consonant, five or
 six letters by one slip, seven to nine by one and a half with at most one whole, longer ones by two); Aadhya and
 Aditya are never mixed up however either is spelt, and a name said twice ("Pranjwal Prajwal") counts once (#1550,
-22 December 2026). A roll number
+22 December 2026). A heard word that is itself another name a slip away ("Vijay" with only a Vinay on the sheet,
+Varun and Tarun, Karan and Kiran) is asked about, offering the one child, never taken: the names kept apart, and
+the ways of writing one name kept together ("Shweta/Sweta"), are listed in `lib/speech/different-names.ts`, and the
+class attendance page, the Rahat bar and a name respelt in a remark follow the same list (#1550). A roll number
 run together with its mark ("Roll 1748") is read as roll 17, mark 48 only when one split fits the sheet and no
 child has the whole number as their roll; otherwise it is asked about. "No", "sorry", "undo" and
 "scratch that" take back the mark just heard, and a bare mark straight after a correction is the corrected

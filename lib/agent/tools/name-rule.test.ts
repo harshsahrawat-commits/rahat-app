@@ -25,6 +25,7 @@ const SWETA_RAO = kid(3, "Sweta Rao", "4");
 const KABIR = kid(4, "Kabir Shah", "5");
 const MOHAMMAD = kid(5, "Mohammad Ali", "6");
 const MOHAMMED = kid(6, "Mohammed Khan", "7");
+const VINAY = kid(7, "Vinay Kumar", "8");
 
 const context = (place: string | null = null): StaffToolContext => ({
   db: {} as ServerSupabase,
@@ -100,6 +101,20 @@ describe("a child's name on the Rahat bar's attendance card, under the marks she
     expect(said.output).toMatchObject({ unclear: [{ asked: "Mohammad", children: ["Mohammad Ali (roll 6) in 4-A", "Mohammed Khan (roll 7) in 4-B"] }] });
     const typedIn = await markAbsent(reads, "Mohammad", typed("Mark Mohammad absent today"));
     expect(typedIn.card?.proposal).toMatchObject({ marks: [{ name: "Mohammad Ali" }] });
+  });
+
+  it("asks whether the teacher means Vinay Kumar when they say \"Vijay\", another name, though only Vinay is a slip from it, also when they named 4-A", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [VINAY, ZUBIN], [SEC_4B.id]: [KABIR] });
+    const asked = await markAbsent(reads, "Vijay", spoken("Mark Vijay absent in 4-A today"));
+    expect(asked.card).toBeUndefined();
+    expect(asked.output).toMatchObject({ unclear: [{ asked: "Vijay", children: ["Vinay Kumar (roll 8)"] }] });
+  });
+
+  it("asks whether the person means Vinay Kumar when they ask for Vijay's attendance in 4-A, and does not say more than one child matches", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [VINAY, ZUBIN], [SEC_4B.id]: [KABIR] });
+    const read = await tool(registerTools(context(), reads), "section_attendance").run({ section: "4-A", from: TODAY, to: TODAY, child: "Vijay" }, undefined);
+    expect(read.line).toBe("Name not clear");
+    expect(read.output).toEqual({ askWhich: 'No child in 4-A is called "Vijay"; this child\'s name is close to it but another name.', children: ["Vinay Kumar (roll 8)"] });
   });
 });
 

@@ -38,7 +38,7 @@ import { ATTENDANCE_COPY } from "@/app/[school]/sections/[sectionId]/attendance/
 import { ATTENDANCE_STATUSES, addDays, compareRoll, countDay, isAttendanceStatus, isChangeable, type AttendanceStatus } from "@/lib/attendance/register";
 import { readData } from "@/lib/supabase/read-guard";
 import { soundsLike, soundWords } from "@/lib/speech/heard-names";
-import { couldBe, nameFit, nameKey } from "@/lib/speech/spoken-marks";
+import { anotherName, couldBe, nameFit, nameKey } from "@/lib/speech/spoken-marks";
 import { CARD_WAITING } from "../cards";
 import { REGISTER_MAX, REGISTER_TOOL, RegisterMarks, registerTitle } from "../changes/register";
 import { findSection, noSuchSection, onPageOf, sectionNamedIn, type SectionRef, type StaffToolContext } from "./context";
@@ -231,8 +231,11 @@ export function matchChild(
     // A name typed is spelled as meant: its own words first, before any that only sound like them.
     ...(asTyped ? [(c: RosterChild) => squash(c.name) === key || squash(c.name).split(" ").includes(key)] : []),
     (c) => squash(c.name) === key || (said !== null && sound(c.name) === said.join(" ")),
-    // One of the names ("Aarav", "Mehta"), or how the name begins ("Aarav M"), or words of the name as they sound ("Kabeer Kumar" for Kabir Kumar Shah).
-    (c) => squash(c.name).split(" ").includes(key) || squash(c.name).startsWith(key) || soundsLike(asked, c.name),
+    // One of the names ("Aarav", "Mehta"), or words of the name as they sound ("Kabeer Kumar" for Kabir Kumar Shah).
+    (c) => squash(c.name).split(" ").includes(key) || soundsLike(asked, c.name),
+    // How the name begins ("Aarav M"): after a whole name said, so "Ankit" is Ankit, not also Ankita, as on the marks
+    // sheet, where the name said exactly wins (#1550).
+    (c) => squash(c.name).startsWith(key),
   ];
   for (const t of byNumber) {
     const hits = roster.filter(t);
@@ -251,9 +254,11 @@ export function matchChild(
   }
   const near = roster.filter((c) => {
     const fits = nameFit(asked, c.name);
-    return fits === "spelling" || fits === "other";
+    return fits === "spelling" || fits === "other" || fits === "another";
   });
-  if (near.length === 1) return { found: near[0]!, slip: true };
+  // A name that is itself another name than the one child it is a slip of ("Vijay" with only a Vinay) is asked
+  // about, as on the marks sheet: the person may mean a child who is not here (#1550).
+  if (near.length === 1) return nameFit(asked, near[0]!.name) === "another" ? { several: near } : { found: near[0]!, slip: true };
   if (near.length > 1) return { several: near };
   return { none: true };
 }
@@ -307,9 +312,14 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
   // A word said that names a part of the name by a small slip, as matchChild takes one ("Sweta" for Shweta), when
   // the slip is tied to what Rahat asked by (the word heard or the part is one of its words) and the word is long
   // enough to be heard by its sound, or is the very word Rahat asked by (#1550). A word with a digit is never a slip
-  // of a name: "DEV003" is an admission number said without its dash, not Dev.
+  // of a name: "DEV003" is an admission number said without its dash, not Dev; nor is a word that is itself another
+  // name ("Vijay" said never names Vinay; lib/speech/different-names.ts).
   const bySlip = (word: string, part: string) =>
-    !/\p{N}/u.test(word) && byItsSound(word) && (askedWords.has(word) || namingWords(part).some((w) => askedWords.has(w))) && couldBe(nameKey(word), nameKey(part));
+    !/\p{N}/u.test(word) &&
+    byItsSound(word) &&
+    (askedWords.has(word) || namingWords(part).some((w) => askedWords.has(w))) &&
+    couldBe(nameKey(word), nameKey(part)) &&
+    !anotherName(nameKey(word), nameKey(part));
   const heardParts = nameChunks(child.name)
     .map((part) => {
       const hits = new Set(namingWords(part).filter((w) => said.has(w)).map(soundOf));
@@ -459,7 +469,11 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       if (child) {
         const m = matchChild(roster, child);
         if ("none" in m) return { output: { notFound: `No child called "${child}" was in ${label} then.` }, line: "No such child" };
-        if ("several" in m) return { output: { askWhich: `More than one child in ${label} matches "${child}".`, children: m.several.map(named) }, line: "Several children match" };
+        if ("several" in m) {
+          const askWhich =
+            m.several.length > 1 ? `More than one child in ${label} matches "${child}".` : `No child in ${label} is called "${child}"; this child's name is close to it but another name.`;
+          return { output: { askWhich, children: m.several.map(named) }, line: m.several.length > 1 ? "Several children match" : "Name not clear" };
+        }
         roster = [m.found];
       }
       const marks = await reads.marks(ctx, where.section.id, from, upTo);

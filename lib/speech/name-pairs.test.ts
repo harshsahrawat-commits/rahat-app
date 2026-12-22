@@ -71,6 +71,10 @@ const A_LETTER_APART: Row[] = [
   ["Jay", "Jai", A, A, A],
   ["Deva", "Dev", A, A, A],
   ["Ayesha", "Aisha", A, A, A],
+  // Ways of writing one name kept together in ./different-names.ts, so they still pass as a slip.
+  ["Atharv", "Atharva", T, T, T],
+  ["Shourya", "Shaurya", T, T, T],
+  ["Aadya", "Aadhya", T, T, T],
 ];
 
 // Two different children: never one for the other, in either direction.
@@ -85,6 +89,28 @@ const TWO_CHILDREN: Row[] = [
   ["Nisha", "Isha", A, A, A],
   ["Divya", "Diya", A, A, A],
   ["Arnav", "Aarav", A, A, A],
+  // A slip apart, each a name of its own (./different-names.ts): asked even when only one child fits, because the
+  // teacher may have meant another child (#1550, after the review of #1544 found "Vijay forty" given to Vinay).
+  ["Vijay", "Vinay", A, A, A],
+  ["Vinay", "Vijay", A, A, A],
+  ["Tarun", "Varun", A, A, A],
+  ["Varun", "Tarun", A, A, A],
+  ["Kiran", "Karan", A, A, A],
+  ["Karan", "Kiran", A, A, A],
+  ["Vivaan", "Vihaan", A, A, A],
+  ["Vihaan", "Vivaan", A, A, A],
+  ["Anaya", "Ananya", A, A, A],
+  ["Ananya", "Anaya", A, A, A],
+  ["Navya", "Kavya", A, A, A],
+  ["Kavya", "Navya", A, A, A],
+  ["Ishani", "Ishaan", A, A, A],
+  ["Ishaan", "Ishani", A, A, A],
+  ["Mohit", "Rohit", A, A, A],
+  ["Rohit", "Mohit", A, A, A],
+  ["Ankita", "Ankit", A, A, A],
+  ["Ankit", "Ankita", A, A, A],
+  ["Harsha", "Harsh", A, A, A],
+  ["Harsh", "Harsha", A, A, A],
 ];
 
 const child = (id: string, name: string, roll: string): RosterChild => ({ id, name, rollNo: roll, admissionNo: `NP-${roll}` });
@@ -159,6 +185,13 @@ describe("a child's name written two ways, in the Rahat bar and on the marks she
   it.each(BOTH_IN_THE_SECTION)("judges \"%s\" with a child called %s in the Section too: the same in both places when spoken, as typed in the bar", (heard, other, spoken, typed) => {
     const section = [child("c1", `${heard} Mehta`, "1"), child("c3", `${other} Mehta`, "3")];
     expect([bar(heard, heard, section, "c1"), marks(heard, section, "c1"), bar(heard, heard, section, "c1", "typed")]).toEqual([spoken, spoken, typed]);
+  });
+
+  it("asks about the one child whose name is a slip from the word heard, offering that child, when the word is another name (Vijay forty with only a Vinay), in both places", () => {
+    const section = sectionWith("Vinay");
+    const sheet: SheetChild[] = section.map((c) => ({ studentId: c.id, name: c.name, rollNo: c.rollNo }));
+    expect(barMatch(section, "Vijay")).toEqual({ several: [section[0]] });
+    expect(marksMatch({ words: ["Vijay"], rollNo: null }, sheet)).toEqual({ kind: "several", studentIds: ["c1"] });
   });
 
   it("takes the child whose name was said when the other of two different children is in the Section too, in both places", () => {

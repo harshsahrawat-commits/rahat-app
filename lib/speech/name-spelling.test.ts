@@ -62,6 +62,11 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("Divya helped.")).toBe("Divya helped.");
   });
 
+  it("leaves a heard name that is itself another name as it was heard, though only one child is a slip from it (Tarun with only a Varun)", () => {
+    expect(spell("Tarun spoke well.")).toBe("Tarun spoke well.");
+    expect(spell("Vijay helped.", [...SECTION, "Vinay Kumar"])).toBe("Vijay helped.");
+  });
+
   it("leaves ordinary words alone, also at the start of a sentence", () => {
     const remark = "She has not handed in her Mathematics homework four times this month. Please encourage her. Science on Monday.";
     expect(spell(remark)).toBe(remark);
