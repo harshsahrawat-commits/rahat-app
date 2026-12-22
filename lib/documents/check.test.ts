@@ -1,7 +1,7 @@
 // The public check of an issued document (check.ts), with the secret-key
 // client mocked: a code is read back as people type it, only a code Rahat
 // could give reaches the database, and the answer carries the school, the
-// kind, the number, the date and valid, replaced, being signed or withdrawn,
+// kind, the number, the date and valid, replaced, being signed, withdrawn or no longer valid,
 // with a form's signed copies, never the child. Which issues
 // verify_document() answers for is the tenant-isolation suite's.
 
@@ -47,6 +47,22 @@ describe("checking a code", () => {
     }
     mockRpc.mockResolvedValueOnce({ data: [{ ...ROW, status: "something new" }], error: null });
     expect(await checkIssuedDocument("K7P29QXM4DHT")).toEqual({ state: "not_found" });
+  });
+
+  // The plan's check 6 for the yearly fee certificate for income tax (docs/fees.md, part 9).
+  it("check 6: once the bank returns a cheque that Kabir's fee certificate counted, its code says it is no longer valid, never valid, and never why", async () => {
+    const { CHECK_WORDS } = await import("./words");
+    mockRpc.mockResolvedValue({ data: [{ ...ROW, kind: "fee_tax_certificate", number: "GVPS/FT/2026-27/0004", status: "lapsed" }], error: null });
+    expect(await checkIssuedDocument("K7P29QXM4DHT")).toEqual({
+      state: "lapsed",
+      schoolName: "Green Valley Public School",
+      kind: "fee_tax_certificate",
+      number: "GVPS/FT/2026-27/0004",
+      issuedOn: "2026-11-03",
+    });
+    expect(CHECK_WORDS.kinds.fee_tax_certificate).toBe("Fee certificate for income tax");
+    expect(CHECK_WORDS.lapsed).toBe("No longer valid");
+    expect(CHECK_WORDS.lapsedHint).not.toMatch(/cheque|bounced|returned|paid|payment/i);
   });
 
   it("lists a form's signed copies with the day each completed and its fingerprint, leaving out anything else", async () => {

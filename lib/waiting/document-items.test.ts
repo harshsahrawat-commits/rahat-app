@@ -16,6 +16,7 @@ const doc = (o: Partial<ChildDocumentRow> = {}): ChildDocumentRow => ({
   shownAt: "2026-11-03T06:00:00Z",
   replaces: null,
   replacedBy: null,
+  stands: true,
   term: null,
   ...o,
 });

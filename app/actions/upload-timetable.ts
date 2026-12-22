@@ -30,11 +30,11 @@ import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
 import { readAssignments, readGroups, readGroupSections } from "@/app/[school]/admin/teaching/read";
 import { readLessons, readPeriods, readStaffNames } from "@/app/[school]/admin/timetable/read";
 import { timetableCopy } from "@/app/[school]/admin/timetable/copy";
+import { clashWords, problemWords, refusedRow, type UploadWords } from "@/app/[school]/admin/timetable/upload-words";
 import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/sheet";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { isUuid } from "@/lib/school/sessions";
-import { setupErrorKind } from "@/lib/school/setup-errors";
 import { COULDNT_REACH } from "@/lib/supabase/access";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { DEFAULT_TERMS, termsFor, type Terms } from "@/lib/terms";
@@ -45,7 +45,6 @@ import {
   UPLOAD_MAX_BYTES,
   UPLOAD_MAX_ROWS,
   type UploadLists,
-  type UploadProblem,
 } from "@/lib/timetable/upload";
 import { changeDay } from "@/lib/timetable/week";
 
@@ -76,42 +75,7 @@ async function termsOf(actor: AdminActor): Promise<Terms> {
   }
 }
 
-type Words = ReturnType<typeof words>;
-
-function problemWords(p: UploadProblem, w: Words): string {
-  switch (p.kind) {
-    case "missing":
-      return w.problems.missing(w.columns[p.column]);
-    case "unknown":
-      switch (p.column) {
-        case "day":
-          return w.problems.day(p.words);
-        case "period":
-          return w.problems.period(p.words);
-        case "section":
-          return w.problems.section(p.words);
-        case "subject":
-          return w.problems.subject(p.words, p.section ?? "");
-        case "teacher":
-          return w.problems.teacher(p.words);
-        case "room":
-          return w.problems.room(p.words);
-      }
-      return "";
-    case "sameSubject":
-      return w.problems.sameSubject(p.words, p.section);
-    case "sameName":
-      return w.problems.sameName(p.words);
-    case "twice":
-      return w.problems.twice(p.other);
-    case "teacherTwice":
-      return w.problems.teacherTwice(p.other);
-    case "notYours":
-      return w.problems.notYours(p.section);
-    case "sharedSubject":
-      return w.problems.sharedSubject(p.words, p.section);
-  }
-}
+type Words = UploadWords;
 
 /** The file's first visible sheet (or the CSV) as rows of words, or why it cannot be read. */
 async function rowsOf(file: unknown, w: Words): Promise<{ ok: true; rows: string[][] } | Refusal> {
@@ -317,40 +281,19 @@ export async function checkTimetableUpload(slug: string, sessionId: string, form
   };
 }
 
-/** The guard's refusal of one lesson of the insert, in the words the Section's week uses. */
-function clashWords(error: { code?: string; message?: string; hint?: string }): string | null {
-  const E = timetableCopy().sectionWeek.errors;
-  switch (setupErrorKind(error)) {
-    case "lesson_teacher_busy":
-      return E.teacherBusy;
-    case "lesson_room_busy":
-      return E.roomBusy;
-    case "lesson_section_busy":
-      return E.childrenBusy;
-    case "lesson_group_closed":
-      return E.groupClosed;
-    case "lesson_teacher_admin":
-      return E.teacherAdmin;
-    case "lesson_teacher_left":
-      return E.teacherLeft;
-    default:
-      return null;
-  }
-}
-
 /** What replace_timetable() answers it did. */
 type ReplaceDone = { from: string; added: number; already_set: number; held: number; carried_on: number; kept: number; ended: number; removed: number; called_off: number };
 
 /** replace_timetable()'s refusal in the upload's words: a clash names the sheet's row ("... (row 14)"). */
 function replaceRefusal(error: { code?: string; message?: string; hint?: string }, w: Words): string {
-  const row = Number(error.message?.match(/\(row (\d+)\)/)?.[1] ?? NaN);
+  const row = refusedRow(error);
   const why = clashWords(error);
-  if (why && Number.isInteger(row)) return w.errors.clash(row, why);
+  if (why && row !== null) return w.errors.clash(row, why);
   switch (error.hint) {
     case "timetable_cover_on_record":
       return w.errors.coverOnRecord;
     case "timetable_not_yours":
-      if (Number.isInteger(row)) return w.errors.notYours(row);
+      if (row !== null) return w.errors.notYours(row);
       break;
     case "timetable_session_ended":
     case "timetable_changed":

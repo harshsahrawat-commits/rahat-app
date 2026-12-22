@@ -384,12 +384,23 @@ describe("child_remarks, child_documents and child_details", () => {
   it("reads the documents, with which copy a correction replaced", async () => {
     const r = reads({
       documents: vi.fn(async () => [
-        { id: "d2", kind: "report_card", number: "DPS/RC/0002", title: "Report card, Term I", issuedOn: "2026-11-02", shownAt: "2026-11-02T10:00:00Z", replaces: "DPS/RC/0001", replacedBy: null, term: "Term I" },
-        { id: "d1", kind: "report_card", number: "DPS/RC/0001", title: "Report card, Term I", issuedOn: "2026-10-30", shownAt: "2026-10-30T10:00:00Z", replaces: null, replacedBy: "DPS/RC/0002", term: "Term I" },
+        { id: "d2", kind: "report_card", number: "DPS/RC/0002", title: "Report card, Term I", issuedOn: "2026-11-02", shownAt: "2026-11-02T10:00:00Z", replaces: "DPS/RC/0001", replacedBy: null, term: "Term I", stands: true },
+        { id: "d1", kind: "report_card", number: "DPS/RC/0001", title: "Report card, Term I", issuedOn: "2026-10-30", shownAt: "2026-10-30T10:00:00Z", replaces: null, replacedBy: "DPS/RC/0002", term: "Term I", stands: true },
       ]),
     });
     const out = await run(tool("child_documents", r), { child: null });
     expect(out.output).toMatchObject({ documents: [{ number: "DPS/RC/0002", corrects: "DPS/RC/0001" }, { number: "DPS/RC/0001", replacedBy: "DPS/RC/0002" }] });
+  });
+
+  it("check 6: asked for Kabir's fee certificate after the bank returned a cheque it counted, Rahat is told it is no longer valid", async () => {
+    const cert = { id: "d1", kind: "fee_tax_certificate", number: "DPS/FT/2026-27/0004", title: "Fee certificate for income tax", issuedOn: "2027-04-03", shownAt: "2027-04-03T10:00:00Z", replaces: null, replacedBy: null, term: null };
+    const said = async (stands: boolean) => JSON.stringify((await run(tool("child_documents", reads({ documents: vi.fn(async () => [{ ...cert, stands }]) })), { child: null })).output);
+    expect(await said(false)).toContain("No longer valid: a payment it counted was returned or cancelled");
+    expect(await said(true)).not.toContain("No longer valid");
+    // Once Sunita has the newer one, she is pointed to it and not sent to make it again.
+    const [replaced] = ((await run(tool("child_documents", reads({ documents: vi.fn(async () => [{ ...cert, stands: false, replacedBy: "DPS/FT/2026-27/0005" }]) })), { child: null })).output as { documents: { replacedBy?: string; note?: string }[] }).documents;
+    expect(replaced!.replacedBy).toBe("DPS/FT/2026-27/0005");
+    expect(replaced!.note).toBeUndefined();
   });
 
   it("reads the child's details, saying what is not recorded", async () => {

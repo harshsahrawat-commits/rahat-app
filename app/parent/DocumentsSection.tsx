@@ -78,11 +78,12 @@ export default function DocumentsSection({ studentId, childName }: { studentId: 
               <ul className="mt-5 divide-y divide-border border-y border-border">
                 {result.value.documents.map((doc) => {
                   const replaced = doc.replacedBy !== null;
+                  const muted = replaced || !doc.stands;
                   const correction = correctionLine(doc);
                   return (
                     <li key={doc.id} className={`flex flex-wrap items-center gap-x-6 gap-y-2 py-4 ${replaced ? "pl-6 sm:pl-10" : ""}`}>
                       <div className="min-w-0 flex-1">
-                        <p className={`text-[18px] leading-[1.4] ${replaced ? "text-muted" : "text-text"}`}>
+                        <p className={`text-[18px] leading-[1.4] ${muted ? "text-muted" : "text-text"}`}>
                           {doc.title}
                           {replaced ? <span className="ml-3 rounded-sm border border-border px-1.5 py-0.5 text-[13px] text-muted">{COPY.replacedTag}</span> : null}
                         </p>

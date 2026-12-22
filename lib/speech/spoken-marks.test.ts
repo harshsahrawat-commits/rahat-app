@@ -253,8 +253,10 @@ describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
   it("reads 'nil' as a mark when nothing follows it, and guesses neither way when a mark does", () => {
     expect(inOrder("roll order Neel twelve 10")).toEqual(["roll order", "neel 12", "riya 10*"]);
     expect(inOrder("roll order eighteen nil")).toEqual(["roll order", "aadhya 18*", "bikash 0*"]);
-    // "nil, fifteen" could be Neel's fifteen or Bikash's zero then Dhruv's fifteen: neither is saved, and the place stays.
-    expect(inOrder("roll order eighteen, nil, fifteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "bikash 12*"]);
+    // "nil, fifteen" could be Neel's fifteen or Bikash's zero then Dhruv's fifteen: neither is saved. The 12 is
+    // Bikash's in neither reading, so it is asked about too (#1624).
+    expect(inOrder("roll order eighteen, nil, fifteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "unclear"]);
+    expect(inOrder("roll order eighteen, nil, fifteen, Riya 12, Dhruv 10, 11")).toEqual(["roll order", "aadhya 18*", "unclear", "riya 12", "dhruv 10", "unclear"]);
   });
 
   it("keeps marks apart where the speech service put a comma or a full stop", () => {
@@ -278,19 +280,29 @@ describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
     // "got" only ever joins a name to its mark: Neel gets twenty, and the place moves on after Neel, as a name does.
     expect(inOrder("roll order eighteen, nil got twenty, 12")).toEqual(["roll order", "aadhya 18*", "neel 20", "riya 12*"]);
     expect(inOrder("roll order eighteen, nil scored twenty")).toEqual(["roll order", "aadhya 18*", "neel 20"]);
-    expect(inOrder("roll order eighteen, nil, umm, fifteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "bikash 12*"]);
+    expect(inOrder("roll order eighteen, nil, umm, fifteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "unclear"]);
     // "next" stands between two children's marks: zero for Bikash, then fifteen for Dhruv.
     expect(inOrder("roll order eighteen, nil, next fifteen")).toEqual(["roll order", "aadhya 18*", "bikash 0*", "dhruv 15*"]);
     // After a surname, filler before the mark does not turn Neel into a zero.
     expect(inOrder("roll order Joshi nil got twelve 10")).toEqual(["roll order", "neel 12", "riya 10*"]);
   });
 
+  it("never puts a bare mark at the place after a name it could not settle, until a child is named (#1624)", () => {
+    const sheet: SheetChild[] = [...ROLL, { studentId: "aarav-k", name: "Aarav Kumar", rollNo: "7" }, { studentId: "aarav-s", name: "Aarav Singh", rollNo: "8" }];
+    // No child is Swavik: the 40 after it is not Aadhya's.
+    expect(inOrder("roll order. Swavik thirty six. Forty. Dhruv 41. Forty two", sheet, NEW_DICTATION, 50)).toEqual(["roll order", "none 36", "unclear", "dhruv 41", "ishaan 42*"]);
+    // Two Aaravs: the 40 after "Aarav eighteen" is nobody's yet.
+    expect(inOrder("roll order. Ten. Aarav eighteen. Forty", sheet, NEW_DICTATION, 50)).toEqual(["roll order", "aadhya 10*", "several 18", "unclear"]);
+    // A roll number nobody on the sheet has, the same.
+    expect(inOrder("roll order. Roll 62 twenty. Forty", sheet, NEW_DICTATION, 50)).toEqual(["roll order", "none 20", "unclear"]);
+  });
+
   it("never puts a corrected mark at the place when the mark taken back named no single child", () => {
     const sheet: SheetChild[] = [...ROLL, { studentId: "aarav-k", name: "Aarav Kumar", rollNo: "7" }, { studentId: "aarav-s", name: "Aarav Singh", rollNo: "8" }];
     // Two Aaravs: the correction is asked about, and Aadhya at the place gets nothing.
     expect(inOrder("roll order Aarav forty, no, forty two", sheet)).toEqual(["roll order", "unclear"]);
-    // A name not on the sheet, the same.
-    expect(inOrder("roll order Arnav forty, no, forty two, 12", sheet)).toEqual(["roll order", "unclear", "aadhya 12*"]);
+    // A name not on the sheet, the same; and the mark after it is asked about too, for the place is not known (#1624).
+    expect(inOrder("roll order Arnav forty, no, forty two, 12", sheet)).toEqual(["roll order", "unclear", "unclear"]);
     // The question showing from the stretch before, taken back at the start of the next.
     const asked = readSpokenMarks("roll order Aarav forty", sheet, 50);
     expect(inOrder("no, forty two", sheet, asked.dictation, 50)).toEqual(["undo -", "unclear"]);
@@ -307,7 +319,7 @@ describe("roll order (the owner's answer 3c, 14 November 2026)", () => {
     expect(inOrder("no, forty three", sheet, first.dictation, 50)).toEqual(["undo -", "unclear"]);
     // "nil, fifteen" could not be placed; "no, sixteen" corrects it, so Bikash at the place gets nothing.
     expect(inOrder("roll order eighteen, nil, fifteen, no, sixteen")).toEqual(["roll order", "aadhya 18*", "unclear"]);
-    expect(inOrder("roll order eighteen, nil, fifteen, sorry, sixteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "bikash 12*"]);
+    expect(inOrder("roll order eighteen, nil, fifteen, sorry, sixteen, 12")).toEqual(["roll order", "aadhya 18*", "unclear", "unclear"]);
   });
 
   it("reads digits after 'point' as one decimal part, so the next child's mark is not swallowed", () => {

@@ -15,7 +15,6 @@ import {
   parentLabel,
   updatedBy,
   valueShown,
-  whoKey,
   type ChildDetails,
   type ChildField,
   type FamilyParent,
@@ -26,6 +25,7 @@ import { changeChildDetail, contactEmailStep, fetchChildDetails, type ChildDetai
 import { asksSeen, checkLabel, checkLine, confirmationLine, isDue, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
 import { MISSING_VALUE, type ChildRecord, type Loaded } from "./parent-view";
 import { useParentLists } from "./ParentLists";
+import { useWho } from "./who-choice";
 import { PARENT_COPY } from "./copy";
 
 const W = PARENT_COPY.childDetails;
@@ -187,42 +187,6 @@ export default function DetailsSection({
       )}
     </section>
   );
-}
-
-/**
- * The parent this visit speaks as, kept in the tab's session storage per school
- * and per sign-in: asked once per visit (plan reading 2), and asked again when
- * someone else signs in on the same tab. Until the page knows who is signed in,
- * nothing is remembered.
- */
-function useWho(schoolId: string, signedIn: string): [string | null, (id: string | null) => void] {
-  const key = signedIn ? whoKey(schoolId, signedIn) : null;
-  const [who, setWhoState] = useState<string | null>(null);
-  useEffect(() => {
-    if (!key) {
-      setWhoState(null);
-      return;
-    }
-    try {
-      setWhoState(window.sessionStorage.getItem(key));
-    } catch {
-      setWhoState(null);
-    }
-  }, [key]);
-  const setWho = useCallback(
-    (id: string | null) => {
-      setWhoState(id);
-      if (!key) return;
-      try {
-        if (id) window.sessionStorage.setItem(key, id);
-        else window.sessionStorage.removeItem(key);
-      } catch {
-        // A browser that keeps nothing asks again next time; the change itself is saved.
-      }
-    },
-    [key],
-  );
-  return [who, setWho];
 }
 
 type Save = (change: DetailChangeAsked) => Promise<DetailSaved>;

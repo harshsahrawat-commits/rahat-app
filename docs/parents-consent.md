@@ -2,7 +2,7 @@
 purpose: How a parent is asked, at first sign-in, whether the school may keep their child's record in Rahat. What the law asks of that page, the owner's decisions, how each answer is recorded, and what is not built yet
 read_when: Changing family_consent_words, family_consent_contacts or family_consent_answers, consent_words(), parent_consents(), answer_consent(), child_consents(), families_consent() or set_family_consent_contact(), the consent page's words or its screens, or adding anything new Rahat keeps about a child or a family
 kind: living
-verified: 2026-12-22 at 22910ad
+verified: 2026-12-22 at be2f530
 ---
 # Parents' consent
 
@@ -19,6 +19,15 @@ own sign-in, is asked on his own first day.
   who can see it; the parent presses Agree, and Rahat records their name and
   the date. For a parent who never signs in, the office uploads the signed
   paper form.
+- **What "Don't agree" closes** (22 December 2026, option A): the school keeps
+  doing its own work, so teachers still record the child's attendance and
+  marks; that parent's family pages stay closed until they agree, and the
+  office sees "Not agreed" and can call them. Not built yet.
+- **In English only for now** (22 December 2026), like every Rahat screen. The
+  law's other languages, due by 13 May 2027, are issue #1688.
+- **The admission form is its own piece of work** (22 December 2026), kept
+  simple: this page's words are not on it, and every parent is asked at first
+  sign-in whatever that form said.
 
 Asked again only when what is kept, why, or who sees it changes, never for a
 corrected wording or a new language: the project's own reading of the law, not
@@ -70,15 +79,18 @@ Migration `20261225030000`. Three tables nobody signed in writes directly:
   are kept), and a yes without "I am 18 or older". Two presses at the same
   moment write one line, and a name the office corrects during a press waits
   until its line is written.
-- **Which answer stands.** Each sign-in's newest. A father and a mother who
-  share one sign-in give one answer, the later one. An answer stops counting,
-  and stays on the record, once its sign-in is no longer the child's confirmed
-  parent, or no longer speaks for the parent who gave it
+- **Which answer stands** (`family_consent_standing()`). An answer is replaced
+  by a later one from the same sign-in, whoever gave it (a father and a mother
+  who share one sign-in give one answer), or from the same parent on any other
+  sign-in. One nobody has replaced counts while its sign-in is the child's
+  confirmed parent and still speaks for the parent who gave it
   (`family_consent_speaks_for()`): a father who answered on the mother's sign-in
-  and then gets his own is asked again there, and so is she on hers. An older
-  answer never comes back: when his later no had replaced her yes, she is asked
-  again, not taken to have agreed. A yes is taken back, and a no changed,
-  through the same `answer_consent()`.
+  and then gets his own is asked again there, and so is she on hers. Every
+  answer stays on the record, and a replaced one never counts again: when his
+  later no had replaced her yes, or he said no on his own sign-in and the office
+  then gives the sign-in back to her, she is asked again, not taken to have
+  agreed. A yes is taken back, and a no changed, through the same
+  `answer_consent()`.
 - **The school's side.** `child_consents()` gives one child's answers to the
   admin and to staff whose `pupils.family` or `pupils.admit` reach holds the
   child, and to a parent their own. `families_consent()` gives the office, Section by
@@ -118,6 +130,9 @@ here.
 - **What a "Don't agree" closes** is read, not assumed: a child who has an
   answer and is not among the children the family may read shows as closed on
   Home (`ConsentClosed.tsx`). Today nothing is closed.
+- **A member of staff who is also a parent** keeps the way to the parent side in
+  the staff menu whatever they answered (`lib/parent/is-parent.ts`), because
+  that is where the answer is changed.
 - **The office** sees under Consent on Students, for the children it admits,
   each Section's families who have not agreed or not answered, with their names
   (`app/[school]/students/Consents.tsx`), and on a child's record who answered

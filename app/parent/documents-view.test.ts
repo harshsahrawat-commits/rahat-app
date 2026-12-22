@@ -13,6 +13,7 @@ const doc = (o: Partial<ChildDocumentRow> = {}): ChildDocumentRow => ({
   replaces: null,
   replacedBy: null,
   term: null,
+  stands: true,
   ...o,
 });
 
@@ -25,6 +26,18 @@ describe("a document's lines on the child's page", () => {
     expect(correctionLine(doc({ replacedBy: "DPS/CT/2026-27/0002" }))).toBe("Replaced by DPS/CT/2026-27/0002. Use the newer copy.");
     expect(correctionLine(doc({ replaces: "DPS/CT/2026-27/0001", number: "DPS/CT/2026-27/0002" }))).toBe("Corrects DPS/CT/2026-27/0001.");
     expect(correctionLine(doc())).toBeNull();
+  });
+
+  // The plan's checks 5 and 6 for the yearly fee certificate for income tax (docs/fees.md, part 9).
+  it("check 6: a fee certificate that counted a cheque the bank returned says it is no longer valid and where to get a new one", () => {
+    const lapsed = "No longer valid: a payment it counted was returned or cancelled. Get a new one from Fees.";
+    expect(correctionLine(doc({ kind: "fee_tax_certificate", stands: false }))).toBe(lapsed);
+    // Also one that had itself replaced an earlier certificate.
+    expect(correctionLine(doc({ kind: "fee_tax_certificate", stands: false, replaces: "DPS/FT/2026-27/0001" }))).toBe(lapsed);
+  });
+
+  it("check 5: once Sunita gets the new one, the earlier certificate names it, whether or not it had lapsed", () => {
+    expect(correctionLine(doc({ kind: "fee_tax_certificate", stands: false, replacedBy: "DPS/FT/2026-27/0002" }))).toBe("Replaced by DPS/FT/2026-27/0002. Use the newer copy.");
   });
 });
 

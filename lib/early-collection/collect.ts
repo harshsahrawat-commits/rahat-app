@@ -75,6 +75,17 @@ export function isCollectHint(value: unknown): value is CollectHint {
   return (COLLECT_HINTS as readonly unknown[]).includes(value);
 }
 
+/**
+ * The refusals that mean the record changed since the page read it: the school's rule ("off", "parents_only"), the
+ * list ("not_listed", "full") or a collection already recorded today ("already"). The answer to one of these carries
+ * the child's early collection as it now stands, so the page stops offering what the database just refused (#1631).
+ */
+const CHANGED_SINCE: readonly CollectHint[] = ["off", "parents_only", "not_listed", "full", "already"];
+
+export function changedSince(hint: unknown): boolean {
+  return isCollectHint(hint) && CHANGED_SINCE.includes(hint);
+}
+
 /** "Aarav's father" or "Aarav's grandfather": a relation as the record shows it. */
 function relationOf(relation: string | null): string {
   return relation ? relation.toLowerCase() : "";

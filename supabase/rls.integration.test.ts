@@ -66,13 +66,14 @@ import { CBSE_BANDS } from "../lib/documents/card-marks";
 import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
-import { moveDays } from "../lib/school/section-move";
+import { MOVE_DAYS_AHEAD, moveDays } from "../lib/school/section-move";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { placeGives, type AccessPlace } from "../lib/school/departments";
 import { isLongLeave } from "../lib/leave/long-leave-plan";
 import { leaveTypeChoices } from "../lib/leave/view";
 import { refusalWords } from "../app/[school]/cover/refusals";
@@ -14848,7 +14849,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
             expect(await compare(as, "archived")).toEqual([]);
           });
-        });
+          // Nine people asked three times over: about 4 to 5 seconds on a cloud machine, nearly all of it the test
+          // Postgres compiling the two functions first (JIT, which Supabase switches off), so sometimes past 5 (#1599).
+        }, testLimit(20000));
 
         it("The child's page offers Change on Kabir's health to exactly those whose change is saved: the medical room, and nobody else on the staff (review of #1518)", async () => {
           // The page shows Change when codes_for_child holds health.manage and
@@ -16213,21 +16216,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await reach()).slice().sort()).toEqual([s.secSec, sevenB].sort());
         expect(await tryMove(s.secPriB, addDays(placeFrom, 1))).toMatch(/row-level security/i);
 
-        // A move starts today, for now (the coordinator's order of 22 December, after the review of #1541).
-        // On the day the place began no day is offered, and the database refuses that day too.
-        expect(moveDays({ placeFrom, sessionEnds: endsOn, today: placeFrom })).toBeNull();
+        // A move is made from today, or planned for a later day up to MOVE_DAYS_AHEAD days ahead (20261222215000).
+        // On the day the place began, only later days are offered, and the database refuses that day too.
+        expect(moveDays({ placeFrom, sessionEnds: endsOn, today: placeFrom })?.earliest).toBe(addDays(placeFrom, 1));
         expect(await tryMove(sevenB, placeFrom)).toBe("move_date");
-        // The day after, that day is offered, and the database takes it.
+        // The day after, that day is the first offered, and the database takes it.
         const nextDay = moveDays({ placeFrom, sessionEnds: endsOn, today: addDays(placeFrom, 1) })!;
-        expect([nextDay.earliest, nextDay.latest]).toEqual([addDays(placeFrom, 1), addDays(placeFrom, 1)]);
+        expect(nextDay.earliest).toBe(addDays(placeFrom, 1));
         expect(await tryMove(sevenB, nextDay.earliest)).toBe("moved");
-        // Today, today is offered and taken; the database moves a person's child from no later day, which is planned
-        // instead (20261222215000), and it takes the plan for the year's last day, the last day a move is offered.
+        // Today: today is offered and the move is made; the form starts on tomorrow, which the database refuses as a
+        // move from a person and takes as a plan, as it takes the plan for the last day offered.
         const today = one(await client.query<{ d: string }>("select ((now() at time zone 'Asia/Kolkata')::date)::text as d")).d;
         const offered = moveDays({ placeFrom, sessionEnds: endsOn, today })!;
-        expect([offered.earliest, offered.latest]).toEqual([today, today]);
+        const ahead = addDays(today, MOVE_DAYS_AHEAD);
+        expect([offered.earliest, offered.firstDay, offered.latest]).toEqual([today, addDays(today, 1), endsOn < ahead ? endsOn : ahead]);
         expect(await tryMove(sevenB, today)).toBe("moved");
-        expect(await tryMove(sevenB, addDays(today, 1))).toBe("move_ahead_is_planned");
+        expect(await tryMove(sevenB, offered.firstDay)).toBe("move_ahead_is_planned");
+        expect(await tryPlan(sevenB, offered.firstDay)).toBe("planned");
+        expect(await tryPlan(sevenB, offered.latest)).toBe("planned");
+        // A plan is for a later day: today is the database's to move, not to plan.
+        expect(await tryPlan(sevenB, today)).toBe("move_plan_day");
         const lastDay = moveDays({ placeFrom, sessionEnds: endsOn, today: endsOn })!;
         expect([lastDay.earliest, lastDay.latest]).toEqual([endsOn, endsOn]);
         expect(await tryPlan(sevenB, lastDay.latest)).toBe("planned");
@@ -26112,9 +26120,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                  values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.place', true, 'section', $3, '2026-04-01')`,
                 [S1, TSEC, s.secPriA],
               );
+              // The record offers "Call off" to whoever reaches both Sections (lib/school/section-move.ts, mayCallOff):
+              // the same people the database lets call it off.
+              const offersCallOff = async () => {
+                const ids = one(await client.query<{ ids: string[] }>("select public.sections_in_scope_list('pupils.place') as ids")).ids;
+                return ids.includes(s.secPriA) && ids.includes(s.secPriB);
+              };
               await as(TSEC);
+              expect(await offersCallOff()).toBe(false);
               expect((await attempt("select public.call_off_section_move($1)", [id]))?.code).toBe("42501");
               await as(ADM);
+              expect(await offersCallOff()).toBe(true);
               expect(await hintFrom("select public.call_off_section_move($1)", [id])).toBe("no error");
               expect(await planOf(id)).toMatchObject({ status: "called_off", reason: "cancelled" });
               expect(await hintFrom("select public.call_off_section_move($1)", [id])).toBe("move_plan_settled");
@@ -40749,6 +40765,62 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await codes()).not.toContain("health.manage");
         expect(await visibleIdsIn("student_health")).not.toContain(s.shPriA);
         expect((await client.query("update student_health set notes = 'changed' where id = $1", [s.shPriA])).rowCount).toBe(0);
+      });
+    });
+
+    it("the Rahat bar reads a place in Finance, Medical or the Office as giving salaries or health information exactly when department_gives() does (#967)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const fin = await dept("finance");
+        const med = await dept("medical");
+        const office = await dept("office");
+        const keyOf: Record<string, string> = { [fin]: "finance", [med]: "medical", [office]: "office" };
+        const tsec = await staffOf(TSEC);
+        const today = await day(0);
+        const dbGives = async (code: string) => one(await client.query<{ g: boolean }>("select department_gives($1, $2, $3) as g", [S1, tsec, code])).g;
+        type Case = { why: string; department: string; gives: "pay.manage" | "health.manage" | null; carries?: boolean; from?: number; to?: number; joined?: number; left?: number };
+        const check = async (c: Case) => {
+          await client.query("update staff set joined_on = null, left_on = null where id = $1", [tsec]);
+          await client.query("delete from department_members where school_id = $1 and staff_id = $2", [S1, tsec]);
+          const from = await day(c.from ?? 0);
+          const to = c.to === undefined ? null : await day(c.to);
+          const member = await putIn(c.department, TSEC, from, to);
+          await tick(member, c.carries ?? true);
+          const joinedOn = c.joined === undefined ? null : await day(c.joined);
+          const leftOn = c.left === undefined ? null : await day(c.left);
+          await client.query("update staff set joined_on = $2, left_on = $3 where id = $1", [tsec, joinedOn, leftOn]);
+          const isOn = one(await client.query<{ is_on: boolean }>("select is_on from departments where id = $1", [c.department])).is_on;
+          const place: AccessPlace = { key: keyOf[c.department] ?? null, isOn, carriesAccess: c.carries ?? true, from, to, joinedOn, leftOn };
+          for (const code of ["pay.manage", "health.manage"]) {
+            expect(await dbGives(code), `${c.why}: the database, ${code}`).toBe(c.gives === code);
+            expect(placeGives(place, code, today), `${c.why}: the bar, ${code}`).toBe(c.gives === code);
+          }
+        };
+
+        // Finance and Medical start switched off; the Office is always on and carries nothing.
+        for (const c of [
+          { why: "a place in Finance while it is switched off", department: fin, gives: null },
+          { why: "a place in Medical while it is switched off", department: med, gives: null },
+          { why: "a place in the Office", department: office, gives: null },
+        ] satisfies Case[]) await check(c);
+
+        // Tpri keeps both staffed, so they can be switched on.
+        await putIn(fin, TPRI);
+        await putIn(med, TPRI);
+        await switchOn(fin);
+        await switchOn(med);
+        for (const c of [
+          { why: "a place in Finance from today", department: fin, gives: "pay.manage" },
+          { why: "a place in Medical from today", department: med, gives: "health.manage" },
+          { why: "a place in Finance the admin unticked", department: fin, gives: null, carries: false },
+          { why: "a place in Finance from tomorrow", department: fin, gives: null, from: 1 },
+          { why: "a place in Finance that ended yesterday", department: fin, gives: null, from: -10, to: -1 },
+          { why: "a place in Finance whose last day is today", department: fin, gives: "pay.manage", from: -10, to: 0 },
+          { why: "a place in Medical of someone who joins the school tomorrow", department: med, gives: null, joined: 1 },
+          { why: "a place in Medical of someone who joined today", department: med, gives: "health.manage", joined: 0 },
+          { why: "a place in Finance of someone who left yesterday", department: fin, gives: null, from: -10, left: -1 },
+          { why: "a place in Finance of someone whose last day is today", department: fin, gives: "pay.manage", from: -10, left: 0 },
+        ] satisfies Case[]) await check(c);
       });
     });
   });
@@ -58270,6 +58342,63 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
+    it("Vikram agreed under his name on Sunita's sign-in, the office gave the sign-in to him, he pressed Don't agree there, and the office gave it back to Sunita: his old yes does not come back, and she is asked again; the same the other way round, for a yes after a no, and for one parent's new email and back", async () => {
+      // Each sign-in is one the office gives from the child's record, as setParentSignIn() does: the other parent lets go of theirs.
+      const [ONE, TWO] = ["a1b2c3d4-0000-4000-8000-0000000c0225", "a1b2c3d4-0000-4000-8000-0000000c0226"];
+      for (const [who, first] of [["Vikram", true], ["Vikram", false], ["Sunita", true], ["Sunita", false], ["Sunita's new email", true]] as [string, boolean][]) {
+        await inTx(async (as) => {
+          await client.query("insert into auth.users (id, email) values ($1, 'mehta.one@example.test'), ($2, 'mehta.two@example.test')", [ONE, TWO]);
+          await words(1);
+          await client.query("update students set full_name = 'Riya Mehta' where id = $1", [s.stuPriB]);
+          await client.query("delete from student_guardians where student_id = $1", [s.stuPriB]);
+          const parent = async (name: string, relation: string) => {
+            const id = await insId("insert into guardians (school_id, full_name) values ($1, $2) returning id", [S1, name]);
+            await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, $4)", [S1, s.stuPriB, id, relation]);
+            return id;
+          };
+          const [mother, father] = [await parent("Sunita Mehta", "mother"), await parent("Vikram Mehta", "father")];
+          /** The office gives one parent a sign-in, the other lets go, and the parent says Riya is theirs. */
+          const gives = async (to: string, uid: string) => {
+            await as(null);
+            await client.query("update guardians set user_id = null where id = any ($1)", [[mother, father]]);
+            await client.query("update student_guardians set confirmed_at = null, confirmed_by = null where student_id = $1", [s.stuPriB]);
+            await client.query("update guardians set user_id = $2 where id = $1", [to, uid]);
+            await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $3 where student_id = $1 and guardian_id = $2", [s.stuPriB, to, uid]);
+            await as(uid);
+          };
+          const riya = { students: [s.stuPriB] };
+          // Who answers first, on whose sign-in, and to whom the sign-in goes back.
+          const [answers, holder] = who === "Vikram" ? [father, mother] : who === "Sunita" ? [mother, father] : [mother, mother];
+          await gives(holder, ONE);
+          await answer(answers, first, riya);
+          expect(await mineOf(s.stuPriB), who).toMatchObject({ needs_answer: false, agreed: first });
+          // Moved and moved back with nothing said in between: it is still that parent's last word.
+          await gives(answers, TWO);
+          expect(await mineOf(s.stuPriB), who).toMatchObject({ needs_answer: true, agreed: null });
+          await gives(holder, ONE);
+          expect(await mineOf(s.stuPriB), who).toMatchObject({ needs_answer: false, agreed: first });
+          await gives(answers, TWO);
+          await answer(answers, !first, riya);
+          expect(await mineOf(s.stuPriB), who).toMatchObject({ needs_answer: false, agreed: !first });
+          await gives(holder, ONE);
+          expect(await mineOf(s.stuPriB), who).toMatchObject({ needs_answer: true, agreed: null, answered_by_name: null });
+          await as(OFF);
+          const list = await office();
+          expect(list.waiting, who).toContain(s.stuPriB);
+          expect(list.notAgreed, who).not.toContain(s.stuPriB);
+          expect((await answersOf(s.stuPriB)).map((a) => [a.agreed, a.stands]), who).toEqual([[!first, false], [first, false]]);
+          // The same words again under the same name are a new line, and the sign-in left behind does not come back either.
+          await as(ONE);
+          await answer(answers, first, riya);
+          expect(await mineOf(s.stuPriB), who).toMatchObject({ needs_answer: false, agreed: first });
+          await gives(answers, TWO);
+          expect(await mineOf(s.stuPriB), who).toMatchObject({ needs_answer: true, agreed: null, answered_by_name: null });
+          await as(OFF);
+          expect((await answersOf(s.stuPriB)).map((a) => [a.agreed, a.stands]), who).toEqual([[first, false], [!first, false], [first, false]]);
+        });
+      }
+    });
+
     it("Vikram agrees after Sunita agreed on the same sign-in, and Sunita agrees again after reading the Hindi words and the corrected ones: each is a line of its own, with who and which words", async () => {
       await inTx(async (as) => {
         await family();
@@ -58418,8 +58547,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         assertLocalDatabase(c);
         await c.connect();
       }
-      const kept = await rowOf<{ confirmed_at: Date | null; confirmed_by: string | null; name: string }>(
-        "select sg.confirmed_at, sg.confirmed_by, st.full_name as name from student_guardians sg join students st on st.id = sg.student_id where sg.id = $1", [s.sgPriA]);
+      const kept = await rowOf<{ confirmed_at: Date | null; confirmed_by: string | null; name: string; parent: string; relation: string | null }>(
+        "select sg.confirmed_at, sg.confirmed_by, sg.relation, st.full_name as name, g.full_name as parent from student_guardians sg join students st on st.id = sg.student_id join guardians g on g.id = sg.guardian_id where sg.id = $1", [s.sgPriA]);
       const signedIn = async (c: Client) => {
         await c.query("begin");
         await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: GPAR, role: "authenticated" })]);
@@ -58435,6 +58564,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         return !settled;
       };
       const RENAME = "update students set full_name = $2 where id = $1";
+      const RENAME_PARENT = "update guardians set full_name = $2 where id = $1";
+      const RELATION = "update student_guardians set relation = $2 where id = $1";
       try {
         await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $2 where id = $1", [s.sgPriA, GPAR]);
         await client.query(RENAME, [s.stuPriA, "Kabir Mehta"]);
@@ -58453,14 +58584,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await expect(late).rejects.toMatchObject({ hint: "words_changed" });
         await other.query("rollback");
         await desk.query(RENAME, [s.stuPriA, "Kabir Mehta"]);
-        // A press on its way holds the names it read.
-        await signedIn(client);
-        await client.query(ANSWER, yes);
-        const correction = desk.query(RENAME, [s.stuPriA, "Kabeer Mehta"]);
-        expect(await waits(correction)).toBe(true);
-        await client.query("commit");
-        await correction;
-        expect((await client.query("select shown ->> 'child' as child, agreed from family_consent_answers where student_id = $1", [s.stuPriA])).rows).toEqual([{ child: "Kabir Mehta", agreed: true }]);
+        // A press on its way holds the names it read: his, hers, and who she is to him.
+        for (const [what, agree, change, undo, params] of [
+          ["the child's name", true, RENAME, RENAME, [s.stuPriA, "Kabeer Mehta", "Kabir Mehta"]],
+          ["the parent's name", false, RENAME_PARENT, RENAME_PARENT, [s.gdnS1, "Sunita R. Mehta", kept.parent]],
+          ["who she is to him", true, RELATION, RELATION, [s.sgPriA, "guardian", kept.relation]],
+        ] as [string, boolean, string, string, [string, string, string | null]][]) {
+          await signedIn(client);
+          await client.query(ANSWER, agree ? yes : no);
+          const correction = desk.query(change, [params[0], params[1]]);
+          expect(await waits(correction), what).toBe(true);
+          await client.query("commit");
+          await correction;
+          await desk.query(undo, [params[0], params[2]]);
+        }
+        expect((await client.query("select shown ->> 'child' as child, parent_name, relation, agreed from family_consent_answers where student_id = $1 order by answered_at", [s.stuPriA])).rows).toEqual(
+          [true, false, true].map((agreed) => ({ child: "Kabir Mehta", parent_name: kept.parent, relation: kept.relation, agreed })),
+        );
       } finally {
         for (const c of [client, other, desk]) await c.query("rollback").catch(() => undefined);
         await other.end();
@@ -58471,6 +58611,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("delete from family_consent_words");
         await client.query("commit");
         await client.query(RENAME, [s.stuPriA, kept.name]);
+        await client.query(RENAME_PARENT, [s.gdnS1, kept.parent]);
+        await client.query(RELATION, [s.sgPriA, kept.relation]);
         await client.query("update student_guardians set confirmed_at = $2, confirmed_by = $3 where id = $1", [s.sgPriA, kept.confirmed_at, kept.confirmed_by]);
       }
     });

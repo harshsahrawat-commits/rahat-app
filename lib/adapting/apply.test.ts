@@ -200,12 +200,12 @@ describe("the count once the batch is in", () => {
     expect(counted).toMatchObject({ matches: true, lines: [] });
   });
 
-  it("names each reading the plan does not set up yet once, in the plan's order, and never the lists or the calendar it loads", () => {
+  it("names each reading the plan does not set up yet once, in the plan's order, and never the lists or the calendar it loads, nor a timetable it put in", () => {
     const reading = (id: string, kind: string) => ({ id, kind, body: {} });
-    expect(stillByHand([reading("a", "staff_list"), reading("b", "student_list"), reading("c", "calendar")])).toEqual([]);
-    expect(stillByHand([reading("a", "salary_sheet"), reading("b", "staff_list"), reading("c", "timetable"), reading("d", "calendar"), reading("e", "timetable")])).toEqual([
-      "the timetable",
-      "the salary sheet's columns",
-    ]);
+    const left = { timetable: true };
+    expect(stillByHand([reading("a", "staff_list"), reading("b", "student_list"), reading("c", "calendar")], left)).toEqual([]);
+    const both = [reading("a", "salary_sheet"), reading("b", "staff_list"), reading("c", "timetable"), reading("d", "calendar"), reading("e", "timetable")];
+    expect(stillByHand(both, left)).toEqual(["the timetable", "the salary sheet's columns"]);
+    expect(stillByHand(both, { timetable: false })).toEqual(["the salary sheet's columns"]);
   });
 });

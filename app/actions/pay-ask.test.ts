@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { PAY_WORDS } from "@/lib/pay/words";
 import { REQUEST_WORDS } from "@/lib/requests/compose";
@@ -34,6 +34,8 @@ const REQUEST = id(6);
 const FINANCE = id(7);
 /** The day Rahat sets for "Not received": the first school day on or after the day it is sent (salary_question_needed_by()). */
 const NEEDED = "2026-12-22";
+/** The clock stands still on that day: a day already past is refused, so on the real clock these tests failed from the day after. */
+const NOW = new Date("2026-12-22T06:00:00Z");
 
 const slip = { id: id(9), month: "2026-10-01", version: 2, paid_on: "2026-11-01", net: "42000.00", gross: null, deductions: null, lines: [], adds_up: null, sheet_code: "E-021", created_at: "2026-11-01T06:00:00Z" };
 
@@ -58,8 +60,13 @@ function setup(extra: MockResponses = {}) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("whomToAskAboutPay", () => {

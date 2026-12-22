@@ -29,7 +29,8 @@
  * WHAT THIS WRITES: the people, Classes and Sections of the school's staff
  * list and student list, through the loader's import code
  * (./apply-lists-db.ts); its year planner's days, in the school calendar
- * (./apply-calendar-db.ts); the settings the plan names in words, by the
+ * (./apply-calendar-db.ts); its timetable, with who teaches what
+ * (./apply-timetable-db.ts); the settings the plan names in words, by the
  * exact change Claude Code wrote for each (./apply-settings.ts); the school's
  * rulebook; and Finance switched on with the people the owner named in it
  * (decision 19), each matched by name to exactly one member of the school's
@@ -46,6 +47,7 @@ import { loadCalendars, putBackCalendar } from "./apply-calendar-db";
 import { LIST_WORDS } from "./apply-lists";
 import { loadLists, type FetchFile } from "./apply-lists-db";
 import { SETTINGS_WORDS, settingsToApply } from "./apply-settings";
+import { loadTimetable, NEEDS_TABLE, putBackWeek, WEEK_TABLE, WEEK_WORDS } from "./apply-timetable-db";
 import { whoForOf } from "./who-for";
 
 /** The one thing this needs of a database connection: pg's Client has it. */
@@ -173,9 +175,16 @@ async function rowOf(db: Sql, table: AppliedTable, id: string): Promise<Record<s
  * India, from which new Finance members belong and up to which children who
  * have joined go in. `fetchFile` fetches a file of the case, which a student
  * list's children are read from again. `settings` is the exact change written
- * for each line of the plan about a setting, as JSON (./apply-settings.ts).
+ * for each line of the plan about a setting, as JSON (./apply-settings.ts), and
+ * `bell` the times of the timetable's periods, null to leave the timetable by
+ * hand (./apply-timetable.ts).
  */
-export async function applyPlan(db: Sql, slug: string, today: string, { fetchFile, settings }: { fetchFile?: FetchFile; settings?: unknown } = {}): Promise<ApplyResult> {
+export async function applyPlan(
+  db: Sql,
+  slug: string,
+  today: string,
+  { fetchFile, settings, bell }: { fetchFile?: FetchFile; settings?: unknown; bell?: unknown } = {},
+): Promise<ApplyResult> {
   try {
     return await inTransaction(db, async () => {
       const read = await readSchoolCase(db, slug);
@@ -211,8 +220,12 @@ export async function applyPlan(db: Sql, slug: string, today: string, { fetchFil
       const calendar = await loadCalendars(db, schoolId, caseId, batch.readings);
       if (!calendar.ok) throw new Refused(calendar.why);
       for (const ch of calendar.changes) await record(ch.table, ch.row.id as string, ch.summary, null, ch.row);
-      const byHand = stillByHand(batch.readings);
-      const notes = [...lists.notes, ...calendar.notes, ...chosen.left.map(SETTINGS_WORDS.leftAsItIs), ...(byHand.length > 0 ? [LIST_WORDS.byHand(byHand)] : [])];
+      // Then the timetable, for the Sections and teachers the lists brought in.
+      const timetable = await loadTimetable(db, schoolId, batch.readings, today, bell);
+      if (!timetable.ok) throw new Refused(timetable.why);
+      for (const ch of timetable.changes) await note(ch.table, { session: ch.session }, ch.summary, null, ch.after);
+      const byHand = stillByHand(batch.readings, { timetable: bell === null });
+      const notes = [...lists.notes, ...calendar.notes, ...timetable.notes, ...chosen.left.map(SETTINGS_WORDS.leftAsItIs), ...(byHand.length > 0 ? [LIST_WORDS.byHand(byHand)] : [])];
 
       // Finance's people, by name: a plan that names someone the school does not have is refused whole.
       const finance = (await db.query("select id, is_on from public.departments where school_id = $1 and built_in_key = 'finance'", [schoolId])).rows[0];
@@ -485,24 +498,30 @@ export async function putBackPlan(db: Sql, slug: string): Promise<PutBackResult>
       const office = (await db.query("select id from public.departments where school_id = $1 and built_in_key = 'office'", [read.schoolId])).rows[0]?.id ?? null;
       const putBack: string[] = [];
       const leftAsItIs: { summary: string; why: string }[] = [];
-      for (const ch of changes) {
+      /** Puts one change back, or says how it is left: changed since, or kept on purpose, with why. */
+      const back = async (ch: Change): Promise<{ as: "changed_since" | "kept"; why: string } | null> => {
+        const changed = { as: "changed_since", why: APPLY_DB_WORDS.changedSince } as const;
         // The staff and children a plan loaded stay, marked as loaded by it (the owner, 28 November 2026).
-        if (ch.table_name === LISTS_TABLE) {
-          leftAsItIs.push({ summary: ch.summary, why: LIST_WORDS.stay });
-          continue;
+        if (ch.table_name === LISTS_TABLE) return { as: "kept", why: LIST_WORDS.stay };
+        if (ch.table_name === NEEDS_TABLE) return { as: "kept", why: WEEK_WORDS.needsStay };
+        if (ch.table_name === WEEK_TABLE) {
+          const week = await putBackWeek(db, ch.after);
+          return week === "off" ? null : week === "changed" ? changed : { as: "kept", why: week.why };
         }
         if (!isApplied(ch.table_name) || typeof ch.row_key.id !== "string") throw new Error(`a batch never writes ${ch.table_name}`);
-        const table = ch.table_name;
-        const id = ch.row_key.id;
-        const now = await rowOf(db, table, id);
-        const same = now !== null && (await sameAsApplied(db, now, ch.after));
-        const why = !same ? APPLY_DB_WORDS.changedSince : await putBackOne(db, table, id, ch.before, office, applicationId);
-        if (why !== null) {
+        const now = await rowOf(db, ch.table_name, ch.row_key.id);
+        if (now === null || !(await sameAsApplied(db, now, ch.after))) return changed;
+        const why = await putBackOne(db, ch.table_name, ch.row_key.id, ch.before, office, applicationId);
+        return why === null ? null : { as: "kept", why };
+      };
+      for (const ch of changes) {
+        const left = await back(ch);
+        if (left !== null) {
           // The record holds only 'put_back' and 'changed_since', so a row left because the school now depends
           // on it is not marked: its why goes to the team in the answer. A value of its own, and the why, come
           // with a migration before the team's screen of the record (A13).
-          if (!same) await db.query("update public.case_applied_changes set put_back = 'changed_since' where id = $1", [ch.id]);
-          leftAsItIs.push({ summary: ch.summary, why });
+          if (left.as === "changed_since") await db.query("update public.case_applied_changes set put_back = 'changed_since' where id = $1", [ch.id]);
+          leftAsItIs.push({ summary: ch.summary, why: left.why });
           continue;
         }
         await db.query("update public.case_applied_changes set put_back = 'put_back' where id = $1", [ch.id]);

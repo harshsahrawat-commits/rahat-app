@@ -245,6 +245,21 @@ export const FILE_SORT_MODEL = DEFAULT_MODEL;
 export const FILE_SORT_EFFORT = "medium";
 
 /**
+ * The model that works out which child a teacher meant by a name the speech
+ * service wrote wrongly (lib/speech/meant.ts; the owner, 22 December 2026).
+ * Not chosen yet: the owner picks it from the test on the bank of names
+ * (`npm run heard-names:bank`), and until then HEARD_NAMES stays off and this
+ * is only the default.
+ */
+export const HEARD_NAME_MODEL: string = DEFAULT_MODEL;
+
+/** Sent with HEARD_NAME_MODEL. "low": the teacher is looking at the line, and the answer is a number or two. */
+export const HEARD_NAME_EFFORT: "low" | "medium" | "high" = "low";
+
+/** The models the test compares, each at "low": the 5.5 generation alone (the owner, 22 December 2026). */
+export const HEARD_NAME_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5"] as const;
+
+/**
  * US dollars per million tokens in and out, for the cost the by-hand checks
  * report (the same overview, 3 November 2026; Haiku 5.5's price is for
  * prompts of 100,000 tokens or fewer, which every Rahat reading is).

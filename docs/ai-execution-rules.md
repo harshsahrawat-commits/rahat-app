@@ -133,7 +133,11 @@ Rahat reads from a school's uploaded year planner, which code also checks
 ([reader](../lib/calendar/planner-reader.ts)), and the school's own report
 card or another of its documents rebuilt as a draft layout
 ([reader](../lib/documents/example-reader.ts)) and its letterhead read
-([reader](../lib/documents/letterhead-reader.ts)). Two JEV judgements: how
+([reader](../lib/documents/letterhead-reader.ts)). One more is built and
+switched off: which child a teacher meant by a name she spoke that no child on
+her page matches, offered to her for one tap
+([reader](../lib/speech/meant.ts), [voice](voice.md#6-a-name-rahat-could-not-place)).
+Two JEV judgements: how
 urgent a notice is, from four yes-or-no questions about its words asked once
 as it is sent, which code turns into its level ([level](../lib/notices/level.ts));
 and whether a note a member of staff saved holds a dated promise of the
@@ -200,6 +204,7 @@ operation and validation. Keep the bounded helper independently usable.
 | Feature or operation | Default choice | Reason |
 | --- | --- | --- |
 | Parse pasted student names into a roster for review | Direct model call | Structured transformation |
+| Work out which child on the page a misheard name means | Rules first, then a direct model call that only picks from the page's own list | A judgement of sound and context with a closed set of answers, which the teacher confirms |
 | Calculate totals or identify missing required records | Ordinary code/tool | Exact rules and database facts |
 | Process many independent extracts | Direct calls with ordinary background processing if needed | Volume alone does not require an agent |
 | Prepare report cards, obtain missing information and continue later | Rahat's agent loop (saved tasks) | A goal with dependencies and continuing work |

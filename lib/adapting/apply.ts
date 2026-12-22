@@ -158,7 +158,7 @@ export function countAfter(input: CountInput): Counted {
 /** How many people, Sections and children the school's own lists hold; null where no such list was read. */
 export type ListTallies = { staff: number | null; sections: number | null; children: number | null };
 
-/** The kinds of reading applying the plan does not set up yet, as the Rahat team calls them, in the plan's order. */
+/** The kinds of reading applying the plan does not set up yet, or not when the Rahat team leaves it, as the team calls them, in the plan's order. */
 const BY_HAND: Readonly<Record<string, string>> = {
   timetable: "the timetable",
   report_card: "the report card",
@@ -166,8 +166,11 @@ const BY_HAND: Readonly<Record<string, string>> = {
   document: "the school's documents",
   salary_sheet: "the salary sheet's columns",
 };
-export function stillByHand(readings: readonly ReadingInPlan[]): string[] {
-  return Object.keys(BY_HAND).filter((kind) => readings.some((r) => r.kind === kind)).map((kind) => BY_HAND[kind]!);
+/** `timetable` is true when the Rahat team left the timetable to set up by hand; otherwise the plan put it in (./apply-timetable-db.ts). */
+export function stillByHand(readings: readonly ReadingInPlan[], left: { timetable: boolean }): string[] {
+  return Object.keys(BY_HAND)
+    .filter((kind) => readings.some((r) => r.kind === kind) && (kind !== "timetable" || left.timetable))
+    .map((kind) => BY_HAND[kind]!);
 }
 
 /**

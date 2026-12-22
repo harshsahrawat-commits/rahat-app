@@ -1243,11 +1243,11 @@ and the family's records since the access rule's tidy-up (migration
 `20261003230000_access_rule_tidy_up.sql`). The office admits a child on the
 "Admit a child" page ([admissions.md](admissions.md), step 1); whoever holds
 the Section allotment responsibility for the Class, or the admin, moves a child
-to another Section mid-year with "Move" on the child's record. For now the
-form moves a child from today (`MOVE_DAYS_AHEAD` in `lib/school/section-move.ts`;
-the coordinator's order of 22 December 2026, after the review of #1541). A
-move for a later day is a plan, not a place (migration `20261222215000`): the
-same person saves it with `plan_section_move()`, nothing about the child's
+to another Section mid-year with "Move" on the child's record. A move from
+today is made at once; a later day, up to 60 days ahead (`MOVE_DAYS_AHEAD` in
+`lib/school/section-move.ts`), plans it. A move for a later day is a plan, not
+a place (migration `20261222215000`): the form saves it with
+`plan_section_move()`, nothing about the child's
 place changes before the day, so the family's pages show the Section the child
 is in, and the hourly `pg_cron` job `rahat-section-moves` makes it with
 `move_student()` at five past midnight in India on its day
@@ -1277,7 +1277,14 @@ plan for the same child made at the same moment wait for each other
 (`section_move_plans`), never a family, and nobody signed in writes one
 directly, moves a child from a later day, or adds a second place in a school
 year from a later day (`move_ahead_is_planned`); a child's first place of a
-year, or of an admission after coming back, may start on any day. No screen plans a move yet.
+year, or of an admission after coming back, may start on any day. While a plan
+waits, the child's record says "Moves to 6-A from <day>" to every member of
+staff, with the reason Rahat could not make it yet if a run was refused, offers
+"Call off" (which asks first) instead of the form to whoever could plan it, and
+says for 30 days that a plan was called off and why (that the child is leaving
+only to whoever may read their admission), until another plan waits or
+the child has been moved since. The admit page counts a child planned to join a
+Section in its seats and next roll number.
 
 ### Protecting the admin account
 

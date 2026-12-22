@@ -35,7 +35,8 @@
 --      name and relation, the words and what was filled into them, and when.
 --      Append-only.
 --   §4 Who a parent's answer is for, which words are in force, and which
---      answer of each sign-in stands: the newest.
+--      answers stand: those no later one, from the same sign-in or the same
+--      parent, has replaced.
 --   §5 The parent's side: consent_words(), parent_consents() and
 --      answer_consent().
 --   §6 The school's side: child_consents() for one child,
@@ -127,7 +128,7 @@ create table public.family_consent_answers (
   foreign key (version, language, revision) references public.family_consent_words(version, language, revision)
 );
 comment on table public.family_consent_answers is
-  'Each answer a parent gave on whether the school may keep their child''s record in Rahat: yes or no, their name and relation, the version, language and revision of the words, what was filled into them, and when (the Act''s section 6(10) puts the proof on the school). Append-only: a changed mind is a new row, and the newest of each sign-in stands. Written only by answer_consent(); read through parent_consents(), child_consents() and families_consent(); 20261225030000.';
+  'Each answer a parent gave on whether the school may keep their child''s record in Rahat: yes or no, their name and relation, the version, language and revision of the words, what was filled into them, and when (the Act''s section 6(10) puts the proof on the school). Append-only: a changed mind is a new row, and a replaced one never counts again (family_consent_standing()). Written only by answer_consent(); read through parent_consents(), child_consents() and families_consent(); 20261225030000.';
 create index family_consent_answers_student_idx on public.family_consent_answers (student_id, answered_at desc);
 create index family_consent_answers_school_idx on public.family_consent_answers (school_id);
 create index family_consent_answers_user_idx on public.family_consent_answers (user_id);
@@ -231,13 +232,18 @@ revoke execute on function public.family_consent_speaks_for(uuid, uuid, uuid) fr
 comment on function public.family_consent_speaks_for(uuid, uuid, uuid) is
   'Whether a sign-in gives the consent answer in the name of a parent on the child''s record: the parent''s own sign-in, or the family''s for a parent with none. Never whether the sign-in is the child''s confirmed parent: ask family_consent_school() or family_word_counts() for that. For the consent functions only; 20261225030000.';
 
--- Of each sign-in that is still a child's confirmed parent, the newest answer:
--- a father and a mother who share one sign-in give one answer, the later one.
--- An answer counts only while that sign-in speaks for the parent who gave it.
+-- The answers that stand for a child: at most one for each sign-in that is
+-- still a confirmed parent of theirs.
+-- An answer is replaced by a later one from the same sign-in, whoever gave
+-- it: a father and a mother who share one sign-in give one answer, the later
+-- one. It is also replaced by a later one from the same parent on any other
+-- sign-in: Vikram agreed on Sunita's, was given a sign-in of his own and
+-- pressed Don't agree there; when the office gives the sign-in back to
+-- Sunita, his old yes is not his last word, so she is asked again.
+-- An answer counts only while its sign-in speaks for the parent who gave it.
 -- Once Vikram has a sign-in of his own, the yes he gave on Sunita's stops
--- counting: each is asked for themselves, and his later "Don't agree" is not
--- hidden behind his own earlier yes. The newest is picked before asking
--- whether it counts, so an older answer never comes back: when Vikram's no
+-- counting: each is asked for themselves. What replaced an answer need not
+-- count itself, so a replaced answer never comes back: when Vikram's no
 -- replaced Sunita's yes and then stops counting, she is asked again.
 create or replace function public.family_consent_standing(p_student uuid)
 returns table (
@@ -250,19 +256,22 @@ returns table (
   answered_at timestamptz
 )
 language sql stable security definer set search_path = '' as $$
-  select newest.id, newest.user_id, newest.parent_name, newest.relation, newest.agreed, newest.version, newest.answered_at
-  from (
-    select distinct on (a.user_id) a.*
-    from public.family_consent_answers a
-    where a.student_id = p_student
-    order by a.user_id, a.answered_at desc, a.id desc
-  ) newest
-  where public.family_word_counts(p_student, newest.user_id)
-    and public.family_consent_speaks_for(p_student, newest.guardian_id, newest.user_id);
+  select a.id, a.user_id, a.parent_name, a.relation, a.agreed, a.version, a.answered_at
+  from public.family_consent_answers a
+  where a.student_id = p_student
+    and not exists (
+      select 1
+      from public.family_consent_answers later
+      where later.student_id = a.student_id
+        and (later.user_id = a.user_id or later.guardian_id = a.guardian_id)
+        and (later.answered_at, later.id) > (a.answered_at, a.id)
+    )
+    and public.family_word_counts(p_student, a.user_id)
+    and public.family_consent_speaks_for(p_student, a.guardian_id, a.user_id);
 $$;
 revoke execute on function public.family_consent_standing(uuid) from public, anon, authenticated, service_role;
 comment on function public.family_consent_standing(uuid) is
-  'The answer that stands of each sign-in still a child''s confirmed parent: its newest, while it still speaks for the parent who gave it; an older one never comes back. Asks nothing of the caller, so for the consent functions only; 20261225030000.';
+  'The answers that stand for a child, at most one for each sign-in still their confirmed parent: neither that sign-in nor the parent who gave it has a later one, and it still speaks for that parent. A replaced answer never comes back. Asks nothing of the caller, so for the consent functions only; 20261225030000.';
 
 -- ─── §5 the parent's side ────────────────────────────────────────────────────
 create or replace function public.consent_words()
@@ -415,7 +424,7 @@ begin
       using errcode = 'invalid_parameter_value', hint = 'adult';
   end if;
 
-  -- The same answer to the same words writes no second line.
+  -- The same answer to the same words writes no second line while it stands.
   v_at := clock_timestamp();
   insert into public.family_consent_answers
     (school_id, student_id, guardian_id, parent_name, relation, user_id, agreed, said_adult,

@@ -17,6 +17,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { heardNamesEnabled } from "@/lib/feature-flags";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { speechIsOn } from "@/lib/speech/sarvam";
@@ -151,6 +152,7 @@ export default async function ChildRemarkPage({
           voice={voice}
           names={[page.name]}
           known={known}
+          asksNames={heardNamesEnabled()}
         />
         <AboutChild firstName={page.firstName} about={page.about} />
       </div>

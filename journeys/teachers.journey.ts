@@ -93,10 +93,28 @@ test("4. A test's marks reach families only when shared: Tarun adds Unit test 3 
     await expect(tarun.getByText(/Shared with parents/).first()).toBeVisible();
   });
 
-  await step("Step 5: Pooja sees Aarav's mark for Unit test 3 on his page", async () => {
+  await step("Step 5: Pooja reads that Unit test 3 is shared, presses See results on a slow connection, and is brought to Aarav's results, with his mark", async () => {
+    // She presses before any section of his page has come, and the attendance, above the results, comes last and pushes
+    // them down the page.
+    const sections = /\/api\/parent\/children\/[^/]+\/.+/;
+    await pooja.route(sections, async (route) => {
+      const wait = route.request().url().includes("/attendance") ? 5000 : 3000;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      await route.continue();
+    });
     await pooja.goto("/parent");
-    await expect(pooja.getByRole("main").getByText(/Unit test 3/).first()).toBeVisible();
-    await expect(pooja.getByRole("main").getByText(/21 out of 25/).first()).toBeVisible();
+    await pooja
+      .getByRole("region", { name: "For your information" })
+      .getByRole("listitem")
+      .filter({ hasText: "Unit test 3" })
+      .getByRole("link", { name: /^See results/ })
+      .click();
+    const results = pooja.getByRole("region", { name: "Results" });
+    await expect(results.getByText(/Unit test 3/).first()).toBeVisible();
+    await expect(results.getByText(/21 out of 25/).first()).toBeVisible();
+    await expect(pooja.getByRole("region", { name: "Attendance" }).getByRole("status")).toHaveCount(0);
+    await expect(results.getByRole("heading", { name: "Results" })).toBeInViewport();
+    await pooja.unroute(sections);
   });
 
   // Priya (principal) reads how 4-A is doing on its Section page.
@@ -350,6 +368,20 @@ test("24. A lesson plan reaches a colleague only when its owner shares it: Tarun
     // His words are saved before Sunita reads them.
     await expect(tarun.getByRole("status").filter({ hasText: /^(Not saved yet|Saving…)$/ })).toHaveCount(0);
     await expect(tarun.getByRole("status").filter({ hasText: /^Saved at / })).toBeVisible();
+  });
+
+  await step("Step 6: Tarun types one more line, presses Calendar at once, comes back, and the line is there", async () => {
+    // Pressed before the page has saved, well within its three seconds (#1633).
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    await page.click();
+    await page.press("Control+End");
+    await page.pressSequentially(" Bring the chart paper.");
+    await tarun.getByRole("navigation").getByRole("link", { name: "Calendar", exact: true }).first().click();
+    await expect(tarun).toHaveURL(/\/calendar$/);
+    // Back to the plan by the Workspace, not the browser's Back button, which sometimes leaves Calendar on screen (its own issue).
+    await tarun.getByRole("navigation").getByRole("link", { name: "Workspace", exact: true }).first().click();
+    await tarun.locator(`a[href="${address}"]`).first().click();
+    await expect(tarun.getByRole("textbox", { name: "Untitled document" })).toContainText("Bring the chart paper.");
   });
 
   await step("Finish: Sunita finds Tarun's plan under Shared with me, opens it and reads her name in it", async () => {

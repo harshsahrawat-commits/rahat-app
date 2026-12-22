@@ -6,6 +6,7 @@
  * A failed read says nothing rather than guess ("unknown" has no sentence).
  */
 
+import { isParent } from "@/lib/parent/is-parent";
 import type { SignedInAs } from "@/lib/school/refusal";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -27,7 +28,6 @@ export async function signedInAs(
       : null;
     return { as: "staff", name: row.full_name ?? row.email ?? "", kind: kind?.data?.name ?? null };
   }
-  const children = await supabase.rpc("parent_children_display");
-  if (!children.error && (children.data ?? []).length > 0) return { as: "parent" };
+  if (await isParent(supabase)) return { as: "parent" };
   return { as: "unknown" };
 }

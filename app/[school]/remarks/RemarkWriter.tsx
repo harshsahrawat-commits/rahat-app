@@ -22,7 +22,7 @@
  * waits for words still being written down.
  */
 
-import { useId, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import { deleteRemark, saveRemark } from "@/app/actions/remarks";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { TextAreaField } from "@/app/[school]/admin/ui/fields";
@@ -48,16 +48,19 @@ type Props = {
   names: readonly string[];
   /** The child and the classmates the teacher may see: a heard name that fits only one of them is written as the school writes it. */
   known?: readonly string[];
+  /** Whether a heard name that fits no child is asked about (HEARD_NAMES). */
+  asksNames?: boolean;
 };
 
-export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back, voice, names, known }: Props) {
+export default function RemarkWriter({ slug, studentId, subjectId, label, remark, back, voice, names, known, asksNames = false }: Props) {
   const id = useId();
   // The screen's own key for a new remark, so a repeated Save writes one.
   const [key] = useState(() => crypto.randomUUID());
   const [body, setBody] = useState(remark?.body ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const spoken = useSpeakIntoBox({ voice, names, known, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
+  const asks = useMemo(() => (asksNames ? { kind: "remark" as const, studentId } : null), [asksNames, studentId]);
+  const spoken = useSpeakIntoBox({ voice, names, known, asks, max: REMARK_MAX, value: body, onChange: setBody, busy: pending });
 
   function save() {
     if (pending) return;

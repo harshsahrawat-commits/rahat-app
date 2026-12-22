@@ -579,6 +579,33 @@ fee receipts but should not see salaries" (answer (a)).
 - **Taken away still wins.** An ability the admin took away for the whole
   school on the Staff page is read first, as before, so a member whose
   "Look after salaries" was taken away there does not get it from Finance.
+- **The Rahat bar knows it too (#967).** Asked to "take away Tarun's
+  salaries" while Tarun's place in Finance gives them, the bar proposes the
+  take-away card rather than saying his kind of account doesn't give that,
+  and the card says "Their place in Finance gives it". It reads a place as
+  `department_gives()` does (`placeGives()` in `lib/school/departments.ts`,
+  which a database test compares with it), on the day the take-away starts
+  or any later day, so a place that begins on 1 December counts. Its read of
+  a person says "Looks after salaries through Finance", by the school's name
+  for the department, or that the Staff page took it away; it says nothing
+  of a place for the admin, who records no health information anywhere
+  (audit F-003), or for someone who never signs in. `health.manage` shows
+  health information too, and records it only from a place in Medical or
+  Rahat's Medical kind (`schools_i_record_health()`); from a school's own
+  kind or an ability of their own it only shows it. So asked to stop
+  someone seeing it (`health.see`), the bar makes the card when their kind
+  gives seeing it and names what lets them record it and what only shows
+  it, which the card leaves as it is; when nothing else gives seeing it, it
+  points the admin to taking away `health.manage` (where their kind or a
+  place gives it), to ending an ability of their own, or to the last day
+  that ability runs to (the bar and the Staff page end only one with no
+  last day), and never answers that there is nothing. Asked again once
+  seeing it is taken away, it says what still shows it. The card taking
+  away what Medical gives names their kind or an ability of their own when
+  either also lets them see it, never whose children that leaves: the
+  database alone works that out from every take-away, first day and Class.
+  A source is left unnamed only once a take-away with no last day already
+  covers everything the card reaches. The Staff page does not say it yet.
 - **Anyone in it, the admin and the principal included.** A place counts
   whoever holds it: a principal in Finance sees names and amounts, and an
   admin who puts themselves in Finance looks after salaries like anyone in

@@ -19,6 +19,7 @@ import { cache } from "react";
 import { isReleaseStep, dueOn, formatMarks, marksCalendar, sharedBefore, testState } from "@/lib/marks/sheet";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { heardNamesEnabled } from "@/lib/feature-flags";
 import { speechIsOn } from "@/lib/speech/sarvam";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { schoolCalendars } from "../../../calendar-reads";
@@ -113,7 +114,7 @@ export default async function TestPage({
         />
       ) : null}
 
-      <TestSheet slug={school} schoolId={found.actor.schoolId} voiceOn={speechIsOn()} testId={test.id} maxMarks={test.maxMarks} state={state} mine={mine} sharedBefore={correcting} rows={rows} />
+      <TestSheet slug={school} schoolId={found.actor.schoolId} voiceOn={speechIsOn()} asksNames={heardNamesEnabled()} testId={test.id} maxMarks={test.maxMarks} state={state} mine={mine} sharedBefore={correcting} rows={rows} />
 
       {steps.length > 0 ? (
         <div className="mt-10">

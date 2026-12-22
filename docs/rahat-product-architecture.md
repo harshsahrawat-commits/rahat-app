@@ -476,7 +476,8 @@ tasks of a person who has let Rahat work while they are away
 ([operations](operations.md#rahats-clock)); and people reaching each other through Rahat, as
 [requests](communication.md) (planned 19 October 2026, built 9 to 11 November 2026); and
 speaking into the Rahat bar, shown only where Rahat's speech key is set, so not yet on
-production ([voice](voice.md); Harsh, 5 December 2026, audit F-293). Every "planned" item in this document is design,
+production ([voice](voice.md); Harsh, 5 December 2026, audit F-293), with the question about a name
+Rahat could not place built and switched off (22 December 2026, the same document). Every "planned" item in this document is design,
 not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 

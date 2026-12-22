@@ -531,6 +531,8 @@ export const CHILD_DOCUMENTS_WORDS = {
   replaces: (number: string) => `Corrects ${number}.`,
   replacedBy: (number: string) => `Replaced by ${number}.`,
   replacedTag: "Replaced",
+  lapsedTag: "No longer valid",
+  lapsed: "A payment it counted was returned or cancelled.",
 } as const;
 
 /**
@@ -602,13 +604,14 @@ export const CHECK_WORDS = {
   number: "Number",
   issuedOn: "Issued on",
   replacedBy: "Replaced by",
-  // A leaving child's progress record and cover page (docs/leaving.md), and a fee receipt and its cancellation (docs/fees.md), are Rahat's own documents, not a school format.
+  // A leaving child's progress record and cover page (docs/leaving.md), and a fee receipt, its cancellation and the yearly fee certificate (docs/fees.md), are Rahat's own documents, not a school format.
   kinds: {
     report_card: "Report card",
     progress_record: "Progress record",
     transfer_cover: "School transfer package (cover page)",
     fee_receipt: "Fee receipt",
     fee_cancellation: "Fee receipt cancellation",
+    fee_tax_certificate: "Fee certificate for income tax",
     ...SCHOOL_DOCUMENT_KIND_NAMES,
   } as Record<string, string>,
   compare: "Compare this with the paper in front of you. If the number or the date differ, the paper is not the one the school issued.",
@@ -624,6 +627,9 @@ export const CHECK_WORDS = {
   withdrawn: "Withdrawn before it was issued",
   withdrawnHint: "The school withdrew this document before it was signed and issued, so it was never valid. Ask the school for the current one.",
   numbered: "Numbered on",
+  /** A fee certificate for income tax that no longer stands (docs/fees.md, part 9); never why, which is the family's own matter. */
+  lapsed: "No longer valid",
+  lapsedHint: "The school issued this document, but it no longer stands. Ask the family or the school for the newer one.",
   signedCopies: "Signed copies",
   signedCopiesHint:
     "Families sign their own copy of this form in Rahat. Each signed copy below is kept by the school; its fingerprint changes if a single letter of the file does, so a copy whose fingerprint matches is the one the family signed.",

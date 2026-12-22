@@ -29,8 +29,11 @@ const H3 = "font-heading font-semibold text-text text-[20px] leading-[1.25]";
 const NOTE = "text-[15px] leading-[1.55] text-muted";
 const words = COLLECT_WORDS;
 
-/** What a handler answers: the child's early collection now (null: saved, but read again by reloading), or why not. */
-export type CollectAnswer = { ok: true; collect: ChildCollect | null } | { ok: false; error: string };
+/**
+ * What a handler answers: the child's early collection now (null: saved, but read again by reloading), or why not,
+ * with the record as it now stands when a colleague changed it since the page read it (#1631).
+ */
+export type CollectAnswer = { ok: true; collect: ChildCollect | null } | { ok: false; error: string; present?: ChildCollect };
 
 export default function CollectPanel({
   child,
@@ -78,9 +81,12 @@ export default function CollectPanel({
     setError(null);
     setDone(null);
     // No answer at all: the change may have been saved, so the words say to look before trying again (as School set-up does).
-    const answer = await act().catch(() => ({ ok: false as const, error: NO_ANSWER }));
+    const answer = await act().catch((): CollectAnswer => ({ ok: false, error: NO_ANSWER }));
     setBusy(false);
     if (!answer.ok) {
+      // Refused because the record changed since the page read it: show it as it now stands, beside the reason,
+      // so a person already off the list or a collection already marked is no longer offered (#1631).
+      if (answer.present) setCollect(answer.present);
       setError(answer.error);
       return;
     }
@@ -214,13 +220,15 @@ function RecordForm({
     ...parents.map((p) => ({ value: `parent:${p.id}`, label: p.relation ? `${p.name} (${p.relation.toLowerCase()})` : p.name })),
     ...listed.map((p) => ({ value: `person:${p.id}`, label: `${p.name} (${p.relation})` })),
   ];
+  // A person taken off the list since the choice was made is no longer offered, and no longer chosen (#1631).
+  const chosen = options.some((o) => o.value === who) ? who : "";
   return (
     <form
       noValidate
       className="mt-4 max-w-[48rem] rounded-md border border-border bg-surface p-5"
       onSubmit={(e) => {
         e.preventDefault();
-        const [kind, ref] = who.split(":");
+        const [kind, ref] = chosen.split(":");
         onSubmit(
           { parentId: kind === "parent" ? ref : null, personId: kind === "person" ? ref : null, idChecked: isIdCheck(id) ? id : ("" as IdCheck) },
           () => {
@@ -231,7 +239,7 @@ function RecordForm({
         );
       }}
     >
-      <ChoiceGroup name={`collect-who-${child}`} legend={words.whoLabel} options={options} value={who} onChange={setWho} readOnly={busy} layout="column" />
+      <ChoiceGroup name={`collect-who-${child}`} legend={words.whoLabel} options={options} value={chosen} onChange={setWho} readOnly={busy} layout="column" />
       <div className="mt-4">
         <ChoiceGroup
           name={`collect-id-${child}`}

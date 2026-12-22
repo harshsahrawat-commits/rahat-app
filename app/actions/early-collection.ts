@@ -12,18 +12,20 @@
  *
  * Each answers with the child's early collection as it now stands, so the
  * record shows the change without a refresh (#252); null when the change was
- * saved but could not be read again, and the page then reads itself again.
+ * saved but could not be read again, and the page then reads itself again. A
+ * refusal that means a colleague or the admin changed the record since the
+ * page read it carries the record as it now stands too, as `present` (#1631).
  */
 
 import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
-import { COLLECT_WORDS, collectRefusal, isCollectHint, isIdCheck } from "@/lib/early-collection/collect";
+import { changedSince, COLLECT_WORDS, collectRefusal, isCollectHint, isIdCheck } from "@/lib/early-collection/collect";
 import { readChildCollect, type ChildCollect } from "@/lib/early-collection/read";
 import { firstNameOf } from "@/lib/requests/absence";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 
-export type CollectResult = { ok: true; collect: ChildCollect | null } | { ok: false; error: string };
+export type CollectResult = { ok: true; collect: ChildCollect | null } | { ok: false; error: string; present?: ChildCollect };
 
 const words = COLLECT_WORDS;
 
@@ -61,6 +63,17 @@ async function collectNow(actor: StaffActor, slug: string, studentId: string): P
   return { ok: true, collect: read.data };
 }
 
+/**
+ * A refusal because the record changed since the page read it, with the child's early collection as it now stands,
+ * so the page stops offering what was just refused: a person already off the list, a collection already marked a
+ * wrong entry (#1631). The words alone when it cannot be read: they are true either way.
+ */
+async function refusedNow(actor: StaffActor, studentId: string, error: string): Promise<CollectResult> {
+  const read = await readChildCollect(actor.supabase, { schoolId: actor.schoolId, studentId });
+  if (read.error) console.error("[early-collection] refused, and couldn't read the record again:", read.error);
+  return read.data ? { ok: false, error, present: read.data } : { ok: false, error };
+}
+
 /** Records the child collected now, by one of the parents (parentId) or a person on the list (personId), once an ID was checked. */
 export async function recordEarlyCollection(
   slug: string,
@@ -80,7 +93,8 @@ export async function recordEarlyCollection(
     p_id_checked: input.idChecked,
   });
   // Two desks recording the same child at once: the day's unique index refuses the second without the function's hint.
-  if (error?.code === "23505") return { ok: false, error: collectRefusal("already", first) };
+  if (error?.code === "23505") return refusedNow(actor, studentId, collectRefusal("already", first));
+  if (error && changedSince(error.hint)) return refusedNow(actor, studentId, refusal(error, first, "record_early_collection").error);
   if (error) return refusal(error, first, "record_early_collection");
   return collectNow(actor, slug, studentId);
 }
@@ -104,7 +118,7 @@ export async function markCollectionWrong(slug: string, input: { studentId: stri
   if (!row.data) return { ok: false, error: words.notAllowed };
   // The database refuses these two with "not allowed" alone, so the true reason is told from the row: a colleague
   // marked it since the page was read, or the day is over (early_collection_in_error() allows only the same day).
-  if (row.data.in_error_at) return { ok: false, error: words.alreadyWrong(row.data.in_error_by_name) };
+  if (row.data.in_error_at) return refusedNow(actor, studentId, words.alreadyWrong(row.data.in_error_by_name));
   if (row.data.collected_on !== todayInIndia()) return { ok: false, error: words.wrongDayOver };
   const { error } = await actor.supabase.rpc("early_collection_in_error", { p_collection: collectionId });
   if (error) return refusal(error, first, "early_collection_in_error");
@@ -125,6 +139,10 @@ export async function addCollectPersonAsOffice(
     p_relation: String(input.relation ?? ""),
     p_phone: String(input.phone ?? ""),
   });
+  // A full list, or a list the school has since handed to the family (42501 with no hint), changed since the page read it.
+  if (error && (changedSince(error.hint) || (error.code === "42501" && !isCollectHint(error.hint)))) {
+    return refusedNow(actor, studentId, refusal(error, first, "add_collect_person", words.notYourList).error);
+  }
   if (error) return refusal(error, first, "add_collect_person", words.notYourList);
   return collectNow(actor, slug, studentId);
 }
@@ -146,8 +164,10 @@ export async function removeCollectPersonAsOffice(slug: string, input: { student
   if (row.error) return refusal(row.error, first, "reading the person", words.notYourList);
   if (!row.data) return { ok: false, error: words.notYourList };
   // Taken off by a colleague since the page was read: remove_collect_person() would refuse with "not allowed" alone.
-  if (row.data.removed_at) return { ok: false, error: words.alreadyOff(row.data.full_name) };
+  if (row.data.removed_at) return refusedNow(actor, studentId, words.alreadyOff(row.data.full_name));
   const { error } = await actor.supabase.rpc("remove_collect_person", { p_person: personId });
+  // A list the school has since handed to the family (42501 with no hint) changed since the page read it.
+  if (error?.code === "42501" && !isCollectHint(error.hint)) return refusedNow(actor, studentId, words.notYourList);
   if (error) return refusal(error, first, "remove_collect_person", words.notYourList);
   return collectNow(actor, slug, studentId);
 }

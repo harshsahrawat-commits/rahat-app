@@ -4,7 +4,8 @@
  * The saving line on the document page (the documents' core brief, pull
  * request 3): while the person edits under their lock, changes are saved as
  * they type and the lock is renewed (lib/documents/saving.ts), through the
- * Workspace's actions. Leaving the page saves what is left and lets go of
+ * document's own address (lib/documents/leaving-send.ts), so that a save
+ * sent while leaving arrives. Leaving the page saves what is left and lets go of
  * the lock; hiding the tab saves at once; closing it with unsaved changes
  * asks first.
  *
@@ -14,8 +15,13 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { lockWorkspaceDocument, saveWorkspaceDocument, unlockWorkspaceDocument } from "@/app/actions/documents";
+import type { lockWorkspaceDocument, saveWorkspaceDocument, unlockWorkspaceDocument } from "@/app/actions/documents";
+import { sendFromEditor } from "@/lib/documents/leaving-send";
 import { DocumentSaver, type SavingState } from "@/lib/documents/saving";
+
+// Each document's last leaving (its last save and letting go of the lock), by its id. Kept outside the page,
+// so that coming back at once waits for it, rather than opening the words from before it.
+const leavings = new Map<string, Promise<void>>();
 
 type Options = {
   slug: string;
@@ -34,8 +40,6 @@ type Options = {
 export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active, body, onSaved }: Options) {
   const [state, setState] = useState<SavingState>({ kind: "saved", at: savedAt ? new Date(savedAt) : null });
   const saver = useRef<DocumentSaver | null>(null);
-  // The last turn's leaving (its last save and letting go of the lock), so the next turn starts after it.
-  const leaving = useRef<Promise<void>>(Promise.resolve());
   // The latest values, so the line is made once per turn of editing.
   const latest = useRef({ body, versionNo, savedAt, onSaved });
   latest.current = { body, versionNo, savedAt, onSaved };
@@ -43,14 +47,17 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
   useEffect(() => {
     if (!active) return;
     const start = latest.current;
+    const url = `/api/documents/${documentId}/editing`;
+    const send = <T extends (...args: never[]) => Promise<{ ok: boolean }>>(op: string, rest: object = {}) =>
+      sendFromEditor<Awaited<ReturnType<T>>>(url, { school: slug, op, ...rest });
     // The words as they stood when this turn ended, read at once: the last save may run after the editor is gone.
     let last: { body: unknown } | null = null;
     const line = new DocumentSaver(
       {
         body: () => (last ? last.body : latest.current.body()),
-        save: ({ seenVersion, body: next, name }) => saveWorkspaceDocument(slug, { documentId, seenVersion, body: next, name }),
-        lock: () => lockWorkspaceDocument(slug, { documentId }),
-        unlock: () => unlockWorkspaceDocument(slug, { documentId }),
+        save: (input) => send<typeof saveWorkspaceDocument>("save", input),
+        lock: () => send<typeof lockWorkspaceDocument>("lock"),
+        unlock: () => send<typeof unlockWorkspaceDocument>("unlock"),
         onState: (next) => {
           if (next.kind === "saved" && next.at) latest.current.onSaved?.(line.seenVersion, next.at);
           setState(next);
@@ -76,9 +83,10 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("beforeunload", onClose);
       saver.current = null;
-      // Leaving through a link or the side menu saves what is left, as Done editing does.
-      if (line.hasUnsaved) last = { body: latest.current.body() };
-      leaving.current = line.leave();
+      // Leaving through a link or the side menu saves what is left, as Done editing does. The words are read even
+      // when a save is on its way: should that one fail, they are sent again after the editor is gone.
+      last = { body: latest.current.body() };
+      leavings.set(documentId, line.leave());
     };
   }, [active, slug, documentId]);
 
@@ -94,7 +102,7 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
     /** The version the next save builds on, for "Save as a copy" and the versions list. */
     seenVersion: () => saver.current?.seenVersion ?? versionNo,
     /** Settles once the last turn of editing has saved what was left and let go of the lock. */
-    settled: () => leaving.current,
+    settled: () => leavings.get(documentId) ?? Promise.resolve(),
     /**
      * Ends this turn of editing now: saves what is left and lets go of the
      * lock, settling once both are done. The page turns `active` off as well;
@@ -102,8 +110,8 @@ export function useDocumentSaving({ slug, documentId, versionNo, savedAt, active
      */
     finish: () => {
       const line = saver.current;
-      if (line) leaving.current = line.leave();
-      return leaving.current;
+      if (line) leavings.set(documentId, line.leave());
+      return leavings.get(documentId) ?? Promise.resolve();
     },
   };
 }

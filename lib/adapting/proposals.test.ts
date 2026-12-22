@@ -293,6 +293,11 @@ describe("a timetable read by names alone", () => {
     // Sanskrit for 6-A and 6-B at once is one lesson taught together: no note.
     expect(read.proposal.notes).toEqual([{ row: 8, kind: "teacherTwice", other: 4 }]);
     expect(read.proposal.lessons.map((l) => l.row)).toEqual([4, 8, 9, 10]);
+    // What the rows left out for a cell do say is kept, the same lesson twice being on the list already.
+    expect(read.proposal.leftOut).toEqual([
+      { row: 5, day: 1, period: "1", section: "4-A", subject: null, teacher: "Ravi Verma" },
+      { row: 6, day: null, period: "1", section: "4-B", subject: "English", teacher: "Ravi Verma" },
+    ]);
   });
 
   it("says when a sheet has no headings it knows, nothing under them, or more rows than any week", () => {

@@ -260,3 +260,47 @@ async function addConcession(slug: string, form: FormData): Promise<Outcome> {
   }
   return { ok: true };
 }
+
+/**
+ * Marks which of one session's heads count on the yearly fee certificate for
+ * income tax (docs/fees.md, part 9): tuition does; a development fee, a
+ * donation or the bus doesn't. A head left unmarked stays as it was, and so
+ * does one whose answer the person didn't change: was-<head> says what the
+ * page showed, so Save on a page opened earlier never undoes a colleague's
+ * answer (#1653). What happened shows under "Income tax" itself (?tax_saved or ?tax_error), far
+ * below the top of the page.
+ */
+export async function markFeesForTax(slug: string, form: FormData): Promise<string> {
+  const outcome = await markForTax(slug, form);
+  revalidatePath(`/${slug}/fees/plan`);
+  return `/${slug}/fees/plan?${outcome.ok ? "tax_saved=1" : `tax_error=${outcome.error}`}&n=${saveMark()}#tax`;
+}
+
+async function markForTax(slug: string, form: FormData): Promise<Outcome> {
+  const me = await who(slug);
+  if (!me.ok) return me;
+  const said: Record<"yes" | "no", string[]> = { yes: [], no: [] };
+  let answered = false;
+  for (const [name, value] of form.entries()) {
+    const head = name.startsWith("head-") ? name.slice("head-".length) : "";
+    if (!isUuid(head) || (value !== "yes" && value !== "no")) continue;
+    answered = true;
+    if (form.get(`was-${head}`) !== value) said[value].push(head.toLowerCase());
+  }
+  if (!answered) return { ok: false, error: "tax_none" };
+  for (const counts of ["yes", "no"] as const) {
+    const heads = said[counts];
+    if (heads.length === 0) continue;
+    const { data, error } = await me.actor.supabase
+      .from("fee_heads")
+      .update({ counts_for_tax: counts === "yes" })
+      .eq("school_id", me.actor.schoolId)
+      .in("id", heads)
+      .select("id");
+    if (error) return refused(error, "marking which fees count for income tax");
+    // The write rule changes no row for someone who keeps no fees here, with no error; and a head taken off the plan meanwhile is gone.
+    if ((data ?? []).length === 0) return { ok: false, error: "not_yours" };
+    if ((data ?? []).length < heads.length) return { ok: false, error: "try_again" };
+  }
+  return { ok: true };
+}
