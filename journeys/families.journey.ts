@@ -84,8 +84,8 @@ test("6. A parent's message and the teacher's reply: Pooja asks Tarun for anothe
   });
 });
 
-test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, and the page shows who changed them", async ({ cast }) => {
-  walks("/parent", "/parent/children/[studentId]");
+test("19. A family keeps a child's details right: Pooja adds the family's address and Aarav's Aadhaar, the page shows who changed them, and Omkar in the office reads both", async ({ cast }) => {
+  walks("/parent", "/parent/children/[studentId]", "/[school]/students", "/[school]/students/[studentId]");
   const address = "14 Civil Lines, Jaipur 302006";
 
   // Pooja (parent; mother of Aarav in 4-A) holds the family's only sign-in, so the page has no "Who is this?" to ask.
@@ -107,11 +107,29 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(details.getByRole("group", { name: "Aadhaar" }).getByText("2345 6789 0123")).toBeVisible();
   });
 
-  await step("Finish: Changes shows both, each updated by Pooja, and the admission number, which the school keeps, has no Change", async () => {
+  await step("Step 3: Changes shows both, each updated by Pooja, and the admission number, which the school keeps, has no Change", async () => {
     const changes = details.getByRole("list", { name: "Changes" });
     await expect(changes.getByRole("listitem").filter({ hasText: `Address: ${address}` }).getByText(/^Updated by Pooja Parent Test \(mother\), \d{1,2} [A-Z][a-z]+( \d{4})?$/)).toBeVisible();
     await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" })).toBeVisible();
     await expect(details.getByRole("group", { name: "Admission number" }).getByText("DEV-001")).toBeVisible();
     await expect(details.getByRole("group", { name: "Admission number" }).getByRole("button")).toHaveCount(0);
+  });
+
+  // Omkar (office; admits children) reads every child's personal details and family, and changes none of the family's
+  // details: the database refuses the office and the admin (audit F-001 c, 5 December 2026; the families-own-details plan, P2b).
+  const omkar = await cast.as("omkar");
+  await step("Finish: Omkar opens Aarav's record and reads the address and Aadhaar, and Pooja's two changes under Changes by the family", async () => {
+    await omkar.goto(`${SCHOOL}/students`);
+    const find = omkar.getByRole("search").filter({ has: omkar.getByRole("searchbox", { name: "Find child" }) });
+    await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
+    await omkar.getByRole("link", { name: "Open Aarav Test's record" }).click();
+    const personal = omkar.getByRole("region", { name: "Personal details" });
+    await expect(personal.getByText(address, { exact: true })).toBeVisible();
+    await expect(personal.getByText("2345 6789 0123", { exact: true })).toBeVisible();
+    const changes = omkar.getByRole("region", { name: "Changes by the family" });
+    await expect(changes.getByRole("listitem").filter({ hasText: `Address: ${address}` }).getByText(/^Updated by Pooja Parent Test \(mother\)/)).toBeVisible();
+    await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" }).first()).toBeVisible();
+    await expect(changes.getByRole("button")).toHaveCount(0);
   });
 });
