@@ -188,7 +188,7 @@ describe("the student list's session and Classes against the school's", () => {
   it("applies nothing when the school's session of that name runs over other days", () => {
     expect(sessionHeld(list, [{ id: "x", name: "2026-27", startsOn: "2026-04-01", endsOn: "2027-03-15" }])).toEqual({
       ok: false,
-      why: LIST_WORDS.sessionDays("2026-27", "1 April 2026 to 31 March 2027", "1 April 2026 to 15 March 2027"),
+      why: LIST_WORDS.sessionDays("student list", "2026-27", "1 April 2026 to 31 March 2027", "1 April 2026 to 15 March 2027"),
     });
   });
 

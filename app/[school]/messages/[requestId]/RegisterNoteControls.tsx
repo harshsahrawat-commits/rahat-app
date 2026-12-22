@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage } from "@/app/[school]/admin/ui/fields";
 import { markAttendance, saveAttendanceNote } from "@/app/actions/attendance";
-import { ABSENCE_WORDS, type RegisterOffer } from "@/lib/requests/absence";
+import { ABSENCE_WORDS, markedLine, type RegisterOffer } from "@/lib/requests/absence";
 
 const words = ABSENCE_WORDS.staff;
 
@@ -31,6 +31,7 @@ export default function RegisterNoteControls({
   dayLabel,
   childName,
   askerName,
+  side,
 }: {
   school: string;
   offer: RegisterOffer;
@@ -41,6 +42,8 @@ export default function RegisterNoteControls({
   /** The child's first name. */
   childName: string;
   askerName: string;
+  /** Whether the person reads the note as its asker: their own family's, which is theirs to close (#934). */
+  side: "asker" | "recipient";
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export default function RegisterNoteControls({
         : await markAttendance(school, { ...where, status: "present" });
     setPending(false);
     if (!result.ok) return setError(result.error);
-    setDone(offer.kind === "add_note" ? words.added : words.marked(childName, askerName));
+    setDone(offer.kind === "add_note" ? words.added : markedLine(childName, { side, askerName }));
   }
 
   return (

@@ -12,6 +12,7 @@
  */
 
 import { sectionLabel } from "@/lib/school/labels";
+import { oneClassNamed } from "@/lib/school/presets";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
@@ -183,11 +184,12 @@ export async function readStaffWork(
   }
   for (const d of duties) {
     let where: string | null = null;
-    if (d.section_id) where = labelOfSection.get(d.section_id) ?? null;
-    else if ((d.class_level_ids?.length ?? 0) > 0 || (d.department_ids?.length ?? 0) > 0) {
+    // The lists come first: they are what the database reaches, even beside a Section saved the old way.
+    if ((d.class_level_ids?.length ?? 0) > 0 || (d.department_ids?.length ?? 0) > 0) {
       where = placesInWords(d.class_level_ids ?? [], d.department_ids ?? []);
     }
-    else if (d.class_level_id) where = classOf.get(d.class_level_id)?.name ?? null;
+    else if (d.section_id) where = labelOfSection.get(d.section_id) ?? null;
+    else if (oneClassNamed(d)) where = classOf.get(oneClassNamed(d)!)?.name ?? null;
     else if (d.subject_id) where = subjectName.get(d.subject_id) ?? null;
     of(d.staff_id).duties.push({
       id: d.id,

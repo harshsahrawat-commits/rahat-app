@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-21 at 2596e14
+verified: 2026-12-22 at 3b79cd9
 ---
 # Requests: people reach each other through Rahat
 
@@ -198,8 +198,27 @@ never its own asker: the member of staff who asked it, or a parent of the
 child a family's question is from, such as a clerk whose own child is at the
 school. A member of staff who asked it reads it as its asker. A clerk who
 asked it as a parent and opens it on the staff side is told who is handling
-it once someone is, and nothing while nobody is (her page still offers her
-the office's side otherwise, #934). The head or the admin hands it to
+it once someone is, and nothing while nobody is. On the staff side it reads
+as hers, as `request_side_of_me()` says, with no Decline, no reply as the
+office and no claim; her Messages list, Waiting for you, bell, late work and
+Rahat bar there leave it out (`readStaffLists()`, `onStaffLists()`), and
+Rahat prepares no reply to it: it lives on her parent side (#934, the
+coordinator's choice of 22 December 2026). Rahat never offers a parent
+themselves to write to, so a Class teacher's own family sends a reason for
+an absence to the office or a co-Class teacher, or the child's other parent
+writes to them by name. Whoever takes the child's attendance register that
+day keeps Add note and Mark present on the conversation, whomever the note
+was sent to (`may_take_register()`, the coordinator's choice of 22 December
+2026): Ms Rao, the only Class teacher of 3-A, finds the reason she sent about
+Kabir among the day's conversations on the class attendance page and adds
+it to the attendance register although Rahat sent it to the office, and
+nothing else of the office's is hers. A note that reached her by name, from
+Kabir's other parent or because she took over as Class teacher after it was
+sent, stays on her staff lists and waits for her as for any Class teacher;
+what becomes of it is told her once, "Vikram Rao took it back" there as any
+Class teacher is told it, and "Nobody wrote for seven days" on her parent
+side, as its asker. The line that Rahat passed it on, and the closing lines
+of one sent elsewhere, stay on her parent side too. The head or the admin hands it to
 someone else in it, never its asker (`hand_request()`), and whoever is
 handling it, the head or the admin lets it go back to the others
 (`release_request()`). The principal and the admin read the counts only:
@@ -380,7 +399,17 @@ colleague", which opens New message as a cover request
 (`?register=<Section>&day=<day>`, today or within two weeks;
 `lib/requests/cover.ts`): only colleagues are offered, and the title and
 message start as "Take 4-A's attendance today" and "Could you take 4-A's
-attendance today?", which the person may change. It is something to do, needed
+attendance today?", which the person may change. The title is kept as it was
+sent, but once its day has passed every screen reads it by its day instead,
+"Take 4-A's attendance on Monday, 9 November 2026", the colleague's Messages,
+Waiting for you, the bell, Rahat's bar, a handover's contents (a Class's, a
+Class teacher's or a department's, which can hold one moved on from a colleague
+who left) and the admin's list of what stands on a leaver alike, so one nobody took is never mistaken
+for today's (#753, `coverTitleOn()`, read in `toSummary()`). Only a request
+sent for its own day changes: a "today" its sender wrote into a request for a
+later day means the day it was sent. The leaver's list, which may not open the
+request, goes by its words, as the form writes them for its own day
+(`coverTitleFromWords()`). It is something to do, needed
 by that day, about that Section and day, and it closes by the register
 (`closes_by = 'register'`): Rahat's clock marks it done within the hour once
 every child placed in the Section that day has a mark, and either side may
@@ -645,7 +674,9 @@ Payslip question" with "From Mrs Sharma · 3 school days late · With Mr Arun
 (Finance)", counted by the bell (its needed-by day past, or, for a family's
 message, from the day it reached the person). A conversation already waiting
 for the person carries "1 school day late" in its own second line instead of
-a second item, which is how the holder's reminder usually shows. Whoever may
+a second item, which is how the holder's reminder usually shows. A question
+the person's own family wrote is never their late work: it lives on their
+parent side (`lateWorkOnStaffSide()`, #934). Whoever may
 open the conversation opens it; the one above or the principal who may not
 gets "Ask Mr Arun" (or "Ask Finance", "Ask office" when nobody has taken
 it), New message with `?late=` written to whoever has it only, titled
@@ -1342,7 +1373,9 @@ build.
 17. The cost of checking a teacher's kept answer is worked out but never
     recorded (#751); open.
 18. A cover request nobody took still reads "Take 4-A's attendance today" the
-    next day, marked Overdue (#753); open.
+    next day, marked Overdue (#753); its words fixed, it now reads by its day
+    once that day has passed; whether Rahat closes it at the end of its day is
+    still open.
 19. The gate's check that a teacher reads only her own line of a staff
     instruction sometimes tried the admin and turned CI red at random (#755);
     fixed by #757.
