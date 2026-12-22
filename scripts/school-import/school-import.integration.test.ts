@@ -484,7 +484,7 @@ dbDescribe("school:import", () => {
     // switched off with its work going to the Office, as an admin must switch
     // it off before its last member goes. Medical, which nobody is in, stays off.
     // Kiran is in the Office too, once: the package names her place there,
-    // which Rahat may already have given its clerk by itself.
+    // since Rahat puts nobody in it by itself (20261222050000).
     expect(
       await value(
         `select count(*)::int as v from public.department_members m join public.departments d on d.id = m.department_id
