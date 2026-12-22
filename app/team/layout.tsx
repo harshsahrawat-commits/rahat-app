@@ -5,7 +5,7 @@ import { signOut } from "@/app/actions/auth";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { TEAM_CODE_SIGN_IN } from "@/lib/feature-flags";
-import { hasTypedTeamCode, isRahatTeam, teamCodeStepDue } from "@/lib/supabase/access";
+import { hasTypedTeamCode, isRahatTeam, onTeamList, teamCodeStepDue } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { TEAM_COPY } from "./team-view";
@@ -51,6 +51,10 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   // typed. Only the team can sign in with a password, so nobody else is sent
   // to the code step.
   if (await teamCodeStepDue()) redirect(TEAM_CODE_SIGN_IN);
+  // So does a member on the team's list whose sign-in has not typed the code
+  // by another way in (an emailed code from before they joined the team): the
+  // code page asks them to sign in again with the password.
+  if (!(await hasTypedTeamCode()) && (await onTeamList())) redirect(TEAM_CODE_SIGN_IN);
 
   if (!(await isRahatTeam())) {
     return (

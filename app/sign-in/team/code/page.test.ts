@@ -24,7 +24,7 @@ describe("the Rahat team's code page, /sign-in/team/code", () => {
   });
 
   it("asks a member of the team whose sign-in began with an emailed code to sign out and sign in again with the password, because Supabase refuses the code after an emailed one, and never sends them back to the team's frame (#1003)", () => {
-    expect(page).toMatch(/const otherWayIn = !byPassword && \(await isRahatTeam\(\)\) && !\(await hasTypedTeamCode\(\)\);/);
+    expect(page).toMatch(/const otherWayIn = !byPassword && \(await onTeamList\(\)\) && !\(await hasTypedTeamCode\(\)\);/);
     expect(page).toMatch(/if \(!byPassword && !otherWayIn\) redirect\(viaEntry\(next\)\);/);
     expect(page).toMatch(/\{COPY\.passwordFirst\}<\/p>\s*<form action=\{signOut\}/);
   });
