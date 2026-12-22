@@ -194,7 +194,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 onNameChanged={rereadRecord}
               />
             </div>
-            {lists !== null ? <ScrollToHash /> : null}
+            {lists !== null ? <ScrollToHash settle /> : null}
           </>
         )}
       </div>
