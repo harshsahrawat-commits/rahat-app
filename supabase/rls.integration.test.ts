@@ -28485,6 +28485,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a copy Aarav's parents opened on Rahat before the paper is neither signed nor finished there after it, even with a code sent before, so he never has two answers to one form", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await makeClassTeacher(TPRI, s.secPriA);
+          const agreed = "I have read the trip consent form for Aarav.";
+          // A code sent before the paper, then the paper: that code signs nothing, and no new code is sent.
+          const { notice } = await tripForm(as);
+          await as(GPAR);
+          const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [notice, s.stuPriA])).id;
+          await asServer();
+          const k = await codeFor(GPAR, null, copy);
+          const photo = await slip(as, TPRI);
+          await as(TPRI);
+          await client.query(RECORD_PAPER, [notice, s.stuPriA, photo, "no_consent"]);
+          await as(null);
+          await earlier(GPAR);
+          await asServer();
+          expect(await hintFrom(RECORD, [k, "Meera Sharma", agreed, "consent", null, await serverFile()])).toBe("signing_copy");
+          const fresh = randomUUID();
+          expect(await hintFrom(MAKE, [fresh, GPAR, null, copy, codeHash(fresh, "246810")])).toBe("signing_copy");
+          // Signed on Rahat but not yet finished when the paper came: the paper counts, and the copy is never finished.
+          const second = (await tripForm(as)).notice;
+          await as(GPAR);
+          const copy2 = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [second, s.stuPriA])).id;
+          await as(null);
+          await earlier(GPAR);
+          await asServer();
+          const k2 = await codeFor(GPAR, null, copy2);
+          expect(one(await client.query<{ all_in: boolean }>(RECORD, [k2, "Meera Sharma", agreed, "consent", null, await serverFile()])).all_in).toBe(true);
+          const photo2 = await slip(as, TPRI);
+          await as(TPRI);
+          await client.query(RECORD_PAPER, [second, s.stuPriA, photo2, "no_consent"]);
+          await asServer();
+          expect(await hintFrom("select complete_signed_copy($1, $2)", [copy2, await serverFile()])).toBe("signing_copy");
+          expect(await done(as, second)).toEqual({ d: true, by: TPRI });
+          expect(one(await client.query<{ c: string | null }>("select completed_at as c from signed_copies where id = $1", [copy2])).c).toBeNull();
+        });
+      });
+
       it("the sender, the principal and the admin record a family's paper too; a teacher of Aarav who is not his Class teacher, another Section's Class teacher, the office, a parent and another school do not", async () => {
         await inTx(async (as) => {
           await as(null);

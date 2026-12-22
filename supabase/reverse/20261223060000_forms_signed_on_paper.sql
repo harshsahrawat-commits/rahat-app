@@ -1,9 +1,10 @@
 -- Reverse of 20261223060000_forms_signed_on_paper.sql: drops the record of
 -- families' forms signed on paper with its functions, and puts
--- family_notice_items(), start_signed_copy(), give_notice_file() and
--- notice_done_waits() back as 20261111060000 left them and
--- documents_file_in_use() as 20261112200000 left it. The records and who made
--- them are lost; the photos stay as uploads nothing refers to, which the
+-- family_notice_items(), start_signed_copy(), give_notice_file(),
+-- complete_signed_copy() and notice_done_waits() back as 20261111060000 left
+-- them, signing_code_make() and record_signature() as 20261201140000 left
+-- them, and documents_file_in_use() as 20261112200000 left it. The records
+-- and who made them are lost; the photos stay as uploads nothing refers to, which the
 -- clock erases 30 days after they arrived, and families recorded as done stay
 -- done.
 
@@ -141,6 +142,194 @@ revoke execute on function public.give_notice_file(uuid, uuid, uuid) from public
 grant execute on function public.give_notice_file(uuid, uuid, uuid) to authenticated;
 comment on function public.give_notice_file(uuid, uuid, uuid) is
   'Gives a file in answer to a notice (not withdrawn): a confirmed parent''s upload for a child of theirs it reached, where it asks for a file; or a member of staff''s PDF of their copy of the template it carried. The file is one the person gave this school; the newest counts, and the notice is marked done for that family or person once it has everything it asked (where the family also signs, once their copy is complete). Returns the row.';
+
+-- As 20261201140000 left them.
+create or replace function public.signing_code_make(
+  p_code_id uuid, p_user uuid, p_signer uuid, p_copy uuid, p_code_hash text
+) returns smallint
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_school uuid;
+  v_slot smallint;
+  g public.document_signings%rowtype;
+  x public.document_signers%rowtype;
+  c public.signed_copies%rowtype;
+begin
+  if p_user is null or p_code_id is null or num_nonnulls(p_signer, p_copy) <> 1
+     or p_code_hash is null or p_code_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'a code is for one person and one thing to sign'
+      using errcode = 'check_violation', hint = 'signing_code';
+  end if;
+  if p_signer is not null then
+    select * into x from public.document_signers s where s.id = p_signer;
+    select * into g from public.document_signings s where s.id = x.signing_id;
+    if x.id is null or public.signing_place_holder(x.id) is distinct from p_user or not public.signing_staff_today(x.school_id, p_user) then
+      raise exception 'that place is not yours to sign'
+        using errcode = 'insufficient_privilege', hint = 'signing_turn';
+    end if;
+    if g.printed_at is null or g.completed_at is not null or g.withdrawn_at is not null then
+      raise exception 'that signing is not open'
+        using errcode = 'check_violation', hint = 'signing_not_open';
+    end if;
+    if exists (select 1 from public.document_signatures d where d.signer_id = x.id)
+       or exists (select 1 from public.document_signers earlier
+                   where earlier.signing_id = x.signing_id and earlier.position < x.position
+                     and not exists (select 1 from public.document_signatures d where d.signer_id = earlier.id)) then
+      raise exception 'it is not your turn to sign'
+        using errcode = 'check_violation', hint = 'signing_turn';
+    end if;
+    v_school := x.school_id;
+  else
+    select * into c from public.signed_copies s where s.id = p_copy;
+    if c.id is null or not public.signing_guardian_of(c.school_id, c.student_id, p_user) then
+      raise exception 'that copy is not your family''s'
+        using errcode = 'insufficient_privilege', hint = 'signing_not_family';
+    end if;
+    if c.completed_at is not null
+       or exists (select 1 from public.notices n where n.id = c.notice_id and n.withdrawn_at is not null) then
+      raise exception 'that copy is complete, or its notice was withdrawn'
+        using errcode = 'check_violation', hint = 'signing_copy';
+    end if;
+    select coalesce(max(d.copy_slot), 0) + 1 into v_slot from public.document_signatures d where d.copy_id = c.id;
+    if v_slot > c.signatures_needed then
+      raise exception 'every signature on that copy is in'
+        using errcode = 'check_violation', hint = 'signing_copy';
+    end if;
+    v_school := c.school_id;
+  end if;
+  if exists (select 1 from public.signing_codes k where k.user_id = p_user and k.sent_at > now() - interval '1 minute')
+     or (select count(*) from public.signing_codes k where k.user_id = p_user and k.sent_at > now() - interval '1 hour') >= 5 then
+    raise exception 'a new code can be sent once a minute, five times an hour'
+      using errcode = 'check_violation', hint = 'signing_code';
+  end if;
+  insert into public.signing_codes (id, school_id, user_id, signer_id, copy_id, copy_slot, code_hash, expires_at)
+  values (p_code_id, v_school, p_user, p_signer, p_copy, v_slot, p_code_hash, now() + interval '10 minutes');
+  return v_slot;
+end;
+$$;
+
+create or replace function public.record_signature(
+  p_code_id uuid, p_typed_name text, p_agreed_words text, p_answer text,
+  p_ip text, p_device text, p_image_file uuid, p_file uuid
+) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  k public.signing_codes%rowtype;
+  x public.document_signers%rowtype;
+  g public.document_signings%rowtype;
+  c public.signed_copies%rowtype;
+  v_school uuid;
+  v_role text;
+  v_sha text;
+  v_all boolean;
+begin
+  select * into k from public.signing_codes s where s.id = p_code_id for update;
+  if k.id is null or k.used_at is null or k.used_at < now() - interval '15 minutes'
+     or exists (select 1 from public.document_signatures d where d.code_id = k.id) then
+    raise exception 'sign with a code checked in the last 15 minutes, once'
+      using errcode = 'check_violation', hint = 'signing_code';
+  end if;
+  v_school := k.school_id;
+  if k.signer_id is not null then
+    select * into x from public.document_signers s where s.id = k.signer_id;
+    select * into g from public.document_signings s where s.id = x.signing_id for update;
+    if public.signing_place_holder(x.id) is distinct from k.user_id or not public.signing_staff_today(v_school, k.user_id)
+       or g.printed_at is null or g.completed_at is not null or g.withdrawn_at is not null then
+      raise exception 'that signing is not open to them'
+        using errcode = 'check_violation', hint = 'signing_not_open';
+    end if;
+    if exists (select 1 from public.document_signatures d where d.signer_id = x.id)
+       or exists (select 1 from public.document_signers earlier
+                   where earlier.signing_id = x.signing_id and earlier.position < x.position
+                     and not exists (select 1 from public.document_signatures d where d.signer_id = earlier.id)) then
+      raise exception 'it is not their turn to sign'
+        using errcode = 'check_violation', hint = 'signing_turn';
+    end if;
+    if p_answer is not null then
+      raise exception 'a staff signature carries no consent answer'
+        using errcode = 'check_violation', hint = 'signing_record';
+    end if;
+    v_role := x.role_label;
+  else
+    select * into c from public.signed_copies s where s.id = k.copy_id for update;
+    if not public.signing_guardian_of(v_school, c.student_id, k.user_id) or c.completed_at is not null
+       or exists (select 1 from public.notices n where n.id = c.notice_id and n.withdrawn_at is not null)
+       or exists (select 1 from public.document_signatures d where d.copy_id = c.id and d.copy_slot = k.copy_slot)
+       or (k.copy_slot = 2 and not exists (select 1 from public.document_signatures d where d.copy_id = c.id and d.copy_slot = 1))
+       or k.copy_slot > c.signatures_needed then
+      raise exception 'that copy is not open to them for this signature'
+        using errcode = 'check_violation', hint = 'signing_copy';
+    end if;
+    if p_answer is null or p_answer not in ('consent', 'no_consent') then
+      raise exception 'a family''s signature answers consent or no consent'
+        using errcode = 'check_violation', hint = 'signing_record';
+    end if;
+    v_role := 'Parent or guardian';
+  end if;
+  if not public.signing_file_fresh(v_school, p_file) then
+    raise exception 'that is not new bytes Rahat filed for this school'
+      using errcode = 'check_violation', hint = 'signing_file';
+  end if;
+  if p_image_file is not null and not exists (
+    select 1 from public.signature_images si where si.file_id = p_image_file and si.user_id = k.user_id and si.school_id = v_school
+  ) then
+    raise exception 'that signature image is not theirs'
+      using errcode = 'check_violation', hint = 'signing_image';
+  end if;
+  select f.sha256 into v_sha from public.files f where f.id = p_file;
+  insert into public.document_signatures (school_id, signer_id, copy_id, copy_slot, user_id, typed_name, role_label,
+                                          code_id, agreed_words, answer, ip, device, image_file_id, file_id, sha256)
+  values (v_school, k.signer_id, k.copy_id, k.copy_slot, k.user_id, btrim(p_typed_name), v_role,
+          k.id, btrim(p_agreed_words), p_answer, nullif(btrim(coalesce(p_ip, '')), ''),
+          nullif(left(btrim(coalesce(p_device, '')), 300), ''), p_image_file, p_file, v_sha);
+  if k.signer_id is not null then
+    update public.document_signings s set latest_file_id = p_file where s.id = g.id;
+    select not exists (select 1 from public.document_signers y
+                        where y.signing_id = g.id
+                          and not exists (select 1 from public.document_signatures d where d.signer_id = y.id))
+      into v_all;
+  else
+    update public.signed_copies s set latest_file_id = p_file where s.id = c.id;
+    v_all := k.copy_slot >= c.signatures_needed;
+  end if;
+  return v_all;
+end;
+$$;
+
+-- As 20261111060000 made it.
+create or replace function public.complete_signed_copy(p_copy uuid, p_file uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  c public.signed_copies%rowtype;
+  v_by uuid;
+begin
+  select * into c from public.signed_copies x where x.id = p_copy for update;
+  if c.id is null or c.completed_at is not null
+     or (select count(*) from public.document_signatures d where d.copy_id = c.id) < c.signatures_needed then
+    raise exception 'that copy is complete, or still waits for a signature'
+      using errcode = 'check_violation', hint = 'signing_not_ready';
+  end if;
+  if not public.signing_file_fresh(c.school_id, p_file) then
+    raise exception 'that is not new bytes Rahat filed for this school'
+      using errcode = 'check_violation', hint = 'signing_file';
+  end if;
+  -- A family's submissions on one notice are kept one at a time (as
+  -- give_notice_file() does), so whichever comes second sees the first and
+  -- marks the family done.
+  perform 1 from public.notice_recipients r where r.notice_id = c.notice_id and r.student_id = c.student_id for update;
+  update public.signed_copies x set latest_file_id = p_file, completed_at = now() where x.id = c.id;
+  select d.user_id into v_by from public.document_signatures d where d.copy_id = c.id order by d.copy_slot desc limit 1;
+  -- Done follows only once the notice has everything it asked of this
+  -- family: when it also asks for a file, the upload too.
+  update public.notice_recipients r set done_at = now(), done_by = v_by
+   where r.notice_id = c.notice_id and r.student_id = c.student_id and r.done_at is null
+     and not exists (
+       select 1 from public.notice_attachments a
+        where a.notice_id = c.notice_id and a.asks_file is not null
+          and not exists (select 1 from public.notice_files nf where nf.notice_id = c.notice_id and nf.student_id = c.student_id)
+     );
+end;
+$$;
 
 -- As 20261112200000 left it.
 create or replace function public.documents_file_in_use(p_file uuid) returns boolean
