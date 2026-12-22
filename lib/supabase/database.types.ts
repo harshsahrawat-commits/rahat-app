@@ -1508,6 +1508,71 @@ export type Database = {
           },
         ]
       }
+      bus_map_points: {
+        Row: {
+          id: string
+          latitude: number
+          longitude: number
+          placed_at: string
+          placed_by: string | null
+          school_id: string
+          stop_id: string | null
+          taken_off_at: string | null
+          taken_off_by: string | null
+        }
+        Insert: {
+          id?: string
+          latitude: number
+          longitude: number
+          placed_at?: string
+          placed_by?: string | null
+          school_id: string
+          stop_id?: string | null
+          taken_off_at?: string | null
+          taken_off_by?: string | null
+        }
+        Update: {
+          id?: string
+          latitude?: number
+          longitude?: number
+          placed_at?: string
+          placed_by?: string | null
+          school_id?: string
+          stop_id?: string | null
+          taken_off_at?: string | null
+          taken_off_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_map_points_placed_by_school_id_fkey"
+            columns: ["placed_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_map_points_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_map_points_stop_id_school_id_fkey"
+            columns: ["stop_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_stops"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_map_points_taken_off_by_school_id_fkey"
+            columns: ["taken_off_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       bus_places: {
         Row: {
           created_at: string
@@ -17190,7 +17255,16 @@ export type Database = {
       publish_entry_list: { Args: { p_list_id: string; p_seen: string }; Returns: undefined }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
+      // Both numbers are null when a stop, or the gate, comes off the map.
+      put_bus_stop_on_map: {
+        Args: { p_latitude: number | null; p_longitude: number | null; p_stop: string }
+        Returns: undefined
+      }
       put_it_back: { Args: { p_change: string }; Returns: undefined }
+      put_school_gate_on_map: {
+        Args: { p_latitude: number | null; p_longitude: number | null; p_school: string }
+        Returns: undefined
+      }
       rahat_away_call: { Args: Record<PropertyKey, never>; Returns: number | null }
       rahat_away_due: {
         Args: { p_limit: number; p_now: string }
