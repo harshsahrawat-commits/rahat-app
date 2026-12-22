@@ -28728,6 +28728,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        it("Aarav, admitted for real, keeps his APAAR ID although an earlier admission of his was entered in error; Kabir is refused it", async () => {
+          await inTx(async (as) => {
+            await as(OFF);
+            expect(await setId("apaar", "777788889999")).toBe("added");
+            // An earlier admission on Aarav's own record, taken back as entered in error, beside his real one.
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            await client.query(
+              `insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason, entered_in_error_at)
+               values ($1, $2, '2020-04-01', '2020-04-02', 'Entered in error', now())`,
+              [S1, s.stuPriA],
+            );
+            await client.query("set local session_replication_role = origin");
+            await as(OFF);
+            expect(await setHint("apaar", "777788889999", s.stuPriB)).toBe("child_id_taken");
+            expect(await ids()).toEqual([{ apaar_id: "777788889999", pen: null }]);
+            expect(await ids(s.stuPriB)).toEqual([{ apaar_id: null, pen: null }]);
+          });
+        });
+
+        it("a number taken off is missing again on Aarav's transfer package card, and when his numbers last changed moves to the take-off", async () => {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await recordLeaving(as, await dayIs(-1));
+            await as(OFF);
+            expect(await setId("apaar", "123456789012")).toBe("added");
+            expect(await setId("pen", "12345678901")).toBe("added");
+            const missing = async () => one(await client.query<{ m: string[] }>("select transfer_ids_missing($1, $2) as m", [S1, s.stuPriA])).m;
+            expect(await missing()).toEqual([]);
+            // Typed an hour ago: the take-off below is the newest change (one transaction shares one now()).
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            await client.query(
+              "update identity_claims set created_at = now() - interval '1 hour', updated_at = now() - interval '1 hour' where school_id = $1 and student_id = $2",
+              [S1, s.stuPriA],
+            );
+            await client.query("set local session_replication_role = origin");
+            await as(OFF);
+            expect(one(await client.query<{ hour: boolean }>("select changed_at = now() - interval '1 hour' as hour from child_ids($1)", [s.stuPriA])).hour).toBe(true);
+            expect(await setId("pen", "")).toBe("removed");
+            expect(await missing()).toEqual(["pen"]);
+            expect(one(await client.query<{ now: boolean }>("select changed_at = now() as now from child_ids($1)", [s.stuPriA])).now).toBe(true);
+            await asServer();
+            expect((await cover()).pen).toBeNull();
+          });
+        });
+
         it("Aarav's cover page, printed before Mrs Gupta typed his APAAR ID, is due again, and the office's send waits for it, as the clock does", async () => {
           await inTx(async (as) => {
             await as(null);
@@ -28799,6 +28847,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               ["apaar", "1234567890123"],
               ["apaar", "ABCD56789012"],
               ["pen", "123456789012"],
+              ["pen", "1234567890"],
               // An empty box takes a number off (the self-check of 22 December 2026), so it is no format to refuse.
               ["pen", "1234567890-X"],
             ]) {
