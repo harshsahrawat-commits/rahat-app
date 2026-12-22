@@ -39314,7 +39314,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const before = await yearOf(today);
         // Her counted leave is in this leave year: three days ahead is in the next one from the end of March.
         const d = await dayOfThisYear(before.e);
-        await leaveAhead(p.tpri, p.casual, d, p.vp);
+        await waitingLeave(p.tpri, p.casual, d);
         await as(TPRI);
         const takenBefore = await takenOf(p.tpri, d);
         // The new leave years begin nine months after this one ends: Mrs Rao's 1 January after an April to March year.
@@ -39397,6 +39397,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, decided_by, decided_at, request_key)
          values ($1, $2, $3, $4, $4, 'recorded', 'approved', $5, $5, now(), gen_random_uuid())`,
         [S1, staff, type, on, by],
+      );
+
+    /** A leave applied for and still waiting, as apply_leave() leaves it, on any day, a past one included. */
+    const waitingLeave = async (staff: string, type: string, on: string) =>
+      client.query(
+        `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state, applied_by, request_key)
+         values ($1, $2, $3, $4, $4, 'applied', 'applied', $2, gen_random_uuid())`,
+        [S1, staff, type, on],
       );
 
     it("Mrs Sharma (teacher; Class teacher of 3-A) already has Casual leave approved in the next leave year: Mrs Rao's (admin) change waits until the year after it, so that leave keeps the full year and the 12 days it was counted in", async () => {
@@ -39515,7 +39523,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const today = await todayIs();
         const before = await yearOf(today);
         const d0 = await dayOfThisYear(before.e);
-        await leaveAhead(p.tpri, p.casual, d0, p.vp);
+        await waitingLeave(p.tpri, p.casual, d0);
         const after = addDays(before.e, 1);
         const am = Number(after.slice(5, 7));
         const m = ((am - 1 + 9) % 12) + 1;
@@ -39755,7 +39763,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const d0 = await dayOfThisYear(year.e);
         const next = addDays(year.e, 1);
         const nextYear = await yearOf(next);
-        await leaveAhead(p.tpri, p.casual, d0, p.vp);
+        await waitingLeave(p.tpri, p.casual, d0);
         await as(ADM);
         expect(await setHolidays(true)).toBe(next);
         expect(await holidaysOf(today)).toEqual([{ counts: false, next_from: next, next_counts: true }]);
@@ -39906,7 +39914,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const nextYear = await yearOf(next);
         const afterNext = addDays(nextYear.e, 1);
         const d0 = await dayOfThisYear(year.e);
-        await leaveAhead(p.tpri, p.casual, d0, p.vp);
+        await waitingLeave(p.tpri, p.casual, d0);
         await as(ADM);
         expect(await setHolidays(true)).toBe(next);
         await as(null);
