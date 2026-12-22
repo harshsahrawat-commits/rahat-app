@@ -7,6 +7,7 @@ import {
   sessionHeld,
   staffToLoad,
   studentsToLoad,
+  type Child,
   type ChildHeld,
   type ClassHeld,
   type LoadedBefore,
@@ -30,7 +31,7 @@ describe("the staff list against the staff Rahat has", () => {
   const listed = (id: string, full_name: string, over: Partial<StaffRecord> = {}): StaffRecord => ({ id, full_name, kind: "teacher", ...over }) as StaffRecord;
   const held = (id: string, name: string, over: Partial<StaffMember> = {}): StaffMember => ({ id, name, email: null, phone: null, kind: "teacher", leftOn: null, admin: false, ...over });
   const kindName = (key: string) => ({ teacher: "Teacher", accounts: "Accounts", principal: "Principal" })[key] ?? key;
-  const load = (list: StaffRecord[], school: StaffMember[], loaded = none) => staffToLoad(list, school, loaded, TODAY, kindName);
+  const load = (list: StaffRecord[], school: StaffMember[], loaded = none, takenOut: StaffMember[] = []) => staffToLoad(list, school, loaded, takenOut, TODAY, kindName);
   const went = (out: ReturnType<typeof load>) => {
     if (!out.ok) throw new Error(out.why);
     return { added: out.records.map((r) => r.id), there: Object.fromEntries(out.there), notes: out.notes };
@@ -148,6 +149,18 @@ describe("the staff list against the staff Rahat has", () => {
     expect(went(load(list, [held("r2", "Kiran Das"), held("r9", "Anita Sharma")], before))).toEqual({ added: [], there: { s1: "r9", s2: "r2" }, notes: [LIST_WORDS.already("staff list", 2, "staff")] });
   });
 
+  it("does not add someone whom another list of the plan brought in and the school has taken out since", () => {
+    const tina = held("gone", "Tina Bose", { email: "tina@sunrise.test" });
+    const list = [listed("s1", "Tina Bose", { email: "tina@sunrise.test" }), listed("s2", "Kiran Das")];
+    expect(went(load(list, [], none, [tina]))).toEqual({ added: ["s2"], there: {}, notes: [LIST_WORDS.removed("staff list", ["Tina Bose"])] });
+    // Put in again by the admin, she is there; and someone else of her name, with an email and a phone of her own, is new.
+    expect(went(load(list, [held("r9", "Tina Bose")], none, [tina]))).toMatchObject({ added: ["s2"], there: { s1: "r9" }, notes: [LIST_WORDS.already("staff list", 1, "staff")] });
+    const other = listed("s1", "Tina Bose", { email: "tina.b@sunrise.test", phone: "9810000002" });
+    expect(went(load([other], [], none, [{ ...tina, phone: "9810000001" }]))).toEqual({ added: ["s1"], there: {}, notes: [] });
+    // Where nothing tells the two apart, she is not added and the team is told; the rest of the plan goes on.
+    expect(went(load([other, list[1]!], [], none, [tina]))).toEqual({ added: ["s2"], there: {}, notes: [LIST_WORDS.maybeRemoved("staff list", ["Tina Bose"])] });
+  });
+
   it("says when someone is another kind of staff in Rahat, or has left", () => {
     const out = went(
       load([listed("s1", "Kiran Das", { kind: "accounts" }), listed("s2", "Anita Sharma"), listed("s3", "Ravi Kumar", { left_on: "2026-06-30" })], [
@@ -204,6 +217,12 @@ describe("the student list's session and Classes against the school's", () => {
     expect(match([cls("m", "Montessori Senior", "MS", null)], [has("o", "Mother's Section", "ms", null)])).toEqual({ ids: {}, unsure: { m: ["Mother's Section"] } });
     expect(match([cls("xi", "Class XI", "XI", 11)], [has("s", "XI Science", "XI Sci", 11), has("c", "XI Commerce", "XI Com", 11)])).toEqual({ ids: {}, unsure: { xi: ["XI Science", "XI Commerce"] } });
     expect(match([cls("sci", "XI Science", "XI Sci", 11), cls("com", "XI Commerce", "XI Com", 11)], [has("11", "Class XI", "XI", 11)])).toEqual({ ids: {}, unsure: { sci: ["Class XI"], com: ["Class XI"] } });
+  });
+
+  it("asks which when a listed Class reads as two of the school's, whatever their year and short name", () => {
+    const unsure = { ids: {}, unsure: { viii: ["Class 8", "8th"] } };
+    expect(match([cls("viii", "Class VIII", "VIII", 8)], [has("a", "Class 8", "8", 8), has("b", "8th", "8 New", 8)])).toEqual(unsure);
+    expect(match([cls("viii", "Class VIII", "VIII", 8)], [has("a", "Class 8", "Eight", null), has("b", "8th", "8 New", null)])).toEqual(unsure);
   });
 
   it("adds XI Commerce beside the school's XI Science where the list has both", () => {
@@ -265,12 +284,13 @@ describe("the student list against the children Rahat has", () => {
     ...over,
   });
   const empty: SchoolHeld = { session: null, classes: [], sections: [], children: [], parents: [] };
-  const load = (records: StudentRecords, held: SchoolHeld, loaded: Partial<LoadedBefore> = {}) =>
+  const load = (records: StudentRecords, held: SchoolHeld, loaded: Partial<LoadedBefore> = {}, takenOut: Child[] = []) =>
     studentsToLoad(
       records,
       held,
       new Map(records.children.flatMap((c) => (c.admission_no ? [[c.id, c.admission_no] as const] : []))),
       { children: none, guardians: none, classes: none, sections: none, ...loaded },
+      takenOut,
       TODAY,
     );
   const went = (out: ReturnType<typeof load>) => {
@@ -388,6 +408,17 @@ describe("the student list against the children Rahat has", () => {
     // A place of its own: the one loaded before was the first record's.
     expect(again).toMatchObject({ children: ["c1"], places: ["p-c1/r9"], there: { c1: "r9", c2: "r2" }, notes: [LIST_WORDS.already("student list", 2, "children")] });
     expect(again.known.children!.get("c1")).toBe("r9");
+  });
+
+  it("does not add a child whom another list of the plan brought in and the school has taken out since", () => {
+    const records = list({ id: "c1", name: "Advik Rao", no: "191", dob: "2017-05-19", section: "viii-a", parent: { name: "Mohan Rao", phone: "9810000107" } }, { id: "c2", name: "Diya Verma", section: "viii-a" });
+    const advik: Child = { id: "gone", name: "Advik Rao", number: "191", bornOn: "2017-05-19", section: null };
+    expect(went(load(records, school(), {}, [advik]))).toMatchObject({ children: ["c2"], places: ["p-c2"], guardians: [], there: {}, notes: [LIST_WORDS.removed("student list", ["Advik Rao"])] });
+    // Entered again by hand, he is there and gets his place; another Advik Rao, born on another day under another number, is new.
+    expect(went(load(records, school([child("r9", "Advik Rao", { number: "191" })]), {}, [advik]))).toMatchObject({ children: ["c1", "c2"], there: { c1: "r9" }, notes: [LIST_WORDS.already("student list", 1, "children")] });
+    expect(went(load(records, school(), {}, [{ ...advik, number: "77", bornOn: "2015-01-01" }]))).toMatchObject({ children: ["c1", "c2"], notes: [] });
+    // Where nothing tells the two apart, he is not added and the team is told; the rest of the plan goes on.
+    expect(went(load(records, school(), {}, [{ ...advik, number: null, bornOn: null }]))).toMatchObject({ children: ["c2"], notes: [LIST_WORDS.maybeRemoved("student list", ["Advik Rao"])] });
   });
 
   it("tells the day a child leaves when it is still ahead, and gives a child without a Section a place up to that day", () => {
@@ -512,6 +543,7 @@ describe("a parent who writes someone else's name and phone on their own record"
       { session: null, classes: [], sections: [], children: [], parents },
       none,
       { children: none, guardians: none, classes: none, sections: none },
+      [],
       TODAY,
     );
     if (!out.ok) throw new Error(out.why);

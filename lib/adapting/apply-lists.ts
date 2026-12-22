@@ -71,6 +71,8 @@ export const LIST_WORDS = {
   leaves: (name: string, day: string) => `${name} is on the list, and leaves the school on ${day} in Rahat.`,
   removed: (list: ListName, who: readonly string[]) =>
     `${names(who)} on the ${list} came in with the plan before and ${who.length === 1 ? "has" : "have"} been taken out of Rahat since, so the plan does not add them again.`,
+  maybeRemoved: (list: ListName, who: readonly string[]) =>
+    `${names(who)} on the ${list} may be ${who.length === 1 ? "someone" : "people"} the plan brought in before and the school has taken out of Rahat since, so the plan does not add them. If they are someone else, the admin adds them.`,
   moreLike: (n: number) => `${many(n, "more difference", "more differences")} like these.`,
   waiting: (list: ListName, who: readonly string[]) =>
     `${names(who)} on the ${list} ${who.length === 1 ? "joins" : "join"} later and ${who.length === 1 ? "is" : "are"} not in Rahat yet: put the plan back and apply it again on that day.`,
@@ -127,7 +129,7 @@ export function matchUp<T extends { id: string; name: string }>(
   inRahat: readonly T[],
   before: ReadonlyMap<string, string>,
   { key, keyIsOnes, agrees, renamed, says }: Rules<T>,
-): { matched: Map<string, T>; unsure: string[] } {
+): { matched: Map<string, T>; unsure: T[] } {
   const matched = new Map<string, T>();
   const taken = new Set<string>(before.values());
   const unsure = new Set<T>();
@@ -178,7 +180,7 @@ export function matchUp<T extends { id: string; name: string }>(
     if (!unsure.has(listed) && claims.get(near[0]!.id) === 1) matched.set(listed.id, near[0]!);
     else unsure.add(listed);
   }
-  return { matched, unsure: [...unsure].map((l) => l.name) };
+  return { matched, unsure: [...unsure] };
 }
 
 /**
@@ -196,6 +198,28 @@ function loadedBefore(ids: readonly string[], loaded: ReadonlyMap<string, string
     else gone.add(id);
   }
   return { before, gone };
+}
+
+/**
+ * Who on a list the school has taken out of Rahat since a plan's list brought
+ * them in, and does not have now (`there` says whom it has). This same
+ * reading knows its own by its records (`gone`); whom another list of the
+ * plan brought in (`takenOut`, as that list writes them) is known as anyone
+ * is, because a person two lists name was loaded by one of them only.
+ * Neither list adds them again: `removed` for those it knows, `maybe` for
+ * those it cannot tell from someone else, who stop nothing.
+ */
+function takenOutSince<T extends { id: string; name: string }>(
+  list: readonly T[],
+  there: ReadonlyMap<string, string>,
+  gone: ReadonlySet<string>,
+  loaded: ReadonlyMap<string, string>,
+  takenOut: readonly T[],
+  rules: Rules<T>,
+): { removed: Map<string, string>; maybe: Set<string> } {
+  const own = list.filter((l) => gone.has(l.id) && !there.has(l.id)).map((l) => [l.id, loaded.get(l.id)!] as const);
+  const { matched, unsure } = matchUp(list, takenOut, new Map([...there, ...own]), rules);
+  return { removed: new Map([...own, ...[...matched].map(([id, was]) => [id, was.id] as const)]), maybe: new Set(unsure.map((l) => l.id)) };
 }
 
 // ─── the staff list ──────────────────────────────────────────────────────────
@@ -226,6 +250,14 @@ function staffSays(listed: StaffMember, held: StaffMember): Says {
   return phones === false ? "unsure" : "same";
 }
 
+const staffRules: Rules<StaffMember> = {
+  key: (one) => emailKey(one.email),
+  keyIsOnes: false,
+  agrees: (l, h) => samePhone(l, h) === true,
+  renamed: staffRenamed,
+  says: staffSays,
+};
+
 export type StaffToLoad =
   | { ok: false; why: string }
   | {
@@ -233,31 +265,36 @@ export type StaffToLoad =
       records: StaffRecord[];
       /** Who on the list the school already has: the list's record → the person in Rahat. */
       there: Map<string, string>;
+      /** Who on it the school has taken out since a list of the plan brought them in: the list's record → who they were in Rahat. */
+      removed: Map<string, string>;
       notes: string[];
     };
 
 /**
  * The people of a staff list the school does not have yet. `loaded` is whom
- * this same reading loaded before, `kindName` a kind of account's name in the
- * school.
+ * this same reading loaded before, `takenOut` whom the plan's other staff
+ * lists loaded and the school has taken out since, `kindName` a kind of
+ * account's name in the school.
  */
-export function staffToLoad(records: readonly StaffRecord[], inRahat: readonly StaffMember[], loaded: ReadonlyMap<string, string>, today: string, kindName: (key: string) => string): StaffToLoad {
+export function staffToLoad(
+  records: readonly StaffRecord[],
+  inRahat: readonly StaffMember[],
+  loaded: ReadonlyMap<string, string>,
+  takenOut: readonly StaffMember[],
+  today: string,
+  kindName: (key: string) => string,
+): StaffToLoad {
   const list = records.map(staffMember);
   const byId = new Map(inRahat.map((h) => [h.id, h]));
   const { before, gone } = loadedBefore(list.map((l) => l.id), loaded, byId);
-  const { matched, unsure } = matchUp(list, inRahat, before, {
-    key: (one) => emailKey(one.email),
-    keyIsOnes: false,
-    agrees: (l, h) => samePhone(l, h) === true,
-    renamed: staffRenamed,
-    says: staffSays,
-  });
-  if (unsure.length > 0) return { ok: false, why: LIST_WORDS.unsureStaff(unsure) };
+  const { matched, unsure } = matchUp(list, inRahat, before, staffRules);
+  if (unsure.length > 0) return { ok: false, why: LIST_WORDS.unsureStaff(unsure.map((l) => l.name)) };
   const there = new Map([...before, ...[...matched].map(([id, held]) => [id, held.id] as const)]);
-  const removed = list.filter((l) => gone.has(l.id) && !there.has(l.id));
+  const { removed, maybe } = takenOutSince(list, there, gone, loaded, takenOut, staffRules);
+  const namesOf = (who: { has: (id: string) => boolean }) => list.filter((l) => who.has(l.id)).map((l) => l.name);
   const differs: string[] = [];
   for (const l of list) {
-    if (removed.includes(l)) continue;
+    if (removed.has(l.id) || maybe.has(l.id)) continue;
     const held = byId.get(there.get(l.id) ?? "");
     // The loader writes a last day only once it has come, and nobody already there is changed: the admin gives the day, as for anyone who leaves.
     if (l.leftOn !== null && (held ? held.leftOn === null : l.leftOn > today)) differs.push(LIST_WORDS.lastDay(held?.name ?? l.name, dayInWords(l.leftOn) ?? l.leftOn));
@@ -269,11 +306,13 @@ export function staffToLoad(records: readonly StaffRecord[], inRahat: readonly S
   }
   return {
     ok: true,
-    records: records.filter((r) => !there.has(r.id) && !gone.has(r.id)),
+    records: records.filter((r) => !there.has(r.id) && !removed.has(r.id) && !maybe.has(r.id)),
     there,
+    removed,
     notes: [
       ...(there.size > 0 ? [LIST_WORDS.already("staff list", there.size, "staff")] : []),
-      ...(removed.length > 0 ? [LIST_WORDS.removed("staff list", removed.map((l) => l.name))] : []),
+      ...(removed.size > 0 ? [LIST_WORDS.removed("staff list", namesOf(removed))] : []),
+      ...(maybe.size > 0 ? [LIST_WORDS.maybeRemoved("staff list", namesOf(maybe))] : []),
       ...cutNotes(differs),
     ],
   };
@@ -341,7 +380,8 @@ export function classesHeld(list: readonly ClassRecord[], held: readonly ClassHe
   const unsure = new Map<string, string[]>();
   for (const c of list) {
     if (ids.has(c.id)) continue;
-    const near = free((h) => (c.level !== null && h.level === c.level) || nameKey(h.shortName) === nameKey(c.short_name));
+    // Two of the school's that read as this one settle nothing either.
+    const near = free((h) => (c.level !== null && h.level === c.level) || nameKey(h.shortName) === nameKey(c.short_name) || ways.some((way) => way(c)(h)));
     if (near.length > 0) unsure.set(c.id, near.map((h) => h.name));
   }
   return { ids, unsure };
@@ -381,6 +421,9 @@ export type ParentHeld = {
   changedByFamily: boolean;
 };
 
+/** A child as a list writes them, their Section aside. */
+export const listedChild = (c: ChildRecord, numbers: ReadonlyMap<string, string>): Child => ({ id: c.id, name: c.full_name, number: numbers.get(c.id) ?? null, bornOn: c.date_of_birth ?? null, section: null });
+
 /** One admission number under two names: the same child only where the names or the dates of birth agree. A number is one child's, so anything else is asked. */
 function childRenamed(listed: Child, held: Child, alone: boolean): Says {
   const births = listed.bornOn !== null && held.bornOn !== null ? listed.bornOn === held.bornOn : null;
@@ -396,6 +439,14 @@ function childSays(listed: Child, held: Child): Says {
   return sameSection ? "same" : "unsure";
 }
 
+const childRules: Rules<Child> = {
+  key: (c) => c.number,
+  keyIsOnes: true,
+  agrees: (c, h) => c.bornOn !== null && c.bornOn === h.bornOn,
+  renamed: childRenamed,
+  says: childSays,
+};
+
 /** What the school holds that a student list is set against. `children` and `sections` are of the list's own session. */
 export type SchoolHeld = { session: string | null; classes: ClassHeld[]; sections: SectionHeld[]; children: ChildHeld[]; parents: ParentHeld[] };
 
@@ -409,6 +460,8 @@ export type StudentsToLoad =
       known: Record<string, Map<string, string>>;
       /** Each child on the list who is in Rahat already → their row there. */
       there: Map<string, string>;
+      /** Each child on the list whom the school has taken out since a list of the plan brought them in → the row they were. */
+      removed: Map<string, string>;
       notes: string[];
     };
 
@@ -424,9 +477,17 @@ type PlaceToLoad = PlaceRecord & { to?: string; ended_as?: "withdrawn" };
  * has none this session, and the Classes and Sections those are in. A child
  * who joins after today waits for a later day, whole. `numbers` is each
  * listed child's admission number as Rahat compares it, `loaded` what this
- * same reading loaded before.
+ * same reading loaded before, `takenOut` the children the plan's other
+ * student lists loaded and the school has taken out since.
  */
-export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: ReadonlyMap<string, string>, loaded: LoadedBefore, today: string): StudentsToLoad {
+export function studentsToLoad(
+  list: StudentRecords,
+  held: SchoolHeld,
+  numbers: ReadonlyMap<string, string>,
+  loaded: LoadedBefore,
+  takenOut: readonly Child[],
+  today: string,
+): StudentsToLoad {
   const { ids: classIds, unsure: unsureClasses } = classesHeld(list.classes, held.classes, loaded.classes);
   const { before: sectionIds } = loadedBefore(list.sections.map((s) => s.id), loaded.sections, new Map(held.sections.map((s) => [s.id, s])));
   const heldSection = new Map(held.sections.map((s) => [`${s.classId}|${nameKey(s.name ?? "")}`, s.id]));
@@ -436,22 +497,10 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
   }
   const placeOf = new Map(list.places.map((p) => [p.child, p]));
   const classOfSection = new Map(list.sections.map((s) => [s.id, s.class]));
-  const listed: Child[] = list.children.map((c) => ({
-    id: c.id,
-    name: c.full_name,
-    number: numbers.get(c.id) ?? null,
-    bornOn: c.date_of_birth ?? null,
-    section: sectionIds.get(placeOf.get(c.id)?.section ?? "") ?? null,
-  }));
+  const listed = list.children.map((c) => ({ ...listedChild(c, numbers), section: sectionIds.get(placeOf.get(c.id)?.section ?? "") ?? null }));
   const byId = new Map(held.children.map((h) => [h.id, h]));
   const { before, gone } = loadedBefore(listed.map((c) => c.id), loaded.children, byId);
-  const { matched, unsure } = matchUp<Child>(listed, held.children, before, {
-    key: (c) => c.number,
-    keyIsOnes: true,
-    agrees: (c, h) => c.bornOn !== null && c.bornOn === h.bornOn,
-    renamed: childRenamed,
-    says: childSays,
-  });
+  const { matched, unsure } = matchUp<Child>(listed, held.children, before, childRules);
   const askClasses = (which: readonly ClassRecord[]): StudentsToLoad => ({
     ok: false,
     why: LIST_WORDS.unsureClasses(which.map((c) => ({ onList: c.name, inRahat: unsureClasses.get(c.id)! }))),
@@ -459,9 +508,11 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
   if (unsure.length > 0) {
     // A child may only be in doubt because their Class is.
     const theirs = list.classes.filter((c) => unsureClasses.has(c.id) && list.sections.some((s) => s.class === c.id));
-    return theirs.length > 0 ? askClasses(theirs) : { ok: false, why: LIST_WORDS.unsureChildren(unsure) };
+    return theirs.length > 0 ? askClasses(theirs) : { ok: false, why: LIST_WORDS.unsureChildren(unsure.map((c) => c.name)) };
   }
   const there = new Map([...before, ...[...matched].map(([id, h]) => [id, h.id] as const)]);
+  const { removed, maybe } = takenOutSince<Child>(listed, there, gone, loaded.children, takenOut, childRules);
+  const namesOf = (who: { has: (id: string) => boolean }) => listed.filter((c) => who.has(c.id)).map((c) => c.name);
 
   // How a Section reads: the school's own words for it where it has the Class, else the list's.
   const classLabel = new Map(list.classes.map((c) => [c.id, held.classes.find((h) => h.id === classIds.get(c.id)) ?? { name: c.name, shortName: c.short_name }]));
@@ -471,7 +522,6 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
   const differs: string[] = [];
   const waiting: string[] = [];
   const placeWaits: string[] = [];
-  const removed: string[] = [];
   const noParent: string[] = [];
   const children: ChildRecord[] = [];
   const places: PlaceToLoad[] = [];
@@ -483,10 +533,7 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
     const me = listed[i]!;
     const place = placeOf.get(c.id)!;
     const child = byId.get(there.get(c.id) ?? "");
-    if (!child && gone.has(c.id)) {
-      removed.push(c.full_name);
-      continue;
-    }
+    if (removed.has(c.id) || maybe.has(c.id)) continue;
     const lastDay = child?.admission?.leftOn ?? null;
     if (child) {
       if (nameKey(child.name) !== nameKey(c.full_name)) differs.push(LIST_WORDS.otherName(c.full_name, child.name, before.has(c.id) ? null : "admission number"));
@@ -535,9 +582,11 @@ export function studentsToLoad(list: StudentRecords, held: SchoolHeld, numbers: 
     records: children.length === 0 ? {} : { sessions: [list.session], classes: usedClassRecords, sections, children, places, guardians, guardian_links: links },
     known,
     there,
+    removed,
     notes: [
       ...(there.size > 0 ? [LIST_WORDS.already("student list", there.size, "children")] : []),
-      ...(removed.length > 0 ? [LIST_WORDS.removed("student list", removed)] : []),
+      ...(removed.size > 0 ? [LIST_WORDS.removed("student list", namesOf(removed))] : []),
+      ...(maybe.size > 0 ? [LIST_WORDS.maybeRemoved("student list", namesOf(maybe))] : []),
       ...cutNotes(differs),
       ...(noParent.length > 0 ? [LIST_WORDS.noParent(noParent)] : []),
       ...(again.length > 0 ? [LIST_WORDS.parentAgain(again)] : []),

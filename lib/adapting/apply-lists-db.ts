@@ -30,8 +30,10 @@ import type { ListTallies, ReadingInPlan } from "./apply";
 import {
   LIST_WORDS,
   addedLine,
+  listedChild,
   orderWithAdded,
   sessionHeld,
+  staffMember,
   staffToLoad,
   studentsToLoad,
   type Added,
@@ -119,6 +121,34 @@ async function openLists(db: Sql, readings: readonly ReadingInPlan[], fetchFile:
 async function loadedBy(db: Sql, schoolId: string, source: string, kind: string): Promise<Map<string, string>> {
   const got = await db.query("select source_id, rahat_id from public.import_records where school_id = $1 and source = $2 and kind = $3", [schoolId, source, kind]);
   return new Map(got.rows.map((r) => [r.source_id as string, r.rahat_id as string]));
+}
+
+/**
+ * Whom the plan's lists of one kind other than this one loaded and the
+ * school has taken out since, as those lists write them, each under the row
+ * they were in Rahat.
+ */
+async function takenOutBy<L extends OpenList, T extends { id: string }>(db: Sql, schoolId: string, lists: readonly L[], here: L, kind: "staff" | "children", inRahat: readonly { id: string }[], people: (list: L) => readonly T[]): Promise<T[]> {
+  const still = new Set(inRahat.map((h) => h.id));
+  const out: T[] = [];
+  for (const list of lists) {
+    if (list === here) continue;
+    const loaded = await loadedBy(db, schoolId, list.source, kind);
+    for (const p of people(list)) {
+      const row = loaded.get(p.id);
+      if (row !== undefined && !still.has(row)) out.push({ ...p, id: row });
+    }
+  }
+  return out;
+}
+
+/** Each listed child's admission number as Rahat compares it. */
+async function numbersOf(db: Sql, children: StudentRecords["children"]): Promise<Map<string, string>> {
+  const got = await db.query("select x.id, public.normalize_admission_no(x.number) as number from unnest($1::text[], $2::text[]) as x(id, number)", [
+    children.map((c) => c.id),
+    children.map((c) => c.admission_no ?? null),
+  ]);
+  return new Map(got.rows.flatMap((r) => (r.number === null ? [] : [[r.id as string, r.number as string] as const])));
 }
 
 const recordWords: Readonly<Record<string, string>> = { sessions: "session", classes: "Class", sections: "Section", staff: "", children: "", places: "", guardians: "parent", guardian_links: "" };
@@ -249,6 +279,11 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
   const chosen = (await currentSession()) ?? null;
   const students: { session: string | null; name: string; children: Set<string>; sections: Set<string> }[] = [];
 
+  const staffLists = opened.lists.filter((l) => l.kind === "staff_list");
+  const studentLists = opened.lists.filter((l) => l.kind === "student_list");
+  const numbersIn = new Map<OpenList, Map<string, string>>();
+  for (const l of studentLists) numbersIn.set(l, await numbersOf(db, l.records.children));
+
   for (const list of opened.lists) {
     const { source } = list;
     if (list.kind === "staff_list") {
@@ -262,18 +297,19 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
           [school.id],
         )
       ).rows as unknown as StaffMember[];
-      const who = staffToLoad(list.proposal.records, held, await loadedBy(db, school.id, source, "staff"), today, (key) => kinds.get(key) ?? key);
+      const takenOut = await takenOutBy(db, school.id, staffLists, list, "staff", held, (l) => l.proposal.records.map(staffMember));
+      const who = staffToLoad(list.proposal.records, held, await loadedBy(db, school.id, source, "staff"), takenOut, today, (key) => kinds.get(key) ?? key);
       if (!who.ok) return who;
       if (who.records.length > 0) {
         const loaded = await loadRecords(db, school, source, "staff list", { staff: who.records }, {}, today, true);
         if (!loaded.ok) return loaded;
         note(source, "staff list", loaded.added, null);
       }
-      const now = new Map([...(await loadedBy(db, school.id, source, "staff")), ...who.there]);
+      const now = new Map([...(await loadedBy(db, school.id, source, "staff")), ...who.removed, ...who.there]);
       staff ??= new Set();
-      // The count leaves the school's admin aside, on the list as in Rahat.
+      // The count leaves the school's admin aside, on the list as in Rahat. Someone who may have been taken out is on the list and not in Rahat.
       const admins = new Set(held.filter((h) => h.admin).map((h) => h.id));
-      for (const r of list.proposal.records) if ((r.left_on === undefined || r.left_on >= today) && !admins.has(now.get(r.id)!)) staff.add(now.get(r.id)!);
+      for (const r of list.proposal.records) if ((r.left_on === undefined || r.left_on >= today) && !admins.has(now.get(r.id) ?? "")) staff.add(now.get(r.id) ?? `${source}|${r.id}`);
       notes.push(...who.notes, ...fitNotes("staff list", list.proposal));
       continue;
     }
@@ -282,14 +318,7 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
     const sessions = (await db.query(`select id, name, starts_on::text as "startsOn", ends_on::text as "endsOn" from public.academic_sessions where school_id = $1`, [school.id])).rows as unknown as SessionHeld[];
     const session = sessionHeld(records.session, sessions);
     if (!session.ok) return session;
-    const numbers = new Map(
-      (
-        await db.query("select x.id, public.normalize_admission_no(x.number) as number from unnest($1::text[], $2::text[]) as x(id, number)", [
-          records.children.map((c) => c.id),
-          records.children.map((c) => c.admission_no ?? null),
-        ])
-      ).rows.flatMap((r) => (r.number === null ? [] : [[r.id as string, r.number as string] as const])),
-    );
+    const numbers = numbersIn.get(list)!;
     const held = await schoolHeld(db, school.id, session.id, today);
     const before = {
       children: await loadedBy(db, school.id, source, "children"),
@@ -297,7 +326,8 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
       classes: await loadedBy(db, school.id, source, "classes"),
       sections: await loadedBy(db, school.id, source, "sections"),
     };
-    const who = studentsToLoad(records, held, numbers, before, today);
+    const takenOut = await takenOutBy(db, school.id, studentLists, list, "children", held.children, (l) => l.records.children.map((c) => listedChild(c, numbersIn.get(l)!)));
+    const who = studentsToLoad(records, held, numbers, before, takenOut, today);
     if (!who.ok) return who;
     if (Object.keys(who.records).length > 0) {
       const loaded = await loadRecords(db, school, source, "student list", who.records, who.known, today, chosen !== null);
@@ -305,7 +335,7 @@ export async function loadLists(db: Sql, school: School, readings: readonly Read
       if (loaded.added.classes) await placeAdded(db, school.id, held.classes);
       note(source, "student list", loaded.added, records.session.name);
     }
-    const now = new Map([...(await loadedBy(db, school.id, source, "children")), ...who.there]);
+    const now = new Map([...(await loadedBy(db, school.id, source, "children")), ...who.removed, ...who.there]);
     const sectionNow = new Map([...(await loadedBy(db, school.id, source, "sections")), ...who.known.sections!]);
     students.push({
       session: session.id ?? (await loadedBy(db, school.id, source, "sessions")).get(records.session.id) ?? null,

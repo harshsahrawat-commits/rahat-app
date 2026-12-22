@@ -733,6 +733,17 @@ async function loadChildren(L) {
           where s.id = $4 and a.id = $3 returning id`,
         [S, L.need("children", r.child, "child"), L.need("admissions", r.child, "child"), section, r.from, r.roll_no ?? null, r.to ?? null, r.ended_as ?? null],
       );
+      // Rahat gives a Section's subjects only to a place that is open (sync_student_subjects), so one that goes in with
+      // its end gets them here, up to that end: what a child already in the Section has once their last day is recorded.
+      await L.db.query(
+        `insert into public.subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from, valid_to)
+         select e.school_id, e.student_id, e.session_id, g.subject_id, g.id, 'section_default', 'active', e.valid_from, e.valid_to
+           from public.enrollments e
+           join public.teaching_group_sections gs on gs.section_id = e.section_id
+           join public.teaching_groups g on g.id = gs.teaching_group_id
+          where e.id = $1 and e.valid_to is not null and g.kind = 'whole_section' and g.closed_on is null`,
+        [id],
+      );
       // The exemptions that begin in it and those that end in it, in the
       // order of their days, each under a savepoint of its own: one a rule
       // refuses is tried again, and named, with the other subject choices.

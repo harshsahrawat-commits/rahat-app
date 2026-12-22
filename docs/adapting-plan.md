@@ -1144,9 +1144,10 @@ the loader's connection that refuses any database not on this machine.
     kind of account, another phone or date of birth, a last day Rahat does
     not have, a child who has left or whose last day is recorded, a child
     with no parent in Rahat while the list gives one). A child in Rahat with
-    no place this session gets the place, up to their last day where one is
-    recorded. Someone the plan loaded before and the school has taken out
-    since is named and not added again.
+    no place this session gets the place and the Section's subjects, up to
+    their last day where one is recorded. Someone a list of the plan loaded
+    before and the school has taken out since is named and not added again,
+    by that list or by another that names them.
   - *A parent the school already has* gets a new child only by the reader's
     own rule: the same name and a phone or email nobody of another name
     carries, on any row of the list or in Rahat, the other of the two never

@@ -343,7 +343,8 @@ F-246).
   so) and `known` (the records of the list the school already
   has, by the rows they are in Rahat, which other records may name and which are never written; it
   wins over what an earlier run loaded). A place given to a child whose last day Rahat already has
-  recorded goes in with its end, since a place stays open only while the admission does.
+  recorded goes in with its end, since a place stays open only while the admission does, and with the
+  Section's subjects up to that end.
 - **`npm run school:signin -- <people file>`** gives the few people a test needs a sign-in, by the
   six-digit code the stack's Mailpit receives. The file names the school, the package's source
   and, for each person, an address, the package id of the member of staff, of the parent, or of
