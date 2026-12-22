@@ -23,6 +23,10 @@
  *    records the pages and Rahat reads them (lib/calendar/planner-reader.ts)
  *    into days the admin reviews; the days the admin keeps are saved in one
  *    call of save_calendar_days, naming the upload they were read from.
+ *    Once its days are saved, or 30 days after it arrived if they never
+ *    are, Rahat's clock erases the planner's pages and keeps their record
+ *    (lib/calendar/planner-clock.ts; audit F-096), so a page being erased is
+ *    never read again.
  *
  * Every action re-checks who is asking (gateAdmin: signed in, and the admin of
  * the school in the address), then calls the database's function as the
@@ -317,7 +321,7 @@ export async function readPlanner(slug: string, input: { sessionId: string; file
       actor.supabase.from("class_levels").select("id, name").eq("school_id", actor.schoolId).order("sort_order"),
       actor.supabase
         .from("calendar_files")
-        .select("n, storage_path, content_type")
+        .select("n, storage_path, content_type, erasing_since")
         .eq("school_id", actor.schoolId)
         .eq("session_id", input.sessionId)
         .eq("file_id", input.fileId)
@@ -326,7 +330,11 @@ export async function readPlanner(slug: string, input: { sessionId: string; file
     ]);
     if (sessionRes.error || classesRes.error || filesRes.error) throw sessionRes.error ?? classesRes.error ?? filesRes.error;
     if (!sessionRes.data) return { ok: false, error: words.errors.sessionGone };
-    if (!filesRes.data?.length) return { ok: false, error: words.errors.fileGone };
+    // A planner read in has its pages erased by the clock (audit F-096): once claimed, nobody reads them again.
+    if (!filesRes.data?.length || filesRes.data.some((f) => Boolean(f.erasing_since))) {
+      readings.forget(actor.staffId);
+      return { ok: false, error: words.errors.fileGone };
+    }
     session = sessionRes.data;
     classes = classesRes.data ?? [];
     context = {

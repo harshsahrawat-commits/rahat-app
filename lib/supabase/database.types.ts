@@ -1541,11 +1541,15 @@ export type Database = {
       calendar_files: {
         Row: {
           content_type: string
+          erase_tries: number
+          erased_at: string | null
+          erasing_since: string | null
           file_id: string
           id: string
           n: number
           school_id: string
           session_id: string
+          sha256: string | null
           size_bytes: number
           storage_path: string
           uploaded_at: string
@@ -1553,11 +1557,15 @@ export type Database = {
         }
         Insert: {
           content_type: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
           file_id: string
           id?: string
           n: number
           school_id: string
           session_id: string
+          sha256?: string | null
           size_bytes: number
           storage_path: string
           uploaded_at?: string
@@ -1565,11 +1573,15 @@ export type Database = {
         }
         Update: {
           content_type?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
           file_id?: string
           id?: string
           n?: number
           school_id?: string
           session_id?: string
+          sha256?: string | null
           size_bytes?: number
           storage_path?: string
           uploaded_at?: string
@@ -13598,8 +13610,21 @@ export type Database = {
         Args: { p_class_level_id: string; p_scheme_id: string }
         Returns: string
       }
+      calendar_claim_read_planners: {
+        Args: { p_limit?: number }
+        Returns: {
+          page_id: string
+          storage_path: string
+        }[]
+      }
       // Called only inside the calendar's functions (no grant to anyone).
       calendar_closes_lesson: { Args: { p_day: string; p_lesson: string }; Returns: boolean }
+      calendar_planner_pages_erased: { Args: { p_pages: Json }; Returns: number }
+      calendar_planner_pages_read: { Args: { p_pages: Json }; Returns: number }
+      calendar_unrecorded_planner_pages: {
+        Args: { p_limit?: number }
+        Returns: string[]
+      }
       calendar_session_for_admin: {
         Args: { p_session: string }
         Returns: { ends_on: string; school_id: string; starts_on: string }[]
