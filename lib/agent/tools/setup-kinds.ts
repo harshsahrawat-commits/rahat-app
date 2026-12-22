@@ -52,6 +52,7 @@ import {
   SETUP_KIND_TITLES,
   ticksFor,
 } from "../changes/setup-kinds";
+import { andWords } from "../changes/setup-teaching";
 import { findSection, type StaffToolContext } from "./context";
 import { classNamed } from "./office";
 import { card, not, notTheAdmin, REAL_SETUP_READS, sessionNamed, squash, type SetupClass, type SetupReads } from "./setup";
@@ -397,13 +398,25 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         if (!classes.includes(c)) classes.push(c);
       }
       const scope = a.where ?? (section ? "section" : classes.length > 0 ? "classes" : "school");
+      // A named Class or Section the card would not carry is asked about, never dropped (#1557).
+      if ((section && scope !== "section") || (classes.length > 0 && scope !== "classes")) {
+        const left = andWords([...(scope === "classes" ? [] : classes.map((c) => c.name)), ...(section && scope !== "section" ? [section.label] : [])]);
+        return not(`With where "${scope}", ${left} would be left out: ask the admin where it applies.`, "Where?");
+      }
       if (scope === "section" && !section) return { output: { notFound: "Ask the admin which Section.", sections: at.sections.map((s) => s.label) }, line: "Which Section?" };
       if (scope === "classes" && classes.length === 0) return { output: { notFound: "Ask the admin which Classes.", classes: at.classes.map((x) => x.name) }, line: "Which Classes?" };
-      const placeFits = (x: PersonAbility) => (a.where === null && !section && classes.length === 0) || (x.scope === scope && (scope !== "section" || x.sectionId === section?.id));
+      const sameClasses = (x: PersonAbility) => inOrderIds(x.classIds ?? []) === inOrderIds(classes.map((c) => c.id));
+      const placeFits = (x: PersonAbility) =>
+        (a.where === null && !section && classes.length === 0) || (x.scope === scope && (scope !== "section" || x.sectionId === section?.id) && (scope !== "classes" || sameClasses(x)));
 
       if (a.do === "end") {
-        const theirs = all.filter((x) => x.staffId === p.id && x.code === code && x.to === null && placeFits(x));
-        if (theirs.length === 0) return not(`${p.name} has no ability to ${sentenceOf(code).toLowerCase()} running now, with no last day set.`, "None running");
+        const running = all.filter((x) => x.staffId === p.id && x.code === code && x.to === null);
+        const theirs = running.filter(placeFits);
+        if (theirs.length === 0) {
+          return running.length > 0
+            ? not(`${p.name} has it only as ${andWords(running.map(at.words))}, not just for what was named, and an end ends all of it: ask the admin.`, "Held differently")
+            : not(`${p.name} has no ability to ${sentenceOf(code).toLowerCase()} running now, with no last day set.`, "None running");
+        }
         if (theirs.length > 1) return { output: { several: `${p.name} has that ability more than once: ask the admin which.`, abilities: theirs.map(at.words) }, line: "Which one?" };
         const x = theirs[0]!;
         if (day < x.from) return not(`It has held since ${formatDate(x.from)}: its last day can't be before that.`, "Before it started");
@@ -431,7 +444,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
           (x.to === null || x.to >= day) &&
           x.scope === scope &&
           (scope !== "section" || x.sectionId === section?.id) &&
-          (scope !== "classes" || inOrderIds(x.classIds ?? []) === inOrderIds(classes.map((c) => c.id))),
+          (scope !== "classes" || sameClasses(x)),
       );
       if (same) return not(`${p.name} has that already: ${at.words(same)}.`, "Already so");
       const c = AbilityGive.safeParse({

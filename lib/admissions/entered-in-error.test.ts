@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanErrorNote, ERROR_DAYS, ERROR_NOTE_MAX, readAdmissionEntry, stillFresh } from "./entered-in-error";
+import { cleanErrorNote, ERROR_DAYS, ERROR_NOTE_MAX, placesHaveHistory, readAdmissionEntry, stillFresh } from "./entered-in-error";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 
 /**
@@ -52,7 +52,7 @@ describe("what the child's record reads", () => {
     staff: null,
     ...over,
   });
-  const db = (a: unknown, place: unknown = null) =>
+  const db = (a: unknown, place: unknown[] = []) =>
     createMockSupabase({
       user: { id: "u" },
       responses: { "student_admissions.select": { data: a, error: null }, "enrollments.select": { data: place, error: null } },
@@ -60,7 +60,7 @@ describe("what the child's record reads", () => {
 
   it("an open admission: the day it was entered in India, and the child's first day", async () => {
     // 20:00 UTC on the 9th is the 10th in India; the place begins later than the admission.
-    expect(await readAdmissionEntry(db(admission(), { valid_from: "2026-11-12" }) as never, R)).toEqual({
+    expect(await readAdmissionEntry(db(admission(), [{ valid_from: "2026-11-12", valid_to: null }]) as never, R)).toEqual({
       open: { enteredOn: "2026-11-10", firstDay: "2026-11-12" },
       error: null,
     });
@@ -80,6 +80,24 @@ describe("what the child's record reads", () => {
       open: null,
       error: { on: "2026-11-10", by: "Mr Gupta", note: "Meant her twin, Kavya", admissionNo: "ADM-777" },
     });
+  });
+
+  it("a child moved to another Section, even from a day still to come, or placed twice: nothing to offer, as the database refuses it", async () => {
+    // Rohan was admitted on 10 November; on the 12th a move to 6-A from 4 January is recorded.
+    const moved = [
+      { valid_from: "2026-11-10", valid_to: "2027-01-03" },
+      { valid_from: "2027-01-04", valid_to: null },
+    ];
+    expect(await readAdmissionEntry(db(admission(), moved) as never, R)).toEqual({ open: null, error: null });
+    // Placed for next session too: two open places.
+    const twice = [
+      { valid_from: "2026-11-10", valid_to: null },
+      { valid_from: "2027-04-01", valid_to: null },
+    ];
+    expect(await readAdmissionEntry(db(admission(), twice) as never, R)).toEqual({ open: null, error: null });
+    expect(placesHaveHistory([{ valid_from: "2026-11-10", valid_to: "2026-11-30" }])).toBe(true);
+    expect(placesHaveHistory([{ valid_from: "2026-11-10", valid_to: null }])).toBe(false);
+    expect(placesHaveHistory([])).toBe(false);
   });
 
   it("a child who left, or an admission the person may not read: nothing to offer", async () => {

@@ -58,6 +58,8 @@ import { CBSE_BANDS } from "../lib/documents/card-marks";
 import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
+import { moveDays } from "../lib/school/section-move";
+import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
@@ -11339,6 +11341,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const error = "select public.enter_admission_in_error($1, null) as r";
           expect(await hintFrom(error, [moved.student_id])).toBe("admission_error_has_history");
           expect(await hintFrom(error, [twice.student_id])).toBe("admission_error_has_history");
+          // The child's record offers "Admitted by mistake?" by the same history rule
+          // (placesHaveHistory, reading two places as the record does): never for these two.
+          const places = async (student: string) =>
+            (
+              await client.query<{ valid_from: string; valid_to: string | null }>(
+                "select valid_from::text, valid_to::text from enrollments where student_id = $1 order by valid_from limit 2",
+                [student],
+              )
+            ).rows;
+          expect(placesHaveHistory(await places(moved.student_id))).toBe(true);
+          expect(placesHaveHistory(await places(twice.student_id))).toBe(true);
+          expect(placesHaveHistory(await places(later.student_id))).toBe(false);
+          expect(placesHaveHistory(await places(unplaced.student_id))).toBe(false);
           expect(one(await client.query<{ r: Record<string, unknown> }>(error, [later.student_id])).r).toEqual({
             admission_id: later.admission_id,
             section_id: s.secPriA,
@@ -16065,6 +16080,59 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(
           await hintFrom("update staff set designation_id = $1 where user_id = $2 and school_id = $3", [tgt, TPRI, S1]),
         ).toBe("no error");
+      });
+    });
+
+    it("moving a child on their record: the Sections and first days it offers are the ones the database lets the Section allotment teacher use", async () => {
+      await inTx(async (as) => {
+        const sevenB = await insSection(S1, s.sess1, s.lvl7, "B");
+        // Rohan joins 7-A on 1 September, with no attendance or marks yet that a move could leave behind.
+        const placeFrom = "2026-09-01";
+        const rohan = await insId("insert into students (school_id, full_name) values ($1, 'Rohan Move Test') returning id", [S1]);
+        const admission = await insId(
+          "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4) returning id",
+          [S1, rohan, placeFrom, s.lvl7],
+        );
+        const place = await insId(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+           values ($1, $2, $3, $4, $5, $6) returning id`,
+          [S1, rohan, admission, s.secSec, s.sess1, placeFrom],
+        );
+        const endsOn = one(await client.query<{ d: string }>("select ends_on::text as d from academic_sessions where id = $1", [s.sess1])).d;
+        // Each try is put back, so the next one starts from the same place.
+        const tryMove = async (section: string, day: string) => {
+          await client.query("savepoint try_move");
+          const err = await attempt("select public.move_student($1, $2, $3::date)", [place, section, day]);
+          await client.query("rollback to savepoint try_move");
+          return err === null ? "moved" : (err.hint ?? err.message);
+        };
+        const reach = async () =>
+          one(await client.query<{ ids: string[] }>("select public.sections_in_scope_list('pupils.place') as ids")).ids;
+
+        // The office, who admits children, is offered no Section, and the database moves nobody for it.
+        await as(OFF);
+        expect(await reach()).toEqual([]);
+        expect(await tryMove(sevenB, addDays(placeFrom, 1))).toMatch(/row-level security/i);
+
+        // The Section allotment teacher for Class VII is offered 7-B beside the child's 7-A, and never Class III's.
+        await as(ALLOT);
+        expect((await reach()).slice().sort()).toEqual([s.secSec, sevenB].sort());
+        expect(await tryMove(s.secPriB, addDays(placeFrom, 1))).toMatch(/row-level security/i);
+
+        // A move starts today, for now (the coordinator's order of 22 December, after the review of #1541).
+        // On the day the place began no day is offered, and the database refuses that day too.
+        expect(moveDays({ placeFrom, sessionEnds: endsOn, today: placeFrom })).toBeNull();
+        expect(await tryMove(sevenB, placeFrom)).toBe("move_date");
+        // The day after, that day is offered, and the database takes it.
+        const nextDay = moveDays({ placeFrom, sessionEnds: endsOn, today: addDays(placeFrom, 1) })!;
+        expect([nextDay.earliest, nextDay.latest]).toEqual([addDays(placeFrom, 1), addDays(placeFrom, 1)]);
+        expect(await tryMove(sevenB, nextDay.earliest)).toBe("moved");
+        // On the year's last day that day is offered and taken; the day after, none is offered and the database refuses it.
+        const lastDay = moveDays({ placeFrom, sessionEnds: endsOn, today: endsOn })!;
+        expect([lastDay.earliest, lastDay.latest]).toEqual([endsOn, endsOn]);
+        expect(await tryMove(sevenB, lastDay.latest)).toBe("moved");
+        expect(moveDays({ placeFrom, sessionEnds: endsOn, today: addDays(endsOn, 1) })).toBeNull();
+        expect(await tryMove(sevenB, addDays(endsOn, 1))).toBe("place_outside_session");
       });
     });
 
