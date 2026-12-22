@@ -1199,3 +1199,124 @@ describe("a request to see or send, Rahat's offer to show something, a \"yes\" t
     expect(ownName.card?.proposal).toMatchObject({ marks: [{ studentId: VINAY.id }] });
   });
 });
+
+// Part 56's second reading of #1744: an opening keeps its Section only when every word of it belongs to a request to
+// enter that sheet (an entering verb first, then the Section, the sheet's words, numbers, a few small words, a status
+// and children's names), so a message that merely mentions 4-A's attendance or test keeps nothing; a question or a new
+// request said in Hindi in between keeps nothing either; and "isn't" or "wasn't" beside a roll turns it down.
+describe("a message that only mentions 4-A's sheet, a question in Hindi in between and a roll turned down with \"isn't\", on the Rahat bar's cards (part 56's second reading of #1744)", () => {
+  const DIYA_NAIR = kid(41, "Diya Nair", "28");
+  const DIYA_RAO = kid(42, "Diya Rao", "29");
+  const saveMarks = (reads: MarksReads, marks: { child: string; mark: string }[], turn: ToolTurn) =>
+    tool(marksTools(context(), reads), "save_marks").run({ testId: TEST, marks }, undefined, turn);
+
+  it("asks which Sweta when the teacher's first message mentions 4-A's attendance or test without asking to enter it, such as \"Can you take me to 4-A's attendance?\", \"Don't mark 4-A's attendance yet\" or \"Put 4-A's test on the calendar\"", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, ZUBIN], [SEC_4B.id]: [SWETA_RAO, KABIR] });
+    for (const opening of [
+      // Part 56's sentences.
+      "Can you take me to 4-A's attendance?",
+      "Can you take a look at 4-A's attendance?",
+      "Could you call the parents of 4-A's absent children?",
+      "Name the absent children of 4-A",
+      "Find the absent children of 4-A",
+      "Count the absent children of 4-A",
+      "4-A में अनुपस्थित बच्चों के नाम",
+      "Don't mark 4-A's attendance yet",
+      "4-A की हाज़िरी मत लो",
+      "I could not take 4-A's attendance yesterday",
+      "Nobody was absent in 4-A yesterday",
+      "Mrs Rao will take 4-A's attendance today",
+      // The builder's own.
+      "I already marked 4-A's attendance",
+      "Mrs Sharma took 4-A's attendance",
+      "Who marked 4-A's attendance today",
+      "Mark the 4-A attendance meeting in my calendar",
+      "Note that 4-A's attendance was low this week",
+      "4-A की हाज़िरी किसने ली",
+      "Take 4-A's absent children to the office",
+      "Mark 4-A's attendance later",
+      "Start 4-A",
+    ]) {
+      const done = await markAbsent(reads, "Sweta", chat([say(opening), say("Sweta is absent today")]));
+      expect(done.card, opening).toBeUndefined();
+      expect(done.output, opening).toMatchObject({ unclear: [{ asked: "Sweta" }] });
+    }
+    const marks = marksReads([SHWETA, ZUBIN], [SWETA_RAO, KABIR]);
+    for (const opening of [
+      "Put 4-A's test on the calendar",
+      "I will take 4-A's test on Friday",
+      "Enter a new test for 4-A",
+      "Can you start a new test for 4-A?",
+      "Enter 4-A's test day in the calendar",
+      "Move 4-A's test to Monday",
+      "Don't enter 4-A's Maths test marks",
+      "Enter which test marks for 4-A",
+      "Enter and send test marks for 4-A",
+    ]) {
+      const done = await saveMark(marks, "Sweta", chat([say(opening), say("Sweta 18")]));
+      expect(done.card, opening).toBeUndefined();
+      expect(done.output, opening).toMatchObject({ namesNotClear: [{ asked: "Sweta" }] });
+    }
+  });
+
+  it("takes 4-A's roll 4 after an ordinary request to enter 4-A's attendance or marks, such as \"4-A's attendance please\", \"Class 4-A attendance\", \"Do 4-A's attendance\" or \"Add marks for 4-A's Unit Test 2\", in English or Hindi", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [NEHA, SHWETA], [SEC_4B.id]: [SWETA_RAO, KABIR] });
+    for (const opening of [
+      // Part 56's sentences.
+      "4-A's attendance please",
+      "Class 4-A attendance",
+      "4A attendance",
+      "Update 4-A's attendance",
+      "Do 4-A's attendance",
+      // The builder's own.
+      "Mark today's attendance for 4-A",
+      "Let's mark 4-A's attendance",
+      "I want to take 4-A's attendance",
+      "Please mark 4-A's attendance",
+      "Rahat, take attendance for 4-A",
+      "Ok, 4-A attendance now",
+      "Start 4-A's attendance",
+      "4-A की हाज़िरी लगाओ",
+      "4-A की हाज़िरी लो",
+    ]) {
+      const done = await markIn(reads, "4-A", "roll 4", chat([say(opening), say("roll 4 is absent")]));
+      expect(done.card?.proposal, opening).toMatchObject({ section: "4-A", marks: [{ studentId: NEHA.id }] });
+    }
+    const marks = marksReads([NEHA, SHWETA], [SWETA_RAO, KABIR]);
+    for (const opening of [
+      "Add marks for 4-A's Unit Test 2",
+      "Enter marks for 4-A's Unit Test 2",
+      "Fill in Unit Test 2 marks for 4-A",
+      "Fill 4-A's Maths test marks",
+      "4-A के यूनिट टेस्ट 2 के अंक भरो",
+      "Please enter 4-A's test marks",
+    ]) {
+      const done = await saveMarks(marks, [{ child: "roll 4", mark: "18" }], chat([say(opening), say("roll 4 18")]));
+      expect(done.card?.proposal, opening).toMatchObject({ marks: [{ studentId: NEHA.id }] });
+    }
+  });
+
+  it("asks which Sweta when the teacher, entering 4-A's attendance, says a question or a new request in Hindi in between, such as \"आज कौन अनुपस्थित है\" or \"टेस्ट 3 जोड़ो\", and still takes Diya Nair for \"दीया अनुपस्थित\" and \"दीया 18\"", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, DIYA_NAIR], [SEC_4B.id]: [SWETA_RAO, DIYA_RAO] });
+    for (const between of ["आज कौन अनुपस्थित है", "टेस्ट 3 जोड़ो", "5 बजे मीटिंग", "मीटिंग आज 5 बजे", "कल छुट्टी है क्या"]) {
+      const done = await markAbsent(reads, "Sweta", chat([say("Mark 4-A's attendance today"), say(between), say("Sweta is absent")]));
+      expect(done.card, between).toBeUndefined();
+      expect(done.output, between).toMatchObject({ unclear: [{ asked: "Sweta" }] });
+    }
+    const diya = await markIn(reads, "4-A", "Diya", chat([say("Mark 4-A's attendance today"), say("दीया अनुपस्थित")]));
+    expect(diya.card?.proposal).toMatchObject({ section: "4-A", marks: [{ studentId: DIYA_NAIR.id }] });
+    const diyaMark = await saveMarks(marksReads([SHWETA, DIYA_NAIR], [SWETA_RAO, DIYA_RAO]), [{ child: "Diya", mark: "18" }], chat([say("Enter Unit Test 2 marks for 4-A"), say("दीया 18")]));
+    expect(diyaMark.card?.proposal).toMatchObject({ marks: [{ studentId: DIYA_NAIR.id }] });
+  });
+
+  it("puts no child on the card when the teacher answers Rahat's question about Shweta Mehta (roll 1) and Sweta Rao (roll 4) with \"It isn't roll 4\", \"That wasn't roll 4\" or \"Roll 4 isn't the one\", whatever name Rahat passes", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [SHWETA, NEHA], [SEC_4B.id]: [SWETA_RAO, KABIR] });
+    const asked = "Which Sweta: Shweta Mehta (roll 1) of 4-A or Sweta Rao (roll 4) of 4-B?";
+    for (const words of ["It isn't roll 4", "That wasn't roll 4", "Roll 4 isn't the one"]) {
+      for (const passed of ["roll 4", "Sweta", "Sweta Rao"]) {
+        const done = await markIn(reads, "4-B", passed, chat([say("Mark Sweta absent today"), say(words)], asked));
+        expect(done.card, `${words} / ${passed}`).toBeUndefined();
+      }
+    }
+  });
+});
