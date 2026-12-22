@@ -83,8 +83,11 @@ async function readInCharge(supabase: StaffActor["supabase"], schoolId: string, 
   return people.flatMap((p) => p.full_name ?? p.email ?? []);
 }
 
+/** Whoever looks at a group, from a page or from the Rahat bar. */
+export type GroupReader = Pick<StaffActor, "supabase" | "schoolId" | "role">;
+
 /** One of the school's groups, and whether the person looking is the admin or in charge of it today, while it runs. Null when this school has no such group. */
-export async function readGroup({ supabase, schoolId, role }: StaffActor, groupId: string) {
+export async function readGroup({ supabase, schoolId, role }: GroupReader, groupId: string) {
   const [groupRes, mineRes] = await Promise.all([
     supabase.from("student_groups").select("id, kind, name, colour, note, closed_on").eq("school_id", schoolId).eq("id", groupId).maybeSingle(),
     supabase.rpc("student_groups_i_lead"),
@@ -95,7 +98,7 @@ export async function readGroup({ supabase, schoolId, role }: StaffActor, groupI
   return { ...group, kind: group.kind, mayChange: group.closed_on === null && (mine.includes(group.id) || isAdminRole(role)) };
 }
 
-export async function readGroupPage(actor: StaffActor, groupId: string, today: string): Promise<GroupPage | null> {
+export async function readGroupPage(actor: GroupReader, groupId: string, today: string): Promise<GroupPage | null> {
   const { supabase, schoolId } = actor;
   const group = await readGroup(actor, groupId);
   if (!group) return null;
