@@ -237,8 +237,8 @@ them. Both check the words first (`lib/requests/compose.ts`) and read through
 the person's own sign-in (`lib/requests/read.ts`). A member of staff who sends
 inside the school's quiet hours is told when the other person is likely to see
 it, and the request still goes (`lib/requests/quiet.ts`); a parent is told the
-same on R5's screen, with Rahat's own hours (9 pm to 6 am) until a parent can
-read the school's (#707).
+same on R5's screen, by the school's own hours, which a parent of the school
+reads through `family_quiet_hours()` and nothing else of its settings (#707).
 
 **The lists, the clock and the counters.** Every conversation sits in its two
 people's lists (`lib/requests/news.ts`), staff and families alike. A list
@@ -333,8 +333,8 @@ first line becomes the title in the other person's list. Each child's page
 carries "Ask Ritu Sharma" (the child's Class teacher) and "Ask office",
 each opening New message with that person chosen, or "Message school"
 when the school has neither. Just after sending, the conversation says whom it
-went to and, inside the quiet hours, when they are likely to see it (Rahat's
-own hours until #707). Everything goes through `/api/parent/requests`, the
+went to and, inside the school's quiet hours, when they are likely to see it
+(#707). Everything goes through `/api/parent/requests`, the
 endpoints the phone apps will share, and no model runs at the parent's end.
 
 ### Conversations on a record's page
@@ -1231,8 +1231,6 @@ counters run from day one, read on the Rahat team's side only.
 - **Phone notifications**, which come with the Android and iOS apps
   (decision 10; the build plan's decision 7). The parent routes under
   `/api/parent/requests` are the ones those apps will share.
-- **The parent's quiet-hours line** uses Rahat's own hours, 9 pm to 6 am, not
-  the school's, until a parent can read the school's setting (#707).
 - **Production prepares nothing ahead** until the signing key is set up there
   (the Rahat bar's step 18b), and production holds no school yet.
 
@@ -1379,8 +1377,9 @@ build.
    it to the office's "Waiting for you".
 6. The admin's Settings page still describes the analysis page and the remark
    drafter, both gone since step 5a; noted on #284.
-7. A parent's quiet-hours line uses Rahat's own hours, not the school's
-   (#707); open, section 7.
+7. A parent's quiet-hours line used Rahat's own hours, not the school's
+   (#707); fixed: `family_quiet_hours()` gives a parent of the school its
+   hours and nothing else of its settings.
 8. Two small leftovers in Messages: a name finder above a fixed recipient,
    and a question that stayed after "Send again" failed (#721); fixed.
 9. A cover request could go to a colleague who can't open that register

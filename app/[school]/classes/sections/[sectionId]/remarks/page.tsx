@@ -141,7 +141,10 @@ export default async function SectionRemarksPage({
                   <ul className="mt-2 flex flex-col gap-5 pb-3 pl-[30px]">
                     {c.remarks.map((r, i) => (
                       <li key={i} className="max-w-[75ch]">
-                        <p className="text-[15px] text-muted">{r.subject ? BY.by(r.writer, r.subject) : `${BY.by(r.writer, null)} · ${BY.whole}`}</p>
+                        <p className="text-[15px] text-muted">
+                          {r.subject ? BY.by(r.writer, r.subject) : `${BY.by(r.writer, null)} · ${BY.whole}`}
+                          {` · ${BY.writtenOn(r.writtenAt)}`}
+                        </p>
                         <p className="mt-1 whitespace-pre-line text-[18px] leading-[1.55] text-text">{r.body}</p>
                       </li>
                     ))}

@@ -15724,6 +15724,11 @@ export type Database = {
           withdrawn: boolean
         }[]
       }
+      family_quiet_hours: {
+        Args: { p_school_id: string }
+        // Kept by hand as nullable: no value when the school kept Rahat's hours.
+        Returns: Json | null
+      }
       // Kept by hand: null while no review is due or one is in flight.
       feedback_review_fortnight: { Args: Record<PropertyKey, never>; Returns: Json }
       feedback_review_save: {
@@ -17198,6 +17203,7 @@ export type Database = {
           remark_id: string
           shared_at: string
           subject: string | null
+          written_at: string
           written_by: string
         }[]
       }

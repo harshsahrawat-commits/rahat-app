@@ -48,6 +48,7 @@ import {
 } from "@/lib/attendance/register";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { leaveOffer, leaveToSave, namesOnRegister } from "@/lib/children-leave/on-register";
+import { COLLECT_WORDS } from "@/lib/early-collection/collect";
 import { ATTENDANCE_COPY as COPY } from "./copy";
 import SpeakRegister, { type Saved, type Undone } from "./SpeakRegister";
 
@@ -62,6 +63,8 @@ export type RegisterRow = {
   markedAt: string | null;
   /** The school was told the child is on leave this day (who, never why). */
   onLeave: boolean;
+  /** When the office recorded the child collected early this day, at reception (docs/early-collection.md): never who took him. */
+  leftEarlyAt: string | null;
 };
 
 /** A child's mark as the register holds it: the status and who set it when. */
@@ -352,6 +355,7 @@ function Row({
             ) : null}
           </div>
         ) : null}
+        {row.leftEarlyAt ? <p className="mt-0.5 text-[15px] text-muted">{COLLECT_WORDS.leftEarly(row.leftEarlyAt)}</p> : null}
         {error ? (
           <p role="alert" className="mt-1 text-[15px] text-primary-hover">
             {error}

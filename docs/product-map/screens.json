@@ -276,14 +276,14 @@
      "label": "Your chats (at the panel's foot)",
      "to": "/[school]/chats",
      "when": "The panel is open; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:183",
+     "at": "components/app/AskRahat.tsx:184",
      "toNote": "Opens the panel's chat on the Your chats page (?chat=)"
     },
     {
      "label": "Continue (on the Your chats page)",
      "to": "/[school]/chats",
      "when": "The bar was opened on the Your chats page; on the parent side, /parent/chats",
-     "at": "components/app/AskRahat.tsx:378",
+     "at": "components/app/AskRahat.tsx:387",
      "toNote": "Opens the bar's chat on the page instead of the panel"
     }
    ]
@@ -296,14 +296,14 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
      "when": "Every page of the staff side, a question Rahat matches to one page, in the bar, the panel or Your chats (the parent side matches none yet)",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
     },
     {
      "label": "[a button under Rahat's answer] (a page of the parent's own that the answer read from)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent's question whose answer read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, in the bar, the panel or Your chats (no staff read hands one on yet)",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for them, for Done, a reply or, with no deadline, until they clear it (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     }
    ]
@@ -1177,7 +1177,8 @@
     "'One moment\u2026' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button",
     "For whoever arranges substitutions, 'Arrange substitutions' under Waiting for you; for anyone who teaches, 'Can't come', folded: 'Say which days, or which periods today. Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.', From and To, For ('The whole day' or 'Some periods', each period with the lesson the person teaches then: 'Period 2 (English, 3-A)'), Reason and 'Send'; then 'You said you're away' with each absence still to come ('Tomorrow, the whole day') and 'Cancel absence'",
     "For someone who took a part of a leaver's work, for their first 14 days with it, 'Handed over to you' above 'Waiting for you': 'Sunita Gupta's handover for you: Hindi, 6-A and 6-C', 'From Friday, 1 January 2027' and 'Open' (L16b)",
-    "For a member of staff whose last day is saved and who has any part of the work to hand over, up to the end of that day, 'Handover notes' under 'Before your last day': 'A few lines for each part of your work, for whoever takes it. 1 of 6 parts have a note.', then a box for each part, named as on her handover page ('Class teacher of 6-B', 'Hindi, 6-A'), with 'Save' (L16b, plan check 1)"
+    "For a member of staff whose last day is saved and who has any part of the work to hand over, up to the end of that day, 'Handover notes' under 'Before your last day': 'A few lines for each part of your work, for whoever takes it. 1 of 6 parts have a note.', then a box for each part, named as on her handover page ('Class teacher of 6-B', 'Hindi, 6-A'), with 'Save' (L16b, plan check 1)",
+    "In 'For your information', for a Class teacher, each child of their Section collected early at reception in the last 30 days: 'Aarav left early on 22 Dec 2026 at 11:42 am, collected by Ramesh Kumar (grandfather)', 'The office checked an ID at reception.' and 'Open record'; a wrong entry replaces it with 'Aarav's early collection on 22 Dec 2026 at 11:42 am was a wrong entry' (early_collections_to_tell_me(); docs/early-collection.md)"
    ],
    "actions": [
     {
@@ -6500,7 +6501,7 @@
     "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
     "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'",
-    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only, Family list and Office list, each with a line on what it means, a note that the office checks an ID and records each collection and that changing who keeps the list takes everyone off it, and 'Save'"
+    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only, Family list and Office list, each with a line on what it means, a note that the office checks an ID and records each collection, the Class teacher is told and the Section's attendance register shows when the child left, and that changing who keeps the list takes everyone off it, and 'Save'"
    ],
    "actions": [
     {
@@ -11546,44 +11547,45 @@
     "Note messages: 'Note saved.', 'Note removed.', 'Mark the child first, then add a note.' and 'Keep the note under 500 characters.'",
     "Below the register, only when there is one: 'Conversations about this day', 'Your conversations about 4-A's register on Monday, 9 November 2026, or about one of its children that day.', and each conversation as on Messages",
     "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
-    "A 'Download a month' block, for the Section's Class teacher, the principal, the admin and the office (never Mr Dev, a teacher who does not keep 3-A, and never someone covering the register for a day): a 'Month' choice of the school year's months that have begun, newest first, then the buttons 'PDF' and 'Excel'. Each gives that month's attendance register of the Section, one row for each child and one column for each school day with that day's mark (P present, A absent, L leave, ML medical leave, \u2013 not marked), and each child's totals (audit F-169; Harsh, 5 December 2026)"
+    "A 'Download a month' block, for the Section's Class teacher, the principal, the admin and the office (never Mr Dev, a teacher who does not keep 3-A, and never someone covering the register for a day): a 'Month' choice of the school year's months that have begun, newest first, then the buttons 'PDF' and 'Excel'. Each gives that month's attendance register of the Section, one row for each child and one column for each school day with that day's mark (P present, A absent, L leave, ML medical leave, \u2013 not marked), and each child's totals (audit F-169; Harsh, 5 December 2026)",
+    "For a child collected early at reception on the day (section_children_collected_early(); docs/early-collection.md): 'Left early at 11:42 am' under the name, never who took the child"
    ],
    "actions": [
     {
      "label": "Present / Absent / Approved leave / Medical leave",
      "does": "Saves that child's mark for the chosen day as soon as it is tapped. The mark shows at once and is undone if the save is refused",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:309"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:312"
     },
     {
      "label": "Save Approved leave for Aarav and Riya",
      "does": "Saves Approved leave for each child the school was told is on leave that day and who is not marked yet, as a tap on each row's Approved leave would",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:265"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:268"
     },
     {
      "label": "Change today's mark to Approved leave / Change the mark to Approved leave",
      "does": "On the row of a child marked absent on a day of their leave: changes that mark to Approved leave, as a tap on the row's Approved leave does",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:347"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:350"
     },
     {
      "label": "Add note / Change note",
      "does": "Opens a note box beside the child. It appears only once the child is marked or already has a note",
      "calls": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:437"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:441"
     },
     {
      "label": "Save note",
      "does": "Saves, changes or removes (when left empty) the note beside the child's mark",
      "calls": "app/actions/attendance.saveAttendanceNote",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:483"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:487"
     },
     {
      "label": "Cancel",
      "does": "Closes the note box without saving",
      "calls": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:486"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:490"
     },
     {
      "label": "Name",
@@ -11601,7 +11603,7 @@
      "label": "Speak / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; each child named is saved at once, as a tap is, and 'undo' puts the child's earlier mark back or takes a first mark back. A name that fits two children or none, a status with no name, and names whose status depends on the order they were read in save nothing until the teacher chooses or says it again",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:210"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:213"
     },
     {
      "label": "This device",
@@ -11639,20 +11641,20 @@
      "label": "\u2190 Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:312"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:321"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:339",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:348",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask colleague",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:360",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:369",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -11726,7 +11728,7 @@
      ],
      "result": "opens",
      "note": "The Class teacher of the Section opens it on any day it can still change (registers_i_keep(); audit F-046, migration 20261208100000); any other teacher only today, by one of the ways below",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:121",
      "text": "const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);"
     },
     {
@@ -11735,7 +11737,7 @@
      ],
      "result": "opens",
      "note": "The school's admin opens every class's register and takes it, under the same seven-day rule (registers_i_keep(), #1051, audit F-046); they reach it from the Section's attendance in Classes. The admin can also name a teacher for the day, below the register (\"Name a teacher for a day\", name_register_teacher(), audit F-046)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:121",
      "text": "const covering = (await takesHere(actor, sectionId)) ? null : await coversHere(actor, sectionId);"
     },
     {
@@ -11744,7 +11746,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:114",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:119",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -11757,7 +11759,7 @@
      ],
      "result": "opens",
      "note": "Today's day only, for a teacher named for the day by the Class teacher or the admin, whoever pressed \"Accept\" on the Class teacher's or the admin's substitution request, and, while nobody else has marked a child there today, the first teacher to teach the Section today from the start of her lesson (registers_i_cover(), migration 20261208100000; audit F-046, F-266). The principal only by one of these ways; the tick 'Take attendance' opens nothing",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:117",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:122",
      "text": "if (covering === null && !(await takesHere(actor, sectionId))) return null;"
     },
     {
@@ -11769,7 +11771,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:219",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:224",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -11782,7 +11784,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:186",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:191",
      "text": "if (!section) return null;"
     }
    ],
@@ -14145,7 +14147,7 @@
     "Under the notes, for whoever the details rule reaches for the child and for the admin, two parts Rahat fills (the memory page plan, P1 and P7): 'What colleagues know' ('Rahat repeats what colleagues wrote for the record about Aarav, in fewer words. Press Wrong if a line does not say what the note says: it goes for everyone.'), each line tagged Rahat with the note it repeats ('From Ritu Sharma's note of 3 Dec') and 'Wrong'; and 'What the numbers show' ('Found each night in Aarav's marks and attendance. A line goes by itself once it is no longer true.'), each line with its proof ('Absent on 4 of the last 6 Mondays' over 'Mondays from 3 Nov to 8 Dec'; a falling-marks line's tests link down to Marks, an attendance line's days open the child's attendance page) and 'Not useful', shown only to whoever reads every record behind it. 'Nothing yet.' in a part with no line. Under a line the family was told about: 'Rahat told the family on <day>, for 3-A's school team.' or 'Ritu Sharma told the family on <day>.', and under Rahat's own send, for the child's Class teacher and the admin alone, 'Shouldn't have gone'; once that line has gone, 'Told the family' ('Lines the family was told about in the last 30 days that are no longer shown above.') keeps each with the same words for the family's 30 days",
     "'Marks', once a test of the child is published and within the person's reach: Subject, Test (opening it), Held on, Mark ('21 out of 25', or 'Absent') and Class average ('After 5 marks' below five marks)",
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
-    "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer and subject ('Ritu Verma \u00b7 About the child as a whole' first) and 'Change' on the person's own; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
+    "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer, subject and the day it was written ('Ritu Verma \u00b7 About the child as a whole \u00b7 10 Dec 2026' first) and 'Change' on the person's own, which opens that one; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
     "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
     "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B \u00b7 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', from today up to 60 days ahead and starting on tomorrow (said and not asked when only one day can be chosen; none for a child whose place began today and no later day is left), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.'). Once a Section and a day are chosen, 'Checking which groups change…', then 'From <day>, Anika leaves these groups:' and 'From <day>, Anika joins these groups:' with each group listed (a group joined only later says ', from <day>'), or 'Anika's groups stay as they are.', 'Sanskrit stays among Anika's subjects with no group in 4-B yet. The office can give Anika one.' where a subject is left without a group, or in a red line the reason the move can't happen that day. For today: 'Anika then joins 4-B and its groups from today. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.' and 'Confirm move'. For a later day: 'Anika stays in 4-A until then. Rahat moves Anika to 4-B and its groups at the start of <day>, and 4-A's Class teacher, 4-B's Class teacher and the family are told. Until then the move can be called off here.' and 'Plan move'. Both with 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.', 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' or 'That day is today now. Open the record again and choose the day once more.' While a planned move waits, the form is replaced, for whoever could plan it, by 'Moves to 4-B from <day>.', the reason if Rahat could not make it yet, and 'Call off', which asks 'Call off Anika's move to 4-B on <day>? Anika stays in 4-A.' with 'Call off' and 'Keep move'. For everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026', with any reason a planned move waits, or for 30 days 'The move to 4-B planned for <day> was called off' and why, until another plan or a later move",
     "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', on a fee certificate for income tax that counted a payment since returned, greyed, a 'No longer valid' tag and 'A payment it counted was returned or cancelled.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show family in a red line under the part",
@@ -14364,13 +14366,13 @@
      "label": "Write remark",
      "to": "/[school]/remarks/children/[studentId]",
      "when": "Whoever writes remarks about the child",
-     "at": "app/[school]/remarks/ChildRemarks.tsx:63"
+     "at": "app/[school]/remarks/ChildRemarks.tsx:66"
     },
     {
      "label": "Change (on the person's own remark)",
      "to": "/[school]/remarks/children/[studentId]",
      "when": "The writer of a remark not shared yet",
-     "at": "app/[school]/remarks/ChildRemarks.tsx:31"
+     "at": "app/[school]/remarks/ChildRemarks.tsx:34"
     },
     {
      "label": "Rahat (wordmark)",
@@ -16093,7 +16095,7 @@
    "shows": [
     "The trail 'Classes \u203a Class 4 \u203a 4-A \u203a Remarks', the heading 'Remarks for 4-A' and 'What teachers wrote about each child in 4-A, as their families read it. Remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "With more than one meeting this session, chips for the days remarks were shared ('12 July 2026'), the one shown filled; the latest is shown first",
-    "The meeting's heading 'Shared on 12 July 2026' and '160 remarks about 28 children \u00b7 next meeting 21 November 2026'; then each child of the Section today it was about, by roll number, folded: their name and 'Roll 2 \u00b7 6 remarks'. Opened, each remark names its writer and subject ('Ravi Kumar, Mathematics'; 'Anita Rao \u00b7 About the child as a whole', which comes first) and its words, then 'Open Aarav Test's page'",
+    "The meeting's heading 'Shared on 12 July 2026' and '160 remarks about 28 children \u00b7 next meeting 21 November 2026'; then each child of the Section today it was about, by roll number, folded: their name and 'Roll 2 \u00b7 6 remarks'. Opened, each remark names its writer, subject and the day it was written ('Ravi Kumar, Mathematics \u00b7 10 Dec 2026'; 'Anita Rao \u00b7 About the child as a whole', which comes first; one writer's remarks in a subject in the order written) and its words, then 'Open Aarav Test's page'",
     "None shared this session: 'No remarks have been shared with 4-A's families this session.' and 'The next parent-teacher meeting is on 21 November 2026. The Class teacher shares the remarks after it.' (from the school calendar), or 'The Class teacher shares the remarks after each parent-teacher meeting.' with no meeting set",
     "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
@@ -16130,7 +16132,7 @@
      "label": "Open [the child]'s page",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:150"
+     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:153"
     },
     {
      "label": "Home",
@@ -18216,11 +18218,13 @@
    "route": "/team",
    "name": "Rahat team",
    "area": "Getting in",
-   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open, and a school's name leads to its case file. Under the schools it lists the fortnightly reviews of Feedback and ideas, and /team?review=<id> opens one review in the schools' place, where the team answers each group of alike pieces. For everyone else the page does not exist.",
+   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open, and a school's name leads to its case file. Under the schools it lists each school's Fit my school requests, what the school's admin asked Rahat to change in her own words with Rahat's reading of it, and the team answers the ones Rahat could not make by 8 AM India time the morning after they came to it; under those it lists the fortnightly reviews of Feedback and ideas, and /team?review=<id> opens one review in the schools' place, where the team answers each group of alike pieces. For everyone else the page does not exist.",
    "shows": [
     "For a member of the Rahat team: a bar across the top with the wordmark 'Rahat', 'Rahat team' beside it, the member's name as the team recorded it, and a 'Sign out' button",
     "Heading 'Schools' and the line 'Every school on Rahat, and whether its case file is open. Choose a school to open its case file. A case file is the Rahat team's alone: nobody at the school reads it.'",
     "A table across the page, one row for each school in order of name: 'School' (its name, a link to its case file), 'Web address' (/dev-school) and 'Case file' ('Open since 12 Nov 2026', by the date in India, or 'Not opened yet')",
+    "Under the schools, heading 'Fit my school requests', a line saying no answer changes a setting, and how many wait for the team ('1 request waits for the team.'); 'With the team' first, the soonest due first, then the requests the team still holds; 'Answered' beside it, newest first, at most 50. Each request: where it stands ('With the team', 'Waiting for the admin's answer', 'Rahat prepares it on the admin's next visit', 'Planned', 'Done' and so on), who sent it ('Anita Admin Test, Dev School'), 'Sent on 22 December 2026', her words, 'Answer by 8 AM on 23 December' or 'Late: the answer was due by \u2026' while it waits for the team, 'Rahat's reading' (Rahat's words, the protective rule it is against, and Rahat's cards with where each stands, or 'Rahat has not read it yet, or its reading failed.'), and 'Said so far' (the team's answers and the admin's); with none: 'No request yet.'",
+    "On a request the team may answer (with the team, being prepared, or planned): 'Answer' with 'Question', 'Planned', 'Not possible' and 'Ready', a hint under the message box for the answer chosen, 'Message', and 'Send'; then 'Sent. The admin sees it on Fit my school.'",
     "Under the schools, heading 'Feedback and ideas, every two weeks' and a line saying nobody at a school reads any of it; a table, newest first: 'Review' ('Review of 30 Nov 2026', a link to that review), 'Where it stands' ('Rahat is reading it now', 'Ready to read' or 'Rahat could not read it: ' and why), 'Pieces read', 'Groups' and 'Waiting for an answer'; with none yet: 'No review yet. The first comes two weeks after the first piece of feedback arrives.'",
     "One review (/team?review=<id>): '\u2190 Schools', heading 'Feedback review of 30 Nov 2026', where it stands, what it cost ('Sent once at the batch price; \u2026 tokens read and \u2026 written.'), what Rahat's checks left out, and 'What stands out' ('Look at first' and 'Patterns')",
     "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read pieces (N)' with each piece's sender, school and day and 'Ungroup', and 'Answer' with 'Save'",
@@ -18238,6 +18242,12 @@
      "does": "Signs the member out on this device and goes to the sign-in page.",
      "calls": "auth.signOut",
      "at": "app/team/layout.tsx:95"
+    },
+    {
+     "label": "Send",
+     "does": "Answers one Fit my school request with a question back to the school's admin, Planned, Not possible, or Ready, which asks Rahat to read it again with these words the next time the admin opens Fit my school; it never changes a setting.",
+     "calls": "app/actions/fit-team.answerFitRequestAsTeam",
+     "at": "app/team/FitAnswerForm.tsx:68"
     },
     {
      "label": "Save",
@@ -18281,7 +18291,7 @@
      "label": "A school's name (the table)",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/page.tsx:60"
+     "at": "app/team/page.tsx:63"
     },
     {
      "label": "Review of \u2026 (the reviews' table)",
@@ -20105,7 +20115,8 @@
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'Attendance register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read notice' and 'Clear'. Each result shared, and each parent-teacher meeting's remarks shared, in the last 30 days, as on a child's page. Each change to the calendar of a child's Class that the school told families about in the last 30 days: the school's sentence, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar \u00b7 For Riya Sharma' (every child of the family it reached), 'See calendar' and 'Clear'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'Welcome guide' and 'Clear'. A meeting or class a member of staff invited a child to: 'Mrs Sharma invited Aarav Sharma and Riya Sharma: Olympiad Maths class, every Saturday at 4 pm', with 'For Aarav Sharma and Riya Sharma' under it and 'See it on your calendar', which opens Calendar on the next day it is held; then, as they happen, 'Mrs Sharma changed Olympiad Maths class: now every Saturday at 4 pm', 'Olympiad Maths class on Saturday, 21 November 2026 is cancelled' and 'Mrs Sharma cancelled Olympiad Maths class', each for 30 days or until cleared. With nothing there, a muted tick and 'Nothing new'",
     "Under today's absence in 'Waiting for you', 'Tell why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why absent' and 'Send'), and 'Was present' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Note' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'Open message', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
     "With nothing linked: 'Nothing linked yet' and 'This sign-in isn't linked to a child yet. Ask your school's office.'",
-    "Sign-out panel: 'This device' and 'Other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')"
+    "Sign-out panel: 'This device' and 'Other devices', with 'For a lost phone, or a computer you can't get back to. You stay signed in here.' and the result line ('Done. Your other devices are signed out. You're still signed in here.' or 'Couldn't sign out your other devices. Try again.')",
+    "In 'For your information', each time the office recorded a child collected early in the last 30 days: 'Ramesh Kumar (grandfather) collected Aarav at 11:42 am', 'Another photo ID checked at reception by Omkar Mehta.', opening the child's page at Early collection; a wrong entry replaces it with 'The school's record that Aarav was collected at 11:42 am was a wrong entry' (docs/early-collection.md)"
    ],
    "actions": [
     {
@@ -20492,13 +20503,14 @@
     "'School year' picker, only when the child has more than one year",
     "No attendance yet: 'Nothing marked yet. Attendance shows here as soon as the teacher marks it.' If attendance fails, the server's own message.",
     "'Results', once a test is shared: 'Each dot is one test, as a percentage of its full marks. The grey line is the class average, shown once five children have a mark. A ring below a chart means your child was absent for that test.', a 'Session' choice (each session, and 'Every session' when there is more than one), a key, then one chart per subject: the child's percentage in each test as a wine line, the class average as a grey line, the latest mark labelled, and under it 'Latest: 21 out of 25 (84%) in Unit test 2, up from 78% in the test before.' and 'Across these 4 tests: 78%. Class average: 71%.' (with one test only 'Class average: 71%.', as the line would repeat the mark); pointing at a test, or reaching it with the keyboard, shows the test, its day, the mark and the class average. Then 'Every test': Held on (with the term and session), Test (with the subject and part of assessment), Mark ('21 out of 25 (84%)', or 'Absent'), Class average ('After 5 marks' below five) and Shared with you (with 'Corrected on 18 Nov 2026' when a mark was corrected). With none: 'Nothing shared yet. Each test shows here once the teacher shares it with you.'",
-    "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher'. With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
+    "'Remarks', once the Class teacher shares them after a parent-teacher meeting: 'What your child's teachers wrote for the parent-teacher meeting. The Class teacher shares them after the meeting, and they stay here for good.', then each meeting's remarks, the newest first, under 'Shared after the parent-teacher meeting, 21 Nov 2026': a card per remark with its subject (or 'About Aarav as a whole' for the remark about the child as a whole, which comes first and takes the whole row), the teacher's words as they wrote them, and 'Written by Priya Teacher on 10 Dec 2026' (one teacher's remarks in a subject in the order written). With none: 'Nothing shared yet. Your child's teachers' remarks show here once the Class teacher shares them after the parent-teacher meeting.'",
     "'Documents': 'What the school issued for your child, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 Nov 2026', 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002. Use the newer copy.', on a fee certificate for income tax that counted a payment since returned, greyed, 'No longer valid: a payment it counted was returned or cancelled. Get a new one from Fees.', and 'Download PDF' on each; 'Nothing yet. Certificates and letters the school issues for Aarav show here.' when there is none. If the documents can't be read, the server's own words",
     "'Details', each loaded on its own: 'These are yours to keep right. A change applies when you save it, and the school sees it at once.', then Full name, Birth date, Father's name, Mother's name, Aadhaar (in groups of four, '2345 6789 0123'), Admission number, APAAR ID, PEN (as the school's office typed them) and School ('The school keeps these.', with no Change), with 'Not recorded' where empty; 'Address' ('The family's address: the same on all your children's pages.'); 'Parents', each as 'Sunita Mehta (mother)' with Name, Phone, PAN and Blood group, the parent whose sign-in is in use also with 'Contact email' (the address, or 'None: Rahat emails the address you sign in with.', with Add or Change and Remove, and 'Rahat emails you here. The school's office keeps the email you sign in with.'; Change asks 'New email', then 'Rahat emailed a six-digit code to \u2026. It works for 10 minutes.' and 'Six-digit code'), and 'Changes their own details from their own sign-in.' under a parent who signs in separately (no Change on their rows); 'Health' ('Every member of the school's staff sees these, so they can help in an emergency. The medical room may update them too.'), with Blood group, Conditions, Allergies and Medicines, never the school's dated notes; 'Emergency contacts' ('Up to two people other than the parents the school can call.'), each as 'Ramesh Mehta (uncle)' and the phone; and 'Changes', newest first, five then 'Show all': 'Birth date: 21 Mar 2018', 'Was 12 Mar 2018', 'Updated by Sunita Mehta (mother), 3 January' (the year too when not this year), or 'No changes yet.'. After the child's last day: 'You can read these details. They can't be changed after the last day.' and no Change, Add or Remove. With more than one parent this sign-in may speak for, once one is picked: 'Saving as Sunita Mehta (mother)' and 'Switch'",
     "In 'Details', while the child is at the school, 'Confirmation' at the top (the families plan, P5, check 6 and 7): 'Unconfirmed' or 'Confirmed by Sunita Mehta (mother), 2 April 2027', 'The school asked for: <reason>' while it waits, each open ask ('Mrs Gupta asked you to check: Address' and her note), and, while something waits, 'Confirm', which asks 'Who is this?' as the other changes do and says 'Read every detail below. When they are all right, confirm them.' (or which details to check first). 'Check Aarav's details' waits in 'Waiting for you' meanwhile ('To check: Address' or the school's reason), opening Details; nothing to clear, confirming takes it away. The school's ask counts on the bell and says how long ago ('Asked 2 days ago'); the start of a session does not. Unconfirmed blocks nothing",
     "If this child can't be loaded: 'Not on your list' with the server's words, for example 'That child isn't on your list.', when the child isn't theirs or is unknown, otherwise 'Couldn't load' with the error, and a 'Children' link",
     "If the family look-up fails: 'Couldn't load' with the server's words and 'Try again'",
-    "'Early collection' (docs/early-collection.md), once the school has named who may collect or a collection is on record: the school's rule for the child; at a school with a list, 'Who else may collect' with each person and who added them ('You have listed nobody yet. Add anyone other than the parents who may collect Aarav, such as a grandparent or the van driver.' while empty), with 'Who is this?' first when the family has more than one sign-in; and each early collection with who collected, the ID checked and who recorded it"
+    "'Early collection' (docs/early-collection.md), once the school has named who may collect or a collection is on record: the school's rule for the child; at a school with a list, 'Who else may collect' with each person and who added them ('You have listed nobody yet. Add anyone other than the parents who may collect Aarav, such as a grandparent or the van driver.' while empty), with 'Who is this?' first when the family has more than one sign-in; and each early collection with who collected, the ID checked and who recorded it",
+    "In 'For your information', each time the office recorded a child collected early in the last 30 days: 'Ramesh Kumar (grandfather) collected Aarav at 11:42 am', 'Another photo ID checked at reception by Omkar Mehta.', opening the child's page at Early collection; a wrong entry replaces it with 'The school's record that Aarav was collected at 11:42 am was a wrong entry' (docs/early-collection.md)"
    ],
    "actions": [
     {
@@ -21686,7 +21698,7 @@
    "area": "Parents",
    "purpose": "Shows one of the family's conversations with the school, every message in order, and lets a parent answer with one tap or in words, take on something to do, mark it done, say they can't, or take back what they asked, while it is open (requests, R5; the owner's answers 20 and 21 of 9 November 2026, and the default 'parents reply with buttons first').",
    "shows": [
-    "'Messages' (back); just after sending, 'Sent to Ritu Sharma, Class teacher of 3-A.' and, inside the quiet hours, 'It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.' (Rahat's own hours until a parent can read the school's, #707)",
+    "'Messages' (back); just after sending, 'Sent to Ritu Sharma, Class teacher of 3-A.' and, inside the quiet hours, 'It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.' (the school's own quiet hours; Rahat's 9 pm to 6 am where the school set none)",
     "The title, 'A question' or 'Something to do' \u00b7 with whom \u00b7 'About Aarav Mehta' \u00b7 'Needed by \u2026', and while it is open 'If nobody writes, Rahat closes it on 17 November 2026.'",
     "The messages: the family's on the right in the wine tint, this parent's under 'You' and the other parent's under their name; the school's on the left under its writer's name; Rahat's lines in grey between",
     "On the school's question, while it is the family's turn: 'Answer with one tap', with 'Yes', 'No' and 'Thank you', and 'Reply', which opens 'Your reply' with 'The school sees it in their Messages.' and 'Send'. Once the school has answered the family's own question: 'Thanks & close', and 'Write again'. Otherwise the box itself",
@@ -22763,6 +22775,20 @@
      "at": "app/[school]/remarks/page.tsx:102"
     },
     {
+     "label": "A card (its link)",
+     "to": "/[school]/remarks/groups/[groupId]",
+     "when": "Each card",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "toNote": "a group's list, or the Class's list for Your Class's card: each card is a NudgedLink, which draws this link"
+    },
+    {
+     "label": "A card (on press)",
+     "to": "/[school]/remarks/groups/[groupId]",
+     "when": "Each card",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "toNote": "the same move, made in a transition that keeps the page redrawing until it shows (#252)"
+    },
+    {
      "label": "(straight to the one group)",
      "to": "/[school]/remarks/groups/[groupId]",
      "when": "Someone with exactly one group and no Class",
@@ -22864,11 +22890,11 @@
    "route": "/[school]/remarks/groups/[groupId]",
    "name": "A group's remarks",
    "area": "Staff",
-   "purpose": "One group's children, for a teacher who teaches it, each with 'Written' or 'Not written yet' for her remark in the group's subject.",
+   "purpose": "One group's children, for a teacher who teaches it, each with how many of her remarks in the group's subject wait for the meeting ('2 written') or 'Not written yet'.",
    "shows": [
     "'\u2190 Remarks' when the person has more than one class, then the group as the heading, 'Mathematics, 4-A'",
-    "'One remark for each child, for the next parent-teacher meeting. You can change yours until the Class teacher shares them after the meeting.'",
-    "'18 of 32 written', then a table: Roll no., Child (the name opening the child's page; the Section too for a group drawing on more than one), and 'Your remark': 'Written' or 'Not written yet' with 'Write' or 'Change'. With no children: 'No children are in this class today.'",
+    "'Remarks about each child for the next parent-teacher meeting, as many as you like through the term, each with the day you wrote it. You can change yours until the Class teacher shares them after the meeting.'",
+    "'18 of 32 written', then a table: Roll no., Child (the name opening the child's page; the Section too for a group drawing on more than one), and 'Your remarks': '2 written' or 'Not written yet' with 'Add' or 'Write'. With no children: 'No children are in this class today.'",
     "The side menu, with 'Remarks' as the current place"
    ],
    "actions": [],
@@ -22883,13 +22909,27 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/remarks/RosterTable.tsx:68"
+     "at": "app/[school]/remarks/RosterTable.tsx:74"
     },
     {
      "label": "Write / Change beside a child",
      "to": "/[school]/remarks/children/[studentId]",
      "when": null,
-     "at": "app/[school]/remarks/RosterTable.tsx:77"
+     "at": "app/[school]/remarks/RosterTable.tsx:83"
+    },
+    {
+     "label": "Write / Add, \u2190 Remarks (their link)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "toNote": "Write and Add open the child's remark page, \u2190 Remarks goes back to Remarks: each is a NudgedLink, which draws this link"
+    },
+    {
+     "label": "Write / Add, \u2190 Remarks (on press)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "toNote": "the same moves, made in a transition that keeps the page redrawing until it shows (#252)"
     },
     {
      "label": "Home",
@@ -22963,8 +23003,8 @@
    "area": "Staff",
    "purpose": "The Class teacher's remarks for her own Section (the owner, 30 October 2026, answers 1 and 5): her remark about each child as a whole, which subjects' teachers have written, and, after the parent-teacher meeting, sharing every remark about the Section's children with their families, and in the same tap the term's issued report cards (the documents' core, pull request 11, part c).",
    "shows": [
-    "'\u2190 Remarks' when the person has more than one class, the heading 'Remarks, 4-A (your Class)' and 'Your remark about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.'",
-    "'18 of 32 written', then a table: Roll no., Child, 'Your remark' ('Written' or 'Not written yet' with 'Write' or 'Change') and 'Subject teachers': 'Written: English, Hindi' and 'Not yet: EVS, Mathematics' (another writer's remark about the child as a whole by their name), or 'None yet'",
+    "'\u2190 Remarks' when the person has more than one class, the heading 'Remarks, 4-A (your Class)' and 'Your remarks about each child as a whole, and what each subject teacher has written. Everyone can change theirs until you share them.'",
+    "'18 of 32 written', then a table: Roll no., Child, 'Your remarks' ('2 written' or 'Not written yet' with 'Add' or 'Write') and 'Subject teachers': 'Written: English, Hindi' and 'Not yet: EVS, Mathematics' (another writer's remark about the child as a whole by their name), or 'None yet'",
     "'After the parent-teacher meeting': 'Share once the meeting is done. Every remark about the children of your Class is shared, whoever wrote it, and the next round starts empty. The term's issued report cards reach the families in the same tap.', '54 remarks about 30 children ready to share.' (or 'No remarks are waiting to be shared.'), for each term with issued cards not yet shown '32 report cards for Term II issued and not yet shown to families.', and 'Share remarks' ('Share remarks & cards' with cards too; 'Share cards' with cards alone)",
     "Pressing it asks first: 'Share 54 remarks with families? Once shared, these remarks can't be changed or taken back.' (with cards, 'Share 54 remarks and 32 report cards for Term II with families? Once shared, the remarks can't be changed or taken back, and the families keep the cards.', a 'Term' choice of term when more than one term's cards wait, and 'Report cards for Term II issued later for children of your Class reach their families at once.') with 'Share them' and 'Cancel'; then '54 remarks shared. They're kept as they are from now on, and the next round starts empty.' (or '54 remarks and 32 report cards for Term II shared. \u2026')",
     "The side menu, with 'Remarks' as the current place"
@@ -22988,13 +23028,27 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/remarks/RosterTable.tsx:68"
+     "at": "app/[school]/remarks/RosterTable.tsx:74"
     },
     {
      "label": "Write / Change beside a child",
      "to": "/[school]/remarks/children/[studentId]",
      "when": null,
-     "at": "app/[school]/remarks/RosterTable.tsx:77"
+     "at": "app/[school]/remarks/RosterTable.tsx:83"
+    },
+    {
+     "label": "Write / Add, \u2190 Remarks (their link)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "toNote": "Write and Add open the child's remark page, \u2190 Remarks goes back to Remarks: each is a NudgedLink, which draws this link"
+    },
+    {
+     "label": "Write / Add, \u2190 Remarks (on press)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": null,
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "toNote": "the same moves, made in a transition that keeps the page redrawing until it shows (#252)"
     },
     {
      "label": "Home",
@@ -23066,14 +23120,15 @@
    "route": "/[school]/remarks/children/[studentId]",
    "name": "A child's remark",
    "area": "Staff",
-   "purpose": "One child's remark for the next parent-teacher meeting, in the teacher's own words (the owner, 30 October 2026: no drafting by Rahat), with 'About the child' beside it: plain facts that compare the child only with themselves.",
+   "purpose": "One child's remarks for the next parent-teacher meeting, as many as the teacher likes through the term, each with the day she wrote it (Harsh, 5 December 2026, audit F-267), in the teacher's own words (the owner, 30 October 2026: no drafting by Rahat), with 'About the child' beside it: plain facts that compare the child only with themselves.",
    "shows": [
     "'\u2190 List' (or '\u2190 Child', '\u2190 Your Class', '\u2190 Remarks', for where the teacher came from), the heading 'Remark about Aarav Sharma' and the child's Section, '4-A'",
     "For a teacher who writes more than one remark about the child: a choice of 'Overall' (the child's Class teacher) and each subject she teaches the child; the one open is marked and is not a link",
-    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters' and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
+    "'Not shared yet' over the person's remarks in that subject still waiting for the meeting, with 'Write as many as you like through the term. Each keeps the day you wrote it, and the family sees that day.': each with 'Written 10 Dec 2026' and 'Change', which opens it in the box ('Open below' marks the one open), and 'New remark' while one is open; beside Change or New remark, 'holds your unsaved words' when that box holds words she typed and left unsaved to look at another remark (review of #1614)",
+    "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters', 'Your unsaved words are back in the box. Save to keep them.' when it opens with words she left there unsaved, and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', which writes a new remark or changes the one open, and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
     "On a server where voice is on (Sarvam's key is set), above the box: 'Speak', which listens ('Listening. What you say is added at the end of the box.') until 'Stop listening'; 'Writing down what you said\u2026' while the last words are on their way; Save then says 'Your last words are still being written down. Try again once they are in the box.' instead of saving; a full box stops it with 'The box is full, so Rahat stopped listening.'",
-    "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".', 'You've already written this remark. Open it from the list to change it.' and the like",
-    "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with its day, or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",
+    "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".' and the like",
+    "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with the day she wrote it and the day it was shared, 'Written 10 Dec 2026, English \u00b7 Shared 20 Dec 2026', the latest meeting first and one meeting's remarks in the order written (audit F-267), or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",
     "For someone who does not write remarks about the child: 'You don't write remarks about this child.' and 'A teacher writes remarks about the children they teach or look after.'",
     "The side menu, with 'Remarks' as the current place"
    ],
@@ -23082,19 +23137,19 @@
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:111"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:155"
     },
     {
      "label": "Save",
-     "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list",
+     "does": "Writes the remark, or changes the teacher's own one before it is shared, then goes back to the list, or to the child's box where her unsaved words still wait",
      "calls": "app/actions/remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:81"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:125"
     },
     {
      "label": "Delete it",
-     "does": "Deletes the teacher's own remark before it is shared, then goes back to the list",
+     "does": "Deletes the teacher's own remark before it is shared, then goes back to the list, or to the child's box where her unsaved words still wait",
      "calls": "app/actions/remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:94"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:138"
     }
    ],
    "leadsTo": [
@@ -23102,22 +23157,36 @@
      "label": "\u2190 (where the teacher came from)",
      "to": "/[school]/remarks",
      "when": "Everyone",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:70",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:81",
      "toNote": "the group's or Class's list, the child's page or Your Class, as the address says; Remarks otherwise"
     },
     {
-     "label": "Save (on success)",
-     "to": "/[school]/remarks",
-     "when": "After the remark is saved",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:86",
-     "toNote": "back to the list the teacher came from"
+     "label": "Change / New remark / a subject / \u2190",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": "The writer of a remark not shared yet",
+     "at": "app/[school]/remarks/NudgedLink.tsx:32",
+     "toNote": "the same page, with that remark open in the box (?remark=), the box empty for a new one, or another subject; \u2190 goes back to the list: each is a NudgedLink, which draws this link"
     },
     {
-     "label": "Delete it (on success)",
+     "label": "Change / New remark / a subject / \u2190 (on press)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": "The writer of a remark not shared yet",
+     "at": "app/[school]/remarks/NudgedLink.tsx:37",
+     "toNote": "the same moves, made in a transition that keeps the page redrawing until it shows (#252)"
+    },
+    {
+     "label": "Save or Delete it (on success)",
      "to": "/[school]/remarks",
-     "when": "After the remark is deleted",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:99",
-     "toNote": "back to the list the teacher came from"
+     "when": "After the remark is saved or deleted, with no unsaved words waiting in another box of the child",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:100",
+     "toNote": "back to the list the teacher came from, by a full page load (#252)"
+    },
+    {
+     "label": "Save or Delete it (on success, words waiting)",
+     "to": "/[school]/remarks/children/[studentId]",
+     "when": "After the remark is saved or deleted, while words she has not saved wait in another box of the child",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:104",
+     "toNote": "the same page, with the box where her unsaved words wait (./draft.ts), by a move inside the page that keeps them (#252)"
     },
     {
      "label": "Home",
@@ -23168,7 +23237,7 @@
      ],
      "result": "opens",
      "note": "Whoever 'Write remarks about children' reaches the child for (codes_for_child): the teacher for the children she teaches or looks after, the principal and the counsellor for every child",
-     "at": "app/[school]/remarks/read.ts:345",
+     "at": "app/[school]/remarks/read.ts:389",
      "text": "if (!codes.includes(\"remarks.write\")) return { kind: \"refused\", name: student.full_name };"
     },
     {
@@ -23180,7 +23249,7 @@
      ],
      "result": "opens",
      "note": "Anyone it does not reach (a teacher for a child she neither teaches nor looks after): 'You don't write remarks about this child.'",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:78",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:89",
      "text": "if (page.kind === \"refused\") {"
     },
     {
@@ -23194,7 +23263,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child of the school: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:66",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
      "text": "if (!page) notFound();"
     }
    ]
@@ -24578,13 +24647,13 @@
      "label": "Search chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/rahat/chats",
-     "at": "components/app/YourChats.tsx:251"
+     "at": "components/app/YourChats.tsx:252"
     },
     {
      "label": "Reply (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/rahat",
-     "at": "components/app/rahat-chat.tsx:109"
+     "at": "components/app/rahat-chat.tsx:110"
     },
     {
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
@@ -24634,46 +24703,46 @@
      "label": "New chat",
      "to": "/[school]/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:245"
+     "at": "components/app/YourChats.tsx:246"
     },
     {
      "label": "All chats",
      "to": "/[school]/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:270"
+     "at": "components/app/YourChats.tsx:271"
     },
     {
      "label": "[a chat in the list]",
      "to": "/[school]/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:329"
+     "at": "components/app/YourChats.tsx:330"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Every member of staff, a question Rahat matches to one page",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
     },
     {
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "Never on the staff side yet: only a parent's reads hand on a button",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "toNote": "The same chat on the parent side puts up to three buttons under an answer, to the parent's own pages the answer read from (lib/agent/tools/parents.ts, BUTTON)"
     },
     {
      "label": "[a chat] (From your chat:, under a card waiting above a new chat)",
      "to": "/[school]/chats",
      "when": "A card still waiting, from a chat that is still kept",
-     "at": "components/app/YourChats.tsx:435",
+     "at": "components/app/YourChats.tsx:436",
      "toNote": "opens that chat (?chat=)"
     },
     {
      "label": "What Rahat did for you (under the search)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:276",
+     "at": "components/app/YourChats.tsx:277",
      "toNote": "?view=done: every change Rahat made for the person in the last 30 days, the newest first, each with Undo for its 30 minutes"
     },
     {
@@ -24687,14 +24756,14 @@
      "label": "Scheduled tasks (under What Rahat did for you)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:288",
+     "at": "components/app/YourChats.tsx:289",
      "toNote": "?view=scheduled: what Rahat does for the person by itself at the times they asked, each with when, its next and last runs and Stop"
     },
     {
      "label": "Reminders (under Scheduled tasks)",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/YourChats.tsx:300",
+     "at": "components/app/YourChats.tsx:301",
      "toNote": "?view=reminders: what Rahat reminds the person of, each with when it goes off, when it shows next and Stop"
     },
     {
@@ -24783,13 +24852,13 @@
      "label": "Search chats",
      "does": "Finds the person's chats whose name or any message holds the words, in any case (?q=)",
      "calls": "GET /api/parent/rahat/chats",
-     "at": "components/app/YourChats.tsx:251"
+     "at": "components/app/YourChats.tsx:252"
     },
     {
      "label": "Reply (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/parent/rahat",
-     "at": "components/app/rahat-chat.tsx:109"
+     "at": "components/app/rahat-chat.tsx:110"
     },
     {
      "label": "Approve (a card for the parent's own diary, under Rahat's answer; also in the panel beside any page)",
@@ -24821,51 +24890,51 @@
      "label": "New chat",
      "to": "/parent/chats",
      "when": "Always",
-     "at": "components/app/YourChats.tsx:245"
+     "at": "components/app/YourChats.tsx:246"
     },
     {
      "label": "All chats",
      "to": "/parent/chats",
      "when": "Something is searched",
-     "at": "components/app/YourChats.tsx:270"
+     "at": "components/app/YourChats.tsx:271"
     },
     {
      "label": "[a chat in the list]",
      "to": "/parent/chats",
      "when": "Any chat in the list (?chat=)",
-     "at": "components/app/YourChats.tsx:329"
+     "at": "components/app/YourChats.tsx:330"
     },
     {
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Never on the parent side yet: no parent page is matched",
-     "at": "components/app/rahat-chat.tsx:123",
+     "at": "components/app/rahat-chat.tsx:125",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
     },
     {
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "An answer that read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, kept with the chat",
-     "at": "components/app/rahat-chat.tsx:208",
+     "at": "components/app/rahat-chat.tsx:210",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for them, for Done, a reply or, with no deadline, until they clear it (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     },
     {
      "label": "What Rahat did for you (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only; a parent's one change, a note in their own diary, keeps its Undo on its card",
-     "at": "components/app/YourChats.tsx:276"
+     "at": "components/app/YourChats.tsx:277"
     },
     {
      "label": "Scheduled tasks (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only, as a parent keeps no scheduled tasks",
-     "at": "components/app/YourChats.tsx:288"
+     "at": "components/app/YourChats.tsx:289"
     },
     {
      "label": "Reminders (under the search)",
      "to": "/parent/chats",
      "when": "Never on the parent side: the page draws it for staff only, as a parent keeps no reminders",
-     "at": "components/app/YourChats.tsx:300"
+     "at": "components/app/YourChats.tsx:301"
     }
    ],
    "access": [

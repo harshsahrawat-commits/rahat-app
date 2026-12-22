@@ -58,6 +58,20 @@ export function waitsForHerAnswer(state: FitState): boolean {
   return state === "question";
 }
 
+/** The Rahat team's four answers to a request (team_answer_fit_request): a question back, planned, not possible, or prepare the change. */
+export const TEAM_ANSWERS = ["question", "planned", "not_possible", "prepare"] as const;
+export type TeamAnswer = (typeof TEAM_ANSWERS)[number];
+
+/**
+ * Whether the Rahat team may answer a request: one with the team, one it
+ * asked Rahat to prepare (a second answer replaces the first), or one it
+ * planned (once built, the team prepares it). Never one Rahat or the admin
+ * has settled, or one waiting for her answer.
+ */
+export function teamMayAnswer(state: FitState): boolean {
+  return state === "sent" || state === "to_prepare" || state === "planned";
+}
+
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The hour, India time, by which the Rahat team's nightly answers are ready (the plan, section 5). */

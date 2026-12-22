@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
-import { toChildRemarks } from "@/lib/parent/remarks";
+import { readChildRemarkRows, toChildRemarks } from "@/lib/parent/remarks";
 
 export const runtime = "nodejs";
 
@@ -52,7 +52,11 @@ export async function GET(
 
   const [{ data: own, error: ownError }, { data: rows, error: rowsError }] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
-    session.supabase.rpc("parent_child_remarks", { stu: studentId }),
+    // Page after page: a child's remarks over the years can pass the 1,000 rows one request answers (audit F-267).
+    readChildRemarkRows(session.supabase, studentId).then(
+      (list) => ({ data: list, error: null }),
+      (error: unknown) => ({ data: null, error }),
+    ),
   ]);
 
   if (ownError || rowsError) {

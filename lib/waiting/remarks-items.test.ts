@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { remarkItems } from "./remarks-items";
 
 const child = { id: "c1", fullName: "Aarav Sharma" };
-const remark = (id: string) => ({ remarkId: id, writtenBy: "Priya Teacher", subject: null, body: "Settles quickly." });
+const remark = (id: string) => ({ remarkId: id, writtenBy: "Priya Teacher", subject: null, body: "Settles quickly.", writtenAt: "2026-10-20T05:30:00Z" });
 
 describe("a parent's note that remarks were shared", () => {
   it("is one item a meeting, naming the child, how many remarks and the day in India, opening the child's remarks", () => {
