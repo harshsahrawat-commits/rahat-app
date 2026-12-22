@@ -77,15 +77,17 @@ const changeAddress = async (to: string) => {
 };
 /** A read that answers only when the test says so. */
 const slowRead = () => {
-  let answer!: (address: string) => Promise<void>;
+  let answer!: (address: string | null) => Promise<void>;
   fetchChildDetails.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
         answer = (address) =>
-          act(async () => resolve({ ok: true, value: { today: "2026-12-22", signedIn: `u-family-${visit}`, details: { ...details, address }, confirmation, checks: [] } }));
+          act(async () =>
+            resolve(address === null ? { ok: false, error: "No connection." } : { ok: true, value: { today: "2026-12-22", signedIn: `u-family-${visit}`, details: { ...details, address }, confirmation, checks: [] } }),
+          );
       }),
   );
-  return (address: string) => answer(address);
+  return (address: string | null) => answer(address);
 };
 
 describe("the child's details read again after a change", () => {
@@ -98,6 +100,17 @@ describe("the child's details read again after a change", () => {
     await second("16 Civil Lines, Jaipur");
     await first("14 Civil Lines, Jaipur");
     expect(row("Address").textContent).toContain("16 Civil Lines, Jaipur");
+  });
+
+  it("shows the address saved first when the read after the second save fails", async () => {
+    changeChildDetail.mockResolvedValue({ ok: true });
+    const first = slowRead();
+    await changeAddress("14 Civil Lines, Jaipur");
+    const second = slowRead();
+    await changeAddress("16 Civil Lines, Jaipur");
+    await first("14 Civil Lines, Jaipur");
+    await second(null);
+    expect(row("Address").textContent).toContain("14 Civil Lines, Jaipur");
   });
 
   it("lets nothing else be changed after a refusal about who is speaking until the parents have been read again", async () => {

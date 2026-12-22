@@ -95,24 +95,33 @@ export default function DetailsSection({
   const { reread } = useParentLists();
 
   const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
-  // The newest read asked for. An older one that answers later is dropped, so it never puts an old value back (#1758).
+  // Reads are numbered: the last one asked for, and the one on screen, which an older answer never replaces (#1758).
   const newest = useRef(0);
+  const shown = useRef(0);
   useEffect(() => {
     const turn = ++newest.current;
     setResult(null);
     setEditing(null);
+    shown.current = turn - 1;
     void read().then((next) => {
-      if (turn === newest.current) setResult(next);
+      if (turn > shown.current) {
+        shown.current = turn;
+        setResult(next);
+      }
     });
     return () => {
-      newest.current++;
+      shown.current = ++newest.current;
     };
   }, [read]);
   /** Reads the page again after a change. A failed second read keeps what is on screen. */
   const readAgain = async () => {
     const turn = ++newest.current;
     const next = await read();
-    if (next.ok && turn === newest.current) setResult(next);
+    // Newer than what is on screen is enough: a later read may still fail.
+    if (next.ok && turn > shown.current) {
+      shown.current = turn;
+      setResult(next);
+    }
   };
 
   return (
