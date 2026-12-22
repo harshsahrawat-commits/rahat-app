@@ -624,6 +624,7 @@ whose access has closed.
 | rahat_skills | proposed_by | staff | kept | A school skill she proposed stays the school's. |  |
 | rahat_skills | decided_by | staff | kept | A record of who did it, kept with their name. |  |
 | rahat_team_members | user_id | team | kept | A Rahat team account, never a school's staff or family. |  |
+| rahat_update_thanks | linked_by | team | kept | The Rahat team member who linked feedback to an update, so its senders are thanked, never a school's staff or family; kept with the link. |  |
 | rahat_updates | released_by | team | kept | The Rahat team member who released an update to the school, never a school's staff or family; kept with the update. |  |
 | recheck_cards | answered_by | staff | kept | A record of who did it, kept with their name. |  |
 | record_notes | student_id | child | kept | Notes on his record are kept. |  |

@@ -10250,6 +10250,45 @@ export type Database = {
         }
         Relationships: []
       }
+      rahat_update_thanks: {
+        Row: {
+          group_id: string
+          linked_at: string
+          linked_by: string | null
+          school_id: string
+          update_id: string
+        }
+        Insert: {
+          group_id: string
+          linked_at?: string
+          linked_by?: string | null
+          school_id: string
+          update_id: string
+        }
+        Update: {
+          group_id?: string
+          linked_at?: string
+          linked_by?: string | null
+          school_id?: string
+          update_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_update_thanks_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rahat_update_thanks_update_id_school_id_fkey"
+            columns: ["update_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_updates"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       rahat_updates: {
         Row: {
           for_whom: string
@@ -16363,6 +16402,10 @@ export type Database = {
         }[]
       }
       my_own_codes: { Args: { s: string }; Returns: string[] }
+      my_rahat_update_thanks: {
+        Args: { p_school: string; p_side: string }
+        Returns: { id: string }[]
+      }
       my_rahat_updates: {
         Args: { p_school: string; p_side: string }
         Returns: {
@@ -17126,6 +17169,10 @@ export type Database = {
       rahat_stop_skill: { Args: { p_skill: string }; Returns: undefined }
       rahat_stop_task: { Args: { p_task: string }; Returns: undefined }
       rahat_take_back_reminder: { Args: { p_id: string }; Returns: boolean }
+      rahat_update_thanks_whom: {
+        Args: { p_group: string; p_update: string }
+        Returns: { person: string; side: string }[]
+      }
       reads_salary_questions_today: { Args: { p_staff: string; s: string }; Returns: boolean }
       recheck_all: { Args: Record<PropertyKey, never>; Returns: Json }
       recheck_covers: { Args: { p_school: string }; Returns: Json }
@@ -18243,6 +18290,20 @@ export type Database = {
           name: string
           school_id: string
           slug: string
+        }[]
+      }
+      team_thank_for_update: {
+        Args: { p_group: string; p_update: string }
+        Returns: undefined
+      }
+      team_update_feedback: {
+        Args: { p_update: string }
+        Returns: {
+          answer: string
+          group_id: string
+          linked: boolean
+          senders: number
+          title: string
         }[]
       }
       teaches_group: { Args: { g: string }; Returns: boolean }
