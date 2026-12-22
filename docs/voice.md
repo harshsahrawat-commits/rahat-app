@@ -318,9 +318,9 @@ Rahat **offers** that child for one tap. **It is built and switched off everywhe
 `heardNamesEnabled` in `lib/feature-flags.ts`) until the owner has picked the model from the test below; with it off
 both pages are as sections 2 and 3 say and nothing more is sent.
 
-**What the teacher sees.** On the test sheet, "Did you mean Souvik Das? Rahat heard "swavik"." with his name on a
-button; the tap saves the 36 as a typed mark is saved. With two children it is "Which child is "swavik"?" and two
-buttons. In a remark and in the note beside a mark the line stands under Speak, and the tap writes the name the
+**What the teacher sees.** On the test sheet, "Did you mean Souvik Das? Rahat heard "swavik thirty six"." with his name
+on a button; the tap saves the 36 as a typed mark is saved. With two children it is "Which child is "swavik thirty
+six"?" and two buttons. In a remark and in the note beside a mark the line stands under Speak, and the tap writes the name the
 school's way in place of the word heard, wherever it stands, and changes nothing else. Nothing is saved or changed
 without the tap. The marks around the name are saved as they always were, and the line "No child on this sheet
 matches" is there at once; the offer takes its place when the answer comes. An offer goes away by itself when it no
