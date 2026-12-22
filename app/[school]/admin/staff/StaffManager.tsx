@@ -361,7 +361,7 @@ export function StaffRow({
             error={remove.error}
             onConfirm={() =>
               remove.run(() => removeStaffMember(school, person.id), {
-                onDone: () => onLeft(copy.list.removed(person.name)),
+                onDone: (r) => onLeft(r.note ? `${copy.list.removed(person.name)} ${r.note}` : copy.list.removed(person.name)),
               })
             }
           />

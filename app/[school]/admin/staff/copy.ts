@@ -529,6 +529,8 @@ export function staffCopy(t: Terms) {
       adminKindFixed: "The Admin kind cannot be changed or retired.",
       notRahatsKind: "Only Rahat's own kinds have a default to go back to.",
       signInsUnavailable: "Sign-ins aren't wired up on this copy of Rahat yet.",
+      // Said after "Removed <name>." when the removal went through and the sign-out after it failed (#900).
+      notSignedOut: "Rahat couldn't sign them out of their devices just now, but they can no longer open your school's pages.",
       gone: "That is no longer there. Reload the page.",
       tooManySuggestions: "Too many suggestions at once. Wait a moment and try again.",
       // Class teachers and responsibilities (step 4b)
