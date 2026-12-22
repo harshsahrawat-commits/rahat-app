@@ -53820,11 +53820,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const logOf = async (what: string) =>
       (
         await client.query(
-          `select st.full_name as by, c.valid_from::text as from, c.valid_to::text as to, c.reason, c.was, c.becomes
+          `select st.full_name as by, c.valid_from::text as from, c.valid_to::text as to, c.reason, c.was, c.becomes,
+                  concat_ws(', ', (select name from buses where id = c.bus_id), (select name from bus_routes where id = c.route_id),
+                            (select name from bus_stops where id = c.stop_id), (select full_name from students where id = c.student_id)) as about
              from bus_changes c left join staff st on st.id = c.changed_by where c.what = $1 order by c.changed_at, c.valid_from`,
           [what],
         )
       ).rows;
+    const nameOf = async (student: string) => (await client.query<{ full_name: string }>("select full_name from students where id = $1", [student])).rows[0].full_name;
     /** What the signed-in person is told about children's buses: whose, why, the days, and the bus, stop and time before and after. */
     const toldOf = async () =>
       (
@@ -53966,8 +53969,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         // The log holds who did it, the days, and what was there before.
         const there = [{ stop_id: b.stops[0], from: day(13), to: null }];
+        const aarav = await nameOf(s.stuPriA);
         expect(await logOf("child_placed")).toEqual([
-          { by: "Mr Khan", from: day(13), to: null, reason: null, was: { to_school: [], to_home: [] }, becomes: { to_school: there, to_home: there } },
+          { by: "Mr Khan", about: `Rohini Sector 21, Sector 21 market, ${aarav}`, from: day(13), to: null, reason: null, was: { to_school: [], to_home: [] }, becomes: { to_school: there, to_home: there } },
         ]);
       });
     });
@@ -54213,7 +54217,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(CREW_FOR, [seven.bus, "driver", p.suresh, day(1), day(2), null])).toBe("no error");
         expect(await hintFrom(CREW, [seven.bus, "driver", p.suresh, day(8)])).toBe("no error");
         expect(await logOf("crew")).toContainEqual({
-          by: "Mr Khan", from: day(3), to: day(7), reason: "Ramesh is away",
+          by: "Mr Khan", about: "Bus 4", from: day(3), to: day(7), reason: "Ramesh is away",
           was: { driver: [{ staff_id: p.ramesh, from: day(3), to: day(7) }] }, becomes: { driver: [{ staff_id: p.suresh, from: day(3), to: day(7) }] },
         });
       });
@@ -54381,15 +54385,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
         await as(KHAN);
         const plate = { name: "Bus 4", number_plate: null };
-        expect(await logOf("bus_changed")).toEqual([{ by: "Mr Khan", from: null, to: null, reason: null, was: { ...plate, seats: 48 }, becomes: { ...plate, seats: 50 } }]);
+        expect(await logOf("bus_changed")).toEqual([{ by: "Mr Khan", about: "Bus 4", from: null, to: null, reason: null, was: { ...plate, seats: 48 }, becomes: { ...plate, seats: 50 } }]);
         expect(await logOf("stop_times")).toEqual([
           {
-            by: "Mr Khan", from: day(3), to: day(9), reason: "The road is dug up",
+            by: "Mr Khan", about: "Rohini, Sector 21 market", from: day(3), to: day(9), reason: "The road is dug up",
             was: { to_school: [{ at: "07:05:00", from: day(3), to: day(9) }] }, becomes: { to_school: [{ at: "06:55:00", from: day(3), to: day(9) }] },
           },
         ]);
         expect(await logOf("child_taken_off")).toEqual([
-          { by: "Mr Khan", from: day(3), to: null, reason: null, was: { to_home: [{ stop_id: b.stops[0], from: day(3), to: day(4) }] }, becomes: { to_home: [] } },
+          { by: "Mr Khan", about: await nameOf(s.stuPriA), from: day(3), to: null, reason: null, was: { to_home: [{ stop_id: b.stops[0], from: day(3), to: day(4) }] }, becomes: { to_home: [] } },
         ]);
         // A route that goes with its stops is one line.
         await client.query(OFF_BUS, [s.stuPriA, ["to_home"], day(0)]);
@@ -54598,7 +54602,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const line = { reason: null, to: null };
         expect(await logOf("child_taken_off")).toEqual([
           {
-            ...line, by: office, from: day(61),
+            ...line, by: office, about: await nameOf(s.stuPriA), from: day(61),
             was: {
               to_school: [{ stop_id: four.stops[0], from: day(61), to: null }],
               to_home: [{ stop_id: four.stops[0], from: day(61), to: day(69) }, { stop_id: seven.stops[0], from: day(70), to: null }],
@@ -54607,8 +54611,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           },
         ]);
         expect((await logOf("crew")).filter((l) => l.by === admin)).toEqual([
-          { ...line, by: admin, from: day(-19), was: { driver: [{ staff_id: p.ramesh, from: day(-19), to: null }] }, becomes: { driver: [] } },
-          { ...line, by: admin, from: day(5), to: day(9), was: { driver: [{ staff_id: p.suresh, from: day(5), to: day(9) }] }, becomes: { driver: [] } },
+          { ...line, by: admin, about: "Bus 4", from: day(-19), was: { driver: [{ staff_id: p.ramesh, from: day(-19), to: null }] }, becomes: { driver: [] } },
+          { ...line, by: admin, about: "Bus 7", from: day(5), to: day(9), was: { driver: [{ staff_id: p.suresh, from: day(5), to: day(9) }] }, becomes: { driver: [] } },
         ]);
       });
     });
@@ -54673,7 +54677,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(KHAN);
         // The turn that gave way is in the log.
         expect(await logOf("crew")).toContainEqual({
-          by: "Mr Khan", from: day(40), to: null, reason: null,
+          by: "Mr Khan", about: "Bus 7", from: day(40), to: null, reason: null,
           was: { driver: [{ staff_id: p.suresh, from: day(40), to: null }] }, becomes: { driver: [] },
         });
         expect(await crewOf()).toEqual([{ bus: "Bus 4", job: "driver", who: "Suresh", from: day(5), to: null }]);
@@ -54788,7 +54792,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(KHAN);
         };
         const gone = async () =>
-          (await logOf("crew")).filter((l) => JSON.stringify(l.becomes) === '{"marshal":[]}').map((l) => [l.from, l.to, l.was]);
+          (await logOf("crew")).filter((l) => JSON.stringify(l.becomes) === '{"marshal":[]}').map((l) => [l.about, l.from, l.to, l.was]);
         const lata = (from: string, to: string) => ({ marshal: [{ staff_id: p.lata, from, to }] });
         await as(KHAN);
         const b = await bus4();
@@ -54797,10 +54801,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await joins(day(5));
         await client.query("savepoint mistake");
         await client.query(CREW_FOR, [b.bus, "marshal", p.kavita, day(2), day(2), null]);
-        expect(await gone()).toEqual([[day(0), day(1), lata(day(0), day(1))]]);
+        expect(await gone()).toEqual([["Bus 4", day(0), day(1), lata(day(0), day(1))]]);
         // The joining day is taken back: she is on the bus again after Kavita's day, not on the days that went.
         await joins(null);
         expect((await crewOf()).map((c) => [c.who, c.from, c.to])).toEqual([["Lata", day(-7), day(-1)], ["Kavita", day(2), day(2)], ["Lata", day(3), null]]);
+        // Kavita from tomorrow: Lata loses today alone.
+        await client.query("rollback to savepoint mistake");
+        await as(KHAN);
+        await client.query(CREW, [b.bus, "marshal", p.kavita, day(1)]);
+        expect(await gone()).toEqual([["Bus 4", day(0), day(0), lata(day(0), day(0))]]);
         // A turn still to begin: every day of it before Kavita's goes, and is in the log.
         await client.query("rollback to savepoint mistake");
         await joins(null);
@@ -54808,11 +54817,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(CREW, [b.bus, "marshal", p.lata, day(1)]);
         await joins(day(5));
         await client.query(CREW, [b.bus, "marshal", p.kavita, day(5)]);
-        expect(await gone()).toContainEqual([day(1), day(4), lata(day(1), day(4))]);
+        expect(await gone()).toContainEqual(["Bus 4", day(1), day(4), lata(day(1), day(4))]);
         // Given from today, no day of hers goes: nothing is logged beside the change itself.
         await client.query("rollback to savepoint mistake");
         await client.query(CREW, [b.bus, "marshal", p.kavita, day(0)]);
         expect(await gone()).toEqual([]);
+      });
+    });
+
+    it("check 13: every line of the log says which bus, route, stop or child it is about", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        await as(KHAN);
+        const four = await bus4();
+        const seven = await bus7();
+        const about = async (what: string) => (await logOf(what)).map((l) => l.about).sort();
+        await client.query("select set_route_bus($1, $2, $3, $4, $5)", [four.route, seven.bus, day(3), day(5), "Bus 4 is at the workshop"]);
+        expect(await about("route_bus")).toEqual(["Bus 7, Rohini Sector 21"]);
+        await client.query("update bus_stops set name = 'Rohini West gate' where id = $1", [four.stops[1]]);
+        expect(await about("stop_changed")).toEqual(["Rohini West gate"]);
+        await client.query("update bus_stops set removed_at = now() where id = $1", [four.stops[1]]);
+        expect(await about("stop_removed")).toEqual(["Rohini West gate"]);
+        await client.query("update bus_routes set name = 'Rohini' where id = $1", [four.route]);
+        expect(await about("route_changed")).toEqual(["Rohini"]);
+        expect(await about("route_added")).toEqual(["Bus 4, Rohini", "Bus 7, Pitampura"]);
+        expect(await about("stop_added")).toEqual(["Pitampura, TV Tower", "Rohini, Rohini West gate", "Rohini, Sector 21 market"]);
+        await client.query("update bus_routes set removed_at = now() where id = $1", [four.route]);
+        expect(await about("route_removed")).toEqual(["Rohini"]);
+        await client.query("update buses set removed_at = now() where id = $1", [four.bus]);
+        expect(await about("bus_removed")).toEqual(["Bus 4"]);
+        expect(await about("bus_added")).toEqual(["Bus 4", "Bus 7"]);
       });
     });
 
