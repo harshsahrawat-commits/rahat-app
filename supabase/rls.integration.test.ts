@@ -56874,6 +56874,173 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
+    // ─── Part 10: last year's unpaid fees after the school moves on (20261225110000; issue #1606) ─
+    const EARLIER = "select session_id, name from fees_child_earlier_sessions($1, $2)";
+    const earlier = async (student = s.stuPriA) => (await client.query<{ session_id: string; name: string }>(EARLIER, [S1, student])).rows;
+    /**
+     * Inside inTx, signed in as anyone: 2025-26, the year before the current
+     * one, with Kabir in 3-B from April 2025 and a plan of ₹4,000 tuition a
+     * month for Class III, due on the 10th. Left signed in as Mr Arun.
+     */
+    async function kabirLastYear(as: (uid: string | null) => Promise<void>): Promise<{ past: string; tuition: string }> {
+      await as(null);
+      const past = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id", [S1]);
+      const pastSection = await insSection(S1, past, s.lvl3, "B");
+      await client.query("set local session_replication_role = replica");
+      await client.query("update student_admissions set admitted_on = '2025-04-01' where id = $1", [s.admPriA]);
+      await client.query("set local session_replication_role = origin");
+      await client.query(
+        "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status) values ($1, $2, $3, $4, $5, '2025-04-01', '2026-03-31', 'promoted')",
+        [S1, s.stuPriA, s.admPriA, pastSection, past],
+      );
+      await as(FEEACC);
+      const plan = await insId("insert into fee_plans (school_id, session_id, concessions_combine) values ($1, $2, 'larger') returning id", [S1, past]);
+      const tuition = await insId(
+        "insert into fee_heads (school_id, plan_id, name, charged_by, months, due_day, sort_order) values ($1, $2, 'Tuition', 'class', '{1,2,3,4,5,6,7,8,9,10,11,12}', 10, 1) returning id",
+        [S1, plan],
+      );
+      await client.query("insert into fee_rates (school_id, head_id, class_level_id, amount) values ($1, $2, $3, 4000)", [S1, tuition, s.lvl3]);
+      return { past, tuition };
+    }
+
+    it("check 1 of #1606: once the school is in a new year, Kabir's family, Mr Arun, the admin, the principal and his Class teacher still see 2025-26 as his earlier year, with March 2026's ₹4,000 still owed, and Sunita can say she paid it", async () => {
+      await inTx(async (as) => {
+        await kabirCanPay(as);
+        const { past, tuition } = await kabirLastYear(as);
+        await as(null);
+        await makeClassTeacher(TPRI, s.secPriA);
+        for (const uid of [GPAR, FEEACC, ADM, P1, TPRI]) {
+          await as(uid);
+          expect(await earlier(), uid).toEqual([{ session_id: past, name: "2025-26" }]);
+          // The year itself is read as any other, month by month: March 2026 is due and nothing stands paid.
+          expect(one(await client.query<{ due: string; paid: string }>("select due::text, paid::text from fee_child_months($1, $2, $3) where month = '2026-03-01'", [S1, s.stuPriA, past])), uid)
+            .toEqual({ due: "4000.00", paid: "0" });
+        }
+        // Sunita pays it from her phone like any other month: the claim is for 2025-26.
+        await as(GPAR);
+        const made = one(await client.query<{ claim_id: string; note: string }>(CLAIM, [S1, s.stuPriA, past, "upi", "5123 4567 8901", JSON.stringify([{ head_id: tuition, month: "2026-03-01", amount: 4000 }])]));
+        expect(made.note).toBe("NG4127-MAR");
+        expect(one(await client.query<{ session_id: string; amount: string }>("select session_id, amount::text from fee_pay_claims where id = $1", [made.claim_id])))
+          .toEqual({ session_id: past, amount: "4000.00" });
+      });
+    });
+
+    it("check 2 of #1606: Mr Arun records Sunita's cash for Kabir's March 2026 after the school moved on; the receipt says session 2025-26, takes this year's next number, and this year's figures do not change", async () => {
+      await inTx(async (as) => {
+        await kabirOwes(as);
+        const before = (await client.query("select student_id, month::text, due::text, paid::text from fee_school_months($1, $2) order by 1, 2", [S1, session1])).rows;
+        const { past, tuition } = await kabirLastYear(as);
+        const pay = one(await client.query<{ payment_id: string; receipt_id: string; number: string }>(RECORD, [
+          S1, s.stuPriA, past, "cash", null, "Sunita Mehta", JSON.stringify([{ head_id: tuition, month: "2026-03-01", amount: 4000 }]), sha("last-year"),
+        ]));
+        const thisYear = await sessionName();
+        expect(pay.number).toBe(`NGPS/FR/${thisYear}/0001`);
+        expect(one(await client.query<{ paid: string }>("select paid::text from fee_child_months($1, $2, $3) where month = '2026-03-01'", [S1, s.stuPriA, past])).paid).toBe("4000.00");
+        expect((await client.query("select student_id, month::text, due::text, paid::text from fee_school_months($1, $2) order by 1, 2", [S1, session1])).rows).toEqual(before);
+        await asServer();
+        expect(one(await client.query<{ d: { session: string; amount: number } }>("select fees_receipt_data($1) as d", [pay.receipt_id])).d).toMatchObject({ session: "2025-26", amount: 4000 });
+      });
+    });
+
+    it("check 3 of #1606: a child who joined this year has no earlier year, and a year with no fee plan, or a place entered in error, is not one either", async () => {
+      await inTx(async (as) => {
+        await kabirOwes(as);
+        await kabirLastYear(as);
+        await as(null);
+        // 2024-25 had Kabir in 3-C, but the school kept no fees in Rahat that year.
+        const older = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2024-25', '2024-04-01', '2025-03-31') returning id", [S1]);
+        const olderSection = await insSection(S1, older, s.lvl3, "C");
+        await client.query("set local session_replication_role = replica");
+        await client.query("update student_admissions set admitted_on = '2024-04-01' where id = $1", [s.admPriA]);
+        await client.query("set local session_replication_role = origin");
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status) values ($1, $2, $3, $4, $5, '2024-04-01', '2025-03-31', 'promoted')",
+          [S1, s.stuPriA, s.admPriA, olderSection, older],
+        );
+        await as(GPAR);
+        expect((await earlier()).map((r) => r.name)).toEqual(["2025-26"]);
+        // His classmate joined this year: her family has no earlier year to see, though 2025-26 has a plan.
+        await as(GPAR2);
+        expect(await earlier(s.stuPriB)).toEqual([]);
+        // Nor does a place in 2025-26 entered by mistake make it one (kept as it was typed, before her admission).
+        await as(null);
+        await client.query("set local session_replication_role = replica");
+        const pastSection = one(await client.query<{ id: string }>("select id from sections where school_id = $1 and name = 'B' and session_id = (select id from academic_sessions where school_id = $1 and name = '2025-26')", [S1])).id;
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status) values ($1, $2, $3, $4, (select session_id from sections where id = $4), '2025-04-01', '2025-03-31', 'entered_in_error')",
+          [S1, s.stuPriB, s.admPriB, pastSection],
+        );
+        await client.query("set local session_replication_role = origin");
+        await as(GPAR2);
+        expect(await earlier(s.stuPriB)).toEqual([]);
+      });
+    });
+
+    it("check 4 of #1606: after Kabir leaves, his family sees his earlier year until its window closes and not after; no other family, no other member of staff and no other school sees it, and nobody does while the school keeps fees off", async () => {
+      await inTx(async (as) => {
+        await kabirOwes(as);
+        const { past } = await kabirLastYear(as);
+        await as(null);
+        // His place ended a while back, so his last day can move back with it below.
+        await client.query(`update enrollments set valid_to = ${TODAY} - 100, status = 'withdrawn' where student_id = $1 and session_id = $2`, [s.stuPriA, session1]);
+        await client.query(`update student_admissions set left_on = ${TODAY} - 1, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+        await as(GPAR);
+        expect(await earlier()).toEqual([{ session_id: past, name: "2025-26" }]);
+        for (const uid of [OFF, CNS, TSEC, GPAR2, P2]) {
+          await as(uid);
+          expect(await hintFrom(EARLIER, [S1, s.stuPriA]), uid).toBe("fees_not_yours");
+        }
+        // The family's window closes 90 days after the last day: then the earlier year goes with the rest.
+        await as(null);
+        // As if 99 days had passed: the dates are fixed, so the test moves them past their guard.
+        await client.query("set local session_replication_role = replica");
+        await client.query(`update student_admissions set left_on = ${TODAY} - 100 where student_id = $1`, [s.stuPriA]);
+        await client.query("set local session_replication_role = origin");
+        await as(GPAR);
+        expect(await hintFrom(EARLIER, [S1, s.stuPriA])).toBe("fees_not_yours");
+        await as(FEEACC);
+        expect(await earlier()).toEqual([{ session_id: past, name: "2025-26" }]);
+        // With fees switched off, nobody sees it.
+        await as(null);
+        await client.query("delete from school_modules where school_id = $1 and module_key = 'fees'", [S1]);
+        for (const uid of [FEEACC, ADM, P1]) {
+          await as(uid);
+          expect(await hintFrom(EARLIER, [S1, s.stuPriA]), uid).toBe("fees_not_yours");
+        }
+      });
+    });
+
+    it("check 5 of #1606: Mr Arun, the admin and the principal see 2025-26 as the school's earlier year with fees, a year with no fee plan is not one, and nobody else sees the list", async () => {
+      await inTx(async (as) => {
+        await kabirOwes(as);
+        const { past } = await kabirLastYear(as);
+        await as(null);
+        await client.query("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2024-25', '2024-04-01', '2025-03-31')", [S1]);
+        for (const uid of [FEEACC, ADM, P1]) {
+          await as(uid);
+          expect((await client.query("select session_id, name from fees_earlier_sessions($1)", [S1])).rows, uid).toEqual([{ session_id: past, name: "2025-26" }]);
+        }
+        for (const uid of [OFF, CNS, TPRI, GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom("select * from fees_earlier_sessions($1)", [S1]), uid).toBe("fees_not_yours");
+        }
+        await as(null);
+        await client.query("delete from school_modules where school_id = $1 and module_key = 'fees'", [S1]);
+        await as(P1);
+        expect(await hintFrom("select * from fees_earlier_sessions($1)", [S1])).toBe("fees_not_yours");
+      });
+    });
+
+    it("the lists of earlier years are for signed-in people only", async () => {
+      for (const fn of ["public.fees_child_earlier_sessions(uuid, uuid)", "public.fees_earlier_sessions(uuid)"]) {
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
+        expect(await can("authenticated"), fn).toBe(true);
+        expect(await can("anon"), fn).toBe(false);
+        expect(await can("service_role"), fn).toBe(false);
+      }
+    });
+
     // ─── Part 9: the yearly fee certificate for income tax (20261222230000) ─
     type TaxYear = { tax_year: number; state: string; counted: string; unsaid: string[]; issue_id: string | null; number: string | null; issued_on: string | null; paid_to: string | null; total: string | null; stands: boolean | null };
     type Certificate = { id: string; number: string; issued_on: string; is_new: boolean };
