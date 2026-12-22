@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-21 at 84911e1
+verified: 2026-12-21 at 1992cc4
 ---
 
 # The school import format
@@ -125,8 +125,9 @@ one head, nobody after their last day). A membership that begins after the loadi
 that ends after it loads as current and a later loading day ends it. A department is switched on
 when a load puts its first member in, and switched off, its work going to the Office, once the
 load has left nobody in it, as an admin must before its last member goes; one an admin switched off
-in Rahat stays off. A package names its office staff's places in the Office too; where Rahat has
-already put a clerk there by itself, that place is the one the package names.
+in Rahat stays off. A package names its office staff's places in the Office too, since Rahat puts nobody there by
+itself (`20261222050000`, audit F-167); where a clerk is already in it (Rahat put clerks there by
+itself before that), that place is the one the package names.
 
 ### groups
 

@@ -68,7 +68,8 @@ import { activateSchoolDocument, startSchoolDocumentChanges } from "@/app/action
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { PlaceMark } from "@/lib/documents/editor/places";
 import type { Unplaced } from "@/lib/documents/example-layout";
-import { fieldFor, layoutNeeds } from "@/lib/documents/fields";
+import type { GradeBand } from "@/lib/documents/card-marks";
+import { fieldFor, fieldsIn, layoutNeeds } from "@/lib/documents/fields";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import { hpcLayoutBody, type HpcStage } from "@/lib/documents/hpc";
 import type { LayoutSource, LayoutStatus } from "@/lib/documents/layouts";
@@ -81,6 +82,7 @@ import { useSetupAction } from "../../../ui/useSetupAction";
 import { documentsCopy } from "../../copy";
 import ExamplePane from "../../ExamplePane";
 import CardFill from "./CardFill";
+import GradeBands from "./GradeBands";
 import RecordPicker from "./RecordPicker";
 import SchoolCardUpload from "./SchoolCardUpload";
 
@@ -116,6 +118,8 @@ type Props = {
   firstTerm: string | null;
   font: DocumentFont;
   letterhead: LetterheadView;
+  /** A stage's report card: the grades it prints, the school's own or CBSE's (#512). */
+  grades?: { bands: readonly GradeBand[]; own: boolean };
 };
 
 const SAVE_AFTER_MS = 1200;
@@ -192,6 +196,7 @@ export default function CardEditor({
   firstTerm,
   font,
   letterhead,
+  grades,
 }: Props) {
   const isStage = target.type === "stage";
   const words = isStage ? documentsCopy().cards : documentsCopy().schoolDocuments.editor;
@@ -596,6 +601,8 @@ export default function CardEditor({
             layout={copy}
             font={font}
             letterhead={letterhead}
+            stage={target.type === "stage" ? target.stage : undefined}
+            gradesKey={grades ? JSON.stringify(grades.bands) : undefined}
             document={isStage ? undefined : { needs: layoutNeeds(copy.body), words: documentsCopy().schoolDocuments.editor.fill }}
           />
         </div>
@@ -645,6 +652,20 @@ export default function CardEditor({
     </>
   );
 
+  // The grades this stage's cards print, the school's own or CBSE's (#512). A card that has no Grade
+  // place prints none, which the panel says, so a change here is never a puzzle.
+  const gradesWords = documentsCopy().cards.grades;
+  const gradeBands =
+    target.type === "stage" && grades ? (
+      <GradeBands
+        school={school}
+        stage={target.stage}
+        bands={grades.bands}
+        own={grades.own}
+        printed={fieldsIn(body).includes("subjects.grade")}
+      />
+    ) : null;
+
   // A version made from the school's own card: the card and the page side by side on the whole
   // screen, with what can be done in a band above them (the owner's answer 1a).
   if (review) {
@@ -677,6 +698,12 @@ export default function CardEditor({
               <h2 className="font-heading font-semibold text-text text-[17px] leading-[1.3]">{words.versions}</h2>
               {versionList}
             </section>
+            {gradeBands ? (
+              <section>
+                <h2 className="font-heading font-semibold text-text text-[17px] leading-[1.3]">{gradesWords.heading}</h2>
+                {gradeBands}
+              </section>
+            ) : null}
           </div>
         </div>
       </div>
@@ -708,6 +735,8 @@ export default function CardEditor({
             )}
 
             <Panel title={words.versions}>{versionList}</Panel>
+
+            {gradeBands ? <Panel title={gradesWords.heading}>{gradeBands}</Panel> : null}
           </aside>
 
           {page}

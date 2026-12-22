@@ -1,8 +1,8 @@
 ---
-purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
-read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_child_months() or fee_school_months(), the tick fees.manage, or any fees screen
+purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
+read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt, fee_child_months() or fee_school_months(), the tick fees.manage, or any fees screen
 kind: living
-verified: 2026-12-21 at 96fd3ef
+verified: 2026-12-22 at b5baeb8
 ---
 # Fees
 
@@ -45,14 +45,15 @@ whoever keeps fees and the principal. Both refuse anyone else with
 
 | Who | Plan | A child's fees |
 |---|---|---|
-| Accounts, the admin (keep fees) | read, write | read, write choices and concessions |
+| Accounts, the admin (keep fees) | read, write | read, write choices and concessions, record and cancel payments |
 | Principal | read | read any child |
 | The child's Class teacher today | none | read |
 | The child's family | none | read (through `fee_child_months()`) |
 | Anyone else, another school | none | none |
 
 A plan's amounts can be changed during the session, and what each child owes
-follows. Receipts (part 3) will keep their own copy of each amount.
+follows. A payment's lines keep their own copy of each head's name and
+amount (part 3), so a receipt never changes.
 
 ## Part 2: Accounts' fee pages and Fees in the menu (20261222030000)
 
@@ -73,10 +74,41 @@ load: Next.js 15.5 can leave a long page unredrawn after a save (#252), so
 any page whose saves send it back to itself uses it until the move to
 Next.js 16.
 
+## Part 3: payments and receipts (20261222100000)
+
+On 21 December Mr Arun records Sunita Mehta's ₹21,000 cheque for Kabir's
+October to December. Rahat numbers the receipt NGPS/FR/2026-27/0001, head by
+head and month by month, and the family has it in Documents once it is
+printed. When the bank returns the cheque, Mr Arun marks it returned: Rahat
+numbers a cancellation, NGPS/FC/2026-27/0001, which replaces the receipt, so
+the receipt reads "Replaced by" it for staff, the family and the check page,
+and is never erased. Those months are owed again.
+
+| Piece | What it holds |
+|---|---|
+| `fee_payments` | A payment for a child and session: the day received (today or up to a year before), the way (`cash`, `cheque`, `demand_draft`, `upi`, `bank_transfer`, `card`), its reference (needed but for cash and card), who paid ("Received from"), the amount, its receipt, and its standing: `received`, `returned` (the bank returned it; never cash) or `cancelled` (recorded in error, with the reason), with the cancellation. Never deleted; it changes standing once. |
+| `fee_payment_lines` | What it pays: one head and month each, with its own copy of the head's name and the amount. Write-once. A head something was paid against stays in the plan (`fees_head_paid`). |
+| Kinds `fee_receipt` (FR) and `fee_cancellation` (FC) | Issued documents Rahat numbers itself (`fees_issue_start()`), as the transfer package's two are; `documents_kind_code()` and `start_issue()` still refuse them. About a child, from no Workspace document. |
+
+| Function | Who | What it does |
+|---|---|---|
+| `fees_record_payment()` | whoever keeps fees | Records a payment and numbers its receipt. Each line is a head and month the child owes, never more than is still owed after the payments that stand (`fees_pay_too_much`); one payment for a child at a time. |
+| `fees_cancel_payment()` | whoever keeps fees | Marks a standing payment returned or cancelled and numbers its cancellation, which replaces the receipt. |
+| `fees_print_again()` | whoever keeps fees | A receipt or cancellation whose printing failed, ten minutes on, gets a new number; the failed one stays spent, never valid: `fees_receipt_data()` no longer prints it and a trigger (`issued_documents_fees_current`) refuses to file it late (`fees_print_not_due`). |
+| `fees_receipt_data()`, `fees_issue_shown()` | Rahat's server | What a receipt or cancellation prints (the school, the child's name, admission number and Class and Section, the payment and its lines); showing it to the family as soon as it is printed. |
+| `fee_child_months()`, `fee_school_months()` | as part 1 | Also "paid": what stands paid of each line or month. A line paid that is no longer owed (Kabir's bus band ended after his December bus fee was paid) still shows, paid, with nothing due. |
+
+Who reads a payment, its lines, its receipt and cancellation: whoever may see
+the child's fees (`fee_child_readable()`, part 1), and no other member of
+staff. A receipt is not read by everyone who sees the child's details, as a
+report card is: the office and Kabir's English teacher see neither. The
+family reads them in Documents (`parent_child_documents()`) and keeps them
+there even if the school switches fees off, as a paper receipt stays theirs.
+
 ## Not built yet
 
-Payments and receipts (and so "paid" on the Fees page),
-paying by UPI QR or bank transfer with "I've paid" and Accounts' confirmation,
+The Record payment page and printing the receipt (and so "paid" on the
+Fees page), paying by UPI QR or bank transfer with "I've paid" and Accounts' confirmation,
 the parent's Fees page, "Fees not paid" and the principal's tile. The plan and
 its checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up (audit F-024), uploading the

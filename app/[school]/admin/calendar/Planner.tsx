@@ -43,6 +43,7 @@ export type ReadPlanner = { fileId: string; reading: PlannerReading };
 const LINK = "underline underline-offset-4 decoration-muted/60 hover:decoration-text";
 
 function PageLinks({ file, copy }: { file: PlannerFileView; copy: CalendarCopy }) {
+  if (file.erased) return <span className="text-muted">{copy.planner.erased}</span>;
   return (
     <span className="flex flex-wrap gap-x-4 gap-y-1">
       {file.pages.map((p) =>
@@ -79,7 +80,8 @@ export function PlannerUpload({
   const [files, setFiles] = useState<File[]>([]);
   const [stage, setStage] = useState<{ done: number; total: number } | "reading" | null>(null);
   const { planner } = view;
-  const unlinked = [planner.current, ...planner.earlier].some((f) => f && f.pages.some((p) => !p.url));
+  const unlinked = [planner.current, ...planner.earlier].some((f) => f && !f.erased && f.pages.some((p) => !p.url));
+  const linked = [planner.current, ...planner.earlier].some((f) => f && !f.erased);
 
   function upload() {
     const problem = pagesProblem(files.map((f) => ({ type: f.type, size: f.size })));
@@ -150,7 +152,7 @@ export function PlannerUpload({
               </ul>
             </details>
           ) : null}
-          {planner.current ? (
+          {planner.current && linked ? (
             <p className="mt-2 text-[15px] text-muted">{unlinked ? copy.planner.couldntOpen : copy.planner.linksNote}</p>
           ) : null}
         </div>

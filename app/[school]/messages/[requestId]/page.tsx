@@ -28,6 +28,7 @@ import {
   readConfirmedParentUsers,
   readConversation,
   readDepartmentPeopleToday,
+  readHandToToday,
   type DepartmentPerson,
   type RequestMessage,
   type RequestSummary,
@@ -443,16 +444,24 @@ async function quietLine(actor: NonNullable<Awaited<ReturnType<typeof staffForPa
   }
 }
 
-/** Whom "Hand to" offers: the department's people today but the person, the asker, whoever has it and, for a family's message, the child's own parents. */
+/**
+ * Whom "Hand to" offers: the department's people today whom hand_request()
+ * takes (readHandToToday(): never the asker or, for a family's message, the
+ * child's own parents, and for a salary question only those who look after
+ * salaries, audit F-129), but the person and whoever has it.
+ */
 async function handToPeople(
   actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>,
   r: RequestSummary,
   departmentId: string,
   claimedBy: string | null,
 ): Promise<DepartmentPerson[]> {
-  const [people, parents] = await Promise.all([
+  const [people, parents, takes] = await Promise.all([
     readDepartmentPeopleToday(actor.supabase, actor.schoolId, departmentId, todayInIndia()),
     r.askerKind === "family" && r.askerStudentId ? readConfirmedParentUsers(actor.supabase, actor.schoolId, r.askerStudentId) : Promise.resolve(new Set<string>()),
+    readHandToToday(actor.supabase, r.id),
   ]);
-  return people.filter((p) => p.staffId !== actor.staffId && p.staffId !== r.askerStaffId && p.staffId !== claimedBy && !parents.has(p.userId));
+  return people.filter(
+    (p) => takes.has(p.staffId) && p.staffId !== actor.staffId && p.staffId !== r.askerStaffId && p.staffId !== claimedBy && !parents.has(p.userId),
+  );
 }

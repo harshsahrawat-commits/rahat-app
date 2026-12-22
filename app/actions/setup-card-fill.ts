@@ -31,6 +31,7 @@ import { searchChildren } from "@/app/[school]/students/read";
 import { todayInIndia } from "@/lib/attendance/register";
 import { readCardRecords, readChildRecords, readSchoolRecords } from "@/lib/documents/card-records";
 import type { CardRecords } from "@/lib/documents/fill";
+import { isHpcStage } from "@/lib/documents/hpc";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { isUuid } from "@/lib/school/sessions";
 import type { SetupResult } from "@/lib/school/setup-result";
@@ -89,8 +90,13 @@ export async function cardChildSearch(slug: string, input: { q: string }): Promi
   }
 }
 
-/** One child's records for a term, for the card filled in on the admin's page. */
-export async function cardRecordsFor(slug: string, input: { studentId: string; termId: string }): Promise<CardRecordsResult> {
+/**
+ * One child's records for a term, for the card filled in on the admin's page.
+ * On a stage's report card, its grades are that stage's, whichever child is
+ * chosen (#512); one of the school's own documents prints those of the stage
+ * the child's Class prints.
+ */
+export async function cardRecordsFor(slug: string, input: { studentId: string; termId: string; stage?: unknown }): Promise<CardRecordsResult> {
   const words = documentsCopy().cards.fill;
   if (!isUuid(input?.studentId) || !isUuid(input?.termId)) return { ok: false, error: words.notFound };
   const a = await admin(slug);
@@ -100,6 +106,7 @@ export async function cardRecordsFor(slug: string, input: { studentId: string; t
       studentId: input.studentId.toLowerCase(),
       termId: input.termId.toLowerCase(),
       today: todayInIndia(),
+      ...(isHpcStage(input.stage) ? { stage: input.stage } : {}),
     });
     return records ? { ok: true, records } : { ok: false, error: words.noPlace };
   } catch (error) {

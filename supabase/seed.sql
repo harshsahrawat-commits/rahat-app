@@ -273,6 +273,15 @@ begin
   from public.staff_kinds k
   where k.school_id = dev_school_id and k.built_in_key = 'accounts';
 
+  -- Nobody joins the Office by themselves (audit F-167, migration
+  -- 20261222050000): the admin adds each clerk, so Anita adds Omkar, as she
+  -- would on the Departments page, and he reads the office's messages.
+  insert into public.department_members (school_id, department_id, staff_id)
+  select dev_school_id, d.id, st.id
+  from public.departments d
+  join public.staff st on st.school_id = d.school_id and st.user_id = office_user_id
+  where d.school_id = dev_school_id and d.built_in_key = 'office';
+
   -- A second school, so the map can show what staff of another school see.
   insert into public.schools (id, slug, name)
   values (other_school_id, 'other-school', 'Other School (local only)');
