@@ -2444,6 +2444,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         1,
         90,
         91,
+        // Private visits to the medical room: from 10 to 18 (20261223200000).
+        10,
+        18,
+        19,
+        12.5,
       ];
       for (const key of [...SETTING_KEYS, "colour"]) {
         for (const value of candidates) {
@@ -14842,11 +14847,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       describe("the medical room writes each child's visit; his family, his Class teacher and whoever reads his health read it (Harsh, 22 December 2026, the Medical room's plan; 20261223200000)", () => {
         // Kabir is in 3-A, whose Class teacher is CT3; MED is Ms Joseph, the nurse.
         const DAY_START = `(${TODAY}::timestamp at time zone 'Asia/Kolkata')`;
-        const ready = async () => {
+        const ready = async ({ privateFrom }: { privateFrom?: number } = {}) => {
           const mother = await family();
           await client.query("update staff set full_name = 'Ms Joseph' where user_id = $1", [MED]);
+          // A school that lets a child keep a visit private from an age, which Kabir and Riya reach today.
+          if (privateFrom !== undefined) {
+            await privateFromAge(S1, privateFrom);
+            for (const child of [s.stuPriA, s.stuPriB]) await bornOn(child, `${TODAY} - interval '${privateFrom} years'`);
+          }
           return mother;
         };
+        /** The age from which the school's children may keep a visit private; null: it does not allow it. */
+        const privateFromAge = async (school: string, age: number | null) => {
+          await client.query("delete from school_settings where school_id = $1 and key = 'private_visits_from_age'", [school]);
+          if (age !== null) await client.query("insert into school_settings (school_id, key, value) values ($1, 'private_visits_from_age', $2::jsonb)", [school, JSON.stringify(age)]);
+        };
+        const bornOn = (student: string, day: string) => client.query(`update students set date_of_birth = (${day})::date where id = $1`, [student]);
+        const mayBePrivate = async (student: string) => (await rowOf<{ may: boolean }>("select medical_visit_may_be_private($1) as may", [student])).may;
         type New = { reason?: string | null; details?: string | null; given?: string | null; came?: string; outcome?: string | null; left?: string; tell?: boolean | null; key?: string | null };
         const addSql = (n: New) =>
           `select add_medical_visit($1, $2, $3, $4, ${n.came ?? "null"}, $5, ${n.left ?? "null"}, $6, $7) as id`;
@@ -14978,9 +14995,114 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Many saves in one case: past the default 5 seconds on GitHub's runners.
         }, testLimit(20000));
 
-        it("Kept from his family, a visit is not there for them and his Class teacher's line gives no reason, though she reads it on his page; sent home is always told, without the reason", async () => {
+        it("A school that has not allowed private visits: Ms Joseph cannot switch Tell family off for any child, however old, and his mother reads every visit (Harsh, 22 December 2026)", async () => {
           await inTx(async (as) => {
             await ready();
+            for (const years of [8, 13, 18]) {
+              await as(null);
+              await bornOn(s.stuPriA, `${TODAY} - interval '${years} years'`);
+              await as(MED);
+              expect(await mayBePrivate(s.stuPriA), `${years} years`).toBe(false);
+              expect(await refusedVisit(s.stuPriA, { tell: false }), `${years} years`).toMatchObject({ code: "22023", hint: "tell_family" });
+            }
+            // Another school's choice is not this one's.
+            await as(null);
+            await privateFromAge(S2, 10);
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(false);
+            expect(await refusedVisit(s.stuPriA, { tell: false })).toMatchObject({ hint: "tell_family" });
+            await visit(s.stuPriA, { reason: "injury", details: "Fell at break", outcome: "back_to_class" });
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([expect.objectContaining({ reason: "injury", details: "Fell at break", reason_kept_back: false })]);
+          });
+        });
+
+        it("A school that allows private visits from 13: Kabir may keep one from his 13th birthday itself; the day before it, and with no date of birth in Rahat, his family is always told; and so at 10 and at 18 (Harsh, 22 December 2026)", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const birthday = (age: number) => `(${TODAY} - interval '${age} years')::date`;
+            const cases: [number, string, boolean][] = [
+              ...[10, 13, 18].flatMap((age): [number, string, boolean][] => [[age, birthday(age), true], [age, `${birthday(age)} + 1`, false]]),
+              [13, `${birthday(13)} - 200`, true], [13, `${birthday(13)} + 200`, false], [13, "null", false],
+            ];
+            // Riya, 19, may at any of them: each child goes by her or his own birthday.
+            await bornOn(s.stuPriB, birthday(19));
+            for (const [age, born, may] of cases) {
+              await as(null);
+              await privateFromAge(S1, age);
+              await bornOn(s.stuPriA, born);
+              await as(MED);
+              // The page asks what the save checks.
+              expect(await mayBePrivate(s.stuPriA), `${age}: ${born}`).toBe(may);
+              expect(await mayBePrivate(s.stuPriB), `Riya, ${age}`).toBe(true);
+              if (may) {
+                const id = await visit(s.stuPriA, { tell: false, outcome: "back_to_class" });
+                expect(await rowOf("select told_family from medical_visits where id = $1", [id]), `${age}: ${born}`).toEqual({ told_family: false });
+              } else {
+                expect(await refusedVisit(s.stuPriA, { tell: false, outcome: "back_to_class" }), `${age}: ${born}`).toMatchObject({ code: "22023", hint: "tell_family" });
+                // Told is never refused, and is what a visit is when nothing is said.
+                const id = await visit(s.stuPriA, { outcome: "back_to_class" });
+                expect(await rowOf("select told_family from medical_visits where id = $1", [id]), `${age}: ${born}`).toEqual({ told_family: true });
+              }
+            }
+            // An age kept as 13.0 is 13.
+            await as(null);
+            await privateFromAge(S1, null);
+            await client.query("insert into school_settings (school_id, key, value) values ($1, 'private_visits_from_age', '13.0')", [S1]);
+            await bornOn(s.stuPriA, birthday(13));
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(true);
+          });
+          // Many saves in one case: past the default 5 seconds on GitHub's runners.
+        }, testLimit(20000));
+
+        it("Only the medical room is told whether a child's visit may be private, and only for a child it writes for", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            for (const uid of [ADM, P2, CT3, CNS, OFF, GPAR, GPAR2]) {
+              await as(uid);
+              expect(await mayBePrivate(s.stuPriA), uid).toBe(false);
+            }
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(true);
+            await as(null);
+            await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(false);
+          });
+        });
+
+        it("The admin alone sets the age; when she raises it or stops allowing private visits, a visit already kept stays kept and the next one is told", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            await as(MED);
+            const key = randomUUID();
+            const kept: New = { reason: "other", details: "Afraid to say at home", tell: false, outcome: "back_to_class", key };
+            const id = await visit(s.stuPriA, kept);
+            for (const uid of [MED, P2, CT3, GPAR]) {
+              await as(uid);
+              const set = await attempt("insert into school_settings (school_id, key, value) values ($1, 'private_visits_from_age', '10')", [S1]);
+              expect(set?.code, uid).toBe("42501");
+              expect((await client.query("update school_settings set value = '10' where key = 'private_visits_from_age'")).rowCount, uid).toBe(0);
+            }
+            await as(ADM);
+            expect((await client.query("update school_settings set value = '14' where school_id = $1 and key = 'private_visits_from_age'", [S1])).rowCount).toBe(1);
+            await as(MED);
+            expect(await refusedVisit(s.stuPriA, { tell: false })).toMatchObject({ hint: "tell_family" });
+            await as(ADM);
+            expect((await client.query("delete from school_settings where school_id = $1 and key = 'private_visits_from_age'", [S1])).rowCount).toBe(1);
+            await as(MED);
+            expect(await refusedVisit(s.stuPriA, { tell: false })).toMatchObject({ hint: "tell_family" });
+            // The same press again finds the visit it saved before the change.
+            expect(await visit(s.stuPriA, kept)).toBe(id);
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([]);
+          });
+        });
+
+        it("Kept from his family, a visit is not there for them and his Class teacher's line gives no reason, though she reads it on his page; sent home is always told, without the reason", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
             await as(MED);
             const id = await visit(s.stuPriA, { reason: "other", details: "Afraid to say at home", tell: false });
             await as(GPAR);
@@ -15027,7 +15149,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         it("Kabir's mother teaches at the school and is his Class teacher: a visit kept from his family is kept from her staff sign-in too, and one told to the family is not", async () => {
           await inTx(async (as) => {
-            await ready();
+            await ready({ privateFrom: 13 });
             const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Ct Three', $2) returning id", [S1, CT3]);
             await client.query(
               "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
@@ -15059,7 +15181,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         it("Ms Joseph is Kabir's mother: a visit she writes and keeps from the family stays in front of her, so she can finish it; one another nurse kept is not shown to her", async () => {
           await inTx(async (as) => {
-            await ready();
+            await ready({ privateFrom: 13 });
             const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Ms Joseph', $2) returning id", [S1, MED]);
             await client.query(
               "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
@@ -15079,7 +15201,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         it("Ms Three, 3-A's Class teacher, has a child of her own elsewhere in the school: Kabir's kept visit still reaches her, on his page and as her line", async () => {
           await inTx(async (as) => {
-            await ready();
+            await ready({ privateFrom: 13 });
             const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Ct Three', $2) returning id", [S1, CT3]);
             await client.query(
               "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
@@ -15095,7 +15217,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         it("Kabir's mother is the principal: a visit kept from his family stays kept from her on the 91st day after he left, when the family's own time is over", async () => {
           await inTx(async (as) => {
-            await ready();
+            await ready({ privateFrom: 13 });
             const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'P One', $2) returning id", [S1, P1]);
             await client.query(
               "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
@@ -15177,7 +15299,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         it("The admin reads every child's visits, in charge of Class VII alone or not", async () => {
           await inTx(async (as) => {
-            await ready();
+            await ready({ privateFrom: 13 });
             await client.query(
               "insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) values ($1, $2, 'in_charge', $3, '2026-04-01')",
               [S1, await staffIdOf(ADM), [s.lvl7]],
@@ -15357,7 +15479,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         it("Every answer of the visit form is saved as Ms Joseph gives it: the eight reasons, the three endings, 500 letters in each box, each time typed or left empty, and Tell family", async () => {
           await inTx(async (as) => {
-            await ready();
+            await ready({ privateFrom: 13 });
             await as(MED);
             const me = await staffIdOf(MED);
             const row = (id: string) => rowOf<Record<string, unknown>>(
@@ -15554,7 +15676,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         it("Kabir's mother reads his visits with the newest first, and one kept from her that ended with him sent home, then marked as a wrong entry, says only that it was a mistake", async () => {
           await inTx(async (as) => {
-            await ready();
+            await ready({ privateFrom: 13 });
             await as(MED);
             await visit(s.stuPriA, { reason: "injury", came: DAY_START, outcome: "back_to_class" });
             await as(null);

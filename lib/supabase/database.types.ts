@@ -15728,6 +15728,10 @@ export type Database = {
       }
       // Kept by hand as nullable: "All staff" has no target.
       medical_visit_in_error: { Args: { p_visit: string }; Returns: undefined }
+      medical_visit_may_be_private: {
+        Args: { p_student: string }
+        Returns: boolean
+      }
       medical_visits_to_tell_me: {
         Args: { p_since: string }
         Returns: {

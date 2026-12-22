@@ -24,14 +24,22 @@
 --      visit goes in as a dated note), at its own time. Each press of Save
 --      carries its form's key, so a second press after the line dropped is
 --      never a second dose on his record.
+--      The family is told of every visit. The nurse can keep one from it only
+--      where the school allows that and only once the child has reached the age
+--      the school chose (Harsh, 22 December 2026): the admin sets the age, 10 to
+--      18, in school_settings (private_visits_from_age; no row: never), and
+--      medical_visit_may_be_private() holds the rule. A child with no date of
+--      birth in Rahat has not reached it. The rule is asked when the visit is
+--      written: a later change of the age or of the date of birth opens no
+--      visit that was kept, and closes none.
 --      finish_medical_visit() writes how a visit still open ended, and adds to
 --      what was given; what was written before stays as it was.
 --      medical_visit_in_error() marks a visit written on the wrong child. The
 --      row stays, with who said so and when.
---   §3 family_medical_visits(): the child's own family reads his visits. The
---      nurse can keep one from the family (told_family false): the family then
---      reads nothing of it, unless he was sent home, when it reads that he was
---      and when, and that the reason was kept back. A visit written by mistake
+--   §3 family_medical_visits(): the child's own family reads his visits. Of
+--      one kept from it (told_family false) the family reads nothing, unless he
+--      was sent home, when it reads that he was and when, and that the reason
+--      was kept back. A visit written by mistake
 --      shows only that it was one.
 --   §4 medical_visits_to_tell_me(): the visits the signed-in member of staff
 --      hears of in "For your information": those of the children she is Class
@@ -44,10 +52,11 @@
 -- child early stays with the office (audit F-012, F-100).
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. It adds a table and functions that the
--- deployed app never reads.
+-- deployed app never reads, and school_setting_is_valid() takes one setting
+-- more, every other one as before.
 --
 -- Its reverse, supabase/reverse/20261223200000_the_medical_room_writes_each_visit.sql,
--- drops them all, the visits included.
+-- drops them all, the visits and each school's age included.
 
 set lock_timeout = '10s';
 
@@ -102,7 +111,7 @@ create table public.medical_visits (
 comment on table public.medical_visits is
   'Each visit of a child to the medical room: when he came, why, what was given, back to class or sent home (no outcome: still there), whether his family is told, who wrote and finished it, and whether it was a wrong entry (Harsh, 22 December 2026). Read as student_health is (D-0029), by his family through family_medical_visits(); written only through add_medical_visit(), finish_medical_visit() and medical_visit_in_error(); 20261223200000.';
 comment on column public.medical_visits.told_family is
-  'False when the nurse keeps the visit from the family: family_medical_visits() then shows it only if he was sent home, without the reason, and the Class teacher''s line gives no reason either; 20261223200000.';
+  'False when the nurse keeps the visit from the family, as medical_visit_may_be_private() allowed when it was written: family_medical_visits() then shows it only if he was sent home, without the reason, and the Class teacher''s line gives no reason either; 20261223200000.';
 -- He is in the medical room once at a time.
 create unique index medical_visits_one_open_a_day
   on public.medical_visits (student_id, came_on) where outcome is null and in_error_at is null;
@@ -170,6 +179,89 @@ revoke execute on function public.staff_may_add_medical_visit(uuid) from public,
 grant execute on function public.staff_may_add_medical_visit(uuid) to authenticated;
 comment on function public.staff_may_add_medical_visit(uuid) is
   'Whether the signed-in person may write a visit to the medical room for this child: only the medical room (schools_i_record_health(), never the admin; audit F-003), while he is on the roll and at the school. add_medical_visit() checks it and the Medical room page asks it; 20261223200000.';
+
+-- The age from which a child may keep a visit between him and the medical room,
+-- one more setting of the school's; the others as 20261209183000 left them.
+create or replace function public.school_setting_is_valid(setting text, value jsonb)
+  returns boolean
+  language sql immutable set search_path = '' as $$
+  select case setting
+    when 'term_for_class' then value in ('"Class"'::jsonb, '"Grade"'::jsonb, '"Standard"'::jsonb)
+    when 'term_for_section' then value in ('"Section"'::jsonb, '"Division"'::jsonb)
+    when 'pass_mark_percent' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 1 and 100 and value::numeric = trunc(value::numeric)
+      end
+    when 'quiet_hours' then
+      case when jsonb_typeof(value) <> 'object' then false
+           else coalesce(
+             jsonb_typeof(value -> 'from') = 'string'
+             and jsonb_typeof(value -> 'to') = 'string'
+             and (value ->> 'from') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+             and (value ->> 'to') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+             and (value ->> 'from') <> (value ->> 'to')
+             and (value - 'from' - 'to') = '{}'::jsonb,
+             false)
+      end
+    when 'parents_may_message' then value in ('"all_staff"'::jsonb, '"child_staff"'::jsonb)
+    when 'standing_answer_hours' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 168 and value::numeric = trunc(value::numeric)
+      end
+    when 'cover_max_a_day' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 1 and 8 and value::numeric = trunc(value::numeric)
+      end
+    when 'cover_principal' then value in ('"never"'::jsonb, '"last"'::jsonb)
+    when 'cover_order' then value in ('"knows_the_class"'::jsonb, '"fewest_covers"'::jsonb)
+    when 'late_work_step_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 1 and 5 and value::numeric = trunc(value::numeric)
+      end
+    when 'staff_notice_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 180 and value::numeric = trunc(value::numeric)
+      end
+    when 'family_notice_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 60 and value::numeric = trunc(value::numeric)
+      end
+    when 'leaver_access_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 14 and value::numeric = trunc(value::numeric)
+      end
+    when 'long_leave_plan_days' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 2 and 90 and value::numeric = trunc(value::numeric)
+      end
+    when 'private_visits_from_age' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 10 and 18 and value::numeric = trunc(value::numeric)
+      end
+    else false
+  end;
+$$;
+comment on function public.school_setting_is_valid(text, jsonb) is
+  'The settings a school can choose, and their allowed values. Mirrors lib/settings/registry.ts; the RLS suite checks the two agree. Only ever widen it: a CHECK is not re-run on stored rows, so to narrow it, migrate the rows and drop and re-add the constraint in the same migration. Widened by 20261104120000 with quiet_hours, by 20261110150000 with parents_may_message and standing_answer_hours, by 20261115060000 with cover_max_a_day, cover_principal and cover_order, by 20261128100000 with late_work_step_days, by 20261130120000 with staff_notice_days, family_notice_days and leaver_access_days, by 20261209183000 with long_leave_plan_days, and by 20261223200000 with private_visits_from_age.';
+
+create function public.medical_visit_may_be_private(p_student uuid)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.staff_may_add_medical_visit(p_student) and exists (
+    select 1
+    from public.students s
+    join public.school_settings ss on ss.school_id = s.school_id and ss.key = 'private_visits_from_age'
+    where s.id = p_student
+      -- On the birthday itself he has reached the age; born on 29 February, on
+      -- 28 February of a year without one, as the Majority Act counts it.
+      and s.date_of_birth + make_interval(years => (ss.value #>> '{}')::numeric::integer)
+          <= (now() at time zone 'Asia/Kolkata')::date
+  );
+$$;
+revoke execute on function public.medical_visit_may_be_private(uuid) from public, anon, service_role;
+grant execute on function public.medical_visit_may_be_private(uuid) to authenticated;
+comment on function public.medical_visit_may_be_private(uuid) is
+  'Whether a visit of this child written today may be kept from his family (Harsh, 22 December 2026): only at a school that chose an age for it (school_settings private_visits_from_age; no row: never), once he has reached it, and never without his date of birth. False for whoever may not write his visits, so it tells nobody else his age. add_medical_visit() checks it and the Medical room page asks it; 20261223200000.';
 
 -- What was typed, without the blanks at either end, line breaks and the
 -- no-break space included; null when nothing is left.
@@ -247,6 +339,10 @@ begin
       using errcode = 'unique_violation', hint = 'saved';
   end if;
 
+  if not coalesce(p_tell_family, true) and not public.medical_visit_may_be_private(p_student) then
+    raise exception 'the family is told of every visit of this child'
+      using errcode = 'invalid_parameter_value', hint = 'tell_family';
+  end if;
   if p_reason is null or p_reason not in (
     'fever', 'headache', 'stomach_ache', 'injury', 'breathing', 'regular_medicine', 'unwell', 'other'
   ) then
@@ -309,7 +405,7 @@ $$;
 revoke execute on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean, uuid) from public, anon, service_role;
 grant execute on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean, uuid) to authenticated;
 comment on function public.add_medical_visit(uuid, text, text, text, timestamptz, text, timestamptz, boolean, uuid) is
-  'Writes a child''s visit to the medical room, for whoever staff_may_add_medical_visit() allows: the reason (other needs words), what was given, when he came (null: now; today only), how it ended (null: still there, one such visit a day) and when he left, and whether his family is told (null: yes). The same press again (p_key, the form''s) returns the visit it saved. Returns the new row''s id; 20261223200000.';
+  'Writes a child''s visit to the medical room, for whoever staff_may_add_medical_visit() allows: the reason (other needs words), what was given, when he came (null: now; today only), how it ended (null: still there, one such visit a day) and when he left, and whether his family is told (null: yes; no only where medical_visit_may_be_private() allows it). The same press again (p_key, the form''s) returns the visit it saved. Returns the new row''s id; 20261223200000.';
 
 -- The visit the signed-in person may finish or mark as a wrong entry, locked:
 -- any visit of a child the medical room looks after, whoever wrote it, and
