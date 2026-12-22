@@ -7,31 +7,13 @@
 // what the code happens to do.
 import { testLimit } from "../lib/test-time";
 import type { Page } from "@playwright/test";
-import { SCHOOL, expect, pdfWords, step, test, today, walks } from "./kit";
+import { SCHOOL, expect, pdfWords, setPrefix, step, test, today, walks } from "./kit";
 
 /** The check code printed along the bottom of an issued PDF ("K7P2-9QXM-4DHT"), read from the file's own text. */
 async function checkCodeIn(pdf: Buffer): Promise<string> {
   const code = (await pdfWords(pdf)).match(/\b[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b/);
   if (!code) throw new Error("The issued PDF carries no check code along its bottom.");
   return code[0];
-}
-
-/** Anita (admin) gives the school's numbers the prefix DEV: Rahat issues nothing until one is set, and the sample school has none. Already fixed at DEV, it is left as it is. */
-async function setPrefix(anita: Page): Promise<void> {
-  await anita.goto(`${SCHOOL}/admin/documents`);
-  // The letterhead, font and prefix are one form, saved by its own Save (the page has another Save button).
-  const look = anita.locator("form").filter({ has: anita.getByRole("textbox", { name: /^Prefix/ }) });
-  const prefix = look.getByRole("textbox", { name: /^Prefix/ });
-  await expect(prefix).toBeVisible();
-  // Once the school has issued anything the prefix is fixed (an earlier journey of this run may have issued with DEV).
-  if (!(await prefix.isEditable())) {
-    await expect(prefix).toHaveValue("DEV");
-    await expect(anita.getByText("Fixed, because your school has issued documents with it.")).toBeVisible();
-    return;
-  }
-  await prefix.fill("DEV");
-  await look.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(anita.getByText("Saved. Documents show it the next time they are opened.")).toBeVisible();
 }
 
 test("9. An issued document can be checked by anyone: Priya issues a bonafide certificate for Aarav, and a visitor finds it genuine on the Check a school document page", async ({ cast }) => {
