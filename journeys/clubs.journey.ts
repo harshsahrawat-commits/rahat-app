@@ -3,6 +3,10 @@
 // design (docs/school-architecture.md, "Houses, clubs and teams") and the
 // owner's word of 22 December 2026 to build them now.
 //
+// Journey 43 is the clubs a family chooses, after the owner's words of the same
+// day: the parents are shown what each club is and what their child will learn
+// in it. The choosing adds its steps there when it is built.
+//
 // Journey 44 is the houses' points, after what the owner said of them that day:
 // the admin and the principal see every house's, and nobody else sees another
 // house's. It makes two houses of its own.
@@ -259,6 +263,55 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
     await expect(sunita.getByRole("link", { name: "Aarav Test" })).toBeVisible();
     await anita.goto(`${SCHOOL}/admin/clubs`);
     await expect(card("Chess Club")).toContainText("2 children");
+  });
+});
+
+test("43. The clubs a family chooses: Anita makes the club Robotics and writes what it is, what children learn there and how many places it has, for the families who will choose it", async ({ cast }) => {
+  walks("/[school]/admin/clubs", "/[school]/admin/clubs/choices");
+
+  const anita = await cast.as("anita");
+  const clubs = anita.getByRole("region", { name: "Clubs", exact: true });
+  const card = (name: string) => anita.getByRole("article", { name });
+  const addClub = async (club: string, meets: string) => {
+    await clubs.getByRole("button", { name: "Add club" }).click();
+    await clubs.getByRole("textbox", { name: "Name" }).fill(club);
+    await clubs.getByRole("textbox", { name: /^Note/ }).fill(meets);
+    await clubs.getByRole("button", { name: "Add club" }).click();
+    await expect(card(club)).toContainText(meets);
+  };
+
+  await step("Step 1: Anita makes the club Robotics, and Club choices says nothing is written about it yet", async () => {
+    await anita.goto(`${SCHOOL}/admin/clubs`);
+    await addClub("Robotics", "Fridays, last period");
+    await clubs.getByRole("link", { name: "Club choices" }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: "Club choices" })).toBeVisible();
+    const row = anita.getByRole("row", { name: /^Robotics/ });
+    await expect(row.getByText("Not written yet")).toHaveCount(2);
+    await expect(row).toContainText("No limit");
+    await expect(row).toContainText("Every Class");
+  });
+
+  await step("Step 2: she writes what families will read about it, with 20 places; no places at all and no Class at all are refused, and nothing is kept until she saves", async () => {
+    const row = anita.getByRole("row", { name: /^Robotics/ });
+    await anita.getByRole("button", { name: "Edit what families read about Robotics" }).click();
+    const form = anita.getByRole("form", { name: "Edit what families read about Robotics" });
+    await form.getByRole("textbox", { name: "About" }).fill("Build small robots in teams and make them follow a line");
+    await form.getByRole("textbox", { name: "Learning" }).fill("Motors, sensors and simple code");
+    await form.getByRole("textbox", { name: "Places" }).fill("0");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(form.getByText("A whole number from 1 to 1000, or nothing for no limit.")).toBeVisible();
+    await form.getByRole("textbox", { name: "Places" }).fill("20");
+    await form.getByRole("checkbox", { name: "Every Class" }).uncheck();
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(form.getByText("Tick at least one Class, or “Every Class”.")).toBeVisible();
+    await form.getByRole("checkbox", { name: "Every Class" }).check();
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(anita.getByText("Robotics saved.")).toBeVisible();
+    await expect(form).toHaveCount(0);
+    await expect(row).toContainText("Build small robots in teams and make them follow a line");
+    await expect(row).toContainText("Motors, sensors and simple code");
+    await expect(row).toContainText("20");
+    await expect(row.getByText("Not written yet")).toHaveCount(0);
   });
 });
 

@@ -757,7 +757,8 @@ in.
 - **Families choose the clubs** (the owner, 22 December 2026; migration
   `20261223230000`). For each club the admin writes what it is, what children
   learn there, how many places it has and the Classes it is for, every Class
-  unless some are named (`save_club_details()`). Once a year, and again when a
+  unless some are named (`save_club_details()`, on School set-up › Clubs,
+  houses and teams › Club choices). Once a year, and again when a
   new club opens, the admin asks every family until the end of a last day
   (`ask_club_choices()`), about the clubs of that round that say both; one
   round runs at a time. A family gives its child a first, a second and a third

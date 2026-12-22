@@ -100,6 +100,9 @@ const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed
 // Giving the houses points, and taking a mistake back, meets these.
 const HOUSE_POINTS_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261224020000_house_points.sql"), "utf8");
 const HOUSE_POINTS_HINTS = ["house_points_amount", "house_points_day", "house_points_reason", "house_points_saved", "house_points_gone"];
+// Writing what a club is, before families choose and while they do, meets these.
+const CLUB_CHOICES_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261223230000_club_choices.sql"), "utf8");
+const CLUB_CHOICES_HINTS = ["club_details_bad", "club_about_missing"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -128,6 +131,7 @@ describe("setupErrorKind", () => {
     for (const hint of LEAVE_APPROVER_HINTS) expect(LEAVE_APPROVER_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of STUDENT_GROUP_HINTS) expect(STUDENT_GROUPS_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of HOUSE_POINTS_HINTS) expect(HOUSE_POINTS_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of CLUB_CHOICES_HINTS) expect(CLUB_CHOICES_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
         ...raised,
@@ -140,6 +144,7 @@ describe("setupErrorKind", () => {
         ...LEAVE_APPROVER_HINTS,
         ...STUDENT_GROUP_HINTS,
         ...HOUSE_POINTS_HINTS,
+        ...CLUB_CHOICES_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });
