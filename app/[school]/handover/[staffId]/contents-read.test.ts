@@ -174,12 +174,12 @@ const REQUESTS = [
   { school_id: "school", id: "r3", title: "Answered", asker_name: "Mohan Das", sent_on: "2026-12-22", state: "done", "request_recipients.current": true, "request_recipients.department_id": DEPT },
 ];
 
-function partsActor(role: string, staffId: string): StaffActor {
+function partsActor(role: string, staffId: string, moreMessages: readonly object[] = []): StaffActor {
   const supabase = createMockSupabase({
     responses: {
       "remarks.select": (chain) => ({ data: filtered(CHILD_REMARKS, chain).map((r) => ({ student_id: r.student_id })), error: null }),
       "notices.select": (chain) => ({ data: filtered(NOTICES, chain), error: null }),
-      "requests.select": (chain) => ({ data: filtered([...MESSAGES, ...REQUESTS], chain), error: null }),
+      "requests.select": (chain) => ({ data: filtered([...MESSAGES, ...moreMessages, ...REQUESTS], chain), error: null }),
       "rpc.handover_section_tests": { data: [{ teaching_group_id: "Hindi, 6-B", held: 2, published: 1, to_come: 3 }], error: null },
     },
   });
@@ -210,6 +210,24 @@ describe("a Class teacher part", () => {
       "Message: Bus timing, from Anita Sharma",
       "Messages sent to a teacher are seen only by that teacher.",
     ]);
+  });
+
+  it("names a substitution request nobody took by its day, never as today's: Take 6-B's attendance on Thursday, 31 December 2026 (#753)", async () => {
+    // Mrs Gupta (teacher; Class teacher of 6-B) asked a colleague on 31 December to take 6-B's attendance that day; nobody did.
+    const untaken = {
+      school_id: "school",
+      id: "m-sub",
+      title: "Take 6-B's attendance today",
+      asker_name: "Meena Gupta",
+      state: "open",
+      last_message_at: "2026-12-31T03:00:00Z",
+      about_student_id: null,
+      about_section_id: SIXB,
+      about_on: "2026-12-31",
+      closes_by: "register",
+    };
+    const lines = await ctItem(contentsViewer(partsActor("teacher", KAPOOR, [untaken]), GUPTA), "open");
+    expect(lines?.filter((t) => t.startsWith("Message: Take"))).toEqual(["Message: Take 6-B's attendance on Thursday, 31 December 2026, from Meena Gupta"]);
   });
 
   it("names the children below the Class's attendance rule as Your Class counts them over the school year, not by this term's figures", async () => {

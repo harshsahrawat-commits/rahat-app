@@ -5,6 +5,7 @@ import {
   coverDayOk,
   coverHref,
   colleaguesToAsk,
+  coverTitleOn,
   coverWhen,
   goesToRegisterOnAccept,
   offersCover,
@@ -176,5 +177,28 @@ describe("what a request to take an attendance register offers its recipient (#1
   it("the words that tell Mrs Sharma what her colleague will press say Accept, not I'll do it", () => {
     expect(COVER_WORDS.compose.intro("3-A", TODAY, TODAY)).toContain("Accept opens the register");
     expect(COVER_WORDS.compose.toHint).toContain("once they press Accept");
+  });
+});
+
+describe("a substitution request's title once its day has passed (#753)", () => {
+  // Mrs Rao (teacher; Class teacher of 4-A) asked Mr Khan on 9 November to take 4-A's attendance that day.
+  const asked = { title: "Take 4-A's attendance today", closesBy: "register" as const, aboutOn: "2026-11-09" };
+
+  it("reads yesterday's request by its day: Take 4-A's attendance on Monday, 9 November 2026", () => {
+    expect(coverTitleOn(asked, TODAY)).toBe("Take 4-A's attendance on Monday, 9 November 2026");
+  });
+
+  it("keeps today on the day itself", () => {
+    expect(coverTitleOn(asked, "2026-11-09")).toBe("Take 4-A's attendance today");
+  });
+
+  it("leaves a request for a later day as it was sent, which already names its day", () => {
+    const later = { ...asked, title: "Take 4-A's attendance on Thursday, 12 November 2026", aboutOn: "2026-11-12" };
+    expect(coverTitleOn(later, TODAY)).toBe(later.title);
+    expect(coverTitleOn(later, "2026-11-13")).toBe(later.title);
+  });
+
+  it("leaves alone a message that does not close by the attendance register, even if it says today", () => {
+    expect(coverTitleOn({ ...asked, title: "Bring the sports kit today", closesBy: null }, TODAY)).toBe("Bring the sports kit today");
   });
 });

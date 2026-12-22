@@ -47,6 +47,7 @@ import {
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readData } from "@/lib/supabase/read-guard";
+import { coverTitleOn } from "@/lib/requests/cover";
 import { isAdminRole } from "@/lib/roles";
 
 /**
@@ -218,7 +219,7 @@ export async function readOpen(
     childIds.length > 0
       ? supabase
           .from("requests")
-          .select("id, title, asker_name, state, last_message_at")
+          .select("id, title, asker_name, state, last_message_at, about_on, closes_by")
           .eq("school_id", schoolId)
           .in("about_student_id", [...childIds])
           .eq("state", "open")
@@ -227,7 +228,7 @@ export async function readOpen(
     sectionIds.length > 0
       ? supabase
           .from("requests")
-          .select("id, title, asker_name, state, last_message_at")
+          .select("id, title, asker_name, state, last_message_at, about_on, closes_by")
           .eq("school_id", schoolId)
           .in("about_section_id", [...sectionIds])
           .eq("state", "open")
@@ -248,7 +249,14 @@ export async function readOpen(
   return openItem(
     slug,
     notices,
-    [...(messages ?? []), ...(aboutChild ?? [])].map((m) => ({ id: m.id, title: m.title, askerName: m.asker_name, state: m.state, lastMessageAt: m.last_message_at })),
+    // A substitution request left open reads by its day once that day has passed, as on every screen (#753).
+    [...(messages ?? []), ...(aboutChild ?? [])].map((m) => ({
+      id: m.id,
+      title: coverTitleOn({ title: m.title, closesBy: m.closes_by === "register" ? "register" : null, aboutOn: m.about_on }, today),
+      askerName: m.asker_name,
+      state: m.state,
+      lastMessageAt: m.last_message_at,
+    })),
     today,
     heading,
     actor.seesMessages,

@@ -42,6 +42,19 @@ export function coverWhen(day: string, today: string): string {
   return day === today ? "today" : `on ${dayWithWeekday(day) ?? day}`;
 }
 
+/**
+ * A substitution request's title as it reads on `today`. Its title is fixed when it is sent, so one sent for its own
+ * day says "today" (COVER_WORDS.title); once that day has passed it reads by its day instead, "Take 4-A's attendance
+ * on Monday, 9 November 2026", so an untaken one left open is never mistaken for today's (#753). Only a request
+ * that closes by the register is one, and only a title still ending in "today" changes: one for a later day already
+ * names its day.
+ */
+export function coverTitleOn(r: { title: string; closesBy: "register" | null; aboutOn: string | null }, today: string): string {
+  const said = " today";
+  if (r.closesBy !== "register" || r.aboutOn === null || r.aboutOn >= today || !r.title.endsWith(said)) return r.title;
+  return `${r.title.slice(0, -said.length)} ${coverWhen(r.aboutOn, today)}`;
+}
+
 /** "today", or "Thursday, 12 November 2026": the day after "the register for". */
 export function registerDay(day: string, today: string): string {
   return day === today ? "today" : (dayWithWeekday(day) ?? day);
