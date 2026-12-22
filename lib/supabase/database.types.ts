@@ -17248,6 +17248,7 @@ export type Database = {
       schools_i_pay: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_principal: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_read_child_leaves: { Args: Record<PropertyKey, never>; Returns: string[] }
+      schools_i_record_health: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
       school_slides_template: {
         Args: { p_school_id: string }
