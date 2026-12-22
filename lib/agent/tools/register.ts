@@ -530,7 +530,7 @@ const BACK = new Set(["he", "she", "him", "her", "उसे", "उन्हे�
  * "That" and "this" point back only on their own ("Is that right?", "Is this the one?") or before a word for the child
  * ("Is that the right child?"), never before a word they go with ("this week's attendance", "Is that all for today?",
  * "Is that the whole list for today?", "Is this the register you want?"), and "it" never does ("Shall I open it?"); the
- * builder's check of #1733's pull request and part 56's reading of #1744.
+ * builder's check of #1744 and part 56's reading of #1744.
  */
 const THAT = new Set(["that", "this"]);
 const AFTER_THAT = new Set(["right", "correct", "ok", "okay", "fine", "one", "child", "student", "him", "her"]);
@@ -545,16 +545,6 @@ const pointsBack = (question: string) => {
 export type NameInChat = { how: HowNamed; sectionNamed: (label: string) => boolean };
 
 /**
- * Words by which a message asks to enter a Section's attendance ("Mark 4-A's attendance today", "4-A में दीया
- * अनुपस्थित") or a test's marks ("Enter Unit Test 2 marks for 4-A"), so that the names said after it, while the person
- * goes on with that sheet, are that Section's children (#1733).
- */
-export const ENTERS = {
-  attendance: new Set(["mark", "attendance", "register", "absent", "present", "हाज़िरी", "हाजिरी", "उपस्थिति", "अनुपस्थित", "उपस्थित", "गैरहाज़िर", "गैरहाजिर"].map((w) => w.normalize("NFC"))),
-  marks: new Set(["marks", "test", "exam", "अंक", "टेस्ट", "परीक्षा"].map((w) => w.normalize("NFC"))),
-} as const;
-
-/**
  * Words by which a message, or a question of Rahat's, asks to see, send, print, remind or write rather than to enter a
  * sheet, wherever they stand: "Please show 4-A's attendance", "4-A की हाज़िरी दिखाओ", "Remind me to take 4-A's attendance
  * at 9", "Would you like to see who was absent in 4-A last month?" (part 56's reading of #1744).
@@ -566,12 +556,6 @@ const LOOKS_OR_SENDS = new Set(
   ].map((w) => w.normalize("NFC")),
 );
 const looksOrSends = (words: readonly string[]) => words.some((w, i) => LOOKS_OR_SENDS.has(w) || (w === "give" && words[i + 1] === "me"));
-
-/** The polite start of a request, which makes it no question: "Can you enter Unit Test 2 marks for 4-A", "Could you please mark 4-A's attendance?" */
-const POLITE = /^\s*(?:please\s+)?(?:can|could|will|would)\s+you\s+(?:please\s+)?/iu;
-
-/** Words that make a message a question, never one to enter a sheet: "Who was absent in 4-A yesterday", "आज कौन अनुपस्थित है". */
-const ASKS = new Set(["who", "whom", "whose", "what", "which", "when", "where", "why", "how", "कौन", "क्या", "कब", "कहाँ", "कैसे", "क्यों", "किसने", "किसका", "किसके"].map((w) => w.normalize("NFC")));
 
 /**
  * Words a person says while going on with a sheet, besides numbers and children's names: "roll 4 is absent", "Diya 22",
@@ -588,9 +572,6 @@ const GOING_ON = new Set(
   ].map((w) => w.normalize("NFC")),
 );
 
-/** What a card hands nameInChat so a Section named when the person asked to enter its sheet holds for what they say next. */
-export type GoingOn = { entering: ReadonlySet<string>; names: readonly string[] };
-
 /** Whether a word is a word of one of these names, as written or a small slip of it ("Kabeer" for Kabir). */
 const wordOfNames = (word: string, names: readonly string[]) =>
   names.some((name) => namingWords(name).some((w) => w === word || (LETTERS.test(word) && LETTERS.test(w) && softSlip(nameKey(word), nameKey(w)))));
@@ -600,137 +581,6 @@ const plainWords = (words: string) => tokens(words.replace(/['\u2018\u2019`]/g, 
 
 /** Whether a message only goes on with a sheet or answers Rahat's question: numbers, GOING_ON words and words of these children's names. */
 const onlyGoesOn = (words: string, names: readonly string[]) => plainWords(words).every((w) => /^\p{N}+$/u.test(w) || GOING_ON.has(w) || wordOfNames(w, names));
-
-/**
- * Words a person may also say while going on with the sheet they asked to enter, though not in an answer to Rahat's
- * question, where they make a new request ("Mark Sweta absent today"): "mark roll 4 absent", "give roll 4 18", "put 18
- * for roll 4" (part 56's reading of #1744).
- */
-const ON_THE_SHEET = new Set(["mark", "give", "put", "as"]);
-const STATUS_OR_MARK = (w: string) => /^\p{N}+$/u.test(w) || ["absent", "present", "late", "leave", "अनुपस्थित", "उपस्थित", "गैरहाज़िर", "गैरहाजिर", "छुट्टी"].map((s) => s.normalize("NFC")).includes(w);
-
-/**
- * Whether a message goes on with the sheet the person asked to enter: what onlyGoesOn allows, the words of ON_THE_SHEET,
- * and a child's name said in Hindi, one or two words, beside a status or a mark ("दीया अनुपस्थित", "दीया 18"), since a
- * name in Devanagari never matches the school's spelling (part 56's reading of #1744).
- */
-function goesOnWithSheet(words: string, names: readonly string[]): boolean {
-  const said = plainWords(words);
-  const other = said.filter((w) => !(/^\p{N}+$/u.test(w) || GOING_ON.has(w) || ON_THE_SHEET.has(w) || wordOfNames(w, names)));
-  if (other.length === 0) return true;
-  return hindiNameThenStatus(said, other);
-}
-
-/**
- * Whether the words of a message other than its numbers, going-on words and children's names (`other`) are one or two
- * Hindi words said together straight before the status or mark that ends it: a child's name in Devanagari ("दीया
- * अनुपस्थित", "दीया 18"), never a question or a new request ("आज कौन अनुपस्थित है", "टेस्ट 3 जोड़ो"); part 56's second
- * reading of #1744.
- */
-function hindiNameThenStatus(said: readonly string[], other: readonly string[]): boolean {
-  if (other.length === 0 || other.length > 2 || !other.every((w) => DEVANAGARI.test(w) && !LOOKS_OR_SENDS.has(w) && !ASKS.has(w))) return false;
-  // Only statuses, marks and going-on words may follow the first unknown word's place, so the unknown words stand
-  // together straight before them.
-  const after = said.slice(said.indexOf(other[0]!) + other.length);
-  return after.some(STATUS_OR_MARK) && after.every((w) => STATUS_OR_MARK(w) || GOING_ON.has(w));
-}
-
-/** What may come before the request itself: "Please", "Rahat,", "Ok", "Let's", "I want to", "I'd like to". */
-const OPENING_LEAD = /^\s*(?:(?:please|rahat|ok|okay|now)[\s,]+)*(?:(?:let['\u2019]?s|let us|let me|i (?:want|need|have) to|i['\u2019]d like to)\s+)?(?:please\s+)?/iu;
-
-/** The verbs that start a request to enter a sheet: "Mark 4-A's attendance", "Take attendance for 4-A", "Update 4-A's attendance". */
-const OPENING_VERBS = new Set(["mark", "take", "enter", "fill", "put", "record", "note", "do", "start", "begin", "add", "update", "complete", "finish"]);
-
-/**
- * The small words such a request may also hold: "today", "for", "the", "Class", "Unit" (of Unit Test 2), and in Hindi
- * "की", "के", "में" and the verbs said last ("भरो", "लगाओ", "लो", "दर्ज करो").
- */
-const OPENING_SMALL = new Set(
-  [
-    ...["s", "today", "todays", "unit", "please", "the", "for", "of", "in", "down", "now", "class", "section"],
-    ...["आज", "की", "के", "का", "में", "यूनिट", "भरो", "भरिए", "भरना", "भर", "लो", "लीजिए", "लेनी", "लेना", "लगाओ", "लगा", "लगाइए", "लगानी", "दर्ज", "करो", "है"],
-  ].map((w) => w.normalize("NFC")),
-);
-
-/**
- * First words that make an opening a question even with no question mark, or a request for something given rather
- * than entered: "Is everyone present in 4-A today", "Are 4-A's test marks out", "Did you mark 4-A's attendance",
- * "Give 4-A's attendance" (part 56's third reading of #1744). An opening never starts this way when it asks to enter.
- */
-const NOT_AN_OPENING_FIRST = new Set(["is", "are", "am", "did", "does", "has", "have", "give", "get"]);
-
-/**
- * Words that refuse a sheet or tell what already happened, wherever they stand in an opening, so the opening asks to
- * enter nothing: "Do not mark 4-A's attendance today", "Take no attendance for 4-A today", "Everyone was present in
- * 4-A", "4-A की हाज़िरी आज नहीं लेनी है" (part 56's third reading of #1744). Said while going on with a sheet they
- * stay allowed ("roll 4 is not here").
- */
-const REFUSES_OR_TELLS = new Set(["no", "not", "nahi", "isnt", "wasnt", "was", "were", "नहीं", "मत"].map((w) => w.normalize("NFC")));
-
-/** Words that turn "Enter ... test" into making a test, not entering its marks: "Enter a new test for 4-A". */
-const MAKES_A_TEST = new Set(["a", "an", "new", "another"]);
-
-/**
- * Whether a person's opening asks to enter this Section's sheet and nothing else (part 56's second reading of #1744).
- * Every word must belong to such a request: an entering verb first, after "Please", "Let's" or "I want to", then only
- * the Section, the sheet's words (`entering`), numbers, small words, a status and children's names. "Mark 4-A's
- * attendance today", "4-A's attendance please", "Class 4-A attendance", "Update 4-A's attendance", "4-A की हाज़िरी लगाओ",
- * "Add marks for 4-A's Unit Test 2" ask to enter; "Can you take me to 4-A's attendance?", "Don't mark 4-A's attendance
- * yet", "Mrs Rao will take 4-A's attendance today" and "Put 4-A's test on the calendar" do not, without a list of what
- * to refuse. After "Enter" or "Fill", one or two words may also name the test or subject, straight before the sheet's
- * word ("Fill 4-A's Maths test marks", "Enter Half Yearly exam marks for 4-A"), unless they make a new test. A status
- * and "is", "was" or "not" go on with a sheet, so an opening that starts as a question or a "give", or holds a word
- * that refuses or tells (`NOT_AN_OPENING_FIRST`, `REFUSES_OR_TELLS`), is refused before the rest is read: "Do not mark
- * 4-A's attendance today", "Is everyone present in 4-A today" (part 56's third reading of #1744).
- */
-function asksToEnter(opening: string, label: string, entering: ReadonlySet<string>, names: readonly string[]): boolean {
-  const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const ownSection = new RegExp("(?<![\\p{L}\\p{N}])(?:class\\s+)?" + tokens(label).map(escape).join("[\\s-]*(?:section\\s+)?") + "(?:['\u2019]?s)?(?![\\p{L}\\p{N}])", "iu");
-  let said = plainWords(opening.replace(OPENING_LEAD, "").replace(ownSection, " "));
-  if (NOT_AN_OPENING_FIRST.has(said[0] ?? "") || said.some((w) => REFUSES_OR_TELLS.has(w))) return false;
-  const verb = OPENING_VERBS.has(said[0] ?? "") ? said[0]! : null;
-  if (verb) said = said.slice(1);
-  if (!said.some((w) => entering.has(w))) return false;
-  // A question word or a word that asks to see or send is never one of the words let through below.
-  const other = said.filter((w) => !(/^\p{N}+$/u.test(w) || entering.has(w) || OPENING_SMALL.has(w) || (w !== "you" && GOING_ON.has(w)) || ON_THE_SHEET.has(w) || wordOfNames(w, names)));
-  if (other.length === 0) return true;
-  if ((verb === "enter" || verb === "fill") && testNamedBefore(said, other, entering)) return true;
-  return hindiNameThenStatus(said, other);
-}
-
-/**
- * Whether `other` is one or two words said together straight before one of the sheet's words, and none makes a new
- * test, asks or asks to see: "Maths" in "Fill 4-A's Maths test marks", never "a new" or "which".
- */
-function testNamedBefore(said: readonly string[], other: readonly string[], entering: ReadonlySet<string>): boolean {
-  if (other.length > 2 || other.some((w) => MAKES_A_TEST.has(w) || ASKS.has(w) || LOOKS_OR_SENDS.has(w))) return false;
-  const at = said.indexOf(other[0]!);
-  return other.every((w, i) => said[at + i] === w) && entering.has(said[at + other.length] ?? "");
-}
-
-/**
- * Whether the person named this Section, and none other, when they asked to enter its attendance or marks, and every
- * message of theirs since only goes on with that sheet (roll numbers, marks, a status, yes or no, children's names),
- * while Rahat's last message names no other Section: "Enter Unit Test 2 marks for 4-A", then "roll 4 18", then "roll 5
- * 20" are 4-A's roll 4 and roll 5, as on the live site (#1733). The opening must ask to enter the sheet and nothing
- * else (asksToEnter): a question or a request to see 4-A ("Who was absent in 4-A yesterday", "Show 4-A's attendance"),
- * a message that only mentions its sheet ("Don't mark 4-A's attendance yet"), or a new request after it, in English or
- * Hindi, keeps nothing.
- */
-function stillEntering(turn: ToolTurn, messages: readonly SaidMessage[], at: number, label: string, labels: readonly string[], going: GoingOn, asked: string): boolean {
-  const names = (m: SaidMessage) => labels.filter((l) => sectionNamedIn(m.words, l));
-  const k = messages.findLastIndex((m) => names(m).length > 0);
-  if (k < 0 || k >= at) return false;
-  const named = names(messages[k]!);
-  if (!named.every((l) => squash(l) === squash(label)) || !sectionNamedIn(messages[k]!.words, label)) return false;
-  const said = messages[k]!.words;
-  const polite = POLITE.test(said);
-  const opening = polite ? said.replace(POLITE, "").replace(/\?\s*$/u, "") : said;
-  const childNames = [asked, ...going.names];
-  if (opening.includes("?") || !asksToEnter(opening, label, going.entering, childNames)) return false;
-  if (!messages.slice(k + 1).every((m) => goesOnWithSheet(m.words, childNames))) return false;
-  return !labels.some((l) => squash(l) !== squash(label) && sectionNamedIn(turn.rahatAsked ?? "", l));
-}
 
 /**
  * One name Rahat asked by, read from the chat (the review of #1636). It came in the latest of the person's messages
@@ -744,12 +594,10 @@ function stillEntering(turn: ToolTurn, messages: readonly SaidMessage[], at: num
  * (the second reading of #1636). A message that makes a new request answers no question of Rahat's: "Would you like to
  * see the rest of 4-A's week?" then "Mark Sweta absent today" says nothing of which Sweta (the third reading of #1636),
  * nor does it after "Would you like to see who was absent in 4-A last month?": the message must only go on with the
- * sheet, its words numbers, a status, yes or no and children's names (onlyGoesOn; the builder's check of #1733's pull
- * request).
- * With `going`, it settles it too while the person goes on with the sheet they asked to enter for that Section:
- * "Enter Unit Test 2 marks for 4-A", "roll 4 18", "roll 5 20" (stillEntering, #1733).
+ * sheet, its words numbers, a status, yes or no and children's names (onlyGoesOn; the builder's check of #1744).
+ * `names` are the other children the person could mean, whose names may stand in that answer too.
  */
-export function nameInChat(turn: ToolTurn, asked: string, labels: readonly string[] = [], going?: GoingOn): NameInChat {
+export function nameInChat(turn: ToolTurn, asked: string, labels: readonly string[] = [], names: readonly string[] = []): NameInChat {
   const messages = messagesOf(turn);
   let at = messages.length - 1;
   while (at > 0 && !hasWordOf(messages[at]!.words, asked)) at -= 1;
@@ -762,9 +610,8 @@ export function nameInChat(turn: ToolTurn, asked: string, labels: readonly strin
       (at === messages.length - 1 &&
         at > 0 &&
         askedAboutAlone(turn.rahatAsked, label, labels) &&
-        onlyGoesOn(messages[at]!.words, [asked, ...(going?.names ?? [])]) &&
-        messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))) ||
-      (going !== undefined && stillEntering(turn, messages, at, label, labels, going, asked)),
+        onlyGoesOn(messages[at]!.words, [asked, ...names]) &&
+        messages.slice(0, at).some((m) => sectionNamedIn(m.words, label))),
   };
 }
 
@@ -836,7 +683,7 @@ export function offeredBy(rahatAsked: string | null | undefined, children: reado
 /**
  * Words that may stand beside a roll number the person gives as their answer ("roll 4", "the one with roll 4", "yes,
  * roll 4 is absent"), never one that turns it down ("Not roll 4, the other one", "no, roll 4 is wrong", "roll 4 नहीं",
- * "It isn't roll 4"); the builder's check of #1733's pull request and part 56's second reading of #1744.
+ * "It isn't roll 4"); the builder's check of #1744 and part 56's second reading of #1744.
  */
 const TURNS_DOWN = new Set(["no", "not", "nahi", "except", "but", "isnt", "wasnt", "नहीं"].map((w) => w.normalize("NFC")));
 const BESIDE_ROLL = new Set(
@@ -849,7 +696,7 @@ const BESIDE_ROLL = new Set(
  * Vinay"); or, when Rahat asks by a roll number the person gave as their answer in that message, the one offered with
  * that roll ("roll 4" after "Shweta Mehta (roll 1) of 4-A or Sweta Rao (roll 4) of 4-B?"), though another Section has
  * a roll 4 too. A roll they did not say, or turned down ("Not roll 4, the other one"), picks nobody, though Rahat's
- * question listed it (the second reading of #1636; the builder's check of #1733's pull request). `offer` is read over
+ * question listed it (the second reading of #1636; the builder's check of #1744). `offer` is read over
  * every child the person could mean, before a Section they named narrows them, so a "yes" to two children, one of
  * them in another Section, picks neither.
  */
@@ -1104,7 +951,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       const asked = new Map<string, { child: RosterChild; status: AttendanceStatus }>();
       const picked: PickedChild[] = [];
       for (const m of children) {
-        const inChat = turn ? nameInChat(turn, m.child, sections.map((s) => s.label), { entering: ENTERS.attendance, names: (pool?.children ?? roster).map((c) => c.name) }) : null;
+        const inChat = turn ? nameInChat(turn, m.child, sections.map((s) => s.label), (pool?.children ?? roster).map((c) => c.name)) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !inChat.sectionNamed(found.label) ? pool : null;
         const among = wide?.children ?? roster;
