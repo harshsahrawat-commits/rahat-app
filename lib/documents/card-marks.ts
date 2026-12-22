@@ -11,8 +11,9 @@
  * and a card with a column for each test (#504) are later pieces.
  *
  * The grade is read from the term's percentage, rounded to a whole number,
- * on the eight bands CBSE schools print for Classes 6 to 10, the same for
- * every school for now; a school's own bands come later (#512). The
+ * on the bands of the stage whose card the child's Class prints: the
+ * school's own, set by its admin (#512, grade-bands.ts), else the eight bands
+ * CBSE schools print for Classes 6 to 10 (the owner's answer 4a). The
  * filled card (fill.ts) and, with pull request 11, every card of a Section
  * read the same rules, so a card the admin looks at matches the ones issued.
  */
@@ -22,8 +23,11 @@ export type TestMark = { maxMarks: number; obtained: number | null; absent: bool
 
 export type TermMarks = { obtained: number; max: number; percent: number; absences: number };
 
+/** One grade and the lowest whole percentage that earns it. */
+export type GradeBand = { grade: string; from: number };
+
 /** CBSE's eight bands, highest first: each grade from its lowest whole percentage. */
-export const CBSE_BANDS: readonly { grade: string; from: number }[] = [
+export const CBSE_BANDS: readonly GradeBand[] = [
   { grade: "A1", from: 91 },
   { grade: "A2", from: 81 },
   { grade: "B1", from: 71 },
@@ -67,8 +71,16 @@ export function marksInWords(t: TermMarks): string {
   return t.absences === 0 ? figure : `${figure} (absent in ${t.absences} ${t.absences === 1 ? "test" : "tests"})`;
 }
 
-/** The grade for a percentage on CBSE's eight bands, the percentage rounded to a whole number first. */
-export function cbseGrade(percent: number): string {
+/**
+ * The grade for a percentage on these bands (highest first, the last from 0,
+ * as grade-bands.ts checks them), the percentage rounded to a whole number first.
+ */
+export function gradeOn(percent: number, bands: readonly GradeBand[]): string {
   const whole = Math.round(Math.min(100, Math.max(0, percent)));
-  return CBSE_BANDS.find((b) => whole >= b.from)!.grade;
+  return (bands.find((b) => whole >= b.from) ?? bands[bands.length - 1]).grade;
+}
+
+/** The grade for a percentage on CBSE's eight bands. */
+export function cbseGrade(percent: number): string {
+  return gradeOn(percent, CBSE_BANDS);
 }

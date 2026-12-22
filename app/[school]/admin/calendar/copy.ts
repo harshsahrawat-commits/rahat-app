@@ -130,7 +130,7 @@ export function calendarCopy(t: Terms) {
     planner: {
       heading: "Year planner",
       intro:
-        "Upload your school's year planner, as a PDF or up to three photos of the printed one. Rahat reads it and lays out its holidays, exam weeks and other days for you to check; nothing is added until you save.",
+        "Upload your school's year planner, as a PDF or up to three photos of the printed one. Rahat reads it and lays out its holidays, exam weeks and other days for you to check; nothing is added until you save. Once you save its days, Rahat erases the file and keeps only a record of it; a planner never saved is erased after 30 days.",
       none: "No planner uploaded yet.",
       current: (pages: number, when: string) => `Your planner: ${pages === 1 ? "1 page" : `${pages} pages`}, uploaded ${when}`,
       open: (n: number, of: number) => (of === 1 ? "Open" : `Page ${n}`),
@@ -138,6 +138,7 @@ export function calendarCopy(t: Terms) {
       earlierItem: (when: string, pages: number) => `Uploaded ${when}, ${pages === 1 ? "1 page" : `${pages} pages`}`,
       linksNote: "Each link works for ten minutes; reload the page for new ones.",
       couldntOpen: "Couldn't make the links to the files just now; reload the page.",
+      erased: "Read in; Rahat erases its pages and keeps a record of it.",
       upload: "Upload planner",
       uploadNew: "Upload planner",
       choose: "Year planner",
