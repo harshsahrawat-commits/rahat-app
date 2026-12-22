@@ -123,11 +123,13 @@ when that is the only name near it, and a line under Speak says so ("Names writt
 (`lib/speech/name-spelling.ts`, #1550). A word one whole letter away ("Rohit" with only Mohit) is left as heard,
 and so are everyday capitalised words (days, months, languages, subjects, places, festivals, and English words a
 slip away from a common name, and "Rahat" itself: `lib/speech/everyday-words.ts`), so "Sunday" never becomes Sundar. The school's names
-are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written. Two heard words are
+are cut into words the way the spoken words are, so "Mohd. Faiz" and "S.Priya" stay as written, and a child the
+school writes with an initial ("Kabir R") is still written Kabir when heard as "Kabeer". Two heard words are
 never joined into one name (the coordinator, 22 December 2026, after the review of #1586: every way of joining that
 was tried also swallowed a word the teacher said, and "In Class VI Raaj" became Viraj), so a name heard as two words
 ("Lal Remruata", "Subha Shree") stays as heard for the teacher to correct, and where the two together would fit one
-child or more and either alone fits another name, both stay as heard, also across a hyphen and when one half is an
+child or more, even a whole letter away ("Jai Laxmi" for Jayalakshmi), and either alone fits another name, both
+stay as heard, also across a hyphen and when one half is an
 everyday word or another child's exact name, so "Shri Harsha" beside a Harsh never names Harsh and "San Geeta" beside
 a Gita never names Gita; only one- and two-letter everyday words ("As", "In") stay out of this (#1607 brings joining
 back). The names it checks against are only ones the teacher's page already shows

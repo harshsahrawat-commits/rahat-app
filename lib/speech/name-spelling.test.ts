@@ -70,6 +70,21 @@ describe("a child's name spoken into a box is spelt as the school spells it (#15
     expect(spell("Shri-Harsha led.", ["Sriharsha Reddy", "Harsh Verma"])).toBe("Shri-Harsha led.");
   });
 
+  it("leaves both words as heard also when the school writes that child with an initial, or the two are a letter or two from the name: Sriharsha R, Vijayalakshmi K, Jai Laxmi, Jay Deep", () => {
+    // Each of these wrote the other child's name after the review of #1586 (part 45, 22 December 2026): Shri Harsh,
+    // Vijay Lakshmi, Jai Lakshmi, Jay Dip, Raama Krishna as Rama. Some schools write every child with an initial.
+    expect(spell("Shri Harsha led.", ["Sriharsha R", "Harsh Verma"])).toBe("Shri Harsha led.");
+    expect(spell("Vijay Laxmi led.", ["Vijayalakshmi K", "Lakshmi Rao"])).toBe("Vijay Laxmi led.");
+    expect(spell("Jai Laxmi sang.", ["Jayalakshmi Rao", "Lakshmi Sen"])).toBe("Jai Laxmi sang.");
+    expect(spell("Jay Deep sang.", ["Jaideep Rao", "Dip Sen"])).toBe("Jay Deep sang.");
+    expect(spell("Raama Krishna led.", ["Ramakrishnan Rao", "Rama Das"])).toBe("Raama Krishna led.");
+  });
+
+  it("writes a name as the school does also when the school writes that child with an initial: Kabeer for Kabir R", () => {
+    expect(spell("Kabeer read well.", ["Kabir R"])).toBe("Kabir read well.");
+    expect(spell("Kabeer read well.", ["R Kabir"])).toBe("Kabir read well.");
+  });
+
   it("never joins two heard words into one name, so no word is dropped: 'In Class VI Raaj', 'Hi Maani', 'In Class II Shaan'", () => {
     // Joined, these named the other child and lost the teacher's word: Viraj, Himani, Ishaan (review of #1586, round 5).
     expect(spell("In Class VI Raaj led the team.", ["Kavin Raj", "Viraj Singh"])).toBe("In Class VI Raaj led the team.");
