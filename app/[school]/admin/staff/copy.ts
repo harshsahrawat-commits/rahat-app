@@ -552,6 +552,7 @@ export function staffCopy(t: Terms) {
       responsibilityRetired: "Your school has stopped using that responsibility. Use it again first.",
       responsibilityPresetKept: "Rahat's usual responsibilities are stopped, not removed. Use Stop using instead.",
       classesUnknown: `Choose ${t.Classes} from your school, each once.`,
+      givenForClasses: `This responsibility is given for ${t.Classes} or for the whole school, not for a ${t.Section} or a subject.`,
       departmentsUnknown: "Only a Leave approver holds departments. Choose switched-on departments of your school, each once.",
       tooMuchAtOnce: "That is more than Rahat records at once. Add the rest on their page.",
       sectionHasClassTeacher: (name: string) =>
