@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-22 at af9dd0c1
+verified: 2026-12-22 at 4f67909
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -402,7 +402,7 @@ detail) wait for them.
 | 30 | Which leave kinds does the school offer and how many days does each give: Casual, Medical, Maternity, Paternity, others? | F-277, 5 Dec. The six kinds are only a start; each school's own. Maternity and paternity are apart from paid leave. | Casual 12, Medical 10, Maternity 182 days, Paternity 15, Duty leave, Leave without pay. |
 | 31 | Which training and school duties count as Duty leave (no leave days used)? Does training a teacher chooses herself come off her paid leave or is it unpaid? | F-178, 5 Dec. Built: Duty leave costs nothing; her own training is decided by whoever approves. | Duty leave for what the school sends; the rest decided case by case. |
 | 32 | Does a holiday between two days of leave count (the "sandwich" rule), when does the leave year run, and how long a leave needs a plan? | F-278, 5 Dec. Leave year and long leave built; the sandwich rule is not. | No sandwich rule. |
-| 33 | Who approves leave for each group (teachers, office, Accounts)? | `docs/leave.md`. Several Leave approvers can be named, each for some Classes or the whole school; an approver for a department (office, Accounts) is not built. | The principal. |
+| 33 | Who approves leave for each group (teachers, office, Accounts)? | `docs/leave.md`, F-059. Several Leave approvers can be named, each for some Classes, some departments (Finance, the Office, the school's own Accounts) or the whole school. Built 22 Dec. | The principal. |
 
 #### Guide 4: Transport
 

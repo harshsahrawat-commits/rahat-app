@@ -48,11 +48,13 @@ import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
 import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines } from "./copy";
 import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
+import ChildHealth from "./ChildHealth";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
 import TransferPackage, { type PackageSend } from "./TransferPackage";
+import ChildIds from "./ChildIds";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -62,7 +64,9 @@ export const metadata = { title: "Student — Rahat" };
  * the parent's sign-in (docs/admissions.md, step 9a): whoever admits children
  * (the office by default) corrects the email a parent signs in with, gives the
  * sign-in to the child's other parent, or takes it away (ParentSignIn.tsx); the
- * admin sees it.
+ * admin sees it. And the child's APAAR ID and PEN, beside the admission number:
+ * the admin and whoever admits children read them, and whoever admits children
+ * types and corrects them (ChildIds.tsx; the families-own-details plan, P6).
  *
  * Every member of staff finds any child: their name, admission number, and
  * Class and Section today. The rest is shown by what reaches this child for
@@ -245,16 +249,36 @@ export default async function StudentRecordPage({
   // (child_emergency_card(), Harsh, 14 December 2026), the full Health part
   // below stays with those who care for the child.
   const emergency = (readData(await supabase.rpc("child_emergency_card", { p_student: studentId })) ?? [])[0] ?? null;
-  const health = sees.health
-    ? readData(
-        await supabase
+  // The full Health part: his standing facts and the dated notes beside them
+  // (the families-own-details plan, P3); whether the person works in the
+  // medical room, who alone changes the facts here (schools_i_record_health()
+  // with health.manage for him, as student_health_update decides,
+  // 20261221200000; the family changes them from their own page); and whether
+  // the database would save a note of theirs (staff_may_add_health_note(),
+  // 20261222135000), asked rather than worked out here, because the medical
+  // room cannot read his last day.
+  const [health, healthNotes, recordsHealth, mayNoteHealth] = sees.health
+    ? await Promise.all([
+        supabase
           .from("student_health")
-          .select("blood_group, conditions, allergies, notes")
+          .select("blood_group, conditions, allergies, medicines, notes")
           .eq("school_id", schoolId)
           .eq("student_id", studentId)
-          .maybeSingle(),
-      )
-    : null;
+          .maybeSingle()
+          .then(readData),
+        supabase
+          .from("student_health_notes")
+          .select("id, body, written_by_name, noted_at")
+          .eq("school_id", schoolId)
+          .eq("student_id", studentId)
+          .order("noted_at", { ascending: false })
+          .then(readData),
+        codes.includes("health.manage")
+          ? supabase.rpc("schools_i_record_health").then((r) => (readData(r) ?? []).includes(schoolId))
+          : Promise.resolve(false),
+        supabase.rpc("staff_may_add_health_note", { p_student: studentId }).then((r) => readData(r) === true),
+      ])
+    : [null, null, false, false];
 
   const section = placeNow?.sections?.class_levels
     ? sectionLabel(
@@ -268,6 +292,9 @@ export default async function StudentRecordPage({
   const canChange = can(actor, "pupils.admit");
   const signIns = canChange || isAdmin ? await readParentsOnRecord(supabase, schoolId, studentId) : [];
   const otherChildren = canChange ? await readOtherChildren(supabase, schoolId, signIns.map((p) => p.guardianId), studentId) : {};
+  // The child's APAAR ID and PEN (the families-own-details plan, P6): child_ids() answers the admin and whoever
+  // admits children, and nobody else on the staff, so nobody else is asked; whoever admits children types them.
+  const childIds = canChange || isAdmin ? ((readData(await supabase.rpc("child_ids", { p_student: studentId })) ?? [])[0] ?? null) : null;
   const recordParents: RecordParent[] = signIns.map(({ at, ...p }) => ({
     ...p,
     atWords: at ? receivedAt(at) : null,
@@ -492,6 +519,15 @@ export default async function StudentRecordPage({
               <dd className="mt-0.5 text-text text-[18px] tabular-nums">{placeNow.roll_no}</dd>
             </div>
           ) : null}
+          {childIds ? (
+            <ChildIds
+              school={school}
+              studentId={studentId}
+              first={first}
+              ids={{ apaar: childIds.apaar_id, pen: childIds.pen }}
+              canChange={canChange && !takenBack}
+            />
+          ) : null}
         </dl>
 
         {emergency ? (
@@ -616,22 +652,17 @@ export default async function StudentRecordPage({
           />
         ) : null}
         {sees.health ? (
-          health ? (
-            <Panel
-              heading="Health"
-              rows={[
-                { label: "Blood group", value: health.blood_group },
-                { label: "Conditions", value: health.conditions },
-                { label: "Allergies", value: health.allergies },
-                { label: "Notes", value: health.notes },
-              ]}
-            />
-          ) : (
-            <section aria-label="Health" className="mt-10">
-              <h2 className={H2}>Health</h2>
-              <p className="mt-3 text-[15px] text-muted">Nothing recorded yet.</p>
-            </section>
-          )
+          <ChildHealth
+            school={school}
+            studentId={studentId}
+            facts={health ?? null}
+            notes={(healthNotes ?? []).map((n) => ({ id: n.id, body: n.body, byName: n.written_by_name, when: receivedAt(n.noted_at) }))}
+            // Both as the database decides: the facts as student_health_update
+            // lets the medical room, a note as staff_may_add_health_note() says
+            // (none by the admin, none once he is archived or past his last day).
+            records={recordsHealth}
+            mayNote={mayNoteHealth}
+          />
         ) : null}
 
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}

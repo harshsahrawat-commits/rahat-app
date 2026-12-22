@@ -258,6 +258,10 @@
     "20261222120000_paying_fees_online.sql": "sha256:9313384bb348db253d7a59e3b8c88e212cd3d8436953abe3bb35e92d1820a6d5",
     "20261222130000_families_and_the_medical_room_record_health.sql": "sha256:b6c65cacfe69fb5d78c66f82a82eeb43f247f480091f7b8e824771e6ccd88aad",
     "20261222135000_one_rule_for_who_adds_a_health_note.sql": "sha256:616880d25b7b658edf2f92b02680b1cc22b7734b755e34ab7b84be655031fff4",
+    "20261222150000_the_rahat_team_types_its_code_before_the_database_lets_it_in.sql": "sha256:dc85aa4383298633d39b541990e03c4079ff2bf2f86ddb2199c6fe651d878007",
+    "20261222170000_office_types_a_childs_apaar_id_and_pen.sql": "sha256:61b4533553e46460f2b654337175d41f28d5a4fcc4348d0403a5da4472aa7398",
+    "20261222175000_families_keep_a_contact_email.sql": "sha256:b69e6b772fe5a6675d7b6435da6aaaa237c621ce2e8bf1afe7c23efc27fca869",
+    "20261222180000_a_leave_approver_for_departments.sql": "sha256:06b08aea75c715009829db469baa6da10b6222e7d9a8bdc87c1d92cc5de44524",
     "20261223140000_each_school_sets_how_long_a_family_keeps_rahat.sql": "sha256:0cf6394914539745eba4d56d9b495a1b77c2caf3f45530aa87e84d71c7c14344",
     "20261223160000_whoever_issues_relieving_letters_makes_them.sql": "sha256:bec32c88cf7ac600e83e6f3a158d9879dda1282548889b9f74a6e61930b28514",
     "20261223170000_a_character_certificate_is_given_apart_from_the_transfer_package.sql": "sha256:fa7dfcdc48f558a44b98a877ec6f3f214c183114acf0c495cce44a2eefc2ce5c"

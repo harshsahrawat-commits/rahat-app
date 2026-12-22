@@ -11,8 +11,11 @@ export const SIGN_OUT_COPY = {
   myDetails: "My details",
   toParent: "Parent side",
   toStaff: "Staff side",
-  here: "Sign out here",
-  others: "Sign out elsewhere",
+  /** The panel opens from "Sign out", so its two answers name where: this device, or the others. */
+  here: "This device",
+  hereAria: "Sign out on this device",
+  others: "Other devices",
+  othersAria: "Sign out on your other devices",
   othersBusy: "Signing out…",
   othersHint: "For a lost phone, or a computer you can't get back to. You stay signed in here.",
   othersDone: "Done. Your other devices are signed out. You're still signed in here.",

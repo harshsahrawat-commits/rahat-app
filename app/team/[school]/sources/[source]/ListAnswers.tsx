@@ -201,7 +201,7 @@ export default function ListAnswers({ slug, sourceId, answers }: { slug: string;
                 </SelectField>
                 {f.kind === "named" ? (
                   <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                    <SelectField id={`list-class-${i}-level`} label={words.level} value={f.level} onChange={(e) => setClass(i, { level: e.target.value })} width="w-full">
+                    <SelectField id={`list-class-${i}-level`} label={words.level} hint={words.levelHint} value={f.level} onChange={(e) => setClass(i, { level: e.target.value })} width="w-full">
                       <option value="">{words.levels.none}</option>
                       {LEVELS.map((level) => (
                         <option key={level} value={level}>
@@ -225,8 +225,13 @@ export default function ListAnswers({ slug, sourceId, answers }: { slug: string;
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <SecondaryButton type="submit" busy={pending}>
-          {pending ? ask.reading : words.submit}
+          {pending ? ask.busy : words.submit}
         </SecondaryButton>
+        {pending ? (
+          <p role="status" className="text-[15px] text-muted">
+            {ask.reading}
+          </p>
+        ) : null}
       </div>
       {elsewhere ? (
         <p role="alert" className="mt-2 text-[15px] text-primary-hover">

@@ -1,7 +1,7 @@
 // User journeys between a teacher and families (docs/user-journeys.md,
-// journeys 5, 6 and 19): a notice that reaches only the families it is for,
+// journeys 5, 6, 19 and 20): a notice that reaches only the families it is for,
 // a parent's message with the teacher's reply, and a family keeping a
-// child's details right. What each expects comes from
+// child's details and health right. What each expects comes from
 // decisions already recorded, never from what the code happens to do.
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, step, test, walks } from "./kit";
 
@@ -131,5 +131,52 @@ test("19. A family keeps a child's details right: Pooja adds the family's addres
     await expect(changes.getByRole("listitem").filter({ hasText: `Address: ${address}` }).getByText(/^Updated by Pooja Parent Test \(mother\)/)).toBeVisible();
     await expect(changes.getByRole("listitem").filter({ hasText: "Aadhaar: 2345 6789 0123" }).first()).toBeVisible();
     await expect(changes.getByRole("button")).toHaveCount(0);
+  });
+});
+
+test("21. A family keeps a child's health right: Pooja adds Aarav's inhaler to his regular medicines, Tarun, his Class teacher, reads it under For your information, and adds a dated note on Aarav's page", async ({ cast }) => {
+  walks("/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
+  // His medicines, not his allergies: journey 16 reads Aarav's allergies in the emergency box as the sample school has them.
+  const medicines = "Inhaler before games";
+
+  // Pooja (parent; mother of Aarav in 4-A) keeps his standing health facts, with the medical room (audit F-002 b, F-003).
+  const pooja = await cast.as("pooja");
+  const details = pooja.getByRole("region", { name: "Details" });
+  await step("Step 1: Pooja changes Aarav's medicines under Health on his page", async () => {
+    await pooja.goto("/parent");
+    await details.getByRole("group", { name: "Medicines" }).getByRole("button", { name: "Change" }).click();
+    await details.getByRole("textbox", { name: "Medicines" }).fill(medicines);
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByRole("group", { name: "Medicines" }).getByText(medicines)).toBeVisible();
+    await expect(details.getByRole("list", { name: "Changes" }).getByRole("listitem").filter({ hasText: `Medicines: ${medicines}` })).toBeVisible();
+  });
+
+  // Harsh, 21 December 2026 (Q1 a): a health change puts a line in For your information for the child's Class teacher
+  // and the medical room. Tarun (teacher; Class teacher of 4-A) reads it on his home page.
+  const tarun = await cast.as("tarun");
+  await step("Step 2: Tarun's For your information says Pooja changed Aarav's regular medicines, with the new medicines and his class", async () => {
+    await tarun.goto(SCHOOL);
+    const line = tarun
+      .getByRole("region", { name: "For your information" })
+      .getByRole("listitem")
+      .filter({ hasText: `${PEOPLE.pooja.name} (mother) changed` })
+      .filter({ hasText: "regular medicines" });
+    await expect(line.getByText(`Now: ${medicines} · Your class`)).toBeVisible();
+    await line.getByRole("link", { name: /^Open record:/ }).click();
+  });
+
+  // Reading 1 of the plan: whoever reads a child's full health, but the admin, adds a dated note; only the family and the
+  // medical room change the standing facts, so Tarun has no Change there.
+  const note = "Inhaler used at 10:40 after games";
+  const health = tarun.getByRole("region", { name: "Health" });
+  await step("Step 3: On Aarav's page Tarun reads the new medicines under Health, with no Change for him", async () => {
+    await expect(health.getByRole("group", { name: "Medicines" }).getByText(medicines, { exact: true })).toBeVisible();
+    await expect(health.getByRole("button", { name: "Change" })).toHaveCount(0);
+  });
+  await step("Finish: Tarun adds a dated note, and it shows under Dated notes with his name", async () => {
+    await health.getByRole("textbox", { name: "Note" }).fill(note);
+    await health.getByRole("button", { name: "Add note" }).click();
+    const notes = health.getByRole("list", { name: "Dated notes" }).getByRole("listitem").filter({ hasText: note });
+    await expect(notes.first()).toContainText(PEOPLE.tarun.name);
   });
 });
