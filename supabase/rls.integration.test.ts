@@ -25359,8 +25359,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   const secC = await newSection("C");
                   await asPlacer(as);
                   const id = await plan(s.enrPriA, s.secPriB, 3);
-                  await client.query(`select public.move_student($1, $2, ${TODAY})`, [s.enrPriA, secC]);
+                  // A person's move waits for the plan to be called off (move_is_planned), so her place changes here
+                  // as Rahat's own work would change it, as the owner.
                   await as(null);
+                  await client.query(`select public.move_student($1, $2, ${TODAY})`, [s.enrPriA, secC]);
                   return id;
                 },
               },
@@ -25465,6 +25467,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect(await placesOf(s.stuPriA)).toEqual([
                 [s.secPriA, "before", 4],
                 [secC, 5, null],
+              ]);
+            });
+          });
+
+          it("while Meera's move to 3-B waits, someone placing in 3-A and 3-C only can neither replace it with a move to 3-C nor move her today, the admin moves her today only once it is called off, and the move to 3-B is made on its day", async () => {
+            await inYear(async (as) => {
+              const secC = await newSection("C");
+              await asPlacer(as);
+              const first = await plan(s.enrPriA, s.secPriB, 3);
+              await as(null);
+              for (const section of [s.secPriA, secC]) {
+                await client.query(
+                  `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+                   values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.place', true, 'section', $3, '2026-04-01')`,
+                  [S1, TSEC, section],
+                );
+              }
+              const MOVE_TODAY = `select public.move_student($1, $2, ${TODAY})`;
+              await as(TSEC);
+              expect((await attempt(`select public.plan_section_move($1, $2, ${TODAY} + 5)`, [s.enrPriA, secC]))?.code).toBe("42501");
+              expect(await hintFrom(MOVE_TODAY, [s.enrPriA, secC])).toBe("move_is_planned");
+              // The admin, who could call it off, calls it off first too: a move today never ends a plan quietly.
+              await as(ADM);
+              await client.query("savepoint admin_today");
+              expect(await hintFrom(MOVE_TODAY, [s.enrPriA, secC])).toBe("move_is_planned");
+              expect(await hintFrom("select public.call_off_section_move($1)", [first])).toBe("no error");
+              expect(await hintFrom(MOVE_TODAY, [s.enrPriA, secC])).toBe("no error");
+              await client.query("rollback to savepoint admin_today");
+              await as(null);
+              expect(await planOf(first)).toMatchObject({ status: "waiting" });
+              expect(await runAt(3, "00:05")).toEqual({ done: 1, called_off: 0, kept: 0 });
+              expect(await placesOf(s.stuPriA)).toEqual([
+                [s.secPriA, "before", 2],
+                [s.secPriB, 3, null],
               ]);
             });
           });

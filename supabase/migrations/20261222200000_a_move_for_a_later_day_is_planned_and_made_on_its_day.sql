@@ -31,9 +31,12 @@
 --      plan for a day after today. It checks what move_student() would check
 --      by making the move and putting it back, so a plan the database would
 --      refuse is refused now, with the same hint. A second plan for the same
---      child replaces the first. call_off_section_move(plan) calls a waiting
---      plan off (reason cancelled), for the same people.
+--      child replaces the first, but only for someone who could call the
+--      first off. call_off_section_move(plan) calls a waiting plan off
+--      (reason cancelled), for the same people.
 --   §4 move_student() refuses a later day to a person: a later day is a plan.
+--      Nor does it move a child whose move is planned: the plan is called
+--      off first, so nobody ends another's plan by moving the child.
 --      Rahat's own functions (the preview, the plan's check, the job) still
 --      make one inside themselves.
 --   §5 carry_out_section_moves(): makes every waiting move whose day has
@@ -68,7 +71,8 @@
 -- nobody but its owner.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. The app on main makes a move from
--- today only (#1541), which move_student() still takes from a person. A new
+-- today only (#1541), which move_student() still takes from a person (no
+-- plan exists to stop it until a screen plans one). A new
 -- table, four new functions and a job; no column, policy or grant on
 -- existing data changes. Production holds no school.
 --
@@ -239,6 +243,15 @@ begin
   end if;
   -- One plan at a time for a child: the next waits for this one to be saved.
   perform 1 from public.students where id = v_place.student_id for no key update;
+  -- A plan already waiting is replaced only by someone who could call it off.
+  if exists (
+    select 1 from public.section_move_plans p
+     where p.student_id = v_place.student_id and p.status = 'waiting'
+       and not (p.from_section_id = any(v_reach) and p.to_section_id = any(v_reach))
+  ) then
+    raise exception 'only whoever could call the waiting move off plans another'
+      using errcode = 'insufficient_privilege';
+  end if;
 
   if v_place.valid_to is not null then
     raise exception 'only a current place can be moved' using errcode = 'check_violation', hint = 'place_is_dated';
@@ -295,7 +308,7 @@ $$;
 revoke execute on function public.plan_section_move(uuid, uuid, date, text) from public, anon, service_role;
 grant execute on function public.plan_section_move(uuid, uuid, date, text) to authenticated;
 comment on function public.plan_section_move(uuid, uuid, date, text) is
-  'Plans a child''s move to another Section of the same Class from a day after today, for whoever holds pupils.place for both Sections: checked by making the move and putting it back, saved in section_move_plans, made on its day by carry_out_section_moves(). A second plan for the child replaces the first. Lane 2.';
+  'Plans a child''s move to another Section of the same Class from a day after today, for whoever holds pupils.place for both Sections: checked by making the move and putting it back, saved in section_move_plans, made on its day by carry_out_section_moves(). A second plan for the child replaces the first, for whoever could call the first off. Lane 2.';
 
 -- Calling a plan off before its day: whoever may plan it, while it waits.
 create or replace function public.call_off_section_move(p_plan_id uuid)
@@ -333,8 +346,9 @@ comment on function public.call_off_section_move(uuid) is
 
 -- ─── §4 a later day is a plan ────────────────────────────────────────────────
 -- move_student(), re-poured from 20261001120000_records_on_sections.sql with
--- one check added: a person's move starts today or earlier. A function that
--- runs as its owner (the preview, the plan's check, the job) is not a person.
+-- two checks added: a person's move starts today or earlier, and waits while a
+-- move for the child is planned. A function that runs as its owner (the
+-- preview, the plan's check, the job) is not a person.
 
 create or replace function public.move_student(
   p_enrollment_id uuid,
@@ -368,6 +382,12 @@ begin
     raise exception 'a move from a later day is planned (plan_section_move), and made on that day'
       using errcode = 'check_violation', hint = 'move_ahead_is_planned';
   end if;
+  if current_user in ('authenticated', 'anon', 'service_role') and exists (
+    select 1 from public.section_move_plans p where p.student_id = v_place.student_id and p.status = 'waiting'
+  ) then
+    raise exception 'this child''s move is planned: call it off before moving them'
+      using errcode = 'check_violation', hint = 'move_is_planned';
+  end if;
 
   update public.enrollments set valid_to = p_on - 1, status = 'section_changed' where id = p_enrollment_id;
   insert into public.enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, roll_no)
@@ -385,7 +405,7 @@ begin
 end;
 $$;
 comment on function public.move_student(uuid, uuid, date, text) is
-  'Moves a child to another Section of the same session from a date: the old place ends the day before, marked section_changed, and a new place begins. Runs as the caller. A person''s move starts today or earlier; a later day is planned with plan_section_move() (lane 2). Step 5a.';
+  'Moves a child to another Section of the same session from a date: the old place ends the day before, marked section_changed, and a new place begins. Runs as the caller. A person''s move starts today or earlier, and none is made while a move for the child is planned (call it off first); a later day is planned with plan_section_move() (lane 2). Step 5a.';
 revoke execute on function public.move_student(uuid, uuid, date, text) from public, anon;
 grant execute on function public.move_student(uuid, uuid, date, text) to authenticated;
 

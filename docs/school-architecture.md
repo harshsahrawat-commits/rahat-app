@@ -1249,9 +1249,11 @@ child whose leaving is recorded, a place changed since, a Section removed or a
 school year that has ended calls the plan off, with the reason kept on it; a
 move it refuses (attendance already taken in the old Section that day) keeps
 waiting, with the refusal and the number of tries for its planner to see, and
-a later run makes it from its own day. A second plan for the child replaces
-the first, and anyone who could plan it may call a waiting plan off before its
-day (`call_off_section_move()`). The school's staff read plans as they read places
+a later run makes it from its own day. Anyone who could plan it may call a
+waiting plan off before its day (`call_off_section_move()`), and only they may
+replace it with a second plan; while it waits nobody moves the child from today
+until it is called off (`move_is_planned`), so nobody ends a plan they could
+not call off. The school's staff read plans as they read places
 (`section_move_plans`), never a family, and nobody signed in writes one
 directly or moves a child from a later day (`move_ahead_is_planned`). No screen
 plans a move yet.
