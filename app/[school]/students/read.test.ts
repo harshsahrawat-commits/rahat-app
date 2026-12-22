@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { searchChildrenBySound } from "./read";
+import { readEarliestStart, searchChildrenBySound } from "./read";
 
 // The children table of two schools, as the stand-in database applies the
 // read's own filters to it: the school, the register (no archived child), each
@@ -60,5 +60,29 @@ describe("Rahat's search for a child by how the name sounds (#1536)", () => {
   it("finds nobody for an admission number, or a name in Devanagari", async () => {
     expect(await found("DEV003")).toEqual([]);
     expect(await found("कबीर")).toEqual([]);
+  });
+});
+
+describe("Before the school's first session the Students page says nothing is due yet", () => {
+  it("counts from the school's earliest session: with 2027-28 and 2028-29 both set up, from 1 April 2027", async () => {
+    // Applied as the database would: the school's own sessions, in the order and number the read asks for.
+    const sessions = [
+      { school_id: SCHOOL, starts_on: "2028-04-01" },
+      { school_id: SCHOOL, starts_on: "2027-04-01" },
+      { school_id: "school-other", starts_on: "2020-04-01" },
+    ];
+    const answer = (chain: CallRecord[]) => {
+      let rows = [...sessions];
+      for (const c of chain) {
+        if (c.method === "eq") rows = rows.filter((r) => r[c.args[0] as "school_id"] === c.args[1]);
+        if (c.method === "order") {
+          const up = (c.args[1] as { ascending?: boolean } | undefined)?.ascending ?? true;
+          rows.sort((a, b) => (up ? 1 : -1) * a.starts_on.localeCompare(b.starts_on));
+        }
+      }
+      return { data: rows[0] ?? null, error: null };
+    };
+    const supabase = createMockSupabase({ responses: { "academic_sessions.select": answer } });
+    expect(await readEarliestStart({ supabase: supabase as never, schoolId: SCHOOL } as never)).toBe("2027-04-01");
   });
 });
