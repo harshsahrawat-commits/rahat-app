@@ -272,7 +272,7 @@ export default function FileView({
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">
           <div className="flex min-w-0 flex-1 basis-96 flex-col gap-2">
             <p>{reading.saving ? words.savingPdf : words.readingPage(reading.page, reading.pages)}</p>
-            <progress aria-label={words.readingLabel} className="h-2 w-full max-w-md accent-primary" value={reading.saving ? 1 : reading.page} max={reading.saving ? 1 : Math.max(1, reading.pages)} />
+            <progress aria-label={words.readingLabel} className="h-2 w-full max-w-md appearance-none overflow-hidden rounded-full border-0 bg-border [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary" value={reading.saving ? 1 : reading.page} max={reading.saving ? 1 : Math.max(1, reading.pages)} />
           </div>
           {reading.saving ? null : (
             <Button type="button" variant="secondary" onClick={() => stopReading.current?.abort()}>

@@ -373,7 +373,7 @@ test("32. A PDF becomes a document: Tarun makes the Sports Day circular a docume
   await step("Step 1: Tarun uploads the circular's PDF to his Workspace and opens it", async () => {
     await tarun.goto(`${SCHOOL}/workspace`);
     await tarun.locator('input[type="file"]').setInputFiles({ name: `${name}.pdf`, mimeType: "application/pdf", buffer: circular });
-    await tarun.getByRole("link", { name: new RegExp(name) }).click();
+    await tarun.getByRole("link", { name, exact: true }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: new RegExp(name) })).toBeVisible();
     pdfPage = tarun.url();
   });
