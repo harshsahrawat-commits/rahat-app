@@ -299,3 +299,72 @@ export async function readSectionMove(
     },
   };
 }
+
+/**
+ * What a move does to the child's groups, as the form shows it before
+ * "Confirm move" (the office release's A4, approved by the owner on 2
+ * December 2026: "Rahat shows which of Rohan's groups end and which begin").
+ * move_preview() (migration 20261222215000) makes the move and puts it back,
+ * so the lists are the database's own answer; the screen only names them.
+ */
+export type MovePreview = {
+  /** The groups the child leaves the day before the first day ("Hindi, 6-B"). */
+  ends: string[];
+  /**
+   * The groups the child joins ("Hindi, 6-A"), each with the day they are in it
+   * from: the first day, or later for a group the child was ticked into from a
+   * later day, which the move follows into the new Section's.
+   */
+  begins: { label: string; from: string }[];
+  /** Subjects the child keeps with no group in the new Section yet, for the office to give one ("Sanskrit"). */
+  withoutGroup: string[];
+};
+
+/** move_preview()'s answer, checked: the groups that end, those that begin with their day, the subjects left with no group; null for anything else. */
+export function previewIds(raw: unknown): { ends: string[]; begins: { group: string; from: string }[]; withoutGroup: string[] } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const ids = (v: unknown) => (Array.isArray(v) && v.every(isUuid) ? (v as string[]) : null);
+  const ends = ids(r.ends);
+  const withoutGroup = ids(r.without_group);
+  const begins =
+    Array.isArray(r.begins) &&
+    r.begins.every((b) => b && typeof b === "object" && isUuid((b as { group?: unknown }).group) && isValidISODate(String((b as { from?: unknown }).from)))
+      ? (r.begins as { group: string; from: string }[]).map((b) => ({ group: b.group, from: b.from }))
+      : null;
+  return ends && begins && withoutGroup ? { ends, begins, withoutGroup } : null;
+}
+
+/** "A", "A and B", "A, B and C". */
+export function andList(items: readonly string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/**
+ * A group's name in the preview, as the marks pages write it: a whole-Section
+ * group by its subject and Section ("Hindi, 6-A"), a group the admin named by
+ * its name, with its Sections after it unless the name already holds one
+ * ("Maths Olympiad 6-A", "Sanskrit, 6-A and 6-B"), so a child leaving 6-B's
+ * Sanskrit for 6-A's reads as two different groups.
+ */
+export function groupLabel(g: { kind: string; name: string | null; subject: string; sections: readonly string[] }): string {
+  const sections = [...g.sections].sort(labelOrder);
+  const where = andList(sections);
+  const own = g.kind === "custom" ? g.name?.trim() || null : null;
+  if (own) {
+    const said = sections.some((s) => new RegExp(`(^|\\W)${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|\\W)`).test(own));
+    return said || !where ? own : `${own}, ${where}`;
+  }
+  return where ? `${g.subject}, ${where}` : g.subject;
+}
+
+/** The order a list of names reads best in: by name, numbers in their order ("9-A" before "10-A"). */
+export function labelOrder(a: string, b: string): number {
+  return a.localeCompare(b, "en", { numeric: true });
+}
+
+/** Labels in the order a list reads best. */
+export function byLabel(labels: readonly string[]): string[] {
+  return [...labels].sort(labelOrder);
+}

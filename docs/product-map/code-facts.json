@@ -102770,7 +102770,12 @@
     },
     {
      "action": "section-move.moveToSection",
-     "at": "app/[school]/students/[studentId]/MoveSection.tsx:22",
+     "at": "app/[school]/students/[studentId]/MoveSection.tsx:25",
+     "from": "screen"
+    },
+    {
+     "action": "section-move.previewMove",
+     "at": "app/[school]/students/[studentId]/MoveSection.tsx:25",
      "from": "screen"
     },
     {
