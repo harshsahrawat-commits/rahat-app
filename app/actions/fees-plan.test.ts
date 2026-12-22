@@ -27,12 +27,38 @@ function form(fields: [string, string][]): FormData {
 
 type Update = { counts: boolean; school: string | null; heads: string[] };
 
-/** Mr Arun signed in; every update he sends is kept, and answers with the heads it was asked to change unless told otherwise. */
-function arun(answer: (u: Update) => { data: unknown; error: unknown } = (u) => ({ data: u.heads.map((id) => ({ id })), error: null })) {
+type Answers = { data: { id: string; counts_for_tax: boolean | null }[] | null; error: unknown };
+
+/**
+ * Mr Arun signed in; every update he sends is kept, and answers with the heads
+ * it was asked to change unless told otherwise. `now` is what the plan holds
+ * for the heads he left alone, and `keepsFees` whether the database lets him
+ * keep fees here, or null when it doesn't answer.
+ */
+function arun(
+  answer: (u: Update) => { data: unknown; error: unknown } = (u) => ({ data: u.heads.map((id) => ({ id })), error: null }),
+  { now = { data: [], error: null }, keepsFees = true }: { now?: Answers; keepsFees?: boolean | null } = {},
+) {
   const updates: Update[] = [];
+  const asked: { school: string | null; heads: string[] }[] = [];
   const from = vi.fn((table: string) => {
     if (table !== "fee_heads") throw new Error(`not stood in: ${table}`);
     return {
+      select: () => {
+        const sent = { school: null as string | null, heads: [] as string[] };
+        const q = {
+          eq: (column: string, value: string) => {
+            if (column === "school_id") sent.school = value;
+            return q;
+          },
+          in: async (_column: string, ids: string[]) => {
+            sent.heads = ids;
+            asked.push(sent);
+            return now;
+          },
+        };
+        return q;
+      },
       update: (row: { counts_for_tax: boolean }) => {
         const sent: Update = { counts: row.counts_for_tax, school: null, heads: [] };
         const q = {
@@ -53,8 +79,12 @@ function arun(answer: (u: Update) => { data: unknown; error: unknown } = (u) => 
       },
     };
   });
-  mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase: { from }, schoolId: SCHOOL, userId: "user-arun", staffId: "staff-arun", role: "teacher" } });
-  return { updates };
+  const rpc = async (name: string) => {
+    if (name !== "schools_i_keep_fees") throw new Error(`not stood in: ${name}`);
+    return keepsFees === null ? { data: null, error: { message: "down" } } : { data: keepsFees ? [SCHOOL] : [], error: null };
+  };
+  mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase: { from, rpc }, schoolId: SCHOOL, userId: "user-arun", staffId: "staff-arun", role: "teacher" } });
+  return { updates, asked };
 }
 
 beforeEach(() => {
@@ -87,8 +117,16 @@ describe("Mr Arun (Accounts; keeps fees) marks which fees count for income tax",
   });
 
   it("someone the database lets change nothing (Mrs Iyer, teacher, who keeps no fees) is told so, never that it was saved", async () => {
-    arun(() => ({ data: [], error: null }));
+    arun(() => ({ data: [], error: null }), { keepsFees: false });
     expect(await markFeesForTax("dev-school", form([[`head-${TUITION}`, "yes"]]))).toContain("tax_error=not_yours");
+  });
+
+  it("a colleague takes Exam off the plan and Mr Arun marks only Exam: he is told to try again, never that he keeps no fees", async () => {
+    arun(() => ({ data: [], error: null }));
+    expect(await markFeesForTax("dev-school", form([[`was-${EXAM}`, ""], [`head-${EXAM}`, "no"]]))).toContain("tax_error=try_again");
+    // Nor when who keeps fees can't be read just then.
+    arun(() => ({ data: [], error: null }), { keepsFees: null });
+    expect(await markFeesForTax("dev-school", form([[`head-${EXAM}`, "no"]]))).toContain("tax_error=try_again");
   });
 
   it("a colleague takes Transport off the plan while Mr Arun's save runs: he is told to try again, never that it was saved", async () => {
@@ -99,7 +137,9 @@ describe("Mr Arun (Accounts; keeps fees) marks which fees count for income tax",
   });
 
   it("a colleague marked Transport as Not counted since Mr Arun opened the page: his Save changes only Exam, the one he changed", async () => {
-    const { updates } = arun();
+    const { updates, asked } = arun(undefined, {
+      now: { data: [{ id: TUITION, counts_for_tax: true }, { id: TRANSPORT, counts_for_tax: false }], error: null },
+    });
     const to = await markFeesForTax(
       "dev-school",
       form([
@@ -109,11 +149,58 @@ describe("Mr Arun (Accounts; keeps fees) marks which fees count for income tax",
       ]),
     );
     expect(updates).toEqual([{ counts: false, school: SCHOOL, heads: [EXAM] }]);
-    expect(to).toContain("tax_saved=1");
+    // And he is told an answer moved, so he looks at Transport (#1662).
+    expect(asked).toEqual([{ school: SCHOOL, heads: [TUITION, TRANSPORT] }]);
+    expect(to).toContain("tax_saved=moved");
+  });
+
+  it("Transport and Exam were both unmarked, and a colleague marks Transport while Mr Arun's page is open: he marks only Exam and is told Transport's answer changed", async () => {
+    const page: [string, string][] = [[`was-${TRANSPORT}`, ""], [`was-${EXAM}`, ""], [`head-${EXAM}`, "no"]];
+    const { updates, asked } = arun(undefined, { now: { data: [{ id: TRANSPORT, counts_for_tax: true }], error: null } });
+    expect(await markFeesForTax("dev-school", form(page))).toContain("tax_saved=moved");
+    expect(asked).toEqual([{ school: SCHOOL, heads: [TRANSPORT] }]);
+    expect(updates).toEqual([{ counts: false, school: SCHOOL, heads: [EXAM] }]);
+    // Transport still unmarked: nothing changed, so it only says saved.
+    arun(undefined, { now: { data: [{ id: TRANSPORT, counts_for_tax: null }], error: null } });
+    expect(await markFeesForTax("dev-school", form(page))).toContain("tax_saved=1");
+  });
+
+  it("Mr Arun presses Save with Transport still unmarked on his page: he is told to choose, or, when a colleague marked it meanwhile, that the answer changed", async () => {
+    const page: [string, string][] = [[`was-${TRANSPORT}`, ""]];
+    arun(undefined, { now: { data: [{ id: TRANSPORT, counts_for_tax: null }], error: null } });
+    expect(await markFeesForTax("dev-school", form(page))).toContain("tax_error=tax_none");
+    arun(undefined, { now: { data: [{ id: TRANSPORT, counts_for_tax: false }], error: null } });
+    expect(await markFeesForTax("dev-school", form(page))).toContain("tax_saved=moved");
+  });
+
+  it("a colleague marks Transport as Not counted and takes Exam off the plan: Mr Arun, who marks Exam, is told to try again and also that an answer changed", async () => {
+    const page: [string, string][] = [[`was-${TRANSPORT}`, "yes"], [`head-${TRANSPORT}`, "yes"], [`was-${EXAM}`, ""], [`head-${EXAM}`, "no"]];
+    arun(() => ({ data: [], error: null }), { now: { data: [{ id: TRANSPORT, counts_for_tax: false }], error: null } });
+    expect(await markFeesForTax("dev-school", form(page))).toMatch(/\?tax_error=try_again&tax_moved=1&n=/);
+    // The same when the database fails the save.
+    arun(() => ({ data: null, error: { code: "XX000", message: "down" } }), { now: { data: [{ id: TRANSPORT, counts_for_tax: false }], error: null } });
+    expect(await markFeesForTax("dev-school", form(page))).toMatch(/\?tax_error=try_again&tax_moved=1&n=/);
+    // Transport as his page showed it: only to try again.
+    arun(() => ({ data: [], error: null }), { now: { data: [{ id: TRANSPORT, counts_for_tax: true }], error: null } });
+    expect(await markFeesForTax("dev-school", form(page))).toMatch(/\?tax_error=try_again&n=/);
+  });
+
+  it("the connection dropped after Transport was saved as Not counted, and Mr Arun picks Counts again on the same page: he is told the answer changed, never only that it is saved", async () => {
+    const { updates } = arun(undefined, { now: { data: [{ id: TRANSPORT, counts_for_tax: false }], error: null } });
+    const to = await markFeesForTax("dev-school", form([[`was-${TRANSPORT}`, "yes"], [`head-${TRANSPORT}`, "yes"]]));
+    expect(to).toContain("tax_saved=moved");
+    expect(updates).toEqual([]);
+  });
+
+  it("when the answers he left alone can't be read, he is told to try again, and nothing is saved", async () => {
+    const { updates } = arun(undefined, { now: { data: null, error: { code: "XX000", message: "down" } } });
+    const to = await markFeesForTax("dev-school", form([[`was-${TUITION}`, "yes"], [`head-${TUITION}`, "yes"], [`head-${EXAM}`, "no"]]));
+    expect(to).toContain("tax_error=try_again");
+    expect(updates).toEqual([]);
   });
 
   it("Save with every answer as it was saves nothing again, and says saved", async () => {
-    const { updates } = arun();
+    const { updates } = arun(undefined, { now: { data: [{ id: TUITION, counts_for_tax: true }], error: null } });
     expect(await markFeesForTax("dev-school", form([[`was-${TUITION}`, "yes"], [`head-${TUITION}`, "yes"]]))).toContain("tax_saved=1");
     expect(updates).toEqual([]);
   });

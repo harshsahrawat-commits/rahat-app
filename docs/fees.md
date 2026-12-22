@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 22910ad
+verified: 2026-12-22 at be2f530
 ---
 # Fees
 
@@ -303,7 +303,7 @@ fees page for a parent at the window.
 
 | Screen | What it does |
 |---|---|
-| Fee plan, "Income tax" (`#tax`) | Every session's heads, the newest session first, because April's certificate counts the session that ended: each head Counts or Not counted, saved a session at a time (`markFeesForTax()`), with how many are not marked yet. Only the answers the person changed are saved, so a page opened earlier never undoes a colleague's. |
+| Fee plan, "Income tax" (`#tax`) | Every session's heads, the newest session first, because April's certificate counts the session that ended: each head Counts or Not counted, saved a session at a time (`markFeesForTax()`), with how many are not marked yet. Only the answers the person changed are saved, so a page opened earlier never undoes a colleague's; when an answer left alone was changed meanwhile, the page says so after Save (`tax_saved=moved`, or `tax_moved=1` beside a refusal). |
 | The family's Fees, "Tax certificate" (`app/parent/TaxCertificates.tsx`) | A row for each year something was paid in, the newest first: Get certificate, Download, or why there is none (a head not marked: ask the office). |
 | A child's fees, "Tax certificate" (`#tax`) | The same rows for whoever keeps fees, with Make certificate, and Fee plan while a head is not marked (`app/actions/fees-tax.ts`). A child who left is in no Section, so their record under Students links to their fees, for whoever keeps fees. |
 | The printed page (`lib/fees/tax-page.ts`) | The school, the child, the year and its law, each receipt with its day, who paid and what of it counts, the total in figures and words, the heads paid but not counted, and the check strip. |
