@@ -249,6 +249,17 @@ export const WORKSPACE_WORDS = {
   ownerWord: "Owner",
   remove: "Remove",
   shareNote: "Only your school's current staff can be added. They find it under Shared with me. No parent, and nobody else, can open it.",
+  /**
+   * "@" and a colleague's name in a document (audit F-272, Harsh, 5 December 2026): the list's name, the
+   * owner's share step, what it says once shared, and what a colleague who does not own it is told.
+   */
+  mentionList: "Colleagues",
+  mentionAsk: (name: string) => `Share with ${name}?`,
+  mentionAskNote: (name: string) => `${name} can't open this document until you share it. They then find it under Shared with me.`,
+  mentionNotNow: "Not now",
+  mentionShared: (name: string) => `Shared with ${name}. They find it under Shared with me.`,
+  mentionOwnerOnly: (owner: string, name: string) => `Only ${owner}, who owns this document, can share it with ${name}.`,
+  mentionClose: "Close",
   done: "Done",
   you: "You",
 } as const;

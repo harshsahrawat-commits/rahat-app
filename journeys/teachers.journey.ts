@@ -1,4 +1,4 @@
-// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15 and 16). Each
+// User journeys of teachers (docs/user-journeys.md, journeys 1, 4, 15, 16 and 21). Each
 // test is one scene of a school's day with the made-up people of Dev School;
 // what it expects comes from decisions already recorded, never from what the
 // code happens to do.
@@ -235,5 +235,60 @@ test("16. A child's page: every member of staff reads Aarav's In an emergency bo
     await expect(tarun.getByRole("heading", { level: 1, name: "Aarav's attendance" })).toBeVisible();
     await expect(tarun.getByText(/^Absent: \d+$/)).toBeVisible();
     await expect(tarun.getByRole("main").getByText("Absent", { exact: true }).first()).toBeVisible();
+  });
+});
+
+test("21. A lesson plan reaches a colleague only when its owner shares it: Tarun types @Sun in his plan and picks Sunita, who can open it only once he presses Share", async ({ cast }) => {
+  walks("/[school]/workspace", "/[school]/workspace/[documentId]");
+  const words = "Fractions with 4-A on Monday. Please check the worksheets, ";
+
+  // Tarun (teacher; Class teacher of 4-A) writes a plan in his Workspace and names Sunita in it with "@" (audit F-272, Harsh, 5 December 2026).
+  const tarun = await cast.as("tarun");
+  await step("Step 1: Tarun starts a new document in his Workspace and writes his plan", async () => {
+    await tarun.goto(`${SCHOOL}/workspace`);
+    await tarun.getByRole("button", { name: "New document" }).click();
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    // The page becomes editable once Rahat hands Tarun the editing (as in journey 9).
+    await expect(page).toHaveAttribute("contenteditable", "true");
+    await page.click();
+    await page.pressSequentially(words);
+  });
+
+  await step("Step 2: Tarun types @Sun and Rahat offers Sunita from the school's staff; he picks her and her name goes on the page", async () => {
+    const page = tarun.getByRole("textbox", { name: "Untitled document" });
+    await page.pressSequentially("@Sun");
+    const offered = tarun.getByRole("listbox", { name: "Colleagues" });
+    await expect(offered.getByRole("option", { name: PEOPLE.sunita.name })).toBeVisible();
+    await page.press("Enter");
+    await expect(page).toContainText(`${words}@${PEOPLE.sunita.name}`);
+  });
+
+  await step("Step 3: Rahat asks Tarun first, and shares nothing by itself", async () => {
+    await expect(tarun.getByRole("dialog", { name: `Share with ${PEOPLE.sunita.name}?` })).toBeVisible();
+  });
+
+  // Sunita (teacher; Class teacher of 8-A) cannot open the plan until Tarun confirms.
+  const sunita = await cast.as("sunita");
+  const address = new URL(tarun.url()).pathname;
+  await step("Step 4: before Tarun presses Share, Sunita cannot open his plan", async () => {
+    await sunita.goto(address);
+    await expect(sunita.getByRole("heading", { level: 1, name: "This page doesn\u2019t exist." })).toBeVisible();
+  });
+
+  await step("Step 5: Tarun presses Share, to view, and Rahat says it is shared", async () => {
+    const ask = tarun.getByRole("dialog", { name: `Share with ${PEOPLE.sunita.name}?` });
+    await expect(ask.getByRole("radio", { name: "Can view" })).toHaveAttribute("aria-checked", "true");
+    await ask.getByRole("button", { name: "Share", exact: true }).click();
+    await expect(tarun.getByRole("status").filter({ hasText: `Shared with ${PEOPLE.sunita.name}.` })).toBeVisible();
+    // His words are saved before Sunita reads them.
+    await expect(tarun.getByRole("status").filter({ hasText: /^(Not saved yet|Saving…)$/ })).toHaveCount(0);
+    await expect(tarun.getByRole("status").filter({ hasText: /^Saved at / })).toBeVisible();
+  });
+
+  await step("Finish: Sunita finds Tarun's plan under Shared with me, opens it and reads her name in it", async () => {
+    await sunita.goto(`${SCHOOL}/workspace`);
+    await sunita.getByRole("link", { name: /^Shared with me/ }).click();
+    await sunita.getByRole("row").filter({ hasText: PEOPLE.tarun.name }).getByRole("link", { name: "Untitled document" }).first().click();
+    await expect(sunita.getByRole("main")).toContainText(`@${PEOPLE.sunita.name}`);
   });
 });

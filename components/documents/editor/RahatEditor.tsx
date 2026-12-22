@@ -15,10 +15,15 @@
  * Hindi typing through Windows' or Google's input tools are the browser's
  * own and need nothing here. Undo is the editor's own (Ctrl+Z, and the
  * toolbar's Undo).
+ *
+ * Given `mention`, typing "@" opens a list of colleagues to pick from
+ * (audit F-272; lib/documents/editor/mention.ts, MentionList.tsx): a pick
+ * leaves "@Ritu Sharma" on the page and tells the page, which asks the owner
+ * whether to share (lib/documents/mention-share.ts).
  */
 
 import "./editor.css";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import { Node as PmNode } from "@tiptap/pm/model";
 import { documentExtensions } from "@/lib/documents/editor/schema";
@@ -29,8 +34,19 @@ import { openingSelection } from "@/lib/documents/editor/opening";
 import { cleanWordHtml } from "@/lib/documents/editor/paste";
 import { plainBody } from "@/lib/documents/editor/plain-body";
 import { holdKey, RAHAT_CHANGE, RahatHold, takeTransaction } from "@/lib/documents/editor/hold";
+import {
+  colleaguesMatching,
+  MENTION_DISMISS,
+  mentionKey,
+  mentionText,
+  MentionWatch,
+  openMention,
+  type MentionAt,
+  type MentionPerson,
+} from "@/lib/documents/editor/mention";
 import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
 import { LETTERHEAD_CSS, letterheadHtml, type LetterheadView } from "@/lib/documents/look";
+import MentionList from "./MentionList";
 import Toolbar from "./Toolbar";
 
 /** An A4 page's width on screen: 210 mm at 96 dots to the inch. */
@@ -77,6 +93,12 @@ type Props = {
   onReady?: (handle: EditorHandle) => void;
   /** A page's own control at the end of the toolbar's first row, shown while the page can be changed. */
   toolbarExtra?: ReactNode;
+  /**
+   * "@" and a colleague's name (audit F-272): whom the list offers, the
+   * list's name for a screen reader, and what the page does once one is
+   * picked. Given when the editor is made; left out, "@" is only a letter.
+   */
+  mention?: { people: MentionPerson[]; label: string; onPick: (person: MentionPerson) => void };
 };
 
 /**
@@ -141,14 +163,24 @@ function handleFor(editor: Editor): EditorHandle {
   };
 }
 
-export default function RahatEditor({ body, editable, font, letterhead, label, onChange, highlights, places, onReady, toolbarExtra }: Props) {
+export default function RahatEditor({ body, editable, font, letterhead, label, onChange, highlights, places, onReady, toolbarExtra, mention }: Props) {
   // The latest callbacks, so the editor is made once and still calls the newest.
   const changed = useRef(onChange);
   changed.current = onChange;
+  // The list's keys (the arrows, Enter, Tab, Escape), read afresh at each key from the newest render.
+  const mentionKeys = useRef<(event: KeyboardEvent) => boolean>(() => false);
+  const [withMention] = useState(mention !== undefined);
 
   const editor = useEditor({
     // The letterhead is drawn as the page opened; a change in School set-up shows on the next opening.
-    extensions: [...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }), CommentHighlights, PlaceMarks, NoRecordWords, RahatHold],
+    extensions: [
+      ...documentExtensions({ letterheadHtml: letterhead ? letterheadHtml(letterhead) : null }),
+      CommentHighlights,
+      PlaceMarks,
+      NoRecordWords,
+      RahatHold,
+      ...(withMention ? [MentionWatch.configure({ onKey: (event: KeyboardEvent) => mentionKeys.current(event) })] : []),
+    ],
     content: body ?? { type: "doc", content: [] },
     editable,
     // Next.js renders on the server first; the editor starts in the browser.
@@ -199,6 +231,56 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
     return () => watch.disconnect();
   }, []);
 
+  // The "@" being typed, and where it stands on the screen, while the page has the cursor.
+  const listId = useId();
+  const [typing, setTyping] = useState<{ at: MentionAt; where: { left: number; top: number; bottom: number } } | null>(null);
+  const [active, setActive] = useState(0);
+  // The words after the "@" when the list last moved: new words start the list at its first name.
+  const lastQuery = useRef<string | null>(null);
+  useEffect(() => {
+    if (!editor || !withMention) return;
+    const follow = () => {
+      const at = !editor.isDestroyed && editor.isEditable && editor.view.hasFocus() ? openMention(editor.state) : null;
+      if (at && lastQuery.current !== at.query) setActive(0);
+      lastQuery.current = at?.query ?? null;
+      if (!at) {
+        setTyping(null);
+        return;
+      }
+      const c = editor.view.coordsAtPos(at.from);
+      setTyping({ at, where: { left: c.left, top: c.top, bottom: c.bottom } });
+    };
+    editor.on("transaction", follow);
+    editor.on("focus", follow);
+    editor.on("blur", follow);
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    return () => {
+      editor.off("transaction", follow);
+      editor.off("focus", follow);
+      editor.off("blur", follow);
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+    };
+  }, [editor, withMention]);
+  const offered = useMemo(() => (typing && mention ? colleaguesMatching(mention.people, typing.at.query) : []), [typing, mention]);
+
+  function pick(person: MentionPerson) {
+    if (!editor || !typing) return;
+    editor.chain().focus().insertContentAt({ from: typing.at.from, to: typing.at.to }, { type: "text", text: mentionText(person.name) }).run();
+    setTyping(null);
+    mention?.onPick(person);
+  }
+  mentionKeys.current = (event) => {
+    if (!editor || offered.length === 0) return false;
+    if (event.key === "ArrowDown") setActive((a) => Math.min(a + 1, offered.length - 1));
+    else if (event.key === "ArrowUp") setActive((a) => Math.max(a - 1, 0));
+    else if (event.key === "Enter" || event.key === "Tab") pick(offered[Math.min(active, offered.length - 1)]!);
+    else if (event.key === "Escape") editor.view.dispatch(editor.state.tr.setMeta(mentionKey, MENTION_DISMISS).setMeta("addToHistory", false));
+    else return false;
+    return true;
+  };
+
   const announced = useRef(false);
   useEffect(() => {
     if (editor && onReady && !announced.current) {
@@ -216,6 +298,9 @@ export default function RahatEditor({ body, editable, font, letterhead, label, o
           <EditorContent editor={editor} />
         </div>
       </div>
+      {typing && mention && editable ? (
+        <MentionList id={listId} label={mention.label} people={offered} active={active} where={typing.where} onPick={pick} onHover={setActive} />
+      ) : null}
     </div>
   );
 }

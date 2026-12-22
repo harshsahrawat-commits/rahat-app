@@ -104332,7 +104332,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:631",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:675",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -104342,7 +104342,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${originalId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:699",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:743",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104352,7 +104352,7 @@
      "kind": "link",
      "written": "/${school}/signing/${collecting.signing.id}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:969",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1013",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -104362,7 +104362,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:988",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1032",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -104372,7 +104372,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1020",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1064",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104382,7 +104382,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1032",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1076",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104392,7 +104392,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1184",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1229",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -104936,7 +104936,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:137",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:139",
      "from": "screen"
     },
     {
@@ -105228,77 +105228,77 @@
     },
     {
      "action": "documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.setSchoolSlidesTemplateTo",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.unlockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.sheetChartsForSlides",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.sheetsForSlides",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:92",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:98",
      "from": "screen"
     },
     {
      "action": "issue-requests.sendBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:93",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:99",
      "from": "screen"
     },
     {
      "action": "issue-requests.takeBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:93",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:99",
      "from": "screen"
     },
     {
@@ -105344,6 +105344,11 @@
     {
      "action": "issue-requests.sendDocumentToBeIssued",
      "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:56",
+     "from": "screen"
+    },
+    {
+     "action": "documents.shareWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/MentionShareAsk.tsx:17",
      "from": "screen"
     },
     {
