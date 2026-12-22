@@ -69,6 +69,16 @@ describe("a certificate that asks about school dues is noticed", () => {
     expect(asksAboutDues(rows("Date of last fee payment"))).toBe(true);
   });
 
+  // Part 48's third review of #1577, finding 3: once every mark read as a space, a mark inside a word ("school's",
+  // "up-to-date", "tuition/transport/hostel", "2026-27") made two words of it and used up the three-word gap.
+  it("a mark inside a word does not use up the words allowed between \"fees\" and \"paid\": school's, up-to-date, tuition/transport/hostel, 2026-27", () => {
+    expect(asksAboutDues(rows("Has the pupil paid the school's tuition fees"))).toBe(true);
+    expect(asksAboutDues(rows("Has the pupil paid up-to-date school fees"))).toBe(true);
+    expect(asksAboutDues(rows("Whether the pupil has paid all tuition/transport/hostel fees"))).toBe(true);
+    expect(asksAboutDues(rows("Fees for 2026-27 session paid"))).toBe(true);
+    expect(asksAboutDues(rows("Fees/charges paid"))).toBe(true);
+  });
+
   it("a paying word reached only across \"concession\" is no dues row: \"Fee concession, if any, paid\"", () => {
     expect(asksAboutDues(rows("Fee concession, if any, paid"))).toBe(false);
     expect(asksAboutDues(rows("Paid concession on fees"))).toBe(false);

@@ -137,12 +137,18 @@ const DUES = (() => {
 })();
 
 /**
- * A body's words as asksAboutDues() reads them: "fee(s)" and "fee/s" become
- * "fees", and every other mark between words becomes a space, so that
- * "School fees: paid up to" and "Fees (paid up to)" read as plain words.
+ * A body's words as asksAboutDues() reads them, two ways: "fee(s)" and "fee/s"
+ * become "fees" in both; then either every mark becomes a space ("School
+ * fees: paid up to", "Fees/charges paid"), or only a mark at the edge of a
+ * word does, so that "school's", "up-to-date" and "2026-27" stay one word and
+ * do not use up the words allowed between "fees" and "paid".
  */
-function duesWords(text: string): string {
-  return text.replace(/\bfee\s*(?:\(\s*s\s*\)|\/\s*s\b)/gi, "fees").replace(/[^\p{L}\p{N}\s]+/gu, " ");
+function duesWords(text: string): string[] {
+  const words = text.replace(/\bfee\s*(?:\(\s*s\s*\)|\/\s*s\b)/gi, "fees");
+  return [
+    words.replace(/[^\p{L}\p{N}\s]+/gu, " "),
+    words.replace(/(?<![\p{L}\p{N}])[^\p{L}\p{N}\s]+|[^\p{L}\p{N}\s]+(?![\p{L}\p{N}])/gu, " "),
+  ];
 }
 
 /**
@@ -155,10 +161,11 @@ function duesWords(text: string): string {
  * "Fee" and a word about paying or owing may stand up to three words apart,
  * in either order and whatever marks stand between them ("fees have been
  * paid", "paid tuition fees", "Fee(s) paid up to", "School fees: paid",
- * "Unpaid fees, if any"), unless a word between them is "concession".
+ * "Unpaid fees, if any"), a word with a mark inside it counting once ("paid
+ * the school's tuition fees"), unless a word between them is "concession".
  */
 export function asksAboutDues(body: unknown): boolean {
-  return DUES.test(duesWords(textIn((body ?? {}) as Json & { text?: unknown }, []).join(" ")));
+  return duesWords(textIn((body ?? {}) as Json & { text?: unknown }, []).join(" ")).some((words) => DUES.test(words));
 }
 
 /** Every key a body names that Rahat does not know, for a layout to be refused or marked. */

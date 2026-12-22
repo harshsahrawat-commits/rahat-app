@@ -309,8 +309,9 @@ export async function readChildFees(
  * fees page, which shows the current session, shows every month counted.
  * Null for anyone else, so nobody new learns what a family owes; null when
  * the day comes before every session; and null when nothing is owed so far
- * but the session holding the last day is not set up yet, since "No fees
- * owed" would then leave out its months. A sum already owed always shows.
+ * but the month of the last day is not charged yet (its session has no dates,
+ * no fee plan, or no place for the child), since "No fees owed" would then
+ * leave out its months. A sum already owed always shows.
  */
 export async function readLeaverOwed(
   actor: Pick<StaffActor, "supabase" | "schoolId">,
@@ -325,12 +326,14 @@ export async function readLeaverOwed(
   const begun = readData(sessions) ?? [];
   const counted = begun.map((s) => s.id);
   if (counted.length === 0) return null;
-  // Whether the last day's own session is set up yet: until it is, the last month is not charged anywhere.
-  const reachesLastDay = begun.some((s) => s.ends_on >= lastDay);
   const current = readData(school)?.current_session_id ?? null;
   const fees = await Promise.all(counted.map((id) => readChildFees(actor, id, studentId)));
   if (fees.some((f) => !f)) return null;
   const lines = fees.map((f) => f?.lines ?? []);
+  // Whether the month of the last day is charged yet: a session ending in that month or later that already holds fee
+  // lines for the child. A session with dates but no fee plan, or no place for the child, charges nothing
+  // (fee_months_of()), and a session's last month is charged whole, so months are compared, not days.
+  const reachesLastDay = begun.some((s, i) => s.ends_on.slice(0, 7) >= lastDay.slice(0, 7) && lines[i].length > 0);
   const elsewhere = counted.some((id, i) => id !== current && stillOwed(lines[i], lastDay).amount > 0);
   const owed = stillOwed(lines.flat(), lastDay);
   // Nothing owed so far, with the last day's session not set up: "No fees owed" would leave out its months, so nothing shows.
