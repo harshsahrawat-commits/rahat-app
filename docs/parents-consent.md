@@ -132,7 +132,9 @@ here.
   Home (`ConsentClosed.tsx`). Today nothing is closed.
 - **A member of staff who is also a parent** keeps the way to the parent side in
   the staff menu whatever they answered (`lib/parent/is-parent.ts`), because
-  that is where the answer is changed.
+  that is where the answer is changed, and a question they asked the office as a
+  parent still shows as theirs, never as one to answer (`staffMe()`,
+  `lib/requests/read.ts`).
 - **The office** sees under Consent on Students, for the children it admits,
   each Section's families who have not agreed or not answered, with their names
   (`app/[school]/students/Consents.tsx`), and on a child's record who answered

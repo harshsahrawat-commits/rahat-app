@@ -114,6 +114,14 @@ describe("a member of staff who is also a parent (#934)", () => {
     expect(conversation?.request.side).toBe("asker");
   });
 
+  it("Mrs Gupta (office), also Kabir's aunt, has not agreed on the consent page, so his family pages are closed to her: the question she asked as his family is still hers, never the office's to answer", async () => {
+    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: [] }, "rpc.parent_consents": { data: [{ student_id: CHILD }] } } });
+    const me = await staffMe(db as never, ME);
+    expect(sideOf(familyQuestion, me)).toBe("asker");
+    const down = createMockSupabase({ responses: { "rpc.parent_children_display": { data: [] }, "rpc.parent_consents": { data: null, error: { message: "boom" } } } });
+    await expect(staffMe(down as never, ME)).rejects.toThrow();
+  });
+
   it("is a recipient of every other family's question, as before", () => {
     expect(sideOf({ ...familyQuestion, asker_student_id: "another-child" }, staffMeFrom(ME, [{ student_id: CHILD }]))).toBe("recipient");
     expect(sideOf(familyQuestion, staffMeFrom(ME, []))).toBe("recipient");
