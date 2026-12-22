@@ -70,7 +70,10 @@ const nextConfig: NextConfig = {
   // Tiptap's server reader on happy-dom (lib/documents/reading/word.ts); both
   // are kept out of the bundle too and loaded from node_modules as they ship,
   // as the tests run them, rather than rewritten by the bundler.
-  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom"],
+  // unzipper (under exceljs, for a stream reader Rahat does not use) asks for
+  // Amazon's S3 client inside a function Rahat never calls. The bundler stops
+  // on that missing package, so unzipper is loaded from node_modules instead.
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom", "unzipper"],
   outputFileTracingIncludes: {
     "/api/documents/\\[documentId\\]/download": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/\\[school\\]/workspace/\\[documentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
