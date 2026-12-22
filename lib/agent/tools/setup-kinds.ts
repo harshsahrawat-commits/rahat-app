@@ -37,6 +37,7 @@ import {
   ABILITY_CODES,
   AbilityEnd,
   AbilityGive,
+  abilityWhere,
   abilityWords,
   canWords,
   CHANGE_KIND_TOOL,
@@ -158,6 +159,10 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
   },
 };
 
+/** Seeing children's health information, and what a place in Medical gives: seeing every child's and recording it. */
+const SEES_HEALTH = "health.see";
+const MEDICAL_GIVES: DepartmentAccessCode = "health.manage";
+
 /** What a department's access lets a person do, as the bar's read of a person says it. */
 const THROUGH: Record<DepartmentAccessCode, { does: string; may: string }> = {
   "pay.manage": { does: "Looks after salaries", may: "look after salaries" },
@@ -195,15 +200,15 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
   async function places() {
     const s = sessionNamed(await reads.sessions(ctx), null);
     const [classes, sections] = await Promise.all([reads.classes(ctx), "id" in s ? reads.sections(ctx, s.id) : Promise.resolve([] as TeachSection[])]);
-    const words = (a: PersonAbility) =>
-      abilityWords({
-        code: a.code,
-        given: a.given,
-        scope: a.scope,
-        classNames: (a.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name ?? "").filter(Boolean),
-        section: a.sectionId ? (sections.find((x) => x.id === a.sectionId)?.label ?? "a Section of another session") : null,
-      });
-    return { classes, sections, words };
+    const at = (a: PersonAbility) => ({
+      scope: a.scope,
+      classNames: (a.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name ?? "").filter(Boolean),
+      section: a.sectionId ? (sections.find((x) => x.id === a.sectionId)?.label ?? "a Section of another session") : null,
+    });
+    const words = (a: PersonAbility) => abilityWords({ code: a.code, given: a.given, ...at(a) });
+    /** Where an ability applies: "across the school", "in Class I", "in 4-A". */
+    const where = (a: PersonAbility) => abilityWhere(at(a));
+    return { classes, sections, words, where };
   }
 
   function kindOf(r: Loaded, asked: string | null): KindRow | ToolOutcome {
@@ -266,9 +271,12 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         const inForce = (x: PersonAbility) => x.to === null || x.to >= ctx.today;
         const now = theirs.filter(inForce);
         const earlier = theirs.filter((x) => !inForce(x));
-        // What a place in Finance or Medical gives them today; a take-away for the whole school wins over it (D5).
+        // What a place in Finance or Medical gives them today; a take-away for the whole school wins over it (D5). Not for
+        // the admin, who holds what the Admin kind gives and records no health information wherever they are (audit
+        // F-003), or for someone who never signs in, who uses none of it (#1626's review).
         const through = new Set<string>();
-        for (const d of inDepartments) {
+        const usesPlaces = k?.builtInKey !== ADMIN_KEY && p.signsIn && !k?.noSignIn;
+        for (const d of usesPlaces ? inDepartments : []) {
           const code = departmentAccess(d.key);
           if (d.staffId !== p.id || code === null || !placeGives(d, code, ctx.today)) continue;
           const taken = theirs.some((x) => x.code === code && !x.given && x.scope === "school" && x.from <= ctx.today && inForce(x));
@@ -481,15 +489,52 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       const kindGives = k !== null && k.codes.includes(code);
       // A place in Finance or Medical gives its access for the whole school, as a kind would, and a take-away wins over it
       // from its first day, so a place that begins after that day counts too (#967).
-      const departmentGives = inDepartments.find((d) => d.staffId === p.id && placeGivesOnOrAfter(d, code, day));
+      const placeGiving = (c: string) => inDepartments.find((d) => d.staffId === p.id && placeGivesOnOrAfter(d, c, day));
+      const departmentGives = placeGiving(code);
+      // A take-away of a code for the whole school, in force on the day: what a kind or a place gives is then gone.
+      const takenOn = (c: string) => all.some((x) => x.staffId === p.id && x.code === c && !x.given && x.scope === "school" && x.from <= day && (x.to === null || x.to >= day));
+      const ownGiven = (c: string) => all.find((x) => x.staffId === p.id && x.code === c && x.given && (x.to === null || x.to >= day));
+      /** Whose health information they still see once what Medical gives is taken away: by their kind, or given on their own. */
+      const seesAnotherWay = (): { everyChild: boolean; how: string } | undefined => {
+        const own = all.filter((x) => x.staffId === p.id && x.code === SEES_HEALTH && x.given && (x.to === null || x.to >= day));
+        const everyOwn = own.find((x) => x.scope === "school");
+        const byKind = k !== null && k.codes.includes(SEES_HEALTH) && !takenOn(SEES_HEALTH);
+        if (byKind && k!.reach === "school") return { everyChild: true, how: `every child's health information, which their kind of account, ${k!.name}, gives` };
+        if (everyOwn) return { everyChild: true, how: "every child's health information, which they were given on its own" };
+        if (byKind) return { everyChild: false, how: `the health information of the children in their care, which their kind of account, ${k!.name}, gives` };
+        if (own.length > 0) return { everyChild: false, how: `children's health information ${andWords(own.map(at.where))}, which they were given on its own` };
+        return undefined;
+      };
       if (given && kindGives && k!.reach === "school") return not(`${p.name}'s kind of account, ${k!.name}, already lets them ${sentenceOf(code).toLowerCase()} for every child.`, "Already has it");
-      if (!given && !kindGives && !departmentGives) {
-        const ownGiven = all.find((x) => x.staffId === p.id && x.code === code && x.given && x.to === null);
+      // A place in Medical lets a person see every child's health information as well as record it, so taking away only
+      // seeing it (health.see) would leave the place showing them every child's: point the admin to what the place gives,
+      // and never answer that there is nothing to take away (#1626's review).
+      const medical = !given && code === SEES_HEALTH && !takenOn(MEDICAL_GIVES) ? placeGiving(MEDICAL_GIVES) : undefined;
+      if (medical) {
+        const where = medical.department;
+        if (kindGives && !takenOn(SEES_HEALTH)) {
+          return not(
+            `${p.name} sees children's health information two ways: their kind of account, ${k!.name}, for ${k!.reach === "school" ? "every child" : "the children in their care"}, and their place in ${where}, which lets them see and record every child's. Taking away one leaves the other: ask the admin whether to take away what ${where} gives (${MEDICAL_GIVES}), what their kind gives (${SEES_HEALTH}), or both.`,
+            `Through ${where} too`,
+          );
+        }
+        const own = ownGiven(SEES_HEALTH);
         return not(
-          `${k ? `${p.name}'s kind of account, ${k.name},` : "Their kind of account"} doesn't give that, so there is nothing to take away${ownGiven ? `: they were given it on its own, so end that instead (${at.words(ownGiven)})` : ""}.`,
+          `${p.name}'s place in ${where} lets them see and record every child's health information, and taking away seeing it would not stop that. To stop it, take away what ${where} gives instead: ${MEDICAL_GIVES}.${own ? ` They were also given seeing it on its own, ${at.where(own)}: end that too.` : ""}`,
+          `Through ${where}`,
+        );
+      }
+      if (!given && !kindGives && !departmentGives) {
+        const own = all.find((x) => x.staffId === p.id && x.code === code && x.given && x.to === null);
+        return not(
+          `${k ? `${p.name}'s kind of account, ${k.name},` : "Their kind of account"} doesn't give that, so there is nothing to take away${own ? `: they were given it on its own, so end that instead (${at.words(own)})` : ""}.`,
           "Nothing to take away",
         );
       }
+      // Taking away what a place in Medical gives from someone who still sees health information by their kind or on their
+      // own: the card says whose they still see, so it never reads as if they would see none (#1626's review).
+      const through = !given && !kindGives && departmentGives ? departmentGives.department : undefined;
+      const stillSees = through !== undefined && code === MEDICAL_GIVES ? seesAnotherWay() : undefined;
       const same = all.find(
         (x) =>
           x.staffId === p.id &&
@@ -513,7 +558,8 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         section: scope === "section" ? section!.label : null,
         from: day,
         // The card names what gives it: the kind when it does, otherwise the place.
-        ...(!given && !kindGives && departmentGives ? { through: departmentGives.department } : {}),
+        ...(through !== undefined ? { through } : {}),
+        ...(stillSees ? { stillSees } : {}),
       });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
       return card(GIVE_ABILITY_TOOL, SETUP_KIND_TITLES.give(p.name, given), c.data, true, `${given ? "give" : "take away from"} ${p.name}: ${canWords([code])}`);

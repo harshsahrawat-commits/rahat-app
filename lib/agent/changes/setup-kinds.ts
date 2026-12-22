@@ -252,6 +252,9 @@ export function abilityWhere(a: { scope: "school" | "classes" | "section"; class
   return "across the school";
 }
 
+/** What a place in Medical gives: seeing every child's health information and recording it (lib/school/departments.ts). */
+const MEDICAL_GIVES = "health.manage";
+
 export const AbilityGive = z
   .object({
     staffId: Id,
@@ -267,10 +270,28 @@ export const AbilityGive = z
     from: Day,
     /** For a take-away of what their place in Finance or Medical gives, not their kind: that department's name (#967). */
     through: Name(DEPARTMENT_NAME_MAX).optional(),
+    /**
+     * For a take-away of what a place in Medical gives (seeing and recording every child's health information), from
+     * someone who still sees it another way, by their kind or on their own: whether that is every child's, and whose and
+     * by what, as the card says it after "They still see" (#1626's review).
+     */
+    stillSees: z.object({ everyChild: z.boolean(), how: Name(300) }).optional(),
   })
   .refine((a) => (a.scope === "classes" ? a.classIds.length > 0 && a.classIds.length === a.classNames.length : a.classIds.length === 0), { message: "the Classes it applies in" })
-  .refine((a) => (a.scope === "section" ? a.sectionId !== null && a.section !== null : a.sectionId === null), { message: "the Section it applies in" });
+  .refine((a) => (a.scope === "section" ? a.sectionId !== null && a.section !== null : a.sectionId === null), { message: "the Section it applies in" })
+  .refine((a) => a.stillSees === undefined || (!a.given && a.through !== undefined && a.code === MEDICAL_GIVES), { message: "what they still see goes only with a take-away of what Medical gives" });
 export type AbilityGive = z.infer<typeof AbilityGive>;
+
+/**
+ * What a take-away stops, in words: the catalogue's sentence, but for what Medical gives, which says what goes given
+ * what the person still sees another way, since "see children's health information; records it only in Medical" read
+ * as if they would see none (#1626's review).
+ */
+function takenWords(a: AbilityGive): string {
+  if (a.through === undefined || a.code !== MEDICAL_GIVES) return lower(sentenceOf(a.code));
+  if (!a.stillSees) return "see or record children's health information";
+  return a.stillSees.everyChild ? "record children's health information" : "record children's health information, nor see every child's,";
+}
 
 /** Giving, taking away or ending: the ability is in force from its first day, and kept with its dates. */
 export const ABILITY_STAYS_LINE = "If it was a mistake, end it on their page under Staff.";
@@ -281,10 +302,11 @@ export const giveAbilityChange: ChangeSpec<AbilityGive> = {
   title: "Give one person an ability, or take one away",
   schema: AbilityGive,
   lines: (a) => [
-    cap(`${a.person} ${a.given ? "can also" : "can no longer"} ${lower(sentenceOf(a.code))} ${abilityWhere(a)}, from ${formatDate(a.from)}`),
+    cap(`${a.person} ${a.given ? `can also ${lower(sentenceOf(a.code))}` : `can no longer ${takenWords(a)}`} ${abilityWhere(a)}, from ${formatDate(a.from)}`),
     a.given
       ? "This is beyond what their kind of account gives."
       : `${a.through ? `Their place in ${a.through}` : "Their kind of account"} gives it; this takes it away for them alone.`,
+    ...(a.stillSees ? [`They still see ${a.stillSees.how}.`] : []),
     ABILITY_STAYS_LINE,
   ],
   fields: [{ key: "from", label: "From", kind: "date" }],

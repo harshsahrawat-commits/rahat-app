@@ -7,6 +7,7 @@ import {
   ABILITY_CODES,
   ABILITY_ENDED_LINE,
   ABILITY_STAYS_LINE,
+  AbilityGive,
   changeKindChange,
   endAbilityChange,
   giveAbilityChange,
@@ -19,7 +20,6 @@ import {
   SETUP_KIND_CHANGES,
   ticked,
   ticksFor,
-  type AbilityGive,
   type KindChange,
   type KindMake,
   type KindReset,
@@ -170,6 +170,29 @@ describe("School set-up's cards for kinds of account and abilities", () => {
       ABILITY_STAYS_LINE,
     ]);
     expect(giveAbilityChange.lines({ ...GIVE, given: false })[1]).toBe("Their kind of account gives it; this takes it away for them alone.");
+    // #1626's review: taking away what Medical gives says what goes, and what the person still sees another way.
+    const MEDICAL = { ...GIVE, code: "health.manage", given: false, through: "Medical" } as const;
+    expect(giveAbilityChange.lines({ ...MEDICAL, person: "Omkar Office Test" })).toEqual([
+      "Omkar Office Test can no longer see or record children's health information across the school, from 9 Nov 2026",
+      "Their place in Medical gives it; this takes it away for them alone.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(giveAbilityChange.lines({ ...MEDICAL, stillSees: { everyChild: false, how: "the health information of the children in their care, which their kind of account, Teacher, gives" } })).toEqual([
+      "Sunita Teacher Test can no longer record children's health information, nor see every child's, across the school, from 9 Nov 2026",
+      "Their place in Medical gives it; this takes it away for them alone.",
+      "They still see the health information of the children in their care, which their kind of account, Teacher, gives.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(giveAbilityChange.lines({ ...MEDICAL, stillSees: { everyChild: true, how: "every child's health information, which they were given on its own" } }).slice(0, 3)).toEqual([
+      "Sunita Teacher Test can no longer record children's health information across the school, from 9 Nov 2026",
+      "Their place in Medical gives it; this takes it away for them alone.",
+      "They still see every child's health information, which they were given on its own.",
+    ]);
+    // What they still see belongs only on a take-away of what Medical gives.
+    const still = { everyChild: false, how: "the children in their care" };
+    expect(AbilityGive.safeParse({ ...MEDICAL, stillSees: still }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...MEDICAL, given: true, through: undefined, stillSees: still }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...GIVE, given: false, stillSees: still }).success).toBe(false);
     expect(endAbilityChange.lines(END)).toEqual([
       "Sunita Teacher Test's ability ends: Given: see children's health information, across the school",
       "Its last day is 5 Nov 2026; it has held since 1 Apr 2026.",
