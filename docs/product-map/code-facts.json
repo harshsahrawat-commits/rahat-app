@@ -1513,12 +1513,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -1765,12 +1765,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -2440,12 +2440,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -2692,12 +2692,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -3389,12 +3389,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -3631,12 +3631,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -4338,12 +4338,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -4610,12 +4610,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -5342,12 +5342,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -5604,12 +5604,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -6317,12 +6317,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -6574,12 +6574,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -7279,12 +7279,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -7581,12 +7581,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -8296,12 +8296,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -8578,12 +8578,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -9301,12 +9301,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -9628,12 +9628,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -10361,12 +10361,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -10688,12 +10688,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -11379,12 +11379,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -11626,12 +11626,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -12337,12 +12337,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -12619,12 +12619,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -12662,9 +12662,20 @@
    "links": [
     {
      "kind": "link",
+     "written": "/${found.slug}/feedback",
+     "pattern": "/*/feedback",
+     "at": "app/[school]/admin/page.tsx:283",
+     "from": "screen",
+     "targets": [
+      "/[school]/feedback",
+      "/parent/feedback"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:297",
+     "at": "app/[school]/admin/page.tsx:333",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -12686,7 +12697,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/page.tsx:275",
+     "at": "app/[school]/admin/page.tsx:311",
      "from": "screen"
     },
     {
@@ -13208,12 +13219,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:54",
+     "at": "app/[school]/admin/page.tsx:61",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:48",
+     "at": "app/[school]/admin/page.tsx:55",
      "from": "screen"
     },
     {
@@ -13453,12 +13464,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -13560,12 +13571,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -14245,12 +14256,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -14517,12 +14528,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -15202,12 +15213,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -15479,12 +15490,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -16270,12 +16281,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -16592,12 +16603,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -17303,12 +17314,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -17620,12 +17631,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -18341,12 +18352,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -18643,12 +18654,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -19338,12 +19349,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -19640,12 +19651,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -20331,12 +20342,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -20633,12 +20644,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -21349,12 +21360,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -21676,12 +21687,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -22377,12 +22388,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -22704,12 +22715,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -23399,12 +23410,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -23701,12 +23712,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -24439,12 +24450,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -24681,12 +24692,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -25402,12 +25413,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -25659,12 +25670,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -26390,12 +26401,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -26652,12 +26663,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -27383,12 +27394,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -27670,12 +27681,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -28393,12 +28404,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -28640,12 +28651,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -29356,12 +29367,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -29608,12 +29619,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -30287,12 +30298,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -30539,12 +30550,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -31244,12 +31255,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -31556,12 +31567,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -32219,12 +32230,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -32456,12 +32467,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -33102,12 +33113,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -33344,12 +33355,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -33983,12 +33994,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -34220,12 +34231,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -34853,12 +34864,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -35085,12 +35096,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -35741,12 +35752,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -36003,12 +36014,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -36671,12 +36682,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -36923,12 +36934,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -37584,12 +37595,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -37806,12 +37817,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -38486,12 +38497,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -38713,12 +38724,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -39346,12 +39357,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -39578,12 +39589,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -40236,12 +40247,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -40503,12 +40514,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -41145,12 +41156,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -41397,12 +41408,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -42038,12 +42049,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -42290,12 +42301,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -43136,12 +43147,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -43263,12 +43274,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -43896,12 +43907,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -44123,12 +44134,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -44746,12 +44757,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -44988,12 +44999,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -45645,12 +45656,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -45877,12 +45888,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -46501,12 +46512,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -46733,12 +46744,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -47377,12 +47388,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -47609,12 +47620,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -48228,12 +48239,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -48465,12 +48476,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -49105,12 +49116,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -49342,12 +49353,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -49981,12 +49992,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -50218,12 +50229,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -50857,12 +50868,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -51094,12 +51105,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -51748,12 +51759,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -51975,12 +51986,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -52604,12 +52615,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -52836,12 +52847,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -53471,12 +53482,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -53708,12 +53719,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -54344,12 +54355,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -54581,12 +54592,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -55316,12 +55327,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -55538,12 +55549,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -56168,12 +56179,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -56405,12 +56416,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -57044,12 +57055,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -57281,12 +57292,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -57926,12 +57937,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -58158,12 +58169,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -58812,12 +58823,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -59049,12 +59060,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -59682,12 +59693,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -59944,12 +59955,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -60553,12 +60564,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -60800,12 +60811,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -61440,12 +61451,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -61722,12 +61733,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -62361,12 +62372,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -62603,12 +62614,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -63272,12 +63283,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -63514,12 +63525,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -64129,12 +64140,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -64416,12 +64427,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -65050,12 +65061,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -65292,12 +65303,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -65917,12 +65928,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -66169,12 +66180,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -66778,12 +66789,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -67025,12 +67036,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -67664,12 +67675,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -67906,12 +67917,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -68534,12 +68545,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -68821,12 +68832,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -69434,12 +69445,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -69676,12 +69687,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -70300,12 +70311,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -70557,12 +70568,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -71225,12 +71236,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -71462,12 +71473,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -72086,12 +72097,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -72323,12 +72334,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -72937,12 +72948,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -73214,12 +73225,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -73863,12 +73874,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -74065,12 +74076,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -74745,12 +74756,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -75022,12 +75033,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -75664,12 +75675,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -75976,12 +75987,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -76620,12 +76631,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -76947,12 +76958,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -77677,12 +77688,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -77954,12 +77965,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -78810,12 +78821,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -79037,12 +79048,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -79680,12 +79691,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -79922,12 +79933,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -80650,12 +80661,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -80897,12 +80908,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -81545,12 +81556,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -81787,12 +81798,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -82422,12 +82433,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -82654,12 +82665,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -83414,12 +83425,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "screen"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "screen"
     },
     {
@@ -83776,12 +83787,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -84422,12 +84433,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -84679,12 +84690,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -85313,12 +85324,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -85555,12 +85566,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -86176,12 +86187,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -86428,12 +86439,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -87053,12 +87064,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -87295,12 +87306,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -87948,12 +87959,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -88185,12 +88196,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -88810,12 +88821,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -89057,12 +89068,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -89686,12 +89697,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -89933,12 +89944,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -90566,12 +90577,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -90793,12 +90804,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -91401,12 +91412,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -91663,12 +91674,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -92271,12 +92282,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -92513,12 +92524,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -93142,12 +93153,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -93409,12 +93420,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -94053,12 +94064,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -94295,12 +94306,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -94967,12 +94978,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -95204,12 +95215,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -95848,12 +95859,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -96110,12 +96121,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -96733,12 +96744,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -96975,12 +96986,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -97588,12 +97599,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -97825,12 +97836,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -98449,12 +98460,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -98691,12 +98702,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -99351,12 +99362,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -99598,12 +99609,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -100250,27 +100261,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:177",
+     "at": "app/[school]/students/[studentId]/page.tsx:181",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:179",
+     "at": "app/[school]/students/[studentId]/page.tsx:183",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:191",
+     "at": "app/[school]/students/[studentId]/page.tsx:195",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:178",
+     "at": "app/[school]/students/[studentId]/page.tsx:182",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:193",
+     "at": "app/[school]/students/[studentId]/page.tsx:197",
      "from": "screen"
     },
     {
@@ -100360,12 +100371,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -100556,6 +100567,26 @@
      "from": "screen"
     },
     {
+     "action": "child-health.addHealthNote",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "child-health.recordHealthFact",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "child-health.HealthFact",
+     "at": "app/[school]/students/[studentId]/ChildHealth.tsx:18",
+     "from": "screen"
+    },
+    {
+     "action": "child-ids.saveChildId",
+     "at": "app/[school]/students/[studentId]/ChildIds.tsx:23",
+     "from": "screen"
+    },
+    {
      "action": "child-leave.giveChildLeaveReason",
      "at": "app/[school]/students/[studentId]/ChildLeaves.tsx:19",
      "from": "screen"
@@ -100722,12 +100753,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -101361,12 +101392,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -101613,12 +101644,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -102238,12 +102269,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -102475,12 +102506,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -103123,12 +103154,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -103370,12 +103401,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -104041,12 +104072,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -104288,12 +104319,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -104332,7 +104363,7 @@
      "kind": "link",
      "written": "/${school}/workspace",
      "pattern": "/*/workspace",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:631",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:675",
      "from": "screen",
      "targets": [
       "/[school]/workspace"
@@ -104342,7 +104373,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${originalId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:699",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:743",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104352,7 +104383,7 @@
      "kind": "link",
      "written": "/${school}/signing/${collecting.signing.id}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:969",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1013",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -104362,7 +104393,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${view.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:988",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1032",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -104372,7 +104403,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${templateId}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1020",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1064",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104382,7 +104413,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${copyId}${correctingNow ?",
      "pattern": "/*/workspace/*${correctingNow ",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1032",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1076",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -104392,7 +104423,7 @@
      "kind": "assign",
      "written": "/${school}/signing/${signingId}",
      "pattern": "/*/signing/*",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1184",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:1236",
      "from": "screen",
      "targets": [
       "/[school]/signing/[signingId]"
@@ -104936,7 +104967,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:137",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:139",
      "from": "screen"
     },
     {
@@ -105021,12 +105052,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -105228,77 +105259,77 @@
     },
     {
      "action": "documents.lockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.renameWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.restoreWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.saveWorkspaceDocumentAsCopy",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.saveWorkspaceDocumentAsTemplate",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.setSchoolSlidesTemplateTo",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.unlockWorkspaceDocument",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.workspaceFileLink",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.sheetChartsForSlides",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.sheetsForSlides",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.workspaceNewest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "documents.workspaceVersion",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:78",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:84",
      "from": "screen"
     },
     {
      "action": "issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:92",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:98",
      "from": "screen"
     },
     {
      "action": "issue-requests.sendBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:93",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:99",
      "from": "screen"
     },
     {
      "action": "issue-requests.takeBackIssueRequest",
-     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:93",
+     "at": "app/[school]/workspace/[documentId]/DocumentPage.tsx:99",
      "from": "screen"
     },
     {
@@ -105344,6 +105375,11 @@
     {
      "action": "issue-requests.sendDocumentToBeIssued",
      "at": "app/[school]/workspace/[documentId]/IssuePanel.tsx:56",
+     "from": "screen"
+    },
+    {
+     "action": "documents.shareWorkspaceDocument",
+     "at": "app/[school]/workspace/[documentId]/MentionShareAsk.tsx:22",
      "from": "screen"
     },
     {
@@ -105448,12 +105484,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -106116,12 +106152,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -106423,12 +106459,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -107152,12 +107188,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -107389,12 +107425,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -108038,12 +108074,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -108275,12 +108311,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -108884,12 +108920,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -109151,12 +109187,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -109790,12 +109826,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -110047,12 +110083,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -110660,12 +110696,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:148",
+     "at": "app/[school]/information.ts:154",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:201",
+     "at": "app/[school]/information.ts:209",
      "from": "layout"
     },
     {
@@ -110902,12 +110938,12 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
@@ -111558,19 +111594,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -111951,19 +111987,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -112329,19 +112365,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -112698,19 +112734,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -112732,7 +112768,7 @@
     {
      "kind": "link",
      "computed": "link",
-     "at": "app/parent/FamilyFees.tsx:385",
+     "at": "app/parent/FamilyFees.tsx:450",
      "from": "screen"
     },
     {
@@ -113067,19 +113103,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -113436,19 +113472,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -113805,19 +113841,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -114174,19 +114210,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -114555,19 +114591,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -114918,19 +114954,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -115291,19 +115327,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -115660,19 +115696,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -116046,19 +116082,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {
@@ -116429,19 +116465,19 @@
     },
     {
      "action": "auth.signOut",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     },
     {
      "action": "auth.signOutOtherDevices",
-     "at": "components/app/SignOutButton.tsx:23",
+     "at": "components/app/SignOutButton.tsx:25",
      "from": "layout"
     }
    ],
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:567",
+     "at": "app/parent/parent-api.ts:568",
      "from": "screen"
     },
     {

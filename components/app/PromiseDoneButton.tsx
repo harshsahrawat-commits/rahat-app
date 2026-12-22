@@ -8,7 +8,7 @@
  * with "Not done".
  *
  * A promise Rahat picked up from the person's note (the memory plan, pull
- * request 9) also carries "Not a promise", which takes it off their list for
+ * request 9) also carries "Not promised", which takes it off their list for
  * good (markNotAPromise); Rahat never picks that note up again.
  */
 
@@ -31,7 +31,7 @@ export default function PromiseDoneButton({
   school: string;
   entryId: string;
   what: string;
-  /** Rahat picked it up from a note: "Not a promise" sits beside Done. */
+  /** Rahat picked it up from a note: "Not promised" sits beside Done. */
   byRahat?: boolean;
   /** "card" on the home page's card; "quiet" beside a row in the bell. */
   look?: "card" | "quiet";

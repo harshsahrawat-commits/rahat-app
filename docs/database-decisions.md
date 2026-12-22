@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-12-21 at d221f3f
+verified: 2026-12-22 at 6d6cda2
 ---
 
 # Database decisions
@@ -82,7 +82,9 @@ store, and a full event-stream stack, were rejected.
   (#86). An uploaded form looks for a child already on the register by that
   number (`lib/ingestion/resolve-document.ts`), and at commit both that index
   and the unique `identity_claims (school_id, claim_type, value)` refuse a
-  number another child holds (ADR 0012). A child who comes back is admitted
+  number another child holds (ADR 0012); since `20261222170000` that rule
+  counts only the claims still standing (no `valid_to`), so a corrected number
+  stays in the record without holding the number. A child who comes back is admitted
   again (`admit_student`), never added twice. Before the office admits a
   child by hand, `possible_same_child` looks for the same admission number,
   or the same name and date of birth, without revealing any date of birth
@@ -198,7 +200,13 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    and their links to children are read by the admin, whoever holds
    `pupils.admit`, and those the family rule reaches for one of the guardian's
    children. The paperwork tables (`student_claims`, `identity_claims`) are
-   granted to no one signed in since they were parked (#210).
+   granted to no one signed in since they were parked (#210). The one way in
+   since `20261222170000` is two functions for a child's APAAR ID and PEN:
+   `child_ids()` reads the standing ones for the admin, whoever holds
+   `pupils.admit` and the child's confirmed family, and `set_child_id()` lets
+   the first two type one, correct it or take it off, closing the old claim
+   (`valid_to`) and adding a new one when there is one, so nothing is
+   rewritten (the families-own-details plan, P6).
 
    Making reads wide split the one `for all` policy on `students` into a read
    policy and separate write policies (`20260704120000`). Later migrations call
@@ -257,7 +265,7 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    reads parents' contact details only for the children the family rule
    reaches it for (every family, with `pupils.admit`), and a child's date of
    birth and parents' names only through the rule; no one reads uploaded forms
-   since they were parked (#210). Built protections: "Sign out elsewhere" (#61)
+   since they were parked (#210). Built protections: "Other devices" under Sign out (#61)
    and, since step 4a, the admin's "Sign out" on the Staff
    screen. There is no list of sessions, no record of who viewed what, and no
    switch to tighten reads.
@@ -320,7 +328,10 @@ alone also needs the date of birth to agree, and Devanagari vowel signs count
 (कमल and कमला disagree). A contradicting date of birth, name or parent's name, a
 shaky read of the number, or a number several children already share sends the
 form to a person. At commit, the unique `identity_claims (school_id,
-claim_type, value)` is the backstop for numbers that came in through forms, and
+claim_type, value)` is the backstop for numbers that came in through forms
+(among standing claims since `20261222170000`: the parked commit's `on conflict`
+still names the old rule and must name the partial index when the pipeline
+returns, #1507), and
 since step 5a the unique admission number on the child is the backstop for
 every number (#86).
 

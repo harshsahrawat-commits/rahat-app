@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at af9dd0c1
+verified: 2026-12-22 at 4f67909
 ---
 
 # How Rahat understands a school
@@ -693,8 +693,8 @@ Rahat's presets (#225, migration `20261003120000`): In charge of a part of the
 school, Examination in-charge, Admissions in-charge, Discipline in-charge and
 Substitution in Charge (who arranges cover for absent teachers, since
 `20261115060000`; `docs/timetable.md`), Leave approver (who approves the
-leave of the staff working in its Classes, since `20261117060000`;
-`docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
+leave of the staff working in its Classes, since `20261117060000`, or in its
+departments, since `20261222180000`; `docs/leave.md`) and Timetable in Charge (who enters the week of its Classes,
 since `20261213100000`; `docs/timetable.md`) for the Principal kind; Head of department, Subject coordinator, House master
 or mistress, Club or activity in-charge, Examination duty and Section allotment
 for teachers (Section allotment, the start-of-year reshuffle of children into
@@ -707,8 +707,8 @@ in-charge, and a head of department or subject coordinator for their subject,
 see published marks; Section allotment brings putting children into Sections;
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
-leave of the staff who work in those Classes, which the principal does for
-anyone nobody holds it for; Timetable in Charge brings entering the week of
+leave of the staff who work in those Classes, or are in the departments it
+also holds (audit F-059), which the principal does for anyone nobody holds it for; Timetable in Charge brings entering the week of
 those Classes, which the admin does for every Class. Rahat only builds in the responsibility it needs to understand
 itself: Class teacher (the co-class teacher went with #198).
 
@@ -1766,14 +1766,23 @@ The owner's decisions:
   staff sees his medicines and the emergency contacts in "In an emergency",
   and "Changes by the family" lists the same changes, each to whoever reads
   that detail; nothing there can be changed. Who hears of a family's change
-  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a line
-  in "For your information" for the child's Class teacher and the medical
-  room, a change of name or date of birth one in the office's, and a phone,
-  address or email change tells nobody; since migration `20261222130000`
-  `family_changes_to_tell_me()` gives each member of staff those lines (the
-  list does not show them yet). Not built yet: confirming again each
-  session, and the office's screen for the APAAR ID and PEN after
-  admission.
+  was decided by Harsh on 21 December 2026 (Q1 a): a health change puts a
+  line in "For your information" for the child's Class teacher and the
+  medical room, a change of name or date of birth one in the office's, and a
+  phone, address or email change tells nobody; since migration
+  `20261222130000` `family_changes_to_tell_me()` gives each member of staff
+  those lines, shown under "For your information" on their home page. The
+  office keeps the email a parent signs in with, and the parent keeps her own
+  contact email (audit F-011): since migration `20261222175000` the record
+  holding the family's sign-in has a contact email beside it, which only the
+  family sets, after Rahat's server emails a one-time code to the new address
+  (`family_email_code_make()`, `family_email_code_check()`; ten minutes, five
+  tries), or removes (`family_clear_contact_email()`), each naming who of the
+  family did it, and which goes when the office moves or takes away the
+  sign-in that checked it (`guardians_contact_email_goes()`);
+  `family_contact_email()` gives the address for everything else Rahat emails
+  the family (reading 5 of the families plan; no email uses it yet). Not
+  built yet: confirming again each session.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),
@@ -1861,8 +1870,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   note is added once the child is archived or his last day has passed. The
   rule is `staff_may_add_health_note()` (`20261222135000`), which
   `add_health_note()` checks and the child's page asks before it offers "Add
-  note".
-  Not built yet: the screens for these.
+  note". The family changes the facts under "Health" on its own page; on the
+  child's page "Health" shows the facts and the dated notes, with "Change"
+  for the medical room and "Add note" for those the rule allows.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
@@ -2343,7 +2353,7 @@ another trigger), and dropped the three helpers.
 | Placing and moving children | `admit_and_place_student` (a new child, their admission and, given a Section, their place, in one transaction), `admit_student` (a child already on the list, coming back), `place_student`, `move_student` (the old place ends the day before, `section_changed`), `end_enrollment` (`promoted`, `repeated`, `completed`, or `withdrawn` from the Section while the admission stays open) and `withdraw_student` (the place and the admission end with the last day and the reason). Security invoker, so the table rules decide; each writes a ledger line. `enter_admission_in_error` (security definer, for whoever holds `pupils.admit`) takes a fresh admission back as a mistake: the place never stood, the record is archived and gives its admission number back (#575) | 5a |
 | Re-poured with the same signatures | `in_division()` (from today's teaching assignments on open groups and Class-teacher and co-class-teacher responsibilities, for the five original kinds only; dropped in the access rule's tidy-up), `teaches_group()` (date-aware), and the parent functions `parent_children_display()`, `parent_pending_confirmations()` (both label a child by the open place in the school's current session, so each child appears once, #66) and `parent_child_attendance(stu)` (one row per day: `class_label` is the Section's label, `section` its name, `subject` empty, `grade` the Class's level, `academic_year` the session's name) | 5a |
 | A Section's roster | the `class_roster` view, rebuilt: the open places of each Section (`section_id`, `session_id`, `enrollment_id`, `roll_no`, `valid_from`) with the child's name, admission number and record details; security invoker. Since the access rule's tidy-up it carries no date of birth or parents' names, which `child_record` gives by the rule | 5a, #64 |
-| The child's identifiers | `identity_claims`, with `claim_type` checked against `admission_no`, `pen`, `apaar`, `board_registration` (#86) | 5a |
+| The child's identifiers | `identity_claims`, with `claim_type` checked against `admission_no`, `pen`, `apaar`, `board_registration` (#86). A claim stands until `valid_to` closes it: one number of a kind belongs to one child of a school among the standing claims (`identity_claims_standing_value_key`), and a child has at most one standing APAAR ID and one PEN (`identity_claims_one_standing_id_key`). After admission the office (`pupils.admit`) and the admin type a child's APAAR ID and PEN on the child's record, correct a wrong one and take one typed on the wrong child off (`set_child_id()`: a correction or an empty box closes the old claim and keeps it; a record taken back as entered in error gives its number back); the admin, `pupils.admit` and the child's confirmed family read them (`child_ids()`), teachers do not, and the family's page shows them with no way to change them. The transfer cover page prints the standing ones, and is printed again when one changes after it (`transfer_cover_wanted()`). Migration `20261222170000` | 5a, families P6 |
 | The form reader's commit | `commit_document_identity(…, p_class_level_id, p_division, …)`: a new child is admitted into the Class the office chose (#84), or on the automatic path into no Class yet (until 4 October 2026 with the capturer's one half; `p_division` now only marks that path); a number another child holds is `register_conflict`. Its link from the form to the child fires `document_links_pin_tasks`, which pins the form's open tasks to the child (#110) | 5a |
 | Forms, their links and the scans | `documents` (read, add and change by the five original kinds; no delete), `document_links` (read and add only) and the documents bucket's two rules (`has_original_kind` on the school's folder, applied to the live system by hand, `supabase/storage/documents_bucket.sql`) (#187, #146). Parked since #210: the tables are granted to no one signed in, the bucket has had no rules since 2 October 2026, and the access rule's tidy-up dropped the tables' rules with `has_original_kind` | 5a |
 | A child is never deleted | no delete policy or grant on `students`; `marks`, `attendance`, `enrollments`, `student_admissions`, `subject_enrollments` and `student_guardians` refer to the child `on delete restrict`; changes to a child, an admission or a place are copied to the ledger (`students_history`, `student_admissions_history`, `enrollments_history`, #98) | 5a |

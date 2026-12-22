@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bellCount, inBell, inSchoolDays, startBy } from "@/lib/waiting/items";
-import { dueReminder, dueWords, reminderItem, reminderWhen, remindersHref, shownReminder, REMINDER_WORDS, type FoundReminder } from "./view";
+import { dueReminder, dueWords, reminderItem, reminderWhen, remindersHref, shownReminder, LATER_MS, REMINDER_WORDS, type FoundReminder } from "./view";
 
 const ID = "aaaaaaaa-0000-4000-8000-0000000000a1";
 // 4 pm on Friday, 6 November 2026, in India.
@@ -116,5 +116,15 @@ describe("a due reminder in Waiting for you and the bell", () => {
     expect(bellCount([item], "2026-11-06")).toBe(1);
     const calendar = { startsOn: "2026-04-01", endsOn: "2027-03-31", calendar: { saturdays: "all" } } as never;
     expect(inSchoolDays([item], [calendar])).toEqual([item]);
+  });
+});
+
+// Harsh's rule of 8 December 2026: a button is one or two words; a number is not a word, as "(3)" is not.
+describe("the button that puts a due reminder off", () => {
+  it("reads In 1 hour, puts it off by exactly one hour, and a screen reader hears what it does and to which reminder", () => {
+    expect(REMINDER_WORDS.later).toBe("In 1 hour");
+    expect(LATER_MS).toBe(60 * 60 * 1000);
+    expect(REMINDER_WORDS.laterLabel("Call Aarav's mother")).toBe("Remind me again in 1 hour: Call Aarav's mother");
+    expect(REMINDER_WORDS.laterLabel("x").toLowerCase()).toContain(REMINDER_WORDS.later.toLowerCase());
   });
 });

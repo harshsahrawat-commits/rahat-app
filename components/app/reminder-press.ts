@@ -1,6 +1,6 @@
 /**
  * A press on one of the person's reminders, as POST
- * /api/rahat/reminders/act: Done, "In an hour" or Stop (lib/reminders/view.ts).
+ * /api/rahat/reminders/act: Done, "In 1 hour" or Stop (lib/reminders/view.ts).
  * Shared by the buttons on a due reminder (./ReminderButtons.tsx) and the
  * Reminders list of Your chats (./rahat-reminders.tsx). Answers null once
  * done, or the words to show.
