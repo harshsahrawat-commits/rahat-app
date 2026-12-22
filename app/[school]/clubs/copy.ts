@@ -11,11 +11,14 @@ import { andList } from "../admin/subjects/copy";
 
 export function groupCopy(t: Terms = DEFAULT_TERMS) {
   const kinds: Record<StudentGroupKind, string> = { house: "House", club: "Club", team: "Team" };
+  const kindsMany: Record<StudentGroupKind, string> = { house: "Houses", club: "Clubs", team: "Teams" };
   const posts: Record<StudentGroupPost, string> = { captain: "Captain", vice_captain: "Vice-captain" };
   /** The same two inside a sentence. */
   const inWords: Record<StudentGroupPost, string> = { captain: "captain", vice_captain: "vice-captain" };
   return {
     kinds,
+    /** On a child's page, over more than one of a kind. */
+    kindsMany,
     count: (n: number) => (n === 0 ? "No children yet" : n === 1 ? "1 child" : `${n} children`),
     inCharge: (names: readonly string[]) => (names.length === 0 ? "Nobody is in charge yet." : `In charge: ${andList([...names])}`),
     closed: (day: string) => `Closed on ${day}.`,

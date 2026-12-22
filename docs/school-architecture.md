@@ -737,7 +737,8 @@ December 2026: build them now). The database has them since migration
 teams (`app/[school]/admin/clubs/`, `app/actions/setup-clubs.ts`), where he also
 gives the children their houses. Each has a page of its own
 (`app/[school]/clubs/[studentGroupId]/`), where a club's or a team's children
-are chosen. The child's page and the family's app do not show them yet.
+are chosen, and the child's page and the family's app show the ones a child is
+in.
 
 - **The admin makes, renames and closes them; nobody deletes one.** A house has
   one of Rahat's eight colours, a club or a team none, and each may have a line
@@ -2116,7 +2117,7 @@ their intended shape.
 | **Timetable and periods** | Built (the database) on 15 November 2026: a lesson joins a period of the day, a teaching group, a teacher and, where needed, a room. Each session's bell times and each Section's week are set in School set-up › Timetable (`docs/timetable.md`) |
 | **Substitution** | Built (the database) on 15 November 2026: a substitute or supervision for one lesson on one date; the timetable itself stays as planned (`docs/timetable.md`) |
 | **Rooms and labs** | Built (the database) on 15 November 2026: a room is named on a lesson, so the timetable shows where it happens. The admin names the school's rooms in School set-up › Timetable (`docs/timetable.md`) |
-| **Houses, clubs and teams** | Built (the database, the admin's set-up page, giving children their houses, and each one's own page with its captains and, for a club or a team, its children) on 22 December 2026: their own groups, with dated memberships that cross Classes and Sections (part 7) |
+| **Houses, clubs and teams** | Built (the database, the admin's set-up page, giving children their houses, each one's own page with its captains and, for a club or a team, its children, and the child's page and the family's app) on 22 December 2026: their own groups, with dated memberships that cross Classes and Sections (part 7) |
 | **Wings, campuses and shifts within one school** | Labels on Classes, Sections and staff, with their own timings |
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |

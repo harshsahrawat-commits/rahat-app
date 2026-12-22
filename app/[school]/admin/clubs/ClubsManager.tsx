@@ -555,6 +555,7 @@ function DetailsForm({
           id={`${idBase}-note`}
           label={copy.fields.note}
           optional={copy.fields.optional}
+          hint={copy.fields.noteHint}
           placeholder={kind === "house" ? undefined : copy.fields.noteExample}
           value={note}
           onChange={(e) => setNote(e.target.value)}

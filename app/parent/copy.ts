@@ -406,6 +406,18 @@ export const PARENT_COPY = {
     by: (name: string, day: string) => `Written by ${name} on ${day}`,
   },
 
+  /** The house, clubs and teams a child is in (GroupsSection.tsx). */
+  groups: {
+    heading: "House, clubs and teams",
+    kinds: { house: "House", club: "Club", team: "Team" },
+    post: {
+      captain: (first: string) => `${first} is captain.`,
+      vice_captain: (first: string) => `${first} is vice-captain.`,
+    },
+    /** With the teachers' names, joined where it is drawn. */
+    inCharge: (names: string) => `In charge: ${names}`,
+  },
+
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */
   documents: {
     heading: "Documents",
