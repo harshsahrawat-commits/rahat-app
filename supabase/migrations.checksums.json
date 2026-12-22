@@ -297,6 +297,7 @@
     "20261224175000_families_come_to_ptm_by_roll_number.sql": "sha256:f01e0733e9f24256649a11c46bd597db385139e224f1300494b9deb2c32e2aeb",
     "20261224180000_homework_handed_in_online.sql": "sha256:b9286ebd5aec873dcf7bf97bb6974c2ecb49139eae2fd3c9ec13bf6267e7e585",
     "20261224230000_next_years_sections_are_listed_before_the_year_begins.sql": "sha256:101f3666c4cba169d1d970c8fc064206800d5f25096e8cd1340353fa9d48b77f",
+    "20261225003000_section_allotment_holder_sees_incoming_childrens_published_marks.sql": "sha256:10c1927a57d4d3ef5de67d4c81e933d6fc121435ddea706c6c06192810d4a905",
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",
     "20261226100000_a_leave_approver_counts_every_class_handed_over.sql": "sha256:688d3d5beb1f970c019730375e1daf5a90c1ee46ec3871469b48b32c069a7af8",
     "20261226110000_own_familys_certificate_request_left_to_others.sql": "sha256:bb3b2262e8e688c1d90168753ed4e75b7b78d77066538da95e9f0af264bcea7e",

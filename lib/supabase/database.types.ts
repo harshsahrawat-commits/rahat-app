@@ -20342,6 +20342,25 @@ export type Database = {
           student_id: string
         }[]
       }
+      // Called only by children_in_scope() and sections_in_scope() (no grant to anyone).
+      next_year_incoming_children: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_level_id: string
+          school_id: string
+          section_id: string
+          student_id: string
+        }[]
+      }
+      // Called only by sections_in_scope() and next_year_incoming_children() (no grant to anyone).
+      next_year_incoming_sections: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_level_id: string
+          school_id: string
+          section_id: string
+        }[]
+      }
       // Called only by the next-year list functions (no grant to anyone).
       // Kept by hand: a child waiting has no Class to start on, and a child
       // with no line that counts has no line.
