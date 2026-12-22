@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { mockCreateClient } = vi.hoisted(() => ({ mockCreateClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
 
-import { COULDNT_REACH, hasTypedTeamCode, mySchools, schoolBySlug, schoolExists, teamCodeStepDue } from "./access";
+import { COULDNT_REACH, hasTypedTeamCode, mySchools, onTeamList, schoolBySlug, schoolExists, teamCodeStepDue } from "./access";
 import {
   createMockSupabase,
   type MockResponses,
@@ -167,5 +167,33 @@ describe("teamCodeStepDue — a sign-in that still owes the authenticator app's 
     expect(await teamCodeStepDue()).toBe(false);
     claims({ data: { claims: { aal: "aal1" } }, error: null });
     expect(await teamCodeStepDue()).toBe(false);
+  });
+});
+
+describe("onTeamList — whether the signed-in person is on the Rahat team's list, however they signed in (#1003)", () => {
+  function signedIn(user: { id: string } | null, rpc: ReturnType<typeof vi.fn>) {
+    mockCreateClient.mockResolvedValue({ auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) }, rpc } as never);
+  }
+
+  it("says yes to a member of the team, asked of team_member_name(), never of is_rahat_team(), which answers no until the code is typed", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: "Asha Rao", error: null });
+    signedIn({ id: "u1" }, rpc);
+    expect(await onTeamList()).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("team_member_name");
+    expect(rpc).not.toHaveBeenCalledWith("is_rahat_team");
+  });
+
+  it("says no to someone who is not on the team, and to nobody signed in", async () => {
+    signedIn({ id: "u2" }, vi.fn().mockResolvedValue({ data: null, error: null }));
+    expect(await onTeamList()).toBe(false);
+    const rpc = vi.fn();
+    signedIn(null, rpc);
+    expect(await onTeamList()).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("throws when the list cannot be read, rather than taking a member for someone else", async () => {
+    signedIn({ id: "u1" }, vi.fn().mockResolvedValue({ data: null, error: { message: "connection refused" } }));
+    await expect(onTeamList()).rejects.toThrow();
   });
 });
