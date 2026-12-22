@@ -22681,7 +22681,7 @@
      "label": "Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is deleted",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:88",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:125",
      "toNote": "back to the list the teacher came from"
     },
     {
