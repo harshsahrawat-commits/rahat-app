@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-22 at 91c5f62
+verified: 2026-12-23 at 66a45b5
 ---
 # Requests: people reach each other through Rahat
 
@@ -205,7 +205,8 @@ Rahat bar there leave it out (`readStaffLists()`, `onStaffLists()`), and
 Rahat prepares no reply to it: it lives on her parent side (#934, the
 coordinator's choice of 22 December 2026). Rahat never offers a parent
 themselves to write to, so a Class teacher's own family sends a reason for
-an absence to the office or a co-Class teacher, or the child's other parent
+an absence to the office (a school's own "Co-class teacher" duty reaches
+nothing, #1567), or the child's other parent
 writes to them by name. Whoever takes the child's attendance register that
 day keeps Add note and Mark present on the conversation, whomever the note
 was sent to (`may_take_register()`, the coordinator's choice of 22 December
@@ -750,8 +751,8 @@ to do, and any needed-by day. Whom it goes to is suggested from the person's
 words ("the office", "Mr Verma", "Aarav's Hindi teacher", "Aarav's parents",
 "Finance") and matched only against the address book the database answers for
 them (`request_people()`, with the school's other departments from
-`request_departments()` right after the office, as New message offers them),
-the Class teacher before a co-Class teacher; a department is matched by its
+`request_departments()` right after the office, as New message offers them);
+a department is matched by its
 name, never by what it is for, and its whole name comes before "the office",
 so a school's "Accounts office" is that department
 ([departments](departments.md), "Departments in the Rahat bar"). A name it doesn't hold is answered with the people who fit, and Rahat
