@@ -48,6 +48,12 @@ export type ResponsibilityInput = {
    * missing means the whole school (#225).
    */
   classLevelIds?: readonly string[] | null;
+  /**
+   * For "Leave approver" only: the departments whose members' leave it
+   * approves, beside its Classes; with no Classes and no departments it is
+   * the whole school (audit F-059).
+   */
+  departmentIds?: readonly string[] | null;
   /** The day it starts, "2026-04-01". */
   from: string;
 };
@@ -75,6 +81,8 @@ function assignmentRefusal(error: { code?: string; message?: string; hint?: stri
       return { ok: false, error: copy.errors.responsibilityRetired, field: "responsibility" };
     case "responsibility_class_unknown":
       return { ok: false, error: copy.errors.classesUnknown, field: "classLevel" };
+    case "responsibility_department_unknown":
+      return { ok: false, error: copy.errors.departmentsUnknown, field: "departments" };
     case "duplicate":
       return { ok: false, error: copy.errors.alreadyHolds, field: "staff" };
     case "in_use":
@@ -136,6 +144,11 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
   if (!from.ok) return { ok: false, error: copy.errors.fromRequired, field: "from" };
   const classLevelIds = [...new Set(input?.classLevelIds ?? [])];
   if (classLevelIds.some((id) => !isUuid(id))) return { ok: false, error: copy.errors.classesUnknown, field: "classLevel" };
+  // Only a Leave approver holds departments (20261222180000 refuses the rest too).
+  const departmentIds = [...new Set(input?.departmentIds ?? [])];
+  if (departmentIds.some((id) => !isUuid(id)) || (departmentIds.length > 0 && code !== "leave_approver")) {
+    return { ok: false, error: copy.errors.departmentsUnknown, field: "departments" };
+  }
 
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
@@ -162,6 +175,8 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
       class_level_id: classLevel.id,
       subject_id: subject.id,
       class_level_ids: classLevelIds.length > 0 ? classLevelIds : null,
+      // A Leave approver's departments (audit F-059); none leaves the column empty.
+      ...(departmentIds.length > 0 ? { department_ids: departmentIds } : {}),
       valid_from: from.day,
     })
     .select("id")
@@ -181,6 +196,7 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
       class_level_id: classLevel.id,
       subject_id: subject.id,
       class_level_ids: classLevelIds.length > 0 ? classLevelIds : null,
+      ...(departmentIds.length > 0 ? { department_ids: departmentIds } : {}),
       valid_from: from.day,
     },
   });

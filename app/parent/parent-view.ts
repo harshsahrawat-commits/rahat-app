@@ -54,6 +54,9 @@ export type ChildRecord = {
   fatherName: string | null;
   motherName: string | null;
   admissionNo: string | null;
+  /** The APAAR ID and PEN the office typed (the families-own-details plan, P6): the family reads them and cannot change them. */
+  apaarId: string | null;
+  pen: string | null;
   identityConfirmed: boolean;
   identityConfirmedAt: string | null;
 };

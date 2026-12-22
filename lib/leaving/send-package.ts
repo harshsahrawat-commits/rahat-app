@@ -106,11 +106,19 @@ export function packageToSend(rows: readonly PackageRow[], issues: readonly Send
  *     so the email would carry less than the cover page says;
  *   - "cover_behind": a document the cover page lists now was shown to the
  *     family after the printed cover page was made (a corrected TC), so the
- *     attached cover page would not list it. The clock reprints the cover
- *     page then, as transfer_cover_wanted() says (migration
- *     20261202120000), within 60 days of the last day.
+ *     attached cover page would not list it; or the child's APAAR ID or PEN
+ *     was added, corrected or taken off after it (`idsChangedAt`,
+ *     child_ids().changed_at), so it would print the old one. The clock
+ *     reprints the cover page then, as transfer_cover_wanted() says
+ *     (migrations 20261202120000 and 20261222170000), within 60 days of the
+ *     last day.
  */
-export function packageProblem(rows: readonly PackageRow[], issues: readonly SendIssue[], listed: readonly string[]): "unreadable" | "cover_behind" | null {
+export function packageProblem(
+  rows: readonly PackageRow[],
+  issues: readonly SendIssue[],
+  listed: readonly string[],
+  idsChangedAt: string | null = null,
+): "unreadable" | "cover_behind" | null {
   const coverId = rows.find((r) => r.part === "cover_page" && r.applies && r.ready && r.issue_id)?.issue_id ?? null;
   const cover = coverId ? issues.find((i) => i.id === coverId) : null;
   if (coverId && !cover) return "unreadable";
@@ -119,6 +127,7 @@ export function packageProblem(rows: readonly PackageRow[], issues: readonly Sen
   // As moments, not text: the database writes some with microseconds and some without.
   const made = cover ? Date.parse(cover.issued_at) : NaN;
   if (cover && listed.some((n) => Date.parse(byNumber.get(n)!.family_visible_from ?? "") > made)) return "cover_behind";
+  if (cover && Date.parse(idsChangedAt ?? "") > made) return "cover_behind";
   return null;
 }
 

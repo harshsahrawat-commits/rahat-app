@@ -37,6 +37,10 @@ export type ClaimRow = {
 export type FamilyFeeLine = {
   headId: string;
   head: string;
+  /** The head's amount before any concession (fee_child_months().amount). */
+  charge: number;
+  /** What the child's concessions take off it; due is charge less concession. */
+  concession: number;
   due: number;
   paid: number;
   waiting: number;
@@ -101,7 +105,16 @@ export function feeMonths(rows: MonthRow[]): FamilyFeeMonth[] {
         const due = paise(r.due);
         const paid = paise(r.paid);
         const waiting = paise(r.waiting);
-        return { headId: r.head_id, head: r.head, due, paid, waiting, owed: Math.max(0, due - paid - waiting) };
+        return {
+          headId: r.head_id,
+          head: r.head,
+          charge: paise(r.amount),
+          concession: paise(r.concession),
+          due,
+          paid,
+          waiting,
+          owed: Math.max(0, due - paid - waiting),
+        };
       })
       .filter((l) => l.due > 0 || l.paid > 0 || l.waiting > 0);
     if (lines.length === 0) continue;
@@ -111,7 +124,15 @@ export function feeMonths(rows: MonthRow[]): FamilyFeeMonth[] {
     months.push({
       month,
       dueOn: list.map((r) => r.due_on).sort()[0]!,
-      lines: lines.map((l) => ({ ...l, due: rupees(l.due), paid: rupees(l.paid), waiting: rupees(l.waiting), owed: rupees(l.owed) })),
+      lines: lines.map((l) => ({
+        ...l,
+        charge: rupees(l.charge),
+        concession: rupees(l.concession),
+        due: rupees(l.due),
+        paid: rupees(l.paid),
+        waiting: rupees(l.waiting),
+        owed: rupees(l.owed),
+      })),
       due: rupees(sum("due")),
       paid: rupees(sum("paid")),
       waiting: rupees(waiting),
@@ -190,6 +211,35 @@ export function amountPaise(value: unknown): number | null {
 /** The months a family would pay by default: each still owed whose due day has come. */
 export function owedByNow(months: FamilyFeeMonth[], today: string): string[] {
   return months.filter((m) => m.state === "owed" && m.dueOn <= today).map((m) => m.month);
+}
+
+/** One head of the Pay box's breakdown: the ticked months' charge, concession, what already stands paid or waits, and what this payment pays. */
+export type PayBreakdownRow = { headId: string; head: string; charge: number; concession: number; paid: number; toPay: number };
+
+/**
+ * What the family is about to pay, head by head, for the months ticked
+ * (Harsh, 22 December 2026: a parent sees the breakdown of the charges
+ * before paying). Each head still owed in those months: its charge, the
+ * concession taken off, what already stands paid or waits for the school,
+ * and what this payment pays, which is what I've paid sends for it
+ * (claimLines()). The rows' "to pay" adds up to owedFor() exactly.
+ */
+export function payBreakdown(months: FamilyFeeMonth[], chosen: string[]): PayBreakdownRow[] {
+  const set = new Set(chosen);
+  const byHead = new Map<string, { headId: string; head: string; charge: number; concession: number; paid: number; toPay: number }>();
+  for (const m of months) {
+    if (!set.has(m.month)) continue;
+    for (const l of m.lines) {
+      if (l.owed <= 0) continue;
+      const row = byHead.get(l.headId) ?? { headId: l.headId, head: l.head, charge: 0, concession: 0, paid: 0, toPay: 0 };
+      row.charge += paise(l.charge);
+      row.concession += paise(l.concession);
+      row.paid += paise(l.paid) + paise(l.waiting);
+      row.toPay += paise(l.owed);
+      byHead.set(l.headId, row);
+    }
+  }
+  return [...byHead.values()].map((r) => ({ ...r, charge: rupees(r.charge), concession: rupees(r.concession), paid: rupees(r.paid), toPay: rupees(r.toPay) }));
 }
 
 /** What the chosen months come to, in rupees. */
