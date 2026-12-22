@@ -33,7 +33,7 @@ describe("the Fee plan page's boxes", () => {
     expect(dueDayFrom("x")).toBeNull();
   });
 
-  it("keeps transport's months in the school's year order, and needs at least one", () => {
+  it("keeps the months ticked for transport once each, in the order the page lists them, and needs at least one", () => {
     // The order the page lists them in, the school's own year, is kept.
     expect(monthsFrom(["6", "12", "1", "6"])).toEqual([6, 12, 1]);
     expect(monthsFrom([])).toBeNull();
