@@ -1,123 +1,221 @@
-import { describe, expect, it } from "vitest";
-import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readKnownNames, readRemarkNames, readSectionNames } from "./read";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import type { MarkGroup } from "../marks/read";
 
-// The names a spoken remark is written against (#1586): the child's own and the
-// classmates of the child's Section today. The stand-in database applies the
-// read's own filters (the school, the Section, the dates the child is placed in
-// it, the children's ids), so a filter the read leaves out lets a name through
-// here as it would on the real database.
-const SCHOOL = "school-dev";
-const TODAY = "2026-12-22";
-const SECTION = "8-b";
+/**
+ * The class lists of the remarks flow, with the database mocked: how many
+ * open remarks each child has, read a page at a time. A teacher may write
+ * several remarks in one subject through the term (Harsh, 5 December 2026,
+ * audit F-267), so a Section's open remarks can pass the 1,000 rows one
+ * request answers (supabase/config.toml, max_rows); a list that read only
+ * the first page would count too few and share fewer than it says.
+ */
 
-const ENROLLMENTS = [
-  { student_id: "souvik", school_id: SCHOOL, section_id: SECTION, valid_from: "2026-04-01", valid_to: null },
-  { student_id: "aadhya", school_id: SCHOOL, section_id: SECTION, valid_from: "2026-04-01", valid_to: "2027-03-31" },
-  // In 8-A, not 8-B.
-  { student_id: "rohit", school_id: SCHOOL, section_id: "8-a", valid_from: "2026-04-01", valid_to: null },
-  // Moved away from 8-B in November.
-  { student_id: "kavin", school_id: SCHOOL, section_id: SECTION, valid_from: "2026-04-01", valid_to: "2026-11-30" },
-  // Joins 8-B in January.
-  { student_id: "tenzin", school_id: SCHOOL, section_id: SECTION, valid_from: "2027-01-04", valid_to: null },
-  // Another school's Section with the same id.
-  { student_id: "elsewhere", school_id: "school-other", section_id: SECTION, valid_from: "2026-04-01", valid_to: null },
-];
-const STUDENTS = [
-  { id: "souvik", school_id: SCHOOL, full_name: "Souvik Banerjee" },
-  { id: "aadhya", school_id: SCHOOL, full_name: "Aadhya Menon" },
-  { id: "rohit", school_id: SCHOOL, full_name: "Rohit Sharma" },
-  { id: "kavin", school_id: SCHOOL, full_name: "Kavin Raj" },
-  { id: "tenzin", school_id: SCHOOL, full_name: "Tenzin Dolma" },
-  { id: "elsewhere", school_id: "school-other", full_name: "Zoya Khan" },
-];
+vi.mock("@/lib/memory/operations", () => ({ aboutChild: vi.fn(async () => []) }));
 
-type Row = Record<string, unknown>;
+import { readChildRemarks, readGroupRoster, readSectionRemarkCounts, readSectionRoster, readWritePage } from "./read";
+import type { CallRecord } from "@/lib/test-utils/supabase-mock";
 
-/** The rows a chain of eq, lte, or (valid_to.is.null,valid_to.gte.<day>) and in filters lets through. */
-function applied<T extends Row>(table: T[]) {
-  return (chain: CallRecord[]) => {
-    let rows = [...table];
-    for (const c of chain) {
-      const [column, value] = c.args as [string, unknown];
-      if (c.method === "eq") rows = rows.filter((r) => r[column] === value);
-      if (c.method === "lte") rows = rows.filter((r) => String(r[column]) <= String(value));
-      if (c.method === "in") rows = rows.filter((r) => (value as unknown[]).includes(r[column]));
-      if (c.method === "or") {
-        const day = /^valid_to\.is\.null,valid_to\.gte\.(\d{4}-\d{2}-\d{2})$/.exec(column)?.[1];
-        if (!day) throw new Error(`an or() filter this test does not know: ${column}`);
-        rows = rows.filter((r) => r.valid_to === null || String(r.valid_to) >= day);
-      }
-    }
-    return { data: rows, error: null };
+const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
+const SECTION = "bbbbbbbb-0000-4000-8000-000000000001";
+const ENGLISH = "eeeeeeee-0000-4000-8000-000000000001";
+const ME = "ssssssss-0000-4000-8000-000000000001";
+const AARAV = "c0000000-0000-4000-8000-000000000001";
+const DIYA = "c0000000-0000-4000-8000-000000000002";
+
+function actor(responses: MockResponses) {
+  const supabase = createMockSupabase({ user: { id: "x" }, responses });
+  return {
+    actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: ME, role: "teacher", fullName: "Meena Sharma", codes: ["remarks.write"] } as unknown as StaffActor,
+    supabase,
   };
 }
 
-const actor = () => {
-  const supabase = createMockSupabase({ responses: { "enrollments.select": applied(ENROLLMENTS), "students.select": applied(STUDENTS) } });
-  return { supabase: supabase as never, schoolId: SCHOOL } as never;
+const places = {
+  "enrollments.select": { data: [{ student_id: AARAV, roll_no: "1" }, { student_id: DIYA, roll_no: "2" }] },
+  "students.select": { data: [{ id: AARAV, full_name: "Aarav Sharma" }, { id: DIYA, full_name: "Diya Kapoor" }] },
+  "subjects.select": { data: [{ id: ENGLISH, name: "English" }] },
+  "subject_enrollments.select": { data: [{ student_id: AARAV, subject_id: ENGLISH }, { student_id: DIYA, subject_id: ENGLISH }] },
 };
 
-describe("the names a spoken remark is written against", () => {
-  it("are the classmates of the child's Section today, and no one else", async () => {
-    expect((await readSectionNames(actor(), SECTION, TODAY)).sort()).toEqual(["Aadhya Menon", "Souvik Banerjee"]);
+/** A first page of 1,000 open remarks by other teachers about Aarav, then one more page: Mrs Sharma's own about Diya. */
+function twoPages() {
+  let pages = 0;
+  const full = Array.from({ length: 1000 }, (_, i) => ({ id: `r${i}`, student_id: AARAV, writer_staff_id: "other", writer_name: "Ravi Kumar", subject_id: ENGLISH }));
+  return {
+    pages: () => pages,
+    response: () => {
+      pages += 1;
+      return { data: pages === 1 ? full : [{ id: "last", student_id: DIYA, writer_staff_id: ME, writer_name: "Meena Sharma", subject_id: null }] };
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("a Class teacher's remarks list", () => {
+  it("counts every open remark of the Section, page after page, so Share shares what it says (audit F-267)", async () => {
+    const remarks = twoPages();
+    const { actor: a, supabase } = actor({ ...places, "remarks.select": remarks.response });
+    const roster = await readSectionRoster(a, SECTION);
+    expect(remarks.pages()).toBe(2);
+    expect(roster.open).toBe(1001);
+    expect(roster.openChildren).toBe(2);
+    expect(roster.rows.find((r) => r.studentId === DIYA)?.mine).toBe(1);
+    const calls = supabase.callsFor("remarks");
+    expect(calls).toContainEqual({ table: "remarks", method: "range", args: [0, 999] });
+    expect(calls).toContainEqual({ table: "remarks", method: "range", args: [1000, 1999] });
   });
 
-  it("leave out a child of another Section, one who has moved away, one who joins later and another school's child", async () => {
-    const names = await readSectionNames(actor(), SECTION, TODAY);
-    for (const name of ["Rohit Sharma", "Kavin Raj", "Tenzin Dolma", "Zoya Khan"]) expect(names, name).not.toContain(name);
-  });
-
-  it("start with the child's own name, and are only that name for a child with no Section", async () => {
-    expect(await readKnownNames(actor(), { name: "Aadhya Menon", sectionId: SECTION }, TODAY)).toEqual(
-      expect.arrayContaining(["Aadhya Menon", "Souvik Banerjee"]),
-    );
-    expect((await readKnownNames(actor(), { name: "Aadhya Menon", sectionId: SECTION }, TODAY))[0]).toBe("Aadhya Menon");
-    expect(await readKnownNames(actor(), { name: "Kavin Raj", sectionId: null }, TODAY)).toEqual(["Kavin Raj"]);
+  it("counts Your Class's remarks page after page too", async () => {
+    const remarks = twoPages();
+    const { actor: a } = actor({ "remarks.select": remarks.response });
+    expect(await readSectionRemarkCounts(a, [AARAV, DIYA])).toEqual({ mine: 1, others: 1000 });
+    expect(remarks.pages()).toBe(2);
   });
 });
 
-// What is told to a model when a name spoken into a remark fits no child (check 8 of the misheard names, #1607).
-describe("the child and classmates a teacher may have a misheard name placed among", () => {
-  /** The same filters, and one row or none for a read that ends in `.maybeSingle()`. */
-  const answers = <T extends Row>(table: T[]) => {
-    const rows = applied(table);
-    return (chain: CallRecord[]) => {
-      const found = rows(chain).data;
-      return { data: chain.some((c) => c.method === "maybeSingle") ? (found[0] ?? null) : found, error: null };
-    };
-  };
-  const placed = ENROLLMENTS.map((e) => ({ ...e, sections: { name: "B", class_levels: { name: "Class 8", short_name: "8" } } }));
-
-  /** A teacher to whom the database's `codes_for_child` answers `codes`. */
-  const teacher = (codes: string[]) =>
-    createMockSupabase({
-      responses: {
-        "enrollments.select": answers(placed),
-        "students.select": answers(STUDENTS),
-        "responsibility_assignments.select": { data: [] },
-        "rpc.codes_for_child": { data: codes },
+describe("a teaching group's remarks list", () => {
+  it("counts each child's remarks of the teacher's own page after page: 1,000 about Aarav and one about Diya", async () => {
+    let pages = 0;
+    const full = Array.from({ length: 1000 }, (_, i) => ({ id: `r${i}`, student_id: AARAV }));
+    const { actor: a, supabase } = actor({
+      ...places,
+      "remarks.select": () => {
+        pages += 1;
+        return { data: pages === 1 ? full : [{ id: "last", student_id: DIYA }] };
       },
     });
-  const names = (supabase: ReturnType<typeof teacher>, child: string) =>
-    readRemarkNames({ supabase: supabase as never, schoolId: SCHOOL, staffId: "me" } as never, child, TODAY);
+    const rows = await readGroupRoster(a, { id: "g1", subjectId: ENGLISH } as unknown as MarkGroup);
+    expect(pages).toBe(2);
+    expect(rows.map((r) => [r.studentId, r.mine])).toEqual([
+      [AARAV, 1000],
+      [DIYA, 1],
+    ]);
+    expect(supabase.callsFor("remarks")).toContainEqual({ table: "remarks", method: "range", args: [0, 999] });
+  });
+});
 
-  it("are Souvik and the children of Souvik's Section today, for a teacher who may write a remark about Souvik", async () => {
-    const found = await names(teacher(["remarks.write"]), "souvik");
-    expect(found).toMatchObject({ name: "Souvik Banerjee", section: "8-B", classTeacher: false });
-    expect([...new Set(found?.known)].sort()).toEqual(["Aadhya Menon", "Souvik Banerjee"]);
+describe("a child's remarks on the child's page", () => {
+  it("lists every remark about Aarav, page after page: 1,000 shared after the November meeting and the one Mrs Sharma has not shared yet (audit F-267)", async () => {
+    let pages = 0;
+    const shared = Array.from({ length: 1000 }, (_, i) => ({
+      id: `r${i}`,
+      writer_staff_id: "other",
+      writer_name: "Ravi Kumar",
+      subject_id: ENGLISH,
+      body: `Remark ${i}`,
+      written_at: "2026-11-10T05:30:00Z",
+      shared_at: "2026-11-21T10:00:00Z",
+    }));
+    const { actor: a, supabase } = actor({
+      "subjects.select": { data: [{ id: ENGLISH, name: "English" }] },
+      "remarks.select": () => {
+        pages += 1;
+        if (pages === 1) return { data: shared };
+        return {
+          data: pages === 2 ? [{ id: "mine", writer_staff_id: ME, writer_name: "Meena Sharma", subject_id: null, body: "Settles well.", written_at: "2026-12-10T05:30:00Z", shared_at: null }] : [],
+        };
+      },
+    });
+    const remarks = await readChildRemarks(a, AARAV);
+    expect(remarks.shared.map((m) => [m.sharedAt, m.remarks.length])).toEqual([["2026-11-21T10:00:00Z", 1000]]);
+    expect(remarks.open.map((r) => [r.id, r.mine])).toEqual([["mine", true]]);
+    expect(supabase.callsFor("remarks")).toContainEqual({ table: "remarks", method: "range", args: [1000, 1999] });
+  });
+});
+
+/**
+ * Mrs Sharma (teacher; Class teacher of 3-A, and Aarav's English teacher):
+ * one open remark about Aarav's English, one open remark about Aarav as a
+ * whole, and three shared at two meetings, handed back out of order. The two
+ * shared on 20 December have ids that sort the other way round from the days
+ * they were written, as real (random) ids may.
+ */
+const TENTH = "f7c2-remark-10-dec";
+const SEVENTEENTH = "0a91-remark-17-dec";
+const SHARMA_ON_AARAV = [
+  { id: "open-english", subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "Reads aloud with confidence now.", written_at: "2026-12-10T05:00:00+00:00", shared_at: null },
+  { id: "open-whole", subject_id: null, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "A kind friend to the new children.", written_at: "2026-12-12T05:00:00+00:00", shared_at: null },
+  { id: SEVENTEENTH, subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "His tenses are now right.", written_at: "2026-12-17T05:00:00+00:00", shared_at: "2026-12-20T06:00:00+00:00" },
+  { id: "nov", subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "Enjoys stories.", written_at: "2026-11-02T05:00:00+00:00", shared_at: "2026-11-15T06:00:00+00:00" },
+  { id: TENTH, subject_id: ENGLISH, writer_staff_id: ME, student_id: AARAV, school_id: SCHOOL, body: "Aarav still mixes up his tenses.", written_at: "2026-12-10T04:00:00+00:00", shared_at: "2026-12-20T06:00:00+00:00" },
+];
+
+/** The remarks a query asks for, as the database would filter them: eq, is null and not is null. */
+function remarksAsked(chain: CallRecord[]) {
+  return {
+    data: SHARMA_ON_AARAV.filter((row) =>
+      chain.every((c) => {
+        const r = row as Record<string, unknown>;
+        if (c.method === "eq") return r[c.args[0] as string] === c.args[1];
+        if (c.method === "is") return r[c.args[0] as string] === c.args[1];
+        if (c.method === "not") return r[c.args[0] as string] !== null;
+        return true;
+      }),
+    ),
+  };
+}
+
+const AARAV_IN_3A = {
+  "students.select": { data: { id: AARAV, full_name: "Aarav Sharma" } },
+  "rpc.codes_for_child": { data: ["remarks.write"] },
+  "enrollments.select": { data: { section_id: SECTION, sections: { name: "A", class_levels: { name: "Class 3", short_name: "3" } } } },
+  "responsibility_assignments.select": {
+    data: [{ section_id: SECTION, sections: { id: SECTION, name: "A", class_levels: { name: "Class 3", short_name: "3", sort_order: 3 } } }],
+  },
+  "rpc.groups_i_teach": { data: ["group-3a-english"] },
+  "subject_enrollments.select": { data: [{ subject_id: ENGLISH, subjects: { name: "English" } }] },
+  "rpc.remark_child_results": { data: [] },
+  "rpc.remark_child_siblings": { data: [] },
+  "subjects.select": { data: [{ id: ENGLISH, name: "English" }] },
+  "remarks.select": remarksAsked,
+};
+
+describe("a child's remark page for the teacher writing", () => {
+  it("under English, Mrs Sharma sees her open English remark about Aarav alone, not her remark about him as a whole (review of #1614)", async () => {
+    const { actor: a } = actor(AARAV_IN_3A);
+    const page = await readWritePage(a, AARAV, ENGLISH);
+    if (page?.kind !== "write") throw new Error("expected the write page");
+    expect(page.chosen).toEqual({ subjectId: ENGLISH, label: "English" });
+    expect(page.mine.map((r) => r.id)).toEqual(["open-english"]);
+    expect(page.remark).toBeNull();
   });
 
-  it.each([
-    ["nothing about Souvik", []],
-    ["Souvik's attendance and health, but not write a remark", ["attendance.see", "health.see"]],
-  ])("are no one for a staff member who may open %s, and no classmate is read", async (_, codes) => {
-    const supabase = teacher(codes);
-    expect(await names(supabase, "souvik")).toBeNull();
-    expect(supabase.callsFor("enrollments")).toEqual([]);
+  it("an address naming her remark about Aarav as a whole while English is open leaves the box empty", async () => {
+    const { actor: a } = actor(AARAV_IN_3A);
+    const page = await readWritePage(a, AARAV, ENGLISH, "open-whole");
+    if (page?.kind !== "write") throw new Error("expected the write page");
+    expect(page.remark).toBeNull();
+    expect(page.mine.map((r) => r.id)).toEqual(["open-english"]);
   });
 
-  it("are no one when the child belongs to another school", async () => {
-    expect(await names(teacher(["remarks.write"]), "elsewhere")).toBeNull();
+  it("knows every remark of hers about Aarav not shared yet, in every subject, so words waiting for one shared since are let go (review of #1614)", async () => {
+    const { actor: a } = actor(AARAV_IN_3A);
+    const page = await readWritePage(a, AARAV, ENGLISH);
+    if (page?.kind !== "write") throw new Error("expected the write page");
+    expect([...page.openIds].sort()).toEqual(["open-english", "open-whole"]);
+  });
+
+  it("opens her remark about Aarav as a whole under Overall, with Change", async () => {
+    const { actor: a } = actor(AARAV_IN_3A);
+    const page = await readWritePage(a, AARAV, "whole", "open-whole");
+    if (page?.kind !== "write") throw new Error("expected the write page");
+    expect(page.mine.map((r) => r.id)).toEqual(["open-whole"]);
+    expect(page.remark).toEqual({ id: "open-whole", body: "A kind friend to the new children." });
+  });
+
+  it("What you wrote before lists the latest meeting first and its remarks in the order written, each with its day: 10 December's then 17 December's, then November's (audit F-267)", async () => {
+    const { actor: a } = actor(AARAV_IN_3A);
+    const page = await readWritePage(a, AARAV, ENGLISH);
+    if (page?.kind !== "write") throw new Error("expected the write page");
+    expect(page.about.earlier).toEqual([
+      { id: TENTH, subject: "English", body: "Aarav still mixes up his tenses.", writtenAt: "2026-12-10T04:00:00+00:00", sharedAt: "2026-12-20T06:00:00+00:00" },
+      { id: SEVENTEENTH, subject: "English", body: "His tenses are now right.", writtenAt: "2026-12-17T05:00:00+00:00", sharedAt: "2026-12-20T06:00:00+00:00" },
+      { id: "nov", subject: "English", body: "Enjoys stories.", writtenAt: "2026-11-02T05:00:00+00:00", sharedAt: "2026-11-15T06:00:00+00:00" },
+    ]);
   });
 });
