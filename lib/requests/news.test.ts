@@ -437,9 +437,11 @@ describe("\"Aarav was at school\" sent to the office, when his Class has no Clas
     expect(waiting(correction(), admin)[0]).toMatchObject({ detail: "For the office · Nobody handling yet", action: "Reply" });
   });
 
-  it("leaves the admin's list once someone in the office takes it", () => {
+  it("stays on the admin's list after a clerk has opened it, since opening takes it and the clerk still cannot mark him present", () => {
     const taken = correction();
-    expect(waiting({ ...taken, recipient: { ...taken.recipient!, claimedBy: "a-clerk" } }, admin)).toEqual([]);
+    const opened = { ...taken, recipient: { ...taken.recipient!, claimedBy: "a-clerk" } };
+    // It does not say the admin is the one handling it.
+    expect(waiting(opened, admin)[0]).toMatchObject({ detail: "For the office", action: "Reply" });
   });
 
   it("still keeps the office's other messages off the admin's list", () => {

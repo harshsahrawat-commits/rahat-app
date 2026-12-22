@@ -143,21 +143,23 @@ export async function readAdmissionEntry(db: Db, r: { schoolId: string; studentI
 const TAKEN_BACK_NOTE = "Admission entered in error";
 
 /**
- * The record an application's admission was taken back from, the newest one
- * when it happened twice; null when it never did (#906). The database clears
- * the application's link to the child and the ledger is not read by a signed-in
- * person, but one transaction writes the history line and marks the admission,
- * so both hold the very same moment.
+ * The records an application's admission was taken back from, the newest
+ * first (#906). The database clears the application's link to the child and a
+ * signed-in person cannot read the ledger, but one transaction writes the
+ * history line and marks the admission, so both hold the very same moment.
+ * Only a take-back moves an application out of "accepted", so a note the
+ * office typed itself is never read as one.
  */
-export async function readTakenBackRecord(
+export async function readTakenBackRecords(
   db: Db,
-  r: { schoolId: string; steps: readonly { created_at: string; note: string | null }[] },
-): Promise<string | null> {
-  const taken = r.steps.filter((s) => s.note?.startsWith(TAKEN_BACK_NOTE)).map((s) => s.created_at);
-  const last = taken.sort().at(-1);
-  if (!last) return null;
-  const row = readData(
-    await db.from("student_admissions").select("student_id").eq("school_id", r.schoolId).eq("entered_in_error_at", last).limit(1).maybeSingle(),
+  r: { schoolId: string; steps: readonly { created_at: string; note: string | null; from_status: string | null }[] },
+): Promise<string[]> {
+  const taken = r.steps.filter((s) => s.from_status === "accepted" && s.note?.startsWith(TAKEN_BACK_NOTE)).map((s) => s.created_at);
+  if (taken.length === 0) return [];
+  const rows = readData(
+    await db.from("student_admissions").select("student_id, entered_in_error_at").eq("school_id", r.schoolId).in("entered_in_error_at", taken),
   );
-  return row?.student_id ?? null;
+  return [...(rows ?? [])]
+    .sort((a, b) => Date.parse(b.entered_in_error_at!) - Date.parse(a.entered_in_error_at!))
+    .map((row) => row.student_id);
 }

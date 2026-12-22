@@ -31065,7 +31065,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:227",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:235",
      "from": "screen",
      "targets": [
       "/[school]/admissions"
@@ -31075,7 +31075,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${t.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:252",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:260",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -31088,7 +31088,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:387",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:395",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -31099,7 +31099,7 @@
      "kind": "link",
      "written": "/${school}/students/${takenBackId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:395",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:403",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -31110,7 +31110,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:476",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:484",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -31120,13 +31120,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:499",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:507",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "checkHref",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:653",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:661",
      "from": "screen"
     },
     {
@@ -31637,7 +31637,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:552",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:560",
      "from": "screen"
     },
     {

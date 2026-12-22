@@ -383,8 +383,8 @@ nothing. On today's absence the reasons lead and Clear is the quiet button
 beside them, so a parent tells the Class teacher why rather than only that
 they know (the owner, 11 November 2026, #764). A note that went to the office because the Class has no Class teacher
 also waits for the admin (#953, the coordinator's choice of 22 December 2026):
-until someone takes "Aarav was at school" it is in the admin's turn as well as
-the office's, and on a reason the admin keeps "Add note" while a clerk, who
+"Aarav was at school" is in the admin's turn as well as
+the office's until it is answered, a clerk opening it included, and on a reason the admin keeps "Add note" while a clerk, who
 cannot change an attendance register (decision card D-0001), reads "Open".
 Once the family has told the
 school about a day, the card says "Sent to Ritu Sharma. Open message"

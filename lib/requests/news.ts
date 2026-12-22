@@ -52,6 +52,7 @@ export const REQUEST_NEWS_WORDS = {
   saidYouWould: (title: string) => `You said you'd do it: ${title}`,
   replied: (who: string, title: string) => `${who} replied: ${title}`,
   /** A department's request, on its receiving side: "For Finance · Nobody handling yet", "For the office · You're handling it". */
+  forOthers: (department: string) => `For ${department}`,
   forDepartment: (department: string, mine: boolean) => `For ${department} · ${mine ? "You're handling it" : "Nobody handling yet"}`,
   declined: (who: string, title: string) => `${who} declined: ${title}`,
   expired: (title: string) => `Nobody wrote for seven days: ${title}`,
@@ -126,14 +127,16 @@ function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitin
   }
   const shared = r.recipient?.kind === "office" || r.recipient?.kind === "department";
   const claimedBy = r.recipient?.claimedBy ?? null;
-  if (shared && claimedBy !== null && claimedBy !== opts.staffId) return null;
-  // Nobody is handling it: it waits for the department's own people, not for the admin reading it from outside.
   // A family's "was at school" reaches the office only when the Class has no Class teacher, and its clerks cannot
-  // mark the child present, so it waits for the admin too, who can (#953).
+  // mark the child present, so it waits for the admin too, who can, even once a clerk has opened it (#953).
   const forAdmin = opts.admin === true && r.recipient?.kind === "office" && isAbsenceNote(r) && !isAbsenceReason(r);
+  if (shared && claimedBy !== null && claimedBy !== opts.staffId && !forAdmin) return null;
+  // Nobody is handling it: it waits for the department's own people, not for the admin reading it from outside.
   if (shared && claimedBy === null && !forAdmin && !(r.recipient!.departmentId !== null && opts.departments?.has(r.recipient!.departmentId))) return null;
   const department = r.recipient?.kind === "office" ? "the office" : (r.recipient?.name ?? "the office");
-  const detail = shared ? words.forDepartment(department, claimedBy !== null) : null;
+  // A clerk's claim never reads as the admin's own.
+  const othersClaim = claimedBy !== null && claimedBy !== opts.staffId;
+  const detail = shared ? (othersClaim ? words.forOthers(department) : words.forDepartment(department, claimedBy !== null)) : null;
   // "You said you'd do it" only to whoever said it: on a department's item, the one handling it (#948).
   // Sent to them, or a department's they are handling: it passes to a colleague after their last day (#988 item 1).
   // A department's that nobody is handling waits for all its people, so their leaving changes nothing about it.
