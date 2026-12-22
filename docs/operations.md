@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-22 at 76e5b63
+verified: 2026-12-23 at 7b57f67
 ---
 
 # Operations
@@ -565,6 +565,10 @@ Supabase is the address in `NEXT_PUBLIC_SUPABASE_URL`: sign-in calls and uploads
 - **No enforced policy beside it.** Next.js reads a page's stamp from the request's `Content-Security-Policy` before its report-only copy (`app-render.js`, as above). On Vercel, step 1's enforced `Content-Security-Policy: frame-ancestors 'self'` reached the page in its place, so on 25 October 2026 no script on `app.userahat.com` was stamped and the browser reported Next.js's own scripts, though a local `next start` build stamped them (the same trap as vercel/next.js#99360). So `next.config.ts` sends no `Content-Security-Policy` during the trial (`next.config.test.ts` checks it), and the middleware drops one that arrives with the request. Framing is refused by `X-Frame-Options` meanwhile.
 - **Next.** Making the rule block is a step of its own, with the owner's yes: the header becomes `Content-Security-Policy`, with `frame-ancestors 'self'` already in it.
 - **Anything new loaded from another address** (a script, a frame, a picture, a connection) goes on the list in `lib/content-security-policy.ts` in the same pull request, or it will be refused once the rule blocks.
+
+## The React fix inside Next.js
+
+Next.js 15.5 carries its own copy of React, and that copy can forget that a page's data arrived, so a link or a save appears to do nothing (#252). `scripts/react-ping/` changes the one faulty line after every install and before every build, and a build whose browser scripts lack the fix stops. It holds for one exact Next.js version, pinned in `package.json`: a different version stops the install with a message naming it. Before moving Next.js, check whether the new version carries React 19.3 or later (`node_modules/next/dist/compiled/react-dom/cjs/`); if it does, delete `scripts/react-ping/`, its three `package.json` scripts and this section, and if not, set the new version in `patch-lib.mjs` and `package.json`.
 
 ## Knowing when production is down
 
