@@ -1184,10 +1184,19 @@ the loader's connection that refuses any database not on this machine.
     team, and Saturdays the school has chosen are not changed. The day goes
     in for the Classes that do not have it: where the admin has the PTM of
     10 October for Class IV and the planner names Classes IV and VIII, only
-    Class VIII's is added. A name that comes again (a PTM each term) is one
-    day moved only where the two dates are two weeks apart or fewer. Two
-    holidays of different names over some of the same dates both stand, and
-    the team is asked to look them over.
+    Class VIII's is added. A name that comes again (a PTM each term, also
+    where each term has a planner of its own) is one day moved only where the
+    two dates are two weeks apart or fewer; otherwise both stand, and the
+    team is told of the dates where no one planner has them. Two holidays of
+    different names over some of the same dates both stand, and the team is
+    asked to look them over.
+  - *A holiday of the whole school goes in for all of it* where each Class is
+    already closed on its dates by a holiday of its own, because the database
+    counts the school as closed (for staff leave too) only by a day of the
+    whole school; a working day likewise. The team is asked whether the
+    Class's own one is now one too many. Where a Class has other dates, the
+    others get the holiday and the team hears that the school itself counts as
+    open until the admin settles it.
   - *What waits.* A planner whose session Rahat does not have, or a school
     with no Saturdays chosen anywhere, leaves the calendar for later with a
     note, and the rest of the plan goes in. A session of the same name with
@@ -1196,10 +1205,14 @@ the loader's connection that refuses any database not on this machine.
     The Classes are those of the student list in use when the planner was
     read, also where the plan no longer takes that list in. A planner read
     before Rahat knew the school's Classes says every day is the whole
-    school's, so the team is asked to look its days over. Several planners
-    of one session go in together, and where they do not agree on the
-    Saturdays or on the dates of a day the newest is taken and the team is
-    told.
+    school's, so the team is asked to look its days over.
+  - *Several planners of one session are put together first*, the newest
+    reading's dates in place of an older one's for the Classes the two share,
+    and only then set against the school's calendar. So exams that change
+    places on a newer date sheet stand on its days, a Sports Day the school
+    cancelled does not come back on an older planner's date, and where the
+    newest one's day stays out the older one's does too. The team is told
+    wherever the planners do not agree, on the Saturdays as well.
   - *Put back* takes the days out, except one the school changed or took off
     since; the Saturdays stay while the school has other days in that
     session. Applied again, a day the school took off or moved is not put in

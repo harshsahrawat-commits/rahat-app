@@ -142,6 +142,7 @@ describe("a day of the year planner the school has on other dates or for other C
   const PTM = day({ kind: "ptm", name: "PTM", startsOn: "2026-10-10", wholeSchool: false, classes: ["class-4", "class-8"] });
   const SPORTS = day({ kind: "event", name: "Sports Day", startsOn: "2026-12-12" });
   const mine = (days: DayHeld[], changed: DayHeld[] = []) => held({ saturdays: "second_fourth_off", days, changed });
+  const on = (d: ProposedDay, date: string): ProposedDay => ({ ...d, startsOn: date, endsOn: date });
   const lines = (out: { days: readonly DayHeld[] }) => out.days.map((d) => `${d.name} ${d.startsOn} ${d.wholeSchool ? "whole school" : d.classLevelIds.join(" ")}`);
 
   it("keeps the school's Diwali break of 7 to 11 November where the planner says 6 to 10 November, and tells the team", () => {
@@ -256,5 +257,180 @@ describe("a day of the year planner the school has on other dates or for other C
     // Holidays of two different Classes are no one holiday.
     const forVIII = { ...DIWALI, wholeSchool: false, classes: ["class-8"] };
     expect(calendarToAdd([told(planner([forVIII]))], mine([{ ...own, wholeSchool: false, classLevelIds: [IV.id] }])).notes).toEqual([]);
+  });
+
+  it("puts in July's PTM and December's where each is on its own term's planner, or July's is in the calendar already", () => {
+    const [july, december] = [on(PTM, "2026-07-11"), on(PTM, "2026-12-05")];
+    const both = ["PTM 2026-07-11 row-4 row-8", "PTM 2026-12-05 row-4 row-8"];
+    const terms = calendarToAdd([told(planner([july])), told(planner([december]))], held());
+    expect(lines(terms)).toEqual(both);
+    expect(terms.notes).toEqual([
+      "PTM is in the calendar on 11 July 2026 and 5 December 2026, as days of their own. If it is one day that moved, the admin takes the old date off on the Calendar page.",
+    ]);
+    const has = calendarToAdd([told(planner([december]))], mine([there(july)]));
+    expect(lines(has)).toEqual([both[1]]);
+    expect(has.notes).toEqual(terms.notes);
+    // A planner for each of three terms, and one planner that has the PTM twice itself.
+    const three = calendarToAdd([told(planner([july])), told(planner([PTM])), told(planner([december]))], held());
+    expect(lines(three)).toEqual([both[0], "PTM 2026-10-10 row-4 row-8", both[1]]);
+    expect(three.notes).toEqual([CALENDAR_WORDS.againOn("PTM", ["11 July 2026", "10 October 2026", "5 December 2026"])]);
+    expect(calendarToAdd([told(planner([july, PTM])), told(planner([december]))], held()).notes).toEqual([]);
+  });
+
+  it("takes a PTM two weeks later for the same one moved, and one a day after that for another PTM", () => {
+    for (const [date, moved] of [["2026-10-24", true], ["2026-10-25", false], ["2026-09-26", true], ["2026-09-25", false]] as const) {
+      const other = on(PTM, date);
+      const planners = calendarToAdd([told(planner([other])), told(planner([PTM]))], held());
+      expect(lines(planners), date).toHaveLength(moved ? 1 : 2);
+      expect(lines(planners)).toContain("PTM 2026-10-10 row-4 row-8");
+      expect(lines(calendarToAdd([told(planner([PTM]))], mine([there(other)]))), date).toHaveLength(moved ? 0 : 1);
+    }
+  });
+
+  it("puts English and Maths on the newer date sheet's days where it swaps the two, and tells the team of both", () => {
+    const paper = (name: string, date: string) => ({ ...on(EXAMS, date), name });
+    const old = planner([paper("English exam", "2026-09-14"), paper("Maths exam", "2026-09-16"), paper("Science exam", "2026-09-18")]);
+    const swapped = calendarToAdd([told(old), told(planner([paper("Maths exam", "2026-09-14"), paper("English exam", "2026-09-16")]))], held());
+    expect(lines(swapped)).toEqual(["Science exam 2026-09-18 row-8", "Maths exam 2026-09-14 row-8", "English exam 2026-09-16 row-8"]);
+    expect(swapped.notes).toEqual([
+      CALENDAR_WORDS.twoDates("2026-27", "Maths exam", "14 September 2026", "16 September 2026", " for Class VIII"),
+      CALENDAR_WORDS.twoDates("2026-27", "English exam", "16 September 2026", "14 September 2026", " for Class VIII"),
+    ]);
+    // All three changing places, and Maths moved to a day the newer sheet gives nothing else for.
+    const round = calendarToAdd([told(old), told(planner([paper("Maths exam", "2026-09-14"), paper("Science exam", "2026-09-16"), paper("English exam", "2026-09-18")]))], held());
+    expect(lines(round)).toEqual(["Maths exam 2026-09-14 row-8", "Science exam 2026-09-16 row-8", "English exam 2026-09-18 row-8"]);
+    const only = calendarToAdd([told(old), told(planner([paper("Maths exam", "2026-09-14")]))], held());
+    expect(lines(only)).toEqual(["English exam 2026-09-14 row-8", "Science exam 2026-09-18 row-8", "Maths exam 2026-09-14 row-8"]);
+    expect(only.notes).toEqual([
+      CALENDAR_WORDS.twoDates("2026-27", "Maths exam", "14 September 2026", "16 September 2026", " for Class VIII"),
+      "The calendar has English exam and Maths exam on 14 September 2026 for Class VIII, from two year planners of 2026-27: ask the school whether English exam is on another day now.",
+    ]);
+  });
+
+  it("does not bring a Sports Day the school cancelled back on an older planner's date", () => {
+    const [older, newer] = [told(planner([on(SPORTS, "2026-12-12")])), told(planner([on(SPORTS, "2026-12-19")]))];
+    const cancelled = calendarToAdd([older, newer], mine([], [there(on(SPORTS, "2026-12-19"))]));
+    expect(cancelled.days).toEqual([]);
+    expect(cancelled.notes).toEqual([
+      "An older year planner of 2026-27 says 12 December 2026 for Sports Day, and the newest reading says 19 December 2026: neither was added, for the reason given for the newest.",
+      CALENDAR_WORDS.changed(["Sports Day (19 December 2026)"]),
+    ]);
+    // Three planners, each with another date: the newest one's goes in, the team hears of both others, and cancelled none does.
+    const three = [told(planner([on(SPORTS, "2026-12-05")])), older, newer];
+    expect(calendarToAdd(three, held()).notes).toEqual(["12 December 2026", "5 December 2026"].map((other) => CALENDAR_WORDS.twoDates("2026-27", "Sports Day", "19 December 2026", other)));
+    expect(lines(calendarToAdd(three, held()))).toEqual(["Sports Day 2026-12-19 whole school"]);
+    expect(calendarToAdd(three, mine([], [there(on(SPORTS, "2026-12-19"))])).days).toEqual([]);
+    // Cancelled for Class IV only.
+    const forIV = calendarToAdd([older, newer], mine([], [there(on(SPORTS, "2026-12-19"), { wholeSchool: false, classLevelIds: [IV.id] })]));
+    expect(lines(forIV)).toEqual(["Sports Day 2026-12-19 row-8"]);
+    expect(forIV.notes).toEqual([
+      CALENDAR_WORDS.twoDates("2026-27", "Sports Day", "19 December 2026", "12 December 2026", " for Class VIII"),
+      CALENDAR_WORDS.olderDate("2026-27", "Sports Day", "19 December 2026", "12 December 2026", " for Class IV"),
+      CALENDAR_WORDS.changed(["Sports Day (19 December 2026) for Class IV"]),
+      CALENDAR_WORDS.onlyFor(["Sports Day (19 December 2026) for Class VIII"]),
+    ]);
+    // Cancelled on the older date, and the newer planner gives another: that one goes in, and the team hears of both.
+    const again = calendarToAdd([older, newer], mine([], [there(on(SPORTS, "2026-12-12"))]));
+    expect(lines(again)).toEqual(["Sports Day 2026-12-19 whole school"]);
+    expect(again.notes).toEqual([CALENDAR_WORDS.twoDates("2026-27", "Sports Day", "19 December 2026", "12 December 2026"), CALENDAR_WORDS.changed(["Sports Day (12 December 2026)"])]);
+  });
+
+  it("tells the team of an older planner's PTM that stays beside the newest one's, where two older ones are both within two weeks of it", () => {
+    const out = calendarToAdd(["2026-10-01", "2026-10-20", "2026-10-10"].map((date) => told(planner([on(PTM, date)]))), held());
+    expect(lines(out)).toEqual(["PTM 2026-10-20 row-4 row-8", "PTM 2026-10-10 row-4 row-8"]);
+    expect(out.notes).toEqual([
+      CALENDAR_WORDS.twoDates("2026-27", "PTM", "10 October 2026", "1 October 2026", " for Class IV and Class VIII"),
+      CALENDAR_WORDS.againOn("PTM", ["10 October 2026", "20 October 2026"]),
+    ]);
+  });
+
+  it("puts Maths in on the day another planner gives English, where a planner between the two had Maths already", () => {
+    const paper = (name: string, date: string) => ({ ...on(EXAMS, date), name });
+    const older = [told(planner([paper("English exam", "2026-09-14")])), told(planner([paper("Maths exam", "2026-09-16")]))];
+    const out = calendarToAdd([...older, told(planner([paper("Maths exam", "2026-09-14")]))], held());
+    expect(lines(out)).toEqual(["English exam 2026-09-14 row-8", "Maths exam 2026-09-14 row-8"]);
+    expect(out.notes).toContain(CALENDAR_WORDS.sameDay("2026-27", "Maths exam", "English exam", "14 September 2026", " for Class VIII"));
+    // The newest sheet has Maths in two papers, and the second is on English's day.
+    expect(lines(calendarToAdd([...older, told(planner([paper("Maths exam", "2026-09-15"), paper("Maths exam", "2026-09-14")]))], held()))).toHaveLength(3);
+    // Without that planner Maths may be English under a new name, so it waits; and an English exam that is not in the calendar itself holds nothing back.
+    const maths = told(planner([paper("Maths exam", "2026-09-14")]));
+    expect(lines(calendarToAdd([older[0]!, maths], held()))).toEqual(["English exam 2026-09-14 row-8"]);
+    const moved = calendarToAdd([older[0]!, maths], mine([there(paper("English exam", "2026-09-11"))]));
+    expect(lines(moved)).toEqual(["Maths exam 2026-09-14 row-8"]);
+    expect(moved.notes).toEqual([CALENDAR_WORDS.moved("English exam", "11 September 2026", "14 September 2026", " for Class VIII")]);
+  });
+
+  it("gives each Class the date of the newest planner that names it, where the third planner takes one Class back to the first one's date", () => {
+    const back = [on(PTM, "2026-10-10"), on(PTM, "2026-10-17"), { ...PTM, classes: ["class-4"] }].map((d) => told(planner([d])));
+    const out = calendarToAdd(back, held());
+    expect(lines(out)).toEqual(["PTM 2026-10-17 row-8", "PTM 2026-10-10 row-4"]);
+    expect(out.notes).toEqual([
+      CALENDAR_WORDS.twoDates("2026-27", "PTM", "17 October 2026", "10 October 2026", " for Class VIII"),
+      CALENDAR_WORDS.twoDates("2026-27", "PTM", "10 October 2026", "17 October 2026", " for Class IV"),
+    ]);
+  });
+
+  it("leaves no older planner's date in where the newest one's day stays out for a day of the school's own", () => {
+    // The school has Sports Day on 26 December. The older planner's 5 December is three weeks before that, and a week before the newest's.
+    const out = calendarToAdd([told(planner([on(SPORTS, "2026-12-05")])), told(planner([on(SPORTS, "2026-12-12")]))], mine([there(on(SPORTS, "2026-12-26"))]));
+    expect(out.days).toEqual([]);
+    expect(out.notes).toEqual([CALENDAR_WORDS.moved("Sports Day", "26 December 2026", "12 December 2026"), CALENDAR_WORDS.olderDate("2026-27", "Sports Day", "12 December 2026", "5 December 2026")]);
+    // The school's own day is the older planner's: there is one thing to say, not two.
+    const kept = calendarToAdd([told(planner([on(SPORTS, "2026-12-05")])), told(planner([on(SPORTS, "2026-12-12")]))], mine([there(on(SPORTS, "2026-12-05"))]));
+    expect(kept).toEqual({ saturdays: null, days: [], notes: [CALENDAR_WORDS.moved("Sports Day", "5 December 2026", "12 December 2026")] });
+  });
+
+  it("puts the Diwali break in for the whole school where the admin has it for one Class or for each, so the school counts as closed", () => {
+    const forIV = there(DIWALI, { wholeSchool: false, classLevelIds: [IV.id] });
+    const out = calendarToAdd([told(planner([DIWALI]))], mine([forIV]));
+    expect(lines(out)).toEqual(["Diwali break 2026-11-06 whole school"]);
+    expect(out.notes).toEqual([
+      "Diwali break (6 November to 10 November 2026) is in the calendar for the whole school, since Rahat counts the school as closed only then. Diwali break (6 November to 10 November 2026) for Class IV stays beside it: if the two are one, the admin takes that one off on the Calendar page.",
+    ]);
+    const each = calendarToAdd([told(planner([DIWALI]))], mine([forIV, { ...forIV, name: "Deepavali", classLevelIds: [VIII.id] }]));
+    expect(lines(each)).toEqual(["Diwali break 2026-11-06 whole school"]);
+    // Class IV's own holiday is a day longer at each end, and Class VIII's is in two parts.
+    const longer = there(DIWALI, { wholeSchool: false, classLevelIds: [IV.id], startsOn: "2026-11-05", endsOn: "2026-11-11" });
+    const parts = [["2026-11-06", "2026-11-07"], ["2026-11-08", "2026-11-10"]].map(([startsOn, endsOn]) => there(DIWALI, { wholeSchool: false, classLevelIds: [VIII.id], startsOn, endsOn }));
+    const wider = calendarToAdd([told(planner([DIWALI]))], mine([longer, ...parts]));
+    expect(lines(wider)).toEqual(["Diwali break 2026-11-06 whole school"]);
+    expect(wider.notes).toEqual([
+      CALENDAR_WORDS.wholeToo("Diwali break (6 November to 10 November 2026)", "closed", [
+        "Diwali break (5 November to 11 November 2026) for Class IV",
+        "Diwali break (6 November to 7 November 2026) for Class VIII",
+        "Diwali break (8 November to 10 November 2026) for Class VIII",
+      ]),
+    ]);
+    // Class IV's was taken off by the school, which gave it a holiday of another name: what the school took off stays off.
+    const own = calendarToAdd([told(planner([DIWALI]))], mine([{ ...forIV, name: "Autumn break" }], [forIV]));
+    expect(lines(own)).toEqual(["Diwali break 2026-11-06 row-8"]);
+    expect(own.notes).toContain(CALENDAR_WORDS.notWhole("Diwali break (6 November to 10 November 2026)", "closed"));
+    // A working Saturday is the school's to open in the same way.
+    const working = day({ kind: "open", name: "Working Saturday", startsOn: "2026-11-14" });
+    expect(lines(calendarToAdd([told(planner([working]))], mine([there(working, { wholeSchool: false, classLevelIds: [IV.id] })])))).toEqual(["Working Saturday 2026-11-14 whole school"]);
+  });
+
+  it("tells the team that the school counts as open in a vacation where one Class has other dates", () => {
+    const summer = day({ name: "Summer vacation", startsOn: "2026-05-15", endsOn: "2026-06-30" });
+    const forVIII = { ...summer, startsOn: "2026-05-25", endsOn: "2026-06-20", wholeSchool: false, classes: ["class-8"] };
+    const note = "Summer vacation (15 May to 30 June 2026) is a day for the whole school on the year planner, and the calendar does not have it for every Class. Rahat counts the school itself as open on those dates, for staff leave too, until the admin settles it on the Calendar page.";
+    const sheet = calendarToAdd([told(planner([summer])), told(planner([forVIII]))], held());
+    expect(lines(sheet)).toEqual(["Summer vacation 2026-05-15 row-4", "Summer vacation 2026-05-25 row-8"]);
+    expect(sheet.notes).toContain(note);
+    const own = calendarToAdd([told(planner([summer]))], mine([there(forVIII)]));
+    expect(lines(own)).toEqual(["Summer vacation 2026-05-15 row-4"]);
+    expect(own.notes).toContain(note);
+    // Every Class has other dates: nothing goes in, and the team still hears that the school counts as open.
+    const all = calendarToAdd([told(planner([summer]))], mine([there(forVIII, { classLevelIds: [IV.id, VIII.id] })]));
+    expect(all.days).toEqual([]);
+    expect(all.notes).toContain(note);
+    // Where the whole school is closed on those dates by a holiday of its own, there is nothing to settle.
+    const closed = { ...there(summer), name: "Heat holidays", startsOn: "2026-05-10", endsOn: "2026-07-05" };
+    const shut = calendarToAdd([told(planner([summer]))], mine([there(forVIII), closed]));
+    expect(lines(shut)).toEqual(["Summer vacation 2026-05-15 row-4"]);
+    expect(shut.notes.join(" ")).not.toContain("counts the school");
+    // An exam week never closes the school.
+    const exams = { ...EXAMS, wholeSchool: true, classes: [] };
+    expect(calendarToAdd([told(planner([exams]))], mine([there(on(exams, "2026-09-16"), { wholeSchool: false, classLevelIds: [IV.id] })])).notes.join(" ")).not.toContain("counts the school");
   });
 });

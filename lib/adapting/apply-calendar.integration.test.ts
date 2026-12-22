@@ -300,6 +300,33 @@ dbDescribe("applying a plan whose case holds the school's year planner and a lin
     await db.query("update public.calendar_weeks set removed_at = now() where school_id = $1 and removed_at is null", [schoolId]);
   });
 
+  it("counts the school as closed over the planner's Diwali break where the admin has it for Class IV, and as open in a vacation with other dates for Class IV", async () => {
+    const session = (await one("select id from public.academic_sessions where school_id = $1", [schoolId])).id as string;
+    await db.query("insert into public.calendar_weeks (school_id, session_id, saturdays) values ($1, $2, 'all')", [schoolId, session]);
+    for (const [name, from, to] of [["Diwali break", "2026-11-06", "2026-11-10"], ["Winter break", "2026-12-28", "2027-01-02"]]) {
+      const own = (await one("insert into public.calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school) values ($1, $2, 'closed', $3, $4, $5, false) returning id", [schoolId, session, name, from, to])).id;
+      await db.query("insert into public.calendar_day_classes (day_id, school_id, class_level_id) select $1, $2, id from public.class_levels where school_id = $2 and name = 'Class IV'", [own, schoolId]);
+    }
+    const open = async (date: string) => (await one("select public.school_open_on($1, $2::date) as open", [schoolId, date])).open;
+    expect(await open("2026-11-06")).toBe(true);
+    const breaks = await reading("calendar", calendarProposal({ saturdays: "unclear", days: [said({ name: "Diwali break", starts_on: "2026-11-06", ends_on: "2026-11-10" }), said({ name: "Winter break", starts_on: "2026-12-21", ends_on: "2027-01-02" })] }, SESSION, classes));
+    const out = applied(await goAheadAndApply());
+    expect((await onCalendar()).sort()).toEqual([
+      "closed Diwali break 2026-11-06 2026-11-10",
+      "closed Diwali break 2026-11-06 2026-11-10 Class IV",
+      "closed Winter break 2026-12-21 2027-01-02 Class VIII",
+      "closed Winter break 2026-12-28 2027-01-02 Class IV",
+    ]);
+    expect([await open("2026-11-06"), await open("2026-12-22")]).toEqual([false, true]);
+    expect(out.notes).toContain(CALENDAR_WORDS.notWhole("Winter break (21 December 2026 to 2 January 2027)", "closed"));
+    await putBack();
+    expect(await onCalendar()).toEqual(["closed Diwali break 2026-11-06 2026-11-10 Class IV", "closed Winter break 2026-12-28 2027-01-02 Class IV"]);
+    expect(await open("2026-11-06")).toBe(true);
+    await setAside(breaks);
+    await db.query("update public.calendar_days set removed_at = now() where school_id = $1 and removed_at is null", [schoolId]);
+    await db.query("update public.calendar_weeks set removed_at = now() where school_id = $1 and removed_at is null", [schoolId]);
+  });
+
   it("tells the team to look over the days of a planner read before the student list was, though the list goes in with the same plan", async () => {
     const early = await reading("calendar", calendarProposal({ saturdays: "none", days: [said({ name: "Class VIII study leave", starts_on: "2027-02-01", ends_on: "2027-02-15" })] }, SESSION, []), undefined, "2026-01-05T09:00:00Z");
     const out = applied(await goAheadAndApply());

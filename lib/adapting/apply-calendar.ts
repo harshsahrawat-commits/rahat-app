@@ -5,18 +5,24 @@
  * calendarProposal()); ./apply-calendar-db.ts reads what the school's
  * calendar holds and writes what this decides.
  *
+ * First the planners are put together, the newest reading's dates in place of
+ * an older one's (planTogether()); only then is what they say set against the
+ * school's calendar. In that order a day the newest planner has moved is never
+ * put in on its old date, whatever the school has done with it since.
+ *
  * THE SCHOOL'S OWN CALENDAR STAYS, Class by Class. A Class whose calendar has
  * a day, on the planner's dates or under its name on others, is not given it a
  * second time; the Saturdays the admin set are kept; and a day an earlier
  * applying put there, which the school then moved or took off, is not put back
- * the way it was. The Classes that do not have the day get it. Where two of the
- * planners give one day different dates, the newest reading's go in. Whatever
- * is left out is named for the Rahat team, never dropped in silence.
+ * the way it was. The Classes that do not have the day get it, except that a
+ * holiday or a working day of the whole school goes in for all of it where it
+ * can, because Rahat asks only those whether the school is open. Whatever is
+ * left out is named for the Rahat team, never dropped in silence.
  *
  * NO MODEL. Pure: no database.
  */
 
-import { daysBetween, type DayKind, type Saturdays } from "@/lib/calendar/days";
+import { addDays, daysBetween, type DayKind, type Saturdays } from "@/lib/calendar/days";
 import { SATURDAYS_SHORT } from "@/lib/calendar/words";
 import { dayInWords, rangeInWords, rangesOverlap } from "@/lib/school/dates";
 import { nameKey, names } from "./apply-lists";
@@ -58,7 +64,18 @@ export const CALENDAR_WORDS = {
     `The calendar already has ${day}${who} on ${inRahat}, and the year planner says ${onPlanner}: the calendar stays as it is. If the planner's is a day of its own, the admin adds it on the Calendar page.`,
   twoDates: (session: string, day: string, used: string, other: string, who = "") =>
     `The school's year planners of ${session} do not agree on ${day}${who}: the newest reading says ${used}, which is in the calendar, and another says ${other}. Ask the school which is right.`,
+  olderDate: (session: string, day: string, newest: string, other: string, who = "") =>
+    `An older year planner of ${session} says ${other} for ${day}${who}, and the newest reading says ${newest}: neither was added, for the reason given for the newest.`,
   twoHolidays: (day: string, other: string) => `The calendar has two holidays over some of the same dates, which may be one: ${day} and ${other}. Look them over on the Calendar page.`,
+  againOn: (day: string, when: readonly string[]) =>
+    `${day} is in the calendar on ${names(when)}, as days of their own. If it is one day that moved, the admin takes the old date off on the Calendar page.`,
+  sameDay: (session: string, day: string, other: string, when: string, who = "") =>
+    `The calendar has ${other} and ${day} on ${when}${who}, from two year planners of ${session}: ask the school whether ${other} is on another day now.`,
+  // A holiday or a working day of the whole school that some Classes have for themselves.
+  wholeToo: (day: string, kind: DayKind, own: readonly string[]) =>
+    `${day} is in the calendar for the whole school, since Rahat counts the school as ${kind} only then. ${names(own)} ${own.length === 1 ? "stays" : "stay"} beside it: if the two are one, the admin takes that one off on the Calendar page.`,
+  notWhole: (day: string, kind: DayKind) =>
+    `${day} is a day for the whole school on the year planner, and the calendar does not have it for every Class. Rahat counts the school itself as ${kind === "closed" ? "open" : "closed"} on those dates, for staff leave too, until the admin settles it on the Calendar page.`,
   onlyFor: (days: readonly string[]) => `Added only for the Classes that had no such day: ${names(days)}.`,
   noClasses: (days: readonly string[]) => `Not in the calendar, because the year planner names a Class Rahat cannot find in the school: ${names(days)}.`,
   someClasses: (days: readonly string[]) => `In the calendar only for the Classes Rahat found, and the year planner names another: ${names(days)}.`,
@@ -86,68 +103,113 @@ function onlyThose(d: DayHeld, who: readonly string[], classes: CalendarHeld["cl
   const left = who.filter((w) => w !== WHOLE);
   return left.length > 0 ? { ...d, wholeSchool: false, classLevelIds: left } : null;
 }
-
-/** Whether the planner has this very day of the calendar in a line of its own, so that no other line of it is about that day. */
-const itself = (h: DayHeld, who: string, onPlanner: readonly DayHeld[]) => onPlanner.some((p) => sameDates(p, h) && sameName(p, h) && isFor(p, who));
+/** Whether these days of a calendar are, between them, a day of this kind for someone on every date of it. */
+function onEveryDate(day: DayHeld, who: string, calendar: readonly DayHeld[]): boolean {
+  const theirs = calendar.filter((h) => h.kind === day.kind && isFor(h, who));
+  for (let on = day.startsOn; on <= day.endsOn; on = addDays(on, 1)) if (!theirs.some((h) => h.startsOn <= on && on <= h.endsOn)) return false;
+  return true;
+}
 
 /**
- * A name the planner or the calendar has on more than one date (a PTM each
- * term) is a day that comes again, so two dates of it are one day moved only
- * where they are this many days apart or fewer.
+ * Two dates of one name are the same day moved only where they are this many
+ * days apart or fewer: a PTM each term is a day that comes again, also where
+ * each term has a planner of its own.
  */
 const MOVED_WITHIN = 14;
+
+/** How many days there are from the end of one day to the start of the other; 0 where they share a date. */
+const apart = (a: DayHeld, b: DayHeld) => (rangesOverlap(a, b) ? 0 : a.startsOn > b.endsOn ? daysBetween(b.endsOn, a.startsOn) : daysBetween(a.endsOn, b.startsOn));
 
 /**
  * The days of a calendar that are a planner's day on other dates, for one
  * Class: every one of its kind and name that shares a date with it, or else
- * the nearest.
+ * the nearest within two weeks. A day the planner has itself, on the
+ * calendar's own dates, is no other one moved.
  */
-function movedFrom(day: DayHeld, who: string, calendar: readonly DayHeld[], onPlanner: readonly DayHeld[]): DayHeld[] {
-  const [there, again] = [calendar, onPlanner].map((all) => all.filter((h) => sameName(h, day) && isFor(h, who)));
-  const others = there!.filter((h) => !itself(h, who, onPlanner));
+function movedFrom(day: DayHeld, calendar: readonly DayHeld[], onPlanner: readonly DayHeld[]): DayHeld[] {
+  const others = calendar.filter((h) => sameName(h, day) && !onPlanner.some((p) => sameName(p, h) && sameDates(p, h)));
   const over = others.filter((h) => rangesOverlap(h, day));
   if (over.length > 0) return over;
-  const apart = (h: DayHeld) => (h.startsOn > day.endsOn ? daysBetween(day.endsOn, h.startsOn) : daysBetween(h.endsOn, day.startsOn));
-  const [nearest] = [...others].sort((a, b) => apart(a) - apart(b));
-  const comesAgain = there!.length > 1 || again!.length > 1;
-  return nearest && (!comesAgain || apart(nearest) <= MOVED_WITHIN) ? [nearest] : [];
-}
-
-/**
- * Who a planner's day still has to be given to, and what the calendar says
- * for the others: `held` is the school's own days, `days` what the older
- * planners add.
- */
-function whoHasIt(day: DayHeld, onPlanner: readonly DayHeld[], held: CalendarHeld, days: readonly DayHeld[]) {
-  const without: string[] = [];
-  // Each with the Classes it is about: other dates the day is on, other names its dates have.
-  const [moved, otherNames] = [new Map<string, string[]>(), new Map<string, string[]>()];
-  const add = (to: Map<string, string[]>, key: string, who: string) => to.set(key, [...(to.get(key) ?? []), who]);
-  const off: string[] = [];
-  let calledThen = "";
-  let schoolsOwn = false;
-  for (const who of everyoneOf(day, held.classes)) {
-    const here = [...held.days, ...days].filter((h) => sameDates(h, day) && isFor(h, who));
-    // An older planner's day for some Classes gives way to a newer one's for the whole school.
-    const same = here.find((h) => sameName(h, day) && (h.wholeSchool || !day.wholeSchool || held.days.includes(h)));
-    const takenOff = held.changed.filter((h) => sameDates(h, day) && isFor(h, who));
-    const elsewhere = movedFrom(day, who, held.days, onPlanner);
-    const others = here.filter((h) => !sameName(h, day) && !itself(h, who, onPlanner)).map((h) => h.name);
-    const renamed = takenOff.find((h) => !itself(h, who, onPlanner));
-    if (same) schoolsOwn ||= held.days.includes(same);
-    else if (takenOff.some((h) => sameName(h, day))) off.push(who);
-    else if (elsewhere.length > 0) add(moved, names(elsewhere.map(dates)), who);
-    else if (others.length > 0) add(otherNames, names([...new Set(others)]), who);
-    else if (renamed) {
-      off.push(who);
-      calledThen = `, then called ${renamed.name}`;
-    } else without.push(who);
-  }
-  return { without, moved, otherNames, off, calledThen, schoolsOwn };
+  return others.filter((h) => apart(h, day) <= MOVED_WITHIN).sort((a, b) => apart(a, day) - apart(b, day)).slice(0, 1);
 }
 
 /** A planner's reading, with the school's own Class for each Class the reader was told of (the ids of the student list in use when it was read). */
 export type PlannerRead = { planner: CalendarProposal; classOf: ReadonlyMap<string, string> };
+
+/** A day the planners give, put together, for the people it still stands for. */
+type Line = {
+  /** Which of the readings it is from, oldest first. */
+  reading: number;
+  d: ProposedDay;
+  day: DayHeld;
+  who: string[];
+  /** The older planners' dates it takes the place of, and for whom. */
+  replaces: { day: DayHeld; who: string[] }[];
+  /** Those for whom an older planner had a day of this name already, so it is no other day under a new name. */
+  known: string[];
+};
+
+/** What one reading says, in the school's own Classes, and the days for no Class of the school. */
+function linesOf({ planner, classOf }: PlannerRead, reading: number, classes: CalendarHeld["classes"]): { lines: Line[]; noClasses: string[] } {
+  const [lines, noClasses]: [Line[], string[]] = [[], []];
+  for (const d of planner.days) {
+    const found = d.wholeSchool ? [] : [...new Set(d.classes.flatMap((c) => classOf.get(c) ?? []))];
+    const day = { kind: d.kind, name: d.name, startsOn: d.startsOn, endsOn: d.endsOn, wholeSchool: d.wholeSchool, classLevelIds: found };
+    if (!d.wholeSchool && found.length === 0) noClasses.push(named(d));
+    else lines.push({ reading, d, day, who: [...everyoneOf(day, classes)], replaces: [], known: [] });
+  }
+  return { lines, noClasses };
+}
+
+const daysFor = (who: string, lines: readonly Line[]) => lines.filter((l) => l.who.includes(who)).map((l) => l.day);
+
+/**
+ * The planners of a session as one: a newer reading's day takes the place of
+ * an older one's of its name, on the same dates or on others, for the people
+ * the two share.
+ */
+function planTogether(readings: readonly (readonly Line[])[]): Line[] {
+  let together: Line[] = [];
+  for (const read of readings) {
+    const before = together.map((l) => ({ ...l, who: [...l.who] }));
+    const adding: Line[] = [];
+    for (const line of read) {
+      const { day } = line;
+      const itself = (l: Line) => sameName(l.day, day) && sameDates(l.day, day);
+      if (together.some((l) => itself(l) && line.who.every((who) => l.who.includes(who)))) continue;
+      const replaces = new Map<DayHeld, string[]>();
+      const add = (h: DayHeld, who: string) => !sameDates(h, day) && !replaces.get(h)?.includes(who) && replaces.set(h, [...(replaces.get(h) ?? []), who]);
+      for (const who of line.who) {
+        if (daysFor(who, before).some((h) => sameName(h, day))) line.known.push(who);
+        const same = together.filter((l) => itself(l) && l.who.includes(who));
+        const older = same.length > 0 ? same.map((l) => l.day) : movedFrom(day, daysFor(who, together), daysFor(who, read));
+        for (const l of together.filter((l) => older.includes(l.day))) {
+          add(l.day, who);
+          for (const r of l.replaces) if (r.who.includes(who)) add(r.day, who);
+          l.who = l.who.filter((w) => w !== who);
+          l.replaces = l.replaces.map((r) => ({ ...r, who: r.who.filter((w) => w !== who) }));
+        }
+      }
+      line.replaces = [...replaces].map(([h, who]) => ({ day: h, who }));
+      adding.push(line);
+    }
+    together = [...together.filter((l) => l.who.length > 0), ...adding];
+  }
+  return together;
+}
+
+/** What becomes of a line, Class by Class. */
+type Fate = {
+  /** Those who do not have the day and get it, and those whose calendar has this very day. */
+  without: string[];
+  has: string[];
+  /** Those the school took it off for. */
+  off: string[];
+  calledThen: string;
+  /** Those left as they are, with what the calendar says for them: other dates the day is on, other names its dates have. */
+  moved: Map<string, string[]>;
+  otherNames: Map<string, string[]>;
+};
 
 /**
  * What the readings of a session's planners, oldest first, add to the
@@ -162,68 +224,124 @@ export function calendarToAdd(readings: readonly PlannerRead[], held: CalendarHe
   const newest = readings.flatMap((r) => r.planner.saturdays ?? []).at(-1) ?? null;
   if (held.saturdays === null && newest === null) return { saturdays: null, days: [], notes: [CALENDAR_WORDS.noSaturdays(held.session)] };
   const { classes } = held;
-  const forWhom = (who: readonly string[]) => (who.includes(WHOLE) ? "" : ` for ${names(classNames(who, classes))}`);
-  let days: DayHeld[] = [];
-  let already = 0;
-  // Sets, because one planner can be in the case twice.
-  const lookOver = new Set<string>();
-  const changed = new Set<string>();
-  const noClasses = new Set<string>();
-  const someClasses = new Set<string>();
-  const onlyFor = new Set<string>();
+  const forWhom = (who: readonly string[]) => (who.includes(WHOLE) && (who.length === 1 || who.length > classes.length) ? "" : ` for ${names(classNames(who, classes))}`);
+  const read = readings.map((r, i) => linesOf(r, i, classes));
+  const said = read.map((r) => r.lines.map((l) => ({ ...l, who: [...l.who] })));
+  const lines = planTogether(read.map((r) => r.lines));
+
+  /** Whether one planner has both names for someone, so that they are two days and not one under two names. */
+  const twoNames = (a: DayHeld, b: DayHeld, who: string) => said.some((of) => [a, b].every((x) => daysFor(who, of).some((p) => sameName(p, x))));
+  /** Whether one planner has both days, each on these very dates. */
+  const sideBySide = (a: DayHeld, b: DayHeld, who: string) => said.some((of) => [a, b].every((x) => daysFor(who, of).some((p) => sameName(p, x) && sameDates(p, x))));
+
+  const fates = new Map<Line, Fate>();
+  const stands = (l: Line, who: string) => [...fates.get(l)!.without, ...fates.get(l)!.has].includes(who);
+  for (const line of lines) {
+    const { day } = line;
+    const fate: Fate = { without: [], has: [], off: [], calledThen: "", moved: new Map(), otherNames: new Map() };
+    const add = (to: Map<string, string[]>, key: string, who: string) => to.set(key, [...(to.get(key) ?? []), who]);
+    for (const who of line.who) {
+      const theirs = held.days.filter((h) => isFor(h, who));
+      const here = theirs.filter((h) => sameDates(h, day));
+      const takenOff = held.changed.filter((h) => sameDates(h, day) && isFor(h, who));
+      const elsewhere = movedFrom(day, theirs, daysFor(who, lines));
+      const older = lines.filter((l) => l.reading < line.reading && l.who.includes(who) && sameDates(l.day, day) && !line.known.includes(who) && !twoNames(l.day, day, who) && stands(l, who));
+      const others = [...here.filter((h) => !sideBySide(h, day, who)), ...older.map((l) => l.day)].map((h) => h.name);
+      const renamed = takenOff.find((h) => !twoNames(h, day, who));
+      if (here.some((h) => sameName(h, day))) fate.has.push(who);
+      else if (takenOff.some((h) => sameName(h, day))) fate.off.push(who);
+      else if (elsewhere.length > 0) add(fate.moved, names(elsewhere.map(dates)), who);
+      else if (others.length > 0) add(fate.otherNames, names([...new Set(others)]), who);
+      else if (renamed) {
+        fate.off.push(who);
+        fate.calledThen = `, then called ${renamed.name}`;
+      } else fate.without.push(who);
+    }
+    fates.set(line, fate);
+  }
+
+  // Sets, because two lines can say the same.
+  const [lookOver, changed, someClasses, onlyFor] = [new Set<string>(), new Set<string>(), new Set<string>(), new Set<string>()];
+  const noClasses = new Set(read.flatMap((r) => r.noClasses));
   // The school's Classes a reader that called a day the whole school's had not been told of, and whether there were none to tell it of.
   const untold = new Set<string>();
   let noClassesYet = false;
+  let already = 0;
 
-  for (const { planner, classOf } of readings) {
-    const told = new Set(classOf.values());
-    const read: { d: ProposedDay; day: DayHeld }[] = [];
-    for (const d of planner.days) {
-      const found = d.wholeSchool ? [] : [...new Set(d.classes.flatMap((c) => classOf.get(c) ?? []))];
-      if (!d.wholeSchool && found.length === 0) noClasses.add(named(d));
-      else read.push({ d, day: { kind: d.kind, name: d.name, startsOn: d.startsOn, endsOn: d.endsOn, wholeSchool: d.wholeSchool, classLevelIds: found } });
-    }
-    const onPlanner = read.map((r) => r.day);
-    const adding: DayHeld[] = [];
-    for (const { d, day } of read) {
-      const { without, moved, otherNames, off, calledThen, schoolsOwn } = whoHasIt(day, onPlanner, held, days);
+  const added = new Map<Line, DayHeld>();
+  for (const line of lines) {
+    const mine = onlyThose(line.day, fates.get(line)!.without, classes);
+    if (mine) added.set(line, mine);
+  }
+  for (const line of lines) {
+    const { d, day } = line;
+    const fate = fates.get(line)!;
+    const { without, off, calledThen, moved, otherNames } = fate;
+    const calendar = [...held.days, ...added.values()];
+    // The school itself is open or closed only by a day of the whole school, so one some Classes have for themselves goes in for all of it.
+    const others = classes.map((c) => c.id).filter((id) => !without.includes(id));
+    const forSchool = day.wholeSchool && (day.kind === "closed" || day.kind === "open") && without.includes(WHOLE) && others.length > 0 && !onEveryDate(day, WHOLE, calendar);
+    const whole = forSchool && off.length === 0 && others.every((id) => onEveryDate(day, id, calendar));
+    if (whole) {
+      const own = calendar.filter((h) => h.kind === day.kind && !h.wholeSchool && rangesOverlap(h, day) && others.some((id) => isFor(h, id)));
+      lookOver.add(CALENDAR_WORDS.wholeToo(named(d), day.kind, own.map((h) => `${named(h)}${forWhom(h.classLevelIds)}`)));
+      added.set(line, day);
+    } else {
       for (const [when, who] of moved) lookOver.add(CALENDAR_WORDS.moved(d.name, when, dates(d), forWhom(who)));
       for (const [there, who] of otherNames) lookOver.add(CALENDAR_WORDS.otherName(there, d.name, dates(d), forWhom(who)));
-      if (off.length > 0) changed.add(`${named(d)}${forWhom(off)}${calledThen}`);
-      const mine = onlyThose(day, without, classes);
-      if (mine === null) {
-        if (schoolsOwn && moved.size + otherNames.size + off.length === 0) already++;
-        continue;
-      }
-
-      // The newest planner's day takes the place of an older one's, for the people the two share.
-      const older = new Map<DayHeld, string[]>();
-      for (const who of without) {
-        const theirs = [...days.filter((h) => sameName(h, day) && sameDates(h, day) && isFor(h, who)), ...movedFrom(day, who, days, onPlanner)];
-        for (const h of theirs) older.set(h, [...(older.get(h) ?? []), who]);
-      }
-      for (const [h, who] of older) if (!sameDates(h, day)) lookOver.add(CALENDAR_WORDS.twoDates(held.session, d.name, dates(d), dates(h), forWhom(who)));
-      days = days.flatMap((h) => onlyThose(h, everyoneOf(h, classes).filter((who) => !older.get(h)?.includes(who)), classes) ?? []);
-
-      if (d.wholeSchool) {
-        noClassesYet ||= classes.length === 0;
-        for (const c of classes) if (!told.has(c.id)) untold.add(c.id);
-      }
-      const text = `${named(d)} for ${names(classNames(mine.classLevelIds, classes))}`;
-      if (!d.wholeSchool && (d.flags.includes("classes") || d.classes.some((c) => !classOf.has(c)))) someClasses.add(text);
-      if (mine !== day) onlyFor.add(text);
-      if (day.kind === "closed") {
-        const beside = [...held.days, ...days].filter((h) => h.kind === "closed" && !sameName(h, day) && rangesOverlap(h, day) && without.some((who) => isFor(h, who)));
-        for (const h of beside) lookOver.add(CALENDAR_WORDS.twoHolidays(named(d), named(h)));
-      }
-      adding.push(mine);
+      if (forSchool) lookOver.add(CALENDAR_WORDS.notWhole(named(d), day.kind));
     }
-    days = [...days, ...adding];
+    if (off.length > 0) changed.add(`${named(d)}${forWhom(off)}${calledThen}`);
+    const mine = added.get(line);
+    const has = (who: string) => fate.has.includes(who) || (mine !== undefined && isFor(mine, who));
+    for (const r of line.replaces.filter((r) => r.who.length > 0)) {
+      const inCalendar = r.who.filter(has);
+      if (inCalendar.length > 0) lookOver.add(CALENDAR_WORDS.twoDates(held.session, d.name, dates(d), dates(r.day), forWhom(inCalendar)));
+      const nowhere = r.who.filter((who) => !has(who) && !held.days.some((h) => sameName(h, r.day) && sameDates(h, r.day) && isFor(h, who)));
+      if (nowhere.some((who) => who !== WHOLE) || nowhere.length === r.who.length) lookOver.add(CALENDAR_WORDS.olderDate(held.session, d.name, dates(d), dates(r.day), forWhom(nowhere)));
+      const takenOff = inCalendar.filter((who) => held.changed.some((h) => sameName(h, r.day) && sameDates(h, r.day) && isFor(h, who)));
+      if (takenOff.length > 0) changed.add(`${named(r.day)}${forWhom(takenOff)}`);
+    }
+    if (!mine) {
+      if (fate.has.length > 0 && moved.size + otherNames.size + off.length === 0) already++;
+      continue;
+    }
+
+    if (d.wholeSchool) {
+      const told = new Set(readings[line.reading]!.classOf.values());
+      noClassesYet ||= classes.length === 0;
+      for (const c of classes) if (!told.has(c.id)) untold.add(c.id);
+    }
+    const text = `${named(d)} for ${names(classNames(mine.classLevelIds, classes))}`;
+    if (!d.wholeSchool && (d.flags.includes("classes") || d.classes.some((c) => !readings[line.reading]!.classOf.has(c)))) someClasses.add(text);
+    if (!whole && without.length < line.who.length) onlyFor.add(text);
+    const shared = (h: DayHeld) => without.some((who) => isFor(h, who));
+    const fromOlder = [...added].filter(([l]) => l.reading < line.reading).map(([, h]) => h);
+    if (day.kind === "closed") {
+      for (const h of [...held.days, ...fromOlder]) if (h.kind === "closed" && !sameName(h, day) && rangesOverlap(h, day) && shared(h)) lookOver.add(CALENDAR_WORDS.twoHolidays(named(d), named(h)));
+    } else {
+      for (const h of fromOlder) {
+        const who = without.filter((w) => isFor(h, w) && !sideBySide(h, day, w));
+        if (sameDates(h, day) && !sameName(h, day) && who.length > 0) lookOver.add(CALENDAR_WORDS.sameDay(held.session, d.name, h.name, dates(d), forWhom(who)));
+      }
+    }
   }
+  // A name this adds that someone's calendar then has on other dates too, where neither a planner nor the calendar had it twice, so it may be one day that moved.
+  const againOn = new Map<string, DayHeld[]>();
+  for (const [line, mine] of added) {
+    for (const who of everyoneOf(mine, classes)) {
+      const own = [held.days.filter((h) => isFor(h, who)), ...said.map((of) => daysFor(who, of))];
+      if (own.some((of) => of.filter((h) => sameName(h, line.day)).length > 1)) continue;
+      const again = [...held.days, ...added.values()].filter((h) => sameName(h, mine) && isFor(h, who) && !rangesOverlap(h, mine));
+      const key = `${mine.kind} ${nameKey(mine.name)}`;
+      if (again.length > 0) againOn.set(key, [...(againOn.get(key) ?? []), mine, ...again]);
+    }
+  }
+  for (const all of againOn.values()) lookOver.add(CALENDAR_WORDS.againOn(all[0]!.name, [...new Set(all.sort((a, b) => a.startsOn.localeCompare(b.startsOn)).map(dates))]));
   const left = readings.reduce((n, r) => n + r.planner.left, 0);
   return {
     saturdays: held.saturdays === null ? newest : null,
-    days,
+    days: lines.flatMap((l) => added.get(l) ?? []),
     notes: [
       ...given.filter((s) => s !== (held.saturdays ?? newest)).map((s) => (held.saturdays !== null ? CALENDAR_WORDS.saturdays(held.session, held.saturdays, s) : CALENDAR_WORDS.twoSaturdays(held.session, newest!, s))),
       ...(already > 0 ? [CALENDAR_WORDS.already(already)] : []),
