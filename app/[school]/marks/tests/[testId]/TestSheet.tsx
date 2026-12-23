@@ -234,7 +234,10 @@ function Release({
   // A refused delete shows in the box, which stays open, not under the buttons behind it.
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const R = COPY.release;
-  // A mark typed while the question is open changes its number, and the last blank filled closes it (part 55's review of #1740).
+  // The sheet's count as it stands when Publish answers, not as it stood when it was pressed (#1757).
+  const missingNow = useRef(missing);
+  missingNow.current = missing;
+  // A mark typed while the question is open changes its number (part 55's review of #1740).
   useEffect(() => {
     setAsking((question) => followSheet(question, missing));
   }, [missing]);
@@ -251,7 +254,7 @@ function Release({
       if (!result.ok) {
         // Publish found blanks this page did not ask about: ask again with the database's number, and show them.
         if (result.blanks !== undefined) {
-          setAsking({ action, blanks: result.blanks, seen: missing });
+          setAsking({ action, blanks: result.blanks, seen: missingNow.current });
           router.refresh();
           return;
         }
@@ -296,11 +299,19 @@ function Release({
           {asking ? (
             <div role="group" aria-labelledby="publish-gaps">
               <p id="publish-gaps" className="text-text text-[18px]">
-                {R.gaps(asking.blanks)}
+                {asking.blanks === 0 ? R.noGaps : R.gaps(asking.blanks)}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <PrimaryButton type="button" busy={pending} onClick={() => run(asking.action, asking.blanks)}>
-                  {busy(asking.action) ? R.publishing : R.anyway}
+                  {/* "Publish anyway" keeps the button's width, so a shorter word never slides it from under the mouse (#1757). */}
+                  <span className="grid">
+                    <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+                      {R.anyway}
+                    </span>
+                    <span className="col-start-1 row-start-1">
+                      {busy(asking.action) ? R.publishing : asking.blanks > 0 ? R.anyway : asking.action === "publish_and_share" ? R.again : R.publish}
+                    </span>
+                  </span>
                 </PrimaryButton>
                 <TextButton type="button" busy={pending} onClick={() => setAsking(null)}>
                   {R.back}

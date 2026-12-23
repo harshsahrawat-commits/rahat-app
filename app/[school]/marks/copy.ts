@@ -133,6 +133,8 @@ export const MARKS_COPY = {
     // Publish with gaps asks first (Harsh, 22 December 2026, audit F-268, pick b).
     gaps: (missing: number) => (missing === 1 ? "1 child has no mark. Publish anyway?" : `${missing} children have no mark. Publish anyway?`),
     anyway: "Publish anyway",
+    // The open question once the last blank is filled (#1757).
+    noGaps: "No child is left without a mark.",
     back: "Back",
     // A test never published can be deleted, its marks with it (Harsh, 22 December 2026, audit F-268, pick c).
     delete: "Delete",
