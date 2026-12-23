@@ -437,7 +437,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // What the person has said in this chat, for a tool that may take only
   // what they named: the register card (#631).
   const heard = [...history.filter((m) => m.author === "person").map((m) => m.body), words].join("\n");
-  // Each of those messages with whether they typed it (the review of #1636).
+  // Each of those messages with whether they typed it, and Rahat's last words, which a "yes" may answer (the review of #1636).
   const said = [...history.filter((m) => m.author === "person").map((m) => ({ words: m.body, typed: m.typed === true })), { words, typed: input.typed === true }];
   let outcome: RunOutcome = "failed";
   let reason: string | null = "loop_error";
@@ -553,6 +553,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         heard,
         typed: input.typed === true ? words : null,
         said,
+        rahatAsked: lastRahat || null,
         stepStop: STEP_STOP,
       })) {
         while (cards.length > 0) yield { type: "card", card: cards.shift()! };

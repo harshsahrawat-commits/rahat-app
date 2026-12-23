@@ -218,6 +218,36 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(AbilityGive.safeParse({ ...SEE, managedSeenBy: "their kind of account (Nurse aide)" }).success).toBe(true);
     expect(AbilityGive.safeParse({ ...GIVE, managedSeenBy: "their kind of account (Nurse aide)" }).success).toBe(false);
     expect(AbilityGive.safeParse({ ...MEDICAL, managedSeenBy: "an ability given to them on its own" }).success).toBe(false);
+    // Part 54's review of #1582: See salaries (pay.see) and looking after salaries (pay.manage) each show every
+    // employee's payslips, so a card that takes one away while the other stays never says they no longer see them, and
+    // names what still shows them.
+    const PAY = { ...GIVE, person: "Tarun Teacher Test", code: "pay.manage", given: false, through: "Finance" } as const;
+    expect(giveAbilityChange.lines({ ...PAY, paySeenAlsoBy: "an ability given to them on its own" })).toEqual([
+      "Tarun Teacher Test can no longer record each month's salaries across the school, from 9 Nov 2026",
+      "Their place in Finance gives it; this takes it away for them alone.",
+      "Seeing every employee's payslips also comes from an ability given to them on its own (pay.see), and this leaves that as it is.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(SETUP_KIND_SUMMARIES.give({ ...PAY, paySeenAlsoBy: "an ability given to them on its own" })).toBe(
+      "Tarun Teacher Test can no longer record each month's salaries across the school from 9 Nov 2026",
+    );
+    // With nothing else showing them, the card says what goes, as before.
+    expect(giveAbilityChange.lines(PAY)[0]).toBe("Tarun Teacher Test can no longer look after salaries: see every employee's pay and record each month's across the school, from 9 Nov 2026");
+    const SEE_PAY = { ...GIVE, person: "Tarun Teacher Test", code: "pay.see", given: false } as const;
+    expect(giveAbilityChange.lines({ ...SEE_PAY, paidAlsoBy: "their place in Finance" })).toEqual([
+      "Tarun Teacher Test no longer has See salaries across the school, from 9 Nov 2026",
+      "Their kind of account gives it; this takes it away for them alone.",
+      "Every employee's payslips still show through their place in Finance, which lets them look after salaries (pay.manage), and this leaves that as it is: take that away too to stop it.",
+      ABILITY_STAYS_LINE,
+    ]);
+    // What else shows the payslips goes only on a take-away of the other tick, never on a card that gives.
+    expect(AbilityGive.safeParse({ ...PAY, paySeenAlsoBy: "their kind of account (Teacher)" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...PAY, through: undefined, paySeenAlsoBy: "their kind of account (Teacher)" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...PAY, given: true, through: undefined, paySeenAlsoBy: "their kind of account (Teacher)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...SEE_PAY, paySeenAlsoBy: "their kind of account (Teacher)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...SEE_PAY, paidAlsoBy: "their place in Finance" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...SEE_PAY, given: true, paidAlsoBy: "their place in Finance" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...PAY, paidAlsoBy: "their place in Finance" }).success).toBe(false);
     expect(endAbilityChange.lines(END)).toEqual([
       "Sunita Teacher Test's ability ends: Given: see children's health information, across the school",
       "Its last day is 5 Nov 2026; it has held since 1 Apr 2026.",

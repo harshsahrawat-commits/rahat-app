@@ -37,7 +37,7 @@
 
 import type { CoverOrder, CoverPrincipal } from "@/lib/settings/registry";
 import { daysBetween } from "@/lib/calendar/days";
-import type { DayGroup, DayLesson } from "@/lib/timetable/cover-day";
+import { isoWeekday, type DayGroup, type DayLesson } from "@/lib/timetable/cover-day";
 
 /**
  * Whether a leave from `startsOn` to `endsOn` is long enough for a plan: the
@@ -76,7 +76,7 @@ export type PlanColleague = {
   staffId: string;
   name: string;
   isPrincipal: boolean;
-  /** The periods of the week they teach (slotKey). */
+  /** The periods of the week they are not free in (slotKey): those they teach and those they are booked in as a substitute. */
   busy: ReadonlySet<string>;
   /** The Sections and subjects they teach, and how many periods a week in each Section. */
   sections: ReadonlySet<string>;
@@ -86,6 +86,8 @@ export type PlanColleague = {
   classTeacherOf: ReadonlySet<string>;
   /** Covers confirmed for them this month. */
   coversThisMonth: number;
+  /** The periods of hers already handed to them, which count towards the day's extra periods (#1598). */
+  handed?: readonly PlanSlot[];
 };
 
 export type PlanRules = { maxADay: number; principal: CoverPrincipal; order: CoverOrder };
@@ -144,6 +146,17 @@ export function planLongLeave(
   // What this plan has given each colleague so far: the periods of the week, and how many on each weekday.
   const given = new Map<string, Set<string>>();
   const perDay = new Map<string, Map<number, number>>();
+  const give = (staffId: string, slots: readonly PlanSlot[]) => {
+    const taken = given.get(staffId) ?? new Set<string>();
+    const days = perDay.get(staffId) ?? new Map<number, number>();
+    for (const s of slots) {
+      taken.add(slotKey(s));
+      days.set(s.weekday, (days.get(s.weekday) ?? 0) + 1);
+    }
+    given.set(staffId, taken);
+    perDay.set(staffId, days);
+  };
+  for (const c of colleagues) give(c.staffId, c.handed ?? []);
   const givenCount = (c: PlanColleague) => given.get(c.staffId)?.size ?? 0;
 
   const fits = (c: PlanColleague, g: HerGroup) => {
@@ -170,16 +183,7 @@ export function planLongLeave(
       return (rules.order === "knows_the_class" ? knowsMore || fewer : fewer || knowsMore) || byName(a.c, b.c);
     })[0];
     planned.set(g.groupId, { groupId: g.groupId, label: g.label, periodsAWeek: g.slots.length, takenBy: best ? { staffId: best.c.staffId, name: best.c.name, knows: best.k } : null });
-    if (best) {
-      const taken = given.get(best.c.staffId) ?? new Set<string>();
-      const days = perDay.get(best.c.staffId) ?? new Map<number, number>();
-      for (const s of g.slots) {
-        taken.add(slotKey(s));
-        days.set(s.weekday, (days.get(s.weekday) ?? 0) + 1);
-      }
-      given.set(best.c.staffId, taken);
-      perDay.set(best.c.staffId, days);
-    }
+    if (best) give(best.c.staffId, g.slots);
   }
 
   const standing = new Set<string>();
@@ -201,6 +205,25 @@ export function planLongLeave(
   return { groups: inOrder, classTeacher, periodsLeft: inOrder.filter((g) => g.takenBy === null).reduce((n, g) => n + g.periodsAWeek, 0) };
 }
 
+/**
+ * The periods of the week colleagues are booked in as substitutes. One for a
+ * class of hers is called off as Apply hands that class over, so it books nobody.
+ * A booking counts whichever of the days it falls on: where a lesson of hers
+ * ends part way through her leave, the plan may pass over a colleague Apply
+ * would have taken, never suggest one it refuses.
+ */
+export function bookedFor(
+  herStaffId: string,
+  arranged: readonly { lessonId: string; onDate: string; staffId: string }[],
+  lessons: readonly Pick<DayLesson, "id" | "staffId" | "periodId">[],
+): (PlanSlot & { staffId: string })[] {
+  const lessonOf = new Map(lessons.map((l) => [l.id, l] as const));
+  return arranged.flatMap((c) => {
+    const l = lessonOf.get(c.lessonId);
+    return l && l.staffId !== herStaffId ? [{ staffId: c.staffId, weekday: isoWeekday(c.onDate), periodId: l.periodId }] : [];
+  });
+}
+
 /** Everything the plan is made from, as the reads find it (app/[school]/leave/plan-read.ts). */
 export type PlanTimetable = {
   /** Her staff row, and the days of her leave. */
@@ -220,6 +243,16 @@ export type PlanTimetable = {
   /** Colleagues themselves on approved leave during hers, who can take nothing. */
   away: ReadonlySet<string>;
   coversThisMonth: ReadonlyMap<string, number>;
+  /**
+   * The periods of the week in which a colleague is already booked as a
+   * substitute on some day the plan is for: the timetable's guard counts them
+   * busy then, so Apply would refuse the class (#1136).
+   */
+  booked?: readonly (PlanSlot & { staffId: string })[];
+  /** What Apply has already handed to a colleague: the group, the days, and the lessons it gave them. */
+  handed?: readonly { staffId: string; groupId: string; from: string; to: string; lessonIds: readonly string[] }[];
+  /** The lessons Apply recorded, for their weekday and period: one may have ended before the plan's first day, and so not be in `lessons`. */
+  recorded?: readonly Pick<DayLesson, "id" | "weekday" | "periodId">[];
 };
 
 /**
@@ -248,6 +281,11 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
     ...new Set(t.classTeachers.filter((c) => c.staffId === t.staffId && t.sectionLabels[c.sectionId] !== undefined).map((c) => c.sectionId)),
   ].map((sectionId) => ({ sectionId, label: t.sectionLabels[sectionId]! }));
 
+  const bookedOf = new Map<string, string[]>();
+  for (const b of t.booked ?? []) bookedOf.set(b.staffId, [...(bookedOf.get(b.staffId) ?? []), slotKey(b)]);
+
+  const recordedOf = new Map([...(t.recorded ?? []), ...t.lessons].map((l) => [l.id, slotKey(l)] as const));
+
   const colleagues: PlanColleague[] = t.staff
     .filter((s) => s.id !== t.staffId && !s.isAdmin && (s.leftOn === null || s.leftOn >= t.endsOn) && !t.away.has(s.id))
     .map((s) => {
@@ -260,12 +298,26 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
         staffId: s.id,
         name: s.name,
         isPrincipal: s.isPrincipal,
-        busy: new Set(theirs.map((l) => slotKey(l))),
+        busy: new Set([...theirs.map((l) => slotKey(l)), ...(bookedOf.get(s.id) ?? [])]),
         sections: new Set(inSection.keys()),
         subjects: new Set(theirs.map((l) => groupOf.get(l.groupId)!.subjectId)),
         periodsInSection: new Map([...inSection].map(([sec, slots]) => [sec, slots.size] as const)),
         classTeacherOf: new Set(t.classTeachers.filter((c) => c.staffId === s.id).map((c) => c.sectionId)),
         coversThisMonth: t.coversThisMonth.get(s.id) ?? 0,
+        // The lessons Apply gave them, or what the admin made of one since (a new room ends it and begins another
+        // in the same period inside the same days), as leave_plan_end() and the timetable upload read it. Their own
+        // lesson of the group, or an extra one in another period, was never handed over.
+        handed: slotsOf(
+          theirs.filter((l) =>
+            t.handed?.some(
+              (h) =>
+                h.staffId === s.id &&
+                h.groupId === l.groupId &&
+                (h.lessonIds.includes(l.id) ||
+                  (l.validFrom >= h.from && l.validTo !== null && l.validTo <= h.to && h.lessonIds.some((id) => recordedOf.get(id) === slotKey(l)))),
+            ),
+          ),
+        ),
       };
     });
   return { groups, sections, colleagues };

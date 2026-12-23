@@ -286,7 +286,9 @@ describe("for your information", () => {
       aboutOn: TODAY,
       title: "Aarav was unwell on 9 November",
     };
-    expect(info(reasonToOffice, inFinance)[0]).toMatchObject({ what: "Sunita Mehta says: Aarav was unwell on 9 November", action: "Add note" });
+    // The button reads "Open" for someone who cannot write that note, and "Add note" for the admin, who can (#953).
+    expect(info(reasonToOffice, inFinance)[0]).toMatchObject({ what: "Sunita Mehta says: Aarav was unwell on 9 November", action: "Open" });
+    expect(info(reasonToOffice, { ...outside, admin: true })[0]).toMatchObject({ action: "Add note" });
     expect(info(reasonToOffice, outside)).toHaveLength(1);
   });
 
@@ -412,5 +414,44 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
     expect(info(quiet, { ...opts, staffId: null })).toEqual([
       expect.objectContaining({ what: "Nobody wrote for seven days: Kabir was at school on 8 November", fromRahat: true }),
     ]);
+  });
+});
+
+describe("\"Aarav was at school\" sent to the office, when his Class has no Class teacher (#953)", () => {
+  const correction = (over: Partial<RequestSummary> = {}) =>
+    request({
+      recipient: { ...request().recipient!, kind: "office", staffId: null, name: "The office", label: null, departmentId: "dept-office" },
+      askerKind: "family",
+      askerName: "Sunita Mehta",
+      askerStaffId: null,
+      askerStudentId: "child-aarav",
+      aboutStudentId: "child-aarav",
+      aboutOn: "2026-11-08",
+      neededBy: "2026-11-15",
+      title: "Aarav was present on 8 November",
+      ...over,
+    });
+  const admin = { ...opts, departments: new Set<string>(), admin: true };
+
+  it("waits for the admin too while nobody is handling it, since the office cannot mark him present", () => {
+    expect(waiting(correction(), admin)[0]).toMatchObject({ detail: "For the office · Nobody handling yet", action: "Reply" });
+  });
+
+  it("stays on the admin's list after a clerk has opened it, since opening takes it and the clerk still cannot mark him present", () => {
+    const taken = correction();
+    const opened = { ...taken, recipient: { ...taken.recipient!, claimedBy: "a-clerk" } };
+    // It does not say the admin is the one handling it.
+    expect(waiting(opened, admin)[0]).toMatchObject({ detail: "For the office", action: "Reply" });
+  });
+
+  it("still keeps the office's other messages off the admin's list", () => {
+    const question = correction({ askerKind: "staff", aboutOn: null, neededBy: null });
+    expect(waiting(question, admin)).toEqual([]);
+    const toFinance = correction();
+    expect(waiting({ ...toFinance, recipient: { ...toFinance.recipient!, kind: "department" } }, admin)).toEqual([]);
+  });
+
+  it("does not wait for a teacher outside the office", () => {
+    expect(waiting(correction(), { ...opts, departments: new Set<string>() })).toEqual([]);
   });
 });

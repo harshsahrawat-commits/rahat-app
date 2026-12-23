@@ -28,6 +28,8 @@ import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
+import { bookedFor } from "../lib/leave/long-leave-plan";
+import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
@@ -11279,6 +11281,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               appId,
             ]),
           ).toEqual({ from_status: "accepted", to_status: "under_review", note: `Admission entered in error: Meant her twin, Kavya ${"x".repeat(378)}`, by_staff_id: office });
+          // The application page finds this record again by that history line's own moment (readTakenBackRecord, #906).
+          expect(
+            await rowOf(
+              `select a.student_id from student_admissions a
+                 join admission_application_steps t on t.created_at = a.entered_in_error_at and t.school_id = a.school_id
+                where t.application_id = $1 and t.note like 'Admission entered in error%'`,
+              [appId],
+            ),
+          ).toEqual({ student_id: child });
           // The ledger holds ids, never the note.
           expect(
             (await rowOf<{ payload: unknown; actor_id: string }>("select payload, actor_id from events where entity_id = $1 and action = 'student.admission_entered_in_error'", [child])),
@@ -13506,6 +13517,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const theirs = await client.query("update staff set full_name = 'Renamed' where id = $1", [tsec]);
         expect(theirs.rowCount).toBe(0);
       });
+    });
+
+    // #1632: the bar once read any last day on record as gone.
+    it("the Rahat bar counts a member of staff as left from the same day the database does", async () => {
+      const tsec = await staffOf(TSEC);
+      // A fresh transaction each time: only before anyone signs in may the last day be written here.
+      for (const offset of [1, 0, -1]) {
+        await inTx(async (as) => {
+          const row = one(
+            await client.query<{ left_on: string; today: string }>(
+              "update staff set left_on = (now() at time zone 'Asia/Kolkata')::date + $2::int where id = $1 returning left_on::text as left_on, (now() at time zone 'Asia/Kolkata')::date::text as today",
+              [tsec, offset],
+            ),
+          );
+          await as(TSEC);
+          const gone = one(await client.query<{ id: string | null }>("select public.my_staff_id($1) as id", [S1])).id === null;
+          const db = { from: () => ({ select: () => ({ eq: async () => ({ data: [{ id: tsec, full_name: "T", user_id: TSEC, kind_id: null, left_on: row.left_on }], error: null }) }) }) };
+          const [person] = await REAL_SETUP_KIND_READS.people({ db, schoolId: S1, today: row.today } as never);
+          expect(person!.left, `a last day ${offset} days from today`).toBe(gone);
+        });
+      }
     });
 
     it("staff who have left hold nothing: my_staff_id stops the day after their last day", async () => {
@@ -38133,6 +38165,136 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // "See salaries" (pay.see, 20261223070000; should-have b22, audit F-017). Harsh's words: "In some
+    // schools, the main people that own the school assign or hire someone to be a principal. Then it
+    // is their decision on whether they want the principal to be able to view the payments, payslips,
+    // or whatever". So no kind holds it, and the admin gives it: it reads, and records nothing.
+    it("Mrs Priya (principal) sees only the month's counts until the admin gives her See salaries; then she reads every payslip of her school and records none", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        await onAccounts(ACC1, "acc1");
+        await onAccounts(ACCS2, "accs2", S2);
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        const p1 = await staffOf(P1);
+        await as(ACC1);
+        await sheet(month, [
+          { staff_id: tpri, paid_on: payday, net: 38000, lines: LINES },
+          { staff_id: tsec, paid_on: null, net: 38000, lines: LINES },
+        ]);
+        await as(ACCS2);
+        await sheet(month, [{ staff_id: await staffOf(P2, S2), paid_on: payday, net: 50000, lines: [] }], randomUUID(), S2);
+
+        // No kind of Rahat's holds it: a school that changes nothing shows her the counts only.
+        await as(null);
+        expect((await client.query("select id from staff_kinds where 'pay.see' = any(codes)")).rows).toEqual([]);
+        await as(P1);
+        expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c).not.toContain("pay.see");
+        expect((await client.query("select * from schools_i_see_pay()")).rows).toEqual([]);
+        expect(await slips()).toEqual([]);
+        expect((await client.query("select id from pay_batches")).rows).toEqual([]);
+        expect(await counts(month)).toMatchObject({ recorded: 2, paid: 1 });
+
+        // The admin gives her "See salaries" for the whole school.
+        await as(null);
+        await giveAbility(P1, "pay.see");
+        await as(P1);
+        expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c).toContain("pay.see");
+        expect((await client.query("select * from schools_i_see_pay()")).rows).toEqual([{ schools_i_see_pay: S1 }]);
+        expect((await client.query("select * from schools_i_pay()")).rows).toEqual([]);
+        // Every payslip and the month's save of her school, nothing of school 2.
+        expect((await slips()).map((r) => r.staff_id).sort()).toEqual([tpri, tsec].sort());
+        expect((await client.query("select id from pay_batches")).rows).toHaveLength(1);
+        expect(await counts(month)).toMatchObject({ recorded: 2, paid: 1 });
+        expect(await hintFrom("select * from pay_month_counts($1, $2::date)", [S2, month])).toBe("pay_not_yours");
+        // She records nothing: no sheet, no tick, no days without pay.
+        expect(await sheetHint(month, [{ staff_id: tsec, paid_on: payday, net: 38000, lines: LINES }])).toBe("pay_not_yours");
+        expect(await markHint(month, [{ staff_id: tsec, paid_on: payday }])).toBe("pay_not_yours");
+        expect(await hintFrom("select * from leave_without_pay_days($1, $2::date)", [S1, month])).toBe("leave_not_yours");
+        // Salary questions stay with whoever looks after salaries (audit F-129).
+        await as(null);
+        expect(
+          one(await client.query<{ ok: boolean }>("select reads_salary_questions_today($1, $2) as ok", [S1, p1])).ok,
+        ).toBe(false);
+        expect(
+          one(await client.query<{ ok: boolean }>("select reads_salary_questions_today($1, $2) as ok", [S1, await staffOf(ACC1)])).ok,
+        ).toBe(true);
+
+        // Taken away, she is back to the counts.
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, $2, 'pay.see', false, 'school', '2026-04-01')`,
+          [S1, p1],
+        );
+        await as(P1);
+        expect(await slips()).toEqual([]);
+        expect((await client.query("select id from pay_batches")).rows).toEqual([]);
+        expect(await counts(month)).toMatchObject({ recorded: 2, paid: 1 });
+      });
+    });
+
+    it("See salaries serves anyone the admin gives it, the office too: the month's counts, every payslip and save, nothing of another school; given or taken for the whole school only, nothing before the joining day and all of it from that day", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        await onAccounts(ACC1, "acc1");
+        await onAccounts(ACCS2, "accs2", S2);
+        const tpri = await staffOf(TPRI);
+        await as(ACC1);
+        await sheet(month, [{ staff_id: tpri, paid_on: payday, net: 38000, lines: LINES }]);
+        await as(ACCS2);
+        await sheet(month, [{ staff_id: await staffOf(P2, S2), paid_on: payday, net: 50000, lines: [] }], randomUUID(), S2);
+        // Not only the principal, who counts by being the principal: the office, given the tick, counts the
+        // months Salaries lists, and reads every payslip and save, of its own school only.
+        await as(OFF);
+        expect(await hintFrom("select * from pay_month_counts($1, $2::date)", [S1, month])).toBe("pay_not_yours");
+        await as(null);
+        await giveAbility(OFF, "pay.see");
+        await as(OFF);
+        expect(await counts(month)).toMatchObject({ recorded: 1, paid: 1 });
+        expect((await slips()).map((r) => r.staff_id)).toEqual([tpri]);
+        expect((await client.query("select id from pay_batches")).rows).toHaveLength(1);
+        expect(await hintFrom("select * from pay_month_counts($1, $2::date)", [S2, month])).toBe("pay_not_yours");
+        expect((await client.query("select * from schools_i_pay()")).rows).toEqual([]);
+        expect(await markHint(month, [{ staff_id: tpri, paid_on: null }])).toBe("pay_not_yours");
+        await as(null);
+        const section = await insId("select id from sections where school_id = $1 order by id limit 1", [S1]);
+        const classLevel = await insId("select id from class_levels where school_id = $1 order by id limit 1", [S1]);
+        for (const given of [true, false]) {
+          expect(
+            (await attempt(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+               values ($1, $2, 'pay.see', $3, 'section', $4, '2026-04-01')`,
+              [S1, await staffOf(TSEC), given, section],
+            ))?.code,
+          ).toBe("23514");
+          expect(
+            (await attempt(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+               values ($1, $2, 'pay.see', $3, 'classes', array[$4::uuid], '2026-04-01')`,
+              [S1, await staffOf(TSEC), given, classLevel],
+            ))?.code,
+          ).toBe("23514");
+        }
+        // Someone added ahead of their joining day, with a sign-in and the tick already, reads none until that day.
+        await addStaff(GONE, S1, "teacher", "early");
+        await client.query(`update staff set joined_on = ${TODAY} + 7 where id = $1`, [await staffOf(GONE)]);
+        await giveAbility(GONE, "pay.see");
+        await as(GONE);
+        expect((await client.query("select * from schools_i_see_pay()")).rows).toEqual([]);
+        expect(await slips()).toEqual([]);
+        expect((await client.query("select id from pay_batches")).rows).toEqual([]);
+        expect(await hintFrom("select * from pay_month_counts($1, $2::date)", [S1, month])).toBe("pay_not_yours");
+        // On the joining day itself the tick works: the same person, joining today, reads all of it.
+        await as(null);
+        await client.query(`update staff set joined_on = ${TODAY} where id = $1`, [await staffOf(GONE)]);
+        await as(GONE);
+        expect((await client.query<{ s: string }>("select s from schools_i_see_pay() s")).rows.map((r) => r.s)).toEqual([S1]);
+        expect((await slips()).map((r) => r.staff_id)).toEqual([tpri]);
+        expect((await client.query("select id from pay_batches")).rows).toHaveLength(1);
+        expect(await counts(month)).toMatchObject({ recorded: 1, paid: 1 });
+      });
+    });
+
     it("the count is everyone on the staff on some day of the month, those who never sign in too", async () => {
       await inTx(async (as) => {
         const { month } = await months();
@@ -43658,6 +43820,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             uid,
           ).toBe("42501");
         }
+      });
+    });
+
+    it("the long-leave plan counts a colleague busy in exactly the periods Apply would refuse for a booked substitution (#1136)", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        // Miss TSEC is away that day, and REL is booked to take her Period 1 class.
+        const tsec = await staffOf(TSEC);
+        const lTsec = one(await client.query<{ id: string }>("select id from lessons where teaching_group_id = $1 and staff_id = $2", [s.grpSec, tsec])).id;
+        await as(ADM);
+        await client.query("select report_absence($1, $2, $3::date, $3::date, null, 'unwell', gen_random_uuid())", [S1, tsec, p.d]);
+        await client.query("select confirm_cover($1, $2::jsonb)", [S1, JSON.stringify([{ lesson: lTsec, on_date: p.d, kind: "substitute", staff: p.rel }])]);
+        await as(null);
+
+        const busyBecauseBooked = async () => {
+          const arranged = (
+            await client.query<{ lessonId: string; onDate: string; staffId: string }>(
+              `select lesson_id as "lessonId", on_date::text as "onDate", staff_id as "staffId" from substitutions
+                where school_id = $1 and cancelled_at is null and on_date between $2 and $3`,
+              [S1, p.from, p.to],
+            )
+          ).rows;
+          const lessons = (
+            await client.query<{ id: string; staffId: string; periodId: string }>(
+              `select id, staff_id as "staffId", period_id as "periodId" from lessons where school_id = $1`,
+              [S1],
+            )
+          ).rows;
+          return bookedFor(p.tpri, arranged, lessons).map((b) => [b.staffId, b.periodId]);
+        };
+        // The fixture's own booking, SUB for one of her classes, books nobody: Apply calls it off.
+        expect(await busyBecauseBooked()).toEqual([[p.rel, p.p1]]);
+
+        await as(ARR);
+        expect(await applyHint(p.absence, [{ group: s.grpPriA, staff: p.rel }])).toBe("lesson_teacher_busy");
+        await as(ADM);
+        await client.query("select cancel_cover(id) from substitutions where lesson_id = $1 and cancelled_at is null", [lTsec]);
+        await as(null);
+        expect(await busyBecauseBooked()).toEqual([]);
+        await as(ARR);
+        expect(await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }])).toBe(1);
+        await as(null);
       });
     });
 

@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-22 at 964b5a8
+verified: 2026-12-23 at 4b65d8f
 ---
 # Departments
 
@@ -441,7 +441,10 @@ and to the admin:
   handling waits for everyone in the department today, and only for them,
   so the admin's bell rings for a department's message only in a department
   the admin is in; once someone is handling it, it waits for them alone,
-  on its turn as any message does. One handed to them waits for them
+  on its turn as any message does. The one exception: a family's "was at
+  school" sent to the office (a Class with no Class teacher) waits for the
+  admin as well, whoever is handling it, since only the admin of the two can
+  mark the child present (#953; docs/communication.md, "Absence notes"). One handed to them waits for them
   whatever its turn (next section). The bar's message tools mark "your
   turn" the same way. Rahat prepares a reply
   to a department's question only for whoever is handling it. "For your
@@ -611,8 +614,10 @@ fee receipts but should not see salaries" (answer (a)).
   admin who puts themselves in Finance looks after salaries like anyone in
   it. Whether a school's principal sees pay at all is that school's own
   choice, asked in its onboarding week (decided by Harsh on 5 Dec 2026,
-  audit F-017). Today a school gives it to her with a place in Finance, or
-  with "Look after salaries" on her Staff page; every principal also sees,
+  audit F-017). Today a school gives it to her with "See salaries" on her
+  Staff page, which reads every payslip and records nothing (migration
+  `20261223070000`), or with a place in Finance or "Look after salaries",
+  which record too; every principal also sees,
   on her home page, how many staff were paid, never names or amounts. That is in line with the owner's rule that the admin can see anything
   inside the school (21 November 2026), and since #1051 the admin looks
   after salaries and records health information without a place too

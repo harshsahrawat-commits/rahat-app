@@ -107,7 +107,7 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
   },
   async people(ctx) {
     const rows = readData(await ctx.db.from("staff").select("id, full_name, email, user_id, kind_id, left_on").eq("school_id", ctx.schoolId)) ?? [];
-    return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null, left: p.left_on !== null }));
+    return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null, left: p.left_on !== null && p.left_on < ctx.today }));
   },
   async abilities(ctx) {
     const rows =
@@ -162,6 +162,13 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
 /** Seeing children's health information, and what a place in Medical gives: seeing every child's and recording it. */
 const SEES_HEALTH = "health.see";
 const MEDICAL_GIVES: DepartmentAccessCode = "health.manage";
+/**
+ * Seeing salaries without recording them (See salaries, b22), and what a place in Finance gives: looking after salaries,
+ * which shows every employee's payslips and records each month. Each shows every payslip, so taking one away leaves the
+ * other showing them (part 54's review of #1582).
+ */
+const SEES_PAY = "pay.see";
+const FINANCE_GIVES: DepartmentAccessCode = "pay.manage";
 
 /** What a department's access lets a person do, as the bar's read of a person says it. */
 const THROUGH: Record<DepartmentAccessCode, { does: string; may: string }> = {
@@ -420,7 +427,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     name: "change_ability",
     does: "draft",
     description: [
-      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.see, to see children's health; health.manage is the medical room's, and only Rahat's Medical kind or a place in the Medical department records it); take_away takes away one their kind gives, or that their place in Finance (pay.manage) or Medical (health.manage) gives, for them alone; end ends one of theirs on its last day.",
+      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.see, to see children's health; health.manage is the medical room's, and only Rahat's Medical kind or a place in the Medical department records it; pay.see, See salaries, shows every employee's payslips and records none, while pay.manage, Look after salaries, shows and records them); take_away takes away one their kind gives, or that their place in Finance (pay.manage) or Medical (health.manage) gives, for them alone; end ends one of theirs on its last day.",
       "ability is a code from the catalogue kinds_of_account gives, for a feature Rahat has built. where is school (the default), classes (with classes, by name) or section (with section, its label, this session). on is the first day for give and take_away and the last day for end, YYYY-MM-DD; null for today. None of these can be undone from the card. Never for the admin, or for someone who never signs in. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -550,15 +557,18 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         if (sees.length > 0) parts.push(`${andWords(sees.map((x) => x.words))} ${lets(sees.length)} ${records.length > 0 ? "them see it" : `${p.name} see children's health information`}`);
         return upFirst(parts.join(", and "));
       };
+      /** "Their place in Finance lets Tarun look after salaries, which shows every employee's payslips" (b22). */
+      const payBy = (by: Source[], still: boolean): string =>
+        upFirst(`${andWords(by.map((x) => x.words))} ${still ? "still " : ""}${by.length > 1 ? "let" : "lets"} ${p.name} look after salaries, which shows every employee's payslips`);
       /**
-       * How to stop what gives health.manage, and an ability of their own to see it: a take-away where their kind or a
-       * place gives it (it wins over an ability of their own too), an end where they were given it on its own with no
-       * last day, or the last day it runs to.
+       * How to stop what gives health.manage (or pay.manage), and an ability of their own to see it: a take-away where
+       * their kind or a place gives it (it wins over an ability of their own too), an end where they were given it on its
+       * own with no last day, or the last day it runs to.
        */
-      const stopHealth = (by: Source[], ownSee: PersonAbility | undefined): string => {
+      const stopThrough = (gives: DepartmentAccessCode, by: Source[], ownSee: PersonAbility | undefined): string => {
         const fromKindOrPlace = by.some((x) => x.own === undefined);
         const own = [...(fromKindOrPlace ? [] : by.flatMap((x) => (x.own ? [x.own] : []))), ...(ownSee ? [ownSee] : [])].map(ownStops);
-        const steps = [...(fromKindOrPlace ? [`take away ${MEDICAL_GIVES}`] : []), ...own.flatMap((x) => (x.end ? [x.end] : []))];
+        const steps = [...(fromKindOrPlace ? [`take away ${gives}`] : []), ...own.flatMap((x) => (x.end ? [x.end] : []))];
         const lasts = own.flatMap((x) => (x.lasts ? [x.lasts] : []));
         return [...(steps.length > 0 ? [`to stop it, ${andWords(steps)}`] : []), ...lasts].join("; ");
       };
@@ -567,10 +577,16 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       // own) shows children's health information too, and a take-away of only seeing it (health.see) leaves that
       // standing: the health.see card names it, and with nothing to take away the admin is pointed to it (#1626's review).
       const managedBy = !given && code === SEES_HEALTH ? alsoBy(MEDICAL_GIVES, true) : [];
+      // The same for salaries: what gives pay.manage (a kind, a place in Finance or an ability of their own) shows every
+      // payslip too, so a take-away of only seeing them (pay.see) leaves it standing (part 54's review of #1582).
+      const paidBy = !given && code === SEES_PAY ? alsoBy(FINANCE_GIVES, true) : [];
       if (!given && !kindGives && !departmentGives) {
         const own = ownOf(code);
         if (managedBy.length > 0) {
-          return not(`${healthBy(managedBy, false)} (${MEDICAL_GIVES}), so taking away only seeing it (${SEES_HEALTH}) would not stop it: ${stopHealth(managedBy, own)}.`, "Shown another way");
+          return not(`${healthBy(managedBy, false)} (${MEDICAL_GIVES}), so taking away only seeing it (${SEES_HEALTH}) would not stop it: ${stopThrough(MEDICAL_GIVES, managedBy, own)}.`, "Shown another way");
+        }
+        if (paidBy.length > 0) {
+          return not(`${payBy(paidBy, false)} (${FINANCE_GIVES}), so taking away only seeing them (${SEES_PAY}) would not stop it: ${stopThrough(FINANCE_GIVES, paidBy, own)}.`, "Shown another way");
         }
         const stops = own ? ownStops(own) : undefined;
         return not(
@@ -582,6 +598,10 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       // Taking away what a place in Medical gives from someone whose kind or own ability also lets them see health
       // information: the card names what else gives it and leaves that as it is (#1626's review).
       const seenAlsoBy = through !== undefined && code === MEDICAL_GIVES ? alsoBy(SEES_HEALTH, false) : [];
+      // Taking away looking after salaries, from their kind or their place in Finance, from someone whom See salaries
+      // still lets see every payslip, from their kind or an ability of their own: the card names it and leaves it as it
+      // is (part 54's review of #1582). No place gives See salaries.
+      const paySeenAlsoBy = !given && code === FINANCE_GIVES ? alsoBy(SEES_PAY, false) : [];
       const same = all.find(
         (x) =>
           x.staffId === p.id &&
@@ -595,7 +615,8 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if (same) {
         // Seeing it already taken away while what gives health.manage still shows it: the answer says so, never only
         // "has that already" (#1626's third review).
-        if (managedBy.length > 0) return not(`${p.name} has that already: ${at.words(same)}. ${healthBy(managedBy, true)} (${MEDICAL_GIVES}): ${stopHealth(managedBy, undefined)}.`, "Shown another way");
+        if (managedBy.length > 0) return not(`${p.name} has that already: ${at.words(same)}. ${healthBy(managedBy, true)} (${MEDICAL_GIVES}): ${stopThrough(MEDICAL_GIVES, managedBy, undefined)}.`, "Shown another way");
+        if (paidBy.length > 0) return not(`${p.name} has that already: ${at.words(same)}. ${payBy(paidBy, true)} (${FINANCE_GIVES}): ${stopThrough(FINANCE_GIVES, paidBy, undefined)}.`, "Shown another way");
         return not(`${p.name} has that already: ${at.words(same)}.`, "Already so");
       }
       const c = AbilityGive.safeParse({
@@ -614,6 +635,8 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         ...(seenAlsoBy.length > 0 ? { seenAlsoBy: andWords(seenAlsoBy.map((x) => x.words)) } : {}),
         ...(managedBy.some((x) => x.records) ? { managedAlsoBy: andWords(managedBy.filter((x) => x.records).map((x) => x.words)) } : {}),
         ...(managedBy.some((x) => !x.records) ? { managedSeenBy: andWords(managedBy.filter((x) => !x.records).map((x) => x.words)) } : {}),
+        ...(paySeenAlsoBy.length > 0 ? { paySeenAlsoBy: andWords(paySeenAlsoBy.map((x) => x.words)) } : {}),
+        ...(paidBy.length > 0 ? { paidAlsoBy: andWords(paidBy.map((x) => x.words)) } : {}),
       });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
       return card(GIVE_ABILITY_TOOL, SETUP_KIND_TITLES.give(p.name, given), c.data, true, `${given ? "give" : "take away from"} ${p.name}: ${canWords([code])}`);
