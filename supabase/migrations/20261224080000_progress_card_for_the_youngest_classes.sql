@@ -76,7 +76,7 @@ insert into public.rahat_modules (key, name, what_it_does) values (
   'A progress card in place of tests and marks for the youngest Classes, Nursery to UKG or up to Class 2: each term the Class teacher marks each child Beginner (Stream), Progressing (Mountain) or Proficient (Sky) in six areas of growth, with a remark, and shares the cards with the families.'
 );
 
--- As 20261209183000 left it, with progress_card_up_to.
+-- As 20261222210000 left it, with progress_card_up_to.
 create or replace function public.school_setting_is_valid(setting text, value jsonb)
   returns boolean
   language sql immutable set search_path = '' as $$
