@@ -9695,6 +9695,7 @@ export type Database = {
           sender_user_id: string | null
           sent_at: string
           sent_on: string
+          student_group_id: string | null
           student_id: string | null
           subject_id: string | null
           teaching_group_id: string | null
@@ -9734,6 +9735,7 @@ export type Database = {
           sender_user_id?: string | null
           sent_at?: string
           sent_on?: string
+          student_group_id?: string | null
           student_id?: string | null
           subject_id?: string | null
           teaching_group_id?: string | null
@@ -9773,6 +9775,7 @@ export type Database = {
           sender_user_id?: string | null
           sent_at?: string
           sent_on?: string
+          student_group_id?: string | null
           student_id?: string | null
           subject_id?: string | null
           teaching_group_id?: string | null
@@ -9808,6 +9811,13 @@ export type Database = {
             columns: ["sender_staff_id", "school_id"]
             isOneToOne: false
             referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notices_student_group_fkey"
+            columns: ["student_group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_groups"
             referencedColumns: ["id", "school_id"]
           },
           {
