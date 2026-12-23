@@ -342,6 +342,74 @@ describe("a request for a Section's page that names no Section (#1583; the coord
     expect(await replyTo("Rani Lakshmi Bai")).toBeNull();
   });
 
+  it("opens Class 9's attendance register when Sunita (teacher) answers \"yes, Class 9\" or \"the Class 9 one\", where Class 9 has one Section called Class 9", async () => {
+    const replyTo = (reply: string) =>
+      matchPage(reply, { school: "dev-school", sections: SECTIONS, reach: TEACHER, opens: takesOnly("s-4a", "s-9"), after: "Rahat, open the register." });
+    const classNine = { screen: REGISTER, href: "/dev-school/sections/s-9/attendance", title: "Class 9 register" };
+    expect(await replyTo("yes, Class 9")).toEqual(classNine);
+    expect(await replyTo("the Class 9 one")).toEqual(classNine);
+    expect(await replyTo("Class 9 please")).toEqual(classNine);
+    expect(await replyTo("yes, Class nine")).toEqual(classNine);
+  });
+
+  it("opens 8-I's and 8-V's attendance registers when Sunita (teacher) answers \"eight I\" or \"eight V\", and VIII-I's when a school that writes its Classes in Roman numerals hears \"8-I\"", async () => {
+    const lettered = [
+      { id: "s-8a", label: "8-A" },
+      { id: "s-8i", label: "8-I" },
+      { id: "s-8v", label: "8-V" },
+    ];
+    const replyTo = (reply: string, sections = lettered) =>
+      matchPage(reply, { school: "dev-school", sections, reach: TEACHER, opens: async (_screen, ids) => ids, after: "Rahat, open the register." });
+    const eightI = { screen: REGISTER, href: "/dev-school/sections/s-8i/attendance", title: "8-I register" };
+    expect(await replyTo("eight I")).toEqual(eightI);
+    expect(await replyTo("8 I")).toEqual(eightI);
+    expect(await replyTo("8I")).toEqual(eightI);
+    expect(await replyTo("class 8-I")).toEqual(eightI);
+    expect(await replyTo("eight V")).toEqual({ screen: REGISTER, href: "/dev-school/sections/s-8v/attendance", title: "8-V register" });
+    const roman = [
+      { id: "s-viiii", label: "VIII-I" },
+      { id: "s-viiia", label: "VIII-A" },
+    ];
+    const viiiI = { screen: REGISTER, href: "/dev-school/sections/s-viiii/attendance", title: "VIII-I register" };
+    expect(await replyTo("8-I", roman)).toEqual(viiiI);
+    expect(await replyTo("eight I", roman)).toEqual(viiiI);
+    expect(await replyTo("VIII-I", roman)).toEqual(viiiI);
+    // A school that writes one Class two ways is told apart as the reply writes it, and "eight B" could be either.
+    const both = [
+      { id: "s-8b", label: "8-B" },
+      { id: "s-viiib", label: "VIII-B" },
+    ];
+    expect(await replyTo("8-B", both)).toMatchObject({ title: "8-B register" });
+    expect(await replyTo("VIII-B", both)).toMatchObject({ title: "VIII-B register" });
+    expect(await replyTo("eight B", both)).toBeNull();
+  });
+
+  it("opens 5-Rani of Jhansi's, 4-St Mary's and 11-IT's attendance when Mrs Rao (principal) types each name as Rahat's question gives it, or says \"eleven IT\"", async () => {
+    const named = [
+      { id: "s-5roj", label: "5-Rani of Jhansi" },
+      { id: "s-4stm", label: "4-St Mary's" },
+      { id: "s-11it", label: "11-IT" },
+      { id: "s-4a", label: "4-A" },
+    ];
+    const replyTo = (reply: string) => matchPage(reply, { school: "dev-school", sections: named, reach: PRINCIPAL, opens: takes(false), after: "open the register" });
+    expect(await replyTo("5-Rani of Jhansi")).toMatchObject({ href: "/dev-school/classes/sections/s-5roj/attendance", title: "Attendance in 5-Rani of Jhansi" });
+    expect(await replyTo("4-St Mary's")).toMatchObject({ href: "/dev-school/classes/sections/s-4stm/attendance", title: "Attendance in 4-St Mary's" });
+    const elevenIT = { screen: "/classes/sections/[sectionId]/attendance", href: "/dev-school/classes/sections/s-11it/attendance", title: "Attendance in 11-IT" };
+    expect(await replyTo("11-IT")).toEqual(elevenIT);
+    expect(await replyTo("eleven IT")).toEqual(elevenIT);
+    expect(await replyTo("11 IT")).toEqual(elevenIT);
+    expect(await replyTo("it's 11-IT")).toEqual(elevenIT);
+  });
+
+  it("opens 8-B's attendance register when Sunita (teacher) answers \"Class 8 Section B\"", async () => {
+    const replyTo = (reply: string) =>
+      matchPage(reply, { school: "dev-school", sections: SECTIONS, reach: TEACHER, opens: takesOnly("s-4a", "s-8b"), after: "Rahat, open the register." });
+    const eightB = { screen: REGISTER, href: "/dev-school/sections/s-8b/attendance", title: "8-B register" };
+    expect(await replyTo("Class 8 Section B")).toEqual(eightB);
+    expect(await replyTo("class eight, section B")).toEqual(eightB);
+    expect(await replyTo("8 section B")).toEqual(eightB);
+  });
+
   it("gives Sunita (teacher) a button for each of exactly three attendance registers, and asks for the name of one of four", async () => {
     const buttons = await match("open the register", TEACHER, takesOnly("s-4a", "s-4b", "s-8b"));
     expect(buttons).toEqual({

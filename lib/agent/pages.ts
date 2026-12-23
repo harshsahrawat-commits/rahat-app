@@ -266,38 +266,64 @@ const REPLY_BEFORE = new Set(["yes", "class", "section"]);
 const REPLY_AFTER = new Set(["one"]);
 
 /**
- * A Section's name as a whole reply is compared with it: its words in order,
- * each Class number as its number (so "eight", "8" and "VIII" are one, as
- * sectionNamedIn in ./tools/context.ts reads them) and every other word in
- * capitals. A number and a letter joined ("8B") are two words.
+ * A name as words, read the same way for a Section's label and for a reply:
+ * by pageWords, then a number and a letter joined ("8B") as two words.
  */
-function nameKey(name: string, fromLabel: boolean): string {
-  return (name.normalize("NFC").match(/\p{N}+|[\p{L}\p{M}]+/gu) ?? []).map((w) => classNumber(w, fromLabel) ?? w.toUpperCase()).join("|");
+const nameWords = (name: string) => pageWords(name).flatMap((w) => w.match(/\p{N}+|[\p{L}\p{M}]+/gu) ?? []);
+
+/**
+ * Whether these words are a Section's whole name, word by word: the same
+ * word, or the same Class number (so "eight", "8" and "VIII" are one, as
+ * sectionNamedIn in ./tools/context.ts reads them). A letter of the label is
+ * read as a number only where the reply says a number there, so "eight I"
+ * names 8-I and "8-I" names VIII-I.
+ */
+function isWholeName(said: readonly string[], label: string): boolean {
+  const name = nameWords(label);
+  return (
+    name.length === said.length &&
+    name.every((w, i) => w === said[i] || (classNumber(said[i], false) !== null && classNumber(said[i], false) === classNumber(w, true)))
+  );
 }
 
-/** The one Section whose whole name these words are, or null; a school that writes one Section two ways ("8-B", "VIII-B") is told apart as written. */
-function sectionNamed(said: readonly string[], sections: readonly SectionRef[]): SectionRef | null {
-  const key = nameKey(said.join(" "), false);
-  if (key.length === 0) return null;
-  const found = sections.filter((s) => nameKey(s.label, true) === key);
-  return found.length === 1 ? found[0] : findSection(sections, said.join(" "));
+/**
+ * The one Section whose whole name these words are, "many" when they are the
+ * whole name of more than one, or null. A school that writes one Class two
+ * ways ("8-B", "VIII-B") is told apart as the reply writes it.
+ */
+function sectionNamed(said: readonly string[], sections: readonly SectionRef[]): SectionRef | "many" | null {
+  if (said.length === 0) return null;
+  const found = sections.filter((s) => isWholeName(said, s.label));
+  if (found.length <= 1) return found[0] ?? null;
+  return found.find((s) => nameWords(s.label).join(" ") === said.join(" ")) ?? "many";
 }
+
+/** Words a reply may say before a Section's name and after it: the register's own words, a request's going words, and "yes", "class" or "one". */
+const saidBefore = (w: string) => SPOKEN_OPENERS.has(w) || ONLY_GOING.has(w) || REPLY_ASIDE.has(w) || REPLY_BEFORE.has(w);
+const saidAfter = (w: string) => SPOKEN_OPENERS.has(w) || ONLY_GOING.has(w) || REPLY_ASIDE.has(w) || REPLY_AFTER.has(w);
 
 /**
  * A reply to Rahat's "Which Section?": the Section, when the reply names one
  * and asks nothing more; otherwise null, and the reply is a question of its
- * own. The whole reply, less the words said around a name, must be the
- * Section's whole name, so a long name ("4-Rani Lakshmi Bai") is read as
- * Rahat asked for it.
+ * own. The reply as said is tried first, then with the words said around a
+ * name taken off its two ends one at a time, so a name that holds one of
+ * them ("Class 9", "11-IT", "5-Rani of Jhansi") is read as Rahat asked for
+ * it; "section" after a Class number ("Class 8 Section B") is tried last.
+ * Sounds ("umm") are left out wherever they fall.
  */
 function sectionReply(reply: string, sections: readonly SectionRef[]): SectionRef | null {
-  const said = pageWords(reply).filter((w) => !SPOKEN_SOUNDS.has(w) && !SPOKEN_OPENERS.has(w) && !ONLY_GOING.has(w) && !REPLY_ASIDE.has(w));
-  let start = 0;
-  let end = said.length;
-  while (start < end && REPLY_BEFORE.has(said[start])) start++;
-  while (end > start && REPLY_AFTER.has(said[end - 1])) end--;
-  const trimmed = said.slice(start, end);
-  return sectionNamed(said, sections) ?? (trimmed.length < said.length ? sectionNamed(trimmed, sections) : null);
+  const words = nameWords(reply).filter((w) => !SPOKEN_SOUNDS.has(w));
+  const withoutSection = words.filter((w, i) => !(w === "section" && i > 0 && classNumber(words[i - 1], false) !== null));
+  for (const said of withoutSection.length < words.length ? [words, withoutSection] : [words]) {
+    for (let start = 0; start === 0 || (start < said.length && saidBefore(said[start - 1])); start++) {
+      for (let end = said.length; end > start && (end === said.length || saidAfter(said[end])); end--) {
+        const found = sectionNamed(said.slice(start, end), sections);
+        if (found === "many") return null;
+        if (found) return found;
+      }
+    }
+  }
+  return null;
 }
 
 /**
