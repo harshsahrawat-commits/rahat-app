@@ -1446,3 +1446,27 @@ describe("An initial is read only where a name can begin and end (#1563, the rev
     expect(says("Ravi, A Kumar", roster("Ravi A Kumar", "Ravi B Kumar"))).toBe(false);
   });
 });
+
+describe("The marks around a whole name with an initial (#1563, the second review of #1810)", () => {
+  const roster = (...names: string[]) => names.map((name, i) => kid(80 + i, name, String(60 + i)));
+  const says = (words: string, children: RosterChild[], typed: string | null = words) => saidBy(words, children[0]!.name, children[0]!, children, typed);
+
+  it("a dash with a space beside it, and &, stand around a name as a teacher types a list", () => {
+    const two = roster("Kavya A", "Kavya B");
+    for (const words of ["Kavya A - absent", "Absent - Kavya A", "Kavya A & Zubin absent", "Zubin & Kavya A absent", "Kavya A, Zubin absent", "Mark everyone present in 4-A. Kavya A is absent"]) expect(says(words, two), words).toBe(true);
+    expect(says("Mark UKG - A Kumar absent", roster("A Kumar", "Ravi Kumar"))).toBe(false);
+    expect(says("Mark 4-A Kavya A absent", two)).toBe(true);
+  });
+
+  it("the dot of an initial or of a Section's name begins nothing", () => {
+    for (const words of ["Mark S.R. Karthik absent", "Mark S. R. Karthik absent"]) {
+      expect(says(words, roster("R Karthik", "S R Karthik")), words).toBe(false);
+      expect(says(words, roster("R Karthik", "S R Karthik"), null), `spoken: ${words}`).toBe(false);
+    }
+    for (const words of ["Mark 4.A Kumar absent", "Mark UKG.A Kumar absent", "Mark 4:A Kumar absent"]) expect(says(words, roster("A Kumar", "Ravi Kumar")), words).toBe(false);
+  });
+
+  it("a comma after an initial never joins two children into one", () => {
+    expect(says("Kavya A, Sharma absent", roster("Kavya A Sharma", "Kavya B Sharma"))).toBe(false);
+  });
+});

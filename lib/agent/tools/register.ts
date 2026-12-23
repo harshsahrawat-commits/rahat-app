@@ -306,8 +306,8 @@ const AFTER_A_NAME = new Set("is was are as and or also but too absent present o
 /**
  * Whether the person's words hold a name with an initial in it, whole and in
  * order: "Kavya A" or "Kavya A.", which tells her from Kavya B (#1563). It
- * counts only where the name can begin and end: beside punctuation or a word of
- * an attendance sentence. So the "A" of "UKG-A Kumar" or "Section A" is the
+ * counts only where the name can begin and end: beside punctuation (a dash
+ * with a space, "&") or a word of an attendance sentence. So the "A" of "UKG-A Kumar" or "Section A" is the
  * Section's, and "Ravee A Kumar" or "Kavya D'Souza" is somebody else; anything
  * else is asked about. "a" and "i" are words too ("give Kavya a warning",
  * "Kavya I think"), so they need their dot or "absent" or "present" after
@@ -328,15 +328,22 @@ function holdsWithInitial(text: string, name: string): boolean {
   };
   const canBegin = (at: number) => {
     const before = text.slice(0, at);
+    if (/(^|[,;!?(&\n])\s*$/.test(before)) return true;
+    // A dot or colon ends a sentence only with a space after it, and not after an initial ("S. R. Karthik", "4.A").
+    if (/[.:]\s+$/.test(before)) return !/(^|[\s.])\p{L}[.:]\s+$/u.test(before);
+    // A dash with a space beside it lists names, but before a leading initial it may be a Section's ("UKG - A Kumar").
+    if (/(\s[-‐‑–—]|[-‐‑–—]\s)\s*$/.test(before)) return !initial(parts[0]!);
+    // A numbered Section before a child's own name ("Mark 4-A Kavya A absent").
+    if (!initial(parts[0]!) && /\p{N}[-‐‑–—]?\p{L}[ \t]+$/u.test(before)) return true;
     const word = /(?<![\p{L}\p{M}\p{N}\-‐‑–—'’])(\p{L}+)[ \t]+$/u.exec(before)?.[1];
-    return /(^|[,;:.!?(\n])\s*$/.test(before) || BEFORE_A_NAME.has(word?.toLowerCase() ?? "");
+    return BEFORE_A_NAME.has(word?.toLowerCase() ?? "");
   };
   const canEnd = (at: number) => {
     let after = text.slice(at).replace(/^['’]s(?![\p{L}\p{N}])/u, "");
     // A dot after an initial may belong to the name ("Ravi A. Kumar"), so the word past it is read too.
     if (initial(parts.at(-1)!)) after = after.replace(/^\./, "");
     const word = /^[ \t]+(\p{L}+)/u.exec(after)?.[1];
-    return /^\s*($|[,;:.!?)\n])/.test(after) || AFTER_A_NAME.has(word?.toLowerCase() ?? "");
+    return /^\s*($|[,;:.!?)&\n])|^(\s+[-‐‑–—]|[-‐‑–—]\s)/.test(after) || AFTER_A_NAME.has(word?.toLowerCase() ?? "");
   };
   return words.some(
     (w, start) => parts.every((part, i) => holds(part, i, start)) && canBegin(w.from) && canEnd(words[start + parts.length - 1]!.to),
