@@ -181,6 +181,7 @@ function Passage({ school, staffId, title, piece, canDrop }: { school: string; s
       {piece.why ? <p className="mt-1 text-[15px] text-muted">{piece.why}</p> : null}
       {piece.dropped ? <p className="mt-1 text-[15px] text-text">{w.dropped}</p> : null}
       {canDrop ? (
+        // delete-confirm-allow: only marks the passage as not handed on; Undo takes its place.
         <TextButton
           type="button"
           busy={busy}

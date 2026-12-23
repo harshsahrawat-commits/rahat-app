@@ -16,8 +16,10 @@
  */
 
 import type { WaitingItem } from "@/lib/waiting/items";
-import { REQUEST_LIMITS } from "./compose";
-import type { RequestSummary } from "./read";
+import { PAYSLIPS_JOB_KEY } from "@/lib/school/departments";
+import { REQUEST_LIMITS, type RequestToJob } from "./compose";
+import { onStaffLists } from "./messages";
+import type { RequestPerson, RequestSummary } from "./read";
 
 /** The words late work's screens use. */
 export const LATE_WORK_WORDS = {
@@ -79,6 +81,20 @@ export type LateWorkRow = {
   late_from: string;
   school_days_late: number;
   opens: boolean;
+  /**
+   * A salary question (audit F-129): inside Finance only those who look after
+   * salaries read it, so "Ask" writes to them alone (audit F-034 b, migration
+   * 20261222220000).
+   */
+  about_pay: boolean;
+  /** The department it went to, for work to a department; null for work to a person. */
+  department_id: string | null;
+  /**
+   * Whether whoever holds a salary question still reads salary questions (always true for other work, or when
+   * nobody holds it): "Ask" writes to them about it only then, since Rahat never sends a salary question to anyone
+   * else (audit F-129).
+   */
+  holder_looks_after_salaries: boolean;
 };
 
 export const LATE_ITEM_WORDS = {
@@ -104,6 +120,60 @@ export function lateAskee(row: Pick<LateWorkRow, "holder_name" | "department_nam
   return row.holder_name ?? departmentWords(row.department_name);
 }
 
+/**
+ * How "Ask …" writes: to the person who has it; to the department nobody in
+ * which has taken it; or, for a salary question nobody has taken, to the
+ * department for Finance's Payslips job, which makes the new conversation a
+ * salary question too, read inside Finance only by those who look after
+ * salaries (audit F-129; audit F-034 b, migration 20261222220000). Asked of
+ * the person who has a salary question, it names the Payslips job too, so
+ * if they leave and it moves on, only those who look after salaries read it
+ * (the second sensitive review of #1540).
+ */
+export function lateAskRoute(row: Pick<LateWorkRow, "holder_staff_id" | "about_pay">): {
+  to: "person" | "department" | "salaries";
+  toJob: RequestToJob | null;
+} {
+  if (row.holder_staff_id !== null) return { to: "person", toJob: row.about_pay ? PAYSLIPS_JOB_KEY : null };
+  return row.about_pay ? { to: "salaries", toJob: PAYSLIPS_JOB_KEY } : { to: "department", toJob: null };
+}
+
+/**
+ * A salary question held by someone who no longer looks after salaries:
+ * "Ask …" cannot write to them about it, since Rahat never sends them a
+ * salary question (send_request(); audit F-129). Rahat's clock gives a
+ * department's one back to those who do.
+ */
+export function holderLeftSalaries(row: Pick<LateWorkRow, "holder_staff_id" | "about_pay" | "holder_looks_after_salaries">): boolean {
+  return row.about_pay && row.holder_staff_id !== null && !row.holder_looks_after_salaries;
+}
+
+/**
+ * Whom the "Ask …" form offers, from the person's address book and the
+ * departments they may write to: the one person who has it; else the office
+ * or the department nobody in which has taken it, a department by its id.
+ * A salary question waiting in the office (Finance switched off, its work
+ * gone there) is offered as a department, by the office's own id, so the
+ * form can name the Payslips job and only those there who look after
+ * salaries read it (lateAskRoute(); send_request() takes the office that way).
+ * Empty when the form can no longer write there, or when whoever has a
+ * salary question no longer looks after salaries (holderLeftSalaries()).
+ */
+export function lateAskPeople(
+  row: Pick<LateWorkRow, "holder_staff_id" | "about_pay" | "department_name" | "department_id" | "holder_looks_after_salaries">,
+  book: readonly RequestPerson[],
+  departments: readonly RequestPerson[],
+): RequestPerson[] {
+  if (holderLeftSalaries(row)) return [];
+  if (row.holder_staff_id !== null) return book.filter((p) => p.kind === "staff" && p.staffId === row.holder_staff_id);
+  if (row.department_name === "The office") {
+    const office = book.filter((p) => p.kind === "office");
+    if (!lateAskRoute(row).toJob) return office;
+    return row.department_id ? office.map((p) => ({ ...p, kind: "department" as const, departmentId: row.department_id })) : [];
+  }
+  return departments.filter((d) => d.departmentId === row.department_id);
+}
+
 /** New message to whoever has a piece of late work, from its item. */
 export function lateAskHref(slug: string, requestId: string): string {
   return `/${slug}/messages/new?late=${encodeURIComponent(requestId)}`;
@@ -124,6 +194,21 @@ export function lateDetail(row: LateWorkRow): string {
           ? w.withDepartment(departmentWords(row.department_name)!)
           : null;
   return [w.from(row.asker_name), w.daysLate(row.school_days_late), where].filter(Boolean).join(" · ");
+}
+
+/**
+ * The person's late work without their own family's questions (#934).
+ * late_work_i_see() leaves out a member of staff's own question, never one
+ * their family wrote from the parent side: that waits for them there, and is
+ * never theirs to answer or chase from the staff side, so Mrs Iyer (office
+ * clerk; Aarav's mother) is not told "Late: Aarav's bus pass" from herself.
+ * `conversations` are the ones the person reads, each on its side
+ * (lib/requests/read.ts, staffMe); a late row they cannot read (an item
+ * moved up the line to them) is kept.
+ */
+export function lateWorkOnStaffSide(rows: readonly LateWorkRow[], conversations: readonly RequestSummary[], staffId: string): LateWorkRow[] {
+  const theirFamilys = new Set(conversations.filter((r) => !onStaffLists(r, staffId)).map((r) => r.id));
+  return rows.filter((r) => !theirFamilys.has(r.request_id));
 }
 
 /**
@@ -169,12 +254,17 @@ export function withLateWork<T extends WaitingItem>(
 export const LATE_COMPOSE_WORDS = {
   back: "← Waiting for you",
   heading: (who: string) => `Ask ${who}`,
-  intro: (title: string, daysLate: string, toDepartment: boolean) =>
-    toDepartment
-      ? `About "${title}", ${daysLate}. Your message is a new conversation, read by you and everyone who handles the department's messages; the late work's own messages stay with its two sides.`
-      : `About "${title}", ${daysLate}. Your message is a new conversation: only you and they read it, and the late work's own messages stay with its two sides.`,
+  /** `to`: a person, a department, or a department's salary question, which only those who look after salaries read. */
+  intro: (title: string, daysLate: string, to: "person" | "department" | "salaries") =>
+    to === "salaries"
+      ? `About "${title}", ${daysLate}. Your message is a new conversation, read by you and only those in the department who look after salaries; the late work's own messages stay with its two sides.`
+      : to === "department"
+        ? `About "${title}", ${daysLate}. Your message is a new conversation, read by you and everyone who handles the department's messages; the late work's own messages stay with its two sides.`
+        : `About "${title}", ${daysLate}. Your message is a new conversation: only you and they read it, and the late work's own messages stay with its two sides.`,
   toLegend: "To",
   toHint: "Whoever has the late work.",
   gone: (who: string) => `${who.charAt(0).toUpperCase()}${who.slice(1)} can't be written to on Rahat now.`,
+  /** Whoever has a salary question no longer looks after salaries (holderLeftSalaries()). */
+  noSalaries: (who: string) => `${who} no longer looks after salaries, so this can't be asked of them on Rahat.`,
   other: "New message",
 } as const;

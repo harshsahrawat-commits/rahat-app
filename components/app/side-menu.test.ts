@@ -64,6 +64,7 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/admissions/entry-level/draws", "dev-school")).toBe("admissions");
     expect(currentPlace("/dev-school/admin", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/admin/classes/4a", "dev-school")).toBe("setUp");
+    expect(currentPlace("/dev-school/fit", "dev-school")).toBe("fit");
     expect(currentPlace("/dev-school/me", "dev-school")).toBe("me");
     expect(currentPlace("/dev-school/memory", "dev-school")).toBe("memory");
     expect(currentPlace("/dev-school/chats", "dev-school")).toBe("chats");
@@ -229,6 +230,12 @@ describe("what the staff menu holds", () => {
     expect(reach).toMatch(/const keepsFees = !keeping\.error && \(keeping\.data \?\? \[\]\)\.includes\(schoolId\);/);
     expect(layouts[0]).toMatch(/keepsFees=\{keepsFees\}/);
     expect(MENU_COPY.fees).toBe("Fees");
+  });
+
+  it("gives the admin alone Fit my school, right after School set-up, where she asks Rahat for a change in her own words (decision card D-0010)", () => {
+    expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/fit`\}[^>]*label=\{MENU_COPY\.fit\}/);
+    expect(menu.indexOf("/fit`")).toBeGreaterThan(menu.indexOf("/admin`"));
+    expect(MENU_COPY.fit).toBe("Fit my school");
   });
 
   it("gives everyone My pay at the foot, after My memory and before My details", () => {

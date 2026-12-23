@@ -2,7 +2,7 @@
 
 /**
  * Sending, withdrawing and (once) reminding about a notice, and, for a member
- * of staff it reached, Done or "I know" on it and the Hide switch of "What's
+ * of staff it reached, Done on it and the Hide switch of "What's
  * happening in school" (docs/build-plan.md, decision 6; the owner's answers of
  * 29 October 2026; the reminder, requests R10).
  * Each notice step is one database step (send_notice, withdraw_notice and
@@ -33,6 +33,7 @@ import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
 import { checkNotice, noticesCopy, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
+import { CLOSE_REFUSALS, CLOSE_WORDS } from "@/lib/notices/closing";
 import { REMINDER_REFUSALS, REMINDER_WORDS } from "@/lib/notices/reminder";
 import { settleNoticeLevel } from "@/lib/notices/settle";
 import { checkTemplateCarry, type TemplateCarry, type TemplateRefusal } from "@/lib/documents/notice-templates";
@@ -252,13 +253,38 @@ export async function remindNotice(slug: string, noticeId: string): Promise<Remi
   return { ok: true, reminded: typeof data === "number" ? data : 0 };
 }
 
+export type CloseNoticeResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * The sender closes a family's overdue deadline item without withdrawing it
+ * (should-have a46; lib/notices/closing.ts): the families still waiting are
+ * no longer asked, and its words and answers stay. The database holds who
+ * may, and when (close_notice(), migration 20261223050000).
+ */
+export async function closeNotice(slug: string, noticeId: string): Promise<CloseNoticeResult> {
+  if (!isUuid(noticeId)) return { ok: false, error: CLOSE_WORDS.errors.notYours };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "not_staff" ? words.notStaff : words.tryAgain };
+  }
+  const { error } = await gate.actor.supabase.rpc("close_notice", { p_notice_id: noticeId });
+  if (error) {
+    const refusal = (error.hint && CLOSE_REFUSALS[error.hint]) || (error.code === "42501" ? CLOSE_WORDS.errors.notYours : null);
+    if (refusal) return { ok: false, error: refusal };
+    console.error("[notices] close_notice failed:", error);
+    return { ok: false, error: CLOSE_WORDS.errors.couldnt };
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
 export type NoticeStepResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Done, or "I know", on a notice that reached the signed-in member of staff:
- * it leaves their "Waiting for you" and their bell, and counts in the sender's
- * report. Pressing it again, or on a notice withdrawn meanwhile, changes
- * nothing and is no error.
+ * Done on a notice that reached the signed-in member of staff: it leaves
+ * their "Waiting for you" and their bell, and counts in the sender's report.
+ * Pressing it again, or on a notice withdrawn meanwhile, changes nothing and
+ * is no error.
  */
 export async function markNoticeDone(slug: string, noticeId: string): Promise<NoticeStepResult> {
   if (!isUuid(noticeId)) return { ok: false, error: words.couldntMark };

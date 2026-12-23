@@ -40,6 +40,17 @@ export function noteLinesEnabled(env: Env = process.env): boolean {
   return env.MEMORY_NOTE_LINES?.trim().toLowerCase() === "on";
 }
 
+/**
+ * Asking a model who a teacher meant by a name Rahat's own rules could not
+ * place (lib/speech/meant.ts), on the marks sheet and in the remark and note
+ * boxes. OFF everywhere until the owner says to turn it on, though the model
+ * is chosen (HEARD_NAME_MODEL in lib/ai-models.ts); HEARD_NAMES=on switches it
+ * on. Without Anthropic's key it stays off.
+ */
+export function heardNamesEnabled(env: Env = process.env): boolean {
+  return env.HEARD_NAMES?.trim().toLowerCase() === "on" && !!env.ANTHROPIC_API_KEY?.trim();
+}
+
 // Cloudflare's published test site key that always passes (Turnstile docs,
 // "Testing"). supabase/config.toml pairs it with the matching test secret.
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";

@@ -35,22 +35,29 @@ import { readToldAboutChild } from "@/lib/memory/tellings";
 import { timelineLines } from "@/lib/memory/timeline";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { readChildDocuments } from "@/lib/documents/child-documents";
-import { readRequestsAbout } from "@/lib/requests/read";
+import { readRequestsAbout, staffMe } from "@/lib/requests/read";
 import { showsChildConversations } from "@/lib/requests/on-record";
 import { readNames } from "../../messages/names";
 import ChildConversations from "./ChildConversations";
 import Leaving from "./Leaving";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
+import { keepsFeesAt } from "@/lib/fees/reads";
 import EnteredInError from "./EnteredInError";
 import ChildLeaves from "./ChildLeaves";
+import ChildEarlyCollection from "./ChildEarlyCollection";
+import { readChildCollect } from "@/lib/early-collection/read";
 import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
-import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines, moveCopy } from "./copy";
+import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyChangeLines, FEES_LINK_COPY, moveCopy } from "./copy";
 import MoveSection from "./MoveSection";
-import { readSectionMove } from "@/lib/school/section-move";
+import PlannedMove from "./PlannedMove";
+import { calledOffReason, readSectionMove } from "@/lib/school/section-move";
 import { aadhaarShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
+import { confirmationBox } from "../confirmation";
+import FamilyConfirmation from "./FamilyConfirmation";
+import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
@@ -140,11 +147,20 @@ export const metadata = { title: "Student — Rahat" };
  * which still wait, and from the last day takes "UDISE+ done"
  * (TransferPackage.tsx, L8b).
  *
+ * Fees: whoever keeps fees and the admin open the child's fees page from
+ * here. The Fees pages list only the children in a Section today, so this is
+ * the way to a child who left, whose family asks for the yearly fee
+ * certificate for income tax after their own 90 days are over
+ * (docs/fees.md, part 9).
+ *
  * Moving to another Section (docs/build-plan.md, 4.1): whoever places
  * children in the child's Section and another of the Class this school year
  * (the Section allotment teacher for the Class, or the admin; never the
- * office by default) moves the child from a day (MoveSection.tsx). A move
- * recorded ahead shows under the child's Section for everyone.
+ * office by default) moves the child from today or plans the move for a later
+ * day (MoveSection.tsx), and may call a waiting plan off (PlannedMove.tsx). A
+ * move recorded ahead or planned shows under the child's Section for every
+ * member of staff, with any reason Rahat could not make it yet, and a plan
+ * called off says so for 30 days.
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -207,7 +223,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -226,7 +242,7 @@ export default async function StudentRecordPage({
     readChildDocuments(supabase, { schoolId, studentId, userId: user?.id ?? "" }),
     // The person's own conversations about the child (requests, R6): row-level
     // security keeps them to the two sides.
-    readRequestsAbout(supabase, schoolId, { staffId: actor.staffId, childIds: new Set() }, { studentId }),
+    staffMe(supabase, actor.staffId).then((me) => readRequestsAbout(supabase, schoolId, me, { studentId })),
     // The child's newest admission, as the person may read it: when and why they left.
     readLeaving(supabase, { schoolId, studentId }),
     // Whether that admission can still be taken back as entered in error, or was (#575).
@@ -237,6 +253,9 @@ export default async function StudentRecordPage({
     readMayRecordLeave(supabase, { schoolId, studentId }).then(readData),
     // And whether the child is the person's own: a parent's telling is saved as the family's, from this page too.
     supabase.rpc("is_guardian_of", { s: schoolId, stu: studentId }).then(readData),
+    keepsFeesAt(actor),
+    // Early collection: the school's rule, the child's list and his collections, for whoever reads them (docs/early-collection.md).
+    readChildCollect(supabase, { schoolId, studentId }).then(readData),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -308,6 +327,25 @@ export default async function StudentRecordPage({
     atWords: at ? receivedAt(at) : null,
     others: otherChildren[p.guardianId] ?? [],
   }));
+  // Whether the family confirmed his details this session, and the office's open asks to check one (the families
+  // plan, P5): for whoever reads his details or family, and whoever admits children (family_confirm_reader()).
+  // Only while he is at the school, and "Ask family" only for whoever admits children for him, not for others only.
+  const box = confirmationBox({
+    archived: Boolean(student.archived_at),
+    leftOn: leaving?.leftOn ?? null,
+    readsLastDay: isAdmin || canChange || codes.includes("pupils.details"),
+    placedToday: placeNow !== null,
+    admits: isAdmin || codes.includes("pupils.admit"),
+    today,
+  });
+  const readsConfirmation = box.shown && (sees.details || sees.family || box.mayAsk);
+  const [confirmationRow, openChecks] = readsConfirmation
+    ? await Promise.all([
+        supabase.rpc("child_details_confirmation", { p_student: studentId }).then(readData),
+        supabase.rpc("child_detail_checks", { p_student: studentId }).then(readData),
+      ])
+    : [null, null];
+  const confirmation = toConfirmation((confirmationRow ?? [])[0] ?? null);
   const hidden = !sees.details || !sees.family || !sees.health;
   // Leaving: "Record leaving" for whoever admits children while the child is
   // admitted; once left, the transfer certificate for the office and for
@@ -444,10 +482,17 @@ export default async function StudentRecordPage({
   const leaves = childLeaves ?? [];
   const recordsLeave = mayRecordLeave === true && !student.archived_at;
   const leaveShown = recordsLeave || leaves.length > 0;
-  // Moving the child to another Section of the Class (lib/school/section-move.ts): a move recorded ahead for
-  // everyone, and the form for whoever places children in both Sections (the Section allotment teacher, the admin).
-  const { pending: movePending, move } = await readSectionMove(supabase, {
+  // Moving the child to another Section of the Class (lib/school/section-move.ts): a move recorded ahead or planned
+  // for everyone, and the form or "Call off" for whoever places children in both Sections (the Section allotment
+  // teacher, the admin).
+  const {
+    pending: movePending,
+    plan: movePlan,
+    calledOff: moveCalledOff,
+    move,
+  } = await readSectionMove(supabase, {
     schoolId,
+    studentId,
     place: placeNow
       ? {
           id: placeNow.id,
@@ -463,6 +508,11 @@ export default async function StudentRecordPage({
     today,
     mayPlace: can(actor, "pupils.place") && !student.archived_at && !entry.error,
   });
+
+  // Early collection shows once the school names who may collect, or when a collection is on record; while it is off,
+  // only the office and the admin see it, so they know why "Collect early" is missing (F-100 c).
+  const collectShown =
+    childCollect !== null && (childCollect.rule !== null || childCollect.collections.length > 0 || isAdmin || codes.includes("pupils.admit"));
 
   // Memory (the memory plan, pull request 6). Whoever the details rule
   // reaches writes notes about the child, reads the notes on record and the
@@ -539,9 +589,15 @@ export default async function StudentRecordPage({
           <div>
             <dt className="text-muted text-[15px]">{`${terms.Class} and ${terms.Section}`}</dt>
             <dd className="mt-0.5 text-text text-[18px]">{section ?? `Not in a ${terms.Section} today`}</dd>
-            {movePending ? (
+            {movePending ?? movePlan ? (
               <dd className="mt-0.5 text-muted text-[15px]">
-                {moveCopy(terms).pending(movePending.toLabel, dayWithWeekday(movePending.firstDay) ?? movePending.firstDay)}
+                {moveCopy(terms).pending((movePending ?? movePlan)!.toLabel, dayWithWeekday((movePending ?? movePlan)!.firstDay) ?? (movePending ?? movePlan)!.firstDay)}
+              </dd>
+            ) : null}
+            {movePlan?.refusal && section ? <dd className="mt-0.5 max-w-[40ch] text-muted text-[15px]">{moveCopy(terms).notYet(movePlan.refusal, section)}</dd> : null}
+            {moveCalledOff ? (
+              <dd className="mt-0.5 max-w-[40ch] text-muted text-[15px]">
+                {moveCopy(terms).calledOff(moveCalledOff.toLabel, dayWithWeekday(moveCalledOff.firstDay) ?? moveCalledOff.firstDay, calledOffReason(moveCalledOff.reason, Boolean(leaving?.leftOn)))}
               </dd>
             ) : null}
           </div>
@@ -559,6 +615,16 @@ export default async function StudentRecordPage({
               ids={{ apaar: childIds.apaar_id, pen: childIds.pen }}
               canChange={canChange && !takenBack}
             />
+          ) : null}
+          {keepsFees ? (
+            <div>
+              <dt className="text-muted text-[15px]">{FEES_LINK_COPY.label}</dt>
+              <dd className="mt-0.5 text-[18px]">
+                <a href={`/${school}/fees/children/${studentId}`} aria-label={FEES_LINK_COPY.aria(first)} className="text-primary underline underline-offset-4 decoration-primary/40 hover:decoration-primary">
+                  {FEES_LINK_COPY.open}
+                </a>
+              </dd>
+            </div>
           ) : null}
         </dl>
 
@@ -668,6 +734,16 @@ export default async function StudentRecordPage({
             )}
           </section>
         ) : null}
+        {confirmation ? (
+          <FamilyConfirmation
+            school={school}
+            studentId={studentId}
+            line={confirmationLine(confirmation)}
+            reason={confirmation.confirmedAt ? null : confirmation.reason}
+            checks={toChecks(openChecks ?? []).map((c) => ({ id: c.id, label: checkLabel(c.field), by: c.askedBy, note: c.note }))}
+            mayAsk={box.mayAsk}
+          />
+        ) : null}
         {/* A taken-back record names a child who never joined: no welcome goes out from it, and its panel
             only takes a sign-in away (#894). It stays while the record has parents, also once nobody signs
             in, so "Done" is still there to read after the last sign-in is taken away. */}
@@ -707,7 +783,7 @@ export default async function StudentRecordPage({
             studentId={studentId}
             first={first}
             requests={conversations}
-            names={conversationNames ?? { children: new Map(), staff: new Map(), myDepartments: new Map() }}
+            names={conversationNames ?? { children: new Map(), staff: new Map(), myDepartments: new Map(), admin: false }}
             staffId={actor.staffId}
             today={today}
             mayWrite={mayWriteAbout}
@@ -718,7 +794,14 @@ export default async function StudentRecordPage({
           <ChildLeaves school={school} studentId={studentId} first={first} today={today} leaves={leaves} mayRecord={recordsLeave} ownChild={ownChild === true} />
         ) : null}
 
-        {move ? <MoveSection school={school} studentId={studentId} first={first} move={move} terms={terms} /> : null}
+        {move ? <MoveSection school={school} studentId={studentId} first={first} move={move} today={today} terms={terms} /> : null}
+        {movePlan?.mayCallOff && section ? (
+          <PlannedMove school={school} studentId={studentId} first={first} fromLabel={section} plan={movePlan} terms={terms} />
+        ) : null}
+
+        {collectShown && childCollect ? (
+          <ChildEarlyCollection school={school} studentId={studentId} first={first} today={today} collect={childCollect} />
+        ) : null}
 
         {!takenBack && (mayRecordLeaving || leaving?.leftOn) ? (
           <Leaving

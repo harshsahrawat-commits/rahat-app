@@ -27,7 +27,9 @@
  * about a note on a child, a teacher's words or Rahat's plain fact
  * (lib/waiting/told-items.ts; memory's idea B), and a substitution in a
  * child's Section on its day, as a quiet line (lib/waiting/substitution-items.ts;
- * audit F-281). Today's meetings and classes also sit
+ * audit F-281), and each child the office recorded collected early at
+ * reception, or said was a wrong entry (lib/waiting/family-collection-items.ts;
+ * docs/early-collection.md). Today's meetings and classes also sit
  * in "Waiting for you" until they end, unless every child invited can't come,
  * and come back with the lists for the bar ten minutes before (pull request
  * 5; lib/my-calendar/soon.ts). A teacher's questions add
@@ -63,6 +65,7 @@ import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/cale
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { documentItems } from "@/lib/waiting/document-items";
 import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
+import { familyCollectionItems, type FamilyCollection } from "@/lib/waiting/family-collection-items";
 import { toldItems } from "@/lib/waiting/told-items";
 import { substitutionItems, type ChildSubstitution } from "@/lib/waiting/substitution-items";
 import type { ToldToFamily } from "@/lib/memory/tellings";
@@ -73,6 +76,8 @@ import { familySlots, slotItem, type FamilySlot } from "@/lib/my-calendar/soon";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
 import { leaveReasonWaiting } from "@/lib/waiting/leave-reason-items";
 import type { ChildLeave } from "@/lib/children-leave/leave";
+import { detailsCheckWaiting } from "@/lib/waiting/details-check-items";
+import type { Confirmation, DetailCheck } from "@/lib/parent/confirmation";
 import { resultItems } from "@/lib/waiting/marks-items";
 import { remarkItems } from "@/lib/waiting/remarks-items";
 import type { DayAnswer } from "@/lib/calendar/days";
@@ -154,6 +159,8 @@ export function familyLists(
   now: Date = new Date(),
   substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
   feeClaims: readonly NotReceivedClaim[] = [],
+  details: ReadonlyMap<string, { confirmation: Confirmation | null; checks: readonly DetailCheck[] }> = new Map(),
+  collections: readonly FamilyCollection[] = [],
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -176,6 +183,9 @@ export function familyLists(
     }
     // A leave's reason to give: nothing to clear, giving it takes the item away.
     for (const item of leaveReasonWaiting(child, leaves.get(child.id) ?? [])) waiting.push({ ...item, ...whose });
+    // The child's details to confirm or check: nothing to clear, confirming takes the item away.
+    const held = details.get(child.id);
+    if (held) for (const item of detailsCheckWaiting(child, held.confirmation, held.checks, today)) waiting.push({ ...item, ...whose });
     for (const item of [
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
@@ -184,6 +194,7 @@ export function familyLists(
       ...toldItems(child, notes.get(child.id) ?? [], today),
       ...substitutionItems(child, substitutions.get(child.id) ?? [], today),
       ...feeClaimItems(child, feeClaims, today),
+      ...familyCollectionItems(child, collections, today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -244,6 +255,7 @@ export function possibleKeys(
   notes: ReadonlyMap<string, readonly ToldToFamily[]> = new Map(),
   substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
   feeClaims: readonly NotReceivedClaim[] = [],
+  collections: readonly FamilyCollection[] = [],
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -257,6 +269,7 @@ export function possibleKeys(
       ...toldItems(child, notes.get(child.id) ?? [], today),
       ...substitutionItems(child, substitutions.get(child.id) ?? [], today),
       ...feeClaimItems(child, feeClaims, today),
+      ...familyCollectionItems(child, collections, today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,

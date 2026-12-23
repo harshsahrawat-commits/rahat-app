@@ -6,6 +6,7 @@ import { DEFAULT_TERMS } from "@/lib/terms";
 import { todayInIndia } from "../../subjects/logic";
 import BackToStaff from "../BackToStaff";
 import { staffCopy } from "../copy";
+import { saidOnArrival } from "../left";
 import { requireAdminSchool } from "../../guard";
 import { partMetadata, partWords } from "../part-page";
 import { readStaffSetUp } from "../setup-read";
@@ -15,8 +16,15 @@ export async function generateMetadata({ params }: { params: Promise<{ school: s
   return partMetadata(params, staffCopy(DEFAULT_TERMS).list.heading);
 }
 
-export default async function YourStaffPage({ params }: { params: Promise<{ school: string }> }) {
+export default async function YourStaffPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string }>;
+  searchParams: Promise<{ left?: string | string[] }>;
+}) {
   const { school } = await params;
+  const { left } = await searchParams;
   const found = await requireAdminSchool(school);
   const { terms, settings, copy } = await partWords(found);
   const d = await readStaffSetUp(found, terms, undefined);
@@ -30,6 +38,7 @@ export default async function YourStaffPage({ params }: { params: Promise<{ scho
         kinds={d.kinds}
         designations={d.designations}
         noticeRule={{ days: settings.staffNoticeDays, today: todayInIndia() }}
+        said={saidOnArrival(left, staffCopy(terms))}
       />
     </div>
   );

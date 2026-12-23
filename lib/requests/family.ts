@@ -13,7 +13,7 @@
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { readSchoolSettings } from "@/lib/settings/read";
+import { settingsFromRows } from "@/lib/settings/registry";
 import { quietWarning } from "./quiet";
 import type { Me } from "./read";
 
@@ -46,20 +46,21 @@ export const QUIET_LINE_MINUTES = 15;
  * tomorrow. It's sent." Null outside the hours, once the line is stale, and
  * when the settings could not be read: the message went either way.
  *
- * The hours are read through the parent's own client. A parent reads no
- * school's settings today (school_settings is the staff's), so the read
- * finds no rows and the line uses Rahat's own hours, 9 pm to 6 am, until a
- * later database change lets a parent read the school's (#707).
+ * The hours are the school's own, read through the parent's own client with
+ * family_quiet_hours() (migration 20261223040000, #707): a parent reads no
+ * other setting of the school, since school_settings stays the staff's. No
+ * value means the school kept Rahat's 9 pm to 6 am, and the same check as
+ * the staff's settings decides what a stored value means (settingsFromRows).
  */
 export async function familyQuietLine(db: Db, schoolId: string, sentAt: Date, recipient: string): Promise<string | null> {
   if (Date.now() - sentAt.getTime() > QUIET_LINE_MINUTES * 60_000) return null;
-  try {
-    const settings = await readSchoolSettings(db, schoolId);
-    return quietWarning(sentAt, settings.quietHours, recipient);
-  } catch (e) {
-    console.error("[parent/requests] couldn't read the quiet hours for the sender's line:", e instanceof Error ? e.message : "unknown error");
+  const read = await db.rpc("family_quiet_hours", { p_school_id: schoolId });
+  if (read.error) {
+    console.error("[parent/requests] couldn't read the quiet hours for the sender's line:", read.error.message ?? "unknown error");
     return null;
   }
+  const settings = settingsFromRows(read.data == null ? [] : [{ key: "quiet_hours", value: read.data }]);
+  return quietWarning(sentAt, settings.quietHours, recipient);
 }
 
 /** Every parent response is private and uncacheable. */

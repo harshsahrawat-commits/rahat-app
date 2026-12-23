@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-22 at b50b100
+verified: 2026-12-23 at 4b65d8f
 ---
 # Departments
 
@@ -318,7 +318,13 @@ work, else the Office (`department_for_work()`), and is refused with
 request only its asker could read would wait for nobody. With a named job it is
 already with the job's holder when exactly one holder is in the department
 today, at work (not away for the whole day) and not the asker
-(`staff_away_until()`); otherwise it waits for everyone in it. Each
+(`staff_away_until()`); otherwise it waits for everyone in it. `payslips`
+may also name one person (`p_to_kind` `staff`), as "Not received" does
+while Finance is off: it marks the request a salary question and is refused
+with `request_out_of_reach` unless that person reads salary questions
+(migration `20261222220000`); so does the principal's "Ask" to whoever holds a
+late salary question. Only a member of staff names a job: a family is refused
+with `request_to` (`checkRequest()` says the same). Each
 `request_recipients` row names its department (`department_id`) and the job
 it was sent for (`job_id`), kept as written. A request to the office keeps
 its kind `office`, now with the Office's `department_id`; one to any other
@@ -424,16 +430,21 @@ and to the admin:
   admin, opening one of a department they are not in, is told "Nobody in
   Finance is handling this yet. If you answer it, you're handling it.":
   opening it to look takes nothing from the department. Anyone else outside
-  it who reads it (a teacher reading her own family's question to the
-  office) is not told that answering makes it theirs, since it never does;
-  once someone is handling it, she reads who is, as a colleague does. Until
-  #934 lets the page tell a person's own family, an admin who is a parent
-  of the asking child still reads the admin's line there.
+  it who reads it is not told that answering makes it theirs, since it
+  never does; once someone is handling it, they read who is, as a colleague
+  does. A question a person's own family wrote from the parent side reads
+  as theirs on the staff side, as `request_side_of_me()` says (#934): no
+  admin's line, no claim, no Decline and no reply as the office, only who is
+  handling it once someone is; their Messages, Waiting for you, bell and
+  late work leave it out.
 - **Waiting for you and the bell** (`lib/requests/news.ts`): one nobody is
   handling waits for everyone in the department today, and only for them,
   so the admin's bell rings for a department's message only in a department
   the admin is in; once someone is handling it, it waits for them alone,
-  on its turn as any message does. One handed to them waits for them
+  on its turn as any message does. The one exception: a family's "was at
+  school" sent to the office (a Class with no Class teacher) waits for the
+  admin as well, whoever is handling it, since only the admin of the two can
+  mark the child present (#953; docs/communication.md, "Absence notes"). One handed to them waits for them
   whatever its turn (next section). The bar's message tools mark "your
   turn" the same way. Rahat prepares a reply
   to a department's question only for whoever is handling it. "For your
@@ -571,6 +582,33 @@ fee receipts but should not see salaries" (answer (a)).
 - **Taken away still wins.** An ability the admin took away for the whole
   school on the Staff page is read first, as before, so a member whose
   "Look after salaries" was taken away there does not get it from Finance.
+- **The Rahat bar knows it too (#967).** Asked to "take away Tarun's
+  salaries" while Tarun's place in Finance gives them, the bar proposes the
+  take-away card rather than saying his kind of account doesn't give that,
+  and the card says "Their place in Finance gives it". It reads a place as
+  `department_gives()` does (`placeGives()` in `lib/school/departments.ts`,
+  which a database test compares with it), on the day the take-away starts
+  or any later day, so a place that begins on 1 December counts. Its read of
+  a person says "Looks after salaries through Finance", by the school's name
+  for the department, or that the Staff page took it away; it says nothing
+  of a place for the admin, who records no health information anywhere
+  (audit F-003), or for someone who never signs in. `health.manage` shows
+  health information too, and records it only from a place in Medical or
+  Rahat's Medical kind (`schools_i_record_health()`); from a school's own
+  kind or an ability of their own it only shows it. So asked to stop
+  someone seeing it (`health.see`), the bar makes the card when their kind
+  gives seeing it and names what lets them record it and what only shows
+  it, which the card leaves as it is; when nothing else gives seeing it, it
+  points the admin to taking away `health.manage` (where their kind or a
+  place gives it), to ending an ability of their own, or to the last day
+  that ability runs to (the bar and the Staff page end only one with no
+  last day), and never answers that there is nothing. Asked again once
+  seeing it is taken away, it says what still shows it. The card taking
+  away what Medical gives names their kind or an ability of their own when
+  either also lets them see it, never whose children that leaves: the
+  database alone works that out from every take-away, first day and Class.
+  A source is left unnamed only once a take-away with no last day already
+  covers everything the card reaches. The Staff page does not say it yet.
 - **Anyone in it, the admin and the principal included.** A place counts
   whoever holds it: a principal in Finance sees names and amounts, and an
   admin who puts themselves in Finance looks after salaries like anyone in
@@ -655,8 +693,16 @@ gone: who recorded the school's latest pay save, if they still look after
 salaries, else anyone who does, else the admin (`salary_question_contact()`;
 reason `no_pay_view`), with Rahat's line. "Hand to" offers only those
 `hand_request()` takes, from the database (`request_hand_to_today()`), so a
-salary question is never offered to Mr Bose. Late, it is listed only to
-those who may open it, so the principal above Finance is not shown it.
+salary question is never offered to Mr Bose. It is needed by the first
+school day on or after the day Mrs Sharma sends it, a day Rahat sets
+(`salary_question_needed_by()`), so once nobody has dealt with it, it climbs
+like any late work: whoever has it is reminded, then the one above who looks
+after salaries (Finance's head while she can see payslips, else the admin),
+then the principal, who sees one item, Mrs Sharma's name and its title,
+never its words (audit F-034, Harsh's pick (b) on 5 December 2026; migration
+`20261222220000_late_salary_questions_climb_to_the_principal.sql`;
+[communication](communication.md), "Late work moves up the line"). Mr Bose is
+never reminded or shown it.
 
 A place in Finance whose salaries the admin unticked, or took away on the
 Staff page (D5), does not count: the owner wants a salary question always to
@@ -685,10 +731,12 @@ through `pay_finance_route()`; the request names the job through `toJob` in
 `20261121180000`). [Salaries](pay.md), "Not received", has the
 screen's words. The tests are in `supabase/rls.integration.test.ts`, "a
 salary question goes to Finance only while someone there can see payslips
-(20261122080000)" and, for F-129, the cases of "work reaches a department"
-and "late work moves up the line" marked 20261222060000; the ways back are
-`supabase/reverse/20261122080000_pay_goes_to_finance.sql` and
-`supabase/reverse/20261222060000_salary_questions_reach_only_who_sees_payslips.sql`.
+(20261122080000)" and, for F-129 and F-034, the cases of "work reaches a
+department" and "late work moves up the line" marked 20261222060000 and
+20261222220000; the ways back are
+`supabase/reverse/20261122080000_pay_goes_to_finance.sql`,
+`supabase/reverse/20261222060000_salary_questions_reach_only_who_sees_payslips.sql`
+and `supabase/reverse/20261222220000_late_salary_questions_climb_to_the_principal.sql`.
 
 ## What is built: a notice to a department, and the principal's tile (D7)
 
@@ -877,10 +925,10 @@ Harsh's answers in the audit of 5 December 2026 add two points:
 - A salary question goes to Finance, never to the principal as such (a
   principal with a place in Finance gets it as one of Finance); once it is
   late it climbs to her as one item, like any late work (audit F-034;
-  [communication](communication.md), "Late work moves up the line"). Not
-  built yet: "Not received" sends its question with no needed-by
-  day, so it is never late, and it closes after seven days with nothing
-  written.
+  [communication](communication.md), "Late work moves up the line"). Built
+  in migration `20261222220000`: "Not received" is needed by the first
+  school day on or after the day it is sent, so it turns late, and it stays
+  open until it is done rather than closing after seven quiet days.
 
 What departments do not change: Substitution in Charge (15 November 2026) and
 Leave approver (17 November 2026; [leave](leave.md)) stay responsibilities

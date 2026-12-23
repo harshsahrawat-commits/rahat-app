@@ -105,6 +105,8 @@ export const MARKS_COPY = {
     absent: "Absent",
     absentLabel: (name: string) => `${name} was absent`,
     none: "—",
+    // A child with no mark on a published test (Harsh, 22 December 2026, audit F-268): never a zero.
+    noMark: "No mark yet",
     note: {
       add: "Add note",
       edit: "Change note",
@@ -125,7 +127,22 @@ export const MARKS_COPY = {
     publishHint:
       "Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.",
     notReady: (missing: number) =>
-      missing === 1 ? "1 child has no mark yet. Give a mark or Absent to everyone to publish." : `${missing} children have no mark yet. Give a mark or Absent to everyone to publish.`,
+      missing === 1
+        ? "1 child has no mark yet. You can still publish: they stay blank, and out of the class average."
+        : `${missing} children have no mark yet. You can still publish: they stay blank, and out of the class average.`,
+    // Publish with gaps asks first (Harsh, 22 December 2026, audit F-268, pick b).
+    gaps: (missing: number) => (missing === 1 ? "1 child has no mark. Publish anyway?" : `${missing} children have no mark. Publish anyway?`),
+    anyway: "Publish anyway",
+    back: "Back",
+    // A test never published can be deleted, its marks with it (Harsh, 22 December 2026, audit F-268, pick c).
+    delete: "Delete",
+    deleteAria: (name: string) => `Delete ${name}`,
+    // The shared box (components/app/ConfirmDelete.tsx) reads "You are about to delete Unit test 6." and asks
+    // "Do you still want to delete it?"; this line says what goes with the test.
+    deleteNote: (marks: number) =>
+      marks === 0 ? "It has no marks yet." : marks === 1 ? "Its 1 mark goes with it, for good." : `Its ${marks} marks go with it, for good.`,
+    deleteConfirm: "Delete forever",
+    deleting: "Deleting…",
     share: "Share marks",
     sharing: "Sharing…",
     shareHint: "Each family sees their own child's mark, with the class average once 5 marks are in.",
@@ -159,6 +176,8 @@ export const MARKS_COPY = {
     averageLater: "After 5 marks",
     absent: "Absent",
     dash: "—",
+    // A child of the test with no mark: never a zero (Harsh, 22 December 2026, audit F-268).
+    noMark: "No mark yet",
     childHeading: "Marks",
     childColumns: { subject: "Subject", test: "Test", heldOn: "Held on", mark: "Mark", average: "Class average" },
     markOutOf: (mark: string, outOf: string) => `${mark} out of ${outOf}`,
@@ -173,6 +192,7 @@ export const MARKS_COPY = {
     heard: (words: string) => `Heard: "${words}"`,
     saved: (name: string, mark: string) => `${name}: ${mark}`,
     which: (heard: string) => `Which child is "${heard}"? Choose, or say the full name and the mark again.`,
+    didYouMean: (name: string, heard: string) => `Did you mean ${name}? Rahat heard "${heard}".`,
     pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
     notOnSheet: (heard: string) => `No child on this sheet matches "${heard}". Say the name again.`,
     refused: (name: string, why: string) => `${name}: ${why}`,
@@ -207,10 +227,12 @@ export const MARKS_COPY = {
     notInClass: "That child wasn't in this class on the day of the test.",
     maxBelowMark: "A mark already given is above that. Change that mark first.",
     dateStrandsMarks: "A child with a mark wasn't in this class on that day.",
+    wasPublished: "This test was published once, so it stays. Correct its marks instead.",
+    // Publish found blanks the page had not asked about: the page asks again with this number (audit F-268).
+    gapsChanged: (missing: number) =>
+      missing === 1 ? "1 child has no mark. Publish anyway?" : `${missing} children have no mark. Publish anyway?`,
     published: "The test is published. Unpublish it to correct it.",
     notPublished: "Publish the test before sharing it with parents.",
-    missing: (missing: number) =>
-      missing === 1 ? "1 child has no mark yet." : `${missing} children have no mark yet.`,
     markFirst: "Give a mark or Absent first, then add a note.",
     noteTooLong: "Keep the note under 500 characters.",
     couldntSave: "Couldn't save. Try again.",

@@ -14,6 +14,7 @@ const row = (o: Partial<Parameters<typeof toChildDocuments>[0][number]> = {}) =>
   replaces: null,
   replaced_by: null,
   term: null,
+  stands: true,
   ...o,
 });
 
@@ -32,6 +33,7 @@ describe("toChildDocuments", () => {
           replaces: null,
           replacedBy: null,
           term: null,
+          stands: true,
         },
       ],
       signed: [],
@@ -50,6 +52,13 @@ describe("toChildDocuments", () => {
       ["i1", null, "DPS/CT/2026-27/0003"],
       ["i2", null, null],
     ]);
+  });
+});
+
+describe("the yearly fee certificate for income tax in a child's documents (docs/fees.md, part 9)", () => {
+  it("check 6: Kabir's certificate that counted a cheque the bank returned is sent as no longer standing", () => {
+    const out = toChildDocuments([row({ kind: "fee_tax_certificate", number: "DPS/FT/2026-27/0004", stands: false })]);
+    expect(out.documents[0]).toMatchObject({ number: "DPS/FT/2026-27/0004", stands: false, replacedBy: null });
   });
 });
 

@@ -23,6 +23,7 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
 import { recordEvent } from "@/lib/events";
 import { dayInWords } from "@/lib/school/dates";
+import { presetResponsibility } from "@/lib/school/presets";
 import { RESPONSIBILITY_CODE as CODE, isBuiltInResponsibility as isBuiltIn } from "@/lib/school/responsibilities";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
@@ -142,7 +143,13 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
   if (isBuiltIn(code) && !section.id) return { ok: false, error: copy.errors.sectionRequired, field: "section" };
   const from = checkDay(input?.from);
   if (!from.ok) return { ok: false, error: copy.errors.fromRequired, field: "from" };
-  const classLevelIds = [...new Set(input?.classLevelIds ?? [])];
+  // A job given for Classes is read from class_level_ids alone, where none
+  // means the whole school: the one Class a form sends goes into that list, and
+  // a Section or subject it can't be limited to is refused, never dropped (#1578).
+  const forClasses = presetResponsibility(code)?.scope === "classes";
+  if (forClasses && (section.id || subject.id)) return { ok: false, error: copy.errors.givenForClasses, field: section.id ? "section" : "subject" };
+  const oneClass = forClasses ? null : classLevel.id;
+  const classLevelIds = [...new Set([...(forClasses && classLevel.id ? [classLevel.id] : []), ...(input?.classLevelIds ?? [])])];
   if (classLevelIds.some((id) => !isUuid(id))) return { ok: false, error: copy.errors.classesUnknown, field: "classLevel" };
   // Only a Leave approver holds departments (20261222180000 refuses the rest too).
   const departmentIds = [...new Set(input?.departmentIds ?? [])];
@@ -172,7 +179,7 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
       staff_id: input.staffId,
       code,
       section_id: section.id,
-      class_level_id: classLevel.id,
+      class_level_id: oneClass,
       subject_id: subject.id,
       class_level_ids: classLevelIds.length > 0 ? classLevelIds : null,
       // A Leave approver's departments (audit F-059); none leaves the column empty.
@@ -193,7 +200,7 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
       staff_id: input.staffId,
       code,
       section_id: section.id,
-      class_level_id: classLevel.id,
+      class_level_id: oneClass,
       subject_id: subject.id,
       class_level_ids: classLevelIds.length > 0 ? classLevelIds : null,
       ...(departmentIds.length > 0 ? { department_ids: departmentIds } : {}),

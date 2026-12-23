@@ -44,13 +44,6 @@ export type NoticeTimetable = Omit<PlanTimetable, "startsOn" | "endsOn" | "away"
   /** The session's periods, in the order of the day. */
   periods: readonly string[];
   subjectNames: Readonly<Record<string, string>>;
-  /**
-   * The periods of the week in which a colleague is already booked as a
-   * substitute on some day from the handover day on: the timetable's guard
-   * counts them busy for a lesson that runs then (lessons_guard,
-   * lesson_teacher_busy), so the plan does too.
-   */
-  booked?: readonly { staffId: string; weekday: number; periodId: string }[];
 };
 
 /**
@@ -118,10 +111,8 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
   // would begin later than the plan says), takes nothing; she herself stays, so her lessons are found.
   const staff = t.staff.filter((s) => s.id === t.staffId || (s.leftOn === null && !(s.joinedOn && s.joinedOn > t.handoverOn)));
   const inputs = planInputs({ ...t, staff, startsOn: t.handoverOn, endsOn: t.sessionEndsOn, away: new Set() });
-  // A period a colleague is booked as a substitute in is not free for her class.
-  const bookedOf = new Map<string, Set<string>>();
-  for (const b of t.booked ?? []) bookedOf.set(b.staffId, (bookedOf.get(b.staffId) ?? new Set()).add(slotKey(b)));
-  const colleagues = inputs.colleagues.map((c) => (bookedOf.has(c.staffId) ? { ...c, busy: new Set([...c.busy, ...bookedOf.get(c.staffId)!]) } : c));
+  const colleagues = inputs.colleagues;
+  // Their busy periods include the ones they are booked in as a substitute.
   const base = planLongLeave(inputs.groups, inputs.sections, colleagues, rules, { subjectOnly: true });
 
   const during = lessonsFrom(t);
@@ -256,8 +247,10 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
   const weeks: ColleagueWeek[] = [...new Set([...planGiven.keys(), ...swapGiven.keys()])]
     .map((staffId) => {
       const c = colleagueOf.get(staffId)!;
-      const withPlan = c.busy.size + (planGiven.get(staffId) ?? 0);
-      return { staffId, name: c.name, periodsNow: c.busy.size, periodsWithPlan: withPlan, periodsWithSwaps: withPlan + (swapGiven.get(staffId) ?? 0) };
+      // The periods they teach: `busy` also holds the ones they are booked in as a substitute.
+      const now = new Set(during.filter((l) => l.staffId === staffId).map(slotKey)).size;
+      const withPlan = now + (planGiven.get(staffId) ?? 0);
+      return { staffId, name: c.name, periodsNow: now, periodsWithPlan: withPlan, periodsWithSwaps: withPlan + (swapGiven.get(staffId) ?? 0) };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en") || a.staffId.localeCompare(b.staffId));
 

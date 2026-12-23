@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps } from "react";
+import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
+import { DELETE_WORDS } from "@/components/app/delete-words";
 import {
   BLOOD_GROUPS,
   DETAIL_REFUSALS,
@@ -14,15 +15,17 @@ import {
   parentLabel,
   updatedBy,
   valueShown,
-  whoKey,
   type ChildDetails,
   type ChildField,
   type FamilyParent,
   type HealthField,
   type ParentField,
 } from "@/lib/parent/details";
-import { changeChildDetail, contactEmailStep, fetchChildDetails, type ContactEmailAnswer, type ContactEmailAsked, type DetailChangeAsked, type DetailSaved } from "./parent-api";
+import { changeChildDetail, contactEmailStep, fetchChildDetails, type ChildDetailsRead, type ContactEmailAnswer, type ContactEmailAsked, type DetailChangeAsked, type DetailSaved } from "./parent-api";
+import { asksSeen, checkLabel, checkLine, confirmationLine, isDue, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
 import { MISSING_VALUE, type ChildRecord, type Loaded } from "./parent-view";
+import { useParentLists } from "./ParentLists";
+import { useWho } from "./who-choice";
 import { PARENT_COPY } from "./copy";
 
 const W = PARENT_COPY.childDetails;
@@ -74,10 +77,22 @@ export default function DetailsSection({
   /** Called after the child's name changes, so the page's heading reads it again. */
   onNameChanged: () => void;
 }) {
-  const [result, setResult] = useState<Loaded<{ today: string; signedIn: string; details: ChildDetails }> | null>(null);
+  const [result, setResult] = useState<Loaded<ChildDetailsRead> | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [saving, setSaving] = useState(false);
+  /** While one change is being saved, no other form opens (Saving, below). */
+  const whileSaving = async <T,>(work: () => Promise<T>): Promise<T> => {
+    setSaving(true);
+    try {
+      return await work();
+    } finally {
+      setSaving(false);
+    }
+  };
   const [who, setWho] = useWho(schoolId, result?.ok ? result.value.signedIn : "");
+
+  const { reread } = useParentLists();
 
   const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
   useEffect(() => {
@@ -93,7 +108,7 @@ export default function DetailsSection({
   }, [read]);
 
   return (
-    <section aria-labelledby="details-heading">
+    <section id="details" aria-labelledby="details-heading" className="scroll-mt-6">
       <h2 id="details-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {PARENT_COPY.family.details}
       </h2>
@@ -105,110 +120,84 @@ export default function DetailsSection({
         // The endpoint's own words, unrewritten.
         <p className="mt-5 text-muted text-[18px] leading-[1.6]">{result.error}</p>
       ) : (
-        <Details
-          details={result.value.details}
-          today={result.value.today}
-          child={child}
-          schoolName={schoolName}
-          mayChange={!left}
-          editing={editing}
-          setEditing={setEditing}
-          who={who}
-          showAll={showAll}
-          onShowAll={() => setShowAll(true)}
-          save={async (change) => {
-            const answer = await changeChildDetail(studentId, change);
-            if (answer.ok) {
-              setWho(change.who);
-              setEditing(null);
-              // A failed second read keeps what is on screen: the change itself was saved.
-              void read().then((next) => {
-                if (next.ok) setResult(next);
-              });
-              if (change.kind === "detail" && change.field === "full_name") onNameChanged();
-            } else if (answer.field === "who") {
-              // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
-              // link denied, while the page was open): forget them and read the parents again, so the question
-              // offers only those who may still be named.
-              setWho(null);
-              void read().then((next) => {
-                if (next.ok) setResult(next);
-              });
-            }
-            return answer;
-          }}
-          onSwitch={() => setWho(null)}
-          contactEmail={async (asked) => {
-            const answer = await contactEmailStep(studentId, asked);
-            const readAgain = () =>
-              void read().then((next) => {
-                if (next.ok) setResult(next);
-              });
-            if (answer.ok) {
-              setWho(asked.who);
-              // A new contact email, or none any more: read the page again so it and Changes show it.
-              if (asked.step !== "send") {
+        <Saving.Provider value={saving}>
+          <Details
+            details={result.value.details}
+            today={result.value.today}
+            confirmation={result.value.confirmation}
+            checks={result.value.checks}
+            child={child}
+            schoolName={schoolName}
+            mayChange={!left}
+            editing={editing}
+            setEditing={setEditing}
+            who={who}
+            showAll={showAll}
+            onShowAll={() => setShowAll(true)}
+            save={async (change) => {
+              const answer = await whileSaving(() => changeChildDetail(studentId, change));
+              if (answer.ok) {
+                setWho(change.who);
                 setEditing(null);
+                // A confirmation, or a change of a detail the school asked about, may take "Check Aarav's details" out of
+                // Waiting for you, which is on this page too.
+                if ((result.value.confirmation && isDue(result.value.confirmation)) || result.value.checks.length > 0) reread();
+                // A failed second read keeps what is on screen: the change itself was saved.
+                void read().then((next) => {
+                  if (next.ok) setResult(next);
+                });
+                if (change.kind === "detail" && change.field === "full_name") onNameChanged();
+              } else if (answer.field === "who") {
+                // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
+                // link denied, while the page was open): forget them and read the parents again, so the question
+                // offers only those who may still be named.
+                setWho(null);
+                void read().then((next) => {
+                  if (next.ok) setResult(next);
+                });
+              }
+              return answer;
+            }}
+            onSwitch={() => setWho(null)}
+            contactEmail={async (asked) => {
+              const answer = await whileSaving(() => contactEmailStep(studentId, asked));
+              const readAgain = () =>
+                void read().then((next) => {
+                  if (next.ok) setResult(next);
+                });
+              if (answer.ok) {
+                setWho(asked.who);
+                // A new contact email, or none any more: read the page again so it and Changes show it.
+                if (asked.step !== "send") {
+                  setEditing(null);
+                  readAgain();
+                }
+              } else if (answer.field === "who") {
+                // As for a refused save above: ask again, offering only those who may still be named.
+                setWho(null);
+                readAgain();
+              } else if (asked.step === "check" && answer.field === null) {
+                // Not kept, and the earlier one may have gone with it: show what holds now.
                 readAgain();
               }
-            } else if (answer.field === "who") {
-              // As for a refused save above: ask again, offering only those who may still be named.
-              setWho(null);
-              readAgain();
-            } else if (asked.step === "check" && answer.field === null) {
-              // Not kept, and the earlier one may have gone with it: show what holds now.
-              readAgain();
-            }
-            return answer;
-          }}
-        />
+              return answer;
+            }}
+          />
+        </Saving.Provider>
       )}
     </section>
   );
 }
 
-/**
- * The parent this visit speaks as, kept in the tab's session storage per school
- * and per sign-in: asked once per visit (plan reading 2), and asked again when
- * someone else signs in on the same tab. Until the page knows who is signed in,
- * nothing is remembered.
- */
-function useWho(schoolId: string, signedIn: string): [string | null, (id: string | null) => void] {
-  const key = signedIn ? whoKey(schoolId, signedIn) : null;
-  const [who, setWhoState] = useState<string | null>(null);
-  useEffect(() => {
-    if (!key) {
-      setWhoState(null);
-      return;
-    }
-    try {
-      setWhoState(window.sessionStorage.getItem(key));
-    } catch {
-      setWhoState(null);
-    }
-  }, [key]);
-  const setWho = useCallback(
-    (id: string | null) => {
-      setWhoState(id);
-      if (!key) return;
-      try {
-        if (id) window.sessionStorage.setItem(key, id);
-        else window.sessionStorage.removeItem(key);
-      } catch {
-        // A browser that keeps nothing asks again next time; the change itself is saved.
-      }
-    },
-    [key],
-  );
-  return [who, setWho];
-}
-
 type Save = (change: DetailChangeAsked) => Promise<DetailSaved>;
 type ContactEmailStep = (asked: ContactEmailAsked) => Promise<ContactEmailAnswer>;
 
-function Details({
+/** The section once read. Exported for its test. */
+export function Details({
   details,
   today,
+  confirmation,
+  checks,
   child,
   schoolName,
   mayChange,
@@ -223,6 +212,8 @@ function Details({
 }: {
   details: ChildDetails;
   today: string;
+  confirmation: Confirmation | null;
+  checks: DetailCheck[];
   child: ChildRecord;
   schoolName: string | null;
   mayChange: boolean;
@@ -300,10 +291,22 @@ function Details({
         <p className="mt-3 text-[15px] text-muted">
           {W.savingAs}
           <span className="text-text">{parentLabel(speaker.name, speaker.relation)}</span>{" "}
-          <TextButton type="button" onClick={onSwitch} className="!min-h-0 !px-1 !py-0 underline underline-offset-4">
+          <OpenButton onClick={onSwitch} className="!min-h-0 !px-1 !py-0 underline underline-offset-4">
             {W.switchWho}
-          </TextButton>
+          </OpenButton>
         </p>
+      ) : null}
+
+      {/* After the last day nobody can confirm, so nothing says anybody should. */}
+      {confirmation && mayChange ? (
+        <ConfirmBox
+          confirmation={confirmation}
+          checks={checks}
+          editing={editing === "confirm"}
+          onOpen={() => setEditing("confirm")}
+          form={form}
+          save={save}
+        />
       ) : null}
 
       <dl className="mt-5 flex flex-col gap-5">
@@ -405,6 +408,19 @@ function Heading({ children }: { children: React.ReactNode }) {
   return <h3 className="mt-10 font-heading font-semibold text-text text-[20px] leading-[1.25]">{children}</h3>;
 }
 
+/**
+ * Whether a change is being saved. Until its answer comes the other forms do
+ * not open: the answer closes the open form, so one opened meanwhile would go
+ * with what was typed in it, and a refusal would have no form to show under
+ * (#1592).
+ */
+const Saving = createContext(false);
+
+/** A button that opens a form of the section, or asks again who is making the change: it waits while a change is being saved. */
+function OpenButton(props: Omit<ComponentProps<typeof TextButton>, "type" | "busy">) {
+  return <TextButton type="button" busy={useContext(Saving)} {...props} />;
+}
+
 type FormContext = { speakers: FamilyParent[]; speaker: FamilyParent | null; onCancel: () => void };
 
 /** One detail: its label, its value, and "Change", which opens its form in place. */
@@ -437,9 +453,9 @@ function Row({
         <dd className="mt-1 flex items-start justify-between gap-3">
           <span className="text-text text-[18px] whitespace-pre-line break-words min-w-0">{value}</span>
           {mayChange ? (
-            <TextButton type="button" onClick={onChange} className="!min-h-0 !px-1 !py-0.5 shrink-0 underline underline-offset-4">
+            <OpenButton onClick={onChange} className="!min-h-0 !px-1 !py-0.5 shrink-0 underline underline-offset-4">
               {W.change}
-            </TextButton>
+            </OpenButton>
           ) : null}
         </dd>
       )}
@@ -508,6 +524,68 @@ function DetailForm({
 }
 
 /**
+ * Whether the family has confirmed the child's details since they were last due
+ * (the start of the session, or the school's latest ask), with the school's open
+ * checks and "Confirm" (the families plan, P5, reading 4; check 6). Unconfirmed
+ * blocks nothing: it only asks. Shown while the child is at the school.
+ */
+function ConfirmBox({
+  confirmation,
+  checks,
+  editing,
+  onOpen,
+  form,
+  save,
+}: {
+  confirmation: Confirmation;
+  checks: DetailCheck[];
+  editing: boolean;
+  onOpen: () => void;
+  form: FormContext;
+  save: Save;
+}) {
+  const due = isDue(confirmation) || checks.length > 0;
+  const saving = useContext(Saving);
+  return (
+    <div role="group" aria-labelledby="details-confirm-heading" className="mt-5 rounded-md border border-edge p-4">
+      <h3 id="details-confirm-heading" className="text-muted text-[15px]">
+        {W.confirmHeading}
+      </h3>
+      <p className="mt-1 text-text text-[18px]">{confirmationLine(confirmation)}</p>
+      {!confirmation.confirmedAt && confirmation.reason ? (
+        <p className="mt-1 text-muted text-[15px]">
+          {W.askedFor}
+          {confirmation.reason}
+        </p>
+      ) : null}
+      {checks.length > 0 ? (
+        <ul aria-label={W.checksHeading} className="mt-3 flex flex-col gap-2">
+          {checks.map((check) => (
+            <li key={check.id} className="text-[15px] leading-[1.5]">
+              <span className="block text-text">{checkLine(check)}</span>
+              {check.note ? <span className="block text-muted">{check.note}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {due ? (
+        editing ? (
+          <div className="mt-3">
+            <SaveForm {...form} submit={W.confirmNow} onSave={(by) => save({ kind: "confirm", who: by, seen: asksSeen(confirmation, checks) })}>
+              {() => <p className="max-w-[60ch] text-[15px] text-text">{checks.length > 0 ? W.confirmHintChecks(checks.map((c) => checkLabel(c.field))) : W.confirmHint}</p>}
+            </SaveForm>
+          </div>
+        ) : (
+          <SecondaryButton type="button" busy={saving} onClick={onOpen} className="mt-3">
+            {W.confirmNow}
+          </SecondaryButton>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * What every form of the section shares: "Who is this?" when the visit has
  * not said yet, Save and Cancel, and the refusal in the database's words
  * under the field it concerns.
@@ -529,6 +607,13 @@ function SaveForm({
   children: (busy: boolean, error: (field?: string) => string | null) => React.ReactNode;
 }) {
   const [picked, setPicked] = useState(speaker?.id ?? "");
+  // Switch, under the details or under Early collection, clears the tick too: a form opened as Sunita does not stay
+  // ticked as her once the page asks who this is again, so nobody saves as her by mistake (#1663).
+  const [speaking, setSpeaking] = useState(speaker?.id ?? "");
+  if ((speaker?.id ?? "") !== speaking) {
+    setSpeaking(speaker?.id ?? "");
+    setPicked(speaker?.id ?? "");
+  }
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{ error: string; field: string | null } | null>(null);
   const asking = speaker === null;
@@ -658,8 +743,8 @@ export function ParentBlock({
 /**
  * A parent's own contact email (the families plan, reading 5; audit F-011 b):
  * Change opens the new address, Rahat emails a code to it, and it becomes the
- * contact email once the code is typed here; Remove needs no code but is asked
- * once more first, as every removal in Rahat (Harsh, 22 December 2026). It is
+ * contact email once the code is typed here; Remove needs no code but asks
+ * first, in the words of the box every delete opens (Harsh, 22 December 2026). It is
  * kept on the parent whose sign-in is in use; another parent's shows to read.
  * Who of the family makes the change is asked as for any other detail.
  */
@@ -757,21 +842,27 @@ function ContactEmailRow({
             <span className="text-text text-[18px] break-words min-w-0">{parent.contactEmail ?? W.noContactEmail}</span>
             {mayChange && !removing ? (
               <span className="flex shrink-0 gap-2">
-                <TextButton type="button" onClick={() => start(onChange)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
+                <OpenButton onClick={() => start(onChange)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
                   {parent.contactEmail ? W.change : W.add}
-                </TextButton>
+                </OpenButton>
                 {parent.contactEmail ? (
-                  <TextButton type="button" onClick={() => start(onRemove)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
+                  // delete-confirm-allow: asks in place below, in the box's own words, where the parent also says which of them is changing it.
+                  <OpenButton onClick={() => start(onRemove)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
                     {W.remove}
-                  </TextButton>
+                  </OpenButton>
                 ) : null}
               </span>
             ) : null}
           </dd>
           {removing && parent.contactEmail ? (
             <dd className="mt-2">
-              <SaveForm {...form} submit={W.remove} onSave={(who) => step({ step: "remove", who })}>
-                {() => <p className="max-w-[60ch] text-[15px] text-text">{W.removeContactEmail(parent.contactEmail!)}</p>}
+              {/* delete-confirm-allow: this is the asking itself. */}
+              <SaveForm {...form} submit={DELETE_WORDS.delete.confirm} submitting={DELETE_WORDS.delete.pending} onSave={(who) => step({ step: "remove", who })}>
+                {() => (
+                  <p className="max-w-[60ch] text-[15px] text-text">
+                    {`${DELETE_WORDS.delete.heading(W.removedContactEmail(parent.contactEmail!))} ${W.afterRemovingContactEmail} ${DELETE_WORDS.delete.ask}`}
+                  </p>
+                )}
               </SaveForm>
             </dd>
           ) : null}
@@ -811,21 +902,23 @@ function EmergencyContacts({
             <p className="text-text">{parentLabel(contact.name, contact.relation)}</p>
             <p className="text-muted text-[15px]">{contact.phone}</p>
             {editing === removing(contact.position) ? (
+              // delete-confirm-allow: this is the asking itself.
               <SaveForm
                 {...form}
                 submit={W.remove}
                 onSave={(by) => save({ kind: "emergency", position: contact.position, name: "", relation: null, phone: null, who: by })}
               >
-                {() => <p className="text-[15px] text-text">{`${W.remove} ${contact.name}?`}</p>}
+                {() => <p className="text-[15px] text-text">{`${DELETE_WORDS.remove.heading(contact.name)} ${DELETE_WORDS.remove.ask}`}</p>}
               </SaveForm>
             ) : mayChange ? (
               <div className="mt-1 flex gap-3">
-                <TextButton type="button" onClick={() => setEditing(key)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
+                <OpenButton onClick={() => setEditing(key)} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
                   {W.change}
-                </TextButton>
-                <TextButton type="button" onClick={() => setEditing(removing(contact.position))} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
+                </OpenButton>
+                {/* delete-confirm-allow: asks in place above, in the box's own words, where the parent also says which of them is changing it. */}
+                <OpenButton onClick={() => setEditing(removing(contact.position))} className="!min-h-0 !px-1 !py-0.5 underline underline-offset-4">
                   {W.remove}
-                </TextButton>
+                </OpenButton>
               </div>
             ) : null}
           </div>
@@ -837,9 +930,9 @@ function EmergencyContacts({
           <EmergencyForm position={free} initial={null} {...form} save={save} />
         ) : (
           <div>
-            <TextButton type="button" onClick={() => setEditing(`emergency:${free}`)} className="!px-0">
+            <OpenButton onClick={() => setEditing(`emergency:${free}`)} className="!px-0">
               {W.add}
-            </TextButton>
+            </OpenButton>
           </div>
         )
       ) : null}

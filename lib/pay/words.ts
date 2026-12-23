@@ -57,6 +57,13 @@ export const PAY_WORDS = {
     /** Shown before Send while Finance is on (D6), by the school's name for it. */
     goesToDepartment: (department: string) =>
       `This goes to ${department}, who look after salaries at your school. You'll see their answer in Messages.`,
+    /**
+     * Shown under where it goes: the day Rahat sets, the first school day on or after today, and what happens
+     * once it is late (audit F-034 b: late work climbs, as far as the principal, who sees the name and title). It
+     * says nothing of the words: a principal among those it goes to (a place in Finance, or the one person) reads them.
+     */
+    climbs: (day: string) =>
+      `If it isn't done by ${day}, Rahat reminds them and then moves it up the line, as far as the principal, who sees your name and this title.`,
     /** Finance, when the school's name for it reads as nothing. */
     finance: "Finance",
     noteLabel: "Note (optional)",

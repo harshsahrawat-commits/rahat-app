@@ -209,7 +209,7 @@ const COMMENT_ONLY = /^\s*(\/\/|\/\*|\{\s*\/\*|\*)/;
  * on the line above it. The reason is read only inside the comment (up to its
  * `*\/`), so the words of a button after it never count as one.
  */
-function hasMarker(lines: string[], fromLine: number, toLine: number, marker: string): boolean {
+export function hasMarker(lines: string[], fromLine: number, toLine: number, marker: string): boolean {
   const reasoned = (raw: string) => {
     const at = raw.indexOf(marker);
     if (at === -1) return false;
@@ -224,16 +224,15 @@ function hasMarker(lines: string[], fromLine: number, toLine: number, marker: st
 }
 
 /**
- * Every button, link, fold-open line, menu option and field label in one
- * screen file whose words, as a person reads them, run past two. Names and
- * counts written as {…} are not words; words kept in a copy file are followed.
+ * One screen file, read once: its tree and lines, and how to work out the
+ * words an element shows, following copy objects one file deep. The delete
+ * check (lib/delete-confirm-lint.ts) reads screens through this too.
  */
-export function findLongControlWords(file: string, source: string, read: SourceReader = () => undefined): WordHit[] {
+export function screenReader(file: string, source: string, read: SourceReader = () => undefined) {
   const cache = new Map<string, FileFacts>();
   const facts = factsOf(file, source, read);
   cache.set(file, facts);
   const { sf } = facts;
-  const hits: WordHit[] = [];
   const lineOf = (pos: number) => sf.getLineAndCharacterOfPosition(pos).line + 1;
 
   /**
@@ -279,14 +278,26 @@ export function findLongControlWords(file: string, source: string, read: SourceR
     return variants;
   };
 
+  return { sf, lines: facts.lines, cache, lineOf, wordsOf, childVariants };
+}
+
+/**
+ * Every button, link, fold-open line, menu option and field label in one
+ * screen file whose words, as a person reads them, run past two. Names and
+ * counts written as {…} are not words; words kept in a copy file are followed.
+ */
+export function findLongControlWords(file: string, source: string, read: SourceReader = () => undefined): WordHit[] {
+  const { sf, lines, cache, lineOf, wordsOf, childVariants } = screenReader(file, source, read);
+  const hits: WordHit[] = [];
+
   const report = (text: string, start: number, end: number, sources: Entry[]) => {
     const clean = text.replace(/\s+/g, " ").trim();
     if (countWords(clean) <= 2) return;
-    if (hasMarker(facts.lines, lineOf(start), lineOf(end), BUTTON_ALLOW)) return;
+    if (hasMarker(lines, lineOf(start), lineOf(end), BUTTON_ALLOW)) return;
     for (const s of sources) {
       if (s.line >= lineOf(start) && s.line <= lineOf(end) && s.file === file) continue;
-      const lines = s.file === file ? facts.lines : cache.get(s.file)?.lines ?? [];
-      if (hasMarker(lines, s.line, s.line, BUTTON_ALLOW)) return;
+      const at = s.file === file ? lines : cache.get(s.file)?.lines ?? [];
+      if (hasMarker(at, s.line, s.line, BUTTON_ALLOW)) return;
     }
     hits.push({ file, line: lineOf(start), text: clean });
   };
