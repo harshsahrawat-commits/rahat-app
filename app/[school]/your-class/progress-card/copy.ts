@@ -12,6 +12,10 @@ export const PROGRESS_CARD_COPY = {
   tabTitle: "Progress card — Rahat",
   heading: "Progress card",
   title: (label: string) => `Progress card: ${label}`,
+  /** A Section of last year's, whose cards stay open once the school year is over (#1649). */
+  lastYearSection: (label: string, year: string) => `${label}, ${year}`,
+  lastYearNote: (year: string) =>
+    `${year} is over. Its cards stay open so you can finish and share them; once shared, the families read them.`,
   back: "Your Class",
   /** On Your Class, beside the link. */
   panel: "Progress card",
@@ -43,6 +47,8 @@ export const PROGRESS_CARD_COPY = {
   save: "Save",
   saving: "Saving…",
   saved: "Saved.",
+  /** Beside the words saying someone saved the card first: opens the card as it now stands. */
+  reopen: "Open again",
   sharedCard: (day: string, by: string | null) =>
     by ? `Shared with the family on ${day} by ${by}. A shared card is kept as it is.` : `Shared with the family on ${day}. A shared card is kept as it is.`,
   share: "Share",
@@ -68,6 +74,7 @@ export const PROGRESS_CARD_COPY = {
     remarkWithoutLevel: (area: string) => `Pick a level for ${area} to keep its remark.`,
     rank: (phrase: string) => `A remark never says where a child stands in the class. Reword "${phrase}".`,
     couldntSave: "Couldn't save the card just now. Try again.",
+    stale: "Someone saved this card after you opened it. Open it again to see what they saved, then make your changes.",
     couldntShare: "Couldn't share the cards just now. Try again.",
   },
 } as const;

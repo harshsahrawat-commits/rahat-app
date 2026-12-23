@@ -14,9 +14,14 @@
  * each card has got ("3 of 6 areas", "Shared on 12 March 2027"), and opens
  * one child's card on the right (CardForm). Share sends every finished card
  * of the term not yet shared, a level in each of the six areas (ShareCards).
- * The database decides who reaches what (migration 20261224080000); a teacher
- * who is not the Class teacher today reaches only the words saying so, as on
- * Your Class.
+ * The database decides who reaches what (migration 20261224080000): the
+ * Sections listed are the ones the person keeps (progress_card_sections()),
+ * her Sections today and, once the school year is over, last year's, whose
+ * cards stay open for whoever was their Class teacher on the year's last day,
+ * or the admin (#1649; the coordinator's choice, 23 December 2026). Anyone
+ * who keeps none reaches only the words saying so, as on Your Class. Each
+ * save sends the moment the card was read, so a save over a colleague's
+ * newer one is refused and the card is opened again (progress_card_stale).
  *
  * A person with two Sections picks one (?section=); ?term= picks a begun term
  * of the Section's session (the latest by default) and ?child= the card on
@@ -36,7 +41,7 @@ import { YOUR_CLASS_COPY } from "../copy";
 import { readMyClassSections } from "../read";
 import CardForm from "./CardForm";
 import { PROGRESS_CARD_COPY as COPY } from "./copy";
-import { readCardSetting, readSectionCards } from "./read";
+import { readCardSetting, readKeptSections, readSectionCards } from "./read";
 import ShareCards from "./ShareCards";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
@@ -57,7 +62,9 @@ export default async function ProgressCardPage({ params, searchParams }: { param
   const asked = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const sections = await readMyClassSections(actor);
+  const today = todayInIndia();
+  const [sections, mine] = await Promise.all([readKeptSections(actor, today), readMyClassSections(actor)]);
+  const shown = (s: (typeof sections)[number]) => (s.closedYear ? COPY.lastYearSection(s.label, s.closedYear) : s.label);
 
   if (sections.length === 0) {
     return (
@@ -94,7 +101,7 @@ export default async function ProgressCardPage({ params, searchParams }: { param
                 href={`/${school}/your-class/progress-card?section=${s.id}`}
                 className="flex min-h-[64px] min-w-[8rem] items-center rounded-md border border-border bg-bg px-4 py-3 text-[18px] font-medium text-text hover:border-muted hover:underline underline-offset-4 decoration-muted"
               >
-                {s.label}
+                {shown(s)}
               </a>
             </li>
           ))}
@@ -103,15 +110,15 @@ export default async function ProgressCardPage({ params, searchParams }: { param
     );
   }
 
-  const today = todayInIndia();
   const base = `/${school}/your-class/progress-card?${sections.length > 1 ? `section=${chosen.id}&` : ""}`;
-  const yourClass = `/${school}/your-class${sections.length > 1 ? `?section=${chosen.id}` : ""}`;
+  const yourClass = `/${school}/your-class${mine.length > 1 && mine.some((m) => m.id === chosen.id) ? `?section=${chosen.id}` : ""}`;
   const header = (
     <>
       <a href={yourClass} className={`${LINK} text-[15px]`}>
         {COPY.back}
       </a>
-      <h1 className={`mt-3 ${H1}`}>{COPY.title(chosen.label)}</h1>
+      <h1 className={`mt-3 ${H1}`}>{COPY.title(shown(chosen))}</h1>
+      {chosen.closedYear ? <p className={`mt-3 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{COPY.lastYearNote(chosen.closedYear)}</p> : null}
     </>
   );
   const sentence = (words: string) => (
@@ -199,7 +206,7 @@ export default async function ProgressCardPage({ params, searchParams }: { param
                       <a href={linkTo({ child: r.studentId })} aria-current={here ? "true" : undefined} className={`font-medium text-text ${LINK}`}>
                         {r.name}
                       </a>
-                      {r.placedToday ? null : <span className="block text-[14px] text-muted">{COPY.notHereNow(chosen.label)}</span>}
+                      {r.placedToday || chosen.closedYear ? null : <span className="block text-[14px] text-muted">{COPY.notHereNow(chosen.label)}</span>}
                     </td>
                     <td className="py-3 text-text tabular-nums">
                       {stateOf(r)}
@@ -222,6 +229,8 @@ export default async function ProgressCardPage({ params, searchParams }: { param
             studentId={open.studentId}
             termId={term.id}
             areas={open.card?.areas ?? {}}
+            seen={open.card?.savedAt ?? null}
+            reopen={linkTo({ child: open.studentId })}
             shared={openShared ? COPY.sharedCard(dayOf(openShared), open.card?.writerName || null) : null}
           />
         </section>
