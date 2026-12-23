@@ -163,10 +163,10 @@ export async function POST(request: Request) {
         // Ten seconds before the function is stopped, to record the run.
         endBy: runStarted + maxDuration * 1000 - 10_000,
       })
-    : { read: 0, failed: 0, waiting: 0, ownFailures: [], trouble: null };
+    : { read: 0, failed: 0, waiting: 0, misses: {}, trouble: null };
   // Saved at once, as the credit warning: later mornings count these tries, so
   // a run that dies later must not lose one Claude was paid for.
-  if (started.data && boardReading.ownFailures.length > 0) {
+  if (started.data && Object.keys(boardReading.misses).length > 0) {
     const kept = await db.from("clock_runs").update({ summary: { credit, boardReading } }).eq("id", started.data.id);
     if (kept.error) console.error("[clock] recording the circulars' failed tries failed:", kept.error.code, kept.error.message);
   }

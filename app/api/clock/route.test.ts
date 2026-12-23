@@ -175,7 +175,7 @@ const REQUESTS = {
 const BOARD = { outcome: "unchanged" as const, kept: 0, notFetched: 0 };
 /** The reader's counts as the answer gives them; the run's record also keeps which circulars failed by their own fault. */
 const BOARD_READING = { read: 0, failed: 0, waiting: 0, trouble: null };
-const BOARD_READING_KEPT = { ...BOARD_READING, ownFailures: [] as string[] };
+const BOARD_READING_KEPT = { ...BOARD_READING, misses: {} as Record<string, "own"> };
 const CLAUDE_CREDIT_IDLE = { refused: 0, dayUnread: false, emailed: false, emailFailed: false };
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
@@ -360,7 +360,7 @@ describe("POST /api/clock", () => {
 
   it("saves which circulars failed by their own fault before the later parts run, so a run that dies later still counts the try, and leaves their ids out of the answer", async () => {
     vi.stubEnv("BOARD_CIRCULARS", "on");
-    const reading = { ...BOARD_READING_KEPT, failed: 1, ownFailures: ["11111111-1111-4111-8111-111111111111"] };
+    const reading = { ...BOARD_READING_KEPT, failed: 1, misses: { "11111111-1111-4111-8111-111111111111": "own" as const } };
     vi.mocked(runReaderClock).mockResolvedValueOnce(reading);
     const runs = wireRuns();
     const res = await call(`Bearer ${SECRET}`);

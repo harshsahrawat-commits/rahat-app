@@ -42,12 +42,15 @@ export type ClaudeTrouble = "credit" | "setup" | "busy" | "down";
  */
 const OUT_OF_CREDIT = /credit balance is too low|reached your specified .*usage limits/i;
 
+/** An account Anthropic closed answers 400 in these words (Claude Code's errors page, read 23 December 2026). */
+const DISABLED = /organization has been disabled/i;
+
 export function claudeTrouble(e: unknown): ClaudeTrouble | null {
   if (!(e instanceof Anthropic.APIError)) return null;
   // No status: the client never got an answer (no connection, or too slow).
   if (e.status === undefined) return "down";
   if (e.status === 402 || e.type === "billing_error" || (e.status === 400 && OUT_OF_CREDIT.test(e.message))) return "credit";
-  if (e.status === 401 || e.status === 403 || e.status === 404) return "setup";
+  if ((e.status === 400 && DISABLED.test(e.message)) || e.status === 401 || e.status === 403 || e.status === 404) return "setup";
   if (e.status === 429) return "busy";
   return e.status >= 500 ? "down" : null;
 }

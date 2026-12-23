@@ -37,6 +37,7 @@ describe("Why Claude refused", () => {
     expect(claudeTrouble(answered(401, "authentication_error", "invalid x-api-key"))).toBe("setup");
     expect(claudeTrouble(answered(403, "permission_error", "no access"))).toBe("setup");
     expect(claudeTrouble(answered(404, "not_found_error", "model: claude-x"))).toBe("setup");
+    expect(claudeTrouble(answered(400, "invalid_request_error", "This organization has been disabled."))).toBe("setup");
     expect(claudeTrouble(new Anthropic.AnthropicError("Could not resolve authentication method."))).toBeNull();
     expect(claudeTrouble(answered(429, "rate_limit_error", "slow down"))).toBe("busy");
     expect(claudeTrouble(answered(500, "api_error", "Internal server error"))).toBe("down");

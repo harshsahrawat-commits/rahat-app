@@ -142,16 +142,18 @@ copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while t
 - **One row of `board_circular_readings`** keeps the lines, the decision, the model and every JEV
   answer with the quote.
 - **Only a failure of the circular's own counts against it** (#1812). The reader works in the
-  morning's four hours, at most five circulars a run, those that never failed first and then the
-  oldest. Claude refusing the circular, giving no usable answer or taking a whole minute counts,
-  and so does a reading the database refused to keep; after two mornings of those, at most eight
-  tries, it is shown by its title alone. No credit, a bad key, too many calls, Anthropic being
-  down or a copy that would not open counts for nothing: the circular waits for a later morning,
-  up to 14 days counting the day it was kept. No credit, a bad key or too many calls also ends
-  that hour's reading, since the next circular would meet the same. The tries that count are kept
-  in the run's `clock_runs` summary (`boardReading.ownFailures`, the circulars' ids); when the
-  earlier runs cannot be read, nothing is read that hour. No credit also emails the Rahat team
-  (`docs/operations.md`, "Rahat's clock").
+  morning's four hours, at most five circulars a run, those not tried yet first and then the one
+  tried longest ago, so none holds up the rest. Claude refusing the circular or giving no usable
+  answer counts, and so does a reading the database refused to keep; after two mornings of those
+  it is shown by its title alone. No credit, a bad key, too many calls, Anthropic being down or a
+  copy that would not open counts for nothing: the circular waits for a later morning, up to 14
+  days counting the day it was kept. No answer in time may be a long circular or Anthropic
+  hanging, so that circular is tried once a morning. The circular's own failures and the answers
+  that did not come in time are at most eight tries together. No credit, a bad key or too many
+  calls also ends that hour's reading, since the next circular would meet the same. What each
+  circular met is kept in the run's `clock_runs` summary (`boardReading.misses`, by the circular's
+  id); when the earlier runs cannot be read, nothing is read that hour. No credit also emails the
+  Rahat team (`docs/operations.md`, "Rahat's clock").
 
 **The bank** (`lib/board-circulars/bank.ts`) holds thirty past circulars, 22 July to 17 November
 2026, marked on 28 November 2026 by a Claude reader from the PDFs (the owner may change any mark),

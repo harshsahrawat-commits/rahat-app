@@ -20,7 +20,7 @@ vi.mock("@anthropic-ai/sdk", async (original) => {
 type Row = Record<string, unknown>;
 
 /** A stand-in for the secret-key client: kept circulars, their readings, the clock's earlier runs, and the bucket's copies. */
-function fakeDb(circulars: Row[], o: { downloadFails?: boolean; gone?: string[]; runs?: Array<{ started_at: string; ownFailures: unknown }>; runsFail?: boolean } = {}) {
+function fakeDb(circulars: Row[], o: { downloadFails?: boolean; gone?: string[]; runs?: Array<{ started_at: string; misses: unknown }>; runsFail?: boolean } = {}) {
   const readings: Row[] = [];
   const asked: { since?: string; limit?: number } = {};
   const db = {
@@ -192,7 +192,7 @@ describe("a circular Rahat could not read through no fault of its own", () => {
 
   it("the circulars kept on 22 December, whose readings failed on the 23rd for want of credit, are read on 24 December once credit is back", async () => {
     // The 23rd's runs were before this was built: they kept counts only, with no word of which circular failed.
-    const f = fakeDb(["a", "b"].map(kept22), { runs: [0, 1, 2, 3].map((h) => ({ started_at: `2026-12-23T0${h}:07:00Z`, ownFailures: null })) });
+    const f = fakeDb(["a", "b"].map(kept22), { runs: [0, 1, 2, 3].map((h) => ({ started_at: `2026-12-23T0${h}:07:00Z`, misses: null })) });
     expect(await run(f, "2026-12-24", async () => LINES)).toMatchObject({ read: 2, failed: 0, waiting: 0 });
     expect(f.readings.map((r) => r.circular_id)).toEqual(["a", "b"]);
   });
@@ -207,7 +207,7 @@ describe("a circular Rahat could not read through no fault of its own", () => {
     for (const trouble of ["credit", "setup", "busy"] as const) {
       const read = vi.fn(async () => ({ trouble }));
       const f = fakeDb(["a", "b", "c"].map(kept22));
-      expect(await run(f, "2026-12-24", read)).toEqual({ read: 0, failed: 1, waiting: 2, ownFailures: [], trouble });
+      expect(await run(f, "2026-12-24", read)).toEqual({ read: 0, failed: 1, waiting: 2, misses: { a: trouble }, trouble });
       expect(read).toHaveBeenCalledTimes(1);
     }
   });
@@ -215,18 +215,18 @@ describe("a circular Rahat could not read through no fault of its own", () => {
   it("goes on to the next circular when Anthropic is down for one, and holds it against neither", async () => {
     const read = vi.fn(async (_pdf: Uint8Array, c: { title: string }) => (c.title === "Circular a" ? { trouble: "down" as const } : LINES));
     const f = fakeDb(["a", "b"].map(kept22));
-    expect(await run(f, "2026-12-24", read)).toEqual({ read: 1, failed: 1, waiting: 0, ownFailures: [], trouble: "down" });
+    expect(await run(f, "2026-12-24", read)).toEqual({ read: 1, failed: 1, waiting: 0, misses: { a: "down" }, trouble: "down" });
   });
 
   it("drops a circular Claude itself could not read after two mornings of tries, and still reads the others", async () => {
     const refuses = async (_pdf: Uint8Array, c: { title: string }) => (c.title === "Circular a" ? null : LINES);
     const first = fakeDb(["a", "b"].map(kept22));
-    expect(await run(first, "2026-12-23", refuses)).toEqual({ read: 1, failed: 1, waiting: 0, ownFailures: ["a"], trouble: null });
+    expect(await run(first, "2026-12-23", refuses)).toEqual({ read: 1, failed: 1, waiting: 0, misses: { a: "own" }, trouble: null });
 
-    const morning = (day: string) => [0, 1, 2, 3].map((h) => ({ started_at: `${day}T0${h}:07:00Z`, ownFailures: ["a"] }));
+    const morning = (day: string) => [0, 1, 2, 3].map((h) => ({ started_at: `${day}T0${h}:07:00Z`, misses: { a: "own" } }));
     // The second morning, its last hour: tried again.
     const second = fakeDb([kept22("a")], { runs: [...morning("2026-12-23"), ...morning("2026-12-24").slice(0, 3)] });
-    expect(await run(second, "2026-12-24", refuses, "03:00")).toMatchObject({ failed: 1, ownFailures: ["a"] });
+    expect(await run(second, "2026-12-24", refuses, "03:00")).toMatchObject({ failed: 1, misses: { a: "own" } });
     // The third: left alone, shown by its title.
     const read = vi.fn(async () => LINES);
     const third = fakeDb(["a", "b"].map(kept22), { runs: [...morning("2026-12-23"), ...morning("2026-12-24")] });
@@ -235,15 +235,44 @@ describe("a circular Rahat could not read through no fault of its own", () => {
   });
 
   it("reads the circulars that never failed first, so five that Claude cannot read never hold up a sixth", async () => {
-    const f = fakeDb(["a", "b", "c", "d", "e", "f"].map(kept22), { runs: [{ started_at: "2026-12-24T00:07:00Z", ownFailures: ["a", "b", "c", "d", "e"] }] });
+    const f = fakeDb(["a", "b", "c", "d", "e", "f"].map(kept22), { runs: [{ started_at: "2026-12-24T00:07:00Z", misses: { a: "own", b: "own", c: "own", d: "own", e: "own" } }] });
     await run(f, "2026-12-24", async (_pdf, c) => (c.title === "Circular f" ? LINES : null), "01:07");
     expect(f.readings.map((r) => r.circular_id)).toEqual(["f"]);
+  });
+
+  it("one circular Claude cannot be asked about does not hold up the newer ones: the next hour starts with those", async () => {
+    for (const trouble of ["busy", "down", "slow"] as const) {
+      const f = fakeDb(["a", "b"].map(kept22), { runs: [{ started_at: "2026-12-24T00:07:00Z", misses: { a: trouble } }] });
+      await run(f, "2026-12-24", async (_pdf, c) => (c.title === "Circular b" ? LINES : { trouble }), "01:07");
+      expect(f.readings.map((r) => r.circular_id)).toEqual(["b"]);
+    }
+    // Both tried before: the one tried longest ago goes first.
+    const asked: string[] = [];
+    const both = fakeDb(["a", "b"].map(kept22), { runs: [{ started_at: "2026-12-24T01:07:00Z", misses: { a: "busy" } }, { started_at: "2026-12-24T00:07:00Z", misses: { b: "busy" } }] });
+    await run(both, "2026-12-24", async (_pdf, c) => (asked.push(c.title), { trouble: "busy" }), "02:07");
+    expect(asked).toEqual(["Circular b"]);
+  });
+
+  it("two mornings when Anthropic hangs do not drop a circular: one that got no answer in time is tried once a morning, and read on the third", async () => {
+    const hung = [{ started_at: "2026-12-24T00:07:00Z", misses: { a: "slow" } }, { started_at: "2026-12-25T00:07:00Z", misses: { a: "slow" } }];
+    const read = vi.fn(async () => LINES);
+    expect(await run(fakeDb([kept22("a")], { runs: hung }), "2026-12-25", read, "01:07")).toMatchObject({ read: 0 });
+    expect(read).not.toHaveBeenCalled();
+    expect(await run(fakeDb([kept22("a")], { runs: hung }), "2026-12-26", read)).toMatchObject({ read: 1 });
+  });
+
+  it("pays for a circular that never gets an answer in time at most eight times, as before", async () => {
+    const mornings = (n: number) => Array.from({ length: n }, (_, i) => ({ started_at: `2026-12-${23 + i}T00:07:00Z`, misses: { a: "slow" } }));
+    const read = vi.fn(async () => ({ trouble: "slow" as const }));
+    expect(await run(fakeDb([kept22("a")], { runs: mornings(7) }), "2026-12-30", read)).toMatchObject({ failed: 1, misses: { a: "slow" } });
+    expect(await run(fakeDb([kept22("a")], { runs: mornings(8) }), "2026-12-31", read)).toMatchObject({ failed: 0 });
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it("a copy that cannot be opened is not held against the circular, and takes no other circular's turn", async () => {
     const ids = ["a", "b", "c", "d", "e", "f"];
     const f = fakeDb(ids.map(kept22), { gone: ids.slice(0, 5).map((id) => `cbse/${id}.pdf`) });
-    expect(await run(f, "2026-12-24", async () => LINES)).toMatchObject({ read: 1, failed: 5, ownFailures: [] });
+    expect(await run(f, "2026-12-24", async () => LINES)).toMatchObject({ read: 1, failed: 5, misses: {} });
   });
 
   it("reads nothing in an hour the earlier tries cannot be read, so a circular already given up is not paid for again", async () => {
@@ -263,11 +292,11 @@ describe("a circular Rahat could not read through no fault of its own", () => {
     expect(await readCircularPdf(pdf, c)).toBeNull();
     claude.parse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null });
     expect(await readCircularPdf(pdf, c)).toBeNull();
-    // A whole minute was not enough: the circular's own. A shorter time was the hour's.
+    // No answer in time says neither: a long circular, or Anthropic hanging.
     claude.parse.mockRejectedValueOnce(new APIConnectionTimeoutError());
-    expect(await readCircularPdf(pdf, c)).toBeNull();
+    expect(await readCircularPdf(pdf, c)).toEqual({ trouble: "slow" });
     claude.parse.mockRejectedValueOnce(new APIConnectionTimeoutError());
-    expect(await readCircularPdf(pdf, c, SHORTEST_READ_MS)).toEqual({ trouble: "down" });
+    expect(await readCircularPdf(pdf, c, SHORTEST_READ_MS)).toEqual({ trouble: "slow" });
   });
 });
 
