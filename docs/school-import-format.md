@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-23 at 64e30021
+verified: 2026-12-23 at 4df4053
 ---
 
 # The school import format
@@ -372,7 +372,9 @@ How the converter reads NextGen, where a choice had to be made:
 - **Posts.** The Principal and Vice Principals are `principal`; teachers `teacher`; counsellors
   and special educators `counselor`, where Rahat keeps the Special Educator title; the office
   posts `office`; accounts `accounts`; the nurse `medical`; library, laboratory and IT staff
-  `library_lab`; transport posts `transport`; the rest `support`. A post Rahat already names
+  `library_lab`; the Transport Manager and Dispatcher `transport`; the rest `support`, bus drivers
+  and attendants among them until Driver and Marshal are user types of their own
+  (`docs/transport.md`). A post Rahat already names
   takes Rahat's title (`PGT`, `TGT`, `PRT`, `NTT`, `PET`, `Nurse`), so the school's list holds one
   of each. NextGen's School Administrator is the school's admin, the post Rahat's admin holds:
   `school:create` makes that account under their name, and they are not loaded again as staff.

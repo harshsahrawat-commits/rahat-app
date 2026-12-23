@@ -114211,7 +114211,7 @@
      "kind": "link",
      "written": "/apply/${page.school.slug}/status?reference=${encodeURIComponent(sent.reference)}",
      "pattern": "/apply/*/status",
-     "at": "app/apply/[school]/ApplyForm.tsx:434",
+     "at": "app/apply/[school]/ApplyForm.tsx:436",
      "from": "screen",
      "targets": [
       "/apply/[school]/status"
@@ -114221,7 +114221,7 @@
      "kind": "link",
      "written": "/apply/${slug}/lists?class=${klass.id}",
      "pattern": "/apply/*/lists",
-     "at": "app/apply/[school]/ApplyForm.tsx:1036",
+     "at": "app/apply/[school]/ApplyForm.tsx:1038",
      "from": "screen",
      "targets": [
       "/apply/[school]/lists"
@@ -114254,12 +114254,12 @@
    "api": [
     {
      "route": "/api/apply/*/documents",
-     "at": "app/apply/[school]/ApplyForm.tsx:276",
+     "at": "app/apply/[school]/ApplyForm.tsx:278",
      "from": "screen"
     },
     {
      "route": "/api/apply/*",
-     "at": "app/apply/[school]/ApplyForm.tsx:317",
+     "at": "app/apply/[school]/ApplyForm.tsx:319",
      "from": "screen"
     }
    ]
